@@ -60,7 +60,9 @@ export function packMemory(
     ...state.bonds,
     ...state.pulls.subarray(gives.length, joined),
     ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
-    ...state.ties.flatMap(({ states, rig }, pose) => (rig === one.poses[pose].rig ? [] : states.flatMap(({ engaged, at, caught }) => [Number(engaged), at, Number(caught !== null), caught ?? 0]))),
+    ...state.ties.flatMap(({ states, rig }, pose) => (rig === one.poses[pose].rig ? [] : states.flatMap((
+      { engaged, at, caught },
+    ) => [Number(engaged), at, Number(caught !== null), caught ?? 0]))),
   ];
   const lines = matters.map((
     matter,
@@ -111,7 +113,12 @@ export function packMemory(
       b,
     ) => a - b);
     const spots: readonly ILooseSpot[] = state.spots.filter(({ a }) => owns(a));
-    const parted = hinges.slice(joint, joint + joints).flatMap(({ child, freedoms, off }) => (off ? [{ link: bodies[child].link, values: Float64Array.from(off.values, (value, k) => (freedoms[k].turns ? degrees * value : value)) }] : []));
+    const parted = hinges.slice(joint, joint + joints).flatMap((
+      { child, freedoms, off },
+    ) => (off ? [{ link: bodies[child].link, values: Float64Array.from(off.values, (
+      value,
+      k,
+    ) => (freedoms[k].turns ? degrees * value : value)) }] : []));
     const opened: readonly number[] = holds.flatMap(({ loop }, hold) => (loop?.index === index && state.parted[hold] > 0 ? [loop.coupling] : []));
     return {
       ...(parted.length > 0 ? { parted } : {}),

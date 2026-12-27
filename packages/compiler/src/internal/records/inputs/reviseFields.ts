@@ -1,5 +1,6 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 
+import { comparePairs } from "../comparePairs";
 import type { IField } from "./IField";
 import type { IMember } from "./IMember";
 import { samePlainValue } from "./samePlainValue";
@@ -14,12 +15,14 @@ export function reviseFields(
   data: Readonly<Record<string, unknown>>,
 ): ReadonlyMap<string, IField> {
   const fields: Map<string, IField> = new Map();
+  // An object may stand in several fields.
+  const equal = comparePairs();
   for (const [name, value] of Object.entries(data)) {
     const prior: IField | undefined = previous?.fields.get(name);
     if (
       prior !== undefined &&
       Object.hasOwn(previous!.data, name) &&
-      samePlainValue(previous!.data[name], value)
+      samePlainValue(previous!.data[name], value, equal)
     ) {
       fields.set(name, prior);
       continue;

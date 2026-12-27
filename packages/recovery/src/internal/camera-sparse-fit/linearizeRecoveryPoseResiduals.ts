@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryPoseModelCreation,
   IAutoMovieRecoveryPoseResidualsLinearize,
@@ -44,7 +45,7 @@ export function linearizeRecoveryPoseResiduals(
     const l22: number = m6 * x0 + m7 * x1 + m8;
     const l10: number = m0 * y0 + m3 * y1 + m6;
     const l11: number = m1 * y0 + m4 * y1 + m7;
-    const denominator: number = Math.hypot(l10, l11, l20, l21);
+    const denominator: number = AutoMovieGeometryMath.hypot(l10, l11, l20, l21);
     const incidence: number = y0 * l20 + y1 * l21 + l22;
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (

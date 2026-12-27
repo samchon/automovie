@@ -1,4 +1,8 @@
-import { AutoMovieGeometryBernsteinAlgebra64, AutoMovieGeometryPlanarAreaOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarAreaOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector2Tuple,
@@ -11,6 +15,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
@@ -63,13 +68,16 @@ export function joinRecoveryLevels(input: {
   for (const wall of walls) {
     wallStarts.push(triangles.length);
     take(wall.indices, positions.length / 3);
-    for (let i: number = 0; i < wall.positions.length; i++) positions.push(wall.positions[i]!);
+    for (let i: number = 0; i < wall.positions.length; i++)
+      positions.push(wall.positions[i]!);
   }
   wallStarts.push(triangles.length);
   const known: Map<number, Map<number, Map<number, number[]>>> = new Map();
   for (let i: number = 0; i < positions.length / 3; i++) {
-    const row: Map<number, Map<number, number[]>> = known.get(positions[3 * i]!) ?? new Map();
-    const cell: Map<number, number[]> = row.get(positions[3 * i + 1]!) ?? new Map();
+    const row: Map<number, Map<number, number[]>> = known.get(positions[3 * i]!) ??
+      new Map();
+    const cell: Map<number, number[]> = row.get(positions[3 * i + 1]!) ??
+      new Map();
     const list: number[] = cell.get(positions[3 * i + 2]!) ?? [];
     list.push(i);
     cell.set(positions[3 * i + 2]!, list);
@@ -106,27 +114,44 @@ export function joinRecoveryLevels(input: {
       positions[3 * point + 2]!,
     ]);
   }
+  const intervals = new Map<number, Map<number, number>>();
+  for (const [i, { beforeMm, afterMm }] of input.loft.intervals.entries()) {
+    let ends = intervals.get(beforeMm);
+    if (!ends) intervals.set(beforeMm, ends = new Map());
+    if (!ends.has(afterMm)) ends.set(afterMm, i);
+  }
+  const wallEnds = new Map<number, Map<number, IRecoveryLevelWall["ends"][number]>>();
+  for (const wall of walls)
+    for (const end of wall.ends) {
+      let ends = wallEnds.get(end.section);
+      if (!ends) wallEnds.set(end.section, ends = new Map());
+      if (!ends.has(end.arc)) ends.set(end.arc, end);
+    }
   for (const level of input.levels) {
     const at: number | undefined = bySection.get(level.beforeMm);
-    const interval: number = input.loft.intervals.findIndex(
-      ({ beforeMm, afterMm }: IAutoMovieContourLoft64.IInterval): boolean =>
-        beforeMm === level.beforeMm && afterMm === level.afterMm,
+    const interval: number | undefined = intervals.get(level.beforeMm)?.get(
+      level.afterMm,
     );
-    if (at === undefined || interval < 0) continue;
+    if (at === undefined || interval === undefined) continue;
     // One point for one place of the plane, whichever wall it came from. A
     // curve that is divided from its other end rounds the same place differently.
     const places: Map<number, Map<number, number[]>> = new Map();
     function place(p: Readonly<AutoMovieVector3Tuple>): number {
       const same: number[] = known.get(p[0])?.get(p[1])?.get(p[2]) ?? [];
-      const [x, y]: Readonly<AutoMovieVector2Tuple> = projectRecoveryPlanePoint(input.frame, [...p]);
+      const [x, y]: Readonly<AutoMovieVector2Tuple> = projectRecoveryPlanePoint(
+        input.frame,
+        [...p],
+      );
       const column: number = Math.floor(x / rounding),
         row: number = Math.floor(y / rounding);
       let point: number | undefined;
       for (let i: number = -1; i <= 1 && point === undefined; i++)
         for (let j: number = -1; j <= 1 && point === undefined; j++)
-          point = places.get(column + i)?.get(row + j)?.find((candidate: number): boolean => {
+          point = places.get(column + i)?.get(row + j)?.find((
+            candidate: number,
+          ): boolean => {
             const [u, v]: Readonly<AutoMovieVector2Tuple> = plane(candidate);
-            return Math.hypot(u - x, v - y) <= rounding;
+            return AutoMovieGeometryMath.hypot(u - x, v - y) <= rounding;
           });
       if (point === undefined) {
         point = same[0] ?? positions.push(...p) / 3 - 1;
@@ -137,9 +162,15 @@ export function joinRecoveryLevels(input: {
       for (const other of same) if (other !== point) alias.set(other, point);
       return point;
     }
-    const scaled = (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
+    const scaled = (
+      p: Readonly<AutoMovieVector3Tuple>,
+    ): AutoMovieVector3Tuple =>
       [p[0] * input.scale, p[1] * input.scale, p[2] * input.scale];
-    for (const [group, incidence] of input.loft.intervals[interval]!.groups.entries()) {
+    const edgeLines = new Map<number, ILine[]>();
+    for (
+      const [group, incidence] of
+      input.loft.intervals[interval]!.groups.entries()
+    ) {
       if (!incidence.supported) continue;
       const first: number = patches.length;
       const piece: IAutoMovieRecoveryLevel.IPiece | undefined = level.pieces?.[group];
@@ -147,6 +178,7 @@ export function joinRecoveryLevels(input: {
       // An open curve that goes on has one surface through this height.
       if (piece === undefined || !piece.continues || piece.before.length === 0) {
         const lines: ILine[] = [];
+        edgeLines.clear();
         for (const [side, section, loops, arcs] of [
           [1, at, incidence.before, piece?.before ?? []],
           [-1, at + 1, incidence.after, piece?.after ?? []],
@@ -155,20 +187,26 @@ export function joinRecoveryLevels(input: {
             const { curve, winding }: IAutoMovieContourLoft64.ISectionLoop = input.loft.sections[section]!.loops[loop]!;
             const drawn: readonly Readonly<AutoMovieVector3Tuple>[] | undefined =
               input.borders[firstBorder[section]! + loop];
-            if (drawn === undefined) reason ??= "A closed curve at this height has no surface";
+            if (drawn === undefined)
+              reason ??= "A closed curve at this height has no surface";
             else if (!draw(curve, winding, side, drawn, lines))
-              reason ??= "A wall does not pass the joints of its curve at this height";
+              reason ??=
+                "A wall does not pass the joints of its curve at this height";
           }
           for (const arc of arcs) {
-            const end: IRecoveryLevelWall["ends"][number] | undefined = walls
-              .flatMap(({ ends }: IRecoveryLevelWall) => ends)
-              .find((candidate): boolean => candidate.section === section && candidate.arc === arc);
-            if (end === undefined) reason ??= "An open curve at this height has no surface";
-            else if (!draw(input.open[section]![arc]!, end.winding, side, end.points, lines))
-              reason ??= "A wall does not pass the joints of its curve at this height";
+            const end = wallEnds.get(section)?.get(arc);
+            if (end === undefined)
+              reason ??= "An open curve at this height has no surface";
+            else if (
+              !draw(input.open[section]![arc]!, end.winding, side, end.points, lines)
+            )
+              reason ??=
+                "A wall does not pass the joints of its curve at this height";
           }
         }
-        for (const { curve, winding } of piece?.borders ?? []) draw(curve, winding, 1, null, lines);
+        for (const { curve, winding } of piece?.borders ??
+          [])
+          draw(curve, winding, 1, null, lines);
         const edges: [number, number][] = reason === null ? enclose(lines) : [];
         const balance: Map<number, number> = new Map();
         for (const [from, to] of edges) {
@@ -184,7 +222,13 @@ export function joinRecoveryLevels(input: {
             else patches.push(...flat);
           }
       }
-      joins.push({ interval, group, firstTriangle: first, triangleCount: patches.length - first, reason });
+      joins.push({
+        interval,
+        group,
+        firstTriangle: first,
+        triangleCount: patches.length - first,
+        reason,
+      });
     }
     /**
      * Enter the spans of one curve into the lines of its group.
@@ -201,7 +245,9 @@ export function joinRecoveryLevels(input: {
       lines: ILine[],
     ): boolean {
       const spans: AutoMovieCubicBezierControls3[] = curve.spans.map(
-        (span: AutoMovieCubicBezierControls3): AutoMovieCubicBezierControls3 => {
+        (
+          span: AutoMovieCubicBezierControls3,
+        ): AutoMovieCubicBezierControls3 => {
           const [a, b, c, d]: AutoMovieVector3Tuple[] = span.map(scaled);
           return winding > 0 ? [a!, b!, c!, d!] : [d!, c!, b!, a!];
         },
@@ -215,32 +261,45 @@ export function joinRecoveryLevels(input: {
       // The points of a curve that runs backwards begin before its last joint.
       const start: number = place(spans[0]![0]);
       let cursor: number =
-        points[0] === start ? 0 : points[points.length - 1] === start ? points.length - 1 : points.indexOf(start);
+        points[0] === start
+          ? 0
+          : points[points.length - 1] === start
+            ? points.length - 1
+            : points.indexOf(start);
       if (drawn !== null && cursor < 0) return false;
       for (const controls of spans) {
         const from: number = place(controls[0]),
           to: number = place(controls[3]);
         const inner: number[] = [];
         if (drawn !== null)
-          for (let steps: number = 0; ; steps++) {
+          for (let steps: number = 0;; steps++) {
             cursor = curve.closed ? (cursor + 1) % points.length : cursor + 1;
             if (cursor >= points.length || steps > points.length) return false;
             if (points[cursor] === to) break;
             inner.push(points[cursor]!);
           }
         let along: 1 | -1 | 0 = 0;
-        const line: ILine | undefined = lines.find((candidate: ILine): boolean => {
-          along =
-            keyRecoveryMeshEdge(candidate.from, candidate.to) === keyRecoveryMeshEdge(from, to)
-              ? matchRecoveryCubicSpans(candidate.controls, controls, rounding)
-              : 0;
+        const key = keyRecoveryMeshEdge(from, to);
+        const candidates = edgeLines.get(key);
+        const line = candidates?.find((candidate: ILine): boolean => {
+          along = matchRecoveryCubicSpans(candidate.controls, controls, rounding);
           return along !== 0;
         });
-        if (line === undefined)
-          lines.push({ controls, from, to, count: side, runs: drawn === null ? [] : [inner] });
-        else {
+        if (line === undefined) {
+          const added: ILine = {
+            controls,
+            from,
+            to,
+            count: side,
+            runs: drawn === null ? [] : [inner],
+          };
+          lines.push(added);
+          if (!candidates) edgeLines.set(key, [added]);
+          else candidates.push(added);
+        } else {
           line.count += side * along;
-          if (drawn !== null) line.runs.push(along > 0 ? inner : inner.reverse());
+          if (drawn !== null)
+            line.runs.push(along > 0 ? inner : inner.reverse());
         }
       }
       return true;
@@ -261,22 +320,25 @@ export function joinRecoveryLevels(input: {
             parameters.set(point, last);
           }
         }
-        if (runs.length === 0)
+        if (runs.length === 0) {
+          const polygon = controls.map((p): AutoMovieVector3Tuple => [...p]);
           for (const t of divideCubic(controls, input.chordTolerance))
-            parameters.set(
-              place(AutoMovieGeometryBernsteinAlgebra64.value(controls.map((p): AutoMovieVector3Tuple => [...p]), t)),
-              t,
-            );
+            parameters.set(place(AutoMovieGeometryBernsteinAlgebra64.value(polygon, t)), t);
+        }
         parameters.delete(from);
         parameters.delete(to);
         const inner: number[] = [...parameters]
           .sort(([, a]: [number, number], [, b]: [number, number]): number => a - b)
           .map(([point]: [number, number]): number => point);
-        const places: Map<number, number> = new Map(inner.map((point: number, i: number): [number, number] => [point, i]));
+        const places: Map<number, number> = new Map(
+          inner.map((point: number, i: number): [number, number] => [point, i]),
+        );
         for (const run of runs) {
           let done: number = -1;
           for (const [i, point] of [...run, to].entries()) {
-            const reached: number = i === run.length ? inner.length : places.get(point)!;
+            const reached: number = i === run.length
+              ? inner.length
+              : places.get(point)!;
             const added: number[] = inner.slice(done + 1, reached);
             const previous: number = i === 0 ? from : run[i - 1]!;
             if (added.length > 0)
@@ -288,14 +350,22 @@ export function joinRecoveryLevels(input: {
         const all: number[] = [from, ...inner, to];
         for (let i: number = 1; i < all.length; i++) {
           const key: number = keyRecoveryMeshEdge(all[i - 1]!, all[i]!);
-          counts.set(key, (counts.get(key) ?? 0) + (all[i - 1]! < all[i]! ? count : -count));
+          counts.set(
+            key,
+            (counts.get(key) ?? 0) + (all[i - 1]! < all[i]! ? count : -count),
+          );
         }
       }
-      return [...counts].flatMap(([key, count]: [number, number]): [number, number][] => {
-        const [low, high]: [number, number] = readRecoveryMeshEdge(key);
-        if (low === high) return [];
-        return Array.from({ length: Math.abs(count) }, (): [number, number] => (count > 0 ? [low, high] : [high, low]));
-      });
+      return [...counts].flatMap(
+        ([key, count]: [number, number]): [number, number][] => {
+          const [low, high]: [number, number] = readRecoveryMeshEdge(key);
+          if (low === high) return [];
+          return Array.from(
+            { length: Math.abs(count) },
+            (): [number, number] => (count > 0 ? [low, high] : [high, low]),
+          );
+        },
+      );
     }
   }
   function fill(region: IRecoveryLevelRegion): number[][] | string {
@@ -331,10 +401,14 @@ export function joinRecoveryLevels(input: {
       const a: number = corners[k]!,
         b: number = corners[(k + 1) % 3]!,
         apex: number = corners[(k + 2) % 3]!;
-      const added: readonly number[] | undefined = splits.get(keyRecoveryMeshEdge(a, b));
+      const added: readonly number[] | undefined = splits.get(
+        keyRecoveryMeshEdge(a, b),
+      );
       if (added === undefined) continue;
       const line: number[] = [a, ...(a < b ? added : [...added].reverse()), b];
-      return line.slice(1).flatMap((point: number, i: number): number[][] => divide([line[i]!, point, apex]));
+      return line.slice(1).flatMap((point: number, i: number): number[][] =>
+        divide([line[i]!, point, apex]),
+      );
     }
     return [corners];
   }
@@ -343,7 +417,9 @@ export function joinRecoveryLevels(input: {
   function emit(list: readonly number[][]): void {
     for (const corners of list) {
       starts.push(drawn.length);
-      drawn.push(...divide(corners.map((point: number): number => alias.get(point) ?? point)));
+      drawn.push(
+        ...divide(corners.map((point: number): number => alias.get(point) ?? point)),
+      );
     }
   }
   const own: number = input.indices.length / 3;
@@ -352,7 +428,9 @@ export function joinRecoveryLevels(input: {
   drawn.push(...patches);
   emit(triangles.slice(own));
   starts.push(drawn.length);
-  const startOf = (triangle: number): number => (triangle === own ? flat : starts[triangle]!);
+  const startOf = (triangle: number): number => (triangle === own
+    ? flat
+    : starts[triangle]!);
   const kept: Map<number, number> = new Map();
   const compact: number[] = [];
   const indices: number[] = drawn.flat().map((point: number): number => {
@@ -373,26 +451,37 @@ export function joinRecoveryLevels(input: {
       firstTriangle: starts[wallStarts[i]!]!,
       triangleCount: starts[wallStarts[i + 1]!]! - starts[wallStarts[i]!]!,
     })),
-    joins: joins.map((join: IAutoMovieRecoveryLevelJoin): IAutoMovieRecoveryLevelJoin => ({
-      ...join,
-      firstTriangle: join.firstTriangle + flat,
-    })),
+    joins: joins.map(
+      (join: IAutoMovieRecoveryLevelJoin): IAutoMovieRecoveryLevelJoin => ({
+        ...join,
+        firstTriangle: join.firstTriangle + flat,
+      }),
+    ),
   };
 }
 
 /** Even parameters between the ends of a cubic whose chords stay within a tolerance. */
-function divideCubic(controls: AutoMovieCubicBezierControls3, tolerance: number): number[] {
+function divideCubic(
+  controls: AutoMovieCubicBezierControls3,
+  tolerance: number,
+): number[] {
   const bend: number = Math.max(
     ...[0, 1].map((k: number): number =>
-      Math.hypot(...[0, 1, 2].map((axis: number): number =>
+      recoveryNorm([0, 1, 2].map((axis: number): number =>
         controls[k]![axis]! - 2 * controls[k + 1]![axis]! + controls[k + 2]![axis]!,
       )),
     ),
   );
   // The second derivative is at most six times this, and a chord over a step h
   // misses the curve by at most h * h / 8 of it.
-  const steps: number = Math.max(1, Math.ceil(Math.sqrt((6 * bend) / (8 * tolerance))));
-  return Array.from({ length: steps - 1 }, (_: unknown, i: number): number => (i + 1) / steps);
+  const steps: number = Math.max(
+    1,
+    Math.ceil(Math.sqrt((6 * bend) / (8 * tolerance))),
+  );
+  return Array.from(
+    { length: steps - 1 },
+    (_: unknown, i: number): number => (i + 1) / steps,
+  );
 }
 
 /** One cubic line in the plane of a height. */

@@ -61,12 +61,21 @@ export function settleClipLinks(
     });
     return -1;
   });
+  const visited = new Uint8Array(links.length);
   for (const start of numbers.values()) {
+    if (visited[start]) continue;
     const way: number[] = [];
     let at: number = start;
-    for (; at >= 0 && !way.includes(at); at = parents[at]!) way.push(at);
-    if (at < 0) continue;
-    const last: number = Math.max(...way.slice(way.indexOf(at)));
+    for (; at >= 0 && !visited[at]; at = parents[at]!) {
+      visited[at] = 1;
+      way.push(at);
+    }
+    const ring = at >= 0 && visited[at] === 1;
+    for (const link of way) visited[link] = 2;
+    if (!ring) continue;
+    let last = at;
+    for (let next = parents[at]!; next !== at; next = parents[next]!)
+      last = Math.max(last, next);
     tell({
       kind: "cycle",
       segments: ["links", last, "parent"],
@@ -79,15 +88,18 @@ export function settleClipLinks(
   }
 
   const order: number[] = [];
+  visited.fill(0);
   const enter = (link: number): void => {
     const way: number[] = [];
     for (
       let at: number = link;
-      at >= 0 && !order.includes(at);
+      at >= 0 && !visited[at];
       at = parents[at]!
-    )
+    ) {
+      visited[at] = 1;
       way.push(at);
-    order.push(...way.reverse());
+    }
+    for (let i = way.length - 1; i >= 0; --i) order.push(way[i]!);
   };
   for (const link of numbers.values()) {
     if (parents[link]! > link)
@@ -100,13 +112,12 @@ export function settleClipLinks(
   return order.map((index) => {
     const { id, rest, compare } = links[index]!;
     const size = (axis: "x" | "y" | "z"): number => {
-      if (rest.scale[axis] !== 0 && Number.isFinite(rest.scale[axis]))
-        return rest.scale[axis];
+      if (rest.scale[axis] !== 0) return rest.scale[axis];
       tell({
         kind: "range",
         segments: ["links", index, "rest", "scale", axis],
         value: rest.scale[axis],
-        expected: "A finite number other than 0",
+        expected: "A scale other than 0",
         reason: `The size of ${id} is ${rest.scale[axis]}. It is taken as 1.`,
         fix: "State the size of the link, below 0 for a mirrored one.",
       });

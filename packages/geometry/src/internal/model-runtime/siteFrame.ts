@@ -22,10 +22,16 @@ export function siteFrame(
 ): IAutoMovieTransform {
   if (u === undefined && v === undefined && !offset) return site.frame;
   const place: IAutoMovieVector3 =
-    u === undefined && v === undefined ? { x: 0, y: 0, z: 0 } : placeOn(site, u, v);
+    u === undefined && v === undefined
+      ? { x: 0, y: 0, z: 0 }
+      : placeOn(site, u, v);
   const result = compose(site.frame, {
     ...identity(),
-    translation: add(place, { x: offset?.x ?? 0, y: offset?.y ?? 0, z: offset?.z ?? 0 }),
+    translation: add(place, {
+      x: offset?.x ?? 0,
+      y: offset?.y ?? 0,
+      z: offset?.z ?? 0,
+    }),
   });
   // Composing site frame with local offset can overflow translation to Infinity.
   if (Math.abs(result.translation.x) === Infinity || Math.abs(result.translation.y) === Infinity ||
@@ -41,7 +47,11 @@ function placeOn(
 ): IAutoMovieVector3 {
   const { surface, frame }: ISiteSurface = siteSurface(site);
   const points: readonly { readonly x: number; readonly z: number }[] =
-    surface.type === "patch" ? surface.outline : surface.type === "line" ? surface.points : [];
+    surface.type === "patch"
+      ? surface.outline
+      : surface.type === "line"
+        ? surface.points
+        : [];
   return preparePoint(frame)({ x: share("x", u), y: 0, z: share("z", v) });
 
   function share(axis: "x" | "z", at: number | undefined): number {

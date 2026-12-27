@@ -32,6 +32,9 @@ export function shadeHumanBrowHairs(
   return Array.from(shades).flatMap((shade: number): number[] => {
     random.next();
     const dye: AutoMovieVector3Tuple = dyeHumanHair(random.key(), blend, 0.5);
-    return Array.from({ length: 3 * corners }, (_: unknown, i: number): number => shade * dye[i % 3]!);
+    return Array.from(
+      { length: 3 * corners },
+      (_: unknown, i: number): number => shade * dye[i % 3]!,
+    );
   });
 }

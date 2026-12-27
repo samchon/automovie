@@ -3,8 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HOME_LIGHT_DRESSES } from "../../../internal/practical-lighting/HOME_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createCandleArchetype } from "../../../internal/practical-lighting/createCandleArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
 /** Declares an upright candle with a precision hold and a wick socket. */
@@ -21,13 +24,17 @@ export namespace AutoMovieArchetypeCandle {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeCandle.IParams,
+    { detail, ...params }: AutoMovieArchetypeCandle.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCandle.Affordance,
     AutoMovieArchetypeCandle.Dimension
   > {
-    return createCandleArchetype(params, seed);
+    return dressModel(
+      createCandleArchetype(params, seed),
+      detail,
+      HOME_LIGHT_DRESSES.candle,
+    );
   }
 
   /** Dimensions resolved in the shared practical-light draw. */
@@ -40,7 +47,7 @@ export namespace AutoMovieArchetypeCandle {
    * Source location, optional scene ID, authored taper length and diameter in
    * metres, and mass in kilograms.
    */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

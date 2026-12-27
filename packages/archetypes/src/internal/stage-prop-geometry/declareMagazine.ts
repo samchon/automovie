@@ -189,7 +189,10 @@ export function declareMagazine(
           { y: difference(roundLength, nose), outer: round },
           {
             y: difference(roundLength, scaled(1 - ogive.along, nose)),
-            outer: sum(scaled(ogive.closed, tip), scaled(1 - ogive.closed, round)),
+            outer: sum(
+              scaled(ogive.closed, tip),
+              scaled(1 - ogive.closed, round),
+            ),
           },
           { y: roundLength, outer: tip },
         ],

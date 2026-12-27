@@ -1,17 +1,15 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
-import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type { IBoundsResult } from "./IBoundsResult";
 import type { IPlacedContactPart } from "./IPlacedContactPart";
 import { bounds } from "./bounds";
-import { hypotBinary64 } from "../binary64/binary64Operations";
-
-const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+import { contactIndices } from "./contactIndices";
 
 /*
  * Survey one placed part, refusing it, by name, when it has no triangle.
@@ -21,8 +19,7 @@ export function surveyed(
   label: string,
   mesh: IAutoMovieMesh,
 ): IPlacedContactPart {
-  const indices: ArrayLike<number> = triangleIndicesOf(mesh, label);
-  if (indices.length === 0) throw new Error(`${label} has no triangle`);
+  const indices: ArrayLike<number> = contactIndices(mesh, label);
   const p: ArrayLike<number> = mesh.positions;
   const { low, high }: IBoundsResult = bounds(mesh);
   const centroids: number[][] = [];
@@ -53,8 +50,8 @@ export function surveyed(
     areas.push(size);
     area += size;
   }
-  const query: (point: readonly number[]) => IAutoMovieMeshWinding =
-    createMeshWindingQuery(mesh);
+  let query: IPlacedContactPart["winding"] | undefined;
+  let crossing: AutoMovieGeometryMeshCrossingQuery | undefined;
   return {
     id,
     mesh,
@@ -64,6 +61,11 @@ export function surveyed(
     areas,
     area,
     surface: prepareMeshGapSurface(mesh, label),
-    winding: query,
+    crossing: (): AutoMovieGeometryMeshCrossingQuery =>
+      (crossing ??= AutoMovieGeometryMeshCrossingQuery.prepare(mesh)),
+    winding: (
+      point: readonly number[],
+    ): ReturnType<IPlacedContactPart["winding"]> =>
+      (query ??= createMeshWindingQuery(mesh, true))(point),
   };
 }

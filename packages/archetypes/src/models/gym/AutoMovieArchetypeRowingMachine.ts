@@ -5,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
-import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A rowing machine or ergometer with a sliding seat and a handle on a chain. */
 export namespace AutoMovieArchetypeRowingMachine {
@@ -25,6 +28,9 @@ export namespace AutoMovieArchetypeRowingMachine {
    * sliders. Both grip sites move with the handle. A `fan` turns in the housing when
    * one is given.
    *
+   * Use `detail: "high"` for a padded seat, ribbed foot plates, a grooved handle and a
+   * finished rail, flywheel and feet.
+   *
    * @param params The legs or a seat height and a mass, and the measured sizes.
    * @param seed The seed that draws the legs when they are not given.
    * @returns The admitted model or the independent authored input findings.
@@ -36,7 +42,12 @@ export namespace AutoMovieArchetypeRowingMachine {
     AutoMovieArchetypeRowingMachine.Affordance,
     AutoMovieArchetypeRowingMachine.Dimension
   > {
-    return createRowingMachineArchetype(params, seed);
+    const { detail, ...machine } = params;
+    return dressModel(
+      createRowingMachineArchetype(machine, seed),
+      detail,
+      TRAINING_DRESSES.rowingMachine,
+    );
   }
 
   /**
@@ -141,7 +152,8 @@ export namespace AutoMovieArchetypeRowingMachine {
     extends Record<
         Exclude<Dimension, "length" | "width" | "seatHeight" | "mass" | "chain" | "fanDiameter" | "fanThickness" | "fanOpening" | "fanStay">, number
       >,
-      Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>> {
+      Partial<Record<"length" | "width" | "seatHeight" | "mass" | "chain", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

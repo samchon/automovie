@@ -65,7 +65,6 @@ describe("Places of contacts that rest", (): void => {
       const side: number = name.includes("left") ? 0.2 : -0.2;
       assert.ok(Math.abs((place.values[0] ?? 0) - side) < 1e-6);
       assert.ok(Math.abs((place.values[2] ?? 0) - (speed * middle + (fore ? 1.3 : -0.3))) < 1e-6);
-      assert.ok(Number.isNaN(place.values[1]));
     }
   });
 
@@ -136,7 +135,7 @@ describe("Places of a body with six equal chains", (): void => {
         })),
         statements: staging.statements.map((one, index) => ({ ...one, statement: { ...one.statement, hold: holds[index] ?? hold } as typeof one.statement })),
       },
-      pieces: [...(root ? [move(0, root, end, 12)] : []), ...(ground ? [move(1, ground, end, 0)] : [])],
+      pieces: [...(root ? [move(0, root, end, staging.bodies[0]!.rig.coordinates.length)] : []), ...(ground ? [move(1, ground, end, 0)] : [])],
     });
   };
   const only = (answer: ReturnType<typeof AutoMovieKinematicsContactPlacing.place>): AutoMovieKinematicsContactPlacing.IPlace => acceptStaged(answer)[0] ?? assert.fail();
@@ -148,6 +147,20 @@ describe("Places of a body with six equal chains", (): void => {
   const radians = (degrees: number): number => (degrees * Math.PI) / 180;
   const stand: number = 0.6 * Math.sin(radians(50)) - 0.5 * Math.sin(radians(20));
   const out: number = 0.4 + 0.5 * Math.cos(radians(20)) + 0.6 * Math.cos(radians(50));
+
+  test("each stated rest instant places its own axis even without a chain", () => {
+    const hub: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 0, link: 0, site: -1, transform: STILL };
+    const at = (id: string) => ({ type: "rested" as const, at: { type: "instant" as const, id } });
+    const result = ask({
+      relations: [{ id: "two", a: WORLD, b: hub, from: 0, to: 2, leadSeconds: [0.25, 1.75] }],
+      end: 2, root: (second) => ({ ...STILL, position: { x: second, y: 0, z: -second } }),
+      hold: { x: at("first"), z: at("last") },
+    });
+    const place = only(result);
+    assert.equal(place.at, 0.25);
+    near(place.values[0], 0.25, 1e-9);
+    near(place.values[2], -1.75, 1e-9);
+  });
 
   test("a body that begins on its ground stays where it stands, also under the next statement", (): void => {
     const contact = { a: ground, b: tip(0) };
@@ -170,7 +183,6 @@ describe("Places of a body with six equal chains", (): void => {
       const place = only(ask({ relations: [{ id: "turning", a: WORLD, b: tip(end), from: 1, to: 2 }], end: 3, root, hold }));
       const expected: number = 45 + 60 * end;
       near(place.values[4], expected > 180 ? expected - 360 : expected, 1e-3);
-      assert.ok([0, 1, 2, 3, 5].every((index) => Number.isNaN(place.values[index])));
       // The same relation with the end as its first frame states the turn of the ground.
       const turned = only(ask({ relations: [{ id: "turning", a: tip(end), b: WORLD, from: 1, to: 2 }], end: 3, root, hold }));
       near(turned.values[4], -(place.values[4] ?? 0), 1e-9);
@@ -299,7 +311,7 @@ describe("Places of a body with six equal chains", (): void => {
       near(place.values[0], Math.cos(angle) * x + Math.sin(angle) * z, 1e-6);
       near(place.values[2], Math.cos(angle) * z - Math.sin(angle) * x, 1e-6);
       assert.equal(place.by, null);
-      for (const direction of [0, 2, 4]) near(moving[index]?.values[direction], place.values[direction] ?? Number.NaN, 1e-6);
+      for (const direction of [0, 2, 4]) near(moving[index]?.values[direction], place.values[direction]!, 1e-6);
     });
   });
 
@@ -315,8 +327,48 @@ describe("Places of a body with six equal chains", (): void => {
       ask({ relations: [{ id: "step", a: WORLD, b: tip(0), from: 1, to: 2 }], end: 3, root: ahead(speed) });
     assert.equal(step(0.999 * greatest).success, true);
     const refused = step(1.01 * greatest);
+    assert.ok(!refused.success);
     assert.equal(kind(refused), "missed");
-    near(Number(refused.success ? Number.NaN : refused.errors[0]?.value), Math.hypot(0.505 * greatest, beside) - bound.most, 1e-6);
+    near(Number(refused.errors[0]!.value), Math.hypot(0.505 * greatest, beside) - bound.most, 1e-6);
+  });
+
+  /** A cart with an arm of 3 m and 2 m in its plane, and a gripper whose tip lies 0.3 m ahead of its hinge and 0.4 m below. */
+  const crane = (size: number): IAutoMovieRig => {
+    const hinge = (id: string, parent: string, child: string, y: number) => ({
+      id, parent, child, frame: { position: { x: 0, y: y * size, z: 0 }, rotation: turn(0) },
+      motion: { type: "axes" as const, axes: [{ id: "turn", motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, range: { least: -170, most: 170 }, rest: 0 }] },
+    });
+    return {
+      type: "rig", id: "crane", materials: [],
+      links: ["cart", "boom", "stick", "gripper"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [hinge("boom", "cart", "boom", 0), hinge("stick", "boom", "stick", -3), hinge("gripper", "stick", "gripper", -2)],
+      sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "gripper", frame: { position: { x: 0.3 * size, y: -0.4 * size, z: 0 }, rotation: turn(0) } } }],
+      ends: [{ id: "arm", from: "cart", site: "tip", rest: { position: { x: 0, y: -4 * size, z: 0 }, rotation: turn(0) } }],
+    };
+  };
+
+  test("an end that is held in its turn reaches only as far as the hinge before it", (): void => {
+    const level = { type: "held", value: 0 } as const;
+    for (const size of [1, 0.25]) {
+      const { links } = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: crane(size) }));
+      const gripper: IAutoMovieResolvedFrameFixed = {
+        type: "fixed", body: 0, link: links.findIndex(({ id }) => id === "gripper"), site: 0, transform: { position: { x: 0.3 * size, y: -0.4 * size, z: 0 }, rotation: turn(0) },
+      };
+      // The cart passes 3.3 m to either side of the middle of the contact, 4 m above the ground.
+      const root: Root = (second) => ({ position: { x: 6.6 * size * (second - 1.5), y: 4 * size, z: 0 }, rotation: turn(0) });
+      const place = (hold: Hold): AutoMovieKinematicsContactPlacing.IPlace =>
+        only(ask({ relations: [{ id: "grips", a: ground, b: gripper, from: 1, to: 2 }], end: 3, root, hold: { x: { type: "rested" }, ...hold }, declared: crane(size) }));
+
+      // With its turn open the gripper stretches out as well, so the middle serves both ends.
+      const free = place({ turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } });
+      near(free.values[0], 0, 1e-9 * size);
+      assert.equal(free.moved, 0);
+      // Level, its hinge stays 0.3 m behind the tip and 0.4 m above it, and only 5 m reach to that.
+      const held = place({ turnX: level, turnY: level, turnZ: level });
+      const ahead: number = (3.3 + 0.3 - Math.sqrt((3 + 2) ** 2 - (4 - 0.4) ** 2)) * size;
+      near(held.values[0], ahead, 1e-9 * size);
+      near(held.moved, ahead, 1e-9 * size);
+    }
   });
 
   test("waits for the reach of chains: an end beyond the border comes back square to it", (): void => {

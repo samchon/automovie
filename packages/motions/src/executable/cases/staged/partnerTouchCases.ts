@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -62,7 +63,7 @@ function rubs(): readonly IStagedCase[] {
   const [rounds, corners, radius] = [3, 8, 0.065];
   const circle = Array.from({ length: rounds * corners + 1 }, (_, index): partnerCase.IPoint => {
     const angle: number = (2 * Math.PI * index) / corners;
-    return [radius * Math.cos(angle), radius * Math.sin(angle)];
+    return [radius * AutoMovieGeometryMath.cos(angle), radius * AutoMovieGeometryMath.sin(angle)];
   });
   return [
     partnerCase("affection-stroke-arm", { touches: [stroked("leftUpperArmOuter", 0.5), ...[0, 1, 2].flatMap(() => [stroked("leftForearm", 0.35), stroked("leftUpperArmOuter", 0.35)])] }),

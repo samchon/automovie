@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { geared } from "../rig-ties/geared";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -26,8 +28,6 @@ import { TRANSIT_BUS_COLORS } from "./TRANSIT_BUS_COLORS";
 import { declareTransitBusCab } from "./declareTransitBusCab";
 import { declareTransitBusWheels } from "./declareTransitBusWheels";
 import { planTransitBus } from "./planTransitBus";
-import { sitting } from "../contact-surfaces/sitting";
-import { geared } from "../rig-ties/geared";
 
 type BusDimension = AutoMovieArchetypeTransitBus.Dimension;
 type BusBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, BusDimension>;
@@ -59,7 +59,10 @@ export function createTransitBusArchetype(
   const place = { ...TRANSIT_BUS_CAB, ...params.cab };
   const cab = declareTransitBusCab(bus, place);
   const wheels = declareTransitBusWheels(bus, place);
-  const lamps = declareVehicleLamps(SIDES.map((side) => `lamp-1-${side}`), bus.lamp);
+  const lamps = declareVehicleLamps(
+    SIDES.map((side) => `lamp-1-${side}`),
+    bus.lamp,
+  );
   const runs = bays(bus).map(declareBays);
   const doorway: number = 2 * leaf.leaf;
   const standing =

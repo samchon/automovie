@@ -25,11 +25,13 @@ export function humanBoneEnds(
   { kneeBreadth }: Pick<IAutoMovieHumanBodyMeasures, "kneeBreadth">,
 ): readonly IBoneEnd[] {
   if (kneeBreadth === undefined) return [];
-  return (["left", "right"] as const).map((side): IBoneEnd => ({
-    bone: `${side}LowerLeg`,
-    breadth: kneeBreadth / 1000,
-    square: 4,
-    reach: [0.3, 2.1],
-    bared: [20, 90],
-  }));
+  return (["left", "right"] as const).map(
+    (side): IBoneEnd => ({
+      bone: `${side}LowerLeg`,
+      breadth: kneeBreadth / 1000,
+      square: 4,
+      reach: [0.3, 2.1],
+      bared: [20, 90],
+    }),
+  );
 }

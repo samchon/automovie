@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import type { ObstacleDimension } from "./ObstacleDimension";
 import { touching } from "../contact-surfaces/touching";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import type { ObstacleDimension } from "./ObstacleDimension";
 
 /** A sawn timber lying across the approach, stepped on or over. */
 export function declareCrosstie(

@@ -14,9 +14,9 @@ Each eye is one look with a fixed small angle as data of the action; nothing is 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAttention.test.ts` plays `eyes` through the SDK covering `arrives`, `lasts`, `approach`, `rank`, tracking a moving target, and the finding for a target behind the eyes out of range. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionAttention.test.ts` reads from the declaration that both eyes point at the target within a degree by their own joints. No small case plays a look of the eyes.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionAttention.ts#AutoMovieMotionAttention.attend
 
@@ -34,7 +34,7 @@ One group declares the eyes, then the head after them, and an optional trailing 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAttention.test.ts` and `AutoMovieMotionTrail.test.ts` check the declared carrier and play `attend` through the SDK, observing eyes arriving before head, `follows`, `lasts: 0`, `approach`, `rank`, and `carrier` lag. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionAttention.test.ts` reads from the declaration that the head follows the eyes, that a carrier trails the head about both axes and when a glance ends. `AutoMovieMotionTrail.test.ts` plays the trail alone. No small case plays the whole look.
 
-- satisfied: true
+- satisfied: false
 

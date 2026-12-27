@@ -5,19 +5,22 @@ import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { projected } from "../authored-measures/projected";
 import { withReference } from "../authored-measures/withReference";
+import { dressModel } from "../detail-forms/dressModel";
+import { LECTERN_DRESS } from "./LECTERN_DRESS";
 import { LECTERN_REFERENCE } from "./LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "./LECTERN_UNITS";
 import { declareLectern } from "./declareLectern";
+import { lecternCabinet } from "./lecternCabinet";
 
 /** A wooden lectern whose reading surface slopes down toward `+Z`. */
 export function createLecternArchetype(
-  params: AutoMovieArchetypeLectern.IParams,
+  { detail, ...params }: AutoMovieArchetypeLectern.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLectern.Affordance,
   Dimension
 > {
-  return declareLectern(
+  return dressModel(declareLectern(
     params,
     withReference<Dimension>(
       {
@@ -60,7 +63,7 @@ export function createLecternArchetype(
       },
       LECTERN_REFERENCE,
     ),
-  );
+  ), detail, LECTERN_DRESS, () => [lecternCabinet()]);
 }
 
 type Dimension = AutoMovieArchetypeLectern.Dimension;

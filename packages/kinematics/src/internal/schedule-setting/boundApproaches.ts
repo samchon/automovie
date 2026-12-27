@@ -60,7 +60,8 @@ export function boundApproaches(
     for (const one of arrivals.value) {
       const { body, freedom } = one;
       const way: number = lengthOfWay(one);
-      if (freedom === "root" || way === 0) continue;
+      // The pace of its keys leads one that is paced, and has no step of its own here.
+      if (freedom === "root" || way === 0 || one.paced !== null) continue;
       const plan: IApproachPlan = plans.find(
         (other) => other.body === body && other.freedom === freedom && other.meets.some((
           meet,
@@ -73,9 +74,11 @@ export function boundApproaches(
       if (meet.beside.length > 0) continue;
       const rawRate: number = rateAlong(led, one);
       const rate: number = Math.abs(rawRate) <= 1e-9 ? 0 : rawRate;
-      const statement = staging.statements[meet.statement]!.statement;
-      const fastest: boolean =
-        statement.type === "path" && statement.pace.type === "fastest";
+      // A way whose limits give no fastest course is played as one eased step.
+      const fastest: boolean = timed.ways.some((
+        { way: { statement, path, shortest } },
+      ) =>
+        statement === meet.statement && path.pace.type === "fastest" && shortest !== null);
       const need: IAutoMovieStagingResult<INeed | null> = needOf(
         one,
         way,
@@ -129,7 +132,8 @@ export function boundApproaches(
     );
     if (rate !== 0)
       return { success: true, value: speed === null ? null : { seconds: way / speed.limit.value, limit: speed } };
-    if (fastest) return { success: true, value: fastestNeed(way, speed, acceleration) };
+    if (fastest)
+      return { success: true, value: fastestNeed(way, speed, acceleration) };
     const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
       {
         peak,

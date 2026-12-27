@@ -10,6 +10,7 @@ import type { IReadingScope } from "./IReadingScope";
 import { addDuration } from "./addDuration";
 import { choiceMoment } from "./choiceMoment";
 import { statementBodyIds } from "./statementBodyIds";
+import { tieMoments } from "./tieMoments";
 
 /**
  * Write the bounds that follow from the staging as a whole: every moment lies between its
@@ -53,43 +54,7 @@ export function boundMoments(
   const limited: readonly IAutoMovieResolvedBody[] = present.filter(
     ({ from, to }): boolean => from !== 0 || to !== 1,
   );
-  // Zero-offset union-find over already-recorded `[0, 0]` durations and aliases so moments tied
-  // to a body's begin (e.g. `act`'s `after("begin", STAGE_START, 0)`) are recognized as one moment.
-  const zeroParent: Int32Array = Int32Array.from(
-    { length: moments.length },
-    (_, i: number): number => i,
-  );
-  const findZero = (m: number): number => {
-    let root: number = m;
-    for (;;) {
-      const parent: number = zeroParent[root]!;
-      if (parent === root) break;
-      root = parent;
-    }
-    let cur: number = m;
-    while (cur !== root) {
-      const next: number = zeroParent[cur]!;
-      zeroParent[cur] = root;
-      cur = next;
-    }
-    return root;
-  };
-  const uniteZero = (a: number, b: number): void => {
-    const ra: number = findZero(a);
-    const rb: number = findZero(b);
-    if (ra !== rb) zeroParent[rb] = ra;
-  };
-  for (const [alias, target] of reading.named) uniteZero(alias, target);
-  const bySecond: Map<number, number> = new Map([[0, 0]]);
-  for (let m: number = 1; m < moments.length; ++m) {
-    const s: number | null = moments[m]!.second;
-    if (s === null) continue;
-    const prev: number | undefined = bySecond.get(s);
-    if (prev === undefined) bySecond.set(s, m);
-    else uniteZero(prev, m);
-  }
-  for (const { from, to, least, most } of reading.durations)
-    if (least === 0 && most === 0) uniteZero(from, to);
+  const isOneMoment = tieMoments(reading);
   for (const entry of entries) {
     const { node, number, address } = entry;
     if (node.type === "choice") boundChoice(entry);
@@ -117,7 +82,7 @@ export function boundMoments(
     if (openTrie === null || address === null) return false;
     const { path, passes } = address;
     let atPath: IOpenPathTrie | undefined = openTrie;
-    for (let i: number = 0; ; ++i) {
+    for (let i: number = 0;; ++i) {
       if (atPath.passes !== null) {
         let atPass: IOpenPassTrie | undefined = atPath.passes;
         for (let j: number = 0; j < passes.length; ++j) {
@@ -145,21 +110,6 @@ export function boundMoments(
     for (const begin of begins.has(0) ? [0] : begins)
       if (isOneMoment(begin, from) === false)
         addDuration(reading, entry.address, begin, from, reading.staging.tolerance.time);
-  }
-
-  /** Whether two moments are one by their names, zero-offset ties, or stated seconds. */
-  function isOneMoment(first: number, other: number): boolean {
-    if (findZero(first) === findZero(other)) return true;
-    const [one, two] = [
-      reading.named.get(first) ?? first,
-      reading.named.get(other) ?? other,
-    ];
-    const second: number | null = secondOf(one);
-    return one === two || (second !== null && second === secondOf(two));
-  }
-
-  function secondOf(moment: number): number | null {
-    return moment === 0 ? 0 : moments[moment]!.second;
   }
 
   function boundChoice(choice: IReadingEntry): void {
@@ -201,7 +151,9 @@ interface IOpenPathTrie {
   passes: IOpenPassTrie | null;
 }
 
-function buildOpenTrie(entries: readonly IReadingEntry[]): IOpenPathTrie | null {
+function buildOpenTrie(
+  entries: readonly IReadingEntry[],
+): IOpenPathTrie | null {
   let root: IOpenPathTrie | null = null;
   for (let i: number = 0; i < entries.length; ++i) {
     const entry: IReadingEntry = entries[i]!;
@@ -218,7 +170,8 @@ function buildOpenTrie(entries: readonly IReadingEntry[]): IOpenPathTrie | null 
       }
       atPath = next;
     }
-    if (atPath.passes === null) atPath.passes = { children: new Map(), open: false };
+    if (atPath.passes === null)
+      atPath.passes = { children: new Map(), open: false };
     let atPass: IOpenPassTrie = atPath.passes;
     for (let k: number = 0; k < passes.length; ++k) {
       const pass: number = passes[k]!;

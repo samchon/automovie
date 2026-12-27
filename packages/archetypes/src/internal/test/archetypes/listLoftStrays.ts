@@ -1,0 +1,108 @@
+import type {
+  IAutoMovieConstructionLoft,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+  IAutoMovieModelElement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+
+import { prepareArchetype } from "./prepareArchetype";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
+import { type IRow, type IStatedRow, rounding, strayRow } from "./strayRow";
+
+type Loft = IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, string>;
+type Loop = Loft["loops"][number];
+type Form = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, string>["form"];
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
+
+/** One loop of a loft as declared, and its sections told by straight bodies between them. */
+interface IProbe {
+  readonly id: string;
+  readonly axis: Loft["axis"];
+  readonly loop: Loop;
+}
+
+const BOX: Part["shape"] = { type: "box", width: 1, height: 1, depth: 1 };
+
+/**
+ * The lofts of a model whose drawn surface leaves the sections that they state.
+ *
+ * Two sections whose knots are all corners give straight walls, so each end of such a body has
+ * exactly the stated outline. The compiler reads the expressions of both.
+ */
+export function listLoftStrays(declaration: IAutoMovieModelDeclaration): string[] {
+  const probes: Map<string, IProbe> = new Map();
+  for (const { part, form, when } of declaration.drawings ?? []) {
+    // A drawing that another choice shows has no dimensions here.
+    if (when) continue;
+    for (const loft of loftsOf(form))
+      for (const loop of loft.loops) {
+        const id = `${typeof part === "string" ? part : part.path.join("/")} ${loft.name}.${loop.name}`;
+        probes.set(JSON.stringify([loft.axis, loop]), { id, axis: loft.axis, loop });
+      }
+  }
+  if (!probes.size) return [];
+  const drawings: [name: string, form: Loft][] = [...probes.values()].flatMap(({ axis, loop }, index) => {
+    // A channel by itself is a body.
+    const body = (sections: Loop["sections"]): Loft =>
+      ({ type: "loft", name: "probe", axis, loops: [{ name: loop.name, sections }] });
+    return [
+      [`probe${index}`, body(loop.sections)],
+      ...loop.sections.slice(1).map((above, k): [string, Loft] => [`probe${index}-${k}`, body(
+        [loop.sections[k]!, above].map(({ station, outline }) => ({
+          station, outline: outline.length > 1 ? outline.map((knot) => ({ ...knot, corner: true })) : outline,
+        })),
+      )]),
+    ];
+  });
+  const { model, reader } = prepareArchetype({
+    type: "model", id: "probes", location: declaration.location, name: "probes", draw: declaration.draw,
+    parts: drawings.map(([id]) => ({ id, shape: BOX, drawn: true })),
+    connections: drawings.map(([id]) => ({ parent: { part: null }, child: { part: id } })),
+    drawings: drawings.map(([part, form]) => ({ part, form })),
+    physics: null,
+  }, { tables: ["mesh"], sites: [] });
+  const rowsOf = (name: string, axis: Loft["axis"]): IRow[] => {
+    const { id } = model.parts.find((part) => part.name === name)!;
+    const { positions } = requireArchetypeFixture(reader.read({ type: "mesh", part: id, state: {} })).mesh;
+    return rowsAlong(axis, positions);
+  };
+  return [...probes.values()].flatMap(({ id, axis, loop: { sections } }, index) => {
+    const bodies = sections.slice(1).map((_, k) => rowsOf(`probe${index}-${k}`, axis));
+    const stated = sections.map((section, k): IStatedRow => ({
+      ...(k < bodies.length ? bodies[k]![0]! : bodies[k - 1]!.at(-1)!),
+      level: JSON.stringify(section.outline) === JSON.stringify(sections[k + 1]?.outline),
+    }));
+    const stray = strayRow(stated, rowsOf(`probe${index}`, axis));
+    return stray === undefined ? [] : [`${id} ${stray}`];
+  });
+}
+
+function loftsOf(form: Form): Loft[] {
+  if (form.type === "loft") return [form];
+  return form.type === "group" ? form.bodies.flatMap((body) => loftsOf(body.form)) : [];
+}
+
+/** The outline at each place of a drawn surface along a straight axis, from its lower end up. */
+function rowsAlong(axis: Loft["axis"], positions: ArrayLike<number>): IRow[] {
+  assert.ok(axis.type === "straight" || axis.type === "level", "Only a loft along a straight axis has rows.");
+  const [u, v] = axis.type === "level"
+    ? [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }]
+    : [axis.u, axis.v] as [IAutoMovieVector3, IAutoMovieVector3];
+  // The normal of a section plane is v x u.
+  const w = { x: v.y * u.z - v.z * u.y, y: v.z * u.x - v.x * u.z, z: v.x * u.y - v.y * u.x };
+  const along = (way: IAutoMovieVector3, i: number): number =>
+    way.x * positions[i]! + way.y * positions[i + 1]! + way.z * positions[i + 2]!;
+  const points = Array.from({ length: positions.length / 3 }, (_, i) =>
+    ({ at: along(w, 3 * i), u: along(u, 3 * i), v: along(v, 3 * i) })).sort((a, b) => a.at - b.at);
+  const rows: { at: number; reach: [number, number, number, number] }[] = [];
+  for (const point of points) {
+    let row = rows.at(-1);
+    if (!row || point.at - row.at > rounding(point.at))
+      rows.push(row = { at: point.at, reach: [-Infinity, -Infinity, -Infinity, -Infinity] });
+    for (const [way, value] of [point.u, point.v, -point.u, -point.v].entries())
+      row.reach[way] = Math.max(row.reach[way]!, value);
+  }
+  return rows;
+}

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { createHorseCartArchetype } from "../../../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeHorseCart {
   /** The model's id, its animal, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "animal" | "id" | "colors" | "spokes" | Dimension
+    "detail" | "location" | "measurements" | "animal" | "id" | "colors" | "spokes" | Dimension
   > {
     /**
      * Which read cart, whose own sizes stay, or a `specimen` of the author's
@@ -100,9 +100,18 @@ export namespace AutoMovieArchetypeHorseCart {
       affordances: [
         { id: "withers", frame: { translation: { x: 0, y: 1.6, z: 0 } } },
         { id: "buttock", frame: { translation: { x: 0, y: 1.05, z: -1.72 } } },
-        { id: "leftTug", frame: { translation: { x: 0.24, y: 1.12, z: -0.45 } } },
-        { id: "leftTerret", frame: { translation: { x: 0.08, y: 1.54, z: -0.45 } } },
-        { id: "leftDraft", frame: { translation: { x: 0.2, y: 1.016, z: 0.05 } } },
+        {
+          id: "leftTug",
+          frame: { translation: { x: 0.24, y: 1.12, z: -0.45 } },
+        },
+        {
+          id: "leftTerret",
+          frame: { translation: { x: 0.08, y: 1.54, z: -0.45 } },
+        },
+        {
+          id: "leftDraft",
+          frame: { translation: { x: 0.2, y: 1.016, z: 0.05 } },
+        },
       ],
       dimensions: { withersHeight: 1.6 },
     },

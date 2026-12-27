@@ -6,12 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GARDEN_TOOLS_BANDS } from "../../../internal/garden-tools/GARDEN_TOOLS_BANDS";
 import { GARDEN_TOOLS_COLORS } from "../../../internal/garden-tools/GARDEN_TOOLS_COLORS";
 import { GARDEN_TOOLS_FORMS } from "../../../internal/garden-tools/GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_REFERENCE } from "../../../internal/garden-tools/GARDEN_TOOLS_REFERENCE";
 import { GARDEN_TOOLS_UNITS } from "../../../internal/garden-tools/GARDEN_TOOLS_UNITS";
+import { GARDEN_TOOL_DRESS } from "../../../internal/garden-tools/GARDEN_TOOL_DRESS";
 import { createGardenToolArchetype } from "../../../internal/garden-tools/createGardenToolArchetype";
+import { detailGardenTool } from "../../../internal/garden-tools/detailGardenTool";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares garden tools: a hand trowel, a pair of bypass pruning shears, and a
@@ -35,13 +39,18 @@ export namespace AutoMovieArchetypeGardenTool {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeGardenTool.IParams,
+    { detail, ...params }: AutoMovieArchetypeGardenTool.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGardenTool.Affordance,
     AutoMovieArchetypeGardenTool.Dimension
   > {
-    return createGardenToolArchetype(params, seed);
+    return dressModel(
+      createGardenToolArchetype(params, seed),
+      detail,
+      GARDEN_TOOL_DRESS,
+      () => detailGardenTool(params),
+    );
   }
 
   /** The garden-tool kinds. */
@@ -391,12 +400,13 @@ export namespace AutoMovieArchetypeGardenTool {
   }
 
   /** Parameters of any garden tool. */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | IHandTrowelParams
     | IPruningShearsParams
     | ISeedlingParams
     | ISeedlingPlugParams
-    | INurseryPotParams;
+    | INurseryPotParams
+  );
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

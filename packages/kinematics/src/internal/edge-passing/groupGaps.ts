@@ -1,44 +1,51 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import { overlapInTime } from "../schedule-setting/overlapInTime";
 import type { IKeptGap } from "./IKeptGap";
 
-/** Put the pairs together for which one body leaves its way in times that overlap. */
-export function groupGaps(gaps: readonly IKeptGap[]): readonly IGapGroup[] {
-  let groups: readonly IGapGroup[] = [];
+/**
+ * Find each body's connected intervals in one sweep. The last request to
+ * enter a group decides when its way is tried, as in incremental merging.
+ * A point at a border joins both sides. Two spans just touching do not.
+ */
+export function groupGaps<Gap extends IKeptGap>(
+  gaps: readonly Gap[],
+): readonly IGapGroup<Gap>[] {
+  const entries: { body: number; gap: Gap; order: number }[] = [];
   for (const gap of gaps)
     for (
       const body of
       gap.yields === -1 ? new Set([gap.a.body, gap.b.body]) : [gap.yields]
-    ) {
-      const isBeside = (one: IGapGroup): boolean => one.body === body &&
-        overlapInTime(one.interval, gap.interval);
-      const near: readonly IGapGroup[] = [
-        ...groups.filter(isBeside),
-        { body, interval: gap.interval, gaps: [gap] },
-      ];
-      groups = [
-        ...groups.filter((one) => !isBeside(one)),
-        {
-          body,
-          interval: { start: Math.min(...near.map(({ interval }) => interval.start)), end: Math.max(...near.map((
-            { interval },
-          ) => interval.end)) },
-          gaps: near.flatMap((one) => one.gaps),
-        },
-      ];
+    )
+      entries.push({ body, gap, order: entries.length });
+  entries.sort((a, b) => a.body - b.body || a.gap.interval.start - b.gap.interval.start ||
+    a.gap.interval.end - b.gap.interval.end);
+  const groups: IGapGroup<Gap>[] = [];
+  let last: IGapGroup<Gap> | undefined;
+  for (const { body, gap, order } of entries) {
+    const { start, end } = gap.interval;
+    if (!last || last.body !== body || start > last.interval.end ||
+      (start === last.interval.end && start < end && !last.point)) {
+      last =
+        { body, interval: gap.interval, gaps: [gap], order, point: start === end };
+      groups.push(last);
+    } else {
+      if (end > last.interval.end) {
+        last.interval = { start: last.interval.start, end };
+        last.point = false;
+      }
+      if (start === end && end === last.interval.end) last.point = true;
+      last.order = Math.max(order, last.order);
+      last.gaps.push(gap);
     }
-  return groups;
+  }
+  return groups.sort((a, b) => a.order - b.order);
 }
 
 /** Pairs that one body gets past by one way. */
-interface IGapGroup {
-  /** Number of the body. */
+interface IGapGroup<Gap> {
   readonly body: number;
-
-  /** Seconds in which it may leave its way. */
-  readonly interval: IAutoMovieMotionInterval;
-
-  /** The pairs. */
-  readonly gaps: readonly IKeptGap[];
+  interval: IAutoMovieMotionInterval;
+  readonly gaps: Gap[];
+  order: number;
+  point: boolean;
 }

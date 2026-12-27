@@ -12,7 +12,6 @@ import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKin
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
-import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipJoint } from "./IClipJoint";
@@ -23,11 +22,12 @@ import type { IClipTransfer } from "./IClipTransfer";
 import { chooseAngleBranches } from "./chooseAngleBranches";
 import { clampJointAngles } from "./clampJointAngles";
 import { findClipLink } from "./findClipLink";
+import { fitSlides } from "./fitSlides";
 import { followClipLeaders } from "./followClipLeaders";
+import { orderClipLeaders } from "./orderClipLeaders";
 import { readClipMotion } from "./readClipMotion";
 import { readClipRange } from "./readClipRange";
 import { solveJointAngles } from "./solveJointAngles";
-import { solveSlides } from "./solveSlides";
 import { turnClipJoint } from "./turnClipJoint";
 import { wantClipAttitudes } from "./wantClipAttitudes";
 
@@ -87,25 +87,39 @@ export function transferAttitudes(
       0))
       cut.set(coordinate, { most, at });
   };
-  const all: readonly ILedCoordinate[] = listLedCoordinates(rig);
+  const all: readonly ILedCoordinate[] = orderClipLeaders(rig);
   const followers: ReadonlySet<number> = new Set(
     all.map(({ follower }) => follower),
   );
   const moved: number[] = [];
+  const lost = new Map<string, number>();
+  const deferred: (() => void)[] = [];
+  const slides = new Map(map.slides.map((slide) => [slide.to, slide]));
+  const ready = new Map<number, number>();
+  const byLink = new Map<number, ILedCoordinate[]>();
+  for (const entry of all) {
+    let link = rig.coordinates[entry.follower]!.link;
+    for (const leader of entry.leaders)
+      link =
+        Math.max(link, rig.coordinates[leader]!.link + 1, ready.get(leader) ?? 0);
+    ready.set(entry.follower, link);
+    const list = byLink.get(link);
+    if (list) list.push(entry);
+    else byLink.set(link, [entry]);
+  }
 
   for (let link: number = 1; link < rig.links.length; ++link) {
     const motion: IClipMotion = readClipMotion(rig, link);
-    const slide = map.slides.find(
-      ({ to }) => to === rig.rig.joints![rig.links[link]!.joint]!.id,
-    );
-    const led = (coordinate: number): boolean => all.some((
-      { follower, leaders },
-    ) =>
-      follower === coordinate && leaders.every((leader) => rig.coordinates[leader]!.link < link));
+    const slide = slides.get(rig.rig.joints![rig.links[link]!.joint]!.id);
+    const led = (coordinate: number): boolean => (ready.get(coordinate) ??
+      Infinity) <=
+      link;
     const held: readonly boolean[] = motion.turns.map(({ coordinate }) =>
       led(coordinate),
     );
-    for (const { values: at } of poses) followClipLeaders(rig, at, link);
+    const known = byLink.get(link);
+    if (known)
+      for (const { values: at } of poses) followClipLeaders(rig, known, at);
     const read = (second: number): readonly number[] => motion.turns.map(
       ({ coordinate }) => poses[second]!.values[coordinate]!,
     );
@@ -178,7 +192,9 @@ export function transferAttitudes(
       const start: IAutoMovieVector3 = parent < 0
         ? own
         : V.subtract(own, vectorAt(compared.places, 3 * parent));
-      frames.forEach((frame, second) => {
+      // A slide can follow a leader farther down the tree. Fit its remaining
+      // axes only once that displacement is known, never treating it as free.
+      const fit = (): void => frames.forEach((frame, second) => {
         const place: IAutoMovieVector3 = vectorAt(frame.places, 3 * from);
         // How far the link stands from where its parent would carry it.
         const shift: IAutoMovieVector3 = parent < 0 ? V.subtract(place, start) : V.subtract(
@@ -186,20 +202,39 @@ export function transferAttitudes(
           Q.rotateVector(Q.multiply(quaternionAt(frame.turns, 4 * parent), Q.inverse(quaternionAt(compared.turns, 4 * parent))), start),
         );
         const angles: readonly number[] = read(second);
-        const found: readonly number[] = solveSlides(
-          motion.slides.map(({ axis, after }) => Q.rotateVector(turnClipJoint(motion, angles, after), axis)),
-          V.scale(Q.rotateVector(Q.multiply(Q.inverse(base(second)), axes), shift), slide.scale),
-        );
         const at: Float64Array = poses[second]!.values;
-        motion.slides.forEach(({ coordinate }, index) => {
-          if (led(coordinate)) return;
-          const { least, most } = readClipRange(rig, coordinate, (other) => (rig.coordinates[other]!.link >= 0 && rig.coordinates[other]!.link <= link ? at[other]! : null));
-          const value: number = values[coordinate]! + found[index]!;
-          at[coordinate] = Math.min(most, Math.max(least, value));
-          if (Math.abs(value - at[coordinate]!) > CLIP_DEGENERATE)
-            note(coordinate, Math.abs(value - at[coordinate]!), frame.time);
+        const directions = motion.slides.map(({ axis, after }) => Q.rotateVector(turnClipJoint(motion, angles, after), axis));
+        const requested = V.scale(Q.rotateVector(Q.multiply(Q.inverse(base(second)), axes), shift), slide.scale);
+        const bounds = motion.slides.map(({ coordinate }) => {
+          const start = values[coordinate]!;
+          if (followers.has(coordinate)) {
+            const held = at[coordinate]! - start;
+            return { least: held, most: held };
+          }
+          const { least, most } = readClipRange(rig, coordinate, (other) =>
+            rig.coordinates[other]!.link >= 0 && rig.coordinates[other]!.link <= link ? at[other]! : null);
+          return { least: least - start, most: most - start };
         });
+        const found = fitSlides(directions, requested, bounds);
+        let residual = requested;
+        motion.slides.forEach(({ coordinate }, index) => {
+          residual = V.addScaled(residual, directions[index]!, -found.values[index]!);
+          if (followers.has(coordinate)) return;
+          at[coordinate] = values[coordinate]! + found.values[index]!;
+          if (found.cut[index]! > CLIP_DEGENERATE)
+            note(coordinate, found.cut[index]!, frame.time);
+        });
+        const miss = V.length(residual);
+        if (
+          miss > 16 * Number.EPSILON * V.length(requested) && slide.scale !== 0
+        )
+          lost.set(slide.from, Math.max(lost.get(slide.from) ?? 0, miss / Math.abs(slide.scale)));
       });
+      if (
+        motion.slides.some(({ coordinate }) => followers.has(coordinate) && !led(coordinate))
+      )
+        deferred.push(fit);
+      else fit();
       moved.push(...motion.slides.map(({ coordinate }) => coordinate));
     }
 
@@ -211,9 +246,15 @@ export function transferAttitudes(
     }
   }
   // A follower whose leader stands behind it takes its value last.
-  for (const { values: at } of poses) followClipLeaders(rig, at);
+  const late = byLink.get(rig.links.length);
+  if (late)
+    for (const { values: at } of poses) followClipLeaders(rig, late, at);
+  for (const fit of deferred) fit();
+  if (deferred.length)
+    for (const { values: at } of poses) followClipLeaders(rig, all, at);
   return {
     poses,
+    lost,
     wanted,
     cut,
     moved: moved.filter((coordinate) => !followers.has(coordinate)).sort(

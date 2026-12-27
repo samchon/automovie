@@ -17,6 +17,9 @@ export function humanMassOfFat(
   stature: number,
   age: number = HUMAN_BODY_ANATOMY_MEAN_AGE[sex === "male" ? 1 : 0],
 ): number {
-  const index: number = (percentage - 0.23 * age + (sex === "male" ? 10.8 : 0) + 5.4) / 1.2;
+  const index: number = (percentage - 0.23 * age +
+    (sex === "male" ? 10.8 : 0) +
+    5.4) /
+    1.2;
   return (index * stature * stature) / 1e6;
 }

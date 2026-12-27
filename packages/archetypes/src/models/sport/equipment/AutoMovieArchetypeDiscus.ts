@@ -5,12 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
-import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a discus for competition. */
 export namespace AutoMovieArchetypeDiscus {
@@ -70,7 +73,10 @@ export namespace AutoMovieArchetypeDiscus {
    * The parameters: the category, and any free dimension the author states, inside
    * the rule's range or not.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -100,6 +106,8 @@ export namespace AutoMovieArchetypeDiscus {
    * over the rim, its thickness the aperture; `edge` is the top of the rim the
    * fingertips hook, toward `+Z`.
    *
+   * Use `detail: "high"` for the plates let into both sides and the step at the metal rim.
+   *
    * @param params The category and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -111,7 +119,13 @@ export namespace AutoMovieArchetypeDiscus {
     AutoMovieArchetypeDiscus.Affordance,
     AutoMovieArchetypeDiscus.Dimension
   > {
-    return createDiscusArchetype(params, seed);
+    const { detail, ...discus } = params;
+    return dressModel(
+      createDiscusArchetype(discus, seed),
+      detail,
+      [],
+      () => SPORT_DRAWINGS.discus,
+    );
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */

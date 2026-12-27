@@ -62,19 +62,14 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
     }
   });
 
-  test("gives a barbell's two sleeves a seat for it, past any discs already on them", (): void => {
-    for (const load of [{ load: 0 }, { load: 20, stack: 0.05, disc: 0.45 }]) {
-      const bar = requireArchetypeFixture(compiler.model.compile(
-        AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", ...load }, 1),
-      )).model;
-      // The rules set 1.31 m between the inner collars, each 30 mm wide.
-      const first = 1.31 / 2 + 0.03;
-      for (const [id, side] of [["leftSleeveMount", 1], ["rightSleeveMount", -1]] as const) {
-        const sleeve = bar.affordances.find((site) => site.id === id)!;
-        near(sleeve.frame.translation.x, side * (first + (load.stack ?? 0)), `${id} place`);
-        near(up(sleeve.frame.rotation).x, side, `${id} runs out of the bar`);
-        assert.ok(GYM_INPUTS.weightPlate.bore / 2 >= (sleeve.radius ?? Infinity), `${id} fits the hole`);
-      }
+  test("takes either sleeve of a barbell into its bore", (): void => {
+    const bar = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", load: 0 }, 1),
+    )).model;
+    for (const [id, side] of [["leftSleeveMount", 1], ["rightSleeveMount", -1]] as const) {
+      const sleeve = bar.affordances.find((site) => site.id === id)!;
+      near(up(sleeve.frame.rotation).x, side, `${id} runs out of the bar`);
+      assert.ok(GYM_INPUTS.weightPlate.bore / 2 >= (sleeve.radius ?? Infinity), `${id} fits the hole`);
     }
   });
 

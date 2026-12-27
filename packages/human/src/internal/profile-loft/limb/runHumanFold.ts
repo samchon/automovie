@@ -1,0 +1,50 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
+import type { IHumanFold } from "./IHumanFold";
+
+/** Way of the lowest point of the fold from the middle of the body, as a share of half the hip breadth. Women have 0.41 to 0.45 and men 0.52. */
+const LOWEST: number = 0.45;
+/** The fold ends at this share, where the seat passes into the thigh without an edge. */
+const END: number = 0.76;
+/**
+ * Rise of the fold beside its lowest point as a share of the way down from the seat, for the square of the way aside in
+ * half hip breadths, to the cleft and outwards. ESTIMATE: on a way of 89 mm and a half breadth of 165 it is 10 at 17 mm from
+ * the middle and 16 at 125.
+ */
+const RISE: { readonly inside: number; readonly outside: number } = {
+  inside: 0.9,
+  outside: 1.9,
+};
+/** Shares of the way from the bone to the hindmost skin over which the front and the sides pass into the back. */
+const BACK: readonly [number, number] = [0.2, 0.7];
+
+/**
+ * How the fold of the buttock runs round the thigh.
+ *
+ * Bands hold the skin to the sitting bone, so the fold is lowest and sharpest there. To the cleft and outwards it rises, and
+ * outwards it opens until the seat runs down into the thigh. The front and the outer side have no fold.
+ *
+ * ESTIMATE: the lowest point follows from the surveys of Young 1983 and McConville 1980, the bands of the inner third from the
+ * dissections of Da Rocha 2008. No source measures how much the fold rises.
+ *
+ * @param point Skin of the thigh at the fold.
+ * @param bone Point of the thigh's bone at the seat, to the front.
+ * @returns How far the fold lies over its lowest point as a share of the way from the seat, and how firmly it is held, up to 1.
+ */
+export function runHumanFold(
+  { seat: { outside, back } }: Pick<IHumanFold, "seat">, [left, ahead]: readonly [left: number, ahead: number], bone: number,
+): { readonly rise: number; readonly held: number } {
+  const share: number = left / outside;
+  const behind: number = U.smoothstepBetween(
+    BACK[0],
+    BACK[1],
+    (bone - ahead) / (bone - back),
+  );
+  const aside: number = share - LOWEST;
+  // Past its end nothing shows of the fold, and it comes back to the level of the side.
+  const kept: number = behind * U.smoothstepBetween(1, END, share);
+  return {
+    rise: (aside < 0 ? RISE.inside : RISE.outside) * aside * aside * kept,
+    held: behind * U.smoothstepBetween(END, LOWEST, share),
+  };
+}

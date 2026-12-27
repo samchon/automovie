@@ -26,7 +26,9 @@ export function listTargetShares(
   const numbers: ReadonlyMap<string, number> = new Map(
     channels.map(({ id, number }) => [id, number]),
   );
-  const stated: ReadonlySet<string> = new Set(outputs.map(({ channel }) => channel));
+  const stated: ReadonlySet<string> = new Set(
+    outputs.map(({ channel }) => channel),
+  );
   const free = channels.filter(({ id }) => !stated.has(id));
   return names.map((name): readonly ITargetShare[] => [
     ...outputs.flatMap(({ channel, factor, to }): readonly ITargetShare[] => {

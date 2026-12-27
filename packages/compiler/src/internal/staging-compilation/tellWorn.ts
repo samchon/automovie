@@ -1,10 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRigLoose,
-  IAutoMovieStagedBody,
-  IAutoMovieStagedMotion,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
 import {
@@ -12,6 +9,8 @@ import {
   AutoMovieKinematicsLooseStopping,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
+
+import { prepareDeparture } from "./prepareDeparture";
 
 /**
  * Tell which dressings stand as bodies of their own while their wearer moves.
@@ -21,31 +20,47 @@ import {
  * drawn as the model of its wearer and so is no body, needs no word.
  *
  * @param bodies The bodies as they are declared.
- * @param isWornBy Whether a declaration is a dressing on the body of another one.
+ * @param names Names of the figures and wearers in this reading.
  * @returns Findings at their places in the resolved staging.
  */
 export function tellWorn(
   bodies: readonly IAutoMovieStagingBody[],
   { compilation: { motion }, timed }: Pick<AutoMovieKinematicsStepPlaying.IDrawn, "compilation" | "timed">,
-  isWornBy: (dressing: IReference, body: IReference) => boolean,
+  names: {
+    readonly wearer: (dressing: IReference) => string | null;
+    readonly figure: (body: IReference) => string;
+  },
 ): readonly AutoMovieKinematicsStepPlaying.IFinding[] {
   // Without times every body only stands.
   if (timed === undefined) return [];
-  const drawn: ReadonlyMap<string, IDrawnBody> = new Map(
-    timed.staging.bodies.flatMap(({ id }, number) => {
-      const reference: IReference | null = referenceOf(bodies.find((one) => one.id === id));
-      const body: number = motion.bodies.findIndex((one) => one.id === id);
-      return reference === null || body === -1 ? [] : [[id, { number, body, reference }] as const];
-    }),
-  );
-  return [...drawn].flatMap(([id, { number, body, reference }]): readonly AutoMovieKinematicsStepPlaying.IFinding[] => {
+  const declared = new Map<string, IAutoMovieStagingBody>();
+  for (const one of bodies)
+    if (!declared.has(one.id)) declared.set(one.id, one);
+  const numbers = new Map<string, number>();
+  for (const [index, one] of motion.bodies.entries())
+    if (!numbers.has(one.id)) numbers.set(one.id, index);
+  const drawn = new Map<string, IDrawnBody>();
+  for (const [number, { id }] of timed.staging.bodies.entries()) {
+    const reference = referenceOf(declared.get(id));
+    const body = numbers.get(id);
+    if (reference && body !== undefined)
+      drawn.set(id, { number, body, reference });
+  }
+  const figures = new Map<string, [string, IDrawnBody][]>();
+  const remaining = drawn.entries();
+  const leaves = prepareDeparture(motion);
+  return [...drawn].flatMap((
+    [id, { number, body, reference }],
+  ): readonly AutoMovieKinematicsStepPlaying.IFinding[] => {
     const stiff: readonly IAutoMovieRigLoose[] = (timed.staging.bodies[number]!.rig.rig.loose ?? []).filter(
       (part, loose) => part.type !== "joints" && AutoMovieKinematicsLooseStopping.moverOf(timed, { body: number, link: null, loose }) === "lag",
     );
     if (stiff.length === 0) return [];
-    const wearer = [...drawn].find(([, one]) => one.body !== body && isWornBy(reference, one.reference));
-    if (wearer === undefined || !leaves(motion, wearer[1].body, motion.bodies[body]!)) return [];
-    const names: string = stiff.map((part) => `"${part.id}"`).join(", ");
+    const target = names.wearer(reference);
+    if (target === null) return [];
+    const wearer = firstOther(target, body);
+    if (wearer === undefined || !leaves(wearer[1].body, body)) return [];
+    const parts: string = stiff.map((part) => `"${part.id}"`).join(", ");
     return [AutoMovieKinematicsFindingPlacing.write({
       kind: "uncalculated",
       severity: "warning",
@@ -53,9 +68,27 @@ export function tellWorn(
       value: id,
       expected: "A dressing that goes along with its wearer",
       reason: `"${id}" stands as a body of its own and keeps the shape of its asset, while "${wearer[0]}", who wears it, moves.`,
-      fix: `Draw "${wearer[0]}" with the dressing as its model, where the cloth follows the skin by weights, and leave this body out. Or name ${names} in \`simulates\` of this body where the cloth itself is seen to move.`,
+      fix: `Draw "${wearer[0]}" with the dressing as its model, where the cloth lies on the skin in every pose, and leave this body out. Or name ${parts} in \`simulates\` of this body where the cloth itself is seen to move.`,
     })];
   });
+
+  // Stop at the first match so later skins never become dependencies unnecessarily.
+  function firstOther(
+    target: string,
+    body: number,
+  ): [string, IDrawnBody] | undefined {
+    const match = figures.get(target)?.find(([, other]) => other.body !== body);
+    if (match) return match;
+    for (let next = remaining.next(); !next.done; next = remaining.next()) {
+      const candidate = next.value;
+      const name = names.figure(candidate[1].reference);
+      const group = figures.get(name);
+      if (!group) figures.set(name, [candidate]);
+      else if (group.length === 1) group.push(candidate);
+      if (name === target && candidate[1].body !== body) return candidate;
+    }
+    return undefined;
+  }
 }
 
 type IReference = IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>;
@@ -67,36 +100,8 @@ interface IDrawnBody {
   readonly reference: IReference;
 }
 
-function referenceOf(body: IAutoMovieStagingBody | undefined): IReference | null {
+function referenceOf(
+  body: IAutoMovieStagingBody | undefined,
+): IReference | null {
   return body?.rig.type === "reference" ? body.rig : null;
-}
-
-/** Whether a wearer moves out of the place or the shape of a dressing. */
-function leaves(
-  motion: IAutoMovieStagedMotion,
-  wearer: number,
-  dressing: IAutoMovieStagedBody,
-): boolean {
-  if (Array.from(motion.bodies[wearer]!.coordinates).some((curve) => curve !== -1 && AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[curve]!)))
-    return true;
-  const isHeld: boolean = dressing.placements.length > 0 &&
-    dressing.placements.every((placement) => placement.type === "held" && placement.body === wearer);
-  return !isHeld && isCarried(motion, wearer, []);
-}
-
-/** Whether the root of a body moves in the world. */
-function isCarried(
-  motion: IAutoMovieStagedMotion,
-  body: number,
-  open: readonly number[],
-): boolean {
-  if (open.includes(body)) return false;
-  const { placements } = motion.bodies[body]!;
-  return placements.some((placement) =>
-    AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[placement.place]!) ||
-    AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[placement.attitude]!) ||
-    (placement.type === "held" && (
-      isCarried(motion, placement.body, [...open, body]) ||
-      Array.from(motion.bodies[placement.body]!.coordinates).some((curve) => curve !== -1 && AutoMovieGeometryCubicPieceOperations.stagedCurveVaries(motion.curves[curve]!))
-    )));
 }

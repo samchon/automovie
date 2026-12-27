@@ -20,7 +20,8 @@ export function applySceneDeliveryCrop(
     crop,
   );
   clearDrawFaults(camera, "crop-past-gate");
-  if (past !== null) setDrawFault(camera, { code: "crop-past-gate", message: past });
+  if (past !== null)
+    setDrawFault(camera, { code: "crop-past-gate", message: past });
   if (whole) camera.clearViewOffset();
   else {
     const fullWidth: number = isPerspectiveCamera(camera)

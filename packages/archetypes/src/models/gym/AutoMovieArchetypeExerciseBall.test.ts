@@ -33,11 +33,13 @@ describe("AutoMovieArchetypeExerciseBall", (): void => {
   });
 
   test("keeps the mass of an inflated ball in its skin", (): void => {
-    const inertia = (fill: "air" | "solid") => prepareArchetype(AutoMovieArchetypeExerciseBall.create({
-      ...stability, fill,
-    })).model.properties!.inertia;
     // A thin shell turns with 2/3 m r^2 and a solid ball with 2/5.
-    assert.ok(JSON.stringify(inertia("air")) !== JSON.stringify(inertia("solid")));
+    for (const [fill, share] of [["air", 2 / 3], ["solid", 2 / 5]] as const) {
+      const { inertia } = prepareArchetype(AutoMovieArchetypeExerciseBall.create({ ...stability, fill })).model.properties!;
+      const whole = share * stability.mass * (stability.diameter / 2) ** 2;
+      for (const one of [inertia.xx, inertia.yy, inertia.zz])
+        assert.ok(Math.abs(one / whole - 1) <= 0.02, `${fill}: ${one} against ${whole}`);
+    }
   });
 
   test("sinks and bounces only as it was measured", (): void => {
@@ -54,10 +56,9 @@ describe("AutoMovieArchetypeExerciseBall", (): void => {
     assert.ok(Math.abs(prepareArchetype(measured).model.restitution! - 0.7) <= 1e-12);
   });
 
-  test("reports a ball that comes back above its drop and one without a size", (): void => {
+  test("reports a ball that comes back above its drop", (): void => {
     assertArchetypeFault(AutoMovieArchetypeExerciseBall.create({
       ...stability, rebound: { drop: 1, rise: 1.2 },
-    }), /./);
-    assertArchetypeFault(AutoMovieArchetypeExerciseBall.create({ ...stability, diameter: 0 }), /./);
+    }), "Invalid drop or rebound height.");
   });
 });

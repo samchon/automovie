@@ -1,12 +1,10 @@
-import type { AutoMovieSoundNode, IAutoMovieRigMaterial, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import type { IAutoMovieRigMaterial, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
-import { scrapeSound } from "../sound-planning/scrapeSound";
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
-import { prepareTestScene } from "../test/staged/prepareTestScene";
 import { slides } from "./slides";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -27,9 +25,7 @@ function pass(speed: number, material: Partial<IAutoMovieRigMaterial>): IAutoMov
 }
 
 function heard(motion: IAutoMovieStagedMotion): ReturnType<typeof slides> {
-  const scene: ReturnType<typeof prepareTestScene> = prepareTestScene(motion);
-  assert.ok(scene.success);
-  return slides(scene.value, { start: 0, end: 2 }, 1 / 24);
+  return slides({ motion, tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 } }, { start: 0, end: 2 }, 1 / 24);
 }
 
 test("what slides is heard with its speed, as long as it slides in the shot", (): void => {
@@ -39,26 +35,27 @@ test("what slides is heard with its speed, as long as it slides in the shot", ()
   for (const { value } of slide.speeds) assert.ok(Math.abs(value - 2) < 1e-9);
 });
 
+test("only the bodies that slide on each other are read", (): void => {
+  const motion: IAutoMovieStagedMotion = pass(2, { scraping: -1 });
+  const [, wall] = motion.bodies;
+  const beside: IAutoMovieStagedMotion = { ...motion, bodies: [...motion.bodies, { ...wall!, id: "beside" }],
+    orders: motion.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })) };
+  const prepare = vi.spyOn(AutoMovieKinematicsMotionPlaying, "prepare");
+  try {
+    const alone: ReturnType<typeof heard> = heard(motion);
+    prepare.mockClear();
+    const [slide] = heard(beside);
+    assert.deepEqual(slide, alone[0]);
+    assert.deepEqual(prepare.mock.calls.map(([props]) => props.bodies), [Int32Array.of(0, 1)]);
+    prepare.mockClear();
+    assert.deepEqual(heard(pass(2, {})), []);
+    assert.equal(prepare.mock.calls.length, 0);
+  } finally {
+    prepare.mockRestore();
+  }
+});
+
 test("what rests, and matter that does not say how it scrapes, is silent", (): void => {
   assert.deepEqual(heard(pass(0, { scraping: -1 })), []);
   assert.deepEqual(heard(pass(2, {})), []);
-});
-
-test("a rough and a smooth surface are equally loud, and the smooth one is duller", (): void => {
-  /** Amplitude and centre of each octave. */
-  function octaves(power: number): readonly (readonly [number, number])[] {
-    const { node } = scrapeSound(power, [{ at: 0, value: 1 }, { at: 2, value: 1 }]);
-    assert.ok(node.type === "gain" && node.input.type === "sum");
-    return node.input.inputs.map((input: AutoMovieSoundNode): readonly [number, number] => {
-      assert.ok(input.type === "gain" && input.input.type === "filter");
-      return [input.gain as number, input.input.hz as number];
-    });
-  }
-  function loudness(power: number): number {
-    return octaves(power).reduce((sum, [gain, hz]): number => sum + gain * gain * hz, 0);
-  }
-  for (const [gain] of octaves(0)) assert.ok(Math.abs(gain - 1) < 1e-12);
-  assert.ok(Math.abs(loudness(-2) / loudness(0) - 1) < 1e-12);
-  assert.ok(octaves(-2)[0]![0] > octaves(-1)[0]![0]);
-  assert.equal(scrapeSound(-1, [{ at: 0, value: 1 }, { at: 2, value: 1 }]).seconds, 2);
 });

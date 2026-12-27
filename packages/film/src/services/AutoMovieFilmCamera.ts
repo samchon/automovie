@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmView, IAutoMovieResolvedCamera } from "@automovie/interface";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieResolvedCamera,
+} from "@automovie/interface";
 
 import type { IPlacement } from "../internal/camera/IPlacement";
 import { exposure as expose } from "../internal/camera/exposure";

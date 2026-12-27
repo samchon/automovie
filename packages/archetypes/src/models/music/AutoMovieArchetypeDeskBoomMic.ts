@@ -7,8 +7,12 @@ import type {
 
 import { BOOM_MIC_BUILD } from "../../internal/desk-boom-mic/BOOM_MIC_BUILD";
 import { BOOM_MIC_COLORS } from "../../internal/desk-boom-mic/BOOM_MIC_COLORS";
+import { BOOM_MIC_DRAWINGS } from "../../internal/desk-boom-mic/BOOM_MIC_DRAWINGS";
+import { BOOM_MIC_DRESS } from "../../internal/desk-boom-mic/BOOM_MIC_DRESS";
 import { BOOM_MIC_UNITS } from "../../internal/desk-boom-mic/BOOM_MIC_UNITS";
 import { createDeskBoomMicArchetype } from "../../internal/desk-boom-mic/createDeskBoomMicArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a desk-clamped spring boom microphone with a pop filter. */
 export namespace AutoMovieArchetypeDeskBoomMic {
@@ -24,7 +28,13 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createDeskBoomMicArchetype(params, seed);
+    const { detail, ...boom } = params;
+    return dressModel(
+      createDeskBoomMicArchetype(boom, seed),
+      detail,
+      BOOM_MIC_DRESS,
+      () => BOOM_MIC_DRAWINGS,
+    );
   }
 
   /**
@@ -74,7 +84,8 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

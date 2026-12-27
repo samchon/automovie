@@ -17,6 +17,8 @@ export function askLimit(
     direction: null,
     any: false,
     without: [],
+    cuts: [],
+    kept: false,
     ask,
   };
 }

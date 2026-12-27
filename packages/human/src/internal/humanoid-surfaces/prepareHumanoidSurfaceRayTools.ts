@@ -75,7 +75,7 @@ export function prepareHumanoidSurfaceRayTools(
     const built: IHumanoidSurfaceShapeReading[] = part.shapes.map(
       (shape: IAutoMoviePhysicalShape): IHumanoidSurfaceShapeReading => {
         const hull: IAutoMoviePhysicalHullFaces.IHull | undefined = shape.kind === "hull"
-          ? shape.hull ?? buildPhysicalHullFaces(shape.points, false)
+          ? (shape.hull ?? buildPhysicalHullFaces(shape.points, false))
           : undefined;
         // The normal turns across an edge over half of what pressed skin gives.
         let boundNormal: IHumanoidSurfaceRayNormal | undefined;
@@ -112,14 +112,8 @@ export function prepareHumanoidSurfaceRayTools(
     const inverse: IAutoMovieQuaternion = inverseQuaternion(r.rotation);
     return {
       bone,
-      point: rotateVector(
-        inverse,
-        subtract(world, r.position),
-      ),
-      normal: rotateVector(
-        inverse,
-        normalize(direction),
-      ),
+      point: rotateVector(inverse, subtract(world, r.position)),
+      normal: rotateVector(inverse, normalize(direction)),
     };
   }
   // The body's stature: the top of its colliders at rest above the floor at zero.
@@ -136,9 +130,13 @@ export function prepareHumanoidSurfaceRayTools(
       middle.z *= 0.5;
       return middle;
     }
-    const section = s.type === "station" && s.frontTangent ? segment(s.bone).bounds : undefined;
+    const section = s.type === "station" && s.frontTangent
+      ? segment(s.bone).bounds
+      : undefined;
     return humanSurfaceStation(
-      s, at(s.bone).position, at(s.toward).position,
+      s,
+      at(s.bone).position,
+      at(s.toward).position,
       s.type === "level" ? s.level * stature : undefined,
       section && { rear: section.min.z, front: section.max.z },
     );
@@ -167,10 +165,15 @@ export function prepareHumanoidSurfaceRayTools(
         left = reading;
       }
     }
-    if ((far <= -Infinity || left === undefined) && primary.segment.shapes.length > 0) {
+    if (
+      (far <= -Infinity ||
+      left === undefined) &&
+      primary.segment.shapes.length > 0
+    ) {
       const record = HUMAN_JOINT_TABLE.get(bone);
       const adjacent: string[] = [];
-      if (record?.parent && segments.has(record.parent)) adjacent.push(record.parent);
+      if (record?.parent && segments.has(record.parent))
+        adjacent.push(record.parent);
       for (const [other, info] of HUMAN_JOINT_TABLE.entries()) {
         if (info.parent === bone && segments.has(other)) adjacent.push(other);
       }

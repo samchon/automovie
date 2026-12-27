@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedSpan,
   IAutoMovieStagingReportRound,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
@@ -9,6 +10,8 @@ import type { ISpanWork } from "./ISpanWork";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { coversSpan } from "./coversSpan";
 import { halveSpan } from "./halveSpan";
+import { isUnstated } from "./isUnstated";
+import { sharesUnknown } from "./sharesUnknown";
 import { uniteSpans } from "./uniteSpans";
 
 /**
@@ -28,6 +31,8 @@ import { uniteSpans } from "./uniteSpans";
  * @param ids The bodies of the staging by their numbers.
  * @param known Larger spans that earlier rounds have found.
  * @param targets Declared poses that can coincide with a worst second.
+ * @param tolerance What a place and a turn may miss, which tells how finely a time is divided.
+ * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties.
  */
 export function planSpans(
   works: readonly ISpanWork[],
@@ -37,6 +42,8 @@ export function planSpans(
   ids: readonly string[],
   known: readonly IAutoMovieResolvedSpan[] = [],
   targets: readonly Pick<ITarget, "second" | "statements">[] = [],
+  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  cornersOf?: Parameters<typeof halveSpan>[4],
 ): IPlan {
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
@@ -54,11 +61,9 @@ export function planSpans(
       // The correction can already cover a contact whose boundary only
       // now enters the violated interval. Keep that second exactly. A lone
       // worst second without a target moves as the correction improves.
-      for (const second of span.seconds) {
-        if (held.span.seconds.includes(second) || held.between.includes(second)) continue;
-        if (span.seconds.length === 1 && second === span.worst &&
-            !targets.some((target) => target.second === second &&
-              target.statements.some((number) => span.statements.includes(number)))) continue;
+      for (const second of isUnstated(span, targets) ? [] : span.seconds) {
+        if (held.span.seconds.includes(second) || held.between.includes(second))
+          continue;
         const required = missing.get(held.span) ?? new Set<number>();
         required.add(second);
         missing.set(held.span, required);
@@ -77,8 +82,14 @@ export function planSpans(
         violations: new Int32Array(0),
       }),
     );
-    const widens: boolean = uniteSpans([...own, ...older]).length <=
-      older.length;
+    // Earlier corrections are already disjoint. Only one direct contact
+    // with their union is needed to establish growth.
+    const widens = older.length !== 0 && uniteSpans(own).some((extent) => older.some((
+      one,
+    ) =>
+      one.interval.start <= extent.interval.end && extent.interval.start <= one.interval.end &&
+      sharesUnknown(one.unknowns, extent.unknowns),
+    ));
     if (widens && !mayGrow) {
       ended.push({
         work: "refinement",
@@ -98,16 +109,24 @@ export function planSpans(
   for (const work of works) {
     const required = missing.get(work.span);
     if (required === undefined) {
-      prepared.set(work.span, halveSpan(
-        work,
-        Array.from(found.get(work) ?? [], (number) => violations[number]!),
-        ids,
-      ));
+      prepared.set(
+        work.span,
+        halveSpan(
+          work,
+          Array.from(found.get(work) ?? [], (number) => violations[number]!),
+          ids,
+          tolerance,
+          cornersOf,
+        ),
+      );
       continue;
     }
     // Refit under the new targets before choosing another subdivision.
     // Earlier subdivisions and their budget belong to this same span.
-    const span = { ...work.span, seconds: Float64Array.from([...work.span.seconds, ...required]).sort() };
+    const span = {
+      ...work.span,
+      seconds: Float64Array.from([...work.span.seconds, ...required]).sort(),
+    };
     prepared.set(span, { work: { ...work, span, under: null }, ended: [] });
   }
   const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()]).map((

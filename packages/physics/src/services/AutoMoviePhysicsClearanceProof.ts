@@ -3,16 +3,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IClearanceGrounds } from "../internal/clearance/IClearanceGrounds";
+import { prepareClearanceGrounds } from "../internal/clearance/prepareClearanceGrounds";
 import { proveClearance } from "../internal/clearance/proveClearance";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 
 /** Prove how near solids come to each other over a time or over a range of joints. */
 export namespace AutoMoviePhysicsClearanceProof {
-  /** What is asked. */
-  export interface IProps {
+  /** What is asked of some solids. */
+  export interface IProps extends IAsked {
     /** The solids. */
     readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+  }
 
+  /** What is asked of solids that are at hand. */
+  export interface IAsked {
     /** The pairs. */
     readonly pairs: readonly (IPair | IMeasured)[];
 
@@ -81,8 +86,14 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** Width of each parameter below which the end of a breach is not refined. */
     readonly resolution: Float64Array;
 
-    /** Whether a pair stops at its first breach. Only with one parameter. */
-    readonly until: "first" | "whole";
+    /**
+     * How much is asked of the breaches of a pair. `first` and `each` only with one parameter.
+     *
+     * - `first`: the pair stops at its first breach.
+     * - `whole`: all of its breaches, and the deepest place of them all.
+     * - `each`: all of its breaches, and the deepest place of each.
+     */
+    readonly until: "first" | "whole" | "each";
 
     /**
      * Greatest number of poses that are placed.
@@ -218,8 +229,22 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** The greatest corner of it. */
     readonly to: Float64Array;
 
-    /** The deepest breach that was read, or `null` when none was found. */
+    /** Proven least distance over this part, metres. Negative infinity if unknown. */
+    readonly least: number;
+
+    /**
+     * The deepest breach that was read, or `null` when none was found. As far as the poses last
+     * and the solids tell, the deepest one there is lies within the slack of it: over the whole
+     * domain for `whole`, and in every part of one parameter for `each`.
+     */
     readonly worst: IWorst | null;
+
+    /**
+     * The breach that the pose at the least and at the greatest corner itself is, or `null` when
+     * that pose keeps the gap. A breach goes on over a cut of the domain only where both sides
+     * of the cut are one. With several parameters the corners are not read, and both are `null`.
+     */
+    readonly missed: { readonly from: IWorst | null; readonly to: IWorst | null };
   }
 
   /** One pose that misses the gap. */
@@ -269,6 +294,28 @@ export namespace AutoMoviePhysicsClearanceProof {
   export function prove(
     props: IProps,
   ): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
-    return proveClearance(props);
+    return proveClearance(prepareClearanceGrounds()(props.bodies), props);
   }
+
+  /**
+   * Take one set of links after another for several proofs, each of which answers as `prove` does.
+   *
+   * What a proof reads of the solids of a link is made once for each slack. Another set whose links
+   * have the same lists of solids takes it over, whatever carries them there. All proofs over one set
+   * share their buffers. The solids stay as they are for as long as the proofs are asked.
+   */
+  export function prepare(): (
+    bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
+  ) => Prove {
+    const groundsOf: ReturnType<typeof prepareClearanceGrounds> = prepareClearanceGrounds();
+    return (bodies) => {
+      const grounds: IClearanceGrounds = groundsOf(bodies);
+      return (asked) => proveClearance(grounds, asked);
+    };
+  }
+
+  /** Prove over the solids that were taken. */
+  export type Prove = (
+    asked: IAsked,
+  ) => IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]>;
 }

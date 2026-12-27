@@ -11,9 +11,6 @@ import { MODEL_PRODUCTS } from "./MODEL_PRODUCTS";
 import { ModelIssues } from "./ModelIssues";
 import { contentProduct } from "./contentProduct";
 
-type Demand = IAutoMovieCompilerModel.IProduct[1];
-type Product = IAutoMovieModelProducts[keyof IAutoMovieModelProducts];
-
 /**
  * Read one product of a model.
  *
@@ -38,6 +35,10 @@ export function modelProduct(
   ) as
     | ((record: IModelRecord, demand: Demand, issues: ModelIssues) => Product)
     | undefined;
-  if (!read) throw new RangeError(`No evidence for ${type} on ${record.model.id}`);
+  if (!read)
+    throw new RangeError(`No evidence for ${type} on ${record.model.id}`);
   return read(record, demand, issues);
 }
+type Demand = IAutoMovieCompilerModel.IProduct[1];
+
+type Product = IAutoMovieModelProducts[keyof IAutoMovieModelProducts];

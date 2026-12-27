@@ -34,7 +34,10 @@ export interface ISoundRooms {
    * says. `add` is called once, during `mix`, and writes the sound as it is heard
    * directly for a gain of one.
    */
-  respond(response: IAutoMovieProductionAcousticResponse.IAvailable, add: ISoundRooms.IAdd): void;
+  respond(
+    response: IAutoMovieProductionAcousticResponse.IAvailable,
+    add: ISoundRooms.IAdd,
+  ): void;
 
   /** Add the reverberation of every room to a mix of the same length. */
   mix(pcm: Float32Array<ArrayBufferLike>): void;

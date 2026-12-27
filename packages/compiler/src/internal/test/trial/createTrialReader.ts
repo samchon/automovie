@@ -50,13 +50,12 @@ export function createTrialReader(
   const player: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = prepared.value;
 
   // Several names are read at one second, so the newest sample stays.
-  const playSample = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagedSample => {
-    onSample?.(second, side);
-    return player.read({ second, side, rates: true });
-  };
-  let newest: IAutoMovieStagedSample = playSample(motion.interval.start, "right");
+  let newest: IAutoMovieStagedSample | null = null;
   const sampleAt = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagedSample => {
-    if (newest.second !== second || newest.side !== side) newest = playSample(second, side);
+    if (newest?.second !== second || newest.side !== side) {
+      onSample?.(second, side);
+      newest = player.read({ second, side, rates: true });
+    }
     return newest;
   };
   const bodyOf = (id: string): readonly [index: number, body: IAutoMovieStagedBody] => {

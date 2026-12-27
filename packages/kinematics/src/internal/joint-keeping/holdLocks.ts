@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ILocked } from "./ILocked";
 import { tiedToLocked } from "./tiedToLocked";
@@ -67,6 +67,8 @@ export function holdLocks(
   );
 
   const locked: ILocked[] = [];
+  const byBody = new Map<number, Map<number, ILocked>>();
+  const ends = new Map<number, Map<number, number>>();
   for (const { statement, body, coordinates, interval } of asked) {
     const pieces: IAutoMovieResolvedPieces | null = findPieces(
       settled,
@@ -92,34 +94,68 @@ export function holdLocks(
     });
     const { rig } = staging.bodies[body]!;
     // What an earlier lock holds here counts for the couplings and for the value.
-    const earlier: ReadonlyMap<number, ILocked> = new Map(
-      locked.filter((one) => one.body === body && one.interval.start <= start && start <= one.interval.end).map(
-        (one) => [one.coordinate, one],
-      ),
-    );
-    earlier.forEach((one, coordinate): void => {
-      values[coordinate] = one.value;
-      rates[coordinate] = 0;
-    });
-    const held: readonly number[] = [...earlier.values()].filter((one) => start < one.interval.end).map(
-      ({ coordinate }) => coordinate,
-    );
-    for (
-      const coordinate of
-      [...tiedToLocked(rig, [...coordinates, ...held], values, staging.staging.tolerance)].sort(
-        (a, b) => a - b,
-      )
-    ) {
-      if (held.includes(coordinate) && !coordinates.includes(coordinate))
-        continue;
-      locked.push({
+    let active = byBody.get(body);
+    if (!active) byBody.set(body, active = new Map());
+    for (const [coordinate, one] of active) {
+      if (one.interval.end >= start) {
+        values[coordinate] = one.value;
+        rates[coordinate] = 0;
+      }
+      if (one.interval.end <= start) active.delete(coordinate);
+    }
+    let explicit = ends.get(body);
+    if (!explicit) ends.set(body, explicit = new Map());
+    for (const [coordinate, end] of explicit)
+      if (end <= start) explicit.delete(coordinate);
+    const named = new Set(coordinates);
+    for (const coordinate of named)
+      explicit.set(coordinate, Math.max(interval.end, explicit.get(coordinate) ?? start));
+
+    // A consequence is no longer a premise when one of the locks that caused it ends.
+    // Check only the ends before this request expires, and only while it adds a hold.
+    const until = new Map<number, number>();
+    if (rig.couplings.length) {
+      const borders = new Set([interval.end]);
+      for (const end of explicit.values())
+        if (end < interval.end) borders.add(end);
+      for (const end of [...borders].sort((a, b) => a - b)) {
+        const held: number[] = [];
+        for (const [coordinate, last] of explicit)
+          if (last >= end) held.push(coordinate);
+        let adds = false;
+        for (
+          const coordinate of
+          tiedToLocked(rig, held, values, staging.staging.tolerance)
+        ) {
+          if (named.has(coordinate)) continue;
+          if (
+            !explicit.has(coordinate) ||
+            explicit.get(coordinate)! < interval.end
+          )
+            adds = true;
+          if ((active.get(coordinate)?.interval.end ??
+            start) < end)
+            until.set(coordinate, end);
+        }
+        if (!adds) break;
+      }
+    }
+    for (const coordinate of named) until.set(coordinate, interval.end);
+    for (const coordinate of [...until.keys()].sort((a, b) => a - b)) {
+      const before = active.get(coordinate);
+      const end = until.get(coordinate)!;
+      const one: ILocked = {
         statement,
         body,
         coordinate,
-        interval,
+        interval: named.has(coordinate)
+          ? interval
+          : { start: before?.interval.end ?? start, end },
         value: values[coordinate]!,
         rate: rates[coordinate]!,
-      });
+      };
+      if (!before || before.interval.end < end) active.set(coordinate, one);
+      locked.push(one);
     }
   }
   return locked;

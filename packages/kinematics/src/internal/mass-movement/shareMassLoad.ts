@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuadraticRow,
   IAutoMovieResolvedContact,
@@ -6,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ILevelPoint } from "./ILevelPoint";
+import { leastUnderRows } from "./leastUnderRows";
 import { readContactShare } from "./readContactShare";
 
 /**
@@ -61,14 +61,13 @@ export function shareMassLoad(
         weights: new Array<number>(count).fill(1), lower: least, upper: most,
       });
   }
-  const { status, primal } = Math3.solveQuadraticProgram({
+  const found: ReturnType<typeof leastUnderRows> = leastUnderRows(
     diagonal,
-    linear: diagonal.map(() => 0),
     rows,
-  });
-  if (status !== 1) return undefined;
-  const kept: readonly number[] = primal.map((part) => Math.max(0, part));
-  // The parts sum to 1 but for the rounding of the program, which must not change the weight.
+  );
+  if (typeof found === "string") return undefined;
+  const kept: readonly number[] = found.map((part) => Math.max(0, part));
+  // The parts sum to 1 but for rounding, which must not change the weight.
   const sum: number = kept.reduce((total, part) => total + part, 0);
   return parts.map(({ first, count }) =>
     kept.slice(first, first + count).map((part) => part / sum),

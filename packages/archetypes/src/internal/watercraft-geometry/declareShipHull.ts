@@ -1,16 +1,20 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
   IAutoMovieModelRepeat,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { HULL_STRAKES } from "../vehicle-detail/HULL_STRAKES";
 import { declareBars } from "../vehicle-structures/declareBars";
 
 /**
@@ -20,12 +24,16 @@ import { declareBars } from "../vehicle-structures/declareBars";
  * @param colors The ship's colours.
  * @param posts Where the rail's posts stand along the straight of the deck, or
  *   nothing where they stand at equal steps.
+ * @param built What the hull is built of, which its visible sides show.
  */
 export function declareShipHull(
   colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>,
   posts: readonly Expr[] | undefined,
+  built: AutoMovieArchetypeScenicShip.IForm["built"],
 ): {
   parts: Part[];
+  /** The sides over the water with their strakes. */
+  drawings: () => IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>[];
   fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   repeats: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
 } {
@@ -94,7 +102,52 @@ export function declareShipHull(
         color: colors.rail,
       },
     ]);
+  // Where the straight of the deck ends, as a share of the ship's length from its middle.
+  const straight: Expr = scaled<Dimension>(
+    0.5,
+    quotient(own("straight"), own("length")),
+  );
+  const shares: readonly Expr[] = [
+    0,
+    difference<Dimension>(0.5, straight),
+    0.5,
+    sum<Dimension>(0.5, straight),
+    1,
+  ];
+  /** The section at one station, up the port side and down the starboard one. */
+  const straked = (water: Expr, upper: Expr) => {
+    const port = HULL_STRAKES[built].map(([up, out]) => ({
+      x: sum<Dimension>(
+        sum<Dimension>(
+          scaled<Dimension>(1 - up, water),
+          scaled<Dimension>(up, upper),
+        ),
+        out,
+      ),
+      y: scaled<Dimension>(up, deck),
+    }));
+    return [
+      ...port,
+      ...[...port].reverse().map(({ x, y }) => ({ x: scaled<Dimension>(-1, x), y })),
+    ];
+  };
   return {
+    drawings: () => [
+      {
+        part: "hull-topsides",
+        form: Sketch.sweep<Dimension>({
+          correspondence: "parameter",
+          spine: {
+            points: [{ x: 0, y: 0, z: stern }, { x: 0, y: 0, z: stem }],
+            normal: { x: 1, y: 0, z: 0 },
+          },
+          stations: stations.map(([, , water, upper], order) => ({
+            at: shares[order]!,
+            section: { type: "polygon", points: straked(water, upper) },
+          })),
+        }),
+      },
+    ],
     parts: [
       {
         id: "hull-bottom",

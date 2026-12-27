@@ -1,7 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanError } from "@automovie/interface";
 
 import type { IHumanParameterGroup } from "./IHumanParameterGroup";
 import type { IHumanParameterRule } from "./IHumanParameterRule";
+import type { averageHumanOf } from "./averageHumanOf";
 import { humanParameterDomain } from "./humanParameterDomain";
 import { humanParameterError } from "./humanParameterError";
 import { humanParameterExtraFields } from "./humanParameterExtraFields";
@@ -30,7 +32,7 @@ export function readHumanParameterGroup(
   external: boolean,
   errors: IAutoMovieHumanError[],
   check?: IHumanParameterGroup["check"],
-  average?: unknown,
+  average?: ReturnType<typeof averageHumanOf>,
 ): Readonly<Record<string, unknown>> | undefined {
   return readGroup(
     input,
@@ -39,7 +41,8 @@ export function readHumanParameterGroup(
     external,
     errors,
     check,
-    average,
+    average?.person,
+    average?.first,
   ).mended;
 }
 
@@ -47,6 +50,13 @@ export function readHumanParameterGroup(
 interface IReading<T = unknown> {
   readonly stated: T | undefined;
   readonly mended: T | undefined;
+}
+
+/** A field read while selecting the average person. */
+interface IObservation {
+  readonly key: string;
+  readonly value: unknown;
+  readonly next?: IObservation;
 }
 
 type IGroup = Readonly<Record<string, unknown>>;
@@ -61,6 +71,7 @@ function readGroup(
   errors: IAutoMovieHumanError[],
   check: IHumanParameterGroup["check"],
   average: unknown,
+  first?: IObservation,
 ): IReading<IGroup> {
   if (input === null || typeof input !== "object" || Array.isArray(input)) {
     errors.push(
@@ -83,13 +94,28 @@ function readGroup(
   const keys: string[] = Object.keys(fields);
   for (const key of keys) {
     const rule: IHumanParameterRule = fields[key]!;
-    const value: unknown = Object.hasOwn(source, key) ? source[key] : undefined;
+    const known: IObservation | undefined = first?.key === key
+      ? first
+      : undefined;
+    const value: unknown = known
+      ? known.value
+      : Object.hasOwn(source, key)
+        ? source[key]
+        : undefined;
     const field: string = `${path}.${key}`;
     if (value === undefined && !rule.optional)
       errors.push(humanParameterError("syntax", field, "a required value", "Missing observation."));
     const reading: IReading = value === undefined
       ? UNREAD
-      : readField(value, rule, field, external, errors, typical?.[key]);
+      : readField(
+          value,
+          rule,
+          field,
+          external,
+          errors,
+          typical?.[key],
+          known?.next,
+        );
     if (reading.stated !== undefined) stated[key] = reading.stated;
     const kept: unknown = reading.mended ??
       (rule.optional ? undefined : typicalOf(rule, field, typical?.[key]));
@@ -135,6 +161,7 @@ function readGroup(
 function readField(
   value: unknown, rule: IHumanParameterRule, field: string, external: boolean,
   errors: IAutoMovieHumanError[], average: unknown,
+  first?: IObservation,
 ): IReading {
   const alike = (read: unknown): IReading => ({ stated: read, mended: read });
   switch (rule.type) {
@@ -147,9 +174,11 @@ function readField(
         errors,
         rule.check,
         average,
+        first,
       );
       return rule.omitEmpty && group.mended && Object.keys(group.mended).length === 0
-        ? UNREAD : group;
+        ? UNREAD
+        : group;
     }
     case "range":
     case "measure": {
@@ -167,15 +196,20 @@ function readField(
       const number: number = value as number;
       const { admits, expected, nearest }: ReturnType<typeof humanParameterDomain> =
         humanParameterDomain(rule);
-      if (admits(number)) return alike(number === 0 ? 0 : number);
-      errors.push(humanParameterError(
-        "measurement",
-        field,
-        expected,
-        "Observation outside its declared domain.",
-        number,
-      ));
-      return { stated: undefined, mended: nearest(number) };
+      // JSON.parse can overflow binary64 while converting a decimal exponent, before the field is read.
+      const overflow: boolean = external &&
+        AutoMovieGeometryMath.overflowsBinary64(number);
+      if (!overflow && admits(number)) return alike(number === 0 ? 0 : number);
+      errors.push(
+        humanParameterError(
+          "measurement",
+          field,
+          expected,
+          "Observation outside its declared domain.",
+          number,
+        ),
+      );
+      return overflow ? UNREAD : { stated: undefined, mended: nearest(number) };
     }
     case "choice":
     case "variant":

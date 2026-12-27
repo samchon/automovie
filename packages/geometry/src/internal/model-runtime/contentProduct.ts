@@ -27,7 +27,9 @@ export function contentProduct(
     case "restLinks":
       return ask.content.root && Object.fromEntries([
         [ask.content.root.id, ask.content.root.frame],
-        ...[...placed(ask.content.joints)].map(([id, { translation, rotation }]) =>
+        ...[...placed(ask.content.joints)].map((
+          [id, { translation, rotation }],
+        ) =>
           [id, { position: translation, rotation }]),
       ]);
     case "drivenParts":

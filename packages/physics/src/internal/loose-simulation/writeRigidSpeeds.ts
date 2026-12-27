@@ -28,7 +28,12 @@ export function writeRigidSpeeds(
     for (let at: number = 0; at < states.length; at += STATE) {
       for (let axis: number = 0; axis < 3; ++axis)
         states[at + 7 + axis] =
-          (states[at + axis]! - rigids[at + axis]!) / reach - rigids[at + 7 + axis]!;
+          (states[at +
+            axis]! -
+            rigids[at +
+            axis]!) / reach - rigids[at +
+            7 +
+            axis]!;
       const q0x: number = rigids[at + 3]!;
       const q0y: number = rigids[at + 4]!;
       const q0z: number = rigids[at + 5]!;
@@ -75,12 +80,10 @@ export function writeRigidSpeeds(
       rateAt(at + 5, side),
       rateAt(at + 6, side),
     ];
-    const turning: readonly [number, number, number, number] = multiplyTurns(rate, [
-      -states[at + 3]!,
-      -states[at + 4]!,
-      -states[at + 5]!,
-      states[at + 6]!,
-    ]);
+    const turning: readonly [number, number, number, number] = multiplyTurns(
+      rate,
+      [-states[at + 3]!, -states[at + 4]!, -states[at + 5]!, states[at + 6]!],
+    );
     states[at + 10] = 2 * turning[0];
     states[at + 11] = 2 * turning[1];
     states[at + 12] = 2 * turning[2];

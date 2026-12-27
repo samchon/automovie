@@ -2,11 +2,12 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerSelection,
+  IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
   IAutoMovieShot,
   IAutoMovieShotBound,
   IAutoMovieStagingBody,
-  IAutoMovieStagingContinuation,
+  IAutoMovieStagingCompilation,
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
@@ -17,7 +18,7 @@ export interface IBinding {
   readonly scene: IAutoMovieCompilerSelection<"scene">;
   readonly sceneName: string | null;
   /** What happens in the scene. */
-  readonly staging: IBinding.IStaging;
+  readonly staging: IBinding.IPlayed;
   /** The scenes that went before, the one right before it first. Empty where nothing went before. */
   readonly before: readonly IBinding.IEarlier[];
   readonly environment: IAutoMovieCompilerSelection<"environment"> | null;
@@ -49,11 +50,21 @@ export namespace IBinding {
   export interface IStaging {
     readonly selection: IAutoMovieCompilerSelection<"staging">;
     readonly tolerance: IAutoMovieTolerance;
-    /** The motion at whose state it begins, once the scenes before are compiled. Absent, nothing went before. */
-    readonly continues?: IAutoMovieStagingContinuation;
     /** The placement of the environment that a body stands for, by the id of the body. */
     readonly replaces: ReadonlyMap<string, IAutoMovieStagingBody.IPlacement>;
     /** Ids of the bodies that are the environment of the scene itself. */
     readonly grounds: ReadonlySet<string>;
+  }
+
+  /** A staging with its compilation. */
+  export interface IPlayed extends IStaging {
+    /** What the compiler was asked, with the motion at whose state the staging begins. */
+    readonly asked: IAutoMovieCompilerStaging.IRequest;
+    readonly compiled: IAutoMovieStagingCompilation;
+  }
+
+  /** A shot as it is declared, before its scene is compiled. */
+  export interface IProjected extends Omit<IBinding, "staging" | "range"> {
+    readonly staging: IStaging;
   }
 }

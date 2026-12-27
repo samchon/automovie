@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -97,7 +98,7 @@ export function findRecoveryCriticalVertices(
       c: AutoMovieVector3Tuple = skin.vertices[t[2]]!;
     const u: number[] = b.map((x: number, i: number): number => x - a[i]!);
     const v: number[] = c.map((x: number, i: number): number => x - a[i]!);
-    const area: number = Math.hypot(
+    const area: number = AutoMovieGeometryMath.hypot(
       u[1]! * v[2]! - u[2]! * v[1]!,
       u[2]! * v[0]! - u[0]! * v[2]!,
       u[0]! * v[1]! - u[1]! * v[0]!,
@@ -141,7 +142,9 @@ export function findRecoveryCriticalVertices(
     }
     const lower: number = components(true),
       upper: number = components(false);
-    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(link);
+    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(
+      link,
+    );
     const manifold: boolean = kind === "circle",
       border: boolean = kind === "path";
     const flat: boolean = [...link.keys()].some(

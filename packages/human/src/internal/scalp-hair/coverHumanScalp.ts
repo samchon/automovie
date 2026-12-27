@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairStrands } from "./IHumanHairStrands";
@@ -40,7 +41,7 @@ export function coverHumanScalp(
         continue;
       }
       if (arc >= REACH) continue;
-      const length: number = Math.hypot(
+      const length: number = AutoMovieGeometryMath.hypot(
         positions[3 * to]! - positions[3 * from]!,
         positions[3 * to + 1]! - positions[3 * from + 1]!,
         positions[3 * to + 2]! - positions[3 * from + 2]!,
@@ -51,14 +52,20 @@ export function coverHumanScalp(
       // Pieces shorter than the way over which each is spread, or the hair would begin
       // half a step away from its root and leave a bare strip where it parts.
       const parts: number = Math.ceil(2 * taken / NEAR);
-      const area: number = taken * (radii[from]! + radii[to]!) / parts;
+      const end: number = taken === length
+        ? radii[to]!
+        : radii[from]! + (radii[to]! - radii[from]!) * (taken / length);
+      const area: number = taken * (radii[from]! + end) / parts;
       for (let part: number = 0; part < parts; ++part) {
         const share: number = (part + 0.5) / parts * taken / length;
         for (let axis: number = 0; axis < 3; ++axis)
           place[axis] = positions[3 * from + axis]! +
-            share * (positions[3 * to + axis]! - positions[3 * from + axis]!) - centre[axis]!;
+            share * (positions[3 * to +
+              axis]! -
+              positions[3 * from +
+              axis]!) - centre[axis]!;
         // Straight under the hair, as far out as its root.
-        const down: number = far / (Math.hypot(...place) || 1);
+        const down: number = far / (AutoMovieGeometryMath.hypot(...place) || 1);
         for (let axis: number = 0; axis < 3; ++axis)
           place[axis] = centre[axis]! + down * place[axis]!;
         const key: string = place.map(bin).join();
@@ -78,24 +85,21 @@ export function coverHumanScalp(
       );
       if (cell === undefined) continue;
       for (let at: number = 0; at < cell.length; at += 4) {
-        const share: number = ((cell[at]! -
-          x) ** 2 +
-          (cell[at +
-          1]! -
-          y) ** 2 +
-          (cell[at +
-          2]! -
-          z) ** 2) /
-          NEAR ** 2;
-        if (share < 1) sum += cell[at + 3]! * (1 - share) ** 2;
+        const [dx, dy, dz]: [number, number, number] = [
+          cell[at]! - x,
+          cell[at + 1]! - y,
+          cell[at + 2]! - z,
+        ];
+        const left: number = 1 - (dx * dx + dy * dy + dz * dz) / (NEAR * NEAR);
+        if (left > 0) sum += cell[at + 3]! * left * left;
       }
     }
     // The falling weight holds a third of a flat disc.
-    return 1 - Math.exp(-3 * sum / (Math.PI * NEAR ** 2));
+    return 1 - AutoMovieGeometryMath.exp(-3 * sum / (Math.PI * NEAR * NEAR));
   };
 
   function away(point: number): number {
-    return Math.hypot(
+    return AutoMovieGeometryMath.hypot(
       positions[3 * point]! - centre[0],
       positions[3 * point + 1]! - centre[1],
       positions[3 * point + 2]! - centre[2],

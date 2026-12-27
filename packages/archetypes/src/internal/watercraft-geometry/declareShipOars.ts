@@ -5,10 +5,11 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
 import { declareOar } from "./declareOar";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * An oared ship's benches along both sides of the passage, and before each an
@@ -56,58 +57,56 @@ export function declareShipOars(
       z,
       sum<Dimension>(scaled<Dimension>(0.5, own("benchDepth")), own("lockAft")),
     );
-  const rows = places.flatMap((z, k) =>
-    (
-      [
-        ["port", 1],
-        ["starboard", -1],
-      ] as const
-    ).map(([side, sign]) => ({
-      name: `${side}-${k}` as const,
-      z,
-      x: scaled<Dimension>(sign, seat),
-      oar: declareOar<Affordance, Dimension>({
-        name: `${side}-${k}`,
-        sign,
-        ids: {
-          sweep: `oarSweep-${side}-${k}`,
-          dip: `oarDip-${side}-${k}`,
-          feather: `oarFeather-${side}-${k}`,
-          handle: `oar-${side}-${k}`,
-          tip: `oarTip-${side}-${k}`,
+  // One row of either side, its bench's middle at the start of the course.
+  const rows = (
+    [
+      ["port", 1],
+      ["starboard", -1],
+    ] as const
+  ).map(([side, sign]) => ({
+    side,
+    x: scaled<Dimension>(sign, seat),
+    oar: declareOar<string, Dimension>({
+      name: side,
+      sign,
+      ids: {
+        sweep: `oarSweep-${side}-`,
+        dip: `oarDip-${side}-`,
+        feather: `oarFeather-${side}-`,
+        handle: `oar-${side}-`,
+        tip: `oarTip-${side}-`,
+      },
+      colors,
+      rise: own("lock"),
+      about: (up, fore) => ({
+        part: null,
+        axes: "model",
+        offset: {
+          x: scaled<Dimension>(sign, edge),
+          y: sum<Dimension>(sum<Dimension>(deck, own("lock")), up),
+          z: sum<Dimension>(lockOf(0), fore),
         },
-        colors,
-        rise: own("lock"),
-        about: (up, fore) => ({
-          part: null,
-          axes: "model",
-          offset: {
-            x: scaled<Dimension>(sign, edge),
-            y: sum<Dimension>(sum<Dimension>(deck, own("lock")), up),
-            z: sum<Dimension>(lockOf(z), fore),
-          },
-        }),
       }),
-    })),
-  );
+    }),
+  }));
   const seats = declareBoxes<Dimension>(
-    rows.flatMap(({ name, x, z }) => [
+    rows.flatMap(({ side, x }) => [
       {
-        id: `bench-${name}`,
+        id: `bench-${side}`,
         size: [own("benchWidth"), own("benchBoard"), own("benchDepth")] as const,
-        on: { part: null, offset: { x, y: sum<Dimension>(deck, own("benchHeight")), z } },
+        on: { part: null, offset: { x, y: sum<Dimension>(deck, own("benchHeight")) } },
         by: { y: "max" as const },
         color: colors.benches,
         surface: "wood" as const,
       },
       {
-        id: `bench-support-${name}`,
+        id: `bench-support-${side}`,
         size: [
           scaled<Dimension>(benchSupport.width, own("benchWidth")),
           difference<Dimension>(own("benchHeight"), own("benchBoard")),
           scaled<Dimension>(benchSupport.depth, own("benchDepth")),
         ] as const,
-        on: { part: `bench-${name}`, align: { y: "min" as const } },
+        on: { part: `bench-${side}`, align: { y: "min" as const } },
         by: { y: "max" as const },
         color: colors.supports,
         surface: "wood" as const,
@@ -118,33 +117,39 @@ export function declareShipOars(
     parts: [...seats.parts, ...rows.flatMap(({ oar }) => oar.parts)],
     fits: rows.flatMap(({ oar }) => oar.fits),
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
-    joints: rows.flatMap(({ oar }) => oar.joints),
+    repeats: rows.map(({ side, oar }) => ({
+      parts: [`bench-${side}`, `bench-support-${side}`, ...oar.parts.map((
+        { id },
+      ) => id)],
+      course: { type: "places", places: places.map((z) => ({ part: null, offset: { z } })) },
+      joints: oar.joints,
+      sites: touching([
+        sitting({
+          id: `rower-${side}-`,
+          at: {
+            part: `bench-${side}`,
+            align: { y: "max" as const, z: "min" as const },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
+          },
+          width: own("benchWidth"),
+          depth: own("benchDepth"),
+        }),
+        ...oar.sites,
+      ]),
+    })),
     // The shank stands in the deck, the saddle over it, and every oar clears the rails.
     relations: [
       {
         type: "apart",
-        things: rows.map(({ name }) => `lock-${name}-saddle`),
+        things: rows.map(({ side }) => `lock-${side}-saddle`),
         from: ["hull-topsides"],
       },
       {
         type: "apart",
-        things: rows.map(({ name }) => `oar-${name}`),
+        things: rows.map(({ side }) => `oar-${side}`),
         from: ["rail-starboard", "rail-port-aft", "rail-port-fore"],
       },
     ],
-    sites: rows.flatMap(({ name, oar }) => [
-      sitting({
-        id: `rower-${name}` as const,
-        at: {
-          part: `bench-${name}`,
-          align: { y: "max" as const, z: "min" as const },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
-        },
-        width: own("benchWidth"),
-        depth: own("benchDepth"),
-      }),
-      ...oar.sites,
-    ]),
     posts: [
       scaled<Dimension>(-0.5, own("straight")),
       // Half a bench's step ahead of every lock.
@@ -155,7 +160,6 @@ export function declareShipOars(
     ],
   };
 }
-type Affordance = AutoMovieArchetypeScenicShip.Affordance;
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

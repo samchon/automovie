@@ -4,7 +4,15 @@ import type { IHumanSkinSprings } from "./IHumanSkinSprings";
 export function prepareHumanSkinEdges(
   { from, to }: IHumanSkinSprings,
   length: number,
-): { pairs: Int32Array; slots: Int32Array } {
+): {
+  pairs: Int32Array;
+  slots: Int32Array;
+  diagonal: Float64Array;
+  residual: Float64Array;
+  step: Float64Array;
+  image: Float64Array;
+  strengths: Float64Array;
+} {
   const edges: Map<number, number> = new Map();
   const ends: number[] = [];
   const slots: Int32Array = new Int32Array(from.length).fill(-1);
@@ -23,5 +31,15 @@ export function prepareHumanSkinEdges(
       ends.push(3 * low, 3 * high);
     }
   }
-  return { pairs: Int32Array.from(ends), slots };
+  // A patch solves its rounds in sequence. Only the edge pairs survive
+  // unchanged. The same storage takes the new pulls and weights each time.
+  return {
+    pairs: Int32Array.from(ends),
+    slots,
+    diagonal: new Float64Array(length),
+    residual: new Float64Array(length),
+    step: new Float64Array(length),
+    image: new Float64Array(length),
+    strengths: new Float64Array(edges.size),
+  };
 }

@@ -14,6 +14,7 @@ import { halveMeasure } from "./halveMeasure";
  *
  * @param side From which side one instant is read. It says nothing for a longer interval.
  * @param shortest Seconds below which nothing is halved.
+ * @param every Whether the question has to hold at every second, as `halveMeasure` takes it.
  */
 export function spanMeasure(
   source: IMeasureSource,
@@ -22,9 +23,10 @@ export function spanMeasure(
   question: IMeasureQuestion | null,
   resolution: number,
   shortest: number,
+  every: boolean = false,
 ): readonly IMeasureSpan[] {
   const { start, end } = interval;
   return start < end
-    ? halveMeasure(source, interval, question, resolution, shortest)
+    ? halveMeasure(source, interval, question, resolution, shortest, every)
     : [compareSpan(source, start, end, source.read(start, side), question)];
 }

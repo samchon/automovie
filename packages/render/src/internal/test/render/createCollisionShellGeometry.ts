@@ -27,7 +27,7 @@ export function createCollisionShellGeometry(
       }
     box.dispose();
   }
-  if (separateSeam) positions[0] = positions[0]! + 2 ** -22;
+  if (separateSeam) positions[0] = positions[0]! + (1 / 4194304);
   return new THREE.BufferGeometry().setAttribute(
     "position",
     new THREE.Float32BufferAttribute(positions, 3),

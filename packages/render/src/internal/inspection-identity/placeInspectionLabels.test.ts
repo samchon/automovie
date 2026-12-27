@@ -60,7 +60,8 @@ test("places inspection labels", (): void => {
     ]),
     [
       ["hero/arm", "arm", 100, 50],
-      ["lamp", "lamp", placed.labels[1]!.x, 50],
+      // 3 m aside at 5 m: 3 / (5 tan 30° · 2) = 0.5196 of the half width of 100 pixels.
+      ["lamp", "lamp", 152, 50],
     ],
   );
   assert.deepEqual(placed.dropped.map((label): [string, string] => [label.path, label.reason]),

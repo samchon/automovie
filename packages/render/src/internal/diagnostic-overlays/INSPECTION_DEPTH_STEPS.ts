@@ -6,8 +6,8 @@
  */
 export const INSPECTION_DEPTH_STEPS: string = [
   "#ifdef USE_REVERSED_DEPTH_BUFFER",
-  `  gl_Position.z += gl_Position.w * ${(4 * 2 ** -23).toExponential(8)};`,
+  `  gl_Position.z += gl_Position.w * ${(4 * (1 / 8388608)).toExponential(8)};`,
   "#else",
-  `  gl_Position.z -= gl_Position.w * ${(4 * 2 ** -23).toExponential(8)};`,
+  `  gl_Position.z -= gl_Position.w * ${(4 * (1 / 8388608)).toExponential(8)};`,
   "#endif",
 ].join("\n");

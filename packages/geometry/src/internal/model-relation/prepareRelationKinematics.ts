@@ -34,51 +34,6 @@ const DEG_TO_RAD: number = Math.PI / 180;
 /** Full circle in radians. */
 const TWO_PI: number = 2 * Math.PI;
 
-/** Conservative angular margin (rad) for stationary-point containment tests. */
-const ANGLE_MARGIN: number = 1e-11;
-
-/** Maximum number of single-driver poses cached within one `checkModelRelations` call. */
-const MAX_SINGLE_DRIVER_POSES: number = 256;
-
-/** Axis-aligned bounding box in 3D metres. */
-interface IBox {
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minY: number;
-  readonly maxY: number;
-  readonly minZ: number;
-  readonly maxZ: number;
-}
-
-/** One elementary world-space axis motion belonging to a joint. */
-interface IWorldAxis {
-  readonly jointId: string;
-  readonly axisIndex: number;
-  readonly unit: "m" | "deg";
-  /** World translation vector (for `"m"`) or unit rotation axis (for `"deg"`). */
-  readonly vector: IAutoMovieVector3;
-  /** World joint frame origin (used for both `"deg"` pivot and `"m"` poseModel rounding scale). */
-  readonly pivot: IAutoMovieVector3;
-  /** Default `[lo, hi]` covering rest + ends + inner (`range ?? [0, 360]`). */
-  readonly fullRange: readonly [number, number];
-  /** True when all generated end and inner coordinates of this axis stay finite. */
-  readonly finiteSamples: boolean;
-}
-
-/** Right-handed orthonormal frame for directional swept-interval checks. */
-interface IBasis {
-  readonly u0: IAutoMovieVector3;
-  readonly u1: IAutoMovieVector3;
-  readonly u2: IAutoMovieVector3;
-}
-
-/** Precomputed full-travel swept boxes for one thing (cached per `checkModelRelations` call). */
-interface IThingSweep {
-  readonly thingBox: IBox;
-  readonly bodyCoreBoxes: readonly IBox[];
-  readonly bodyRadii: readonly number[];
-}
-
 /**
  * Prepare world-space joint axes, certified swept-motion bounds and a call-scoped
  * pose cache for {@link checkModelRelations}.
@@ -105,16 +60,20 @@ export function prepareRelationKinematics(
     const axes: IWorldAxis[] = [];
     for (const [axisIndex, axis] of joint.axes.entries()) {
       const worldDir: IAutoMovieVector3 =
-        AutoMovieGeometryQuaternion.rotateVector(frame.rotation, axis.direction);
+        AutoMovieGeometryQuaternion.rotateVector(
+          frame.rotation,
+          axis.direction,
+        );
       const [rLo, rHi]: readonly [number, number] = axis.range ?? CIRCLE;
       const fullRange: readonly [number, number] = [
         Math.min(0, rLo, rHi),
         Math.max(0, rLo, rHi),
       ];
-      const finiteSamples: boolean = areAxisSamplesFinite(axis.range);
+      const finiteSamples: boolean = axisSamplesInRange(axis.range);
       if (axis.unit === "deg") {
         const len: number = vectorLength(worldDir);
-        if (len === 0 || !Number.isFinite(len)) continue;
+        // Normalization needs a nonzero length without overflow.
+        if (len === 0 || len === Infinity) continue;
         axes.push({
           jointId: joint.id,
           axisIndex,
@@ -246,14 +205,10 @@ export function prepareRelationKinematics(
       const [least, most]: readonly [number, number] = range ?? CIRCLE;
       for (let part: number = 1; part < PARTS && most > least; ++part) {
         const value: number = least + ((most - least) * part) / PARTS;
-        if (
-          !Number.isFinite(value) ||
-          (range !== null && (value < range[0] || value > range[1]))
-        )
-          finiteSamples = false;
-        innerRows.push(
-          axes.map((_, axis) => (axis === index ? value : 0)),
-        );
+        finiteSamples &&=
+          range === null || (value >= range[0] &&
+          value <= range[1]);
+        innerRows.push(axes.map((_, axis) => (axis === index ? value : 0)));
       }
       const ends: readonly number[] = [...new Set([0, ...(range ?? [])])];
       axisEnds.push(ends);
@@ -261,18 +216,17 @@ export function prepareRelationKinematics(
       let eLo: number = 0;
       let eHi: number = 0;
       for (const end of ends) {
-        if (
-          !Number.isFinite(end) ||
-          (range !== null && (end < range[0] || end > range[1]))
-        )
-          finiteSamples = false;
+        finiteSamples &&=
+          range === null || (end >= range[0] &&
+          end <= range[1]);
         if (end < eLo) eLo = end;
         if (end > eHi) eHi = end;
       }
       endIntervals.push([eLo, eHi]);
       const fLo: number = Math.min(0, eLo, least, most);
       const fHi: number = Math.max(0, eHi, least, most);
-      if (!Number.isFinite(fLo) || !Number.isFinite(fHi)) finiteSamples = false;
+      // A driver with an open range cannot supply a closed swept box.
+      finiteSamples &&= fLo > -Infinity && fHi < Infinity;
       fullIntervals.push([fLo, fHi]);
     }
     const driver: IRelationKinematics.IDriver = {
@@ -306,11 +260,7 @@ export function prepareRelationKinematics(
   }
 
   function canPrune(drivers: readonly IRelationKinematics.IDriver[]): boolean {
-    for (const driver of drivers) {
-      if (!driver.finiteSamples) return false;
-      for (const [lo, hi] of driver.fullIntervals)
-        if (!Number.isFinite(lo) || !Number.isFinite(hi)) return false;
-    }
+    for (const driver of drivers) if (!driver.finiteSamples) return false;
     if (!lawsById.size) return true;
     const rest: IAutoMovieModelReader.IState = ensureRest();
     const driverSet: Set<string> = new Set(drivers.map(({ id }) => id));
@@ -339,23 +289,24 @@ export function prepareRelationKinematics(
         const term = law.terms[t]!;
         if (term.type !== "ratio" || term.times !== undefined) return false;
         const { ratio } = term;
-        if (!Number.isFinite(ratio)) return false;
         // Inactive leaders (including inactive table followers) retain their actual rest coordinate, not 0.
         const restVal: number = rest[term.id]?.[0] ?? 0;
-        if (!Number.isFinite(restVal)) return false;
         const leaderInterval: readonly [number, number] =
           intervals.get(term.id) ??
           driverMap.get(term.id)?.fullIntervals[0] ??
           [restVal, restVal];
         const a: number = leaderInterval[0] * ratio;
         const b: number = leaderInterval[1] * ratio;
-        if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+        // The ratio can overflow before the interval sum.
+        if (Math.abs(a) === Infinity || Math.abs(b) === Infinity) return false;
         const lo: number = Math.min(a, b);
         const hi: number = Math.max(a, b);
         sumLo = t === 0 ? lo : sumLo + lo;
         sumHi = t === 0 ? hi : sumHi + hi;
       }
-      if (!Number.isFinite(sumLo) || !Number.isFinite(sumHi)) return false;
+      // An overflowed sum cannot certify pruning.
+      if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity)
+        return false;
       const followerJoint = jointById.get(lawId);
       const range = followerJoint?.axes[0]?.range;
       if (range && (sumLo < range[0] || sumHi > range[1])) return false;
@@ -458,11 +409,16 @@ export function prepareRelationKinematics(
     const map: Map<string, readonly (readonly [number, number])[]> = new Map();
     for (const driver of drivers) {
       const fixed: readonly number[] | undefined = assigned.get(driver.id);
-      const fallback = includeInner ? driver.fullIntervals : driver.endIntervals;
+      const fallback = includeInner
+        ? driver.fullIntervals
+        : driver.endIntervals;
       if (!fixed) {
         map.set(driver.id, fallback);
       } else if (fixed.length === fallback.length) {
-        map.set(driver.id, fixed.map((v) => [v, v] as const));
+        map.set(
+          driver.id,
+          fixed.map((v) => [v, v] as const),
+        );
       } else {
         // Partial axis assignment within one multi-axis driver.
         const merged: (readonly [number, number])[] = [];
@@ -501,7 +457,8 @@ export function prepareRelationKinematics(
             : [restVal, restVal];
           const a: number = lLo * term.ratio;
           const b: number = lHi * term.ratio;
-          if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+          // The ratio can overflow before the interval sum.
+          if (Math.abs(a) === Infinity || Math.abs(b) === Infinity) return null;
           const lo: number = Math.min(a, b);
           const hi: number = Math.max(a, b);
           const err: number =
@@ -509,7 +466,9 @@ export function prepareRelationKinematics(
           sumLo += lo - err;
           sumHi += hi + err;
         }
-        if (!Number.isFinite(sumLo) || !Number.isFinite(sumHi)) return null;
+        // An overflowed sum cannot certify pruning.
+        if (Math.abs(sumLo) === Infinity || Math.abs(sumHi) === Infinity)
+          return null;
         map.set(lawId, [[sumLo, sumHi]]);
       }
     }
@@ -589,7 +548,7 @@ export function prepareRelationKinematics(
         if (gap < least) least = gap;
       }
     }
-    return Number.isFinite(least) ? least : -Infinity;
+    return least < Infinity ? least : -Infinity;
   }
 
   function apartLowerBound(
@@ -671,7 +630,7 @@ export function prepareRelationKinematics(
     assigned: ReadonlyMap<string, readonly number[]>,
     includeInner: boolean,
   ): number {
-    if (!thing.bodies.length || !Number.isFinite(offset)) return -Infinity;
+    if (!thing.bodies.length || Math.abs(offset) === Infinity) return -Infinity;
     const intervals = resolveJointIntervals(drivers, assigned, includeInner);
     if (!intervals) return -Infinity;
     const rest: IAutoMovieModelReader.IState = ensureRest();
@@ -729,10 +688,11 @@ export function prepareRelationKinematics(
         Number.EPSILON *
         (Math.abs(projMin) + Math.abs(body.radius) + Math.abs(offset) + 1);
       const low: number = projMin - body.radius - offset - err;
-      if (!Number.isFinite(low)) return -Infinity;
-      if (low < minClearance) minClearance = low;
+      // A projection may overflow before subtracting the rounding allowance.
+      if (Math.abs(low) === Infinity) return -Infinity;
+      minClearance = Math.min(low, minClearance);
     }
-    return Number.isFinite(minClearance) ? minClearance : -Infinity;
+    return minClearance < Infinity ? minClearance : -Infinity;
   }
 
   return {
@@ -748,19 +708,61 @@ export function prepareRelationKinematics(
   };
 }
 
+/** Conservative angular margin (rad) for stationary-point containment tests. */
+const ANGLE_MARGIN: number = 1e-11;
+
+/** Maximum number of single-driver poses cached within one `checkModelRelations` call. */
+const MAX_SINGLE_DRIVER_POSES: number = 256;
+
+/** Axis-aligned bounding box in 3D metres. */
+interface IBox {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/** One elementary world-space axis motion belonging to a joint. */
+interface IWorldAxis {
+  readonly jointId: string;
+  readonly axisIndex: number;
+  readonly unit: "m" | "deg";
+  /** World translation vector (for `"m"`) or unit rotation axis (for `"deg"`). */
+  readonly vector: IAutoMovieVector3;
+  /** World joint frame origin (used for both `"deg"` pivot and `"m"` poseModel rounding scale). */
+  readonly pivot: IAutoMovieVector3;
+  /** Default `[lo, hi]` covering rest + ends + inner (`range ?? [0, 360]`). */
+  readonly fullRange: readonly [number, number];
+  /** True when all generated end and inner coordinates of this axis stay finite. */
+  readonly finiteSamples: boolean;
+}
+
+/** Right-handed orthonormal frame for directional swept-interval checks. */
+interface IBasis {
+  readonly u0: IAutoMovieVector3;
+  readonly u1: IAutoMovieVector3;
+  readonly u2: IAutoMovieVector3;
+}
+
+/** Precomputed full-travel swept boxes for one thing (cached per `checkModelRelations` call). */
+interface IThingSweep {
+  readonly thingBox: IBox;
+  readonly bodyCoreBoxes: readonly IBox[];
+  readonly bodyRadii: readonly number[];
+}
+
 /** Check whether all end and inner sample coordinates for one axis stay finite and in range. */
-function areAxisSamplesFinite(
+function axisSamplesInRange(
   range: readonly [number, number] | null,
 ): boolean {
   const [least, most]: readonly [number, number] = range ?? CIRCLE;
-  if (!Number.isFinite(least) || !Number.isFinite(most)) return false;
+  if (least === -Infinity || most === Infinity || least > most) return false;
   for (let part: number = 1; part < PARTS && most > least; ++part) {
     const value: number = least + ((most - least) * part) / PARTS;
-    if (
-      !Number.isFinite(value) ||
-      (range !== null && (value < range[0] || value > range[1]))
-    )
-      return false;
+    if (value >= least && value <= most) continue;
+    return false;
   }
   return true;
 }
@@ -788,7 +790,7 @@ function pointOnLineExact(
  * `body.joints` (see `poseModel.ts` `moveSite` fallback to `moveBase`).
  */
 function isBodyEnvelopeSupported(body: IRelationBody): boolean {
-  if (!body.points.length || !Number.isFinite(body.radius) || body.radius < 0)
+  if (!body.points.length || body.radius < 0 || body.radius === Infinity)
     return false;
   if (
     body.carrier.type === "site" &&
@@ -807,7 +809,10 @@ function evaluatePairBound(
   first: IRelationThing,
   second: IRelationThing,
   jointAxes: ReadonlyMap<string, readonly IWorldAxis[]>,
-  readInterval: (jointId: string, axisIndex: number) => readonly [number, number],
+  readInterval: (
+    jointId: string,
+    axisIndex: number,
+  ) => readonly [number, number],
   basis: IBasis | null,
 ): number {
   const boxesA: IBox[] = [];
@@ -838,7 +843,7 @@ function evaluatePairBound(
       if (gap < least) least = gap;
     }
   }
-  return Number.isFinite(least) ? least : -Infinity;
+  return least < Infinity ? least : -Infinity;
 }
 
 /**
@@ -855,7 +860,8 @@ function collectSeparatingCandidates(
   const seenJoints: Set<string> = new Set();
   const addDirection = (dir: IAutoMovieVector3): void => {
     const len: number = vectorLength(dir);
-    if (len <= 0 || !Number.isFinite(len)) return;
+    // A direction cannot be normalized after length overflow.
+    if (len <= 0 || len === Infinity) return;
     const u: IAutoMovieVector3 = {
       x: dir.x / len,
       y: dir.y / len,
@@ -919,7 +925,10 @@ function centroidOf(thing: IRelationThing): IAutoMovieVector3 | null {
 function sweepBodyBox(
   body: IRelationBody,
   jointAxes: ReadonlyMap<string, readonly IWorldAxis[]>,
-  readInterval: (jointId: string, axisIndex: number) => readonly [number, number],
+  readInterval: (
+    jointId: string,
+    axisIndex: number,
+  ) => readonly [number, number],
   basis: IBasis | null,
 ): IBox | null {
   // Flatten active elementary axes in leaf-to-root order.
@@ -935,7 +944,8 @@ function sweepBodyBox(
         axis.jointId,
         axis.axisIndex,
       );
-      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
+      // Open angular limits cannot enclose one sweep.
+      if (Math.abs(lo) === Infinity || Math.abs(hi) === Infinity) return null;
       if (lo === 0 && hi === 0) continue;
       steps.push({ axis, lo: Math.min(lo, hi), hi: Math.max(lo, hi) });
     }
@@ -945,11 +955,12 @@ function sweepBodyBox(
   let currentPoints: IAutoMovieVector3[] = body.points.map((point) =>
     basis ? projectVector(point, basis) : point,
   );
+  // Projection onto a basis can overflow before the sweep.
   for (const point of currentPoints)
     if (
-      !Number.isFinite(point.x) ||
-      !Number.isFinite(point.y) ||
-      !Number.isFinite(point.z)
+      Math.abs(point.x) === Infinity ||
+      Math.abs(point.y) === Infinity ||
+      Math.abs(point.z) === Infinity
     )
       return null;
 
@@ -1187,16 +1198,7 @@ function sweepPointsStep(
     }
   }
 
-  if (
-    !Number.isFinite(minX) ||
-    !Number.isFinite(maxX) ||
-    !Number.isFinite(minY) ||
-    !Number.isFinite(maxY) ||
-    !Number.isFinite(minZ) ||
-    !Number.isFinite(maxZ)
-  )
-    return null;
-  return { minX, maxX, minY, maxY, minZ, maxZ };
+  return closedSweepBox({ minX, maxX, minY, maxY, minZ, maxZ });
 }
 
 /**
@@ -1211,7 +1213,8 @@ function trigInterval(
 ): readonly [number, number] {
   if (a === 0 && b === 0) return [0, 0];
   const radius: number = hypotBinary64(a, b);
-  if (!Number.isFinite(radius)) return [-Infinity, Infinity];
+  // An overflowing amplitude leaves both limits open.
+  if (radius === Infinity) return [-Infinity, Infinity];
   const spanDeg: number = hiDeg - loDeg;
   const err: number = 32 * Number.EPSILON * radius;
   if (spanDeg >= 360 || Math.abs(loDeg) > 1e6 || Math.abs(hiDeg) > 1e6)
@@ -1268,12 +1271,14 @@ function pointsToBox(
     minZ: minZ - err,
     maxZ: maxZ + err,
   };
-  return Number.isFinite(box.minX) &&
-    Number.isFinite(box.maxX) &&
-    Number.isFinite(box.minY) &&
-    Number.isFinite(box.maxY) &&
-    Number.isFinite(box.minZ) &&
-    Number.isFinite(box.maxZ)
+  return closedSweepBox(box);
+}
+
+/** Only ordered, closed intervals certify a separation after outward rounding. */
+function closedSweepBox(box: IBox): IBox | null {
+  return -Infinity < box.minX && box.minX <= box.maxX && box.maxX < Infinity &&
+    -Infinity < box.minY && box.minY <= box.maxY && box.maxY < Infinity &&
+    -Infinity < box.minZ && box.minZ <= box.maxZ && box.maxZ < Infinity
     ? box
     : null;
 }
@@ -1326,7 +1331,8 @@ function boxDistanceLowerBound(a: IBox, b: IBox, radiusSum: number): number {
   const dz: number = Math.max(0, a.minZ - b.maxZ, b.minZ - a.maxZ);
   if (dx === 0 && dy === 0 && dz === 0) return -Infinity;
   const dist: number = hypotBinary64(dx, hypotBinary64(dy, dz));
-  if (!Number.isFinite(dist)) return -Infinity;
+  // An overflowing distance cannot be reduced by the rounding error.
+  if (dist === Infinity) return -Infinity;
   const err: number = 16 * Number.EPSILON * (dist + radiusSum + 1);
   const gap: number = dist - radiusSum - err;
   return gap > 0 ? gap : -Infinity;
@@ -1334,7 +1340,8 @@ function boxDistanceLowerBound(a: IBox, b: IBox, radiusSum: number): number {
 
 function orthonormalBasis(direction: IAutoMovieVector3): IBasis | null {
   const len: number = vectorLength(direction);
-  if (len <= 0 || !Number.isFinite(len)) return null;
+  // A direction cannot be normalized after length overflow.
+  if (len <= 0 || len === Infinity) return null;
   const u0: IAutoMovieVector3 = {
     x: direction.x / len,
     y: direction.y / len,
@@ -1351,7 +1358,8 @@ function orthonormalBasis(direction: IAutoMovieVector3): IBasis | null {
         : { x: 0, y: 0, z: 1 };
   const raw1: IAutoMovieVector3 = cross(u0, ref);
   const len1: number = vectorLength(raw1);
-  if (len1 <= 0 || !Number.isFinite(len1)) return null;
+  // A direction cannot be normalized after length overflow.
+  if (len1 <= 0 || len1 === Infinity) return null;
   const u1: IAutoMovieVector3 = {
     x: raw1.x / len1,
     y: raw1.y / len1,
@@ -1359,7 +1367,8 @@ function orthonormalBasis(direction: IAutoMovieVector3): IBasis | null {
   };
   const raw2: IAutoMovieVector3 = cross(u0, u1);
   const len2: number = vectorLength(raw2);
-  if (len2 <= 0 || !Number.isFinite(len2)) return null;
+  // A direction cannot be normalized after length overflow.
+  if (len2 <= 0 || len2 === Infinity) return null;
   const u2: IAutoMovieVector3 = {
     x: raw2.x / len2,
     y: raw2.y / len2,

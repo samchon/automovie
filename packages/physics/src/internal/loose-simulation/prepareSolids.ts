@@ -2,7 +2,6 @@ import { AutoMovieGeometrySpatialSearchOperations as Search } from "@automovie/g
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigSolid,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
@@ -19,6 +18,7 @@ import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
 import { createUpright } from "./createUpright";
 import { readInner } from "./readInner";
+import { squared } from "./squared";
 
 /** A place that is no other one. What it holds is moved by the link. */
 const HERE = {
@@ -61,24 +61,31 @@ export function prepareSolids(
   };
   if (given.length === 0) return none;
 
-  const links: AutoMoviePhysicsClearancePreparing.IPrepared = report.take(
-    prepareLinks(given, bodies.length > 0, points, pieces),
+  const links: AutoMoviePhysicsClearancePreparing.IPrepared = prepareLinks(
+    report,
+    given,
+    bodies.length > 0,
+    points,
+    pieces,
   );
   const { balls, cores } = links;
   return {
     links,
     carriers: given.map(({ mover }) => mover),
-    solids: given.map(({ part, solid, material, rigid, shift }, index) => ({
-      part,
-      solid,
-      material,
-      rigid,
-      shift,
-      inner: readInner(cores[index][0] ?? null),
-      sheet: bodies.length > 0
-        ? prepareSheet(links.links[index].solids[0] ?? solid)
-        : null,
-    })),
+    solids: given.map(
+      ({ part, solid, material, clearance, rigid, shift }, index) => ({
+        part,
+        solid,
+        material,
+        clearance,
+        rigid,
+        shift,
+        inner: readInner(cores[index][0] ?? null),
+        sheet: bodies.length > 0
+          ? prepareSheet(links.links[index].solids[0] ?? solid)
+          : null,
+      }),
+    ),
     rigids: bodies.map((one, rigid) => {
       const knots: readonly number[] = shifts.flatMap((shift) => (shift.rigid === rigid ? listFrameSeconds(shift.move) : [])).filter(
         (second) => second > start && second < end,
@@ -97,7 +104,7 @@ export function prepareSolids(
               z: balls[4 * solid + 2],
             });
             return [
-              balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (middle[axis] - shape[axis]) ** 2, 0)),
+              balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + squared(middle[axis] - shape[axis]), 0)),
             ];
           });
         },
@@ -116,9 +123,6 @@ type IPrepared = Pick<ILooseCase, "links" | "solids" | "carriers" | "rigids">;
 /** A solid before it is measured, with the number of the mover that leads it, or -1. */
 type IGiven = Omit<ILooseSolid, "inner" | "sheet"> & { readonly mover: number };
 
-/** What prepares distances. */
-type IAnswer = IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared>;
-
 /**
  * Ask for the distances between solids, points, pieces and corners.
  *
@@ -126,11 +130,12 @@ type IAnswer = IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepa
  *   solid is then read by itself.
  */
 function prepareLinks(
+  report: IFindingReport,
   given: readonly IGiven[],
   rigid: boolean,
   points: readonly number[],
   pieces: readonly (readonly [radius: number, length: number])[],
-): IAnswer {
+): AutoMoviePhysicsClearancePreparing.IPrepared {
   function wrap(
     solid: IAutoMovieRigSolid,
   ): AutoMoviePhysicsClearancePreparing.ILink {
@@ -139,23 +144,33 @@ function prepareLinks(
   function isSurface({ solid: { kind } }: IGiven): boolean {
     return kind === "mesh" || kind === "terrain";
   }
-  let corners: number = 0;
-  if (rigid && given.some(isSurface)) {
-    const { cores } = AutoMoviePhysicsClearancePreparing.prepare({
-      links: given.filter((one) => !isSurface(one)).map(({ solid }) =>
-        wrap(solid),
-      ),
-    }).value;
-    for (const [core] of cores) corners = Math.max(corners, core?.count ?? 0);
-  }
-  return AutoMoviePhysicsClearancePreparing.prepare({
+  const prepared = report.take(AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       ...given.map(({ solid }) => wrap(solid)),
       ...points.map((radius) => wrap({ kind: "sphere", id: "point", material: "", transform: HERE, radius })),
       ...pieces.map(([radius, length]) => wrap({ kind: "capsule", id: "piece", material: "", transform: HERE, radius, halfLength: length / 2 })),
-      ...Array.from({ length: corners }, () => wrap({ kind: "sphere", id: "corner", material: "", transform: HERE, radius: CORNER })),
     ],
-  });
+  }));
+  if (!rigid || !given.some(isSurface)) return prepared;
+  let corners: number = 0;
+  for (const [index, one] of given.entries())
+    if (!isSurface(one))
+      corners = Math.max(corners, prepared.cores[index]![0]?.count ?? 0);
+  if (corners === 0) return prepared;
+  const extra = report.take(
+    AutoMoviePhysicsClearancePreparing.prepare({
+      links: Array.from({ length: corners }, () =>
+        wrap({
+          kind: "sphere",
+          id: "corner",
+          material: "",
+          transform: HERE,
+          radius: CORNER,
+        }),
+      ),
+    }),
+  );
+  return AutoMoviePhysicsClearancePreparing.join({ parts: [prepared, extra] });
 }
 
 /** The triangles of an open surface in the frame of its link, or `null` for any other solid. */

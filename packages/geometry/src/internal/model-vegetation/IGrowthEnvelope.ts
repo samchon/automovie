@@ -9,5 +9,8 @@ export interface IGrowthEnvelope {
    * The share of a straight section at which it leaves the form, 0 where it begins
    * outside, or null where it ends inside.
    */
-  readonly exit: (from: IAutoMovieVector3, to: IAutoMovieVector3) => number | null;
+  readonly exit: (
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ) => number | null;
 }

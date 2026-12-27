@@ -68,7 +68,9 @@ export function captureSurfaceLayers(
   return (t, lack): readonly IAutoMovieRenderSoftPropFrame[] => {
     const frames: IAutoMovieRenderSoftPropFrame[] = [];
     for (const [subject, { history, material }] of bound) {
-      const frame: ReturnType<IBoundLayer["history"]["sample"]> = history.sample(t);
+      const frame: ReturnType<IBoundLayer["history"]["sample"]> = history.sample(
+        t,
+      );
       if (frame === null) {
         lack({
           code: "surface-undrawn",

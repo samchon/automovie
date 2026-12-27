@@ -3,9 +3,6 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IMassWant } from "./IMassWant";
 
-/** Upright part of a direction below which the height does nothing for it. */
-const LEVEL: number = 1e-6;
-
 /**
  * Bring the height of a place to what its level place leaves open of what is wanted.
  *
@@ -29,3 +26,6 @@ export function raiseMassPlace(
   }
   return size > 0 ? { ...place, y: place.y + gained / size } : place;
 }
+
+/** Upright part of a direction below which the height does nothing for it. */
+const LEVEL: number = 1e-6;

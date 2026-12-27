@@ -12,16 +12,20 @@ import type { INameUses } from "./INameUses";
  * @param program Whether it is a program, whose comments go.
  */
 export function collectNameUses(
-  uses: INameUses,
+  uses: INameUses<{ add(name: string): void }>,
   text: string,
   program: boolean,
 ): void {
   const read: string = program
-    ? text.replace(TEXT_OR_COMMENT, (_: string, literal?: string): string => literal ?? " ")
+    ? text.replace(
+        TEXT_OR_COMMENT,
+        (_: string, literal?: string): string => literal ?? " ",
+      )
     : text;
   for (const [word] of read.matchAll(WORD)) uses.words.add(word);
   const body: string = read.replace(IMPORT, (clause: string): string =>
-    /\sas\s/u.test(clause) ? clause : " ");
+    /\sas\s/u.test(clause) ? clause : " ",
+  );
   let last: string | null = null;
   let end: number = 0;
   for (const { 0: name, index } of body.matchAll(WORD)) {

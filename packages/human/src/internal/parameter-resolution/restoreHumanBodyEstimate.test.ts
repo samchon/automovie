@@ -95,3 +95,27 @@ test("replay identifies each invalid observation and rejects extra document fiel
   ])
     assert.equal(AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify(changed)).success, false);
 });
+
+
+test("a failed replay keeps warnings already known under the current policy", (): void => {
+  const result = AutoMovieHumanParameters.estimateBody(
+    { sex: "female", stature: 1000, acrossBackShoulderWidth: 240 },
+    { type: "mass", massKg: 20, ageYears: 0 },
+  );
+  assert.ok(result.success);
+  const saved = JSON.parse(result.value.identity);
+  const previous = AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify({ ...saved, policy: 4 }));
+  assert.ok(!previous.success);
+  assert.equal(previous.errors[0]!.path, "$.policy");
+  const restored = AutoMovieHumanParameters.restoreBodyEstimate(result.value.identity);
+  assert.ok(restored.success && restored.warnings?.length);
+  for (const changed of [
+    { ...saved, observed: { ...saved.observed, waistDepth: 0 } },
+    { ...saved, inferred: [] },
+  ]) {
+    const invalid = AutoMovieHumanParameters.restoreBodyEstimate(JSON.stringify(changed));
+    assert.ok(!invalid.success);
+    assert.equal(invalid.value, null);
+    assert.deepEqual(invalid.warnings, restored.warnings);
+  }
+});

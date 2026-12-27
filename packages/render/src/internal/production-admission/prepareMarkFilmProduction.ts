@@ -16,7 +16,10 @@ export function prepareMarkFilmProduction(
   bodies?: Pick<IFilmBodies, "marks">,
 ): NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> {
   return (asks, report) => {
-    const staged: ReturnType<IFilmBodies["marks"]> | undefined = bodies?.marks(asks, report);
+    const staged: ReturnType<IFilmBodies["marks"]> | undefined = bodies?.marks(
+      asks,
+      report,
+    );
     return (seconds): IAutoMovieMark[] => [
       ...(production.marks?.(seconds) ?? []),
       ...(staged?.(production.scene, production.camera) ?? []),

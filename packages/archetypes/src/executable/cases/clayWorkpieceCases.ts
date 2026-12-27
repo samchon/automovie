@@ -84,6 +84,52 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: WORKED,
   },
   "clay-workpiece-vessel": { create: () => clay("vessel"), promises: WORKED },
+  // One lump goes through all its stages, and the hands go along with its wall.
+  "clay-workpiece-mound-worked-to-a-vessel": {
+    create: () =>
+      AutoMovieArchetypeClayWorkpiece.create({
+        kind: "mound",
+        ...AutoMovieArchetypeClayWorkpiece.REFERENCE.mound,
+        later: (["opened", "cylinder", "vessel"] as const).map((kind) => ({
+          ...AutoMovieArchetypeClayWorkpiece.REFERENCE[kind],
+          kind,
+        })),
+      }),
+    state: { worked: 3 },
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the hands meet the vessel across its belly",
+        read: {
+          type: "distance",
+          from: { site: "rightOuterWall" },
+          to: { site: "leftOuterWall" },
+          along: "x",
+        },
+        equals: 0.15,
+      },
+      {
+        name: "the top stands the vessel's height above the wheel",
+        read: {
+          type: "distance",
+          from: { site: "mount" },
+          to: { site: "rimTop" },
+          along: "y",
+        },
+        equals: 0.13,
+      },
+      {
+        name: "the inner fingers press the wall of the vessel's mouth",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "innerEdge" },
+          along: "x",
+        },
+        equals: 0.047,
+      },
+    ],
+  },
   "clay-workpiece-own-bowl": {
     create: () =>
       AutoMovieArchetypeClayWorkpiece.create({

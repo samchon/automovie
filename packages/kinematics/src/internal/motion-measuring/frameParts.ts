@@ -15,8 +15,7 @@ export function frameParts(
     if (active.has(node)) return;
     if (node.type === "derived") {
       active.add(node);
-      for (let i: number = 0; i < node.of.length; ++i)
-        visit(node.of[i]!);
+      for (let i: number = 0; i < node.of.length; ++i) visit(node.of[i]!);
       active.delete(node);
     }
     out.push(node);

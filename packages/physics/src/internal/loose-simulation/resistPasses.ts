@@ -62,7 +62,7 @@ export function resistPasses(
       resists / counts.get(cross)!,
     );
     const size: number = Math.sqrt(
-      force[0] ** 2 + force[1] ** 2 + force[2] ** 2,
+      force[0] * force[0] + force[1] * force[1] + force[2] * force[2],
     );
     if (size === 0) continue;
     // The sum is that of the second matter.

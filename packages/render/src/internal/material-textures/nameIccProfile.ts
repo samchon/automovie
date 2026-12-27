@@ -28,8 +28,10 @@ function readDescription(icc: Uint8Array): string | null {
     const offset: number = readU32(icc, entry + 4);
     const size: number = readU32(icc, entry + 8);
     if (size < 12 || offset + size > icc.length) return null;
-    if (hasAscii(icc, offset, "desc")) return readV2Description(icc, offset, size);
-    if (hasAscii(icc, offset, "mluc")) return readV4Description(icc, offset, size);
+    if (hasAscii(icc, offset, "desc"))
+      return readV2Description(icc, offset, size);
+    if (hasAscii(icc, offset, "mluc"))
+      return readV4Description(icc, offset, size);
     return null;
   }
   return null;

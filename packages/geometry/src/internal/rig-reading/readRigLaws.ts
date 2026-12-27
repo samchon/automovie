@@ -22,16 +22,25 @@ import { readRigShares } from "./readRigShares";
  * Whoever draws the rig and whoever moves it reads it here, so both hear the same faults. The
  * masses, solids, sites and the rest of a rig are read by the one who needs them.
  */
-export function readRigLaws(rig: IAutoMovieRig, report: IReadingReport): IRigLaws {
+export function readRigLaws(
+  rig: IAutoMovieRig,
+  report: IReadingReport,
+): IRigLaws {
   const names: IRigNames = numberRigNames(rig, report);
-  const layout: IRigLayout = layRigOut(rig, names, orderRigLinks(rig, names, report));
+  const layout: IRigLayout = layRigOut(
+    rig,
+    names,
+    orderRigLinks(rig, names, report),
+  );
   const narrowed: readonly number[] = checkRigJoints(layout, report);
   checkRigChannels(layout, report);
   const { coordinates, freedoms }: IRigLayout = layout;
   return {
     layout,
-    coordinates: coordinates.map((coordinate, number: number): IAutoMovieResolvedCoordinate =>
-      narrowCoordinate(coordinate, freedoms[number], narrowed[number] ?? -1)),
+    coordinates: coordinates.map(
+      (coordinate, number: number): IAutoMovieResolvedCoordinate =>
+        narrowCoordinate(coordinate, freedoms[number], narrowed[number] ?? -1),
+    ),
     couplings: readRigCouplings(layout, report),
     shares: readRigShares(layout, report),
   };

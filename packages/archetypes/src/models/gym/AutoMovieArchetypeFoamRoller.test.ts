@@ -34,7 +34,7 @@ describe("AutoMovieArchetypeFoamRoller", (): void => {
   test("reports a bore as wide as the roller", (): void => {
     assertArchetypeFault(AutoMovieArchetypeFoamRoller.create({
       ...bored, bore: bored.diameter,
-    }), /./);
+    }), "The bore runs through the roller.");
   });
 
   test("publishes the stated squeeze of the roller and is rigid without one", (): void => {

@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { JumpRopeHandleDimension } from "../../internal/training-apparatus/JumpRopeHandleDimension";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import { createJumpRopeHandleArchetype } from "../../internal/training-apparatus/createJumpRopeHandleArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
@@ -14,6 +16,8 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
    * the end. Pass `dimensions.handleLength` in metres to the rope-skip sampler
    * when posing two matching handles.
    *
+   * Use `detail: "high"` for a grooved grip with rounded ends.
+   *
    * @param params The handle's name or a `specimen`'s length in metres, an optional grip
    *   diameter in metres, the individual handle mass in kilograms, location and
    *   scene id.
@@ -23,11 +27,16 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
   export function create(
     params: Pick<
       AutoMovieArchetypeJumpRope.IParams,
-      "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass" | "colors"
+      "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass" | "colors" | "detail"
     >,
     seed?: number,
   ): IAutoMovieModelDeclaration<"grip" | "cordMount", JumpRopeHandleDimension> {
-    return createJumpRopeHandleArchetype(params, seed);
+    const { detail, ...handle } = params;
+    return dressModel(
+      createJumpRopeHandleArchetype(handle, seed),
+      detail,
+      TRAINING_DRESSES.jumpRopeHandle,
+    );
   }
 
   /** Reference handle mass in kilograms. */

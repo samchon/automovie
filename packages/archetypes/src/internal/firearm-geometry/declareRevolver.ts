@@ -2,13 +2,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { caughtUntil } from "../rig-ties/caughtUntil";
@@ -51,46 +51,25 @@ export function declareRevolver(
   const turned = (chambers: number): number =>
     (360 * chambers) / CHAMBERS.length;
   /** A chamber's middle about the cylinder's axis, the next one on the right. */
-  const chamberAt = (k: number): { x: number; y: number } => {
-    const angle: number = (turned(k) * Math.PI) / 180;
-    return { x: -e.chamber * Math.sin(angle), y: e.chamber * Math.cos(angle) };
-  };
+  const chamberAt = (k: number) => ({
+    x: scaled<Dimension>(-e.chamber, { function: "sin", of: turned(k) }),
+    y: scaled<Dimension>(e.chamber, { function: "cos", of: turned(k) }),
+  });
   /** The hammer's angle in degrees from its spur's travel along the arc. */
   const cocked = (travel: number): number =>
     (travel / e.spur) * (180 / Math.PI);
   const half = scaled<Dimension>(0.5, width);
   const loading = chamberAt(1);
   const trough: number = 0.5 * e.door.height;
-  const middle: number = loading.y - e.chamber;
+  const middle = difference(loading.y, e.chamber);
+  const flank = sum(loading.x, trough);
+  const over = sum(middle, trough);
+  const under = difference(middle, trough);
   const chambers: readonly number[] = Array.from(
     { length: CHAMBERS.length },
     (_, k) => k,
   );
-  const loaded: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelElement,
-    Dimension
-  >[] =
-    rounds === 0
-      ? []
-      : chambers.slice(1).map((k) => ({
-          id: `round-${k}`,
-          color: colors.rounds,
-          mass: rounds / (CHAMBERS.length - 1),
-          shape: {
-            type: "strut",
-            radius: e.cartridge.radius * e.chambers,
-            from: {
-              part: "cylinder",
-              align: { z: "min" },
-              offset: chamberAt(k),
-            },
-            to: {
-              part: "cylinder",
-              align: { z: "min" },
-              offset: { ...chamberAt(k), z: e.cartridge.length * e.cylinder },
-            },
-          },
-        }));
+  const loaded: boolean = rounds > 0;
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     colors.grip,
@@ -114,10 +93,10 @@ export function declareRevolver(
           outer: [
             { x: half, y: 0.5 * e.frame },
             { x: scaled(-1, half), y: 0.5 * e.frame },
-            { x: scaled(-1, half), y: middle + trough },
-            { x: loading.x + trough, y: middle + trough },
-            { x: loading.x + trough, y: middle - trough },
-            { x: scaled(-1, half), y: middle - trough },
+            { x: scaled(-1, half), y: over },
+            { x: flank, y: over },
+            { x: flank, y: under },
+            { x: scaled(-1, half), y: under },
             { x: scaled(-1, half), y: -0.5 * e.frame },
             { x: half, y: -0.5 * e.frame },
           ],
@@ -147,7 +126,21 @@ export function declareRevolver(
           depth: e.cylinder,
         },
       },
-      ...loaded,
+      ...(loaded
+        ? [
+            {
+              id: "round",
+              color: colors.rounds,
+              mass: rounds / (CHAMBERS.length - 1),
+              shape: {
+                type: "strut" as const,
+                radius: e.cartridge.radius * e.chambers,
+                from: { part: null },
+                to: { part: null, offset: { z: e.cartridge.length * e.cylinder } },
+              },
+            },
+          ]
+        : []),
       declareOpenBarrel<Dimension>(
         "barrel",
         color,
@@ -187,6 +180,25 @@ export function declareRevolver(
         },
       },
     ],
+    ...(loaded
+      ? {
+          repeats: [
+            {
+              parts: ["round"],
+              first: 1,
+              course: {
+                type: "places" as const,
+                places: chambers.slice(1).map((k) => ({
+                  part: "cylinder",
+                  align: { z: "min" as const },
+                  turn: { z: turned(k) },
+                  reach: { y: e.chamber },
+                })),
+              },
+            },
+          ],
+        }
+      : {}),
     fits: [
       {
         parts: ["front-sight", "barrel"],
@@ -255,7 +267,7 @@ export function declareRevolver(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         travel: 360,
-        carries: ["cylinder", ...loaded.map(({ id: part }) => part)],
+        carries: ["cylinder", ...(loaded ? ["round"] : [])],
         rides: null,
       },
       {

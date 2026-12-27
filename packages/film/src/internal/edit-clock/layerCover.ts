@@ -28,7 +28,9 @@ export function layerCover(
   const a: IAutoMovieSequenceClipKey = later > 0 ? weights[later - 1]! : b;
   const share: number = a === b ? 0 : (second - a.at) / (b.at - a.at);
   const cover: number = (1 - share) * a.weight + share * b.weight;
-  if (![a, b].some(({ crop, place, matte }): boolean => !!(crop || place || matte)))
+  if (
+    ![a, b].some(({ crop, place, matte }): boolean => !!(crop || place || matte))
+  )
     return { cover, window: null };
   const points: readonly IAutoMovieVector2[] | undefined = b.matte;
   return {
@@ -41,10 +43,12 @@ export function layerCover(
         ? null
         : a.matte.length !== points?.length
           ? a.matte
-          : a.matte.map(({ x, y }, i): IAutoMovieVector2 => ({
-              x: (1 - share) * x + share * points[i]!.x,
-              y: (1 - share) * y + share * points[i]!.y,
-            })),
+          : a.matte.map(
+              ({ x, y }, i): IAutoMovieVector2 => ({
+                x: (1 - share) * x + share * points[i]!.x,
+                y: (1 - share) * y + share * points[i]!.y,
+              }),
+            ),
     },
   };
 }

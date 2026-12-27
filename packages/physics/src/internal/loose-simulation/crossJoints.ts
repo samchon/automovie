@@ -49,11 +49,16 @@ function measureCut(
   place: readonly number[],
 ): { readonly far: number; readonly second: number } {
   const deep: readonly number[] = into ? [into.x, into.y, into.z] : [0, 0, 0];
-  let best: { readonly far: number; readonly second: number } = { far: Infinity, second: seconds[0] };
+  let best: { readonly far: number; readonly second: number } = {
+    far: Infinity,
+    second: seconds[0],
+  };
   for (let stretch: number = 0; stretch + 1 < seconds.length; ++stretch) {
     const [off, way]: readonly (readonly number[])[] = [
       place.map((value, axis) => value - path[3 * stretch + axis]),
-      place.map((_, axis) => path[3 * stretch + 3 + axis] - path[3 * stretch + axis]),
+      place.map(
+        (_, axis) => path[3 * stretch + 3 + axis] - path[3 * stretch + axis],
+      ),
     ];
     const [ww, wd, dd, ow, od]: readonly number[] = [
       dot(way, way),

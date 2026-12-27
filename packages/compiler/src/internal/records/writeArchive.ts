@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 
 import { writeDigest } from "../motion-archive/writeDigest";
 import type { IArchiveRow } from "./IArchiveRow";

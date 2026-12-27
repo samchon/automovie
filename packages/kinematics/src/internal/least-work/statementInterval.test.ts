@@ -2,12 +2,27 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { holdsAt } from "../staged-motion/holdsAt";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { neverComes } from "../test/trial/neverComes";
+import { timeStaging } from "../test/trial/timeStaging";
 import { statementInterval } from "./statementInterval";
 
 describe("the seconds of a statement", (): void => {
-  // The begin and the end of the staging, then the moments that statements name.
-  const seconds: Float64Array = Float64Array.of(0, 4, 1, 3, 1, Number.NaN);
-  const [FROM, TO, SAME, NEVER] = [2, 3, 4, 5] as const;
+  const never = neverComes("never");
+  const { staging: { moments }, schedule: { seconds } } = timeStaging({
+    ...TRIAL_SETTING, id: "seconds", end: atMoment("stops"), bodies: [never.body],
+    statements: [momentAt("stops", 4), momentAt("from", 1), momentAt("to", 3), momentAt("same", 1), never.event],
+  });
+  // A statement that never begins names no moment any more, but its moment stays in the list without a second.
+  const numberOf = (id: string): number => {
+    const number: number = moments.findIndex(({ statement }) => statement?.path[0] === id);
+    assert.ok(number >= 0, id);
+    return number;
+  };
+  const [FROM, TO, SAME, NEVER] = [numberOf("from"), numberOf("to"), numberOf("same"), numberOf("never")];
+  // Number 0 is the begin of the staging and number 1 its end.
   const read = (from: number, to: number, cuts: readonly number[] = []) =>
     statementInterval({ from, to, cuts: Int32Array.from(cuts) }, { seconds });
 

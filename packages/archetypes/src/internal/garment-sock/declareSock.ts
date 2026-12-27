@@ -77,12 +77,24 @@ export function declareSock(
 type Side = "left" | "right";
 
 /** All of the outline but the cuff, from its back round the foot to its front. */
-function profile({ pouch = 0, style }: Sock.IParams): IAutoMovieGarmentDeclaration["seams"] {
-  const back: string[] = ["back", ...(pouch > 0 ? ["pouch"] : []), "heel", "sole"];
+function profile(
+  { pouch = 0, style }: Sock.IParams,
+): IAutoMovieGarmentDeclaration["seams"] {
+  const back: string[] = [
+    "back",
+    ...(pouch > 0 ? ["pouch"] : []),
+    "heel",
+    "sole",
+  ];
   const front: string[] = ["instep", "ankle", "shin"];
-  const groups: string[][] = style === "footless" ? [["back"], ["shin"]]
-    : style === "openToe" ? [back, front] : [[...back, "toe", ...front]];
-  return groups.map((runs, i) => sewRuns(i === 0 ? "profile" : "front", "right", "left", runs));
+  const groups: string[][] = style === "footless"
+    ? [["back"], ["shin"]]
+    : style === "openToe"
+      ? [back, front]
+      : [[...back, "toe", ...front]];
+  return groups.map((runs, i) =>
+    sewRuns(i === 0 ? "profile" : "front", "right", "left", runs),
+  );
 }
 
 /** How far the heel and the toe are rounded: half as far as the flat foot is high, or as stated. */

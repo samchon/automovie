@@ -5,7 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
-import { acosBinary64, atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+import {
+  acosBinary64,
+  atan2Binary64,
+  hypotBinary64,
+} from "../binary64/binary64Operations";
 import {
   inverse,
   multiply,
@@ -15,12 +19,6 @@ import {
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { nearTurn } from "./nearTurn";
 import { twistAbout } from "./twistAbout";
-
-/** Length below which a direction in a plane is only rounding and tells no angle. */
-const SMALL: number = 1e-9;
-
-/** One axis as this reader needs it. */
-type ITurnAxis = Pick<IAutoMovieRigAxis, "direction" | "range" | "rest">;
 
 /**
  * Read a turn as turns about up to three axes, one carried by the other, degrees.
@@ -71,7 +69,11 @@ export function readAxisTurns(
   let [least, way]: [number, number] = [Infinity, Infinity];
   for (const angle of middle) {
     const between: IAutoMovieQuaternion = about(b, angle);
-    const one: number | null = angleAbout(a, rotateVector(between, c), rotateVector(turn, c));
+    const one: number | null = angleAbout(
+      a,
+      rotateVector(between, c),
+      rotateVector(turn, c),
+    );
     const read: readonly number[] = one === null
       ? [
           twistOf(
@@ -86,8 +88,13 @@ export function readAxisTurns(
           angle,
           twistOf(c, multiply(inverse(multiply(about(a, one), between)), turn)),
         ];
-    const found: readonly number[] = axes.map((axis, index) => nearTurn(axis, read[index]!));
-    const past: number = found.reduce((sum, value, index) => sum + outside(axes[index]!, value), 0);
+    const found: readonly number[] = axes.map((axis, index) =>
+      nearTurn(axis, read[index]!),
+    );
+    const past: number = found.reduce(
+      (sum, value, index) => sum + outside(axes[index]!, value),
+      0,
+    );
     const far: number = found.reduce(
       (sum, value, index) => sum + Math.abs(value - axes[index]!.rest),
       0,
@@ -99,7 +106,16 @@ export function readAxisTurns(
   return best;
 }
 
-function about(direction: IAutoMovieVector3, degrees: number): IAutoMovieQuaternion {
+/** Length below which a direction in a plane is only rounding and tells no angle. */
+const SMALL: number = 1e-9;
+
+/** One axis as this reader needs it. */
+type ITurnAxis = Pick<IAutoMovieRigAxis, "direction" | "range" | "rest">;
+
+function about(
+  direction: IAutoMovieVector3,
+  degrees: number,
+): IAutoMovieQuaternion {
   return prepareAxisAngle(direction)(degrees);
 }
 
@@ -113,7 +129,8 @@ function angleAbout(
     V.addScaled(one, axis, -V.dot(one, axis)),
   ) as [IAutoMovieVector3, IAutoMovieVector3];
   if (V.length(start!) < SMALL || V.length(end!) < SMALL) return null;
-  return atan2Binary64(V.dot(axis, V.cross(start!, end!)), V.dot(start!, end!)) * RAD2DEG;
+  return atan2Binary64(V.dot(axis, V.cross(start!, end!)), V.dot(start!, end!)) *
+    RAD2DEG;
 }
 
 function twistOf(axis: IAutoMovieVector3, turn: IAutoMovieQuaternion): number {

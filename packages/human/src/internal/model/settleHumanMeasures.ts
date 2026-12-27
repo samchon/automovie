@@ -111,7 +111,9 @@ function fieldsOf(measures: object, path: readonly string[]): IField[] {
     return Object.keys(fields).flatMap((key) => fieldsOf(measures, [...path, key]));
   if (rule?.type !== "range" && rule?.type !== "measure") return [];
   const value: number | undefined = read(measures, path);
-  const { admits }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+  const { admits }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(
+    rule,
+  );
   const span: number | undefined =
     rule.type === "range" && rule.max - rule.min < Number.MAX_SAFE_INTEGER
       ? rule.max - rule.min
@@ -138,14 +140,19 @@ function move<Measures extends object>(
       if (field.optional !== optional) continue;
       const asked: number | undefined = read(measures, field.path);
       if (asked === undefined) continue;
-      const fieldSpan: number = field.span ?? (Math.abs(asked) > 0 ? Math.abs(asked) : lawSpan);
+      const fieldSpan: number = field.span ??
+        (Math.abs(asked) > 0 ? Math.abs(asked) : lawSpan);
       const limit: number = Math.max(1, lawSpan / fieldSpan);
       for (const sign of [-1, 1]) {
         let refused: number = asked;
-        for (let share: number = FIRST_STEP; share < nearest && share <= limit; share *= GROWTH) {
-          const value: number = asked + sign * share * fieldSpan;
+        // A better move can lie between the last refusal and the current
+        // winner even when the next geometric step would overshoot both.
+        const end: number = Math.min(nearest, limit);
+        for (let share: number = FIRST_STEP;; share *= GROWTH) {
+          const value: number = asked + sign * Math.min(share, end) * fieldSpan;
           if (!field.admits(value)) break;
           if (!accepts(write(measures, field.path, value))) {
+            if (share >= end) break;
             refused = value;
             continue;
           }

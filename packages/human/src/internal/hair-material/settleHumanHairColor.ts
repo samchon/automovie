@@ -23,14 +23,21 @@ export function settleHumanHairColor(
 ): HumanHairColor {
   if (typeof color === "string") {
     if (Object.hasOwn(HUMAN_HAIR_SWATCHES, color)) return color;
-    findings.push({ path, reason: `${color} is no known colour, and brown is drawn.` });
+    findings.push({
+      path,
+      reason: `${color} is no known colour, and brown is drawn.`,
+    });
     return "brown";
   }
   const before: number = findings.length;
   const { dye, ...own }: IAutoMovieHumanHairPigment = settleHumanFields(
-    path, color, { eumelanin: AMOUNT, pheomelanin: AMOUNT, white: SHARE }, findings,
+    path,
+    color,
+    { eumelanin: AMOUNT, pheomelanin: AMOUNT, white: SHARE },
+    findings,
   );
-  const known: boolean = dye === undefined || /^#[0-9A-Fa-f]{6}$/u.test(dye.color);
+  const known: boolean = dye === undefined ||
+    /^#[0-9A-Fa-f]{6}$/u.test(dye.color);
   if (!known)
     findings.push({ path: `${path}.dye.color`, reason: `${dye!.color} is no #RRGGBB colour. The dye is left out.` });
   const drawn: IAutoMovieHumanHairPigment = {

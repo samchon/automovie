@@ -70,7 +70,6 @@ export interface IAutoMovieDrawCall {
    */
   track?: readonly IAutoMovieDrawnSurfacePoint[];
 
-
   /** Draw the review witnesses also over a pass whose picture leaves them out. */
   drawInspectionDiagnostics?: true;
 

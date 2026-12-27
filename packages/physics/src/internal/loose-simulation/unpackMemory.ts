@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryRigRoomOperations as Room,
+} from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { STATE } from "../free-flight/STATE";
@@ -80,25 +83,13 @@ export function unpackMemory(
         );
         return null;
       }
-      if (![...own.places, ...own.speeds].every(Number.isFinite)) {
-        report.tell(
-          "range",
-          name,
-          "finite places and speeds",
-          `The state of ${namePart(part)} has something that is no number. It begins as its rig lays it.`,
-          "Give a finite number for each place and speed.",
-        );
-        return null;
-      }
-      if (
-        own.rest && (own.rest.length !== (part.loose === null ? 0 : places) || !own.rest.every(Number.isFinite))
-      ) {
+      if (own.rest && own.rest.length !== (part.loose === null ? 0 : places)) {
         report.tell(
           "range",
           [...name, own.rest.length],
           part.loose === null
             ? "no rest shape for links"
-            : `${places} finite numbers`,
+            : `${places} coordinates`,
           `The state of ${namePart(part)} brings a rest shape that does not fit it. It keeps that of its rig.`,
           "Give three numbers for each point of a part, and none for links.",
         );
@@ -131,7 +122,7 @@ export function unpackMemory(
       const root: Float64Array = new Float64Array(STATE);
       root.set(own.places.subarray(7 * k, 7 * k + 7), 0);
       const size: number = Math.sqrt(
-        root[3] ** 2 + root[4] ** 2 + root[5] ** 2 + root[6] ** 2,
+        root[3] * root[3] + root[4] * root[4] + root[5] * root[5] + root[6] * root[6],
       );
       if (size > 0)
         for (let axis: number = 3; axis < 7; ++axis) root[axis] /= size;
@@ -159,7 +150,10 @@ export function unpackMemory(
   }
   // Asked only for what has no state of its own, on the free bodies that have one.
   const laid = given.includes(null)
-    ? layStart({ ...one, report: report.open() }, second, { rigids, isKnown: (group) => given[matters.length + group] !== null })
+    ? layStart({ ...one, report: report.open() }, second, {
+        rigids,
+        isKnown: (group) => given[matters.length + group] !== null,
+      })
     : null;
   if (laid)
     for (const [group, { first, count }] of groups.entries())
@@ -181,10 +175,16 @@ export function unpackMemory(
   for (const { first, freedoms, off } of joints)
     turns.set(off?.values ?? freedoms.map(({ rest }) => rest), first);
   if (matters.some((_, number) => given[number] === null)) {
-    const { speeds: led, held } = carrySpeeds(one, createState(one, { places, speeds, rigids, turns }, second, one.rest), second);
+    const { speeds: led, held } = carrySpeeds(
+      one,
+      createState(one, { places, speeds, rigids, turns }, second, one.rest),
+      second,
+    );
     for (const [number, { index, first, count }] of matters.entries()) {
       if (given[number] !== null) continue;
-      const root: Float64Array | null = held.has(number) ? null : readRootFrame(one, index, rigids, second, "right");
+      const root: Float64Array | null = held.has(number)
+        ? null
+        : readRootFrame(one, index, rigids, second, "right");
       for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
         speeds.set(root ? readSpeed(root, places.subarray(at, at + 3)) : led.subarray(at, at + 3), at);
     }
@@ -192,7 +192,10 @@ export function unpackMemory(
   /** Leave open the loops that opened before. */
   function open(state: ILooseState): ILooseState {
     for (const [hold, { loop }] of holds.entries())
-      if (loop && given.some((own) => own?.opened?.includes(loop.coupling) && own.part.body === bodiesOf[loop.index].body))
+      if (
+        loop &&
+        given.some((own) => own?.opened?.includes(loop.coupling) && own.part.body === bodiesOf[loop.index].body)
+      )
         state.parted[hold] = 1;
     return state;
   }
@@ -213,11 +216,7 @@ export function unpackMemory(
   });
   if (memories.some(({ length }) => length > 0)) {
     const known: number = memories.filter(({ length }) => length > 0).length;
-    const state: ILooseState | null = readMemory(
-      one,
-      fresh(),
-      memories,
-    );
+    const state: ILooseState | null = readMemory(one, fresh(), memories);
     if (state) {
       // A newly laid part has no previous step and has not rested before this second.
       const freshMatters: Set<number> = new Set();
@@ -316,7 +315,7 @@ function readMemory(
     if (!read) return null;
     const { memory } = read;
     laps.push(...read.laps);
-    if (memory.length < HEAD || !memory.every(Number.isFinite)) return null;
+    if (memory.length < HEAD) return null;
     if (
       memory[4] !== solids.length ||
       memory[5] !== holds.length ||
@@ -358,10 +357,13 @@ function readMemory(
           all.set(take(4 * pieces), 4 * start);
       }
       for (const [slot, mark, x, y, z, sunk] of rows(MARK)) {
-        if (!(slot >= 0 && slot < state.marks.length)) return null;
-        state.marks[slot] = mark;
-        state.anchors.set([x, y, z], 3 * slot);
-        state.sunk[slot] = sunk;
+        if (
+          !(slot >= 0 &&
+          slot < (masses.length +
+          gives.length) * solids.length)
+        )
+          return null;
+        state.marks.set(slot, { mark, anchor: [x, y, z], sunk });
       }
     } else {
       const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number -

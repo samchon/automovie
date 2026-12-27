@@ -6,5 +6,5 @@
  * @param operations Rounded inputs, sums, products and quotients behind the number.
  */
 export function roundoff(operations: number, magnitude: number): number {
-  return operations * 2 ** -53 * Math.abs(magnitude);
+  return operations * (Number.EPSILON / 2) * Math.abs(magnitude);
 }

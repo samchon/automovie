@@ -33,7 +33,9 @@ export function prepareTriangleConnectivity(
     bounds: THREE.Box3,
   ): boolean {
     const size: THREE.Vector3 = bounds.getSize(new THREE.Vector3());
-    const cell: number = Math.max(size.x, size.y, size.z, 2 ** -20) * 2 ** -20;
+    const cell: number = Math.max(size.x, size.y, size.z, (1 / 1048576)) *
+      (1 /
+      1048576);
     const places: Map<string, number> = new Map();
     const joined: Map<number, number> = new Map();
     /** The first vertex met at the place of one. */

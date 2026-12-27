@@ -48,12 +48,20 @@ export function fitTextureEdge(
     (size): number => Math.ceil(size / step),
   );
   const channels: number = data.length / (width * height);
-  const texels: number[] = new (data.constructor as new (length: number) => number[])(columns! * rows! * channels);
+  const texels: number[] = new (data.constructor as new (
+    length: number,
+  ) => number[])(
+    columns! * rows! * channels,
+  );
   let at: number = 0;
   for (let row: number = 0; row < rows!; ++row)
     for (let column: number = 0; column < columns!; ++column)
       for (let channel: number = 0; channel < channels; ++channel)
-        texels[at++] = data[((row * width + column) * step) * channels + channel]!;
+        texels[at++] =
+          data[((row * width +
+          column) *
+          step) * channels +
+          channel]!;
   texture.image = { width: columns, height: rows, data: texels };
   texture.needsUpdate = true;
   return reduced;

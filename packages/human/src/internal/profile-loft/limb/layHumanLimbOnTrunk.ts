@@ -6,19 +6,53 @@ import { gapToHumanSkin } from "./gapToHumanSkin";
 import { leanHumanLimb } from "./leanHumanLimb";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 
-/** Skins are looked for this many times as far apart as they may lie to be one, where their bell has fallen to 0.2 %. */
-const LOOK: number = 2.5;
-
 /**
  * Point of a limb's skin where the limb passes into the skin that carries it, as
  * the leg does into the foot: on that skin at the root of their band, on its own
  * past the band, and under both before it.
  */
-export function layHumanLimbOnTrunk(limb: IHumanLimbTube, trunk: IHumanLimbTube, place: number, turn: number): AutoMovieVector3Tuple {
+export function layHumanLimbOnTrunk(
+  limb: IHumanLimbTube,
+  trunk: IHumanLimbTube,
+  place: number,
+  turn: number,
+): AutoMovieVector3Tuple {
   const bare: AutoMovieVector3Tuple = limb.at(place, turn);
   const { out } = limb.bearing(bare, place);
+  const { band } = limb.reach;
+  const sink: number = sinkHumanLimb(limb, place, turn);
+  if (!band?.near || (place - band.from) / (band.to - band.from) >= 1)
+    return V.add(bare, V.scale(out, -sink));
   const beside: number | null = trunk.placeOf(bare);
-  const gap: number | null = beside === null ? null : gapToHumanSkin(trunk, bare, out, LOOK * (limb.reach.band?.near ?? 0) * limb.girdle);
-  const lean: number = gap === null ? 0 : leanHumanLimb(limb, place, gap, V.dot(out, trunk.bearing(bare, beside!).out));
-  return V.add(bare, V.scale(out, lean - sinkHumanLimb(limb, place, turn)));
+  const radius: number = V.dot(V.sub(bare, limb.frame(place).origin), out);
+  // The bell limits a rise onto the neighbouring skin. A dive instead ends
+  // at the bone. An offset heel may end even before that point.
+  const height = beside === null ? null : trunk.over(bare, beside);
+  const inside = height !== null && height < 0;
+  const gap: number | null = gapToHumanSkin(
+    trunk,
+    bare,
+    out,
+    inside ? LOOK * band.near * limb.girdle : radius,
+    height,
+  );
+  const lean: number = gap === null
+    ? 0
+    : leanHumanLimb(
+        limb,
+        place,
+        gap,
+        inside && beside !== null
+          ? V.dot(out, trunk.bearing(bare, beside).out)
+          : 1,
+      );
+  if (gap === null && beside === null) return V.add(bare, V.scale(out, -sink));
+  // At a narrow side the mean radius can exceed the space left to the
+  // bone. Keep the same fraction of the available radius in the dive.
+  const depth: number = sink *
+    Math.min(1, (radius + lean) / (limb.tipGirdle ?? limb.girdle));
+  return V.add(bare, V.scale(out, lean - depth));
 }
+
+/** Skins are looked for this many times as far apart as they may lie to be one, where their bell has fallen to 0.2 %. */
+const LOOK: number = 2.5;

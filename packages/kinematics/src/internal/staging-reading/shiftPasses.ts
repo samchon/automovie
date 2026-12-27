@@ -1,23 +1,11 @@
-import {
-  AutoMovieGeometryRigReadingOperations as Reading,
-  AutoMovieGeometryRigidTransform as Rigid,
-} from "@automovie/geometry";
-import type {
-  IAutoMovieResolvedFrame,
-  IAutoMovieRigidTransform,
-  IAutoMovieStagingCycle,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
+import type { ICycleShift } from "./ICycleShift";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
-import { addShift } from "./addShift";
-import { entryFrameNames } from "./entryFrameNames";
-import { powerTransform } from "./powerTransform";
-import { readFrame } from "./readFrame";
-import { readShift } from "./readShift";
+import { readCycleShift } from "./readCycleShift";
 import { replaceOffset } from "./replaceOffset";
-import { resolveFrame } from "./resolveFrame";
 import { sameAxes } from "./sameAxes";
 import { splitFrame } from "./splitFrame";
 
@@ -34,44 +22,13 @@ export function shiftPasses(
   let moved: readonly IAutoMovieResolvedFrame[] = frames;
   for (let at: IReadingScope | null = scope; at !== null; at = at.parent) {
     if (at.cycle === null) continue;
-    const { entry } = at.cycle;
-    const { shift } = entry.node as IAutoMovieStagingCycle;
-    if (shift === undefined) continue;
-    const segments: Reading.ReadingPath = [...entry.segments, "shift"];
-    const held: IAutoMovieResolvedFrame | null = resolveFrame(
-      entryFrameNames(reading, entry),
-      reading.report,
-      [...segments, "in"],
-      readFrame(reading, entry, [...segments, "in"], shift.in),
-    );
-    if (
-      Reading.checkRotation(reading.report, [...segments, "by", "rotation"], shift.by.rotation) === false ||
-      held === null ||
-      at.pass === 0
-    )
-      continue;
-    const by: IAutoMovieRigidTransform = shift.shift === undefined
-      ? shift.by
-      : {
-          ...shift.by,
-          position: addShift(
-            shift.by.position,
-            readShift(reading, entry, [...segments, "shift"], shift.shift),
-          ),
-        };
-    if (moved.length === 0) continue;
-    const { root, offset } = splitFrame(held);
+    const shift: ICycleShift | null = readCycleShift(reading, at.cycle);
+    if (shift === null || at.pass === 0) continue;
     const pass: number = at.pass;
-    let apply: ReturnType<typeof Rigid.prepareCompose> | undefined;
     const move = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {
       const own: splitFrame.ISplit = splitFrame(frame);
-      if (sameAxes(own.root, root)) {
-        if (apply === undefined) {
-          const step: IAutoMovieRigidTransform = Rigid.prepareCompose(offset)(powerTransform(by, pass));
-          apply = Rigid.prepareCompose(Rigid.prepareCompose(step)(Rigid.inverse(offset)));
-        }
-        return replaceOffset(frame, apply(own.offset));
-      }
+      if (sameAxes(own.root, shift.root))
+        return replaceOffset(frame, shift.move(pass, own.offset));
       return frame.type === "derived"
         ? { ...frame, of: frame.of.map(move) }
         : frame;

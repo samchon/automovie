@@ -5,12 +5,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
+import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
 import { REMOTE_MODELS } from "../../../internal/handheld-electronics/REMOTE_MODELS";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
-import { REMOTE_COLORS } from "../../../internal/handheld-electronics/REMOTE_COLORS";
 
 /** Constructs an upright remote with two grasp frames and front keys that press. */
 export namespace AutoMovieArchetypeRemote {
@@ -29,7 +32,12 @@ export namespace AutoMovieArchetypeRemote {
     AutoMovieArchetypeRemote.Affordance,
     AutoMovieArchetypeRemote.Dimension
   > {
-    return createRemoteArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createRemoteArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.remote,
+    );
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRemote}. */
@@ -52,7 +60,7 @@ export namespace AutoMovieArchetypeRemote {
   export type Model = keyof typeof REMOTE_MODELS;
 
   /** A maker's remote or one of the author's own sizes. */
-  export type IParams = IPublishedParams | ISpecimenParams;
+  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IPublishedParams

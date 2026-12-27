@@ -32,12 +32,17 @@ export function prepareFilmBodies(
   bodiesOf: (
     entryId: string,
   ) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = (): Readonly<Record<string, never>> => ({}),
+  layout: IAutoMovieProductionReader["layout"] = production.layout,
+  prepared?: ReturnType<typeof preparePlacedPlay>,
 ): IFilmBodies | undefined {
-  const staged: ReadonlySet<string> = new Set(listStagedPlays(production));
-  if (!staged.size) return undefined;
-  const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(
-    production,
+  const staged: ReadonlySet<string> = new Set(
+    listStagedPlays(production, layout),
   );
+  if (!staged.size) return undefined;
+  const playAt: ReturnType<typeof preparePlacedPlay> = prepared ?? preparePlacedPlay(
+    production, layout,
+  );
+  const indices: Map<string, Map<string, number>> = new Map();
   const plays: Map<string, Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>> = new Map();
   const touches: Map<string, readonly IStagedContact[]> = new Map();
   let shown: string | null = null;
@@ -69,7 +74,9 @@ export function prepareFilmBodies(
     return contacts;
   }
   function objectOf(entryId: string, body: string): Object3D | undefined {
-    const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(entryId);
+    const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(
+      entryId,
+    );
     return Object.hasOwn(models, body) ? models[body]!.object : undefined;
   }
   function write(
@@ -91,6 +98,13 @@ export function prepareFilmBodies(
         // The picture is given with what it lacks.
         category, blocks: false, confidence: "confirmed", message, witness: {},
       });
+    let numbers: Map<string, number> | undefined = indices.get(entryId);
+    if (!numbers) {
+      numbers = new Map();
+      for (const [i, { id }] of motion.bodies.entries())
+        if (!numbers.has(id)) numbers.set(id, i);
+      indices.set(entryId, numbers);
+    }
     for (const [i, { id }] of motion.bodies.entries()) {
       const state: IAutoMovieStagedSampleBody = sample.bodies[i]!;
       const model: IAutoMovieRenderFilmProduction.IStagedBody | undefined = Object.hasOwn(
@@ -118,11 +132,7 @@ export function prepareFilmBodies(
         if (names?.length)
           tell(id, code, "warning", `Of the body "${id}" these ${what}: ${names.join(", ")}.`);
     }
-    for (const id of Object.keys(models)) if (
-      !motion.bodies.some((
-      body,
-    ): boolean => body.id === id)
-    )
+    for (const id of Object.keys(models)) if (!numbers.has(id))
       tell(id, "body-unknown", "error", `The staging "${motion.staging}" has no body "${id}" for the drawn model of that name.`);
     diagnostics = {
       findings,
@@ -143,10 +153,10 @@ export function prepareFilmBodies(
           model.write({ type: "absent" }, seconds);
       shown = entryId !== null && staged.has(entryId) ? entryId : null;
       if (shown === null) return;
-      const layer: ReturnType<IAutoMovieProductionReader["layer"]> = production.layer(shown, seconds);
-      staging = layer.value?.view.staged ?? null;
+      const read: ReturnType<IAutoMovieProductionReader["layerStaged"]> = production.layerStaged(shown, seconds);
+      staging = read.value;
       if (staging) write(shown, staging);
-      const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(CHECK, layer);
+      const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(CHECK, read);
       diagnostics = {
         findings: [...told.findings, ...diagnostics.findings],
         coverage: [...told.coverage, ...diagnostics.coverage],
@@ -162,8 +172,9 @@ export function prepareFilmBodies(
     },
     voices: (speakers): readonly (number | null)[] => {
       const held: IAutoMovieFilmView.IStaged | null = staging;
+      const numbers = shown === null ? undefined : indices.get(shown);
       return speakers.map(({ actor, sound = OPEN_SOUND }): number | null => {
-        const at: number = held?.motion.bodies.findIndex(({ id }): boolean => id === actor) ?? -1;
+        const at: number = numbers?.get(actor) ?? -1;
         const state: IAutoMovieStagedSampleBody | undefined = held?.sample.bodies[at];
         return held && state?.type === "present"
           ? AutoMovieFilmSound.soundOpening(held.motion.bodies[at]!.rig, state.values, sound)

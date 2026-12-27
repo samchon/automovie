@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "./internal/FIREARM_SIEGE_INPUTS";
@@ -427,8 +428,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "bailSetback" }, times: -1 },
       }),
       // Swung back, the bar stands as far behind its hinge as it leaned ahead.
-      apart("bail", "bailTip", "z", { equals: -0.05 * Math.sin((40 * Math.PI) / 180) }),
-      apart("bail", "bailTip", "y", { equals: 0.05 * Math.cos((40 * Math.PI) / 180) }),
+      apart("bail", "bailTip", "z", { equals: -0.05 * AutoMovieGeometryMath.sin((40 * Math.PI) / 180) }),
+      apart("bail", "bailTip", "y", { equals: 0.05 * AutoMovieGeometryMath.cos((40 * Math.PI) / 180) }),
       {
         name: "the open bail's bar clears the nozzle",
         read: { type: "gap", from: ["bailBar"], to: ["nozzle"] },
@@ -987,7 +988,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("post-left", "x", "max", 0.8),
       partReaches("counterweight", "y", "min", 2),
       partReaches("counterweight", "z", "max", -0.6),
-      partReaches("hook", "y", "max", 2.6 + 0.15 * Math.sin(Math.PI / 6), 0.01),
+      partReaches("hook", "y", "max", 2.6 + 0.15 * AutoMovieGeometryMath.sin(Math.PI / 6), 0.01),
       ...placedAt("arm", { x: 0, y: 2.6, z: 0 }),
       ...placedAt("sling", { x: 0, y: 2.6, z: 4.4 }),
       ...placedAt("pouch", { x: 0, y: 2.67, z: 7.9 }),

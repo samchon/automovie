@@ -113,34 +113,25 @@ export function createPendantLampArchetype(
         things: ["shade", "lid"],
         normal: { x: 0, y: -1, z: 0 },
         poses: [
-          [{ joint: "swayX", at: [sway] }],
-          [{ joint: "swayX", at: [scaled(-1, sway)] }],
-          [{ joint: "swayZ", at: [sway] }],
-          [{ joint: "swayZ", at: [scaled(-1, sway)] }],
+          [{ joint: "swing", at: [sway, 0, 0] }],
+          [{ joint: "swing", at: [scaled(-1, sway), 0, 0] }],
+          [{ joint: "swing", at: [0, sway, 0] }],
+          [{ joint: "swing", at: [0, scaled(-1, sway), 0] }],
         ],
       },
     ],
     joints: [
       {
-        id: "swayX",
-        kind: "hinge",
-        at: {
-          part: null,
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
-        },
-        travel: sway,
-        reverse: sway,
-        carries: [],
-        rides: null,
-      },
-      {
-        id: "swayZ",
-        kind: "hinge",
-        at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
-        travel: sway,
-        reverse: sway,
+        // Two equal ranges are one circle, so it swings as far to every side.
+        id: "swing",
+        kind: "ball",
+        at: { part: null },
+        lateral: { x: 1, y: 0, z: 0 },
+        flexion: { least: scaled(-1, sway), most: sway },
+        abduction: { least: scaled(-1, sway), most: sway },
+        twist: { least: 0, most: 0 },
         carries: ["cord", "shade", "lid"],
-        rides: "swayX",
+        rides: null,
       },
     ],
     sites: touching([
@@ -165,26 +156,6 @@ export function createPendantLampArchetype(
       },
       { id: "hook", at: { part: null } },
     ]),
-    rig: {
-      coordinates: [
-        {
-          // Both turns together stay in the circle of the sway.
-          coordinate: { of: "swayZ" },
-          rangeBy: {
-            coordinate: { of: "swayX" },
-            rows: Array.from({ length: 13 }, (_, row) => {
-              const angle: number = ((row - 6) * Math.PI) / 12;
-              const most: Bind = scaled(Math.cos(angle), sway);
-              return {
-                at: scaled<Dimension>(Math.sin(angle), sway),
-                least: scaled<Dimension>(-1, most),
-                most,
-              };
-            }),
-          },
-        },
-      ],
-    },
     physics: {
       mass: quantity("mass"),
       material: "composite",

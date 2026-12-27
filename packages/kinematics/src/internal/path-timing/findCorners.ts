@@ -24,8 +24,15 @@ export function findCorners(
     for (let piece: number = 0; piece < times.length - 1; ++piece) {
       const length: number = times[piece + 1]! - times[piece]!;
       for (let c: number = 0; c < width; ++c) {
-        const range = Cubic.cubicRange(coefficients, 4 * (width * piece + c), 0, length, 1);
-        greatest = Math.max(greatest, Math.abs(range.least), Math.abs(range.greatest));
+        const range = Cubic.cubicRange(
+          coefficients,
+          4 * (width * piece + c),
+          0,
+          length,
+          1,
+        );
+        greatest =
+          Math.max(greatest, Math.abs(range.least), Math.abs(range.greatest));
       }
     }
     for (let piece: number = 1; piece < times.length - 1; ++piece) {

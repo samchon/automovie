@@ -36,8 +36,8 @@ export function sourceTravel(
   resolution: number,
   shortest: number,
 ): IMeasureSource {
-  const stated: number = context.schedule.seconds[since]!;
-  if (Number.isNaN(stated))
+  const stated: number | undefined = context.schedule.seconds[since];
+  if (stated === undefined)
     return sourceOpen(unit, "the moment from which the way counts");
   const begun: number = Math.max(stated, context.motion.interval.start);
   if (begun >= interval.end)
@@ -52,7 +52,7 @@ export function sourceTravel(
       const end: ITrackEnd | IMeasureOpen = track.read(second, side);
       return "type" in end
         ? end
-        : Math.sqrt(end.placeRate.reduce((sum, rate) => sum + rate ** 2, 0));
+        : Math.sqrt(end.placeRate.reduce((sum, rate) => sum + rate * rate, 0));
     },
     absent: () => null,
     order,

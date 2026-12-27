@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
-import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /** A padded top on four legs. */

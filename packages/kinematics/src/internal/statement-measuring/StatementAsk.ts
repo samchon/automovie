@@ -42,6 +42,8 @@ export type StatementAsk =
       readonly velocity: Required<IAutoMovieStagingVelocity> | null;
       readonly shift: boolean;
       readonly turn: boolean;
+      /** Whether nobody asks for it, so that it only stays as far as everything asked lets it. Absent, it is asked. */
+      readonly kept?: boolean;
       readonly tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">;
     }
   | {
@@ -98,6 +100,12 @@ export namespace StatementAsk {
   export interface IValue {
     readonly use: IAutoMovieResolvedCoordinateUse;
     readonly asked: IAskedRange;
+
+    /** The key asks for the position alone. The surrounding movement supplies its rate. */
+    readonly placeOnly?: true;
+
+    /** The last key of this coordinate left its rate to the keyed curve. */
+    readonly inferredRate?: true;
   }
 
   /** A direction between two frames that a tie reads. */

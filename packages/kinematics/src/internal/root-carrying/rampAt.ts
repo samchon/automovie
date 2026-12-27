@@ -12,7 +12,10 @@ export function rampAt(
   second: number,
 ): number | null {
   let duration: number | null = null;
-  for (const [index, { statement, bodies, from, to, moments }] of staging.statements.entries()) {
+  for (
+    const [index, { statement, bodies, from, to, moments }] of
+    staging.statements.entries()
+  ) {
     if (
       statement.type !== "base" || bodies[0] !== body || seconds[from] !== second ||
       seconds[to]! <= second || !statedBy(staging, [index])(body, freedom)

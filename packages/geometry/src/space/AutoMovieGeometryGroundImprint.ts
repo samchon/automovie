@@ -111,6 +111,14 @@ export namespace AutoMovieGeometryGroundImprint {
     readonly time: number;
   }
 
+  /** Inclusive column indices of a print, in spacings from world zero. */
+  export interface IExtent {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  }
+
   /** The ground through the film. */
   export interface IPrepared {
     /** The ground at a film second, with what was pressed at that second. */
@@ -118,6 +126,13 @@ export namespace AutoMovieGeometryGroundImprint {
 
     /** Every change of the ground in order of time. */
     readonly prints: readonly IPrint[];
+
+    /** Every moved column, including displaced soil, bounded in the order of the prints. */
+    readonly affected?: {
+      /** Distance between columns, metres. */
+      readonly spacing: number;
+      readonly bounds: readonly IExtent[];
+    };
 
     /**
      * By how much the body of a contact stands below its stated pose at a second,

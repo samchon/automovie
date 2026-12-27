@@ -27,16 +27,20 @@ import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 export function fitRecoveryChartSurface(
   input: IAutoMovieRecoveryChartSurface.IFitInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartSurface.IFitResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartSurface.IFitResult | null> {
-  return settleRecoveryInput(input, [
-    "toleranceMm",
-    "maxSpans",
-    "cornerDegrees",
-    "maxPatches",
-    "maxIterations",
-    "maxObservationRows",
-    "maxRefinements",
-    "physicalGradientLengthMm",
-  ], fit);
+  return settleRecoveryInput(
+    input,
+    [
+      "toleranceMm",
+      "maxSpans",
+      "cornerDegrees",
+      "maxPatches",
+      "maxIterations",
+      "maxObservationRows",
+      "maxRefinements",
+      "physicalGradientLengthMm",
+    ],
+    fit,
+  );
 }
 
 function fit(

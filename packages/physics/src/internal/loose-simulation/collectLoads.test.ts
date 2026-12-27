@@ -120,8 +120,30 @@ describe("collectLoads TR-BDF2 rigid/mesh weighting and impulse averaging", (): 
     assert.equal(pushed.length, 1);
     assert.equal(pushed[0]!.body, 9);
     const fz: number = 0.25 / (2 * h);
-    assert.ok(Math.abs(pushed[0]!.force - Math.hypot(5, 6, fz)) < 1e-11);
+    assert.ok(Math.abs(pushed[0]!.force - Math.sqrt(25 + 36 + fz * fz)) < 1e-11);
     assert.ok(Math.abs(pushed[0]!.moment - fz) < 1e-11);
+  });
+
+  test("opposite impulses in one frame move the mass even when their average vanishes", (): void => {
+    const push = (z: number): ILooseLoad => ({ statement: 1, mover: 0, rigid: -1, force: [0, 0, z], point: [0, 0, 0] });
+    const h = 1 / 256;
+    const frames = [
+      { start: 0, end: 4 * h, steps: [makeStep(4 * h, 4 * h, [push(2)])] },
+      { start: 4 * h, end: 8 * h, steps: [
+        makeStep(5 * h, h, [], [push(4)]),
+        makeStep(7 * h, 2 * h, [], [push(-4)]),
+        makeStep(8 * h, h, [], []),
+      ] },
+    ];
+    const { loads } = collectLoads(makeCase(), frames);
+    assert.equal(loads.length, 1);
+    const { impulses, force } = loads[0]!;
+    assert.deepEqual(impulses.map(({ frame, second }) => [frame, second]), [[1, 5 * h], [1, 7 * h]]);
+    assert.deepEqual(impulses.map(({ impulse }) => impulse.z), [4, -4]);
+    assert.equal(force.coefficients[20], 0);
+    // A free 2 kg mass moves at 2 m/s for 1/128 s, then rests.
+    const displacement: number = impulses.reduce((sum, { second, impulse }) => sum + (8 * h - second) * impulse.z / 2, 0);
+    assert.ok(Math.abs(displacement - 1 / 64) <= Number.EPSILON / 64);
   });
 
   test("handles asymmetric second half k = h/2 (rigid weights 9h/8 and 3h/8), meshLoadStart edge cases, and empty loads", (): void => {

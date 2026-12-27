@@ -7,13 +7,6 @@ import type {
 
 import type { extendFigureRig } from "./extendFigureRig";
 
-interface IPlaced {
-  readonly bone: string;
-  readonly frame: IAutoMovieRigidTransform;
-  readonly joint: IAutoMovieRigJoint;
-  readonly surfaces: readonly IAutoMovieRigSolidMesh[];
-}
-
 /**
  * Place each attached carrier once, parents first, keeping its local drawing.
  *
@@ -38,4 +31,11 @@ export function placeFigureBranches(
     placed.push({ bone: child, frame, joint, surfaces: shapes });
   }
   return placed;
+}
+
+interface IPlaced {
+  readonly bone: string;
+  readonly frame: IAutoMovieRigidTransform;
+  readonly joint: IAutoMovieRigJoint;
+  readonly surfaces: readonly IAutoMovieRigSolidMesh[];
 }

@@ -10,8 +10,12 @@ import type {
  * @param site The site as its author declares it, with both sizes of its surface.
  * @returns The same site with that surface.
  */
-export function sitting<const T extends ISizes>(site: T): T & ISeat<T["width"], T["depth"]>;
-export function sitting(site: ISizes): ISizes & ISeat<ISizes["width"], ISizes["depth"]> {
+export function sitting<const T extends ISizes>(
+  site: T,
+): T & ISeat<T["width"], T["depth"]>;
+export function sitting(
+  site: ISizes,
+): ISizes & ISeat<ISizes["width"], ISizes["depth"]> {
   const { width, depth } = site;
   return {
     ...site,
@@ -23,7 +27,9 @@ export function sitting(site: ISizes): ISizes & ISeat<ISizes["width"], ISizes["d
         position: {
           x: 0,
           y: 0,
-          z: typeof depth === "number" ? -0.5 * depth : { operator: "*", left: -0.5, right: depth },
+          z: typeof depth === "number"
+            ? -0.5 * depth
+            : { operator: "*", left: -0.5, right: depth },
         },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },

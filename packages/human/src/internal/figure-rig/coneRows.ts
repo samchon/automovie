@@ -30,11 +30,16 @@ export function coneRows(
   const bound: boolean = swingDeg !== undefined && swingDeg !== null
     && bends.some((bend) => Math.max(greatest, -lowest) > beside(bend));
   if (!abductionFlexed && !bound) return null;
+  if (flexion.min === flexion.max)
+    return [{ at: flexion.min, least: least(flexion.min), most: most(flexion.min) }];
 
   // The laws bend sharply where one of them takes over from another, so each piece is sampled alone.
   const corners: readonly number[] = !bound
     ? []
-    : [greatest, max, -min, -lowest].flatMap((angle) => [beside(angle), -beside(angle)]);
+    : [greatest, max, -min, -lowest].flatMap((angle) => [
+        beside(angle),
+        -beside(angle),
+      ]);
   const ends: readonly number[] = [...new Set([...bends, ...corners])]
     .filter((bend) => bend >= flexion.min && bend <= flexion.max).sort((a, b) => a - b);
   const places: ReadonlySet<number> = new Set(

@@ -34,7 +34,13 @@ export function preparePhysicalShapeBoundsFromFrame(
   if (shape.kind === "capsule") {
     const { halfLength, radius } = shape;
     return (center, rotation) => {
-      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+      writeRotationMatrix(
+        matrix,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        rotation.w,
+      );
       const ex: number = Math.abs(matrix[1]!) * halfLength + radius;
       const ey: number = Math.abs(matrix[4]!) * halfLength + radius;
       const ez: number = Math.abs(matrix[7]!) * halfLength + radius;
@@ -125,7 +131,13 @@ export function preparePhysicalShapeBoundsFromFrame(
       };
     }
     return (center, rotation, takeHullPoint) => {
-      writeRotationMatrix(matrix, rotation.x, rotation.y, rotation.z, rotation.w);
+      writeRotationMatrix(
+        matrix,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        rotation.w,
+      );
       if (takeHullPoint !== undefined && pointCoords === undefined) {
         pointCoords = new Float64Array(pointCount * 3);
         for (let i: number = 0, o: number = 0; i < pointCount; ++i, o += 3) {

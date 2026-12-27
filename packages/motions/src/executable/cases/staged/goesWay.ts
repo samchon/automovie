@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingPath, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingPath, IAutoMovieStagingRotation, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -36,7 +36,7 @@ export namespace goesWay {
     readonly place: IAutoMovieVector3;
 
     /** Its attitude, level when absent. */
-    readonly turned?: IAutoMovieQuaternion;
+    readonly turned?: IAutoMovieStagingRotation;
 
     /** Metres per second along `+Z` there. It follows from the neighbours when absent. */
     readonly speed?: number;

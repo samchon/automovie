@@ -30,6 +30,27 @@ describe("Placing a site on loose matter", (): void => {
     return V.scale({ x, y, z }, (2 * Math.sign(w)) / Q.DEG2RAD);
   };
 
+  test("reads a pose alone on a sheet and a cord without asking for root speed", () => {
+    const rest = [NONE, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }];
+    const moved = list(rest.map(({ x, y }) => ({ x: 2 - y, y: 1 + x, z: 4 })));
+    const root = {
+      rotation: STILL.rotation,
+      get angular(): never { throw new Error("No speed for this picture"); },
+    };
+    for (const site of [sheet(rest), cord(rest)]) {
+      const full = placeLooseSite(site, moved, new Float64Array(moved.length), STILL);
+      assert.ok(full);
+      let reads = 0;
+      const counted = { ...site, get weights() { ++reads; return site.weights; } };
+      assert.deepEqual(placeLooseSite(counted, moved, null, root), { at: full.at });
+      assert.equal(reads, 1, "Only position uses the weights without velocities.");
+      reads = 0;
+      assert.deepEqual(placeLooseSite(counted, moved, new Float64Array(moved.length), STILL), full);
+      assert.equal(reads, 2, "The moving site also reads its linear velocity.");
+      assert.equal(placeLooseSite(site, new Float64Array(moved.length), null, root), null);
+    }
+  });
+
   test("matter that moves as a rigid piece gives its turn and its speeds, flat or not, of any size", (): void => {
     for (let number: number = 0; number < 300; ++number) {
       const size: number = [0.001, 1, 200][number % 3]!;

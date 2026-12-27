@@ -22,6 +22,7 @@ import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
 import { solveCatenaryRest } from "./solveCatenaryRest";
 import { solveSheetRest } from "./solveSheetRest";
+import { squared } from "./squared";
 import { standStill } from "./standStill";
 import { stopState } from "./stopState";
 import { tellFaults } from "./tellFaults";
@@ -42,7 +43,7 @@ export function settleLoose(
   moving: ILooseCase,
   budget: { left: number },
   finalOnly: boolean = false,
-): ILooseState {
+): ISettled {
   const { report, props } = moving;
   const { start } = props.interval;
   const one: ILooseCase = standStill(moving, start);
@@ -94,24 +95,42 @@ export function settleLoose(
   };
 
   let state: ILooseState = begin;
+  // A sheet or a volume counts as settled while it still creeps, so its rest is not known.
+  let rests: boolean = !one.meshes;
   for (const layer of restLayers(one, span)) {
-    if (finalOnly && layer === span && silent.report.findings.length === 0) {
-      const places: Float64Array | null = solveSheetRest(
-        { ...moving, report: silent.report }, layer, state, bound, budget,
+    // Within a stated time it moves, and nobody asks for its rest.
+    const sought = finalOnly && layer === span && props.settling === undefined
+      ? solveSheetRest(
+          { ...moving, report: silent.report },
+          layer,
+          state,
+          bound,
+          budget,
+        )
+      : null;
+    let [found, moves]: [ILooseState, number | null] = [state, null];
+    if (sought) {
+      // It tells the rest or that none was found, and steps of time would tell no more.
+      [found, moves] = [{ ...state, places: sought.places }, sought.moves];
+      rests = moves === null;
+    } else {
+      const { frames, since, ...rest } = comeToRest(
+        one,
+        layer,
+        state,
+        start,
+        bound,
+        budget,
       );
-      if (places) {
-        state = { ...state, places };
-        continue;
-      }
+      [found, moves] = [rest.state, rest.moves];
+      rests &&= moves === null;
+      // Without a rest all of them count.
+      tellFaults(one, frames, moves === null ? since : -Infinity);
     }
-    const { state: found, moves, since, frames } = comeToRest(
-      one, layer, state, start, bound, budget,
-    );
-    // Without a rest all of them count.
-    tellFaults(one, frames, moves === null ? since : -Infinity);
-    const gone: boolean = moves !== null && measureApart(one, found, layer === span ? laid : state) > size;
+    const gone: boolean = moves !== null &&
+      measureApart(one, found, layer === span ? laid : state) > size;
     if (moves !== null)
-      report.tell("undecided", moves, `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
+      report.tell("undecided", moves, sought ? "a cloth that comes to rest" : `everything at rest within ${longest} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin ${gone ? "where they were laid" : "as they stand then"}.`, "Give the state at the begin, or something on which they can rest.");
     if (!gone) state = layer === span ? found : stopState(one, found, start);
     if (budget.left < 0) break;
   }
@@ -119,24 +138,38 @@ export function settleLoose(
   const { speeds, rigids } = carrySpeeds(moving, state, start);
   const momenta: Float64Array = readMomenta(moving.rigids, rigids, start);
   return {
-    ...state,
-    bases,
-    lengths: restoreLengths(state.lengths, laid.lengths, wide),
-    attitudesBefore: state.attitudes,
-    speeds,
-    before: state.places,
-    past: speeds,
-    rigids,
-    rigidsBefore: rigids,
-    momenta,
-    momentaBefore: momenta,
-    turnsBefore: state.turns,
-    step: 0,
-    jumped: false,
-    rest: state.places,
-    rigidsRest: rigids,
-    since: start,
+    rests,
+    state: {
+      ...state,
+      bases,
+      lengths: restoreLengths(state.lengths, laid.lengths, wide),
+      attitudesBefore: state.attitudes,
+      speeds,
+      before: state.places,
+      past: speeds,
+      rigids,
+      rigidsBefore: rigids,
+      momenta,
+      momentaBefore: momenta,
+      turnsBefore: state.turns,
+      step: 0,
+      jumped: false,
+      rest: state.places,
+      rigidsRest: rigids,
+      since: start,
+    },
   };
+}
+
+/** Where everything begins. */
+interface ISettled {
+  readonly state: ILooseState;
+
+  /**
+   * Whether cords and bodies were seen to stay there as long as a rest is watched, while everything that leads stood still,
+   * or a sheet lies at the least of its potential.
+   */
+  readonly rests: boolean;
 }
 
 /**
@@ -159,9 +192,11 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
   const waiting: Set<number> = new Set(one.matters.keys());
   const layers: ILooseSpan[] = [];
   while (waiting.size > 0) {
-    const active: Set<number> = new Set([...waiting].filter((matter) =>
-      [...below[matter]].every((lower) => !waiting.has(lower)),
-    ));
+    const active: Set<number> = new Set(
+      [...waiting].filter((matter) =>
+        [...below[matter]].every((lower) => !waiting.has(lower)),
+      ),
+    );
     if (active.size === 0 || active.size === one.matters.length) return [span];
     const lightness: Float64Array = meshes.lightness.map((value, point) =>
       active.has(one.owners[point]) ? value : 0,
@@ -170,9 +205,11 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
       ...meshes,
       lightness,
       led: Array.from(lightness, (value) => value === 0),
-      crosses: new Map([...meshes.crosses].filter(([, { first, second, rule }]) =>
-        active.has(rule.still === 0 ? second : first),
-      )),
+      crosses: new Map(
+        [...meshes.crosses].filter(([, { first, second, rule }]) =>
+          active.has(rule.still === 0 ? second : first),
+        ),
+      ),
     };
     layers.push({ ...span, meshes: own });
     for (const matter of active) waiting.delete(matter);
@@ -204,13 +241,24 @@ function boundRest(
   { holds, meshes, distance, props: { gravity, settling } }: Pick<ILooseCase, "holds" | "meshes" | "distance" | "props">,
   size: number,
 ): ILooseSettling {
-  const shuts: number = holds.reduce((most, { closes }) => Math.max(most, closes ?? 0), 0);
-  if (meshes) return { shuts, longest: shuts + (settling ?? HANGS), way: CREEPS * size, lasts: STAYS };
-  const pull: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+  const shuts: number = holds.reduce(
+    (most, { closes }) => Math.max(most, closes ?? 0),
+    0,
   );
-  const settles: number = pull === 0 ? LEAST : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull));
-  return { shuts, longest: shuts + settles + WATCHED, way: MOVES * distance, lasts: WATCHED };
+  if (meshes)
+    return { shuts, longest: shuts + (settling ?? HANGS), way: CREEPS * size, lasts: STAYS };
+  const pull: number = Math.sqrt(
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
+  );
+  const settles: number = pull === 0
+    ? LEAST
+    : Math.max(LEAST, FALLS * Math.sqrt((2 * size) / pull));
+  return {
+    shuts,
+    longest: shuts + settles + WATCHED,
+    way: MOVES * distance,
+    lasts: WATCHED,
+  };
 }
 
 /** Read the size of the largest part, metres. A cord has its length, and bodies on joints or ties all of theirs together. */
@@ -227,7 +275,7 @@ function readSize(
       Cubic.readStagedCurve(law.length, props.interval.start, "right", value);
       own = value[0]!;
     }
-    if (own > 0 && Number.isFinite(own)) tied += own;
+    if (own > 0 && own !== Infinity) tied += own;
   }
   return Math.max(
     ...cords.map(({ start, pieces }) => lengths.subarray(start, start + pieces).reduce((
@@ -239,7 +287,7 @@ function readSize(
         _,
         point,
       ) => first + point)], [0]);
-      return Math.sqrt((box[3] - box[0]) ** 2 + (box[4] - box[1]) ** 2 + (box[5] - box[2]) ** 2);
+      return Math.sqrt(squared(box[3] - box[0]) + squared(box[4] - box[1]) + squared(box[5] - box[2]));
     }),
     // Bodies on joints or ties may hang below each other.
     rigids.reduce((sum, { reach }) => sum + 2 * reach, 0) + tied,

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLooseSheet, IAutoMovieRigSolidMesh, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLooseSheet, IAutoMovieRigLooseVolume, IAutoMovieRigSolidMesh, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,6 +6,7 @@ import { createFindingReport } from "../findings/createFindingReport";
 import { requestGarment } from "../garment-wear/requestGarment";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
+import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseWatch } from "./ILooseWatch";
 import { createCloseCollector } from "./createCloseCollector";
@@ -13,8 +14,6 @@ import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { listClose } from "./listClose";
 import { meshSweepCost } from "./meshSweepCost";
-import { nearestOnFacet } from "./nearestOnFacet";
-import { nearestShares } from "./nearestShares";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { searchMeshes } from "./searchMeshes";
@@ -33,7 +32,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     };
   }
 
-  function makeTriangleCase() {
+  function makeTriangleCase(volume?: IAutoMovieRigLooseVolume) {
     const rig: IAutoMovieResolvedRig = {
       rig: {
         type: "rig",
@@ -41,7 +40,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         links: [{ id: "root", mass: null, solids: [] }],
         materials: [{ id: "linen" }],
         loose: [
-          {
+          volume ?? {
             type: "sheet",
             id: "sheet",
             triangles: Uint32Array.of(0, 1, 2),
@@ -126,6 +125,43 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     };
   }
 
+  test("one tetrahedron supplies one transformed gradient to pressure, residual and yield", (): void => {
+    const { one, span, state } = makeTriangleCase({
+      type: "volume", id: "foam", material: "linen", fixed: [],
+      rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+      tetrahedra: Uint32Array.of(0, 1, 2, 3),
+      density: 300, stiffness: 1000, contraction: 0.3, yields: 0.01,
+    });
+    const meshes = span.meshes!;
+    const dt = 1 / 960;
+    const shape = meshes.shape(dt);
+    const volume = shape.volumes[0]!;
+    assert.equal(volume.sizes[0], 1 / 6);
+    let products = 0;
+    const slopes = new Proxy(volume.slopes, {
+      get(values, key): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++products;
+        return Reflect.get(values, key, values);
+      },
+    });
+    const counted = { ...span, meshes: {
+      ...meshes, shape: () => ({ ...shape, volumes: [{ ...volume, slopes }] }),
+    } };
+    for (const shear of [0, 0.25, 0]) {
+      const wear = state.swept!.wear.slice();
+      wear[1] = shear;
+      const before = { ...state, swept: { ...state.swept!, wear } };
+      products = 0;
+      const { step } = sweepMeshes(one, counted, before, makeDummyStep(before, dt, dt),
+        0, null, { left: 1e9 }, false);
+      assert.equal(products, 36);
+      assert.equal(step.state.swept!.wear === wear, shear === 0);
+      const moved = step.state.places.some((v, i) => Math.abs(v - state.places[i]!) > 1e-12);
+      assert.equal(moved, shear !== 0);
+      assert.equal(wear[1], shear);
+    }
+  });
+
   test("reuses watch under shared translation and rebuilds with fresh parity when relative motion exceeds slack", (): void => {
     const { one, span, state } = makeTriangleCase();
     const dt: number = 1 / 960;
@@ -153,7 +189,56 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.deepEqual(rebuilt.step.state.speeds, fresh.step.state.speeds);
   });
 
-  test("distinguishes the closed hold from the thickness kept between unjoined corners", (): void => {
+  test("a step whose miss nobody reads goes to the same places without measuring it", (): void => {
+    const { one, span, state } = makeTriangleCase();
+    const dt: number = 1 / 960;
+    const places: Float64Array = state.places.slice();
+    places[3 * 2 + 1]! += 0.05;
+    const drawn = { ...state, places };
+    const [told, untold] = [true, false].map((tells) =>
+      sweepMeshes(one, span, drawn, makeDummyStep(drawn, dt, dt), 0, null, { left: 1e9 }, false, tells).step);
+    assert.deepEqual(untold!.state, told!.state);
+    assert.ok(told!.missed > 0);
+    assert.equal(untold!.missed, 0);
+  });
+
+  test("calm steps do not read the wide list that a leap has made", (): void => {
+    const dt: number = 1 / 960;
+    const side: number = 9;
+    const sheet: IAutoMovieRigLooseSheet = {
+      type: "sheet", id: "field", material: "cloth", fixed: [],
+      thickness: 0.002, density: 0.2, stretch: 800, across: 400, shear: 50, bend: 0, damping: 0,
+      rest: Float64Array.from(Array.from({ length: side * side }, (_, i) =>
+        [0.05 * (i % side), 0, 0.05 * Math.floor(i / side)]).flat()),
+      triangles: Uint32Array.from(Array.from({ length: (side - 1) * (side - 1) }, (_, i) => {
+        const at: number = i + Math.floor(i / (side - 1));
+        return [at, at + side, at + 1, at + 1, at + side, at + side + 1];
+      }).flat()),
+    };
+    const props = requestGarment(sheet, sheet.thickness, [], [], [], zero, 0.5);
+    const one = prepareLoose(createFindingReport("field"), props);
+    const calm = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, 1, calm);
+    const sweep = (state: typeof calm, turn: number, watch: ILooseWatch | null) => sweepMeshes(
+      one, span, state, makeDummyStep(state, (turn + 1) * dt, dt), turn * dt, watch, { left: props.most }, false,
+    );
+    const pairsOf = ({ corners, edges }: ILooseWatch): number => (corners.length + edges.length) / 2;
+
+    // One corner leaps by its edge in a step, so the list has to look that far around every point.
+    const speeds: Float64Array = calm.speeds.slice();
+    speeds[1] = 0.05 / dt;
+    const wide: ILooseWatch = sweep({ ...calm, speeds }, 0, null).watch!;
+    // Everything stands again. The wide list still tells all that may meet, and nearly all of it is out of reach.
+    const next = sweep(calm, 0, wide);
+    const narrow: ILooseWatch = next.watch!;
+    assert.ok(narrow.slack < wide.slack / 2, JSON.stringify([wide.slack, narrow.slack]));
+    assert.ok(pairsOf(narrow) < pairsOf(wide) / 4, JSON.stringify([pairsOf(wide), pairsOf(narrow)]));
+    // What is found does not depend on the list, and the narrow one serves from then on.
+    assert.deepEqual(next.step, sweep(calm, 0, null).step);
+    assert.equal(sweep(calm, 1, narrow).watch, narrow);
+  });
+
+  test("corners held as one point keep no thickness between them, and corners that are held later do", (): void => {
     const dt: number = 1 / 960;
     for (const sign of [1, -1]) {
       // The two equal panels meet at their tips. No edge or face is shared.
@@ -168,10 +253,14 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
       };
       const props = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], zero, 0.25);
       const start: number = props.holds[0]!.closes!;
-      for (const contact of [false, true]) {
+      for (const [contact, stays] of [[false, true], [true, true], [false, false], [true, false]] as const) {
         const one = prepareLoose(createFindingReport("tips"), {
-          ...props, contacts: contact ? props.contacts : [],
+          ...props,
+          contacts: contact ? props.contacts : [],
+          // A hold that begins within the request is as closed at `start`, but it does not make one point for all of it.
+          holds: props.holds.map((hold) => stays ? hold : { ...hold, during: { ...hold.during, start: dt }, closes: start - dt }),
         });
+        const apart: boolean = contact && !stays;
         const state = createState(one, layStart(one, 0), 0, one.rest);
         const span = prepareSpan(one, 0, start + dt, state);
         const swept = sweepMeshes(
@@ -180,10 +269,11 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         const places: Float64Array = swept.step.state.places;
         const gap: number = sign * (places[9]! - places[0]!);
         assert.ok(Math.abs(places[9]! + places[0]!) < 1e-12);
-        assert.equal(swept.step.laps.length, contact ? 1 : 0);
-        // A hold acts at coincident points. The later contact acts on the
-        // facing tips, including the 0.5 mm allowance on the whole sheet.
-        assert.ok(Math.abs(gap - (contact ? 0.0025 : 0)) < 1e-12, String([contact, sign, gap]));
+        assert.equal(swept.step.laps.length, apart ? 1 : 0);
+        // A hold acts at coincident points. Only between two different points
+        // does the later contact keep the thickness, including the 0.5 mm
+        // allowance on the whole sheet.
+        assert.ok(Math.abs(gap - (apart ? 0.0025 : 0)) < 1e-12, String([contact, stays, sign, gap]));
       }
     }
   });
@@ -193,13 +283,15 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     const steps: number = 16;
     // Sixteen steps, in the order below. The operation budget counts even
     // rejected passes. A satisfied hold can need none. A nearby plate can
-    // be queried without a single accepted reaction.
-    // [extra projections, point pairs, facet entries, candidates, touches]
+    // be queried without a single accepted reaction. The raised corner comes
+    // down, so what the first step has to look for is soon too much, and one
+    // list for all sixteen steps would read up to sixteen times as many pairs.
+    // [extra projections, point pairs, facet entries, candidates, touches, searches]
     const expected = [
-      [0, 0, 0, 64, 0], [1, 0, 0, 64, 0], [45, 0, 0, 64, 0],
-      [0, 50, 2, 64, 7], [1, 50, 2, 64, 4], [45, 40, 2, 64, 0],
-      [0, 0, 0, 400, 0], [0, 0, 0, 400, 0], [5, 0, 0, 432, 0],
-      [0, 82, 4, 400, 16], [0, 82, 4, 400, 16], [5, 38, 4, 432, 1],
+      [0, 0, 0, 4, 0, 4], [1, 0, 0, 8, 0, 3], [45, 0, 0, 64, 0, 2],
+      [0, 50, 2, 4, 7, 4], [1, 50, 2, 8, 4, 4], [45, 40, 2, 64, 0, 2],
+      [0, 0, 0, 50, 0, 3], [0, 0, 0, 50, 0, 3], [5, 0, 0, 432, 0, 1],
+      [0, 82, 4, 50, 16, 3], [0, 82, 4, 50, 16, 3], [5, 38, 4, 432, 1, 1],
     ] as const;
     const measurements: string[] = [];
     const comparisons: (() => void)[] = [];
@@ -236,9 +328,13 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
           const support = raised ? plate : { ...plate, transform: {
             ...plate.transform, position: { ...zero, y: -2 },
           } };
-          const props = requestGarment(
+          const asked = requestGarment(
             sheet, sheet.thickness, [support], levels, [], { ...zero, y: -9.81 }, 0.5,
           );
+          // What rubs would change how often the cloth meets the plate.
+          const props = { ...asked, contacts: asked.contacts.map((contact) => ({
+            ...contact, response: { type: "meets", friction: 0, restitution: 0 } as const,
+          })) };
           const start: number = load === "lift" ? props.holds[0]!.closes! : 0;
           const run = (count: boolean) => {
             const prepared = prepareLoose(createFindingReport("fold"), props);
@@ -254,15 +350,10 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             const span = prepareSpan(one, start, start + steps * dt, initial);
             const own = span.meshes!;
             const threads: number = own.shape(0).sheets[0]!.threads.length;
-            let built: number = 0;
-            let worn: number = 0;
+            const work = count ? watchThreads(own) : { built: 0, worn: 0 };
             let pulls: number = 0;
             let residuals: number = 0;
             if (count) {
-              Object.defineProperty(own, "matterHooks", { value: {
-                onThreadBuild: () => { ++built; },
-                onThreadWear: () => { ++worn; },
-              } });
               for (const order of [own.orders[0]!, own.reversedOrders[0]!]) {
                 const { threads: yarns, branches } = order;
                 Object.defineProperties(order, {
@@ -283,23 +374,34 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             let faces: number = 0;
             let searches: number = 0;
             let candidates: number = 0;
+            /** Distances read by all steps, those of the searches included, and what the first list alone would cost. */
+            let reads: number = 0;
+            let once: number = 0;
             for (let i: number = 0; i < steps; ++i) {
               const before: number = budget.left;
               const swept = sweepMeshes(
                 one, span, state, makeDummyStep(state, start + (i + 1) * dt, dt), start + i * dt, watch, budget, true,
               );
               history.push(swept.step);
+              const nearby: number = (swept.watch!.corners.length + swept.watch!.edges.length) / 2;
+              if (swept.watch === watch) reads += nearby;
+              else {
+                ++searches;
+                const pass = watchDistances(state.places, own.crosses.size ? one.meshes! : undefined);
+                searchMeshes(one, { crosses: own.crosses }, pass.seen, swept.watch!.slack);
+                const cost = pass.count();
+                reads += cost.facets + cost.edges;
+                if (watch === null) once = reads + (steps - 1) * nearby;
+              }
               state = swept.step.state;
-              if (swept.watch !== watch) ++searches;
               watch = swept.watch!;
-              const nearby: number = (watch.corners.length + watch.edges.length) / 2;
               candidates += nearby;
               const cost: number = meshSweepCost(triangles.length, own.pairCount, rest.length / 3, nearby);
               const repeat: number = meshSweepCost(triangles.length, 0, rest.length / 3, 0);
               extra += (before - budget.left - cost) / repeat;
               faces = Math.max(faces, watch.room.facets.size);
             }
-            return { history, budget, findings: one.report.findings, threads, built, worn, pulls, residuals, extra, pairs, faces, searches, candidates };
+            return { history, budget, findings: one.report.findings, threads, ...work, pulls, residuals, extra, pairs, faces, searches, candidates, reads, once };
           };
           const plain = run(false);
           const counted = run(true);
@@ -322,16 +424,16 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             assert.ok(counted.threads > 0);
             assert.equal(counted.built, counted.threads, measured);
             assert.equal(counted.worn, steps * counted.threads, measured);
-            assert.equal(counted.searches, 1, measured);
             assert.ok(Number.isInteger(counted.extra));
             assert.equal(counted.extra, baseline[0], measured);
             assert.ok(held ? counted.extra >= 0 && counted.extra <= 7 * steps : counted.extra === 0, measured);
             assert.equal(counted.pulls, steps + counted.extra, measured);
             assert.equal(counted.residuals, (held ? 2 : 1) * steps + counted.extra, measured);
+            assert.ok(counted.reads <= counted.once, measured);
             assert.equal(counted.pairs > 0, raised, measured);
             assert.equal(counted.faces > 0, raised, measured);
             assert.equal(counted.history.some(({ touches }) => touches.length > 0), baseline[4] > 0, measured);
-            assert.deepEqual([counted.extra, counted.pairs, counted.faces, counted.candidates, contacts], baseline, measured);
+            assert.deepEqual([counted.extra, counted.pairs, counted.faces, counted.candidates, contacts, counted.searches], baseline, measured);
           });
         }
     }
@@ -528,44 +630,22 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
       from: { swept: state.swept },
     };
 
-    let streamedFacetCalls: number = 0;
-    let streamedEdgeCalls: number = 0;
+    const streaming = watchDistances(places, one.meshes!);
     const collector = createCloseCollector(given, way);
-    const streamedWatch = searchMeshes(one, own, places, slack, collector, {
-      nearestOnFacet: (p, pt, f, idx, out) => {
-        ++streamedFacetCalls;
-        return nearestOnFacet(p, pt, f, idx, out);
-      },
-      nearestShares: (p, a, b, c, d, out) => {
-        ++streamedEdgeCalls;
-        return nearestShares(p, a, b, c, d, out);
-      },
-    });
-
-    let coldSearchFacetCalls: number = 0;
-    let coldSearchEdgeCalls: number = 0;
-    const coldWatch = searchMeshes(one, own, places, slack, undefined, {
-      nearestOnFacet: (p, pt, f, idx, out) => {
-        ++coldSearchFacetCalls;
-        return nearestOnFacet(p, pt, f, idx, out);
-      },
-      nearestShares: (p, a, b, c, d, out) => {
-        ++coldSearchEdgeCalls;
-        return nearestShares(p, a, b, c, d, out);
-      },
-    });
-    let coldListFacetCalls: number = 0;
-    let coldListEdgeCalls: number = 0;
-    const coldClose = listClose(given, coldWatch, way, {
-      nearestOnFacet: (p, pt, f, idx, out) => {
-        ++coldListFacetCalls;
-        return nearestOnFacet(p, pt, f, idx, out);
-      },
-      nearestShares: (p, a, b, c, d, out) => {
-        ++coldListEdgeCalls;
-        return nearestShares(p, a, b, c, d, out);
-      },
-    });
+    const streamedWatch = searchMeshes(one, own, streaming.seen, slack, collector);
+    const { facets: streamedFacetCalls, edges: streamedEdgeCalls } = streaming.count();
+    const cold = watchDistances(places, one.meshes!);
+    const coldWatch = searchMeshes(one, own, cold.seen, slack);
+    const { facets: coldSearchFacetCalls, edges: coldSearchEdgeCalls } = cold.count();
+    const listing = watchDistances(places);
+    let request = 0;
+    const coldClose = listClose({
+      ...given,
+      // The distance pass and the collector receive exactly the same
+      // positions. Only the former measures nearest features.
+      get sweep() { return { before: ++request === 1 ? listing.seen : places }; },
+    }, coldWatch, way);
+    const { facets: coldListFacetCalls, edges: coldListEdgeCalls } = listing.count();
 
     assert.deepEqual(streamedWatch.corners, coldWatch.corners);
     assert.deepEqual(streamedWatch.edges, coldWatch.edges);
@@ -660,32 +740,18 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     const cached = buildCase();
     const threadCount: number = cached.span.meshes!.shape(0).sheets[0]!.threads.length;
     assert.ok(threadCount > 0);
-    let builds: number = 0;
-    let wears: number = 0;
-    const instrumentedSpan = {
-      ...cached.span,
-      meshes: {
-        ...cached.span.meshes!,
-        matterHooks: {
-          onThreadBuild: () => {
-            ++builds;
-          },
-          onThreadWear: () => {
-            ++wears;
-          },
-        },
-      },
-    };
+    const counts = watchThreads(cached.span.meshes!);
+    const instrumentedSpan = cached.span;
 
     // First sweep on held orthotropic sheet: K coefficient builds, K wear reductions.
     const sweep1 = sweepMeshes(cached.one, instrumentedSpan, cached.state, makeDummyStep(cached.state, dt, dt), 0, null, { left: 1e9 }, false);
-    assert.equal(builds, threadCount);
-    assert.equal(wears, threadCount);
+    assert.equal(counts.built, threadCount);
+    assert.equal(counts.worn, threadCount);
 
     // Second sweep on unchanged shape: 0 new coefficient builds, K wear reductions.
     const sweep2 = sweepMeshes(cached.one, instrumentedSpan, sweep1.step.state, makeDummyStep(sweep1.step.state, 2 * dt, dt), dt, sweep1.watch, { left: 1e9 }, false);
-    assert.equal(builds, threadCount, "second sweep on unchanged shape must build 0 new thread coefficients");
-    assert.equal(wears, 2 * threadCount, "second sweep must run K wear reductions");
+    assert.equal(counts.built, threadCount, "second sweep on unchanged shape must build 0 new thread coefficients");
+    assert.equal(counts.worn, 2 * threadCount, "second sweep must run K wear reductions");
 
     // Force a plastic wear change and compare cached sweep against a fresh uncached span bit-for-bit.
     const wornWear: Float64Array = sweep2.step.state.swept!.wear.map((_, k) => 0.015 * ((k % 3) + 1));
@@ -695,12 +761,96 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     };
     const sweep3Cached = sweepMeshes(cached.one, instrumentedSpan, wornState, makeDummyStep(wornState, 3 * dt, dt), 2 * dt, sweep2.watch, { left: 1e9 }, false);
     const cold = buildCase();
-    const coldSpan = { ...cold.span, meshes: { ...cold.span.meshes!, sheetMatterCache: undefined } };
+    const coldSpan = cold.span;
     const sweep3Cold = sweepMeshes(cold.one, coldSpan, wornState, makeDummyStep(wornState, 3 * dt, dt), 2 * dt, sweep2.watch, { left: 1e9 }, false);
-    assert.equal(builds, threadCount);
-    assert.equal(wears, 3 * threadCount);
+    assert.equal(counts.built, threadCount);
+    assert.equal(counts.worn, 3 * threadCount);
+    const own = instrumentedSpan.meshes!;
+    const previous = own.shape(3 * dt);
+    const fresh = { ...previous, sheets: previous.sheets.map((now) => ({ ...now })) };
+    const changed = sweepMeshes(cached.one, {
+      ...instrumentedSpan, meshes: { ...own, shape: () => fresh },
+    }, wornState, makeDummyStep(wornState, 3 * dt, dt), 2 * dt, sweep2.watch, { left: 1e9 }, false);
+    assert.equal(counts.built, 2 * threadCount);
+    assert.equal(counts.worn, 4 * threadCount);
+    assert.deepEqual(changed.step.state.places, sweep3Cold.step.state.places);
     assert.equal(Object.is(sweep3Cached.step.missed, sweep3Cold.step.missed), true);
     for (let i: number = 0; i < sweep3Cached.step.state.places.length; ++i)
       assert.equal(Object.is(sweep3Cached.step.state.places[i], sweep3Cold.step.state.places[i]), true);
   });
 });
+
+/** Count prepared material rows and actual reads of their area totals by wear reduction. */
+function watchThreads(meshes: ILooseMeshSpan) {
+  const count = { built: 0, worn: 0 };
+  const slots = meshes.sheetMatterCache;
+  let slot = slots[0];
+  Object.defineProperty(slots, 0, {
+    get: () => slot,
+    set: (value: typeof slot) => {
+      slot = value;
+      if (!value) return;
+      for (const thread of value.prepared.threads) {
+        if (!thread) continue;
+        ++count.built;
+        const { wholes } = thread;
+        Object.defineProperty(thread, "wholes", {
+          get() { ++count.worn; return wholes; },
+        });
+      }
+    },
+  });
+  return count;
+}
+
+/**
+ * Count the coordinates actually consumed by a distance search. Four
+ * successive xyz triples locate a point and triangle. A segment pair
+ * takes three differences of xyz triples with axes read in pairs.
+ * The box pass reads the same coordinates in axis order, except for
+ * one xyz triple per point. Exclude its work before counting distances.
+ */
+function watchDistances(places: Float64Array, boxes?: NonNullable<ILooseCase["meshes"]>) {
+  let reads = 0;
+  let triples = 0;
+  let before = -1;
+  let last = -1;
+  const seen = new Proxy(places, {
+    get(source, key) {
+      if (key === "slice") return source.slice.bind(source);
+      if (typeof key === "string" && Number.isInteger(Number(key))) {
+        ++reads;
+        const axis = Number(key) % 3;
+        if (before === 0 && last === 1 && axis === 2) ++triples;
+        before = last;
+        last = axis;
+      }
+      return Reflect.get(source, key, source);
+    },
+  });
+  return {
+    seen,
+    count() {
+      const points = boxes?.points.length ?? 0;
+      let bounds = 3 * points;
+      if (boxes) {
+        bounds += 6 * boxes.facets.length;
+        for (let edge = 0; edge < boxes.edges.length; edge += 2) {
+          const a = 3 * boxes.edges[edge]!;
+          const b = 3 * boxes.edges[edge + 1]!;
+          // Twelve coordinates for bounds and up to three pairs for a collapsed edge.
+          bounds += 14;
+          if (places[a] === places[b]) {
+            bounds += 2;
+            if (places[a + 1] === places[b + 1]) bounds += 2;
+          }
+        }
+      }
+      const facets = (triples - points) / 4;
+      const edges = (reads - bounds - 12 * facets) / 18;
+      assert.ok(Number.isInteger(facets) && facets >= 0);
+      assert.ok(Number.isInteger(edges) && edges >= 0);
+      return { facets, edges };
+    },
+  };
+}

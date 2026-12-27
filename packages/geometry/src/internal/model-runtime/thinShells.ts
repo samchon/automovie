@@ -19,7 +19,10 @@ import { distance } from "../vectors/vector3/distance";
  * @reference [Newton](https://github.com/newton-physics/newton): a thin spherical shell's moment about any diameter is 2/3 of its
  *   mass times its radius squared
  */
-export function thinShells(forms: readonly IModelForm[], part: string): Matter[] {
+export function thinShells(
+  forms: readonly IModelForm[],
+  part: string,
+): Matter[] {
   const [first] = forms;
   if (forms.length === 1 && first!.solid?.kind === "sphere") {
     const moment: number = 2 * first!.solid.radius * first!.solid.radius / 3;
@@ -75,7 +78,9 @@ export function thinShells(forms: readonly IModelForm[], part: string): Matter[]
         axis === "x" ? "minX" : axis === "y" ? "minY" : "minZ";
       const maxKey: "maxX" | "maxY" | "maxZ" =
         axis === "x" ? "maxX" : axis === "y" ? "maxY" : "maxZ";
-      const sorted: IFace[] = [...candidates].sort((a, b) => a[minKey] - b[minKey]);
+      const sorted: IFace[] = [...candidates].sort(
+        (a, b) => a[minKey] - b[minKey],
+      );
       const prefixMaxEnd: number[] = new Array<number>(sorted.length);
       let runningMax: number = -Infinity;
       for (let i: number = 0; i < sorted.length; ++i) {
@@ -115,9 +120,14 @@ export function thinShells(forms: readonly IModelForm[], part: string): Matter[]
   }
   const shells = byForm.map((loops) => surfaceMoments(loops));
   const area: number = shells.reduce((sum, shell) => sum + shell.area, 0);
-  if (!(area > 0)) throw new RangeError(`The hollow part ${part} has no surface`);
+  if (!(area >
+    0))
+    throw new RangeError(`The hollow part ${part} has no surface`);
   const enclosed: number = forms.reduce((sum, { volume }) => sum + volume, 0);
-  return shells.map(({ area: own, ...shell }) => ({ ...shell, volume: (enclosed || area) * (own / area) }));
+  return shells.map(({ area: own, ...shell }) => ({
+    ...shell,
+    volume: (enclosed || area) * (own / area),
+  }));
 }
 
 type Matter = Pick<IModelForm, "volume" | "centroid" | "unit" | "inertiaRotation">;
@@ -142,7 +152,10 @@ interface IFace {
 }
 
 function facesOf(form: IModelForm, i: number): IFace[] {
-  const place = preparePoint({ position: form.frame.translation, rotation: form.frame.rotation });
+  const place = preparePoint({
+    position: form.frame.translation,
+    rotation: form.frame.rotation,
+  });
   return loopsOf(form).map((loop): IFace => {
     const placed: IAutoMovieVector3[] = loop.map(place);
     let reach: number = 0;
@@ -181,8 +194,13 @@ function facesOf(form: IModelForm, i: number): IFace[] {
   });
 }
 
-function loopsOf({ solid, geometry }: IModelForm): readonly (readonly IAutoMovieVector3[])[] {
-  if (solid?.kind === "hull" && solid.hull) return solid.hull.faces.map(({ loop }) => loop);
+function loopsOf(
+  { solid, geometry }: IModelForm,
+): readonly (readonly IAutoMovieVector3[])[] {
+  if (solid?.kind === "hull" && solid.hull)
+    return solid.hull.faces.map((
+    { loop },
+  ) => loop);
   if (geometry.type !== "mesh" && geometry.type !== "primitive") return [];
   const { positions, indices }: IAutoMovieMesh = geometry.type === "mesh"
     ? geometry.mesh
@@ -191,7 +209,10 @@ function loopsOf({ solid, geometry }: IModelForm): readonly (readonly IAutoMovie
     const at: number = 3 * (indices?.[corner] ?? corner);
     return { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! };
   };
-  return Array.from({ length: (indices?.length ?? positions.length / 3) / 3 }, (_, i) =>
+  return Array.from({ length: (indices?.length ?? positions.length / 3) / 3 }, (
+    _,
+    i,
+  ) =>
     [point(3 * i), point(3 * i + 1), point(3 * i + 2)]);
 }
 

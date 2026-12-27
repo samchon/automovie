@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedPart,
   IAutoMovieResolvedStaging,
   IAutoMovieRigMass,
 } from "@automovie/interface";
@@ -33,8 +34,20 @@ export interface IMeasuringGround {
   /** Poses at other moments, by the number of the moment. */
   readonly kept: ReadonlyMap<number, IMeasuringScene>;
 
+  /** Kept frame comparisons for the lifetime of the current pose search. */
+  readonly heldValues?: NonNullable<IMeasuringScene["heldValues"]>;
+
+  /** Column paths depend on the order of the unknowns, never on the current rates. */
+  readonly paths?: {
+    readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
+    readonly bodies: Map<number, Map<number, IMeasuringScene.IChain>>;
+  };
+
   /** The solids that keep a distance, or `null`. */
   readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+
+  /** Shared across poses of this ground, first prepared on a valid request. */
+  readonly clearance?: NonNullable<IMeasuringScene["clearance"]>;
 
   /** What was left out or assumed, which is the same at every pose. */
   readonly findings: readonly StagedFinding[];

@@ -174,19 +174,7 @@ describe("a grooming brush", (): void => {
     return compiler.model.compile(AutoMovieArchetypeGroomingBrush.create({ ...inputs, ...params }, seed));
   }
 
-  test("draws complete maker rows over 40 seeds", (): void => {
-    const seen = new Set<string>();
-    for (let seed = 0; seed < 40; ++seed) {
-      const brush = requireArchetypeFixture(build(seed));
-      const reader = requireArchetypeFixture(compiler.model.prepare(brush, { tables: ["extent"], sites: [] }));
-      const maker = brush.model.provenance.models.model!;
-      seen.add(maker);
-      const [length, width, bristle] = maker === "covalliero" ? [0.17, 0.08, 0.03] as const : [0.2, 0.085, 0.025] as const;
-      near(archetypeExtent(reader, "z").size, length, "length", 1e-9);
-      near(archetypeExtent(reader, "x").size, width, "width", 1e-9);
-      near(archetypeExtent(reader, "y", ["bristles"]).size, bristle, "bristles", 1e-9);
-    }
-    assert.deepEqual(seen, new Set(["covalliero", "eziGroom"]));
+  test("reports sizes that no maker combines", (): void => {
     requireDrawnFaults(build(1, { length: 0.17, width: 0.085 }));
   });
 

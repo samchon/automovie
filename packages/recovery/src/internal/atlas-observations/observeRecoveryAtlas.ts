@@ -40,7 +40,10 @@ export function observeRecoveryAtlas(
   observe?: ((record: object) => void) | undefined,
 ): IAutoMovieRecoveryAtlasObservation {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
-  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(given, found);
+  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(
+    given,
+    found,
+  );
   const {
     order,
     selection,
@@ -338,31 +341,34 @@ export function observeRecoveryAtlas(
       unsupportedComponents,
     });
   }
-  return noteRecoverySettings(publishRecoveryAtlasObservation({
-    input,
-    pending,
-    boundaryOwner,
-    fittedCharts,
-    controls,
-    patches,
-    charts,
-    privateLedger,
-    representedFaces,
-    encounteredFaces,
-    failedSelectedComponents,
-    sourceNormals,
-    inventory,
-    order,
-    selection,
-    visitedIntervalIds,
-    visitedIntervals,
-    visitedComponents,
-    incrementUnsupported: (): void => {
-      unsupportedComponents++;
-    },
-    unsupportedCount: (): number => unsupportedComponents,
-    observe,
-  }), found);
+  return noteRecoverySettings(
+    publishRecoveryAtlasObservation({
+      input,
+      pending,
+      boundaryOwner,
+      fittedCharts,
+      controls,
+      patches,
+      charts,
+      privateLedger,
+      representedFaces,
+      encounteredFaces,
+      failedSelectedComponents,
+      sourceNormals,
+      inventory,
+      order,
+      selection,
+      visitedIntervalIds,
+      visitedIntervals,
+      visitedComponents,
+      incrementUnsupported: (): void => {
+        unsupportedComponents++;
+      },
+      unsupportedCount: (): number => unsupportedComponents,
+      observe,
+    }),
+    found,
+  );
 }
 
 interface IObserveRecoveryAtlasInventoryItem {

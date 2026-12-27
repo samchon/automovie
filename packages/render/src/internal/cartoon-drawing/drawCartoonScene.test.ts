@@ -276,7 +276,6 @@ describe("drawCartoonScene", (): void => {
         assert.equal(lines.uniforms.automovieCartoonCut!.value, cut);
         if (cut > 0) {
           assert.equal(lines.uniforms.map!.value, map);
-          assert.match(lines.fragmentShader, /textureLod\( map, vMapUv/u);
           assert.equal(lines.alphaTest, 0, "the tuft determines coverage without a second alpha threshold");
         }
         set.untouched();
@@ -286,6 +285,29 @@ describe("drawCartoonScene", (): void => {
       for (const material of set.own) material.dispose();
       map.dispose();
     }
+  });
+
+  test("shades a mass by the bounds of the shape it has at each draw", (): void => {
+    const set: ReturnType<typeof harness> = harness();
+    AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null });
+    /** Bounds that the shader reads: centre, then half extents, metres. */
+    function bounds(): number[] {
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      const { uniforms } = compileMaterialShaderSource(set.draws.at(-1)!.worn.get(set.crown)!);
+      return [uniforms.automovieCartoonCentre!, uniforms.automovieCartoonHalf!]
+        .flatMap(({ value }) => (value as THREE.Vector3).toArray());
+    }
+    function near(actual: number[], expected: number[]): void {
+      assert.equal(actual.length, expected.length);
+      // The sphere's corners are binary32.
+      actual.forEach((value, i): void => assert.ok(Math.abs(value - expected[i]!) < 1e-6, String(actual)));
+    }
+    near(bounds(), [0, 0, 0, 1, 1, 1]);
+    set.crown.geometry.scale(2, 1, 1);
+    near(bounds(), [0, 0, 0, 2, 1, 1]);
+    set.crown.geometry.translate(0, 3, 0);
+    near(bounds(), [0, 3, 0, 2, 1, 1]);
+    set.untouched();
   });
 
   test("draws no bodies for a style without lines", (): void => {
@@ -1098,9 +1120,7 @@ describe("drawCartoonScene", (): void => {
     assert.deepEqual(shared.uniforms.automovieCartoonStops!.value, [
       new THREE.Vector4(0.25, 0.5, 0, 0), new THREE.Vector4(1, 0.75, 1, 1),
     ]);
-    assert.match(shared.fragmentShader, /cartoonBest > 0\.0 && cartoonFacing > 0\.0/u);
-    assert.match(shared.fragmentShader, /cartoonOpen \* cartoonSpot/u);
-    assert.match(shared.fragmentShader, /1\.0 - saturate\( dot\( cartoonNormal, cartoonView \) \)/u);
+    for (const part of ["cartoonHalf", "cartoonSide"]) assert.ok(shared.fragmentShader.includes(part), part);
     // Rebuilding the same named material without its override inherits the scene.
     set.body.material = AutoMovieRenderMaterial.build(first.materials[0]!);
     drawBeautyScene(set.gl, set.scene, set.camera);

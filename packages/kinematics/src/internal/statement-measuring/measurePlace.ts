@@ -41,7 +41,7 @@ export function measurePlace(
     { x: 0, y: 0, z: 0 },
     AutoMovieGeometryQuaternion.inverse(at.rotation),
   );
-  const { value, change, drifts } = compareFrames(outer.value, left, [
+  const { value, change, drifts, active } = compareFrames(outer.value, left, [
     NOTHING,
     NOTHING,
     NOTHING,
@@ -77,6 +77,7 @@ export function measurePlace(
                   value: value[axis]!,
                   unit: axis < 3 ? "m" : "deg",
                   change: change[axis]!,
+                  ...(active === undefined ? {} : { active }),
                   drifts,
                   asked: {
                     least: place[axis]!,

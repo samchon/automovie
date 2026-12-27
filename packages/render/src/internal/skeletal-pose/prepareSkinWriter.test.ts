@@ -1,4 +1,4 @@
-import type { IAutoMovieMesh, IAutoMovieSkinSurface } from "@automovie/interface";
+import type { IAutoMovieSkinSurface } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -40,10 +40,9 @@ function prepare(owned?: THREE.BufferGeometry[]): {
 } {
   const drawn: readonly IPreparedShapePiece[] = pieces();
   const copies = listSkinCopies(3, drawn.map(({ geometry }) => geometry));
-  const mesh = { positions: [...REST], skin: { correctives: { moved: [1], folds: [] } } } as unknown as IAutoMovieMesh;
   return {
     drawn,
-    write: prepareSkinWriter({ mesh, pieces: drawn, copies: () => copies }, owned),
+    write: prepareSkinWriter({ pieces: drawn, copies: () => copies }, owned),
     read: (name) => drawn.map(({ mesh: { geometry } }) => [...geometry.getAttribute(name).array]),
   };
 }
@@ -83,6 +82,56 @@ describe("prepareSkinWriter", (): void => {
     assert.deepEqual([...shared.array], [0, 0, 0, 1, 0, 0, 1, 0, 0]);
   });
 
+  test("uploads a surface again only for another share, surface or rest shape", (): void => {
+    const { drawn, write } = prepare([]);
+    const reach: Int32Array = Int32Array.of(1);
+    const uploads = (rest: readonly number[], surface: IAutoMovieSkinSurface, weight: number): number => {
+      // A held key comes with a neighbour of no weight, in a new list each time.
+      write(rest, reach, [{ surface: FOLDED, weight: 0 }, { surface, weight }]);
+      return (drawn[1]!.mesh.geometry.getAttribute("position") as THREE.BufferAttribute).version;
+    };
+    assert.equal(uploads(REST, PRESSED, 1), 1);
+    for (let frame: number = 0; frame < 60; ++frame) assert.equal(uploads(REST, PRESSED, 1), 1);
+    assert.equal(uploads(REST, PRESSED, 0.5), 2);
+    assert.equal(uploads(REST, FOLDED, 0.5), 3);
+    assert.equal(uploads([...REST], FOLDED, 0.5), 4);
+  });
+
+  test("queues only the changed spans as two skin keys trade weight", (): void => {
+    const { drawn, write, read } = prepare([]);
+    const reach: Int32Array = Int32Array.of(1);
+    function queued(): number {
+      let bytes: number = 0;
+      for (const { mesh } of drawn) {
+        for (const name of ["position", "skinTurn"]) {
+          const attribute = mesh.geometry.getAttribute(name) as THREE.BufferAttribute;
+          for (const { count } of attribute.updateRanges)
+            bytes += count * attribute.array.BYTES_PER_ELEMENT;
+          attribute.clearUpdateRanges();
+        }
+      }
+      return bytes;
+    }
+    let total: number = 0;
+    for (let step: number = 1; step <= 10; ++step) {
+      const weight: number = step / 16;
+      const fold: number = 1 - weight;
+      const shares: ISkinWriter.IShare[] = [
+        { surface: FOLDED, weight: fold },
+        { surface: PRESSED, weight },
+      ];
+      write(REST, reach, shares);
+      const x: number = 1 + 2 * fold;
+      assert.deepEqual(read("position"), [[0, 0, 0, x, 0, 0, x, 0, 0], [x, 0, 0, 2, weight, 0]]);
+      assert.deepEqual(read("skinTurn"), [[0, 0, 0, fold, 0, 0, fold, 0, 0], [fold, 0, 0, 0, 0, weight]]);
+      total += queued();
+      write(REST, reach, shares);
+      assert.equal(queued(), 0);
+    }
+    // Four copies, two triples apiece, in 32-bit floats.
+    assert.equal(total, 10 * 4 * 2 * 3 * 4);
+  });
+
   test("joins the spans that wait for an upload", (): void => {
     const { drawn, write } = prepare([]);
     write(REST, Int32Array.of(1), [{ surface: FOLDED, weight: 1 }]);
@@ -90,5 +139,16 @@ describe("prepareSkinWriter", (): void => {
     assert.deepEqual(position.updateRanges, [{ start: 0, count: 3 }]);
     write(REST, Int32Array.of(1), [{ surface: PRESSED, weight: 1 }]);
     assert.deepEqual(position.updateRanges, [{ start: 0, count: 6 }]);
+  });
+
+  test("keeps a waiting upload of the whole buffer", (): void => {
+    const { drawn, write } = prepare([]);
+    write(REST, Int32Array.of(1), [{ surface: FOLDED, weight: 1 }]);
+    // The first piece has three vertices, and the fold moves the last two of them.
+    const position = drawn[0]!.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    position.clearUpdateRanges();
+    position.addUpdateRange(0, 9);
+    write(REST, Int32Array.of(1), [{ surface: FOLDED, weight: 0.5 }]);
+    assert.deepEqual(position.updateRanges, [{ start: 0, count: 9 }]);
   });
 });

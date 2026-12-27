@@ -1,0 +1,65 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters,
+} from "@automovie/interface";
+
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import type { IHumanSkinForms } from "../../profile-loft/IHumanSkinForms";
+import type { IHumanLimbTube } from "../../profile-loft/limb/IHumanLimbTube";
+import { layHumanTrunk } from "../../profile-loft/limb/layHumanTrunk";
+import { prepareHumanBodyDrawing } from "../../profile-loft/limb/prepareHumanBodyDrawing";
+import { selectHumanLimbs } from "../../profile-loft/limb/selectHumanLimbs";
+import { sketchHumanBody } from "../../profile-loft/limb/sketchHumanBody";
+import { reflectHumanJoints } from "../../profile-loft/reflectHumanJoints";
+import type { IHumanTestBody } from "./IHumanTestBody";
+
+type Forms = Pick<IHumanSkinForms, "leg">;
+type Part = "arm" | "leg" | "limbs";
+type WithFoot = IHumanTestBody & { readonly sole: IHumanLimbTube };
+
+/** Draw just the parts under study. A hip tape can cross both legs. */
+export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms: Forms | undefined, part: "leg" | "limbs"): WithFoot;
+export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: Forms, part?: Part): IHumanTestBody;
+export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: Forms, part?: Part): IHumanTestBody | WithFoot {
+  const joints: IHumanTestBody["joints"] = humanCanonicalJointsOf(params);
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  if (part) {
+    const draw = prepareHumanBodyDrawing(body);
+    const trunk = part === "arm" ? undefined : layHumanTrunk(joints, body, notes);
+    const lower: IAutoMovieConstructionDiagnostic[] = [];
+    const leg = trunk && (part === "leg" || part === "limbs") ? draw.leg(trunk, joints, lower, forms) : undefined;
+    const upper: IAutoMovieConstructionDiagnostic[] = [];
+    const arm = part === "leg" ? undefined : draw.arm(joints, upper, forms);
+    if (trunk && arm && body.acrossBackShoulderWidth !== undefined) draw.shoulders(trunk, [draw.shoulder(arm)], notes);
+    const hand = arm && draw.hand(arm, joints, {}, forms);
+    const foot = leg && draw.foot(leg, joints, forms);
+    const mirror = trunk ? reflectHumanJoints(joints) : null;
+    const rightLeg = mirror && trunk && selectHumanLimbs(joints, mirror, false, forms).leg
+      ? draw.leg(trunk, mirror, [], forms) : undefined;
+    const right = rightLeg && draw.foot(rightLeg, mirror!, forms).leg;
+    const torso = trunk && draw.torso(trunk, leg, rightLeg);
+    notes.push(...upper, ...lower, ...(hand?.told ?? []), ...(foot?.told ?? []));
+    if (torso) draw.back(torso, notes);
+    const sketches: IHumanTestBody["sketches"] = {
+      ...(torso && { trunk: torso }), ...(hand && { arm: hand.arm, ...hand.digits }), ...(foot && { leg: foot.leg, ...foot.parts }),
+      ...(right && { "leg.right": right }),
+    };
+    return { body, joints, sketches, notes, ...(foot && { sole: foot.sole }) };
+  }
+  const sketches: IHumanTestBody["sketches"] = sketchHumanBody(joints, body, layHumanTrunk(joints, body, notes), headOf(joints), notes, undefined, forms);
+  return { body, joints, sketches, notes };
+}
+
+/** A round tube of level sketches in place of the head, which has no part in the trunk below the neck. */
+function headOf({ neck, atlas }: IHumanTestBody["joints"]): Parameters<typeof sketchHumanBody>[3] {
+  const at = (share: number): AutoMovieVector3Tuple => [0, neck![1] + share * (atlas![1] - neck![1]), neck![2]];
+  return {
+    detail: 5, start: at(-0.1), end: at(2.7),
+    rows: [0, 1, 2].map((share) => Array.from({ length: 24 }, (_, i): AutoMovieVector3Tuple => {
+      const [turn, [x, y, z]]: [number, AutoMovieVector3Tuple] = [2 * Math.PI * i / 24, at(share)];
+      return [x + 52 * AutoMovieGeometryMath.cos(turn), y, z + 52 * AutoMovieGeometryMath.sin(turn)];
+    })),
+  };
+}

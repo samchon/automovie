@@ -118,11 +118,18 @@ export namespace IAutoMovieGarmentSolver {
      *   was read yet, over the garments beneath it in the
      *   order of `under`. It keeps its place on the skin, gives until its edges have their
      *   length again, and lies clear of what is beneath. It depends on no earlier pose.
+     *   The first optional callback receives each original skin triangle whose pose and
+     *   neighbours leave its rotation undetermined. Its offset stays in the rest frame.
+     *   The second receives each pair of the garment's own triangles that still pierce each other.
      */
     readonly bind: (
       cloth: IAutoMovieGarmentSolver.ICarried,
     ) => IAutoMovieResult<
-      (under: readonly ArrayLike<number>[]) => Float64Array,
+      (
+        under: readonly ArrayLike<number>[],
+        unturned?: (face: number) => void,
+        pierced?: (face: number, other: number) => void,
+      ) => Float64Array,
       IAutoMovieGeometryError,
       null
     >;
@@ -153,6 +160,13 @@ export namespace IAutoMovieGarmentSolver {
   export interface ISurface {
     readonly positions: ArrayLike<number>;
     readonly indices: ArrayLike<number>;
+
+    /**
+     * Which corners share a normal and a boundary in distance and clearance
+     * queries. Equal coordinates share a corner unless the caller supplies
+     * indices of physical vertices. Carrying always reads physical indices.
+     */
+    readonly incidence?: "indices" | "positions";
 
     /** Thickness of the cloth at each face. Absent: a surface without thickness. */
     readonly thickness?: IThickness;

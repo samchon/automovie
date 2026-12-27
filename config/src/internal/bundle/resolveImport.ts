@@ -23,6 +23,9 @@ export async function resolveImport(
   if (found.errors.length !== 0) return { errors: found.errors };
   if (found.external || !found.path.split(path.sep).includes("node_modules"))
     return { path: found.path, external: found.external };
+  // `require` takes no address, and the bundle requires from the source's folder.
+  if (args.kind === "require-call" || args.kind === "require-resolve")
+    return { path: args.path, external: true };
   // Node evaluates an import whatever its package's `sideEffects` says, so the
   // hint is left out: a TensorFlow backend registers itself by being imported.
   return {

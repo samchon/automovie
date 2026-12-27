@@ -10,6 +10,7 @@ import { FLOWER_COLORS } from "../../internal/plant-geometry/FLOWER_COLORS";
 import { FLOWER_PROPORTIONS } from "../../internal/plant-geometry/FLOWER_PROPORTIONS";
 import { FLOWER_UNITS } from "../../internal/plant-geometry/FLOWER_UNITS";
 import { createFlower } from "../../internal/plant-geometry/createFlower";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** An oxeye daisy whose stem bends in the wind. */
 export namespace AutoMovieArchetypeFlower {
@@ -122,7 +123,7 @@ export namespace AutoMovieArchetypeFlower {
 
   /** The live shoot's mass, and any drawn dimension to fix. */
   export interface IParams
-    extends Partial<
+    extends AutoMovieArchetypeDetail.IOptions, Partial<
       Record<
         Exclude<Dimension, "radius" | "tilt" | "incline" | "rise">,
         number

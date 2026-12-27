@@ -47,21 +47,27 @@ export function prepareRigOutputs(
 ): IRigOutputs {
   const { object, expressionTargets = [], outputs: stated = [] }: typeof model = model;
   const { coordinates }: AutoMovieGeometryRigPoseOperations.INumberedRig = poser.rig;
-  const coordinateOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(coordinates);
+  const coordinateOf = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(
+    coordinates,
+  );
   const channels: readonly (readonly [id: string, number: number])[] = coordinates.flatMap(
     ({ of, motion }, i) => motion === "channel" ? [[of, i] as const] : [],
   );
   const numbers: ReadonlyMap<string, number> = new Map(channels);
-  const named: ReadonlySet<string> = new Set(stated.map(({ channel }): string => channel));
+  const named: ReadonlySet<string> = new Set(
+    stated.map(({ channel }): string => channel),
+  );
   const shown: Set<number> = new Set();
   /** The outputs that something of the model takes. */
   const bound: Set<IAutoMovieModelOutput> = new Set();
   /** What the channels of some outputs add, over what the output is at rest. */
   function sum(those: readonly IAutoMovieModelOutput[], rest: number): Read {
-    const shares: readonly AutoMovieGeometrySkinKeys.IShare[] = those.flatMap(({ channel, factor }) => {
-      const number: number | undefined = numbers.get(channel);
-      return number === undefined ? [] : [{ channel: number, factor }];
-    });
+    const shares: readonly AutoMovieGeometrySkinKeys.IShare[] = those.flatMap(
+      ({ channel, factor }) => {
+        const number: number | undefined = numbers.get(channel);
+        return number === undefined ? [] : [{ channel: number, factor }];
+      },
+    );
     return ({ values }): number => shares.reduce(
       (total, { channel, factor }): number => total + factor * values[channel]!,
       rest,
@@ -81,7 +87,10 @@ export function prepareRigOutputs(
   /** The targets that nothing moves. */
   const idle: { readonly influences: number[]; readonly index: number }[] = [];
   object.traverse((node: THREE.Object3D): void => {
-    if (!isMesh(node) || !node.morphTargetDictionary || !node.morphTargetInfluences) return;
+    if (
+      !isMesh(node) || !node.morphTargetDictionary || !node.morphTargetInfluences
+    )
+      return;
     const { morphTargetDictionary: dictionary, morphTargetInfluences: influences } = node;
     const weighed: ReadonlyMap<string, IAutoMovieMeshMorphTarget["weight"]> = new Map(
       (morphTargetDriversOf(node) ?? []).map(({ name, weight }) => [name, weight]),
@@ -110,7 +119,9 @@ export function prepareRigOutputs(
       }
     }
     if (moved.length === 0) return;
-    const weigh: (posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => number[] = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
+    const weigh: (
+      posed: AutoMovieGeometryRigPoseOperations.IPosedRig,
+    ) => number[] = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(
       names.map((name) => ({ name, weight: weighed.get(name) })),
       poser,
       stated,
@@ -129,13 +140,21 @@ export function prepareRigOutputs(
     const key: string = JSON.stringify(output.to);
     written.set(key, [...(written.get(key) ?? []), output]);
   }
-  const numberOf: ReturnType<typeof prepareNumbers> = prepareNumbers(model, own);
+  const numberOf: ReturnType<typeof prepareNumbers> = prepareNumbers(
+    model,
+    own,
+  );
   for (const those of written.values()) {
     const number: IDrivenNumber | null = numberOf(those[0]!.to);
     if (!number) continue;
-    const rest: number | undefined = those.find((one): boolean => one.rest !== undefined)?.rest;
+    const rest: number | undefined = those.find(
+      (one): boolean => one.rest !== undefined,
+    )?.rest;
     bind(those);
-    outputs.push({ write: number.write, read: sum(those, rest ?? number.rest) });
+    outputs.push({
+      write: number.write,
+      read: sum(those, rest ?? number.rest),
+    });
   }
 
   for (const sink of expressionTargets) {
@@ -149,7 +168,9 @@ export function prepareRigOutputs(
       const those: readonly IAutoMovieModelOutput[] = stated.filter(
         ({ to }): boolean => to.type === "morph" && to.target === name,
       );
-      const same: number | undefined = named.has(name) ? undefined : numbers.get(name);
+      const same: number | undefined = named.has(name)
+        ? undefined
+        : numbers.get(name);
       if (sink.names) {
         bind(those);
         if (same !== undefined) shown.add(same);
@@ -198,7 +219,10 @@ function prepareNumbers(
 ): (to: IAutoMovieModelOutput["to"]) => IDrivenNumber | null {
   // Two numbers of one material or light are drawn together.
   const surfaces: ReadonlyMap<string, ReturnType<typeof prepareMaterialNumbers>> = new Map(
-    [...(materials ?? [])].map(([id, material]) => [id, prepareMaterialNumbers(material)]),
+    [...(materials ?? [])].map(([id, material]) => [
+      id,
+      prepareMaterialNumbers(material),
+    ]),
   );
   const lamps: ReadonlyMap<string, ReturnType<typeof prepareLightNumbers>> = new Map(
     lights.map((light) => [light.stated.id, prepareLightNumbers(light)]),
@@ -210,8 +234,10 @@ function prepareNumbers(
     if (to.type === "morph") return null;
     const part: THREE.Object3D | undefined = parts.get(to.part);
     if (!part || (isMesh(part) && isAutoMovieSkinnedMesh(part))) return null;
-    if (to.type === "fill") return isMesh(part) ? prepareFill(to, part, own) : null;
-    if (to.type === "stream") return isMesh(part) ? prepareStream(to, part, own) : null;
+    if (to.type === "fill")
+      return isMesh(part) ? prepareFill(to, part, own) : null;
+    if (to.type === "stream")
+      return isMesh(part) ? prepareStream(to, part, own) : null;
     const { scale }: THREE.Object3D = part;
     const { [to.axis]: rest }: THREE.Vector3 = scale;
     return {

@@ -170,7 +170,9 @@ export function declareWoodenDummy(
               facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
             },
             travel: quantity<Dimension>("give"),
-            carries: ["trunk", "legUpper", "legLower", ...(play === undefined ? arms.map(({ name }) => name) : [])],
+            carries: ["trunk", "legUpper", "legLower", ...(play === undefined ? arms.map((
+              { name },
+            ) => name) : [])],
             rides: null,
           }]
         : []),

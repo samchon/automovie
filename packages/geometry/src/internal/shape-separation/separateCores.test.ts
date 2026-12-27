@@ -1,16 +1,29 @@
 import type { IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { createRandom } from "../counter-random/createRandom";
 import type { ISeparation } from "./ISeparation";
+import type { ISeparationCore } from "./ISeparationCore";
 import { createSeparation } from "./createSeparation";
 import { createSeparationWorkspace } from "./createSeparationWorkspace";
 import { prepareSeparationCore } from "./prepareSeparationCore";
 import { separateCores } from "./separateCores";
+
+/** Simplices that a search reduced. */
+const REDUCTIONS: { count: number } = vi.hoisted(() => ({ count: 0 }));
+vi.mock(import("../convex-hull/physical-hull/hullSegment/reduceHullSegmentSimplex"), async (load) => {
+  const { reduceHullSegmentSimplex } = await load();
+  return {
+    reduceHullSegmentSimplex: (...args: Parameters<typeof reduceHullSegmentSimplex>) => {
+      ++REDUCTIONS.count;
+      return reduceHullSegmentSimplex(...args);
+    },
+  };
+});
 
 interface IPlaced {
   readonly shape: IAutoMoviePhysicalShape;
@@ -270,6 +283,29 @@ describe("separateCores", () => {
     nearPoint(V.scale(V.add(read.pointA, read.pointB), 0.5), at(0, 0.1, read.normal.z * 0.025));
   });
 
+  it("reads two crossing capsules, or a capsule and a sphere, from their axes without a search", () => {
+    // The axes run along y and along x, 0.5 apart on z. The nearest points stand at the middle
+    // of one axis, and at the end of the other one where it stops short of the crossing.
+    const upright = place(capsule(0.3, 0.1));
+    const lying = (x: number): IPlaced => place(capsule(0.2, 0.05), at(x, 0.1, 0.5), about(0, 0, 1, 90));
+    REDUCTIONS.count = 0;
+    const crossed = separate(upright, lying(0))!;
+    near(crossed.distance, 0.35);
+    nearPoint(crossed.pointA, at(0, 0.1, 0.1));
+    nearPoint(crossed.pointB, at(0, 0.1, 0.45));
+    // The end of the axis at x = 1.2 stands 1.3 from the upright axis, 1.2 along x and 0.5 along z.
+    const beside = separate(lying(1.4), upright)!;
+    near(beside.distance, 1.3 - 0.15);
+    nearPoint(beside.pointB, at(0.1 * 1.2 / 1.3, 0.1, 0.1 * 0.5 / 1.3));
+    const ball = separate(place(sphere(0.1), at(0.6, 0.2, 0.8)), upright)!;
+    near(ball.distance, 0.8);
+    assert.equal(separate(upright, lying(0), 0.34), null);
+    assert.equal(REDUCTIONS.count, 0);
+    // Parallel axes have a whole stretch of nearest points, which the search settles.
+    near(separate(upright, place(capsule(0.2, 0.05), at(0.5, 0, 0)))!.distance, 0.35);
+    assert.ok(REDUCTIONS.count > 0);
+  });
+
   it("witnesses capsules on one line at the middle of their overlap", () => {
     const read = separate(place(capsule(0.2, 0.1)), place(capsule(0.2, 0.05), at(0, 0.1, 0)))!;
     near(read.distance, -0.15);
@@ -360,6 +396,29 @@ describe("separateCores", () => {
     const read = separate(place(hull([at(0, 0, 0), at(1, 0, 0), at(0, 1, 0), at(1, 1, 0)])), place(sphere(0.1), at(0.5, 0.5, 0.4)))!;
     near(read.distance, 0.3);
     nearPoint(read.pointA, at(0.5, 0.5, 0));
+  });
+
+  it("answers a pair that is said to overlap alike, and without a search where it does", () => {
+    const still = place(box(0.2, 0.3, 0.1));
+    for (const shape of [box(0.1, 0.1, 0.1), capsule(0.2, 0.05), hull(Array.from({ length: 14 }, () => somewhere(0.2)))]) {
+      const rotation = turned();
+      const cores = [still.shape, shape].map((one) => prepareSeparationCore(one)) as [ISeparationCore, ISeparationCore];
+      const work = createSeparationWorkspace(cores), [plain, told] = [createSeparation(), createSeparation()];
+      const touch: number = separate(still, place(shape, at(1, 0, 0), rotation))!.distance;
+      // From deep in each other over a touch, with less and more than the tolerance to either side, to well apart.
+      for (const gap of [-0.15, -0.01, -1e-9, -1e-16, 0, 1e-16, 1e-9, 0.05]) for (const within of [Infinity, 0, -0.05]) {
+        const moved = pack(place(shape, at(1 - touch + gap, 0, 0), rotation));
+        const read = (out: ISeparation, met: boolean): boolean =>
+          separateCores(cores[0], pack(still), 0, cores[1], moved, 0, within, work, out, met);
+        assert.equal(read(told, true), read(plain, false));
+        assert.deepEqual(told, plain);
+      }
+      const inside = pack(place(shape, at(0.01, 0.02, 0), rotation));
+      REDUCTIONS.count = 0;
+      assert.equal(separateCores(cores[0], pack(still), 0, cores[1], inside, 0, Infinity, work, told, true), true);
+      assert.equal(REDUCTIONS.count, 0);
+      assert.ok(told.distance < 0);
+    }
   });
 
   it("shares one workspace between pairs of any size", () => {

@@ -24,16 +24,12 @@ const RANGER: IAutoMovieModelSource = {
 
 /** The bands of the classes that are passenger cars. */
 const PASSENGER: Readonly<Record<"seatHeight", IAutoMovieModelBand | IAutoMovieModelValue>> = {
-  seatHeight: AutoMovieArchetypeBand.metres(
-    0.127,
-    0.405,
-    {
-      type: "web",
-      title: "SAE J1100 (2001)",
-      address: "https://archive.org/stream/gov.law.sae.j1100.2001/sae.j1100.2001_djvu.txt",
-      reads: "class A seat height H30, 127 to 405 mm",
-    },
-  ),
+  seatHeight: AutoMovieArchetypeBand.metres(0.127, 0.405, {
+    type: "web",
+    title: "SAE J1100 (2001)",
+    address: "https://archive.org/stream/gov.law.sae.j1100.2001/sae.j1100.2001_djvu.txt",
+    reads: "class A seat height H30, 127 to 405 mm",
+  }),
 };
 
 /**

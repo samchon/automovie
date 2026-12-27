@@ -8,6 +8,7 @@ import type {
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DESK_TOOLS_BUILDS } from "../../../internal/desk-tools/DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_COLORS } from "../../../internal/desk-tools/DESK_TOOLS_COLORS";
+import { DESK_TOOLS_DRESSES } from "../../../internal/desk-tools/DESK_TOOLS_DRESSES";
 import { DESK_TOOLS_REFERENCE } from "../../../internal/desk-tools/DESK_TOOLS_REFERENCE";
 import { DESK_TOOLS_UNITS } from "../../../internal/desk-tools/DESK_TOOLS_UNITS";
 import { FOLDER_COLOR } from "../../../internal/desk-tools/FOLDER_COLOR";
@@ -15,6 +16,9 @@ import { createFileFolder } from "../../../internal/desk-tools/createFileFolder"
 import { createInkPad } from "../../../internal/desk-tools/createInkPad";
 import { createRubberStamp } from "../../../internal/desk-tools/createRubberStamp";
 import { createStapler } from "../../../internal/desk-tools/createStapler";
+import { detailDeskTools } from "../../../internal/desk-tools/detailDeskTools";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a stapler, a rubber stamp, an ink pad and a file folder. */
 export namespace AutoMovieArchetypeDeskTools {
@@ -27,22 +31,18 @@ export namespace AutoMovieArchetypeDeskTools {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeDeskTools.IParams,
+    { detail, ...params }: AutoMovieArchetypeDeskTools.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDeskTools.Affordance,
     AutoMovieArchetypeDeskTools.Dimension
   > {
-    switch (params.kind) {
-      case "stapler":
-        return createStapler(params, seed);
-      case "rubberStamp":
-        return createRubberStamp(params, seed);
-      case "inkPad":
-        return createInkPad(params, seed);
-      case "fileFolder":
-        return createFileFolder(params, seed);
-    }
+    return dressModel(
+      createKind(params, seed),
+      detail,
+      DESK_TOOLS_DRESSES[params.kind],
+      () => detailDeskTools(params),
+    );
   }
 
   /**
@@ -141,6 +141,25 @@ export namespace AutoMovieArchetypeDeskTools {
     | StampDimension
     | InkPadDimension
     | FolderDimension;
+
+  function createKind(
+    params: AutoMovieArchetypeDeskTools.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeDeskTools.Affordance,
+    AutoMovieArchetypeDeskTools.Dimension
+  > {
+    switch (params.kind) {
+      case "stapler":
+        return createStapler(params, seed);
+      case "rubberStamp":
+        return createRubberStamp(params, seed);
+      case "inkPad":
+        return createInkPad(params, seed);
+      case "fileFolder":
+        return createFileFolder(params, seed);
+    }
+  }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -369,11 +388,12 @@ export namespace AutoMovieArchetypeDeskTools {
   }
 
   /** Any kind's parameters. */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | IStaplerParams
     | IStampParams
     | IInkPadParams
-    | IFolderParams;
+    | IFolderParams
+  );
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

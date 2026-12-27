@@ -22,6 +22,7 @@ export function writeBends(
   system: ILooseSystem,
   places: Float64Array,
 ): void {
+  const block: Float64Array = new Float64Array(9);
   for (const [a, b, c, stiffness] of bends) {
     const ends: readonly number[] = [a, b, c];
     const first: readonly number[] = [0, 1, 2].map(
@@ -31,8 +32,10 @@ export function writeBends(
       (axis) => places[3 * c + axis] - places[3 * b + axis],
     );
     const [long, wide]: [number, number] = [
-      Math.sqrt(first[0] ** 2 + first[1] ** 2 + first[2] ** 2),
-      Math.sqrt(second[0] ** 2 + second[1] ** 2 + second[2] ** 2),
+      Math.sqrt(first[0] * first[0] + first[1] * first[1] + first[2] * first[2]),
+      Math.sqrt(
+        second[0] * second[0] + second[1] * second[1] + second[2] * second[2],
+      ),
     ];
     const d: readonly number[] = first.map((one) => one / long);
     const e: readonly number[] = second.map((one) => one / wide);
@@ -61,10 +64,16 @@ export function writeBends(
     ];
     for (const [row, own] of slopes.entries())
       for (const [column, other] of slopes.entries()) {
-        const block: number[] = [];
         for (let x: number = 0; x < 3; ++x)
           for (let y: number = 0; y < 3; ++y)
-            block.push(own[3 * x] * other[y] + own[3 * x + 1] * other[3 + y] + own[3 * x + 2] * other[6 + y]);
+            block[3 * x +
+              y] =
+              own[3 *
+              x] * other[y] + own[3 * x +
+              1] * other[3 +
+              y] + own[3 * x +
+              2] * other[6 +
+              y];
         addBlock(
           system,
           system.points[ends[row]],

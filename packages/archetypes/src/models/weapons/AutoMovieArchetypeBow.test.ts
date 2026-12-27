@@ -8,13 +8,20 @@ import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 for (const [params, seed] of [
   [{ kind: "longbow", nockHeight: 0.012 }, 1],
   [{ kind: "recurve", depth: 0.034, mass: 1.8, draw: 160 }, 3],
-  [{ kind: "crossbow", spanning: "stirrup", triggerTravel: 0.01 }, 5],
+  [{ kind: "crossbow", spanning: "cranequin", triggerTravel: 0.01 }, 5],
 ] as const)
   test(`the grip or stock retains its depth as the string moves (${params.kind})`, () => {
     const low = AutoMovieArchetypeBow.create({ ...params, detail: "low" }, seed);
     assert.deepEqual(low, AutoMovieArchetypeBow.create(params, seed));
     const high = AutoMovieArchetypeBow.create({ ...params, detail: "high" }, seed);
-    assertArchetypeDetail(low, high, [{ string: [0.05] }, { string: [0.1] }]);
+    // A cranequin draws the string 5.5 inches in thirty turns.
+    assertArchetypeDetail(low, high, params.kind === "crossbow"
+      ? [{ crank: [3600] }, { crank: [7200] }] : [{ string: [0.05] }, { string: [0.1] }]);
+    // The limbs change their form with the string and keep the surface that they have.
+    assert.deepEqual(high.drawings!.map(({ part }) => part).sort(), {
+      longbow: ["grip"], recurve: ["grip", "riser"],
+      crossbow: ["crankGrip", "foreStock", "gearCase", "stirrup", "stock"],
+    }[params.kind]);
     const { dimensions, parts } = prepareArchetype(high).model;
     const geometry = parts.find(({ id }) => id === (params.kind === "crossbow" ? "stock" : "grip"))!.geometry;
     assert.ok(geometry.type === "mesh");

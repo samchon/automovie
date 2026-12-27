@@ -38,3 +38,15 @@ test("an iris wider than its cornea and a pupil wider than its iris are refused"
   assert.throws(() => resolveHumanEyeGlobe({ irisDiameter: 14, cornealRadius: 6.5 }), RangeError);
   assert.throws(() => resolveHumanEyeGlobe({ irisDiameter: 7, pupilDiameter: 8 }), RangeError);
 });
+
+test("the 5-12-13 corneal cap takes one millimetre of the axial length", (): void => {
+  const measures = { diameter: 24, irisDiameter: 10, pupilDiameter: 4, cornealRadius: 13 };
+  for (const axialLength of [0.5, 1])
+    assert.throws(() => resolveHumanEyeGlobe({ ...measures, axialLength }), RangeError);
+  const globe = resolveHumanEyeGlobe({ ...measures, axialLength: 2 });
+  const { axial, limbus, apex } = humanEyeGlobeDerive(globe);
+  assert.ok(axial > 0 && axial > limbus && limbus > 0);
+  assert.ok(Math.abs(apex - limbus - 1) < 1e-12);
+  assert.ok(Math.abs(axial + apex - 2) < 1e-12);
+  assert.throws(() => humanEyeGlobeDerive({ ...globe, axialLength: 1 }), RangeError);
+});

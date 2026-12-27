@@ -1,17 +1,17 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { streamsOf } from "../vessel-contents/streamsOf";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { SHOWER_BUILD } from "./SHOWER_BUILD";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { drawSanitary } from "./drawSanitary";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A front-entry transfer shower with a threshold, a drained floor, a wall seat,
@@ -48,16 +48,12 @@ export function createShowerArchetype(
       : streamsOf<Dimension>({
           ...stream,
           id: "water",
-          at: Array.from({ length: threads }, (_, hole) => {
-            const angle: number = (2 * Math.PI * hole) / threads;
-            const radius = scaled(ring, quantity<Dimension>("headRadius"));
-            return {
-              part: "head",
-              align: { y: "min" as const },
-              offset: { x: scaled(Math.cos(angle), radius), z: scaled(Math.sin(angle), radius) },
-              turn: { x: 180 },
-            };
-          }),
+          at: Array.from({ length: threads }, (_, hole) => ({
+            part: "head",
+            align: { y: "min" as const },
+            turn: { x: 180, y: (360 * hole) / threads },
+            reach: { x: scaled(ring, quantity<Dimension>("headRadius")) },
+          })),
         });
   return {
     type: "model",

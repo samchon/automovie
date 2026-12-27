@@ -29,19 +29,27 @@ export function measureDialogueLipSync(
     AutoMovieFilmLipSync.windowSeconds,
   );
   return lines.flatMap(
-    ({ line, samples }: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync[] => {
+    (
+      { line, samples }: IAutoMovieMixFilmSound.ILine,
+    ): IAutoMovieDialogueLipSync[] => {
       const bound: readonly IBoundSpeaker[] = bindDialogueSpeakers(line, speakers);
       if (bound.length === 0)
         return [{ line: line.id, actor: null, status: "unmeasured", reason: "speaker-not-bound" }];
       const levels: Float64Array = AutoMovieFilmSound.dialogueFrameLevels(plan, line, samples);
-      return bound.map(({ binding, startFrame, endFrame }): IAutoMovieDialogueLipSync => {
+      return bound.map((
+        { binding, startFrame, endFrame },
+      ): IAutoMovieDialogueLipSync => {
         const { actor } = binding;
         const own: number = speakers.indexOf(binding);
         const channel: (number | null)[] = [];
         const level: number[] = [];
         let staged: boolean = false;
         const last: number = Math.min(plan.totalFrames, endFrame + reach);
-        for (let frame: number = Math.max(0, startFrame - reach); frame < last; ++frame) {
+        for (
+          let frame: number = Math.max(0, startFrame - reach);
+          frame < last;
+          ++frame
+        ) {
           const open: number | null = drawn[frame]?.[own] ?? null;
           staged ||= open !== null && frame >= startFrame && frame < endFrame;
           channel.push(open);

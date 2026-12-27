@@ -1,10 +1,11 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryChartCollar,
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryError,
 } from "@automovie/interface";
 
-import { closeRecoveryChartRefinement } from "./closeRecoveryChartRefinement";
+import { prepareRecoveryChartPartition } from "./prepareRecoveryChartPartition";
 
 /**
  * Divide each cell whose error is above the tolerance, worst first.
@@ -22,7 +23,8 @@ export function planRecoveryChartRefinement(
     requests: IPlanRequest[] = [],
     refusals: IAutoMovieRecoveryError.IAdmission[] = [],
     reasons: Map<string, IPlanReason> = new Map();
-  let planned: IPlanLeaf[] = input.leaves;
+  let partition: ReturnType<typeof prepareRecoveryChartPartition> | undefined;
+  let ordered: boolean = false;
   const marked: number[] = input.maximumMm
     .map((_: number, index: number): number => index)
     .filter((index: number): boolean => input.maximumMm[index]! > input.toleranceMm)
@@ -33,7 +35,7 @@ export function planRecoveryChartRefinement(
       reasons.set(original.id, "observations");
       continue;
     }
-    const trial: IPlanTrial = halve(planned, original);
+    const trial: IPlanTrial = halve(original);
     if (trial.refusal !== null) {
       refusals.push(...trial.refusal);
       reasons.set(
@@ -48,11 +50,11 @@ export function planRecoveryChartRefinement(
     }
     if (trial.splits.length === 0) {
       // The cell is gone when the divisions of its neighbours halved it already.
-      if (planned.some(({ id }: IPlanLeaf): boolean => id === original.id))
+      if (partition?.success && partition.value.leaves.has(original.id))
         reasons.set(original.id, "precision");
       continue;
     }
-    planned = trial.leaves;
+    ordered = true;
     splits.push(...trial.splits);
     requests.push({
       leaf: original.id,
@@ -62,40 +64,46 @@ export function planRecoveryChartRefinement(
   return { splits, requests, refusals, reasons };
 
   /** Halve the parts of one cell along both axes, or report what refused it. */
-  function halve(leaves: IPlanLeaf[], original: IPlanLeaf): IPlanTrial {
-    let current: IPlanLeaf[] = leaves;
+  function halve(original: IPlanLeaf): IPlanTrial {
+    partition ??=
+      prepareRecoveryChartPartition({ leaves: input.leaves, maxLeaves: input.maxPatches });
+    if (!partition.success) return { splits: [], refusal: partition.errors };
+    const { leaves, close, commit, rollback } = partition.value;
     const additions: IPlanSplit[] = [];
     for (const axis of [0, 1] as const) {
       const from: number = original.bounds[2 * axis]!,
         to: number = original.bounds[2 * axis + 1]!,
         parameter: number = from + (to - from) / 2;
-      const affected: IPlanLeaf[] = current.filter(
-        ({ bounds }: IPlanLeaf): boolean =>
+      const affected: IPlanLeaf[] = [];
+      for (
+        const leaf of
+        ordered || additions.length > 0 ? leaves.values() : input.leaves
+      ) {
+        const { bounds } = leaf;
+        if (
           bounds[0] >= original.bounds[0] &&
           bounds[1] <= original.bounds[1] &&
           bounds[2] >= original.bounds[2] &&
           bounds[3] <= original.bounds[3] &&
           parameter > bounds[2 * axis]! &&
-          parameter < bounds[2 * axis + 1]!,
-      );
+          parameter < bounds[2 * axis + 1]!
+        ) affected.push(leaf);
+      }
+      if (ordered || additions.length > 0)
+        affected.sort((a: IPlanLeaf, b: IPlanLeaf): number => AutoMovieGeometryText.compareCodeUnits(a.id, b.id));
       for (const leaf of affected) {
-        // A neighbour's division may have replaced this part already.
-        if (!current.some(({ id }: IPlanLeaf): boolean => id === leaf.id))
-          continue;
-        const closure: ReturnType<typeof closeRecoveryChartRefinement> =
-          closeRecoveryChartRefinement({
-            leaves: current,
-            request: { leaf: leaf.id, axis, parameter },
-            maxLeaves: input.maxPatches,
-          });
-        if (!closure.success)
-          return { leaves, splits: [], refusal: closure.errors };
-        current = closure.value.leaves;
-        for (const split of closure.value.splits)
-          additions.push({ leaf: split.leaf, axis: split.axis, parameter: split.parameter });
+        if (!leaves.has(leaf.id)) continue;
+        const closure = close({ leaf: leaf.id, axis, parameter });
+        if (!closure.success) {
+          rollback();
+          return { splits: [], refusal: closure.errors };
+        }
+        for (const { leaf, axis, parameter } of closure.value)
+          additions.push({ leaf, axis, parameter });
       }
     }
-    return { leaves: current, splits: additions, refusal: null };
+    if (additions.length > 0) commit();
+    return { splits: additions, refusal: null };
   }
 }
 
@@ -113,7 +121,6 @@ interface IPlanInput {
 }
 
 interface IPlanTrial {
-  leaves: IPlanLeaf[];
   splits: IPlanSplit[];
   refusal: readonly IAutoMovieRecoveryError.IAdmission[] | null;
 }

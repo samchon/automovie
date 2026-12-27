@@ -1,12 +1,10 @@
 import {
-  AutoMovieGeometryFrameRuleOperations as Rule,
   AutoMovieGeometrySurfaceLineOperations as Line,
+  AutoMovieGeometryFrameRuleOperations as Rule,
 } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFrameRule } from "./IFrameRule";
-import { placeAlignedFrame } from "./placeAlignedFrame";
-import { placeCarriedFrame } from "./placeCarriedFrame";
 
 /**
  * Prepare the rule by which a frame is placed from others, for links and for ends of holds alike.
@@ -23,13 +21,13 @@ export function prepareFrameRule(
     return {
       members: all,
       axes: "always",
-      place: ([carried, from, to]) => placeCarriedFrame(carried, from, to),
+      place: ([carried, from, to]) => Rule.placeCarried(carried, from, to),
     };
   if (rule?.type === "aligned")
     return {
       members: all,
       axes: "second",
-      place: ([place, attitude]) => placeAlignedFrame(place, attitude),
+      place: ([place, attitude]) => Rule.placeAligned(place, attitude),
     };
   if (rule?.type === "aimed")
     return {

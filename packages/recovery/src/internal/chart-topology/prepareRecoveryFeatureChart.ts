@@ -51,10 +51,12 @@ export function prepareRecoveryFeatureChart(
           "feature-chart-work-prefix-exhausted",
         );
       const physical: Map<string, string> = new Map(
-        chart.occurrenceKeys.map((key: string, id: number): [string, string] => [
-          key,
-          chart.physicalKeys[id]!,
-        ]),
+        chart.occurrenceKeys.map(
+          (key: string, id: number): [string, string] => [
+            key,
+            chart.physicalKeys[id]!,
+          ],
+        ),
       );
       const opened: IAutoMovieRecoveryMultiBoundaryChart.IResult =
         analyzeRecoveryMultiBoundaryChart({

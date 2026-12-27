@@ -1,6 +1,3 @@
-import {
-  AutoMovieGeometrySurfaceGapOperations,
-} from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieRigSolidMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -57,7 +54,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const read = AutoMoviePhysicsClearance.prepare({
       bodies: { ...bodies, get trees() { ++reads; return bodies.trees; } }, pairs,
     });
-    assert.equal(reads, 1);
+    const prepared: number = reads;
     for (const x of [3, 1.5, 3]) {
       const places = Float64Array.of(
         0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1,
@@ -73,7 +70,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["pairs", 1]]);
       assert.equal(invalid.value[1], null);
       assert.deepEqual([invalid.value[0], invalid.value[2]], read(places, 0, [0, 2]).value);
-      assert.equal(reads, 1);
+      assert.equal(reads, prepared);
     }
   });
 
@@ -118,7 +115,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       const cold = createClearanceWorkspace([]);
       const warm = createClearanceWorkspace([]);
       const expected: number = searchSurface(core, 0, tree, 7, poses, 1, 0, cold);
-      const actual: number = searchSurface(core, 0, tree, 7, poses, 1, 0, warm, undefined, undefined, witness);
+      const actual: number = searchSurface(core, 0, tree, 7, poses, 1, 0, warm, undefined, witness);
       assert.ok(Object.is(actual, expected));
       assert.deepEqual(warm.found, cold.found);
       if (z === 0.0625) {
@@ -128,7 +125,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     }
   });
 
-  test("prepared poses own the selected geometry and pairs across failures and reordered reads", (): void => {
+  test("prepared poses own the pairs and take the solids once across failures and reordered reads", (): void => {
     for (const scale of [1, 100]) {
       const mesh = boxShell(scale, scale, scale);
       const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
@@ -146,8 +143,6 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       });
       const prepared: number = reads;
       pair.b = 0;
-      bodies.balls.fill(0);
-      bodies.trees[0]![0]!.fill(0);
       for (const i of [1, 3, 2, 0, 1])
         assert.deepEqual(read(poses[i]!, scale), expected[i]);
       assert.equal(reads, prepared);
@@ -176,7 +171,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const direct = searchSurface(core, 0, tree, 7, translated, 0.05, 0, work);
     assert.ok(Math.abs(direct - 0.01) < 1e-12);
     const gap = searchSurface(packTriangle(moved, 0), 0, tree, 7, poses, 0.05, 0,
-      createClearanceWorkspace([]), undefined, next);
+      createClearanceWorkspace([]), next);
     assert.ok(Math.abs(gap - 0.01) < 1e-12);
   });
 
@@ -199,7 +194,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       const core = packTriangle(moved, 0);
       const cold = createClearanceWorkspace([]);
       const reference: number = searchSurface(core, 0, tree, 7, poses, 0.25, 0, cold);
-      const result: number = searchSurface(core, 0, tree, 7, poses, 0.25, 0, work, undefined, kept);
+      const result: number = searchSurface(core, 0, tree, 7, poses, 0.25, 0, work, kept);
       assert.ok(Object.is(result, reference));
       assert.deepEqual(work.found, cold.found);
     }
@@ -223,6 +218,34 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const farPlaces = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 10, 0, 0, 0, 0, 0, 1);
     const rejected = searchSurfaces(treeA, 0, treeB, 7, farPlaces, 0.5, -Infinity, work);
     assert.equal(rejected, Infinity);
+  });
+
+  test("the ball around a node is worked out at its first visit, and none for two roots that lie apart", (): void => {
+    const wall: number[] = [];
+    for (let x: number = -16; x <= 16; ++x) wall.push(x - 0.5, -1, 0, x + 0.5, -1, 0, x, 1, 0);
+    const [a, b] = [Float64Array.from(wall), Float64Array.from(wall, (one, at) => (at % 3 === 0 ? 0.7 * one : one))].map(buildSurfaceTree);
+    let boxes: number = 0;
+    const counted: Float64Array = new Proxy(a!, { get: (tree, key) => {
+      const at: number = Number(key) - 6;
+      if (at >= 0 && at < 8 * tree[0]! && at % 8 < 6) ++boxes;
+      const value: unknown = Reflect.get(tree, key, tree);
+      return typeof value === "function" ? value.bind(tree) : value;
+    } });
+    const poses: readonly Float64Array[] = [[0, 0.3], [3, 0.1], [-8, 0.5], [0, 0.3]].map(([x, z]) =>
+      Float64Array.of(0, 0, 0, 0, 0, 0, 1, x!, 0, z!, QUARTER_Z.x, QUARTER_Z.y, QUARTER_Z.z, QUARTER_Z.w));
+    const warm = createClearanceWorkspace([]);
+    assert.equal(searchSurfaces(counted, 0, b!, 7, Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 90, 0, 0, 0, 1), 1, 0, warm), Infinity);
+    assert.deepEqual([boxes, warm.surfaceBalls.size], [0, 0]);
+    for (const [index, places] of poses.entries()) {
+      const cold = createClearanceWorkspace([]);
+      boxes = 0;
+      const kept: number = searchSurfaces(counted, 0, b!, 7, places, 5, 0, warm);
+      const seen: number = boxes;
+      assert.ok(Object.is(kept, searchSurfaces(a!, 0, b!, 7, places, 5, 0, cold)));
+      assert.deepEqual(warm.found, cold.found);
+      if (index === 0) assert.ok(seen > 0);
+      if (index === 3) assert.equal(seen, 0);
+    }
   });
 
   test("readClearances prunes with gap + near and matches prepareClearanceReader across poses", (): void => {
@@ -330,17 +353,6 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const queryCorners = Float64Array.of(-0.1, -0.1, 0, 0.1, -0.1, 0, 0, 0.1, 0);
     const queryCore = packTriangle(queryCorners, 0);
     const work = createClearanceWorkspace([]);
-    let fillCalls: number = 0;
-    const countingFill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = (
-      out,
-      corners,
-      at,
-      floor,
-      deep,
-    ) => {
-      ++fillCalls;
-      AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(out, corners, at, floor, deep);
-    };
 
     // Repeated visits across 5 poses (including equidistant tie at x = 0 and overlapping containment at z = 0).
     const testPoses: readonly Float64Array[] = [
@@ -351,7 +363,7 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       Float64Array.of(0, 0, 0.25, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
     ];
     for (const places of testPoses) {
-      const distCached = searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, work, countingFill);
+      const distCached = searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, work);
       const coldWork = createClearanceWorkspace([]);
       const distCold = searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, coldWork);
       assert.equal(Object.is(distCached, distCold), true);
@@ -360,23 +372,24 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
       assert.deepEqual(work.found.pointB, coldWork.found.pointB);
       assert.deepEqual(work.found.normal, coldWork.found.normal);
     }
-    const reached1: number = work.surfaceTriangles.get(tree1)!.filledCount;
+    const { entries, filledCount: reached1 } = work.surfaceTriangles.get(tree1)!;
     assert.ok(reached1 >= 1 && reached1 <= 4);
-    assert.equal(fillCalls, reached1, "repeated visits to K unique static triangles must call fill exactly K times");
+    assert.equal(entries.filter((one) => one !== undefined).length, reached1, "each triangle is filled once");
 
-    // Re-running the entire sequence adds 0 additional fill calls.
+    // The whole sequence again fills no triangle.
+    const kept = [...entries];
     for (const places of testPoses)
-      searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, work, countingFill);
-    assert.equal(fillCalls, reached1);
+      searchSurface(queryCore, 0, tree1, 7, places, 2, -Infinity, work);
+    assert.equal(work.surfaceTriangles.get(tree1)!.filledCount, reached1);
+    assert.ok(kept.every((one, at) => one === entries[at]));
 
     // Changed surface (new tree) must rebuild its triangles cleanly.
     const shiftedCorners = obstacleCorners.map((v, idx) => (idx % 3 === 2 ? v - 0.1 : v));
     const tree2 = buildSurfaceTree(shiftedCorners);
-    const dist2 = searchSurface(queryCore, 0, tree2, 7, testPoses[0]!, 2, -Infinity, work, countingFill);
+    const dist2 = searchSurface(queryCore, 0, tree2, 7, testPoses[0]!, 2, -Infinity, work);
     assert.ok(Math.abs(dist2 - 0.35) < 1e-12);
-    const reached2: number = work.surfaceTriangles.get(tree2)!.filledCount;
-    assert.ok(reached2 >= 1);
-    assert.equal(fillCalls, reached1 + reached2);
+    assert.ok(work.surfaceTriangles.get(tree2)!.filledCount >= 1);
+    assert.equal(work.surfaceTriangles.get(tree1)!.filledCount, reached1);
   });
 
   test("searchSurface rejects leaf triangles beyond bestLimit via AABB and separating planes before filling cores", (): void => {
@@ -392,12 +405,8 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const queryCore = packTriangle(queryCorners, 0);
     const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
     const work = createClearanceWorkspace([]);
-    let fillCalls: number = 0;
-    const dist = searchSurface(queryCore, 0, tree, 7, places, 0.5, -Infinity, work, (out, corners, at, floor, deep) => {
-      ++fillCalls;
-      AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(out, corners, at, floor, deep);
-    });
+    const dist = searchSurface(queryCore, 0, tree, 7, places, 0.5, -Infinity, work);
     assert.ok(Math.abs(dist - 0.05) < 1e-12, `expected exact distance 0.05, got ${dist}`);
-    assert.equal(fillCalls, 1, "triangles separated behind z = 0 must be rejected before fillSurfaceGapTriangle");
+    assert.equal(work.surfaceTriangles.get(tree)?.filledCount, 1, "triangles behind z = 0 are rejected before they are filled");
   });
 });

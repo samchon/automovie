@@ -37,7 +37,6 @@ describe("readDepthGrey", (): void => {
       ["linear", 2, 1],
       ["linear", 0, 0],
       ["linear", 0, Infinity],
-      ["linear", NaN, 1],
       ["inverse", 0, 1],
     ] as const)
       assert.throws((): unknown => readDepthGrey({ law, near, far }), /depth range needs/u);

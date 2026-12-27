@@ -13,6 +13,7 @@ import {
   type IAutoMovieSpace,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 import { placeInRing } from "../internal/planar-outline/placeInRing";
 import { canonicalRegion } from "../internal/planar-region/canonicalRegion";
@@ -23,7 +24,6 @@ import { prepareGroundUnder } from "../internal/surface-ground/prepareGroundUnde
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground/slopeBetween";
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
-import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
@@ -66,7 +66,13 @@ export namespace AutoMovieGeometrySpace {
     if (!region.success) return [];
     const { points, rings } = region.value;
     return joinConvexPieces(points, trianglesOf(points, rings)).map((piece) =>
-      piece.map((corner): IAutoMovieVector3 => ({ x: points[corner]!.x, y: 0, z: points[corner]!.y })),
+      piece.map(
+        (corner): IAutoMovieVector3 => ({
+          x: points[corner]!.x,
+          y: 0,
+          z: points[corner]!.y,
+        }),
+      ),
     );
   }
   /** Choose an anchor from the widest convex piece. */
@@ -176,9 +182,7 @@ export namespace AutoMovieGeometrySpace {
           if (hypotBinary64(x - foot.x, z - foot.z) <= near) return "boundary";
         }
       }
-      return placeInRing({ x, y: z }, ring.plan) >= 0
-        ? "inside"
-        : "outside";
+      return placeInRing({ x, y: z }, ring.plan) >= 0 ? "inside" : "outside";
     };
   }
   /** Project a surface's outer ring and holes into a footprint record. */
@@ -271,10 +275,16 @@ export namespace AutoMovieGeometrySpace {
         AutoMovieGeometrySpace.prepareSpace(space),
         (): null => null,
       );
-    return (footprint: readonly IAutoMovieGroundQueryPoint[]): IAutoMovieVector3[] => {
+    return (
+      footprint: readonly IAutoMovieGroundQueryPoint[],
+    ): IAutoMovieVector3[] => {
       const contacts: IAutoMovieVector3[] = [];
       for (const point of footprint) {
-        const top: ITopmostSurface<null> | null = topmost(point.x, point.z, point.below);
+        const top: ITopmostSurface<null> | null = topmost(
+          point.x,
+          point.z,
+          point.below,
+        );
         if (top === null) continue;
         contacts.push({ x: point.x, y: top.height, z: point.z });
       }
@@ -369,12 +379,26 @@ function prepareTopmostSurface<Tag>(
   prepared: IAutoMoviePreparedSpace,
   tag: (surface: IAutoMovieSurface) => Tag,
 ): ITopmostReader<Tag> {
-  const rows = prepared.surfaces.map(({ surface }) => ({ surface, tag: tag(surface) }));
-  const under = prepareGroundUnder(prepared.surfaces.map(({ surface, footprint }) => {
-    const contains = AutoMovieGeometrySpace.prepareFootprintContains(footprint);
-    return { contains: ({ x, z }) => contains(x, z), height: prepareSurfaceGround(surface) };
+  const rows = prepared.surfaces.map(({ surface }) => ({
+    surface,
+    tag: tag(surface),
   }));
-  return (x: number, z: number, below?: number): ITopmostSurface<Tag> | null => {
+  const under = prepareGroundUnder(
+    prepared.surfaces.map(({ surface, footprint }) => {
+      const contains = AutoMovieGeometrySpace.prepareFootprintContains(
+        footprint,
+      );
+      return {
+        contains: ({ x, z }) => contains(x, z),
+        height: prepareSurfaceGround(surface),
+      };
+    }),
+  );
+  return (
+    x: number,
+    z: number,
+    below?: number,
+  ): ITopmostSurface<Tag> | null => {
     const hit = under({ x, z, ...(below === undefined ? {} : { below }) });
     return hit && { ...rows[hit.index]!, height: hit.height };
   };

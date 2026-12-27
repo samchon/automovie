@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+import { finiteNumber } from "../musicxml/finiteNumber";
 import type { IKeyedScoreReading } from "./IKeyedScoreReading";
 import type { IScoreReading } from "./IScoreReading";
 import { playScoreNotes } from "./playScoreNotes";
@@ -106,7 +107,7 @@ export function restateScore(score: IScoreReading): IKeyedScoreReading {
         ({ type, attributes }): boolean =>
           type === "fingering" && attributes.alternate !== "yes",
       );
-    const finger: number = Number(fingers[0]?.text);
+    const finger: number = finiteNumber(fingers[0]?.text ?? "") ?? 0;
     const held: boolean =
       fingers.length === 1 &&
       fingers[0]!.attributes.substitution !== "yes" &&

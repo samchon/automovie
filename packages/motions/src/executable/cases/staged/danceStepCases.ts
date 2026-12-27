@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -84,7 +85,7 @@ function stepped(name: string, steps: readonly IStep[]): IStagedCase {
       seen.moved("hips", "set/still", "set/stood", { most: limbs.leg(0.053) }),
       ...steps.flatMap(([side, x, z], index) => {
         const { x: left = 0, z: ahead = 0 } = placed(side, index);
-        const far: number = Math.hypot(x - left, z - ahead);
+        const far: number = AutoMovieGeometryMath.hypot(x - left, z - ahead);
         return far === 0 ? [] : [seen.moved(`${side}Sole`, index === 0 ? "set/still" : `set/beat${index}`, `set/beat${index + 1}`, { least: limbs.leg(far - 0.043), most: limbs.leg(far + 0.043) })];
       }),
     ],

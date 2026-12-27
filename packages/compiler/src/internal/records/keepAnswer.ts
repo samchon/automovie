@@ -17,6 +17,7 @@ import { refreshInputCharge } from "./refreshInputCharge";
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
   readonly answer: IAnswer;
   readonly edges: readonly IEdge[];
+  readonly lent?: readonly IRecord[];
   readonly input?: Pick<IRecord, "version" | "key"> & {
     readonly bytes?: number;
     readonly owners?: ReadonlyMap<object, number>;
@@ -25,7 +26,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   readonly fromShared?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
-  const { answer, edges, input, fromShared }: typeof props = props;
+  const { answer, edges, lent = [], input, fromShared }: typeof props = props;
   const accepted: IAnswer = acceptAnswer(store, record, answer);
   if (input) {
     // If execution (a child query or `acceptAnswer`) newly marked any owned input
@@ -54,10 +55,10 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     refreshInputCharge(store, record);
   }
   linkEdges(request, record, edges);
+  record.lent = lent;
   record.durability = durabilityOfEdges(edges);
   record.verified = place.forest.stamp;
   record.used = request.number;
-  record.visited = true;
   request.admitted.add(record);
   shareRecord(request, record);
   if (
@@ -67,15 +68,13 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     record.answer !== null &&
     (!record.query.opaque || record.query.shareable)
   ) {
-    let bytes: number = 0;
-    for (const size of record.owners.answer.values()) bytes += size;
     const codeVersion: string = store.codeVersion?.(place.entry) ?? "";
     store.shared[SHARED_STORE].write(
       record.query.name,
       codeVersion,
       record.version,
       record.answer,
-      bytes > 0 ? bytes : 1024,
+      record.owners.answer,
     );
   }
   return accepted;
@@ -87,8 +86,7 @@ function hasNewlyKept(
   objects: ReadonlySet<object> | undefined,
 ): boolean {
   if (objects === undefined) return false;
-  for (const item of objects)
-    if (store.kept.has(item)) return true;
+  for (const item of objects) if (store.kept.has(item)) return true;
   return false;
 }
 

@@ -11,6 +11,9 @@ import { drawStationery } from "./drawStationery";
 /** An estimated ballpoint's point and the hold behind its tip, metres. */
 const POINT = { pointLength: 0.012, tipDiameter: 0.001, pinch: 0.03 } as const;
 
+/** Moulded plastic with a gloss, a turned metal point and its plated button. Estimated. */
+const FINISH = { barrel: 0.3, point: 0.35, button: 0.2 } as const;
+
 /**
  * A round pen lying along `+Z`, its writing tip at the far end. A click
  * pen adds the button, its joint and its share of the mass together.
@@ -61,6 +64,7 @@ export function createPenArchetype(
           },
         },
         color: colors.barrel,
+        roughness: FINISH.barrel,
       },
       {
         id: "point",
@@ -79,6 +83,7 @@ export function createPenArchetype(
           ],
         },
         color: colors.point,
+        roughness: FINISH.point,
       },
       ...(clicks
         ? [
@@ -104,6 +109,7 @@ export function createPenArchetype(
                 },
               },
               color: colors.button,
+              roughness: FINISH.button,
             } as const,
           ]
         : []),

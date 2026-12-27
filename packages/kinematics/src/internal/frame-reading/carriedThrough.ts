@@ -4,12 +4,6 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 import { frameParts } from "../motion-measuring/frameParts";
 import type { IFrameScene } from "./IFrameScene";
 
-interface ITransfer {
-  readonly order: number;
-  readonly targets: readonly number[];
-  pass: number;
-}
-
 /** Follow each direction once, in the order of successive scans of the relations. */
 export function carriedThrough(
   relations: IFrameScene["relations"],
@@ -19,12 +13,19 @@ export function carriedThrough(
   const group: Set<number> = new Set(bodies);
   if (!relations.length || !group.size) return group;
   const waiting: Map<number, ITransfer[]> = new Map<number, ITransfer[]>();
-  const ready: Queue.IBinaryMinHeap<ITransfer> = Queue.createBinaryMinHeap<ITransfer>((a: ITransfer, b: ITransfer): boolean =>
+  const ready: Queue.IBinaryMinHeap<ITransfer> = Queue.createBinaryMinHeap<ITransfer>((
+    a: ITransfer,
+    b: ITransfer,
+  ): boolean =>
     a.pass < b.pass || (a.pass === b.pass && a.order < b.order),
   );
   // A destination can unlock an earlier statement only on the next pass.
   // Preserve that order for callers that report the first body they encounter.
-  function carry(targets: readonly number[], pass: number, order: number): void {
+  function carry(
+    targets: readonly number[],
+    pass: number,
+    order: number,
+  ): void {
     for (const body of targets) {
       if (group.has(body) || isFixed?.(body)) continue;
       group.add(body);
@@ -38,9 +39,14 @@ export function carriedThrough(
       waiting.delete(body);
     }
   }
-  function visit(from: readonly number[], to: readonly number[], order: number): void {
+  function visit(
+    from: readonly number[],
+    to: readonly number[],
+    order: number,
+  ): void {
     if (!to.length) return;
-    if (from.some((body: number): boolean => group.has(body))) return carry(to, 1, order);
+    if (from.some((body: number): boolean => group.has(body)))
+      return carry(to, 1, order);
     const edge: ITransfer = { order, targets: to, pass: 0 };
     for (const body of from) {
       const pending: ITransfer[] | undefined = waiting.get(body);
@@ -59,6 +65,12 @@ export function carriedThrough(
     carry(targets, pass, order);
   }
   return group;
+}
+
+interface ITransfer {
+  readonly order: number;
+  readonly targets: readonly number[];
+  pass: number;
 }
 
 function owners(frame: IAutoMovieResolvedFrame): readonly number[] {

@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/Auto
 export function hemBandDepth(
   params: Pick<Shirt.IDraft, "band" | "hemBand" | "hemFabric">,
 ): number {
-  const depth: number = params.hemBand ?? (params.hemFabric !== undefined ? (params.band ?? 0) : 0);
+  const depth: number = params.hemBand ??
+    (params.hemFabric !== undefined ? (params.band ?? 0) : 0);
   return depth > 0 ? depth : 0;
 }

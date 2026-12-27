@@ -19,7 +19,12 @@ export function trouserPocket(
   if (own === false) return null;
   const name: string = side === "left" ? "Left" : "Right";
   const { gap, plies } = pocketMouths(mouths);
-  const common = { allowance: allowance.seam, gap, plies, stand: GARMENT_STAND.bag.bottoms[face] };
+  const common = {
+    allowance: allowance.seam,
+    gap,
+    plies,
+    stand: GARMENT_STAND.bag.bottoms[face],
+  };
   return face === "front"
     ? {
         ...common,

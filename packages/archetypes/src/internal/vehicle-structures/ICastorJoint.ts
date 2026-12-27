@@ -23,7 +23,6 @@ export interface ICastorJoint<D extends string, Id extends string> {
   /** Its frame at rest. */
   at: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>;
 
-
   /** The radius a wheel rolls on, metres. A fork has none. */
   rollingRadius?: IAutoMovieModelDeclaration.IBind<number, D>;
 

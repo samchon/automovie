@@ -1,34 +1,40 @@
-import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
-
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseVolume } from "./ILooseVolume";
+import { checkFabrics } from "./checkFabrics";
+import { isLaidFlat } from "./isLaidFlat";
+import { isLooseSheet } from "./isLooseSheet";
+import { joinPoints } from "./joinPoints";
 import { labelPieces } from "./labelPieces";
-import { readFabric } from "./readFabric";
+import { layCharts } from "./layCharts";
+import { layFacets } from "./layFacets";
+import { measureDoubleArea } from "./measureDoubleArea";
 import { wrapVolume } from "./wrapVolume";
-
-/** Share by which a stated shear may differ from the one that counts through rounding. */
-const SAME: number = 1 / 1_048_576;
 
 /**
  * Prepare the sheets and volumes of a request for the small steps.
  *
  * @param matters Everything that is made of points and moved, the cords first.
+ * @param rest Rest positions of all points in the request, in metres.
  * @param pieces Two points of each piece of a cord.
+ * @param joined Two points that a hold makes one.
  * @returns `null` without any.
  */
 export function prepareMeshes(
   report: IFindingReport,
   matters: readonly ILooseMatter[],
+  rest: Float64Array,
   pieces: readonly number[],
+  joined: readonly (readonly [number, number])[],
 ): ILooseMeshes | null {
   const count: number = matters.reduce((sum, matter) => sum + matter.count, 0);
   const sheets: ILooseMeshes.ISheet[] = [];
   const volumes: ILooseMeshes.IVolume[] = [];
   const facets: number[] = [];
+  const laid: Parameters<typeof layCharts>[0][number][] = [];
   const areas: Float64Array = new Float64Array(count);
   const kinds: Uint32Array = new Uint32Array(count);
   const components: Uint32Array = new Uint32Array(count);
@@ -50,11 +56,11 @@ export function prepareMeshes(
     }
     for (const points of pieces.values())
       groups.push({ points, damping: declared.damping ?? 0 });
-    if (isSheet(matter)) {
-      checkFabrics(report, matter);
-      const fabrics: readonly ILooseFabric[] = Array.from(parents, (cell) =>
-        readFabric(matter.sheet, cell),
-      );
+    if (isLooseSheet(matter)) {
+      const { fabrics, part, sheet } = matter;
+      checkFabrics(report, sheet, part.body, part.loose!);
+      if (isLaidFlat(matter.sheet))
+        laid.push({ first, facets: layFacets(matter.sheet, matter) });
       sheets.push({ matter: number, sheet: matter, fabrics, wear });
       kinds.set(listKinds(matter, fabrics), first);
       wear += 3 * parents.length;
@@ -70,19 +76,14 @@ export function prepareMeshes(
   }
   if (sheets.length + volumes.length === 0) return null;
 
-  const rest: Float64Array = Float64Array.from(
-    matters.flatMap((matter) => [...matter.rest]),
-  );
   const edges: Map<number, readonly [number, number]> = new Map();
   for (let at: number = 0; at < facets.length; at += 3) {
     const corners: readonly number[] = facets.slice(at, at + 3);
-    const [u, v]: readonly (readonly number[])[] = [1, 2].map((corner) =>
-      [0, 1, 2].map(
-        (axis) => rest[3 * corners[corner] + axis] - rest[3 * corners[0] + axis],
-      ),
-    );
-    const twice: number = Math.sqrt(
-      (u[1] * v[2] - u[2] * v[1]) ** 2 + (u[2] * v[0] - u[0] * v[2]) ** 2 + (u[0] * v[1] - u[1] * v[0]) ** 2,
+    const twice: number = measureDoubleArea(
+      rest,
+      corners[0],
+      corners[1],
+      corners[2],
     );
     for (const [corner, point] of corners.entries()) {
       areas[point] += twice / 6;
@@ -100,16 +101,14 @@ export function prepareMeshes(
     areas,
     kinds,
     components,
+    charts: laid.length > 0 ? layCharts(laid, count) : null,
     groups,
     wear,
+    joins: joinPoints(count, joined),
     facets: Uint32Array.from(facets),
     edges: Uint32Array.from([...[...edges.values()].flat(), ...pieces]),
     points: Uint32Array.from([...new Set([...facets, ...pieces])]).sort(),
   };
-}
-
-function isSheet(matter: ILooseMatter): matter is ILooseSheet {
-  return "sheet" in matter;
 }
 
 function isVolume(matter: ILooseMatter): matter is ILooseVolume {
@@ -122,61 +121,19 @@ function listKinds(
   fabrics: readonly ILooseFabric[],
 ): readonly number[] {
   const shares: Float64Array = new Float64Array(count * materials.length);
+  const numbers: Map<string, number> = new Map();
+  for (const [k, { id }] of materials.entries())
+    if (!numbers.has(id)) numbers.set(id, k);
   for (const [cell, fabric] of fabrics.entries()) {
-    const kind: number = materials.findIndex(({ id }) => id === fabric.material);
-    for (const point of cells.subarray(3 * cell, 3 * cell + 3))
-      shares[point * materials.length + kind] += areas[cell];
+    const kind: number = numbers.get(fabric.material)!;
+    for (let at: number = 3 * cell; at < 3 * cell + 3; ++at)
+      shares[cells[at] * materials.length + kind] += areas[cell];
   }
   return Array.from({ length: count }, (_, point) => {
-    const own: Float64Array = shares.subarray(
-      point * materials.length,
-      (point + 1) * materials.length,
-    );
-    return own.indexOf(own.reduce((most, share) => Math.max(most, share), 0));
+    const base: number = point * materials.length;
+    let most: number = 0;
+    for (let kind: number = 1; kind < materials.length; ++kind)
+      if (shares[base + kind] > shares[base + most]) most = kind;
+    return most;
   });
-}
-
-/** Tell where a sheet that is alike in all directions states a shear that no such matter has. */
-function checkFabrics(
-  report: IFindingReport,
-  { part: { body, loose }, sheet }: ILooseSheet,
-): void {
-  const { id, triangles } = sheet;
-  const runs: readonly IAutoMovieRigLooseSheet.IPanel[] = [
-    { from: 0, count: triangles.length / 3 },
-    ...(sheet.panels ?? []),
-  ];
-  for (const { from, count } of runs) {
-    // Of the sheet itself only what lies in no run counts.
-    const cell: number | undefined = count === triangles.length / 3
-      ? Array.from({ length: count }, (_, k) => k).find(
-          (k) => !sheet.panels?.some((run) => k >= run.from && k < run.from + run.count),
-        )
-      : from;
-    if (cell === undefined || cell >= triangles.length / 3) continue;
-    const { stretch, shear, contraction } = readFabric(sheet, cell);
-    const run: IAutoMovieRigLooseSheet.IPanel | undefined = sheet.panels?.find(
-      (one) => cell >= one.from && cell < one.from + one.count,
-    );
-    const stated: number | null = run?.shear !== undefined
-      ? run.shear
-      : sheet.shear;
-    if (
-      contraction === null ||
-      stated === shear ||
-      (stated !== null &&
-      shear !== null &&
-      Math.abs(stated - shear) <= SAME * shear)
-    )
-      continue;
-    report.tell(
-      "conflict",
-      [body, loose!, cell, ...(stated === null ? [] : [stated])],
-      stretch === null
-        ? "null, as the stretch"
-        : `a shear from ${stretch / 3} to ${stretch / 2}`,
-      `Sheet "${id}" of body ${body} is alike in all directions from triangle ${cell} on, and its shear of ${stated} does not fit its stretch of ${stretch}. A shear of ${shear} is taken.`,
-      "State a shear from a third to a half of the stretch, or the threads of the cloth.",
-    );
-  }
 }

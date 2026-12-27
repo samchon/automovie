@@ -20,8 +20,8 @@ function segment(bone: string, next: string, side: number): {
   tissue: ReturnType<typeof prepareHumanTissue>;
   rest: number[];
 } {
-  const joint = (name: string, y: number) => ({ bone: name, worldPosition: { x: side * 0.1, y, z: 0 } });
-  const rest: number[] = ROUND.flatMap(([x, z]) => [side * (0.1 + x), 0.2, z]);
+  const joint = (name: string, y: number) => ({ bone: name, worldPosition: { x: 0, y, z: -side * 0.1 } });
+  const rest: number[] = ROUND.flatMap(([outside, front]) => [front, 0.2, -side * (0.1 + outside)]);
   const prepared = {
     restBones: [joint(bone, 0.4), joint("twist", 0.3), joint(next, 0)],
     model: {
@@ -56,6 +56,9 @@ test("a shin is bare in front and inside and carries its calf behind, alike on b
     assert.ok(Math.abs(ways[v]! - right.tissue("rightLowerLeg", v)!.thickness) < ERROR));
   const [front, behind, outside, inside] = ways as [number, number, number, number];
   assert.ok(front < inside && inside < outside && outside < behind);
+  // The shin axis lies 25 mm toward 125.9 degrees from the outside.
+  assert.ok(Math.abs(front * 1000 - 19.90) < 0.01);
+  assert.ok(Math.abs(outside * 1000 - 40.65) < 0.01);
 });
 
 test("a part of enamel gives nothing whatever its name, and a part without a bone has no tissue of this rule", (): void => {
@@ -83,6 +86,16 @@ test("a press is read at the deepest vertex and at the nearest one of the other 
     [1, 3],
   );
   assert.deepEqual(placeHumanPress({ ...pair, pockets: null, witness: met }, positions, surface, vertices), [0, 3]);
+  for (const indices of [
+    [3, 4, 5, 0, 1, 2], [0, 3, 4, 5, 1, 2], [4, 0, 3, 2, 5, 1],
+  ]) {
+    const reverse = { ...surface, indices: Int32Array.from(indices) };
+    assert.deepEqual(placeHumanPress({ ...pair, pockets: [null, null], witness: met }, positions, reverse, vertices),
+      [indices[3] === 0 ? 0 : 1, 3]);
+    assert.deepEqual(placeHumanPress({ ...pair, pockets: null, witness: met }, positions, reverse, vertices),
+      [indices[3] === 0 ? 0 : 1, 3]);
+  }
+  assert.equal(placeHumanPress({ ...pair, pockets: null, witness: met }, positions, surface, [0, 0, 0, 0, 0, 0]), null);
   assert.equal(placeHumanPress({ ...pair, pockets: null }, positions, surface, vertices), null);
   // The face looks along +Z, so its tissue lies behind it.
   assert.deepEqual(

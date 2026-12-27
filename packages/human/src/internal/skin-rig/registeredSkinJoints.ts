@@ -38,13 +38,11 @@ export function registeredSkinJoints(
       inverseBind: R.inverse(R.bone(entry)),
     });
   }
-  return palette.map(
-    (joint: string): IAutoMovieModelProducts.IBindJoint => {
-      const entry: IAutoMovieModelProducts.IBindJoint | undefined = bindings.get(
-        joint,
-      );
-      if (!entry) throw new Error(`No native bind for palette joint ${joint}.`);
-      return entry;
-    },
-  );
+  return palette.map((joint: string): IAutoMovieModelProducts.IBindJoint => {
+    const entry: IAutoMovieModelProducts.IBindJoint | undefined = bindings.get(
+      joint,
+    );
+    if (!entry) throw new Error(`No native bind for palette joint ${joint}.`);
+    return entry;
+  });
 }

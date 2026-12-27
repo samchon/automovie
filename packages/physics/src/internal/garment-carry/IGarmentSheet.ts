@@ -15,6 +15,9 @@ export interface IGarmentSheet {
   /** Original draw triangle for every retained face. */
   readonly ordinals: Uint32Array;
 
+  /** First original triangle with an edge already used by two other faces. */
+  readonly nonmanifold?: number;
+
   /** One at each corner opposite a free edge. */
   readonly free: Uint8Array;
 

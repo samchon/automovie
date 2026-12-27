@@ -20,7 +20,9 @@ export function mountShotEffectSource(
     if (production === undefined)
       return Object.keys(shots).map((id) => ({ shot: id, time: seconds }));
     const layer: ReturnType<typeof liveLayer> = liveLayer(production, seconds);
-    return layer === null ? [] : [{ shot: layer.view.shotId, time: layer.view.shotSecond }];
+    return layer === null
+      ? []
+      : [{ shot: layer.view.shotId, time: layer.view.shotSecond }];
   }
   return {
     update: (placed): void => effects.update(camera, shown(placed)),

@@ -4,18 +4,29 @@ import type { IAutoMovieHumanError, IAutoMovieHumanParameters } from "@automovie
 import { test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
-import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
+import { HUMAN_TAPE_LAW } from "./HUMAN_TAPE_LAW";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
+import { humanMeasureLaws } from "./humanMeasureLaws";
 import { predictHumanMeasures } from "./predictHumanMeasures";
 import { settleHumanMeasures } from "./settleHumanMeasures";
 
 function settle(person: IAutoMovieHumanParameters): ReturnType<typeof settleHumanMeasures<IAutoMovieHumanParameters>> {
-  return settleHumanMeasures(person, HUMAN_MEASURE_LAWS, predictHumanMeasures);
+  return settleHumanMeasures(person, humanMeasureLaws(), predictHumanMeasures);
 }
 
 function refusals(person: IAutoMovieHumanParameters): string[] {
-  return HUMAN_MEASURE_LAWS.flatMap(({ judge }): string | string[] => judge(person) ?? []);
+  return humanMeasureLaws().flatMap(({ judge }): string | string[] => judge(person) ?? []);
 }
+
+test("the laws judge another person anew and the first one as before", (): void => {
+  const sound: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
+  const broken: IAutoMovieHumanParameters = structuredClone(sound);
+  broken.extremities!.hands!.left.palmLength = broken.extremities!.hands!.left.handLength + 4;
+  const laws = humanMeasureLaws();
+  const told = (person: IAutoMovieHumanParameters): number =>
+    laws.filter(({ judge }): boolean => judge(person) !== null).length;
+  assert.deepEqual([sound, broken, sound].map(told), [0, 1, 0]);
+});
 
 function paths(findings: readonly IAutoMovieHumanError[]): string[] {
   return findings.map(({ path }): string => path);
@@ -92,4 +103,44 @@ test("leaves a contradiction that the predicted measures have as well", (): void
   );
   assert.deepEqual(measures, given);
   assert.deepEqual(findings, []);
+});
+
+
+test("a nearer move inside the last step wins in either field order", (): void => {
+  type IBody = Pick<IAutoMovieHumanParameters, "body">;
+  const given: IBody = { body: { anatomy: { waistBreadth: 100, waistDepth: 100 } } };
+  for (const first of ["waistBreadth", "waistDepth"] as const) {
+    const second = first === "waistBreadth" ? "waistDepth" : "waistBreadth";
+    for (const count of [1, 2]) {
+      let trials: number = 0;
+      const law: IHumanMeasureLaw<IBody> = {
+        fields: [first, second].slice(0, count).map((key) => ["body", "anatomy", key]),
+        judge: ({ body: { anatomy } }) => {
+          ++trials;
+          return anatomy.waistBreadth! >= 100.0074 || anatomy.waistDepth! >= 100.00625
+            ? null : "A caliper must increase.";
+        },
+      };
+      const { measures, findings } = settleHumanMeasures(given, [law], () => assert.fail());
+      const key = count === 1 ? first : "waistDepth";
+      const target: number = key === "waistDepth" ? 100.00625 : 100.0074;
+      const moved: number = measures.body.anatomy[key]!;
+      assert.deepEqual(paths(findings), ["$.body.anatomy." + key]);
+      assert.ok(moved >= target && moved - target <= 1e-4);
+      // The first direction tries at most 44 scales. The next field needs
+      // at most two trials per sign and four halvings before the old best.
+      assert.ok(trials <= 2 + 44 + 2 + 4 + (count - 1) * 8, String(trials));
+    }
+  }
+});
+
+test("the hip tape law changes only one of the contradictory measures", (): void => {
+  const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
+  person.body.anatomy = { hipBreadth: 330, hipCircumference: 660 };
+  const { findings, measures } = settleHumanMeasures(person, [HUMAN_TAPE_LAW], () => assert.fail());
+  const { hipBreadth, hipCircumference } = measures.body.anatomy;
+  assert.ok(hipCircumference! > 2 * hipBreadth!);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0]!.severity, "warning");
+  assert.equal(measures.head, person.head);
 });

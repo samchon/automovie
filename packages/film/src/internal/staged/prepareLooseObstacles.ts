@@ -11,7 +11,19 @@ import type { ICameraLinks } from "./ICameraLinks";
 const SIDES: Readonly<Record<2 | 3 | 4, readonly (readonly [number, number, number])[]>> = {
   2: [[0, 1, 1]],
   3: [[0, 1, 2]],
-  4: [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]],
+  4: [
+    [0, 1, 2],
+    [0, 1, 3],
+    [0, 2, 3],
+    [1, 2, 3],
+  ],
+};
+
+/** All points of a cell. Most cells lie far from the way, and their box says so at once. */
+const WHOLE: Readonly<Record<2 | 3 | 4, readonly number[]>> = {
+  2: [0, 1],
+  3: [0, 1, 2],
+  4: [0, 1, 2, 3],
 };
 
 /**
@@ -29,7 +41,10 @@ export function prepareLooseObstacles(
   { loose }: Pick<ICameraLinks, "loose">,
   { bodies }: Pick<IAutoMovieStagedSample, "bodies">,
   { from, to, ball }: { readonly from: IAutoMovieVector3; readonly to: IAutoMovieVector3; readonly ball: number },
-): readonly { readonly id: string; readonly of: number; readonly distance: (at: IAutoMovieVector3) => number }[] {
+): readonly { readonly id: string; readonly of: number; readonly distance: (
+  at: IAutoMovieVector3,
+) => number
+}[] {
   const starts: readonly number[] = [from.x, from.y, from.z];
   const ends: readonly number[] = [to.x, to.y, to.z];
   const weights: Float64Array = new Float64Array(3);
@@ -40,16 +55,29 @@ export function prepareLooseObstacles(
     const reach: number = ball + radius;
     const cells: Uint32Array = body.cells[part] ?? own;
     const near: number[] = [];
-    for (let cell: number = 0; cell < cells.length; cell += corners)
-      for (const side of SIDES[corners]) {
-        const numbers: readonly number[] = side.map((corner): number => 3 * cells[cell + corner]!);
-        const beside: boolean = starts.every((start, axis): boolean => {
-          const places: readonly number[] = numbers.map((number): number => points[number + axis]!);
-          return Math.min(...places) - reach <= Math.max(start, ends[axis]!) &&
-            Math.max(...places) + reach >= Math.min(start, ends[axis]!);
-        });
-        if (beside) near.push(...numbers);
+    /** Whether the box about some corners of a cell stands beside the box about the way. */
+    function beside(cell: number, asked: readonly number[]): boolean {
+      for (let axis: number = 0; axis < 3; ++axis) {
+        let least: number = Infinity;
+        let most: number = -Infinity;
+        for (let i: number = 0; i < asked.length; ++i) {
+          const place: number = points![3 * cells[cell + asked[i]!]! + axis]!;
+          if (place < least) least = place;
+          if (place > most) most = place;
+        }
+        const [start, end]: readonly [number, number] = [starts[axis]!, ends[axis]!];
+        if (
+          least - reach > Math.max(start, end) || most + reach < Math.min(start, end)
+        )
+          return false;
       }
+      return true;
+    }
+    for (let cell: number = 0; cell < cells.length; cell += corners)
+      if (beside(cell, WHOLE[corners]))
+        for (const side of SIDES[corners])
+          if (corners < 4 || beside(cell, side))
+            for (const corner of side) near.push(3 * cells[cell + corner]!);
     if (!near.length) return [];
     return [{
       id,
@@ -57,7 +85,9 @@ export function prepareLooseObstacles(
       distance: ({ x, y, z }: IAutoMovieVector3): number => {
         let least: number = Infinity;
         for (let i: number = 0; i < near.length; i += 3) {
-          const [a, b, c]: readonly [number, number, number] = [near[i]!, near[i + 1]!, near[i + 2]!];
+          const a: number = near[i]!;
+          const b: number = near[i + 1]!;
+          const c: number = near[i + 2]!;
           least = Math.min(least, AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
             x, y, z,
             points[a]!, points[a + 1]!, points[a + 2]!,

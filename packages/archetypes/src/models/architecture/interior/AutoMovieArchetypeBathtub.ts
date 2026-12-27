@@ -6,11 +6,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A bath built in between walls, with an apron and a well to sit in. */
 export namespace AutoMovieArchetypeBathtub {
@@ -33,7 +36,12 @@ export namespace AutoMovieArchetypeBathtub {
     AutoMovieArchetypeBathtub.Affordance,
     SanitaryDimension
   > {
-    return createBathtubArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createBathtubArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.sanitary,
+    );
   }
 
   /**
@@ -93,7 +101,10 @@ export namespace AutoMovieArchetypeBathtub {
   };
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the bath of the read sheet. `specimen` is one

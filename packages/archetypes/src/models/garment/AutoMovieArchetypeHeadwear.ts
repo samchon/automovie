@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
+} from "@automovie/interface";
 
 import { declareHeadwear } from "../../internal/garment-headwear/declareHeadwear";
 
@@ -23,7 +26,10 @@ export namespace AutoMovieArchetypeHeadwear {
     readonly spacing?: number;
   }
 
-  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IParams): D {
+  export function draft(
+    location: IAutoMovieCompilerLocation | undefined,
+    params: IParams,
+  ): D {
     return declareHeadwear(location, params);
   }
 }

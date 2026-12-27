@@ -1,9 +1,11 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { IMovementPart } from "../least-work/IMovementPart";
+import type { limitsOfLoad } from "./limitsOfLoad";
 
 /** Tells at any second of a phase how far bodies are from tipping over their contacts. */
 export interface IReserveReader {
@@ -22,4 +24,11 @@ export interface IReserveReader {
     side: AutoMovieCompilerSide,
     exact?: boolean,
   ) => IAutoMovieStagingResult<number>;
+
+  /** Name what the contacts would have to give at a second at which no place would help, as {@link limitsOfLoad} does. */
+  readonly limits: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    named: Pick<IAutoMovieStagingOpponentLimit, "body" | "part">,
+  ) => readonly IAutoMovieStagingOpponentLimit[];
 }

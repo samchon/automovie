@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryConstruction,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometrySolidVector,
@@ -54,7 +54,10 @@ export function solveRecoveryFivePointEssential(
     // Collinear image points leave an entire column unconstrained in a
     // suitable frame. Changing affine charts cannot restore the lost pivots.
     for (const rays of [first, second]) {
-      const span: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(rays, maxSweeps);
+      const span: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
+        rays,
+        maxSweeps,
+      );
       if (span.numericalRank === 2) {
         const transpose: boolean = rays === second;
         const solutions: number[][] = completeRayPlane(
@@ -62,7 +65,9 @@ export function solveRecoveryFivePointEssential(
           span.rightColumns,
           maxSweeps,
         );
-        return transpose ? solutions.map(AutoMovieGeometryMatrix3.transpose) : solutions;
+        return transpose
+          ? solutions.map(AutoMovieGeometryMatrix3.transpose)
+          : solutions;
       }
     }
     for (let shift: number = 1; shift < 4; ++shift) {
@@ -99,13 +104,17 @@ function completeRayPlane(
   for (const matrix of basis) {
     const a: AutoMovieVector3Tuple = apply(matrix, frame[0]!);
     const b: AutoMovieVector3Tuple = apply(matrix, frame[1]!);
-    const size: number = AutoMovieGeometrySolidVector.dot(a, a) + AutoMovieGeometrySolidVector.dot(b, b);
+    const size: number = AutoMovieGeometrySolidVector.dot(a, a) +
+      AutoMovieGeometrySolidVector.dot(b, b);
     if (size > largest) {
       largest = size;
       columns = a.map((value: number, i: number): number[] => [value, b[i]!]);
     }
   }
-  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(columns, maxSweeps);
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
+    columns,
+    maxSweeps,
+  );
   if (factors.numericalRank < 2) return [];
   const high: number = factors.singularValues[0]!;
   const low: number = factors.singularValues[1]!;
@@ -326,7 +335,9 @@ function createEssentialEquations(
       for (let v: number = 0; v < 4; v++) {
         const target: number = LIN_LIN_TO_QUAD[rowMap + v]!;
         minor[target] =
-          minor[target]! + a1 * entries[e2bOff + v]! - b1 * entries[e2aOff + v]!;
+          minor[target]! + a1 * entries[e2bOff +
+            v]! - b1 * entries[e2aOff +
+            v]!;
       }
     }
     const e0kOff: number = k * 4;
@@ -355,7 +366,12 @@ function polish(
   let left: Float64Array = new Float64Array(10);
   let after: Float64Array = new Float64Array(10);
 
-  function evaluateInto(x: number, y: number, z: number, out: Float64Array): number {
+  function evaluateInto(
+    x: number,
+    y: number,
+    z: number,
+    out: Float64Array,
+  ): number {
     const x2: number = x * x;
     const y2: number = y * y;
     const z2: number = z * z;
@@ -386,7 +402,9 @@ function polish(
     for (let r: number = 0; r < 10; r++) {
       const off: number = r * 20;
       let acc: number = 0;
-      for (let m: number = 0; m < 20; m++) acc += equations[off + m]! * vals[m]!;
+      for (let m: number = 0; m < 20; m++)
+        acc += equations[off +
+        m]! * vals[m]!;
       out[r] = acc;
       sumSq += acc * acc;
     }
@@ -603,7 +621,7 @@ function reduceRows(
 
 /** Real roots of a polynomial with coefficients in increasing power. */
 function findRealRoots(powers: readonly number[]): number[] {
-  const { rootsViewPolynomial } = AutoMovieGeometryConstruction;
+  const { rootsViewPolynomial } = AutoMovieGeometryExactPolynomialsOperations;
   const largest: number = Math.max(...powers.map(Math.abs));
   if (!(largest > 0 && largest < Infinity)) return [];
   const scaled: number[] = powers.map(

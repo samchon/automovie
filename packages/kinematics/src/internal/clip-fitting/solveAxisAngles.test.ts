@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -13,7 +13,7 @@ describe("The angles of a joint for a wanted attitude", (): void => {
     return state / 2147483647;
   };
   const direction = (): IAutoMovieVector3 => V.normalize(V.create(draw() - 0.5, draw() - 0.5, draw() - 0.5));
-  const between = (one: IAutoMovieVector3, other: IAutoMovieVector3): number => Math.atan2(V.length(V.cross(one, other)), V.dot(one, other));
+  const between = (one: IAutoMovieVector3, other: IAutoMovieVector3): number => M.atan2(V.length(V.cross(one, other)), V.dot(one, other));
 
   /**
    * The least remaining turn, by the sides of a triangle on a sphere: turns about an axis
@@ -22,7 +22,7 @@ describe("The angles of a joint for a wanted attitude", (): void => {
    */
   const law = (wanted: IAutoMovieQuaternion, axes: readonly IAutoMovieVector3[]): number => {
     const [first, middle] = axes as readonly [IAutoMovieVector3, IAutoMovieVector3];
-    if (axes.length === 1) return 2 * Math.acos(Math.min(1, Math.hypot(wanted.w, V.dot(wanted, first))));
+    if (axes.length === 1) return 2 * M.acos(Math.min(1, M.hypot(wanted.w, V.dot(wanted, first))));
     const last: IAutoMovieVector3 = axes.at(-1)!;
     const asked: number = between(first, Q.rotateVector(wanted, last));
     if (axes.length === 2) return Math.abs(asked - between(first, last));

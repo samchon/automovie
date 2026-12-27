@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert";
 import { test } from "vitest";
@@ -8,7 +9,7 @@ import { turnHumanLidRay } from "./turnHumanLidRay";
 
 /** A resting sample, one clearance off a globe of twelve millimetres. */
 function sample(x: number, y: number, z: number): IHumanLidPoint {
-  const scale: number = 0.0125 / Math.hypot(x, y, z);
+  const scale: number = 0.0125 / AutoMovieGeometryMath.hypot(x, y, z);
   const rest: AutoMovieVector3Tuple = [scale * x, scale * y, scale * z];
   return {
     rest, gap: 0.0005, turn: [0, 0, 0], lift: 0,
@@ -17,12 +18,12 @@ function sample(x: number, y: number, z: number): IHumanLidPoint {
 
 /** Where a sample lies once its lid has closed. */
 function closed({ rest, turn, gap, lift }: IHumanLidPoint): AutoMovieVector3Tuple {
-  const scale: number = (0.012 + gap + lift) / Math.hypot(...rest);
+  const scale: number = (0.012 + gap + lift) / AutoMovieGeometryMath.hypot(...rest);
   return turnHumanLidRay(rest, ...turn).map((value: number): number => scale * value) as AutoMovieVector3Tuple;
 }
 
 function distance(p: AutoMovieVector3Tuple, q: AutoMovieVector3Tuple): number {
-  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  return AutoMovieGeometryMath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
 test("neighbours stay together where the lower margin passes the eye's lateral axis", () => {

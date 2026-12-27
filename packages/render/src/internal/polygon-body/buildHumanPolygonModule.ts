@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryPhysicalHullFaces,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -106,8 +107,8 @@ export function buildHumanPolygonModule(
         ring.points === undefined
           ? ring.centre
               .clone()
-              .addScaledVector(u, Math.cos(angle) * ring.depth)
-              .addScaledVector(v, Math.sin(angle) * ring.breadth)
+              .addScaledVector(u, AutoMovieGeometryMath.cos(angle) * ring.depth)
+              .addScaledVector(v, AutoMovieGeometryMath.sin(angle) * ring.breadth)
           : ring.points[i]!;
       positions.push(p.x - boneX, p.y - boneY, p.z - boneZ);
       edges.push(start + i, start + ((i + 1) % sides));
@@ -148,7 +149,7 @@ export function buildHumanPolygonModule(
       ay += z1 * x2 - x1 * z2;
       az += x1 * y2 - y1 * x2;
     }
-    const len: number = Math.hypot(ax, ay, az);
+    const len: number = AutoMovieGeometryMath.hypot(ax, ay, az);
     return len > 0 ? [ax / len, ay / len, az / len] : [0, 0, 0];
   }
   function hullBand(layer: number): boolean {
@@ -158,7 +159,8 @@ export function buildHumanPolygonModule(
     const cx: number = n0y * n1z - n0z * n1y;
     const cy: number = n0z * n1x - n0x * n1z;
     const cz: number = n0x * n1y - n0y * n1x;
-    if (Math.hypot(cx, cy, cz) <= HUMAN_POLYGON_PARALLEL) return false;
+    if (AutoMovieGeometryMath.hypot(cx, cy, cz) <= HUMAN_POLYGON_PARALLEL)
+      return false;
     const points: IAutoMovieVector3[] = Array.from(
       { length: 2 * sides },
       (_: unknown, k: number): IAutoMovieVector3 => {
@@ -231,7 +233,7 @@ export function buildHumanPolygonModule(
         const ex: number = positions[3 * to]! - positions[3 * from]!;
         const ey: number = positions[3 * to + 1]! - positions[3 * from + 1]!;
         const ez: number = positions[3 * to + 2]! - positions[3 * from + 2]!;
-        const angle: number = Math.atan2(
+        const angle: number = AutoMovieGeometryMath.atan2(
           ex * v.x + ey * v.y + ez * v.z,
           ex * u.x + ey * u.y + ez * u.z,
         );

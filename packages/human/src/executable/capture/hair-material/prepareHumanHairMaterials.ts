@@ -44,11 +44,17 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
     );
     // The mesh carries the shade of its place, and the picture that of each hair.
     material.vertexColors = true;
+    let released = false;
     return {
       material,
       dispose(): void {
-        material.dispose();
-        for (const texture of Object.values(textures)) texture.dispose();
+        if (released) return;
+        released = true;
+        const failures: unknown[] = [];
+        for (const resource of [material, ...Object.values(textures)]) {
+          try { resource.dispose(); } catch (error) { failures.push(error); }
+        }
+        if (failures.length) throw new AggregateError(failures, "Hair card disposal failed.");
       },
     };
   }

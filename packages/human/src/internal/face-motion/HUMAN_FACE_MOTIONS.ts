@@ -106,11 +106,17 @@ export const HUMAN_FACE_MOTIONS: Readonly<Record<string, IHumanFaceMotion>> = {
     lids: { upper: 0, lower: 0.27 },
   },
 
-  /** The levator of the upper lid, which draws the fold with it. */
+  /**
+   * The levator of the upper lid, which draws the fold with it.
+   *
+   * @reference S. Warren and P. J. May, "Macaque Monkey Trigeminal Blink Reflex Circuits Targeting Levator Palpebrae
+   *   Superioris Motoneurons", J. Comp. Neurol., 2021, doi:10.1002/cne.25198: the levator is suppressed while a blink closes.
+   */
   eyeWide: {
     sides: "each",
     shifts: { lidFold: [0, 0.01, 0], browMiddle: [0, 0, 0] },
     lids: { upper: -0.25, lower: 0 },
+    yields: "eyeBlink",
   },
 
   /**

@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
+import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { dressModel } from "../detail-forms/dressModel";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
 import { strayRides } from "../jointed-legs/strayRides";
 import { SPIDER_BUILD } from "./SPIDER_BUILD";
@@ -16,9 +18,9 @@ export function createSpiderArchetype(
   AutoMovieArchetypeSpider.Affordance,
   AutoMovieArchetypeSpider.Dimension
 > {
-  const { location, id, build, colors, ...fixed } = params;
+  const { location, id, build, colors, detail, ...fixed } = params;
   const made = { ...SPIDER_BUILD, ...build };
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeSpider.Affordance, AutoMovieArchetypeSpider.Dimension> = {
     type: "model",
     location,
     id: id ?? "spider",
@@ -44,4 +46,5 @@ export function createSpiderArchetype(
       acoustic: "soft",
     },
   };
+  return dressModel(model, detail, ANIMAL_DETAILS.spider);
 }

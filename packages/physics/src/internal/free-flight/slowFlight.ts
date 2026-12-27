@@ -44,7 +44,8 @@ export function slowFlight(
       continue;
     }
     own = own.map((one, axis) => one - (slows * speed[axis]) / pace);
-    const loss: number = -own.reduce((sum, one, axis) => sum + one * speed[axis], 0) / pace;
+    const loss: number = -own.reduce((sum, one, axis) => sum + one * speed[axis], 0) /
+      pace;
     if (loss > 0) to = Math.min(to, start + pace / loss);
   }
   return prepareArc({

@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { garmentRegionPlanes } from "./garmentRegionPlanes";
 import { measureDressingCoverage } from "./measureDressingCoverage";
 import { prepareDressingCoverage } from "./prepareDressingCoverage";
 
@@ -35,6 +34,47 @@ const layer: IAutoMovieGarmentStretchFit.ILayer = {
   color: { r: 1, g: 0, b: 0, a: null, hex: "#ff0000" },
 };
 
+test("coverage prepares only a requested panel, once, and refits it on every draw", (): void => {
+  const reads: string[] = [];
+  const panel = (name: string): IAutoMovieGarmentStretchFit.ILayer => ({
+    ...layer, name,
+    get positions(): Float64Array {
+      reads.push(name);
+      return Float64Array.from(wearer.positions);
+    },
+  });
+  const layers = [panel("panel"), panel("spare")];
+  const draw = new Float32Array([0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25]);
+  const blank = prepareDressingCoverage(wearer, layers, { ...coverage, regions: [] });
+  const read = prepareDressingCoverage(wearer, layers, coverage);
+  assert.deepEqual(blank(wearer.positions, [draw, draw]).regions, []);
+  assert.equal(read(wearer.positions, []).regions[0]!.reason, "Incompatible draw buffers.");
+  assert.deepEqual(reads, []);
+  assert.ok(read(wearer.positions, [draw, draw]).success);
+  assert.equal(read(wearer.positions, [wearer.positions, draw]).regions[0]!.uncovered, 0.5);
+  assert.ok(read(wearer.positions, [draw, draw]).success);
+  assert.deepEqual(reads, ["panel"]);
+});
+
+test("an uncovered face reuses each drawn triangle and takes the first equally near cloth", (): void => {
+  for (const count of [32, 64]) for (const first of [-0.03125, 0.03125]) {
+    const indices: number[] = Array.from({ length: 3 * count }, (_, i) => i);
+    const positions = Float64Array.from({ length: 9 * count }, (_, i) =>
+      i % 3 < 2 ? wearer.positions[i % 9]! : i < 9 ? first : -first);
+    const read = prepareDressingCoverage(wearer, [{ ...layer, indices, positions }], coverage);
+    let reads: number = 0;
+    const buffer: number[] = Array.from(positions);
+    for (let i: number = 0; i < buffer.length; ++i)
+      Object.defineProperty(buffer, i, { get() { ++reads; return positions[i]; } });
+    let detail = "";
+    const report = read(wearer.positions, [buffer], undefined, (_index, _face, _depth, text) => { detail = text; });
+    assert.equal(report.success, false);
+    assert.equal(report.regions[0]!.bare!.gap, first);
+    assert.match(detail, /panel triangle 0 faces out/u);
+    assert.equal(reads, 9 * count);
+  }
+});
+
 test("coverage uses the actual draw buffers, accepts closed standoff and never doubles area", (): void => {
   function read(depth: number, tip: number = depth): IAutoMovieGarmentStretchFit.IRegion {
     const draw: Float32Array = new Float32Array([0, 0, depth, 1, 0, depth, 0, 1, tip]);
@@ -49,8 +89,103 @@ test("coverage uses the actual draw buffers, accepts closed standoff and never d
   // Only the triangle above the halfway line lies outside the slab.
   assert.deepEqual(read(0.25, 0.75), {
     name: "front", success: false, required: 0.5, uncovered: 0.125, unresolved: 0, reason: null,
+    bare: { at: { x: 1 / 3, y: 1 / 3, z: 0 }, gap: null },
   });
   assert.equal(read(0, 0.5).uncovered, 0.375);
+});
+
+test.each([
+  // [height of the cloth, its end short of the skin's, gap told], metres
+  ["too close", 0.0004, 0, 0.0004],
+  ["inside of the skin", -0.0006, 0, -0.0006],
+  ["too far", 0.006, 0, 0.006],
+  ["not over it", 0.001, 0.02, null],
+] as const)("bare skin tells its place and that the cloth is %s", (_, height, early, expected): void => {
+  // Two triangles of skin 3 cm wide, of which the cloth over the second one is at fault.
+  const skin: number[] = [0, 0, 0, 0.03, 0, 0, 0, 0.03, 0, 0.04, 0, 0, 0.07, 0, 0, 0.04, 0.03, 0];
+  const cloth: number[] = [-0.01, -0.01, 0.001, 0.06, -0.01, 0.001, -0.01, 0.06, 0.001,
+    0.035 - early, -0.01, height, 0.1 - 4 * early, -0.01, height, 0.035 - early, 0.06 - early, height];
+  const { regions: [region] } = measureDressingCoverage({ ...wearer, positions: skin, indices: [0, 1, 2, 3, 4, 5] }, skin,
+    [{ ...layer, indices: [0, 1, 2, 3, 4, 5] }], [cloth], { ...coverage, standoff: { minimum: 0.0005, maximum: 0.005 } });
+  assert.equal(region!.success, false);
+  const { at, gap } = region!.bare!;
+  assert.ok(Math.abs(at.x - 0.05) < 1e-12 && Math.abs(at.y - 0.01) < 1e-12 && at.z === 0, JSON.stringify(at));
+  if (expected === null) assert.equal(gap, null);
+  else assert.ok(Math.abs(gap! - expected) < 1e-12, `${gap}`);
+});
+
+test("a cloth over the centre can miss the entire required corner", (): void => {
+  const corner: IAutoMovieGarmentCoverage.IPart = {
+    bounds: [{ type: "beyond", from: HIPS, to: ["leftUpperLeg"], share: 0.75 }],
+  };
+  const read = prepareDressingCoverage(wearer, [layer], {
+    regions: [{ name: "tip", by: ["panel"], parts: [corner, corner] }],
+    standoff: { minimum: 0, maximum: 1 / 64 },
+  }, new Set([1]));
+  // On x + y <= 1 the cut x >= 3/4 leaves a right triangle with legs 1/4.
+  const near = (x: number, y: number): number[] => [x, y, 1 / 64];
+  const middle: number[] = [...near(0, 0), ...near(0.75, 0), ...near(0, 0.75)];
+  const tip: number[] = [...near(0.75, 0), ...near(1, 0), ...near(0.75, 0.25)];
+  const descriptions: string[] = [];
+  for (const [cloth, covered] of [[middle, false], [tip, true]] as const) {
+    const report = read(wearer.positions, [cloth], undefined, (_i, _face, _depth, detail) => descriptions.push(detail));
+    const region = report.regions[0]!;
+    assert.equal(report.success, covered);
+    assert.equal(region.required, 1 / 32);
+    assert.equal(region.uncovered, covered ? 0 : 1 / 32);
+    assert.equal(region.unresolved, 0);
+    if (!covered) assert.equal(region.bare!.gap, 1 / 64);
+  }
+  assert.equal(descriptions.length, 1);
+  assert.match(descriptions[0]!, /1 selected.*centre is outside the required area/u);
+
+  // Ask for the whole triangle instead. Both layers are equally near at
+  // the centre. The first eligible one wins, despite its reversed face.
+  const whole = prepareDressingCoverage(wearer, [
+    { ...layer, name: "unrelated" }, { ...layer, name: "lining", indices: [0, 2, 1] }, layer,
+  ], {
+    regions: [{ name: "all", by: ["panel", "lining"], parts: [part] }],
+    standoff: { minimum: 0, maximum: 1 / 64 },
+  });
+  const partly = whole(wearer.positions, [tip, middle, middle], undefined,
+    (_i, _face, _depth, detail) => descriptions.push(detail));
+  assert.equal(partly.regions[0]!.uncovered, 7 / 32);
+  assert.equal(partly.regions[0]!.bare!.gap, 1 / 64);
+  assert.match(descriptions[1]!, /centre is in the required area outside the uncovered part\. lining triangle 0 faces in/u);
+});
+
+test("the bare triangle keeps its skin ordinal and the depth allowed for an outward bridge", (): void => {
+  // A floor between two walls. The hull of their upper edges is two units over the floor.
+  const unit = 1 / 1024;
+  const walls = [-8, 8].flatMap((x) => [x, -8, -2, x, 8, -2, x, 8, 2, x, -8, 2]);
+  const positions = [...walls, 0, 0, 0, 1, 0, 0, 0, 1, 0].map((n) => n * unit);
+  const indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10];
+  const faces: [number, number][] = [];
+  const read = prepareDressingCoverage(
+    { ...wearer, positions, indices },
+    [{ ...layer, indices, positions: Float64Array.from(positions) }],
+    { ...coverage, standoff: { minimum: unit, maximum: 4 * unit } },
+    new Set([8]),
+  );
+  for (const [height, reverse] of [[6, false], [7, false], [6, true]] as const) {
+    const end = reverse ? [0, 1, height, 1, 0, height] : [1, 0, height, 0, 1, height];
+    const cloth = [...walls, 0, 0, height, ...end].map((n) => n * unit);
+    const report = read(positions, [cloth], undefined, (region, triangle, depth, detail) => {
+      // The wall planes are dyadic. Allow one binary64 step at metre scale for the hull normal.
+      assert.ok(Math.abs(depth - 2 * unit) <= Number.EPSILON, String(depth));
+      faces.push([region, triangle]);
+      assert.ok(detail.includes(`triangle 4 faces ${reverse ? "in" : "out"} with a limit of ${(reverse ? 4 : 6) * unit} m.`), detail);
+    });
+    assert.equal(report.success, height === 6 && !reverse);
+    const region = report.regions[0]!;
+    assert.equal(region.required, unit * unit / 2);
+    assert.equal(region.unresolved, 0);
+    if (!report.success) {
+      assert.equal(region.uncovered, region.required);
+      assert.equal(region.bare!.gap, height * unit);
+    }
+  }
+  assert.deepEqual(faces, [[0, 4], [0, 4]]);
 });
 
 test("coverage follows neutral material bounds and measures area on the posed skin", (): void => {
@@ -96,7 +231,7 @@ function tube(radius: (steps: number) => number): { positions: number[]; indices
     for (let i: number = 0; i < COLUMNS; ++i) {
       const angle: number = 2 * Math.PI * i / COLUMNS;
       const wall: number = radius(Math.min(i, COLUMNS - i));
-      positions.push(wall * Math.cos(angle), 0.05 * row, wall * Math.sin(angle));
+      positions.push(wall * AutoMovieGeometryMath.cos(angle), 0.05 * row, wall * AutoMovieGeometryMath.sin(angle));
       if (row === 8) continue;
       const [a, b]: [number, number] = [row * COLUMNS + i, row * COLUMNS + (i + 1) % COLUMNS];
       indices.push(a, a + COLUMNS, b, b, a + COLUMNS, b + COLUMNS);
@@ -165,7 +300,7 @@ test("the coat of an animal on four legs is bounded by the joints that the anima
   }
   /** The wall of a tube of this radius and length, which has flat sides. */
   function wall(radius: number, length: number): number {
-    return 2 * COLUMNS * radius * Math.sin(Math.PI / COLUMNS) * length;
+    return 2 * COLUMNS * radius * AutoMovieGeometryMath.sin(Math.PI / COLUMNS) * length;
   }
   const { regions } = wear(-0.4, 0.4);
   for (const [i, area] of [wall(trunk, 0.88), 4 * wall(limb, 0.275)].entries()) {
@@ -184,7 +319,7 @@ test("the coat of an animal on four legs is bounded by the joints that the anima
 /** The convex outline of the grooved tube: a chord from one edge of the groove to the other. */
 function outline(steps: number): number {
   const step: number = 2 * Math.PI / COLUMNS;
-  return steps < 2 ? 0.1 * Math.cos(2 * step) / Math.cos(steps * step) : 0.1;
+  return steps < 2 ? 0.1 * AutoMovieGeometryMath.cos(2 * step) / AutoMovieGeometryMath.cos(steps * step) : 0.1;
 }
 
 test.each([0.012, 0.02])("cloth over a groove of %f m may stand off by the depth of the groove and no more", (depth: number): void => {
@@ -215,7 +350,7 @@ test.each([0.012, 0.02])("cloth over a groove of %f m may stand off by the depth
   assert.ok(bare(0.01) > 0.01, `${bare(0.01)}`);
 });
 
-test("prepared coverage builds neutral planes once per selected face and part across three poses, runs three posed checks, preserves invalid-bound order, and matches cold reads", (): void => {
+test("prepared coverage reads the skin of each of three poses, tells an invalid bound first, and matches cold reads", (): void => {
   const twoFaceWearer: IAutoMovieModelProducts["wearer"] = {
     positions: [
       0, 0, 0, 1, 0, 0, 0, 1, 0,
@@ -236,18 +371,7 @@ test("prepared coverage builds neutral planes once per selected face and part ac
       ],
     }],
   };
-  let planeCalls: number = 0;
-  const countedPlanes: typeof garmentRegionPlanes = (joints, skinTri, regionPart) => {
-    ++planeCalls;
-    return garmentRegionPlanes(joints, skinTri, regionPart);
-  };
-  const prepared = prepareDressingCoverage(
-    twoFaceWearer,
-    [layer],
-    multiPart,
-    selected,
-    countedPlanes,
-  );
+  const prepared = prepareDressingCoverage(twoFaceWearer, [layer], multiPart, selected);
   const poses: readonly (readonly [skin: number[], draw: Float32Array])[] = [
     [
       [0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0],
@@ -283,11 +407,8 @@ test("prepared coverage builds neutral planes once per selected face and part ac
     );
     assert.deepEqual(warm, cold);
   }
-  // 1 selected face x 2 parts = 2 neutral plane constructions across all 3 poses.
-  assert.equal(planeCalls, 2);
   assert.equal(posedChecks, 3);
 
-  // Invalid-bound order: a degenerate posed face before an invalid bound still refuses first.
   const invalidLater: IAutoMovieGarmentCoverage = {
     standoff: { minimum: 0.25, maximum: 0.5 },
     regions: [{
@@ -307,22 +428,6 @@ test("prepared coverage builds neutral planes once per selected face and part ac
     orderedPrepared(degenerateSkin, [validDraw]),
     measureDressingCoverage(wearer, degenerateSkin, [layer], [validDraw], invalidLater),
   );
-  // When face 0 is valid and face 1 hits an invalid bound, degenerate face 0 refuses before face 1's invalid bound.
-  let faceCalls: number = 0;
-  const failSecondFace: typeof garmentRegionPlanes = (joints, skinTri, regionPart) => {
-    ++faceCalls;
-    return faceCalls === 1 ? garmentRegionPlanes(joints, skinTri, regionPart) : null;
-  };
-  const twoFacePrepared = prepareDressingCoverage(
-    twoFaceWearer,
-    [layer],
-    { standoff: { minimum: 0.25, maximum: 0.5 }, regions: [{ name: "ordered", by: ["panel"], parts: [part] }] },
-    undefined,
-    failSecondFace,
-  );
-  const degenFirst = [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0];
-  assert.equal(twoFacePrepared(degenFirst, [validDraw]).regions[0]!.reason, "Degenerate posed skin face.");
-  assert.match(twoFacePrepared(twoFaceWearer.positions, [validDraw]).regions[0]!.reason ?? "", /no way between the joints/u);
 });
 
 test("prepared coverage reads static bounds once, keeping nested poses and failed panels separate", (): void => {

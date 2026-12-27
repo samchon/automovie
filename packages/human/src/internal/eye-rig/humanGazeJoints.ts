@@ -10,15 +10,41 @@ import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
  *
  * @param limit How far this person's eyes turn, degrees.
  */
-export function humanGazeJoints(limit: IAutoMovieHumanEyeTurn = {}): readonly IHumanChannelMotion[] {
+export function humanGazeJoints(
+  limit: IAutoMovieHumanEyeTurn = {},
+): readonly IHumanChannelMotion[] {
   const full = (way: keyof typeof HUMAN_EYE_TURN): number =>
     Math.min(HUMAN_EYE_TURN[way], limit[way] ?? HUMAN_EYE_LIMIT[way]);
   return ([["leftEye", "Left", 1], ["rightEye", "Right", -1]] as const).flatMap(
     ([joint, side, outward]): readonly IHumanChannelMotion[] => [
-      { channel: `eyeLookDown${side}`, joint, flexion: full("down"), abduction: 0, twist: 0 },
-      { channel: `eyeLookUp${side}`, joint, flexion: -full("up"), abduction: 0, twist: 0 },
-      { channel: `eyeLookOut${side}`, joint, flexion: 0, abduction: 0, twist: outward * full("outer") },
-      { channel: `eyeLookIn${side}`, joint, flexion: 0, abduction: 0, twist: -outward * full("inner") },
+      {
+        channel: `eyeLookDown${side}`,
+        joint,
+        flexion: full("down"),
+        abduction: 0,
+        twist: 0,
+      },
+      {
+        channel: `eyeLookUp${side}`,
+        joint,
+        flexion: -full("up"),
+        abduction: 0,
+        twist: 0,
+      },
+      {
+        channel: `eyeLookOut${side}`,
+        joint,
+        flexion: 0,
+        abduction: 0,
+        twist: outward * full("outer"),
+      },
+      {
+        channel: `eyeLookIn${side}`,
+        joint,
+        flexion: 0,
+        abduction: 0,
+        twist: -outward * full("inner"),
+      },
     ],
   );
 }

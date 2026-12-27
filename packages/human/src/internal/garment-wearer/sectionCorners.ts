@@ -55,11 +55,16 @@ export function sectionCorners(
     ) !== 0) return false;
     for (let x = 0; x < 3; ++x) {
       const y: number = (x + 1) % 3;
-      const side = (v: number): number => Math.sign(Exact.orient2d(
-        positions[3 * a + x]!, positions[3 * a + y]!,
-        positions[3 * b + x]!, positions[3 * b + y]!,
-        positions[3 * v + x]!, positions[3 * v + y]!,
-      ));
+      const side = (v: number): number => Math.sign(
+        Exact.orient2d(
+          positions[3 * a + x]!,
+          positions[3 * a + y]!,
+          positions[3 * b + x]!,
+          positions[3 * b + y]!,
+          positions[3 * v + x]!,
+          positions[3 * v + y]!,
+        ),
+      );
       const first: number = side(c);
       if (first !== 0) return first === -side(d);
     }

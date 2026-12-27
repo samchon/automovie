@@ -25,15 +25,21 @@ export function listCycleBones(
 
   for (const [partIndex, mesh] of parts.entries()) {
     const firstRow: number | null = joints[partIndex] ?? null;
-    if (firstRow === null || !isSkinnedMesh(mesh) || seenSkeletonRows.has(firstRow))
+    if (
+      firstRow === null ||
+      !isSkinnedMesh(mesh) ||
+      seenSkeletonRows.has(firstRow)
+    )
       continue;
     seenSkeletonRows.add(firstRow);
     const skeletonBones: readonly THREE.Bone[] = mesh.skeleton.bones;
     const indexOf: Map<THREE.Object3D, number> = new Map(
-      skeletonBones.map((bone: THREE.Bone, index: number): [THREE.Object3D, number] => [
-        bone,
-        index,
-      ]),
+      skeletonBones.map(
+        (bone: THREE.Bone, index: number): [THREE.Object3D, number] => [
+          bone,
+          index,
+        ],
+      ),
     );
     for (const [childIndex, bone] of skeletonBones.entries()) {
       const parentIndex: number | undefined =

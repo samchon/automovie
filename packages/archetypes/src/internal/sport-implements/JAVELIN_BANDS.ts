@@ -33,12 +33,18 @@ export const JAVELIN_BANDS: Readonly<
     diameter: AutoMovieArchetypeBand.metres(
       0.025,
       0.03,
-      noted(JAVELIN_RULE_SOURCE, "the men's shaft 25 to 30 mm across at its thickest"),
+      noted(
+        JAVELIN_RULE_SOURCE,
+        "the men's shaft 25 to 30 mm across at its thickest",
+      ),
     ),
     balance: AutoMovieArchetypeBand.metres(
       0.9,
       1.06,
-      noted(JAVELIN_RULE_SOURCE, "the men's centre of gravity 0.90 to 1.06 m from the point"),
+      noted(
+        JAVELIN_RULE_SOURCE,
+        "the men's centre of gravity 0.90 to 1.06 m from the point",
+      ),
     ),
   },
   women: {
@@ -50,12 +56,18 @@ export const JAVELIN_BANDS: Readonly<
     diameter: AutoMovieArchetypeBand.metres(
       0.02,
       0.025,
-      noted(JAVELIN_RULE_SOURCE, "the women's shaft 20 to 25 mm across at its thickest"),
+      noted(
+        JAVELIN_RULE_SOURCE,
+        "the women's shaft 20 to 25 mm across at its thickest",
+      ),
     ),
     balance: AutoMovieArchetypeBand.metres(
       0.8,
       0.92,
-      noted(JAVELIN_RULE_SOURCE, "the women's centre of gravity 0.80 to 0.92 m from the point"),
+      noted(
+        JAVELIN_RULE_SOURCE,
+        "the women's centre of gravity 0.80 to 0.92 m from the point",
+      ),
     ),
   },
 };

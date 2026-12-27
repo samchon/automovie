@@ -11,8 +11,6 @@ import { ICE_HOCKEY_STICK_REFERENCE } from "./ICE_HOCKEY_STICK_REFERENCE";
 import { ICE_HOCKEY_STICK_UNITS } from "./ICE_HOCKEY_STICK_UNITS";
 import { declareIceHockeyStick } from "./declareIceHockeyStick";
 
-type Dimension = AutoMovieArchetypeIceHockeyStick.Dimension;
-
 /** Declare an ice hockey stick. */
 export function createIceHockeyStickArchetype(
   params: AutoMovieArchetypeIceHockeyStick.IParams,
@@ -51,3 +49,5 @@ export function createIceHockeyStickArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeIceHockeyStick.Dimension;

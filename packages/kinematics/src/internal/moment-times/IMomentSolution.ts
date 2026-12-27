@@ -8,7 +8,7 @@ import type { IMomentRow } from "./IMomentRow";
 
 /** The seconds of one plan. */
 export interface IMomentSolution {
-  /** The second of each moment. Not a number for one that does not come. */
+  /** The second of each moment, `Infinity` for one that does not come. */
   readonly seconds: Float64Array;
 
   /** The durations that ask for something in this plan. */

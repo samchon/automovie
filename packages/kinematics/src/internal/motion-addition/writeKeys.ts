@@ -8,7 +8,7 @@ import { spanPieces } from "./spanPieces";
 /**
  * Write a number that is fixed or keyed as pieces between two seconds, exactly.
  *
- * @param seconds The second of each key, not a number for one that never comes.
+ * @param seconds The second of each key, `Infinity` for one that never comes.
  * @returns `null` when no key ever comes, so that nothing states the number.
  */
 export function writeKeys(
@@ -21,7 +21,11 @@ export function writeKeys(
     typeof scalar === "number"
       ? scalar
       : curveOfKeys(
-          scalar.keys.map(({ value, rate }, index) => ({ second: seconds[index]!, value, rate: rate ?? null })),
+          scalar.keys.map(({ value, rate }, index) => ({
+            second: seconds[index]!,
+            value,
+            rate: rate ?? null,
+          })),
         );
   if (curve === null) return null;
   return typeof curve === "number"

@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import type { ITrack } from "./ITrack";
 
@@ -25,29 +25,20 @@ export function selectTracks(
   });
   const selected: Map<string, ITrack> = new Map();
   for (const pattern of patterns) {
-    let matches: boolean = false;
+    const matches: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns([pattern]);
+    let matched: boolean = false;
     for (const [path, object] of first) {
-      if (!matchInspectionPath(path, pattern)) continue;
-      matches = true;
+      if (!matches(path)) continue;
+      matched = true;
       const names: string[] = path === "" ? [] : path.split("/");
       if (
-        names.some((_name, depth) =>
-          matchInspectionPath(names.slice(0, depth).join("/"), pattern),
-        )
+        names.some((_name, depth) => matches(names.slice(0, depth).join("/")))
       )
         continue;
-      if (!selected.has(path))
-        selected.set(path, {
-          path,
-          object,
-          active: undefined,
-          parents: [],
-          placed: undefined,
-          previous: undefined,
-          segments: [],
-        });
+      if (!selected.has(path)) selected.set(path, { path, object });
     }
-    if (!matches)
+    if (!matched)
       setDrawFault(scene, {
         code: "trail-unmatched", about: pattern,
         message: `Trail pattern "${pattern}" matches no object, so it has no trail.`,

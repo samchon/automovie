@@ -43,17 +43,7 @@ export function refineQuadraticProgram(
 ): IAutoMovieQuadraticRefinementResult {
   admitQuadraticProgram(input);
   const count: number = input.diagonal.length;
-  if (
-    !Number.isFinite(options.tolerance) ||
-    options.tolerance <= 0 ||
-    !Number.isSafeInteger(options.maximumRefinements) ||
-    options.maximumRefinements < 0 ||
-    initial.primal.length !== count ||
-    initial.dual.length !== input.rows.length
-  )
-    throw new Error(
-      "QP refinement needs complete values and an explicit work budget.",
-    );
+  admitRefinement(options, initial, count, input.rows.length);
   const primal: number[] = initial.primal.slice(),
     dual: number[] = initial.dual.slice();
 
@@ -149,4 +139,22 @@ export function refineQuadraticProgram(
     };
   }
   return { ...base, polishing };
+}
+
+function admitRefinement(
+  options: IAutoMovieQuadraticRefinementOptions,
+  initial: IAutoMovieSolveQuadraticProgram.IResult,
+  variables: number,
+  rows: number,
+): void {
+  if (
+    options.tolerance > 0 &&
+    Number.isSafeInteger(options.maximumRefinements) &&
+    options.maximumRefinements >= 0 &&
+    initial.primal.length === variables &&
+    initial.dual.length === rows
+  ) return;
+  throw new Error(
+    "QP refinement needs complete values and an explicit work budget.",
+  );
 }

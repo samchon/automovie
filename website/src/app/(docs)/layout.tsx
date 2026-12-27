@@ -25,7 +25,8 @@ const COLUMNS: readonly {
     title: "Tools",
     links: [
       { label: "Archetypes", href: `${SITE_BASE}/archetypes/` },
-      { label: "Motion studies", href: `${SITE_BASE}/motions/` },
+      { label: "Motions", href: `${SITE_BASE}/motions/` },
+      { label: "People", href: `${SITE_BASE}/human/` },
       { label: "Measure from photos", href: `${SITE_BASE}/human/photo/` },
     ],
   },

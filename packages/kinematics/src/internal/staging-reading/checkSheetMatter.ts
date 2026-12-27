@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /**
  * Test what a sheet states about its matter and its inside. Its triangles are known to be sound.
  *
@@ -71,7 +70,12 @@ export function checkSheetMatter(
       ? [Infinity, Infinity]
       : [stretch / 3, stretch / 2];
     const own: number = shear ?? Infinity;
-    if (own < least * (1 - Reading.UNIT_TOLERANCE) || own > most * (1 + Reading.UNIT_TOLERANCE))
+    if (
+      own < least * (1 -
+      Reading.UNIT_TOLERANCE) ||
+      own > most * (1 +
+      Reading.UNIT_TOLERANCE)
+    )
       refuse([...place, "shear"], shear, stretch === null ? 'null, as "stretch" is' : `A number from ${least} to ${most}, between a third and a half of "stretch"`, `"${id}" states no thread, so it is alike in all directions, and no such matter shears like this.`, "State the direction of the thread of each triangle, or another resistance to shearing.",
         { at: [...segments, ...place, "shear"], to: stretch === null ? null : own < least ? least : most });
   }

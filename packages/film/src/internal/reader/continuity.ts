@@ -17,6 +17,13 @@ export function continuity(
   poses?: Parameters<typeof stagedContinuity>[5],
 ): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "part" | "change"> | string {
   return sameScene(previous, current)
-    ? stagedContinuity(previous.staged, current.staged, before, after, requirement, poses)
+    ? stagedContinuity(
+        previous.staged,
+        current.staged,
+        before,
+        after,
+        requirement,
+        poses,
+      )
     : "The two plays show different scenes.";
 }

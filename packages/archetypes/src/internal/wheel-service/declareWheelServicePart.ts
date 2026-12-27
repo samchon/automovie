@@ -7,13 +7,15 @@ import type {
 
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { drawRunningGear } from "../vehicle-structures/drawRunningGear";
+import { paintSlots } from "../wheeled-carriages/paintSlots";
 import type { IWheelServiceDimensions } from "./IWheelServiceDimensions";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { WHEEL_SERVICE_UNITS } from "./WHEEL_SERVICE_UNITS";
 
 /** Declare a mating component with its own mass and the sizes it shares. */
 export function declareWheelServicePart<Id extends string>(
-  { id, location, mass, sizes }: AutoMovieArchetypeWheelService.IParams,
+  { id, location, mass, sizes, detail }: AutoMovieArchetypeWheelService.IParams,
   {
     family,
     dimensions,
@@ -35,8 +37,9 @@ export function declareWheelServicePart<Id extends string>(
       `The ${family} is built to its ${dimension}.`,
     );
   }
-  return {
+  const model: IAutoMovieModelDeclaration<Id, Dimension> = {
     ...declaration,
+    parts: paintSlots(declaration.parts),
     type: "model",
     location,
     id: id ?? family,
@@ -47,6 +50,7 @@ export function declareWheelServicePart<Id extends string>(
       ...(rests === undefined ? {} : { rests }),
     },
   };
+  return drawRunningGear(model, detail);
 }
 
 type Dimension = AutoMovieArchetypeWheelService.Dimension;

@@ -78,7 +78,7 @@ export function collectEvents(
     share: number,
   ): void {
     const size: number = Math.sqrt(
-      force[0] ** 2 + force[1] ** 2 + force[2] ** 2,
+      force[0] * force[0] + force[1] * force[1] + force[2] * force[2],
     );
     for (let axis: number = 0; axis < 3; ++axis) {
       sum.impulse[axis] += share * force[axis];
@@ -211,7 +211,14 @@ export function collectEvents(
       }
       for (const joint of dropped) {
         const { child, parent, mover, shift } = one.joints[joint];
-        const [x, y, z] = readRigidFrame(one, state.rigids, child, second, -1, "left");
+        const [x, y, z] = readRigidFrame(
+          one,
+          state.rigids,
+          child,
+          second,
+          -1,
+          "left",
+        );
         events.push({
           second,
           // Without a cut it was the pull that parted it.

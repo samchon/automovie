@@ -1,5 +1,5 @@
-import { proceduralHash } from "./proceduralHash";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import { proceduralHash } from "./proceduralHash";
 
 /**
  * Evaluate 3D Worley cellular feature distances `(F1, F2)` using one hashed

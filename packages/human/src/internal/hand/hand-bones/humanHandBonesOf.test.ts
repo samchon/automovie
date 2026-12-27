@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,12 +11,41 @@ import { HUMAN_POSTURE_A } from "../../body-anatomy/posture/HUMAN_POSTURE_A";
 import { placeHumanTestHand } from "../../test/hand/placeHumanTestHand";
 import type { IHumanHandBones } from "../IHumanHandBones";
 import { humanPalmLengthOf } from "../hand-proportions/humanPalmLengthOf";
+import { humanHandBonesOf } from "./humanHandBonesOf";
 
 const TOLERANCE: number = 1e-9;
 const GIVEN: IHumanHandMeasures = { length: 190, palm: 108, breadth: 95, thumb: 60 };
 const FINGERS: readonly IHumanHandBones.Finger[] = ["Index", "Middle", "Ring", "Little"];
 
 describe("humanHandBonesOf", () => {
+  test("each interphalangeal angle keeps its sign through the palm normal", () => {
+    for (const side of [-1, 1]) {
+      let previous: number | undefined;
+      for (const bend of [89, 90, 91, 120]) for (const dip of [30, -5]) {
+        const hand = humanHandBonesOf([0, 0, 0], GIVEN, "female", {
+          along: [side, 0, 0], across: [0, 0, 1], palmar: [0, -1, 0],
+        }, {
+          ...HUMAN_POSTURE_A,
+          fingers: {
+            ...HUMAN_POSTURE_A.fingers,
+            index: { spread: 0, flexion: 60, pip: bend - 60, dip },
+          },
+        });
+        const [, pip, end, tip] = hand.fingers.Index.centres;
+        assert.ok(pip && end && tip);
+        const length = distance(end, tip);
+        if (previous !== undefined) assert.ok(nclose(length, previous, TOLERANCE));
+        previous = length;
+        const x = side * (tip[0] - end[0]) / length;
+        const y = -(tip[1] - end[1]) / length;
+        const degrees = AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI;
+        assert.ok(nclose(degrees, bend + dip, TOLERANCE));
+        const cross = side * (end[0] - pip[0]) * y + (end[1] - pip[1]) * x;
+        assert.equal(Math.sign(cross), Math.sign(dip));
+      }
+    }
+  });
+
   test("straightening two differently proportioned hands recovers independent lengths", (): void => {
     const wrist: AutoMovieVector3Tuple = [4, -3, 2];
     const measures: readonly IHumanHandMeasures[] = [
@@ -126,12 +156,12 @@ function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVecto
 }
 
 function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 function near(actual: readonly number[], expected: readonly number[]): void {
   assert.equal(actual.length, expected.length);
   actual.forEach((value: number, k: number): void =>
-    assert.ok(Math.abs(value - (expected[k] ?? Number.NaN)) <= TOLERANCE, `${actual} vs ${expected}`),
+    assert.ok(Math.abs(value - expected[k]!) <= TOLERANCE, `${actual} vs ${expected}`),
   );
 }

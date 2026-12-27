@@ -44,34 +44,66 @@ export function runOut(
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging, reads, schedule } = timed;
   let sections: readonly IRootSection[] | undefined;
-  let led: readonly IMovement.ILed[] | undefined;
+  let roots: Map<number, IRootSection> | undefined;
+  let led: ReadonlySet<number> | undefined;
+  let rolling: ReadonlySet<number> | undefined;
   const added: IAutoMovieResolvedPieces[] = [];
+  if (bodies.size === 0) return added;
+  // The first piece on each side owns the cut. Corrections add in play order.
+  const prefix = new Map<number, IAutoMovieResolvedPieces>();
+  for (const piece of pieces) {
+    if (piece.interval.end !== second) continue;
+    const { body } = piece;
+    if (!bodies.has(body) || prefix.has(body)) continue;
+    prefix.set(body, piece);
+    if (prefix.size === bodies.size) break;
+  }
+  if (prefix.size === 0) return added;
+  const bases = new Map<number, IAutoMovieResolvedPieces>();
+  for (const piece of below) {
+    const { body } = piece;
+    if (!prefix.has(body) || bases.has(body)) continue;
+    bases.set(body, piece);
+    if (bases.size === prefix.size) break;
+  }
+  const ending = new Map<number, IAutoMovieResolvedPieces[]>();
+  for (const group of [corrections, raised])
+    for (const piece of group) {
+      const { body, interval } = piece;
+      if (interval.end !== second || !prefix.has(body)) continue;
+      const earlier = ending.get(body);
+      if (earlier) earlier.push(piece);
+      else ending.set(body, [piece]);
+    }
   // A shortened addition now fades to its new end. Its original value and rate
   // are in the played prefix, even if that joint never needed a correction.
   const stopped = new Map<number, Set<number>>();
   for (const { statement, body, coordinate } of parts) {
     if (!bodies.has(body)) continue;
     const { cuts, to } = staging.statements[statement]!;
-    if (schedule.seconds[to] !== second || !cuts.some((cut) => schedule.seconds[cut] === second)) continue;
+    if (
+      schedule.seconds[to] !== second ||
+      !cuts.some((cut) => schedule.seconds[cut] === second)
+    )
+      continue;
     const axes = stopped.get(body);
     if (axes === undefined) stopped.set(body, new Set([coordinate]));
     else axes.add(coordinate);
   }
-  const isIn = (times: readonly IMovement.ILed[], body: number): boolean =>
-    times.some(
-      ({ body: own, interval }) => own === body && interval.start <= second && second < interval.end,
-    );
+  const active = (times: readonly IMovement.ILed[]): ReadonlySet<number> => {
+    const found = new Set<number>();
+    for (const { body, interval } of times)
+      if (prefix.has(body) && interval.start <= second && second < interval.end)
+        found.add(body);
+    return found;
+  };
   for (const body of bodies) {
     const { rig, to } = staging.bodies[body]!;
     const end: number = schedule.seconds[to]!;
-    const last: IAutoMovieResolvedPieces | undefined = pieces.find(
-      (one) => one.body === body && one.interval.end === second,
-    );
+    const last: IAutoMovieResolvedPieces | undefined = prefix.get(body);
     // One that begins at the second or behind it has nothing that could run out.
     if (last === undefined || end <= second) continue;
-    const ended: readonly IAutoMovieResolvedPieces[] = [...corrections, ...raised].filter(
-      (one) => one.body === body && one.interval.end === second,
-    );
+    const ended: readonly IAutoMovieResolvedPieces[] = ending.get(body) ?? [];
     const until: number = nextReadOf(
       { staging, reads, schedule },
       body,
@@ -82,10 +114,16 @@ export function runOut(
 
     // A range stop can change both the value and speed inside a solved piece.
     // Only the difference between the played left side and the new base runs out.
-    const resumed = below.find((one) => one.body === body);
+    const resumed = bases.get(body);
     const axes = stopped.get(body);
-    const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((_, coordinate) => {
-      if (!axes?.has(coordinate) && !ended.some((one) => one.coordinates[coordinate] !== null)) return null;
+    const joints: readonly (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((
+      _,
+      coordinate,
+    ) => {
+      if (
+        !axes?.has(coordinate) && !ended.some((one) => one.coordinates[coordinate] !== null)
+      )
+        return null;
       const before: IMoving = jointAt(last, coordinate, second, "left");
       if (resumed !== undefined) {
         const after: IMoving = jointAt(resumed, coordinate, second, "right");
@@ -101,15 +139,26 @@ export function runOut(
       });
 
     if (last.place === null || last.attitude === null) continue;
-    sections ??= rootSections(timed, true);
-    const section: IRootSection | undefined = sections.find(
-      ({ body: own, interval }) => own === body && interval.start <= second && second < interval.end,
-    );
+    if (!roots) {
+      sections = rootSections(timed, true);
+      roots = new Map();
+      for (const one of sections)
+        if (
+          prefix.has(one.body) &&
+          !roots.has(one.body) &&
+          one.interval.start <= second &&
+          second < one.interval.end
+        )
+          roots.set(one.body, one);
+    }
+    const section: IRootSection | undefined = roots.get(body);
     if (section === undefined || section.holder !== last.holder) continue;
     const { end: over } = section.interval;
     if (section.by === "rest") {
-      led ??= findLed(timed, sections);
-      if (isIn(led, body)) continue;
+      led ??= active(findLed(timed, sections!));
+      if (led.has(body)) continue;
+      rolling ??= active(timed.rolling.led);
+      const rolls: boolean = rolling.has(body);
       const [place, attitude] = (["place", "attitude"] as const).map(
         (kind): IAutoMovieStagedCurve => {
           const { values } = sumOf(
@@ -117,7 +166,7 @@ export function runOut(
             ended.map((one) => one[kind]),
             second,
           );
-          if (isIn(timed.rolling.led, body))
+          if (rolls)
             return standCurve(kind, values, { start: second, end: over });
           const braked: IAutoMovieStagedCurve | null = brakeCurve({
             curve: last[kind]!,

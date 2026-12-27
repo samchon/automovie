@@ -19,8 +19,10 @@ export function moveFrame(
   { sources, given }: Pick<Rule.IFramePlace, "sources" | "given">,
 ): Required<IAutoMovieStagingVelocity> | null {
   if (given === null) return null;
-  const moved: Float64Array = given.slice();
-  const twist: Float64Array = new Float64Array(6);
+  const moved: Float64Array = sources.length === 0 ? given : given.slice();
+  const twist: Float64Array = sources.length === 0
+    ? given
+    : new Float64Array(6);
   for (const { body, link, matrix } of sources) {
     const { velocities, mass }: AutoMovieKinematicsTreeSweep.ISweep = links[body]!;
     if (velocities === null) return null;

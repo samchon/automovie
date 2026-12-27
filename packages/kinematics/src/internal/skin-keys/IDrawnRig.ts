@@ -19,7 +19,9 @@ export interface IDrawnRig {
    * Pose the rig of the model by the values of the staged one, with the root where the model
    * rests. Equal values give equal bits, wherever the body is in the world.
    */
-  readonly pose: (values: Float64Array) => AutoMovieGeometryRigPoseOperations.IPosedRig;
+  readonly pose: (
+    values: Float64Array,
+  ) => AutoMovieGeometryRigPoseOperations.IPosedRig;
 
   /** Pose it by frames that were read already. Its frames are then in the axes of those. */
   readonly follow: (

@@ -8,9 +8,6 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { sheetOf } from "../yielding-parts/sheetOf";
 
-type Dimension = AutoMovieArchetypeTent.Dimension;
-type Declaration = IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension>;
-
 /**
  * Two flaps at each outer door, which meet in its middle. They lie open along the
  * way into the tent, each fast along its seam behind a jamb.
@@ -40,7 +37,13 @@ export function declareTentDoors(
       joint: `${end === "Front" ? "front" : "back"}${side}Flap` as const,
       seam: {
         x: scaled<Dimension>(x, wide),
-        z: scaled<Dimension>(z, difference<Dimension>(scaled<Dimension>(0.5, quantity<Dimension>("base")), canvas)),
+        z: scaled<Dimension>(
+          z,
+          difference<Dimension>(
+            scaled<Dimension>(0.5, quantity<Dimension>("base")),
+            canvas,
+          ),
+        ),
       },
     })),
   );
@@ -95,6 +98,15 @@ export function declareTentDoors(
     ]),
   };
 }
+type Dimension = AutoMovieArchetypeTent.Dimension;
 
-const SIDES = [["Left", 1], ["Right", -1]] as const;
-const ENDS = [["Front", 1], ["Back", -1]] as const;
+type Declaration = IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension>;
+
+const SIDES = [
+  ["Left", 1],
+  ["Right", -1],
+] as const;
+const ENDS = [
+  ["Front", 1],
+  ["Back", -1],
+] as const;

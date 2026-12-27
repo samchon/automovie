@@ -14,6 +14,12 @@ export interface IHumanLidTargetInput {
   /** The rig of the whole skin, which has the lids. */
   skin: IHumanSkinPoser;
   positions: ArrayLike<number>;
+  /**
+   * The vertex across the median plane from each one (`pairHumanSides`). With them the shapes of the
+   * second eye are the reflected ones of the first, as long as lids, globes and poses are reflections
+   * of each other too. Without them both eyes are solved.
+   */
+  partners?: Int32Array;
   palette: readonly string[];
   boneIndices: readonly number[];
   weights: readonly number[];

@@ -4,12 +4,31 @@ import { HUMAN_TOE_FORMS } from "./limb/HUMAN_TOE_FORMS";
 
 type IRadius = IHumanSkinNode.IBlend["radius"];
 
-const pair = (child: IHumanSkinNode, radius: IRadius = 0): IHumanSkinNode => ({ type: "pair", radius, child });
-const union = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "union", radius, children });
-const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "difference", radius, children });
+const pair = (child: IHumanSkinNode, radius: IRadius = 0): IHumanSkinNode => ({
+  type: "pair",
+  radius,
+  child,
+});
+const union = (
+  radius: IRadius,
+  ...children: IHumanSkinNode[]
+): IHumanSkinNode => ({
+  type: "union",
+  radius,
+  children,
+});
+const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({
+  type: "difference",
+  radius,
+  children,
+});
 const share = (part: number, ...of: string[]): IRadius => ({ share: part, of });
 /** A digit with its nail. */
-const digit = (name: string): IHumanSkinNode => union(share(0.5, `${name}Nail`), name, `${name}Nail`);
+const digit = (name: string): IHumanSkinNode => union(
+  share(0.5, `${name}Nail`),
+  name,
+  `${name}Nail`,
+);
 
 const [THUMB, ...FINGERS]: string[] = Object.keys(HUMAN_FINGER_FORMS);
 const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);
@@ -19,7 +38,10 @@ const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);
  *
  * ESTIMATE: 1 and 0.4 mm on a woman whose lids are 15.85 mm long from their middle to a corner.
  */
-const SEAM = { lay: share(1 / 15.85, "lids"), cut: share(0.4 / 15.85, "lids") } as const;
+const SEAM = {
+  lay: share(1 / 15.85, "lids"),
+  cut: share(0.4 / 15.85, "lids"),
+} as const;
 
 /**
  * How the parts of every person's skin join. Parts with a reflection are the
@@ -45,11 +67,17 @@ export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
     cut(SEAM.cut,
       // The neck of the trunk ends inside the head, so the mouth opens both.
       union(share(0.3569, "head"), "trunk",
-        // The rim of the nostril is round. The other cuts are sharp.
-        cut(share(0.3209, "nostril"),
-          // The ear covers the walls of its hollow in the head.
-          union(share(0.5091, "ear"),
-            cut(SEAM.cut, union(SEAM.lay, "head", "lips", pair("lids")), pair("earHollow")), pair("ear")),
+        // The rim of the nostril is round, but not so wide that it takes the columella between both. The other cuts are sharp.
+        cut(share(0.11, "nostril"),
+          // The ear joins the whole head, and the part of its hollow outside it is cut away. In the hollow its own skin stays.
+          cut(SEAM.cut,
+            union(share(0.5091, "ear"),
+              // The walls of the nose run out into the cheek, the columella goes round into the lip and the tip, and the wing into both, with a shallow groove over it.
+              union(share(0.3, "nose"),
+                union(share(0.2, "nose"), union(share(0.5, "nose"), union(SEAM.lay, "head", "lips", pair("lids")), "nose"), "columella"),
+                pair("noseWing")),
+              pair("ear")),
+            cut(0, pair("earHollow"), pair("ear"))),
           pair("nostril"))),
       pair("globe"),
       "lipSlit",

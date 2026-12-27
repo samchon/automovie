@@ -162,47 +162,31 @@ describe("Movement of a common mass", (): void => {
 
   test("points that take turns are passed as an inverted pendulum does, at any size", (): void => {
     for (const [aside, seconds, height] of [[0.1, 0.5, 0.9], [0.05, 0.3, 0.4], [1, 1.2, 6]] as const) {
+      const rate: number = Math.sqrt(FALL / height);
+      // At the end it goes on as it began.
+      const state: IState = { centre: { x: 0, y: height, z: 0 }, velocity: { x: aside * rate * Math.tanh((rate * seconds) / 2), y: 0, z: 0 } };
       const { masses } = alone({
-        bodies: Int32Array.of(0), wishes: [], end: null, start: rest(0, height), repeats: { shift: still, turn: 0 },
+        bodies: Int32Array.of(0), wishes: [], start: state, end: state,
         phases: [phase(0, 0, seconds, 72, [point(0, aside, 0, up)]), phase(1, seconds, 2 * seconds, 72, [point(1, -aside, 0, up)])],
       });
-      const rate: number = Math.sqrt(FALL / height);
       for (const part of [0.1, 0.4, 0.8])
         near(read(masses, part * seconds)[0], aside * (1 - Math.cosh(rate * seconds * (part - 0.5)) / Math.cosh((rate * seconds) / 2)), 1e-3 * aside, "place");
     }
   });
 
-  test("a forward cycle over points passes from one to the next at the speed of its law", (): void => {
+  test("a mass that goes on over points passes from one to the next at the speed of its law", (): void => {
     const height: number = 0.9;
     for (const [step, seconds] of [[0.3, 0.7], [0.6, 0.5], [0.75, 0.35]] as const) {
-      const { masses } = alone({
-        bodies: Int32Array.of(0), wishes: [], end: null, repeats: { shift: { x: 2 * step, y: 0, z: 0 }, turn: 0 },
-        phases: [phase(0, 0, seconds, 72, [point(0, 0, 0, up)]), phase(1, seconds, 2 * seconds, 72, [point(1, step, 0, up)])],
-        start: { centre: { x: -step / 2, y: height, z: 0 }, velocity: { x: step / seconds, y: 0, z: 0 } },
-      });
       const rate: number = Math.sqrt(FALL / height);
       const law: number = ((step / 2) * rate) / Math.tanh((rate * seconds) / 2);
+      const at = (x: number): IState => ({ centre: { x, y: height, z: 0 }, velocity: { x: law, y: 0, z: 0 } });
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [], start: at(-step / 2), end: at(1.5 * step),
+        phases: [phase(0, 0, seconds, 72, [point(0, 0, 0, up)]), phase(1, seconds, 2 * seconds, 72, [point(1, step, 0, up)])],
+      });
+      near(read(masses, seconds)[0], step / 2, 1e-3 * step, "place between the points");
       for (const second of [0, seconds, 2 * seconds]) near(read(masses, second, 1)[0], law, 1e-3 * law, "speed");
-      near(read(masses, 2 * seconds)[0]! - read(masses, 0)[0]!, 2 * step, 1e-5, "shift");
     }
-  });
-
-  test("two pairs of sites take turns with flights between them, and one pass closes", (): void => {
-    const [stance, air, far] = [0.25, 0.05, 0.9];
-    const half: number = stance + air;
-    const pair = (relation: number, x: number, side: number): readonly IContact[] =>
-      [-1, 1].map((end, index) => region(relation + index, x + 0.6 * end, 0.04, 0, 0.25 * side * end));
-    const { masses } = alone({
-      bodies: Int32Array.of(0), wishes: [], end: null, repeats: { shift: { x: 2 * far, y: 0, z: 0 }, turn: 0 },
-      phases: [phase(0, 0, stance, 500, pair(0, 0, 1)), phase(1, stance, half, 500, []), phase(2, half, half + stance, 500, pair(2, far, -1)), phase(3, half + stance, 2 * half, 500, [])],
-      start: { centre: { x: -0.375, y: 1.3, z: 0 }, velocity: { x: far / half, y: 0, z: 0 } },
-    });
-    balance(masses);
-    assert.deepEqual(masses.map(({ load }) => load === null), [false, true, false, true]);
-    [2 * far, 0, 0].forEach((shift, axis) => {
-      near(read(masses, 2 * half)[axis]! - read(masses, 0)[axis]!, shift, 1e-5, `place ${axis}`);
-      near(read(masses, 2 * half, 1)[axis], read(masses, 0, 1)[axis]!, 1e-3, `speed ${axis}`);
-    });
   });
 
   test("a mass that hangs from one point swings", (): void => {
@@ -254,6 +238,126 @@ describe("Movement of a common mass", (): void => {
       near(evaluateStagedCurve(after.centre, second, 1)[axis], evaluateStagedCurve(before.centre, second, 1)[axis]!, 1e-9, "speed");
     }
     near(read(masses, 2.1)[0], 1, 1e-6, "end");
+  });
+
+  test("a mass that lands and leaves again sinks once, also where the time between is cut", (): void => {
+    const sole: IContact = region(0, 0, 0.12);
+    const [on, off, air] = [1.5, 2, 0.5];
+    const [whole, cut] = [[on, off], [on, 1.75, off]].map((cuts) => {
+      const ends: readonly (readonly [number, boolean])[] = [[on - air, true], [on, false], ...cuts.slice(1).map((end) => [end, true] as const), [off + air, false], [3.5, true]];
+      const { masses } = alone({
+        bodies: Int32Array.of(0), wishes: [wish(on, [0, 1, 0, 1]), wish(off, [0, 1, 0, 1])], start: rest(0, 1), end: rest(0, 1),
+        phases: ends.map(([end, stands], index) => phase(index, ends[index - 1]?.[0] ?? 0, end, 72, stands ? [sole] : [])),
+      });
+      balance(masses);
+      return masses;
+    });
+    // An even push turns the speed of the fall about, so it bears the weight and as much again. A contact bears
+    // nothing at the seconds at which it begins and ends, so beside them the mass lies lower than that, but nowhere deeper.
+    const speed: number = (FALL * air) / 2;
+    const even = (u: number): number => 1 - speed * u + (speed / (off - on)) * u * u;
+    near(read(whole!, on + 0.25)[1], even(0.25), 1e-3, "deepest height");
+    for (const u of [0.05, 0.1, 0.25, 0.4, 0.45]) {
+      const height: number = read(whole!, on + u)[1]!;
+      near(read(cut!, on + u)[1], height, 1e-3, `height ${u} s behind the landing with a cut`);
+      assert.ok(height <= even(u) + 1e-3 && height >= even(0.25) - 1e-3, `height ${height} ${u} s behind the landing`);
+      if (u !== 0.25) assert.equal(read(whole!, on + u, 1)[1]! > 0, u > 0.25, `way of the mass ${u} s behind the landing`);
+    }
+  });
+
+  // From 0.42 m at rest to 1.962 m/s at 0.2 s, these two heights
+  // give initial accelerations of -4.62 and 12 m/s² on the original cubic.
+  test.each([0.52, 0.6308])("running out a push never asks a light contact to pull the mass down (%s m)", (height): void => {
+    const sole = region(0, 0, 0.12);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), start: rest(0, 0.42), end: rest(0, height),
+      wishes: [wish(0.2, [0, 1, 0, height]), wish(0.6, [0, 1, 0, height])],
+      phases: [phase(0, 0, 0.2, 20, [sole]), phase(1, 0.2, 0.6, 20, []), phase(2, 0.6, 1.5, 20, [sole])],
+    });
+    balance(masses);
+    near(read(masses, 0)[1], 0.42, 1e-9, "start height");
+    near(read(masses, 0, 1)[1], 0, 1e-9, "start speed");
+    near(read(masses, 0.2)[1], height, 1e-3, "release height");
+    near(read(masses, 0.2, 1)[1], 1.962, 0.005, "speed for a flight of 0.4 s");
+    const force = masses[0]!.load!.force;
+    // Acceleration is linear on every cubic. Include both limits at every knot.
+    for (const second of force.times)
+      for (const side of ["left", "right"] as const) {
+        const value = new Float64Array(3);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, value, null);
+        assert.ok(value[1]! >= -1e-6, `support at ${second} s on the ${side}: ${value[1]} N`);
+      }
+    // The rising push leaves about 0.07 N because its final 1/4096
+    // averages 28.86/8192 m/s² below release. The falling one runs out.
+    near(evaluateStagedCurve(force, 0.2)[1], 0, 0.1, "load at release");
+    if (height === 0.6308) near(evaluateStagedCurve(force, 0.2)[1], 0, 1e-6, "falling load at release");
+  });
+
+  test.each([0.52, 0.6308])("landing from %s m starts at zero load and settles at the specified height", (height): void => {
+    const sole = region(0, 0, 0.12);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), start: rest(0, 0.42), end: rest(0, 0.42),
+      wishes: [wish(0.2, [0, 1, 0, height]), wish(0.6, [0, 1, 0, height])],
+      phases: [phase(0, 0, 0.2, 20, [sole]), phase(1, 0.2, 0.6, 20, []), phase(2, 0.6, 0.8, 20, [sole])],
+    });
+    balance(masses);
+    assert.equal(masses[1]!.load, null);
+    for (const record of [masses[1]!, masses[2]!]) {
+      near(evaluateStagedCurve(record.centre, 0.6)[1], height, 1e-3, "landing height");
+      near(evaluateStagedCurve(record.centre, 0.6, 1)[1], -1.962, 0.005, "landing speed");
+    }
+    near(read(masses, 0.8)[1], 0.42, 1e-9, "end height");
+    near(read(masses, 0.8, 1)[1], 0, 1e-9, "end speed");
+    const force = masses[2]!.load!.force;
+    near(evaluateStagedCurve(force, 0.6)[1], 0, 1e-6, "load on touching down");
+    for (const second of force.times)
+      for (const side of ["left", "right"] as const) {
+        const value = new Float64Array(3);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(force, second, side, value, null);
+        assert.ok(value[1]! >= -1e-6, `support at ${second} s on the ${side}: ${value[1]} N`);
+      }
+  });
+
+  test("the load runs out before a leave and sets in behind a landing, at any size", (): void => {
+    for (const size of [0.02, 1, 30]) {
+      const time = (seconds: number): number => seconds * Math.sqrt(size);
+      const sole: IContact = region(0, 0, 0.12 * size);
+      const [down, off, on, end] = [time(0.6), time(0.85), time(1.25), time(2.4)];
+      const { masses } = acceptStaged(AutoMovieKinematicsMassMovement.move({
+        gravity, holds: [], tolerance: 1e-3 * size,
+        groups: [{
+          bodies: Int32Array.of(0), start: rest(0, size), end: rest(0, size),
+          wishes: [wish(down, [0, 1, 0, 0.85 * size]), wish(off, [0, 1, 0, size]), wish(on, [0, 1, 0, size])],
+          phases: [phase(0, 0, off, 72 * size ** 3, [sole]), phase(1, off, on, 72 * size ** 3, []), phase(2, on, end, 72 * size ** 3, [sole])],
+        }],
+      })).groups[0]!;
+      balance(masses);
+      near(read(masses, down)[1]! / size, 0.85, 1e-3, "crouch");
+      near(read(masses, off)[1]! / size, 1, 1e-3, "leave");
+      // The flight takes 0.4 seconds from one height back to it, and both are met within a thousandth of the size.
+      near(read(masses, off, 1)[1]! / Math.sqrt(size), (FALL * 0.4) / 2, 2e-3 / 0.4, "speed of the leave");
+      const push = (from: number, to: number): readonly number[] => Array.from({ length: 200 }, (_, index) => {
+        const second: number = from + ((index + 0.5) * (to - from)) / 200;
+        return evaluateStagedCurve(recordAt(masses, second).load!.force, second)[1]!;
+      });
+      for (const [edge, record, loads] of [
+        [off, recordAt(masses, off - time(1e-3)), push(down, off)],
+        [on, recordAt(masses, on + time(1e-3)), push(on, end)],
+      ] as const) {
+        const most: number = Math.max(...loads);
+        const least: number = evaluateStagedCurve(record.load!.force, edge)[1]!;
+        assert.ok(Math.abs(least) <= most / 4, `load ${least} at ${edge} s of ${most} for size ${size}`);
+        // A jump would press beyond what it leads to, and the joints would have to follow it at once. At the crouch the wish itself changes the push.
+        for (const second of record.load!.force.times.slice(1, -1).filter((one) => one > down + time(1e-6))) {
+          const [before, after] = (["left", "right"] as const).map((side): number => {
+            const force = new Float64Array(3);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(record.load!.force, second, side, force, null);
+            return force[1]!;
+          });
+          near(after, before!, 1e-9 * most, `load at the knot at ${second} s for size ${size}`);
+        }
+      }
+    }
   });
 
   test("one movement serves every size and both directions", (): void => {
@@ -441,8 +545,10 @@ describe("Movement of a common mass", (): void => {
         const { phase: id, centre, interval } = masses[0]!;
         assert.equal(id, 0);
         assert.deepEqual(interval, { start: 0, end: 1 });
-        for (const second of [0.5, end]) {
-          assert.ok(centre.times.includes(second));
+        // Where the last digit of a place at one metre moves the load by more than the tolerance, both seconds are one.
+        const knots: readonly number[] = [0.5, end].filter((second) => centre.times.includes(second));
+        assert.equal(knots.length, (12 * Number.EPSILON) / (duration * duration) > 1e-3 * FALL ? 1 : 2, `${duration} s: ${[...centre.times].join()}`);
+        for (const second of knots) {
           const [left, right, before, after] = Array.from({ length: 4 }, () => new Float64Array(3));
           AutoMovieGeometryCubicPieceOperations.readStagedCurve(centre, second, "left", left!, before!);
           AutoMovieGeometryCubicPieceOperations.readStagedCurve(centre, second, "right", right!, after!);
@@ -550,4 +656,68 @@ describe("Movement of a common mass", (): void => {
     assert.ok(group.missed[0]! < 1e-3);
     near(read(group.masses, 1)[0], 0.1, 1e-3, "place");
   });
+});
+
+test("weight passes across a hold in both directions, once per pair", (): void => {
+  const member = (body: number, mass: number): IGroup => ({
+    bodies: Int32Array.of(body), wishes: [], start: rest(0, 1 + body), end: null,
+    phases: [0, 1].map((i) => phase(i, i, i + 1, mass, i === body ? [region(body, 0, 0.3)] : [])),
+  });
+  const a = member(0, 60);
+  const b = member(1, 400);
+  for (const groups of [[a, b], [b, a]]) for (const count of [1, 2]) {
+    const answer = acceptStaged(AutoMovieKinematicsMassMovement.move({
+      gravity, tolerance: 1e-3, groups,
+      holds: Array.from({ length: count }, (_, relation) => ({ relation, a: 0, b: 1, interval: { start: 0, end: 2 } })),
+    }));
+    for (const { masses } of answer.groups) {
+      assert.equal(masses.length, 2);
+      for (const { bodies, phase, interval, centre, mass, load } of masses) {
+        assert.ok(load);
+        for (const second of [interval.start, interval.start + 0.5, interval.end]) {
+          near(evaluateStagedCurve(centre, second)[1], 1 + bodies[0]!, 1e-9, "height");
+          const weight = phase === bodies[0] ? 460 : mass;
+          near(evaluateStagedCurve(load.force, second)[1], weight * FALL, 1e-6, "vertical reaction");
+          for (const value of evaluateStagedCurve(load.moment, second)) near(value, 0, 1e-9, "turn");
+        }
+      }
+    }
+  }
+});
+
+test("independent changes of torque and point of application reach the load record", (): void => {
+  const pulse = (axis: number): IAutoMovieStagedCurve => {
+    const coefficients = new Float64Array(48);
+    coefficients[12 + 4 * axis + 1] = 100;
+    coefficients[24 + 4 * axis] = 1;
+    coefficients[24 + 4 * axis + 1] = -100;
+    return { kind: "place", width: 3, times: Float64Array.of(0, 0.02, 0.03, 0.04, 1), coefficients };
+  };
+  for (const mode of ["torque", "arm", "inner", "bow"]) {
+    const twist = constant(1, [0, 0, 0]);
+    if (mode === "torque") {
+      const one = pulse(1);
+      for (let i = 0; i < one.coefficients.length; ++i) one.coefficients[i] = one.coefficients[i]! * 10;
+      Object.assign(twist, one);
+    }
+    if (mode === "bow") twist.coefficients.set([0, 4, -4, 0], 4);
+    const inner = constant(1, [0, 0, 0]);
+    if (mode === "inner") inner.coefficients.set([0, 0, 2, -4 / 3], 4);
+    const { masses } = alone({
+      bodies: Int32Array.of(0), start: rest(0, 1), end: rest(0, 1), wishes: [],
+      base: constant(1, [0, 1, 0]),
+      phases: [{
+        ...phase(0, 0, 1, 72, [region(0, 0, 0.3)]), inner,
+        applied: [{ statement: 1, force: constant(1, [0, 0, mode === "arm" ? -10 : 0]), moment: twist,
+          ...(mode === "arm" && { at: pulse(0) }) }],
+      }],
+    });
+    const record = masses[0]!;
+    for (const second of [0, 0.02, 0.025, 0.03, 0.035, 0.04, 0.125, 0.5, 0.875, 1]) {
+      const turn = 4 * second * (1 - second);
+      const expected = mode === "inner" ? turn : mode === "bow" ? -turn
+        : -10 * Math.max(0, 1 - 100 * Math.abs(second - 0.03));
+      near(evaluateStagedCurve(record.load!.moment, second)[1], expected, 1e-8, mode);
+    }
+  }
 });

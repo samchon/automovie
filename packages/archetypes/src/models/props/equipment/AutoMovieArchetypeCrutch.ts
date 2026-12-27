@@ -4,9 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CRUTCH_BANDS } from "../../../internal/handheld-accessories/CRUTCH_BANDS";
 import { CRUTCH_COLORS } from "../../../internal/handheld-accessories/CRUTCH_COLORS";
+import { CRUTCH_DRESS } from "../../../internal/handheld-accessories/CRUTCH_DRESS";
 import { createCrutchArchetype } from "../../../internal/handheld-accessories/createCrutchArchetype";
+import { drawCrutch } from "../../../internal/handheld-accessories/drawCrutch";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a forearm crutch with an open cuff. */
 export namespace AutoMovieArchetypeCrutch {
@@ -14,6 +18,9 @@ export namespace AutoMovieArchetypeCrutch {
    * A single digital forearm crutch with an open half cuff, a handle along `+Z`
    * and a base that stands at the origin. The grip is on the handle's axis and
    * the tip is on the real bottom face with its local `+Y` pointing down.
+   *
+   * Use `detail: "high"` to show the rubber foot, the sliding tubes, the contoured grip
+   * and the flat band of the cuff.
    *
    * @param params Source and measured support geometry in metres and kilograms.
    * @param seed Stream for an adjustable setting.
@@ -26,7 +33,13 @@ export namespace AutoMovieArchetypeCrutch {
     AutoMovieArchetypeCrutch.Affordance,
     AutoMovieArchetypeCrutch.Dimension
   > {
-    return createCrutchArchetype(params, seed);
+    const { detail, ...crutch } = params;
+    return dressModel(
+      createCrutchArchetype(crutch, seed),
+      detail,
+      CRUTCH_DRESS,
+      drawCrutch,
+    );
   }
 
   /* The crutch's settings and local contacts. */
@@ -69,7 +82,7 @@ export namespace AutoMovieArchetypeCrutch {
   export const COLORS: Readonly<Record<Colored, string>> = CRUTCH_COLORS;
 
   /** Source and independent measurements. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     height?: number;

@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "./ObstacleDimension";
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
@@ -12,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
+import type { ObstacleDimension } from "./ObstacleDimension";
 
 /**
  * A laid bag, stepped on or over and lifted by the top edges of its ends. Its

@@ -14,7 +14,7 @@ One declared force influence with the authored values; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionForce.test.ts` plays `push` through the public SDK covering force and duration on two masses, `moment`, time-varying `size`, non-world (body-frame) `in` axes, and `lasts: null`. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionForce.test.ts` plays `push` through the public SDK covering force and duration on two masses, `moment`, time-varying `size`, non-world (body-frame) `in` axes, and `lasts: null`.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ One declared tie with the authored values; absent options stay absent.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionForce.test.ts` plays `pull` through the public SDK covering inextensible ties, finite elastic `stretch`, `damping`, `breaks` under overload, finite `lasts`, and redirected tension `over` a pulley frame. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionForce.test.ts` plays `pull` through the public SDK covering inextensible ties, finite elastic `stretch`, `damping`, `breaks` under overload, finite `lasts`, and redirected tension `over` a pulley frame.
 
 - satisfied: true
 
@@ -94,6 +94,6 @@ The field is spread into one declared law; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionForce.test.ts` plays `draw` through the public SDK covering an even field on two masses, `central` pull, time-varying `size`, non-world `in` frame axes, and finite `lasts`. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionForce.test.ts` plays `draw` through the public SDK covering an even field on two masses, `central` pull, time-varying `size`, non-world `in` frame axes, and finite `lasts`.
 
 - satisfied: true

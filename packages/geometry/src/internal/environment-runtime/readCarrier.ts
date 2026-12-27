@@ -54,9 +54,14 @@ export function readCarrier(
       : modelSites(model).get(car.runs);
     if (car.runs !== undefined && !runs)
       report(new EnvironmentFault([...field, "cars", car.id, "runs"], "Missing site, so the origin of the model runs on the way"));
-    const opened: IEnvironmentInput.IModel = model.poses?.get("cars/" + car.id) ?? model;
-    const closed: IAutoMovieModelProducts.IExtent = restExtent(model.scene.parts);
-    const wide: IAutoMovieModelProducts.IExtent = restExtent(opened.scene.parts);
+    const opened: IEnvironmentInput.IModel = model.poses?.get("cars/" + car.id) ??
+      model;
+    const closed: IAutoMovieModelProducts.IExtent = restExtent(
+      model.scene.parts,
+    );
+    const wide: IAutoMovieModelProducts.IExtent = restExtent(
+      opened.scene.parts,
+    );
     return {
       car,
       model,
@@ -90,12 +95,20 @@ export function readCarrier(
     if (!first)
       throw new EnvironmentFault([...at, "car"], "No car stops here", undefined, undefined, undefined, undefined,
         stop.car === undefined || names.has(stop.car));
-    const edge: ICarrierEdge | null = carrierEdge(first.model, stop.site, first.closed);
+    const edge: ICarrierEdge | null = carrierEdge(
+      first.model,
+      stop.site,
+      first.closed,
+    );
     if (!edge)
       throw new EnvironmentFault([...at, "site"], "Name an opening or a face of the car",
         { kind: "alternatives", values: (first.model.scene.affordances ?? [])
           .map((site) => site.id).filter((id) => carrierEdge(first.model, id, first.closed)) });
-    return { stop, served, edge, carried: prepareCompose(first.offset)(edge.frame) };
+    return {
+      stop,
+      served,
+      edge,
+      carried: prepareCompose(first.offset)(edge.frame),
+    };
   }
 }
-

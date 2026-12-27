@@ -100,7 +100,10 @@ export function readSurfaceDistance(
   const cut: boolean = least <= touch;
   const wrong: boolean =
     cut ||
-    (!(options?.outsideProven && type === "apart" && a.type === "convex" && corners.count <= 3) &&
+    (!(options?.outsideProven &&
+      type === "apart" &&
+      a.type === "convex" &&
+      corners.count <= 3) &&
       misplaced(places, atA, atB));
   if (!wrong && least === Infinity) return false;
   out.near = Math.max(least, -radius);
@@ -128,7 +131,8 @@ export function readSurfaceDistance(
     let witnessed: boolean = false;
     for (let at: number = 0; at < 3 * corners.count; at += 3) {
       carryPoint(places, atA, corners.vertices, at, atB, point);
-      const distance: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) - radius;
+      const distance: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) -
+        radius;
       if (distance + spread >= out.far) continue;
       out.far = distance + spread;
       witnessed = true;
@@ -159,14 +163,25 @@ export function readSurfaceDistance(
       for (let k: number = 0; k < 3; ++k) {
         const i0: number = 3 * k;
         const i1: number = 3 * ((k + 1) % 3);
-        const mx: number = 0.5 * (corners.vertices[i0]! + corners.vertices[i1]!);
-        const my: number = 0.5 * (corners.vertices[i0 + 1]! + corners.vertices[i1 + 1]!);
-        const mz: number = 0.5 * (corners.vertices[i0 + 2]! + corners.vertices[i1 + 2]!);
+        const mx: number = 0.5 *
+          (corners.vertices[i0]! +
+          corners.vertices[i1]!);
+        const my: number = 0.5 *
+          (corners.vertices[i0 +
+          1]! +
+          corners.vertices[i1 +
+          1]!);
+        const mz: number = 0.5 *
+          (corners.vertices[i0 +
+          2]! +
+          corners.vertices[i1 +
+          2]!);
         point[0] = mx;
         point[1] = my;
         point[2] = mz;
         carryPoint(places, atA, point, 0, atB, point);
-        const distance: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) - radius;
+        const distance: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) -
+          radius;
         if (distance + spread >= out.far) continue;
         out.far = distance + spread;
         witnessed = true;
@@ -325,7 +340,8 @@ export function readSurfaceDistance(
           qz - places[atB + 2]!,
           point,
         );
-        const probeDist: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) - radius;
+        const probeDist: number = sign * readSurfaceSpot(b, point, work, direct ? -out.far : -Infinity) -
+          radius;
         if (probeDist + spread < out.far) {
           out.far = probeDist + spread;
           turnDirection(
@@ -381,7 +397,11 @@ export function readSurfaceDistance(
         }
         if (iter === 16 && refine >= edge) refineExhausted = true;
       }
-      if ((bracketExhausted || refineExhausted) && out.far - spread - out.near > edge)
+      if (
+        (bracketExhausted ||
+        refineExhausted) &&
+        out.far - spread - out.near > edge
+      )
         out.exhausted = true;
     }
   }
@@ -439,7 +459,6 @@ export function readSurfaceDistance(
           limit,
           touch,
           work,
-          undefined,
           poses === places && limit === within && options?.frontier
             ? options.frontier
             : undefined,

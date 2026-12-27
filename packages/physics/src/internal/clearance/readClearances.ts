@@ -22,10 +22,14 @@ export function readClearances({
   readonly (AutoMoviePhysicsClearanceReading.IReading | null)[]
 > {
   const selection = prepared?.selection;
-  const pairs = selection === undefined ? declared : selection.map((i) => declared[i]!);
+  const pairs = selection === undefined
+    ? declared
+    : selection.map((i) => declared[i]!);
   const producer: string = "AutoMoviePhysicsClearanceReading.read";
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  const nearInvalid: boolean = near !== undefined && (Number.isNaN(near) || near < 0);
+  const nearInvalid: boolean = near !== undefined &&
+    (Number.isNaN(near) ||
+    near < 0);
   if (near !== undefined && nearInvalid)
     errors.push(clearanceFinding(producer, {
       kind: "range",
@@ -96,14 +100,16 @@ export function readClearances({
         finite = false;
         if (badLinks.has(link)) continue;
         badLinks.add(link);
-        errors.push(clearanceFinding(producer, {
-          kind: "range",
-          segments: ["places", link],
-          value: link,
-          expected: "Seven finite pose numbers for the link",
-          reason: `Link ${link} has a non-finite place or attitude.`,
-          fix: "Give finite place and attitude numbers for every link.",
-        }));
+        errors.push(
+          clearanceFinding(producer, {
+            kind: "range",
+            segments: ["places", link],
+            value: link,
+            expected: "Seven finite pose numbers for the link",
+            reason: `Link ${link} has a non-finite place or attitude.`,
+            fix: "Give finite place and attitude numbers for every link.",
+          }),
+        );
       }
       if (!finite) {
         lost.add(number);
@@ -123,11 +129,9 @@ export function readClearances({
       }));
       continue;
     }
-    const fault: string | null = prepared ? prepared.faults[selection?.[number] ?? number]! : clearanceFault(
-      type,
-      first.solids,
-      second.solids,
-    );
+    const fault: string | null = prepared
+      ? prepared.faults[selection?.[number] ?? number]!
+      : clearanceFault(type, first.solids, second.solids);
     if (fault === null) continue;
     lost.add(number);
     errors.push(
@@ -168,7 +172,9 @@ export function readClearances({
     number: number,
   ): AutoMoviePhysicsClearanceReading.IReading {
     const safeNear: number | undefined = nearInvalid ? undefined : near;
-    return reader.readPair(type, a, b, gap, places, safeNear, (uncertainty: number): void => {
+    return reader.readPair(type, a, b, gap, places, safeNear, (
+      uncertainty: number,
+    ): void => {
       warnings.push({
         ...clearanceFinding(producer, {
           kind: "undecided",

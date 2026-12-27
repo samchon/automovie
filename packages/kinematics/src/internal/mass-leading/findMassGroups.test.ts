@@ -137,6 +137,20 @@ const inspect = (staging: IAutoMovieStaging, name: string) => {
 };
 
 describe("What lies on a mass that a step moves", (): void => {
+  test("a request with no representable midpoint still owns its positive interval", () => {
+    const passes = bindPasses();
+    const staging = stack([30], false);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline rigs only"); } }));
+    const ways = valueOf(layWays({ passes, ...declared }));
+    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
+    const step = timed.steps.findIndex((_, index) => ledInStep(timed, index).some(({ body }) => body === 1));
+    const { pieces } = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+    for (const length of [Number.EPSILON / 2, Number.EPSILON]) {
+      const interval = { start: 0.5, end: 0.5 + length };
+      const { groups } = valueOf(findMassGroups(timed, pieces, step, [{ body: 1, isLed: true, interval }]));
+      assert.deepEqual(groups[0]!.phases.map((one) => one.interval), [interval]);
+    }
+  });
   test("the weight of a body that a later step moves is borne, with all that stands on it", (): void => {
     for (const masses of [[30, 50], [1000, 70, 5]]) {
       const { groups, holds } = inspect(stack(masses, false), "stand0");

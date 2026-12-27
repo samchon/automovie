@@ -50,7 +50,9 @@ export function prepareSkinMeshInto(
       );
     if (
       matrices !== undefined &&
-      (matrices.length % 9 !== 0 || matrices.length / 9 > (subset?.length ?? size / 3))
+      (matrices.length % 9 !== 0 ||
+        matrices.length / 9 > (subset?.length ??
+        size / 3))
     )
       throw new RangeError("Skin derivatives need one 3 by 3 matrix per selected prefix vertex");
     place(posed, undefined, offsets)(subset, matrices, out, morphWeights);

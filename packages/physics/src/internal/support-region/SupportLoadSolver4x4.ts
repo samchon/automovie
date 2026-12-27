@@ -63,7 +63,12 @@ export const SupportLoadSolver4x4 = {
   },
 
   /** Solve `A * out = rhs` using factored `(lu, piv)` with zero allocations (safe when `out === rhs`). */
-  solve4x4(lu: Float64Array, piv: Int32Array, rhs: Float64Array, out: Float64Array): void {
+  solve4x4(
+    lu: Float64Array,
+    piv: Int32Array,
+    rhs: Float64Array,
+    out: Float64Array,
+  ): void {
     const b0: number = rhs[piv[0]!]!;
     const b1: number = rhs[piv[1]!]!;
     const b2: number = rhs[piv[2]!]!;

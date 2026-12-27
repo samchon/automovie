@@ -9,6 +9,7 @@ import { HIGH_CHAIR_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_RE
 import { HIGH_CHAIR_TRAY_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_TRAY_REFERENCE";
 import { HIGH_CHAIR_UNITS } from "../../internal/seat-geometry/HIGH_CHAIR_UNITS";
 import { createHighChairArchetype } from "../../internal/seat-geometry/createHighChairArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs a floor-standing high chair with a front-edge seat contact. */
 export namespace AutoMovieArchetypeHighChair {
@@ -95,7 +96,10 @@ export namespace AutoMovieArchetypeHighChair {
    * Source location, required mass, optional tray and object ID and any other
    * size. A tray's size without a tray is reported.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

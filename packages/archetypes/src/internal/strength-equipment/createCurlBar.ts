@@ -12,9 +12,9 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CURL_BAR_UNITS } from "./CURL_BAR_UNITS";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 import { declareBarSleeves } from "./declareBarSleeves";
 import { drawBarSleeves } from "./drawBarSleeves";
-import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * A bar bent into a shallow W, with a slanted grip on either side of each bend.

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
 import { cutFree } from "./cutFree";
@@ -10,7 +11,6 @@ import { cutLegShares } from "./cutLegShares";
 import { cutLegs } from "./cutLegs";
 import { cutLength } from "./cutLength";
 import { cutStation } from "./cutStation";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** @param corners Receives each vertex at a corner of the piece's drawn outline. */
 export function cutRing(

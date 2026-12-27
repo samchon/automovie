@@ -13,20 +13,20 @@ import type { IAutoMovieGarmentWearer } from "../human";
 import type { IAutoMovieHumanProducts } from "../human/IAutoMovieHumanProducts";
 import type { IAutoMovieCombinePhysicalMassProperties } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
 import type { IAutoMovieRigEnd } from "../rig/IAutoMovieRigEnd";
 import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
+import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
 import type { IAutoMovieSoftBodySurface } from "../soft";
-import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
 import type { IAutoMovieMesh } from "./IAutoMovieMesh";
 import type { IAutoMovieModel } from "./IAutoMovieModel";
+import type { IAutoMovieModelPlace } from "./IAutoMovieModelPlace";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
@@ -204,7 +204,10 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
 
 export namespace IAutoMovieModelProducts {
   /** What lies in one room, by the share that is full. */
-  export interface IFill extends Pick<IAutoMovieRigContents, "share" | "channels"> {
+  export interface IFill extends Pick<
+    IAutoMovieRigContents,
+    "share" | "channels"
+  > {
     /** Qualified id of the part that is the room. */
     readonly part: string;
 
@@ -219,7 +222,10 @@ export namespace IAutoMovieModelProducts {
   }
 
   /** The stated part of a rig, with each site and each bend already in the frame of its link. */
-  export interface IStatedRig extends Omit<IAutoMovieModelRig, "couplings" | "ends" | "root" | "sites"> {
+  export interface IStatedRig extends Omit<
+    IAutoMovieModelRig,
+    "couplings" | "ends" | "root" | "sites"
+  > {
     /** The couplings, with each mechanism as the table or the sum that was measured. */
     readonly couplings?: IAutoMovieRig["couplings"];
     readonly sites?: readonly IAutoMovieModelProducts.IStatedSite[];

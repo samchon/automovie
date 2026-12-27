@@ -9,9 +9,11 @@ afterAll((): void => api.close());
 
 function changed(before: string, after: string, patch: string): string[] {
   const left: RetainedSourceFile | undefined = before
-    ? api.createSourceFile("left.test.ts", before) : undefined;
+    ? api.createSourceFile("left.test.ts", before)
+    : undefined;
   const right: RetainedSourceFile | undefined = after
-    ? api.createSourceFile("right.test.ts", after) : undefined;
+    ? api.createSourceFile("right.test.ts", after)
+    : undefined;
   try {
     return assertionNumbers(left?.sourceFile, right?.sourceFile, patch);
   } finally {
@@ -161,11 +163,11 @@ describe("numeric assertion edits", () => {
   });
 
   it("ignores fixtures, types, comments, strings and unchanged numbers", () => {
-    const before: string = 'assert.equal(x, 1e-12);';
+    const before: string = "assert.equal(x, 1e-12);";
     const after: string = [
       "const x: number = 31; // assert.equal(x, 9);",
       'const note = "expect(x).toBe(12)";',
-      'assert.equal<32>(',
+      "assert.equal<32>(",
       '  x, 1e-12, "up to 12 digits",',
       ");",
     ].join("\n");

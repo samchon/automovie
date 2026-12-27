@@ -3,6 +3,8 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 import type { IKept } from "./IKept";
 import type { IOwnedInput } from "./IOwnedInput";
 import type { IStore } from "./IStore";
+import { LONG_LIST } from "./LONG_LIST";
+import { SMALL_PART } from "./SMALL_PART";
 import { ownBinary } from "./ownBinary";
 
 /**
@@ -14,11 +16,17 @@ import { ownBinary } from "./ownBinary";
  * directly without allocation. Ordinary mutable plain records and arrays use
  * one single key walk with per-property descriptor/accessor checks instead of
  * allocating bulk descriptor maps. Maps are put in the order of their keys.
+ * What several places name is copied and charged once, and a long list by itself, by
+ * the rules of `measureValue`.
  */
 export function ownInput(store: IStore, value: unknown): IOwnedInput {
   const owners: Map<object, number> = new Map();
   const objects: Set<object> = new Set();
+  /** What was walked, as the record owns it. */
+  const walked: Map<object, unknown> = new Map();
   let bytes: number = 0;
+  /** How many parts were met whose bytes do not count for the part that names them. */
+  let elsewhere: number = 0;
   let sawAccessor: boolean = false;
 
   function visit(item: unknown): unknown {
@@ -34,9 +42,44 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     if (item === null || typeof item !== "object") return item;
     const kept: IKept | undefined = store.kept.get(item);
     if (kept !== undefined) {
+      ++elsewhere;
       for (const [owner, size] of kept.owners) owners.set(owner, size);
       return item;
     }
+    const known: unknown = walked.get(item);
+    if (known !== undefined) {
+      ++elsewhere;
+      return known;
+    }
+    const charged = Array.isArray(item) && Object.isFrozen(item)
+      ? store.charges.get(item)
+      : undefined;
+    if (charged) {
+      ++elsewhere;
+      owners.set(item, charged.bytes);
+      return item;
+    }
+    const before: number = bytes;
+    const outside: number = elsewhere;
+    const copy: unknown = own(item);
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+      ++elsewhere;
+      walked.set(item, copy);
+    } else if (bytes - before > SMALL_PART || copy !== item)
+      walked.set(item, copy);
+    if (
+      bytes - before > LONG_LIST &&
+      Array.isArray(copy) &&
+      elsewhere === outside
+    ) {
+      ++elsewhere;
+      owners.set(copy, bytes - before);
+      bytes = before;
+    }
+    return copy;
+  }
+
+  function own(item: object): unknown {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       const copy: unknown = ownBinary(item);
       const buffer: ArrayBufferLike | undefined = ArrayBuffer.isView(copy)
@@ -76,7 +119,9 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
         return copy;
       }
       let reusable: boolean = Object.getPrototypeOf(item) === Array.prototype;
-      let copy: unknown[] | undefined = reusable ? undefined : new Array(length);
+      let copy: unknown[] | undefined = reusable
+        ? undefined
+        : new Array(length);
       let present: number = 0;
       for (let i: number = 0; i < length; ++i) {
         const descriptor: PropertyDescriptor | undefined =

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -17,9 +18,9 @@ test("clear pushes an interior point in the lower-ear transition outside the she
   // Mid-transition below throat on a child-sized head, inside the shell by ~6 mm.
   const point: Float64Array = Float64Array.of(-0.02, -0.044, 0.056);
   const skinBefore: number = shell.radius(point[0]!, point[1]!, point[2]!);
-  assert.ok(Math.hypot(point[0]!, point[1]!, point[2]!) < skinBefore);
+  assert.ok(AutoMovieGeometryMath.hypot(point[0]!, point[1]!, point[2]!) < skinBefore);
   shell.clear(point, 0, margin);
-  const distAfter: number = Math.hypot(point[0]!, point[1]!, point[2]!);
+  const distAfter: number = AutoMovieGeometryMath.hypot(point[0]!, point[1]!, point[2]!);
   const skinAfter: number = shell.radius(point[0]!, point[1]!, point[2]!);
   assert.ok(distAfter >= skinAfter + margin - 1e-6, `${distAfter} < ${skinAfter + margin}`);
 

@@ -2,8 +2,10 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_LIP_GROUPS } from "./HUMAN_LIP_GROUPS";
 import { HUMAN_LIP_MEASURES } from "./HUMAN_LIP_MEASURES";
 import type { IHumanPigmentFit } from "./IHumanPigmentFit";
+import { fitHumanLipGroups } from "./fitHumanLipGroups";
 import { fitHumanPigment } from "./fitHumanPigment";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 import { measureHumanSkinLab } from "./measureHumanSkinLab";
@@ -24,6 +26,10 @@ test("the pigments of a colour that they made are found again", (): void => {
     assert.ok(fit.residual < 0.05, `${fit.residual}`);
     assert.ok(nclose(fit.melanin / melanin, 1, 0.02) && nclose(fit.haemoglobin / haemoglobin, 1, 0.02));
   }
+});
+
+test("the stored pigments of the measured lips are those that the reflectance gives", (): void => {
+  assert.deepEqual(HUMAN_LIP_GROUPS, fitHumanLipGroups());
 });
 
 test("lips are redder than the skin of every person and darken with its melanin", (): void => {

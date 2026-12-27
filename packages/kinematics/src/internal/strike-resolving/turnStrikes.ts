@@ -24,7 +24,8 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * What the struck body does afterwards tells that direction. An end that is a site has an outward
  * axis, and where its goal leaves the attitude open, this axis points along the push with the rank of
- * the goal. The turn about it stays open. An attitude that is stated counts.
+ * the goal. The turn about it stays open. An attitude that is stated counts. Where the target
+ * names no frame on the struck body, the two surfaces supply their own normal at the impact.
  *
  * The goal is stated anew in axes that are turned with the push. So its place has to be a number in
  * each direction. One that leaves a direction open says itself which way its end may face.
@@ -51,9 +52,11 @@ export function turnStrikes(
     )
       continue;
     const { value: pushed } = pushOfStrike(timed, { pieces }, statement);
-    if (!pushed) continue;
+    if (pushed === null || pushed.normal === null) continue;
     strikes.push(statement);
 
+    const target = rigidFrame(frames[0]!);
+    if (target === null || target.body === -1) continue;
     const { hold = {} } = goal.aim;
     const place: IAutoMovieVector3 | null = placeOf(hold.x, hold.y, hold.z);
     const isFree: boolean = [hold.turnX, hold.turnY, hold.turnZ].every(

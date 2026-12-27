@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
@@ -140,7 +141,7 @@ test("measurements keep their values and the natural waist tape encloses its cal
   // rhombus on those diagonals, 2 sqrt(W^2 + D^2), and the box, 2 (W + D).
   // Both natural waist calipers share the tape's plane.
   const m: IAutoMovieHumanBodyMeasures = value.measures;
-  assert.ok(m.waistCircumference >= 2 * Math.hypot(m.waistBreadth, m.waistDepth) - 1e-9);
+  assert.ok(m.waistCircumference >= 2 * AutoMovieGeometryMath.hypot(m.waistBreadth, m.waistDepth) - 1e-9);
   assert.ok(m.waistCircumference <= 2 * (m.waistBreadth + m.waistDepth) + 1e-9);
 });
 

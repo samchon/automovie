@@ -29,20 +29,16 @@ describe("collectTrailChannels", (): void => {
   const read = (
     channel: IAutoMovieRenderTrailChannel,
     value: ITrailChannelRead["value"],
-    invalid: boolean = false,
-  ): ITrailChannelRead => ({ channel, value, invalid });
+  ): ITrailChannelRead => ({ channel, value });
 
   test("writes one value per sample with what the owner declared of it", (): void => {
     const still = { x: 0, y: 0, z: 0 };
     assert.deepEqual(
-      collectTrailChannels(
-        [
-          [read(angle, 0), read(speed, null)],
-          [read(angle, 45), read(speed, still)],
-          [read(angle, 90), read(speed, null)],
-        ],
-        [0, 0.5, 1],
-      ),
+      collectTrailChannels([
+        [read(angle, 0), read(speed, null)],
+        [read(angle, 45), read(speed, still)],
+        [read(angle, 90), read(speed, null)],
+      ]),
       [
         {
           type: "scalar",
@@ -66,22 +62,12 @@ describe("collectTrailChannels", (): void => {
 
   test("leaves out a channel its owner had nowhere on the trail", (): void => {
     assert.deepEqual(
-      collectTrailChannels(
-        [[read(angle, 1), read(speed, null)]],
-        [0],
-      ).map(({ id }): string => id),
+      collectTrailChannels([[read(angle, 1), read(speed, null)]]).map(
+        ({ id }): string => id,
+      ),
       ["angle"],
     );
-    assert.deepEqual(collectTrailChannels([], []), []);
-    assert.deepEqual(collectTrailChannels([[]], [0]), []);
-  });
-
-  test("keeps a channel that was never finite and says at which seconds", (): void => {
-    const [channel] = collectTrailChannels(
-      [[read(angle, null)], [read(angle, null, true)]],
-      [2, 2.5],
-    );
-    assert.deepEqual(channel?.values, [null, null]);
-    assert.deepEqual(channel?.invalid, [2.5]);
+    assert.deepEqual(collectTrailChannels([]), []);
+    assert.deepEqual(collectTrailChannels([[]]), []);
   });
 });

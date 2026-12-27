@@ -6,12 +6,15 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { TOILET_FLUSH } from "../../../internal/plumbing-fixtures/TOILET_FLUSH";
 import { createToiletArchetype } from "../../../internal/plumbing-fixtures/createToiletArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A close-coupled toilet against a wall, whose lid and seat ring turn up. */
 export namespace AutoMovieArchetypeToilet {
@@ -35,7 +38,12 @@ export namespace AutoMovieArchetypeToilet {
     AutoMovieArchetypeToilet.Affordance,
     SanitaryDimension
   > {
-    return createToiletArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createToiletArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.sanitary,
+    );
   }
 
   /**
@@ -128,7 +136,10 @@ export namespace AutoMovieArchetypeToilet {
 
   /** The author's measures and an optional scene identifier. */
   export interface IParams
-    extends Partial<Record<Published, number>>, Record<Authored, number> {
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Published, number>>,
+      Record<Authored, number> {
     location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the toilet of the read sheet. `specimen` is

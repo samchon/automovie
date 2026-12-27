@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryConicOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPrimitiveMeshingOperations,
   AutoMovieGeometryVector3,
   AutoMovieGeometryVectorsOperations,
@@ -74,6 +75,7 @@ const { UP } = AutoMovieGeometryVectorsOperations;
 export function resolveRingModules(
   bones: readonly IAutoMovieFigureBone[],
   selected?: string,
+  oppositeHipX?: number,
 ): IAutoMovieRingModule[] {
   // Index before binding, as three.js clones a skeleton. Display bones also include non-rig
   // joints. Keep the last named record and preserve declaration order for the first
@@ -368,7 +370,7 @@ export function resolveRingModules(
     ) {
       const backY: number = headCentre.y - neckTop * NECK_PITCH_TANGENT;
       const slope: number = (jawTip[1] - backY) / (jawTip[2] - behind);
-      const frameScale: number = Math.hypot(1, slope);
+      const frameScale: number = AutoMovieGeometryMath.hypot(1, slope);
       jawRing = {
         centre: {
           x: headCentre.x,
@@ -676,12 +678,8 @@ export function resolveRingModules(
     treadBands(side);
   }
   function treadBands(side: "left" | "right"): void {
-    const subtalar: IAutoMovieFigureBone = boneAt(
-      `${side}Subtalar`,
-    );
-    const midfoot: IAutoMovieFigureBone = boneAt(
-      `${side}Midfoot`,
-    );
+    const subtalar: IAutoMovieFigureBone = boneAt(`${side}Subtalar`);
+    const midfoot: IAutoMovieFigureBone = boneAt(`${side}Midfoot`);
     const toes: Bone[] = children.get(midfoot.bone) ?? [];
     const toeCentre: IAutoMovieVector3 = average(toes);
     const foot: Bone | undefined = named.get(`${side}Foot`);
@@ -899,10 +897,11 @@ export function resolveRingModules(
     const oppositeThigh: Bone | undefined = upperLeg
       ? named.get(HUMAN_JOINT_TABLE.get(bone.bone)?.mirror ?? "")
       : undefined;
+    const otherX = oppositeThigh?.position[0] ?? oppositeHipX;
     const halfHipSpan: number | undefined =
-      oppositeThigh === undefined
+      otherX === undefined
         ? undefined
-        : Math.abs(bone.position[0] - oppositeThigh.position[0]) / 2;
+        : Math.abs(bone.position[0] - otherX) / 2;
     const proximalBreadth: number =
       halfHipSpan !== undefined && halfHipSpan > 0
         ? Math.min(proximal, 0.85 * halfHipSpan)
@@ -912,8 +911,16 @@ export function resolveRingModules(
     // the mean of ANSUR 1988 men's and women's axial sites measured down from the
     // knee: 0.346 and 0.359.
     const middleShare: number = lowerArm ? 0.2 : lowerLeg ? 0.3525 : 0.5;
-    const middleRadius: number =
-      upperArm || upperLeg ? (bone.radius + distal) / 2 : bone.radius;
+    // A short distal phalanx can already be inside the rounded cap at
+    // its middle. A span shorter than the radius has a spherical capsule.
+    const beyond = bone.tip !== null && HAND_DIGIT.test(bone.bone)
+      ? Math.max(0, length * middleShare - Math.max(0, length - bone.radius))
+      : 0;
+    const middleRadius: number = beyond > 0
+      ? Math.sqrt((bone.radius - beyond) * (bone.radius + beyond))
+      : upperArm || upperLeg
+        ? (bone.radius + distal) / 2
+        : bone.radius;
     const middleBreadth: number = upperLeg
       ? (proximalBreadth + distal) / 2
       : middleRadius;

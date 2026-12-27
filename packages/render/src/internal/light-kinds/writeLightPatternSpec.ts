@@ -9,8 +9,7 @@ import type { ILightPatternSpec } from "./ILightPatternSpec";
 import { LIGHT_PATTERN_SPEC_KEY } from "./LIGHT_PATTERN_SPEC_KEY";
 import { readLightPatternOwner } from "./readLightPatternOwner";
 import { readLightPatternSpec } from "./readLightPatternSpec";
-
-type JsonNumber = number | "-0";
+import { sameLightPattern } from "./sameLightPattern";
 
 /**
  * Record or clear a light's JSON-cloneable pattern declaration and physical
@@ -40,6 +39,12 @@ export function writeLightPatternSpec(
       : existing !== undefined
         ? existing.baseDecay
         : light.decay;
+  // A light is written at every second, and its pattern mostly stays.
+  if (
+    existing !== undefined && Object.is(existing.reach, reach) && Object.is(existing.baseDecay, baseDecay) &&
+    sameLightPattern(existing.pattern, pattern)
+  )
+    return;
   let hasNegZero: boolean = false;
   const encode = (value: number): JsonNumber => {
     if (Object.is(value, -0)) {
@@ -89,3 +94,5 @@ export function writeLightPatternSpec(
     ...(hasNegZero ? { hasNegZero: true } : {}),
   };
 }
+
+type JsonNumber = number | "-0";

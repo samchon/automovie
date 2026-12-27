@@ -69,7 +69,7 @@ test("nearly equal influences retain their support after rescaling", (): void =>
   const palette: string[] = ["hips", "spine", "chest", "neck", "rightShoulder", "rightUpperArm"];
   const row: [string, number][] = [];
   for (let i: number = 1; i <= 5; i++)
-    row.push([palette[i]!, 0.2 + (3 - i) * 2 ** -36]);
+    row.push([palette[i]!, 0.2 + (3 - i) * 1 / 68_719_476_736]);
   const { boneIndices, weights } = pack(palette, [row]);
   // Dyadic spacing leaves excesses in the exact ratio 4 : 3 : 2 : 1.
   assert.deepEqual(boneIndices, [1, 2, 3, 4]);

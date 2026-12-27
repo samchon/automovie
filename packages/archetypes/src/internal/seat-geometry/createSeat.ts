@@ -2,11 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { dressModel } from "../detail-forms/dressModel";
+import { SEAT_FORMS } from "./SEAT_FORMS";
 import { addSeatArticulations } from "./addSeatArticulations";
 import { addSeatLifts } from "./addSeatLifts";
 import { declareSeat } from "./declareSeat";
 import { drawSeat } from "./drawSeat";
-import { SEAT_FORMS } from "./SEAT_FORMS";
+import { seatDress } from "./seatDress";
 
 /** The sites that a seat may have on both of its sides. */
 const PAIRS = [
@@ -27,13 +29,17 @@ export function createSeat(
 > {
   const form = params.form ?? SEAT_FORMS[params.kind];
   const places: number = form.shared ? (params.places ?? 1) : 1;
-  const seat = addSeatLifts(
-    addSeatArticulations(
-      declareSeat(drawSeat(params, form, places, seed), params, form, places, detail),
+  const seat = dressModel(
+    addSeatLifts(
+      addSeatArticulations(
+        declareSeat(drawSeat(params, form, places, seed), params, form, places),
+        form,
+      ),
       form,
+      params.footHeight !== undefined,
     ),
-    form,
-    params.footHeight !== undefined,
+    detail,
+    seatDress(form, places),
   );
   const pairs = PAIRS.filter(([left]) =>
     seat.sites?.some(({ id }) => id === left),

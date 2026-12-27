@@ -28,7 +28,8 @@ export function evaluateFaceFit(
       if (estimate !== null) ++applied[i]!;
     }
   }
-  const mm = (total: number): number => MILLIMETRES_PER_METRE * total / samples.length;
+  const mm = (total: number): number => MILLIMETRES_PER_METRE * total /
+    samples.length;
   return {
     count: samples.length,
     applied,

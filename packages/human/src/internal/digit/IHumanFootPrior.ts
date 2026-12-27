@@ -44,9 +44,6 @@ export namespace IHumanFootPrior {
      */
     heel: number;
 
-    /** First metatarsal head, `a`: ANSUR II ball-of-foot length (0.739, 0.741). */
-    first: number;
-
     /**
      * Maestro's cascade, in mm of his reference foot (0, 3.3,
      * 6.5, 12). The first value is the second head's lead over the first. The

@@ -76,7 +76,10 @@ export function mixProductionRoomTone(
   );
   declared.forEach((bed: IAutoMovieProductionRoomTone, index: number): void => {
     if (
-      declared.some((other: IAutoMovieProductionRoomTone, at: number): boolean =>
+      declared.some((
+        other: IAutoMovieProductionRoomTone,
+        at: number,
+      ): boolean =>
         at < index &&
         (other.id === bed.id ||
           (other.startFrame < bed.endFrame && bed.startFrame < other.endFrame))) ||
@@ -187,7 +190,10 @@ export function mixProductionRoomTone(
         );
       const base: number = at * channels;
       for (let channel: number = 0; channel < channels; ++channel)
-        pcm[base + channel] = pcm[base + channel]! + value * everywhere[channel]!;
+        pcm[base +
+          channel] =
+          pcm[base +
+          channel]! + value * everywhere[channel]!;
     }
 
     // Branchless steady-state interior (no trig or modulo per sample).
@@ -208,7 +214,10 @@ export function mixProductionRoomTone(
         const value: number = level * loop[loopIndex]!;
         if (++loopIndex === loopLength) loopIndex = 0;
         for (let channel: number = 0; channel < channels; ++channel)
-          pcm[base + channel] = pcm[base + channel]! + value * everywhere[channel]!;
+          pcm[base +
+            channel] =
+            pcm[base +
+            channel]! + value * everywhere[channel]!;
         base += channels;
       }
     }
@@ -227,7 +236,10 @@ export function mixProductionRoomTone(
         );
       const base: number = at * channels;
       for (let channel: number = 0; channel < channels; ++channel)
-        pcm[base + channel] = pcm[base + channel]! + value * everywhere[channel]!;
+        pcm[base +
+          channel] =
+          pcm[base +
+          channel]! + value * everywhere[channel]!;
     }
   }
   return warnings;

@@ -45,5 +45,10 @@ export interface IFilmSampleSumProps {
    * Marches the scene's media over the sample's linear light before it is
    * added; absent leaves the media out.
    */
-  march?: () => IFilmHaze | null;
+  march?: (shown?: readonly THREE.Object3D[]) => IFilmHaze | null;
+
+  /**
+   * The visible objects of the scene, where the caller lists them.
+   */
+  shown?: readonly THREE.Object3D[];
 }

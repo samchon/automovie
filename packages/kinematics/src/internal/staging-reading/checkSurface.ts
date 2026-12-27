@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /**
  * Test the surface of a site.
  *
@@ -45,7 +44,9 @@ export function checkSurface(
     });
   }
   if (surface.type !== "solid") return;
-  const solid: Reading.IRigSolidPlace | undefined = names.solids.get(surface.solid);
+  const solid: Reading.IRigSolidPlace | undefined = names.solids.get(
+    surface.solid,
+  );
   if (link >= 0 && solid?.link !== link)
     Reading.refuseName(report, [...segments, "solid"], surface.solid, "a solid of the site's own link", rig.links[link]!.solids.map((
       { id },

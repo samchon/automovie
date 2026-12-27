@@ -1,6 +1,6 @@
 import {
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsLooseStopping,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -10,7 +10,8 @@ export function coursesOfLegs(
   legs: readonly AutoMovieKinematicsLooseStopping.ILooseLeg[],
 ): readonly AutoMovieKinematicsLooseStopping.ILooseCourse[] {
   return legs.map(({ request, before, runs }) => ({
-    bodies: AutoMovieKinematicsStagingNaming.bodiesOfRequest(request),
+    bodies: Int32Array.from(new Set(request.members.map(({ part }) => part.body))).sort(),
+    leaders: request.leaders,
     members: AutoMovieKinematicsStagingNaming.nameLoose(staging, request),
     before,
     runs,

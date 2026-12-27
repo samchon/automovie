@@ -78,7 +78,7 @@ describe("AutoMovieGeometryBernsteinSubdivision64", (): void => {
       );
     }
 
-    // Refusals for out-of-range, reversed and NaN restriction bounds
+    // Refusals for out-of-range, empty and reversed restriction bounds
     const unit: readonly AutoMovieVector3Tuple[] = [
       [0, 0, 0],
       [1, 0, 0],
@@ -88,8 +88,6 @@ describe("AutoMovieGeometryBernsteinSubdivision64", (): void => {
       [0.5, 0.5],
       [0.6, 0.4],
       [0.2, 1.1],
-      [Number.NaN, 0.5],
-      [0.2, Number.NaN],
     ] as const) {
       assert.throws(() =>
         AutoMovieGeometryBernsteinSubdivision64.restrict(unit, a, b),

@@ -11,7 +11,7 @@ import { boundFlags } from "./boundFlags";
 import { holdPose } from "./holdPose";
 import { solvePose } from "./solvePose";
 
-describe("boundFlags and missed-pose holdPose bypass", (): void => {
+describe("The bounds at which a pose stands", (): void => {
   test("matches holdPose atLeast and atMost flags across interior, lower, upper, and pinned bounds", (): void => {
     const freedoms: readonly IPoseProblem.IFreedom[] = [
       { body: 0, kind: "turn", axis: -1, coordinate: 0, scale: 1, width: 2, step: 0.5, cost: 1, habit: true, comfort: null },
@@ -30,10 +30,7 @@ describe("boundFlags and missed-pose holdPose bypass", (): void => {
     const full = holdPose(
       { freedoms },
       {
-        pose: { bodies: [] },
         rows: [],
-        misses: [],
-        departure: new Float64Array(4),
         ease: {
           bends: Float64Array.of(1, 1, 1, 1),
           weights: Float64Array.of(1, 1, 1, 1),
@@ -41,7 +38,6 @@ describe("boundFlags and missed-pose holdPose bypass", (): void => {
           cost: 0,
         },
         box,
-        findings: [],
       },
     );
     assert.deepEqual([...fast.atLeast], [1, 0, 1, 0]);
@@ -50,47 +46,14 @@ describe("boundFlags and missed-pose holdPose bypass", (): void => {
     assert.deepEqual([...fast.atMost], [...full.atMost]);
   });
 
-  test("solvePose performs zero holdPose load factorizations on a missed pose and runs holdPose on a met pose", (): void => {
-    const rig = drawChain("arm", [{ length: 0.5 }, { length: 0.5 }]);
-    const unreachable = stateBodies({
-      bodies: [{ rig, fixed: true }],
-      statements: [wishFrame({ id: "far", of: { type: "body", body: "arm", frame: "tip" }, hold: { x: 5, y: 0, z: 0 } })],
-    });
-    let missedCalls: number = 0;
-    const missedRes = solvePose(
-      { ...askPose(unreachable), rounds: 20 },
-      (problem, state) => {
-        ++missedCalls;
-        return holdPose(problem, state);
-      },
-    );
-    assert.equal(missedRes.success, true);
-    assert.equal(missedCalls, 0, "missed pose must skip holdPose load factorization");
-
-    const reachable = stateBodies({
-      bodies: [{ rig, fixed: true }],
-      statements: [wishFrame({ id: "near", of: { type: "body", body: "arm", frame: "tip" }, hold: { z: 0.3 } })],
-    });
-    let metCalls: number = 0;
-    const metRes = solvePose(
-      { ...askPose(reachable), rounds: 40 },
-      (problem, state) => {
-        ++metCalls;
-        return holdPose(problem, state);
-      },
-    );
-    assert.equal(metRes.success, true);
-    assert.equal(metCalls, 1, "met pose must run holdPose");
-  });
-
-  test("solvePose skips holdPose and avoids non-stationary KKT rate locks when a met pose is not eased", (): void => {
+  test("a joint may leave its bound where the pose is met and has not come to rest", (): void => {
     const rig = drawChain("arm", [
       { length: 0.5, freedom: { range: { least: 0, most: 150 } } },
       { length: 0.5, freedom: { range: { least: -150, most: 150 } } },
     ]);
     // At [0 deg, 60 deg], tip z = 0.5 * sin(60 deg) = sqrt(3) / 4; joint-1 sits on its lower bound 0.
-    // With near = [0 deg, 0 deg], the non-stationary objective slope pulls joint-1 into its lower bound,
-    // so calling holdPose when !eased would freeze joint-1 at rate 0 instead of letting it move inward.
+    // With near = [0 deg, 0 deg], the slope of what is left to ease pulls joint-1 into its lower bound,
+    // so a load of the bound read there would keep joint-1 at rate 0 instead of letting it move inward.
     const zTarget: number = Math.sqrt(3) / 4;
     const stated = stateBodies({
       bodies: [{ rig, fixed: true }],
@@ -113,18 +76,10 @@ describe("boundFlags and missed-pose holdPose bypass", (): void => {
         rates: Float64Array.of(0, 0),
       })),
     };
-    let uneasedCalls: number = 0;
-    const res = solvePose(
-      { ...base, habits: Int32Array.of(0, 1), near, guess, rounds: 1 },
-      (problem, state) => {
-        ++uneasedCalls;
-        return holdPose(problem, state);
-      },
-    );
+    const res = solvePose({ ...base, habits: Int32Array.of(0, 1), near, guess, rounds: 1 });
     assert.equal(res.success, true);
     assert.equal(res.value.answers.every(({ outcome }) => outcome.type === "met"), true);
     assert.equal(res.value.eased, false);
-    assert.equal(uneasedCalls, 0, "met but uneased pose must skip holdPose load factorization");
     const rates = res.value.pose.bodies[0]!.rates!;
     assert.ok(rates[0]! > 0, `joint-1 must be free to move inward off its lower bound when !eased, got ${rates[0]}`);
   });

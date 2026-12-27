@@ -21,7 +21,7 @@ export function prepareClearancePart(
   bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
   link: number,
   slack: number,
-): IClearancePart {
+): Omit<IClearancePart, "spins"> {
   const solids: IClearanceSolid[] = gatherClearanceSolids(
     bodies,
     link,

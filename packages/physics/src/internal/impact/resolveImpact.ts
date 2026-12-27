@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryDisjointSetOperations as Sets,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -15,10 +14,12 @@ import type { IImpactContact } from "./IImpactContact";
 import type { IImpactSystem } from "./IImpactSystem";
 import type { IImpactTouch } from "./IImpactTouch";
 import type { IProjectedJoins } from "./IProjectedJoins";
+import { STILL } from "./STILL";
 import { composeImpactSystem } from "./composeImpactSystem";
 import { directTouch } from "./directTouch";
 import { dropJoin } from "./dropJoin";
 import { findLoosenedJoin } from "./findLoosenedJoin";
+import { groupImpactRows } from "./groupImpactRows";
 import { prepareContacts } from "./prepareContacts";
 import { prepareImpactBody } from "./prepareImpactBody";
 import { projectJoins } from "./projectJoins";
@@ -27,7 +28,6 @@ import { pushImpactRow } from "./pushImpactRow";
 import { readImpactAfter } from "./readImpactAfter";
 import { readImpactTouch } from "./readImpactTouch";
 import { resolveRounds } from "./resolveRounds";
-import { STILL } from "./STILL";
 import { spanTouch } from "./spanTouch";
 import { tellImpact } from "./tellImpact";
 import { writeImpactRows } from "./writeImpactRows";
@@ -60,121 +60,178 @@ export function resolveImpact(
     const source: AutoMoviePhysicsImpact.ITouch = lies ? given : directTouch(given, bodies);
     if (!lies)
       told.push(tellImpact(
-        "range", index, "A direction from one side of a touch to the other",
+        ["touches", index, "normal"], "range", index, "A direction from one side of a touch to the other",
         `Touch ${index} has a normal without a length. ${source.response || !given.response ? "It is taken along the line between the centres of both sides." : "No line between both sides tells it either, so the pair passes."}`,
         "Give the normal of the two features that touch.",
       ));
     const { friction, sliding }: Partial<AutoMoviePhysicsImpact.IResponse> = source.response ?? {};
     if (friction !== undefined && sliding !== undefined && sliding > friction)
       told.push(tellImpact(
-        "conflict", [friction, sliding], "A friction in motion that is not above that at rest",
+        ["touches", index, "response", "sliding"], "conflict", [friction, sliding], "A friction in motion that is not above that at rest",
         `Touch ${index} has a friction of ${friction} at rest and of ${sliding} in motion, so it would let go and hold in turns. ${friction} counts for both.`,
         "Give the friction in motion a number that is at most that at rest.",
       ));
     return { source, row: 3 * index, axes: spanTouch(source.normal) };
   });
 
+  const asked = new Uint8Array(bodies.length);
+  const ask = ({ body, answers }: AutoMoviePhysicsImpact.ISide): void => {
+    if (answers && body >= 0) asked[body] = 1;
+  };
+  for (const { on } of pushes) ask(on);
+  for (const { response, a, b } of props.touches)
+    if (response) {
+      ask(a);
+      ask(b);
+    }
+  for (const { a, b } of joins) {
+    ask(a);
+    ask(b);
+  }
   const prepared: readonly (IImpactBody | null)[] = bodies.map((
     body,
     index,
   ) => {
-    const met = (
-      { body: one, answers }: AutoMoviePhysicsImpact.ISide,
-    ): boolean => one === index && answers;
-    const asked: boolean = pushes.some(({ on }) => met(on))
-      || [...props.touches.filter(({ response }) => response), ...joins].some((
-        { a, b },
-      ) => met(a) || met(b));
+    if (!asked[index]) return null;
     const moves: boolean = body.root === "answers" || body.freedoms.some((
       { state },
     ) => state !== "stiff");
-    return asked && moves ? prepareImpactBody(body, index, origin, told) : null;
+    return moves ? prepareImpactBody(body, index, origin, told) : null;
   });
 
-  const [rows, free] = writeImpactRows(
-    { ...props, touches: touches.map(({ source }) => source) },
-    prepared,
-    touches,
-    origin,
-  );
-  const whole: IImpactSystem = composeImpactSystem(rows);
-  let work: number = pushBodies(props, prepared, whole, origin);
+  const [rows, free] = writeImpactRows(props, prepared, touches, origin);
   const goals: Float64Array = Float64Array.from(
     joins.flatMap(({ speeds }) => [...speeds]),
   );
-  const statements: readonly number[] = joins.flatMap(({ statement, speeds }) =>
-    Array.from(speeds, () => statement),
+  const joinOf = joins.flatMap(({ speeds }, index) =>
+    Array.from(speeds, () => index),
   );
-  let projected: IProjectedJoins = projectJoins(whole, free, goals);
-  while (projected.conflict) {
-    const { row, by, rest } = projected.conflict;
-    // Each pass drops one row, so it ends.
+  const statements = joinOf.map((index) => joins[index]!.statement);
+  const groups = groupImpactRows(bodies.length, touches.length, rows).map(
+    ([label, indices]) => {
+      const local = indices.map((index) => rows[index]!);
+      const whole: IImpactSystem = composeImpactSystem(local);
+      const held: readonly number[] = indices.filter((index) => index >= free).map(
+        (index) => index - free,
+      );
+      return {
+        label,
+        indices,
+        local,
+        whole,
+        held,
+        count: indices.length - held.length,
+        wanted: Float64Array.from(held, (index) => goals[index]!),
+      };
+    },
+  );
+  let work: number = pushBodies(
+    props,
+    prepared,
+    groups.map(({ whole }) => whole),
+    origin,
+  );
+
+  // Elimination is independent, but the first conflicting row is always the
+  // first in the declaration, even when joins of two groups alternate.
+  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) =>
+    projectJoins(whole, count, wanted),
+  );
+  for (;;) {
+    let first: number = -1;
+    for (const [index, { conflict }] of projected.entries())
+      if (
+        conflict &&
+        (first < 0 ||
+        groups[index]!.held[conflict.row]! < groups[first]!.held[projected[first]!.conflict!.row]!)
+      )
+        first = index;
+    if (first < 0) break;
+    const { local, whole, held, count, wanted } = groups[first]!;
+    const { row, by, rest } = projected[first]!.conflict!;
     const dropped: number = Math.max(row, by);
-    const [own, against]: readonly [number, number] = [
-      statements[dropped],
-      by < 0 ? -1 : statements[Math.min(row, by)],
-    ];
+    const own: number = statements[held[dropped]!]!;
+    const against: number = by < 0 ? -1 : statements[held[Math.min(row, by)]!]!;
     told.push(tellImpact(
-      "conflict", [own, against], "Held directions that can all hold at once",
+      ["joins", joinOf[held[dropped]!]!], "conflict", [own, against], "Held directions that can all hold at once",
       `Statement ${own} holds a direction at a speed that ${by < 0 ? "nothing here can give it" : `statement ${against} rules out`}. Both lie ${rest[0].toPrecision(4)} apart in that direction, and the hold of statement ${own} is left out there.`,
       "Leave this direction to one of the statements, or give both the same speed.",
     ));
-    dropJoin(rows, whole, goals, dropped);
-    projected = projectJoins(whole, free, goals);
+    dropJoin(local, whole, wanted, dropped);
+    projected[first] = projectJoins(whole, count, wanted);
   }
-  const { system, given, answer } = projected;
-  const contacts: readonly IImpactContact[] = prepareContacts(
-    whole,
-    system,
-    touches,
-    told,
-  );
-
-  const before: Float64Array = system.speeds.slice();
-  const labels: readonly number[] = Sets.labelDisjointSet(
-    bodies.length,
-    rows.flatMap((sides): (readonly [number, number])[] => {
-      const [first, second] = sides.filter(({ body }) => prepared[body]);
-      return first && second ? [[first.body, second.body]] : [];
-    }),
-  );
   const amounts: Float64Array = new Float64Array(rows.length);
-  for (const label of new Set(labels)) {
-    const group: readonly IImpactContact[] = contacts.filter(({ row }) =>
-      rows[row].some(({ body }) => prepared[body] && labels[body] === label),
+  const touched: AutoMoviePhysicsImpact.ITouched[] = [];
+  const contactFindings: IFinding[][] = [];
+  const unsettled: IFinding[] = [];
+  let loosened: number = -1;
+  for (
+    const [index, { label, indices, whole, count, held, wanted }] of
+    groups.entries()
+  ) {
+    const { system, given, answer } = projected[index]!;
+    const met: IImpactTouch[] = [];
+    for (
+      let row: number = 0;
+      row < count && indices[row]! < 3 * touches.length;
+      row += 3
+    )
+      met.push({ ...touches[indices[row]! / 3]!, row });
+    const contacts: readonly IImpactContact[] = prepareContacts(
+      whole,
+      system,
+      met,
+      indices,
+      (row, finding) => (contactFindings[row] ??= []).push(finding),
     );
+    const before: Float64Array = system.speeds.slice();
+    const own: Float64Array = new Float64Array(indices.length);
     const residual: { max: number } = { max: 0 };
-    const rest: number = group.length
-      ? resolveRounds(system, group, amounts, residual)
+    const rest: number = contacts.length
+      ? resolveRounds(system, contacts, own, residual)
       : 0;
     if (rest > 0)
-      told.push(tellImpact(
-        "undecided", rest, "Touches that part, or stay together",
+      unsettled.push(tellImpact(
+        label >= 0 ? ["bodies", label] : [], "undecided", rest, "Touches that part, or stay together",
         `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
         "Give one of the bodies between them no rebound, or join those that move as one.",
       ));
     else if (residual.max > STILL)
-      told.push(tellImpact(
-        "undecided", residual.max, "Contact pushes converged within solver tolerance",
+      unsettled.push(tellImpact(
+        label >= 0 ? ["bodies", label] : [], "undecided", residual.max, "Contact pushes converged within solver tolerance",
         `The coupled contact solve around body ${label} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL}. The impulses of the last step are returned.`,
         "Reduce simultaneous friction coupling or relax redundant constraints.",
       ));
+    for (const [join, push] of given.entries()) {
+      own[count + join] = push;
+      for (let row: number = 0; row < count; ++row)
+        own[count + join] -= answer[join * count + row]! * own[row]!;
+    }
+    for (const [row, amount] of own.entries()) amounts[indices[row]!] = amount;
+    const lost: number = findLoosenedJoin(whole, wanted, own);
+    if (lost >= 0 && (loosened < 0 ||
+      held[lost]! < loosened))
+      loosened = held[lost]!;
+    // Prepared contacts keep row order, omitting rows that cannot answer.
+    let next: number = 0;
+    for (const touch of met) {
+      const contact = contacts[next];
+      const mobility: number = contact?.row === touch.row
+        ? contacts[next++]!.normal
+        : 0;
+      touched[indices[touch.row]! / 3] = readImpactTouch(
+        touch, system, -before[touch.row]!, mobility, own,
+      );
+    }
   }
-  for (const [held, push] of given.entries()) {
-    amounts[free + held] = push;
-    for (let row: number = 0; row < free; ++row)
-      amounts[free +
-      held] -= answer[held * free +
-      row] * amounts[row];
-  }
+  told.push(...contactFindings.flat(), ...unsettled);
+  // Work and final velocities accumulate in the original row order.
   for (const [row, amount] of amounts.entries())
     work +=
-    pushImpactRow(prepared, rows[row], amount);
-
-  const loosened: number = findLoosenedJoin(whole, goals, amounts);
+    pushImpactRow(prepared, rows[row]!, amount);
   if (loosened >= 0)
     told.push(tellImpact(
-      "conflict", statements[loosened], "A join that both sides can keep",
+      ["joins", joinOf[loosened]!], "conflict", statements[loosened], "A join that both sides can keep",
       `Statement ${statements[loosened]} holds two sides of which one answers only the join and the other only a touch, so the touch moves one against the other.`,
       "Let the sides of the join answer the same touches, or let it go at this second.",
     ));
@@ -189,15 +246,7 @@ export function resolveImpact(
       bodies: bodies.map((body, index) =>
         readImpactAfter(body, prepared[index], origin),
       ),
-      touches: touches.map((touch) =>
-        readImpactTouch(
-          touch,
-          system,
-          -before[touch.row],
-          contacts.find(({ row }) => row === touch.row)?.normal ?? 0,
-          amounts,
-        ),
-      ),
+      touches: touched,
       joins: joins.map(({ speeds }) => {
         const own: Float64Array = amounts.slice(begin, begin + speeds.length);
         begin += speeds.length;

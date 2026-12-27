@@ -13,6 +13,7 @@ import { joinCurves } from "./joinCurves";
 import { leadingLink } from "./leadingLink";
 import { overlaps } from "./overlaps";
 import { partLinks } from "./partLinks";
+import { standsStill } from "./standsStill";
 
 /**
  * The curves of a body that is still being solved, over an interval in which one thing
@@ -125,7 +126,7 @@ export function solvedCurves(
     coordinates: alone
       ? coordinates
       : rig.coordinates.map(({ of }, index) =>
-          join(
+          standsStill(entries, index) ? null : join(
             (entry) => entry.coordinates[index] ?? holdValue("scalar", [entry.still[index]!], entry.interval),
             `the coordinate ${of}`,
           ),

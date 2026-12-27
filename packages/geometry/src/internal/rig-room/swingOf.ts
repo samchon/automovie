@@ -80,14 +80,20 @@ export function swingOf(
     const anglesX: number =
       (along * (first * toFirstX + second * toSecondX)) / out -
       out * (byX.x * px + byX.y * py + byX.z * pz);
-    const azimuthsX: number = (first * toSecondX - second * toFirstX) / out / out;
+    const azimuthsX: number = (first * toSecondX -
+      second * toFirstX) /
+      out /
+      out;
 
     const toFirstY: number = byY.x * fx + byY.y * fy + byY.z * fz;
     const toSecondY: number = byY.x * ax + byY.y * ay + byY.z * az;
     const anglesY: number =
       (along * (first * toFirstY + second * toSecondY)) / out -
       out * (byY.x * px + byY.y * py + byY.z * pz);
-    const azimuthsY: number = (first * toSecondY - second * toFirstY) / out / out;
+    const azimuthsY: number = (first * toSecondY -
+      second * toFirstY) /
+      out /
+      out;
 
     const built: ISwingShare.ISlope[] = new Array<ISwingShare.ISlope>(
       slopes.length,

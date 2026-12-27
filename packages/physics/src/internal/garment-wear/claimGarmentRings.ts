@@ -6,10 +6,9 @@ import type { IGarmentRing } from "./IGarmentRing";
  * Share the surface of a wearer among the parts that a garment goes round.
  *
  * A point belongs to the part whose line is nearest, each distance taken as a share of the part's
- * mean radius. A part that the garment does not name goes with the named one that it carries on at an end,
- * as the legs below a trunk do under a long coat. A part that joins another one at its side, as an arm
- * does a trunk, belongs to nothing here. What two named parts both carry on into is
- * shared by nearness, as the hips are between two legs.
+ * mean radius. A part that the garment does not name goes with the named one that it carries on at an end.
+ * A part that joins another one at its side belongs to nothing here. What two named parts both carry
+ * on into, as branches do into their stem, is shared by nearness.
  *
  * @param rings Every part that the wearer states.
  * @param names The parts that the garment goes round.
@@ -25,14 +24,24 @@ export function claimGarmentRings(
   readonly beside: readonly (readonly number[])[];
 } {
   const all: readonly [string, IGarmentRing][] = [...rings];
-  const named: ReadonlyMap<string, number> = new Map(names.map((name, i) => [name, i]));
+  const named: ReadonlyMap<string, number> = new Map(
+    names.map((name, i) => [name, i]),
+  );
   /** For each part of the wearer the named ones that go on into it. */
-  const claims: number[][] = all.map(([name]) => named.has(name) ? [named.get(name)!] : []);
+  const claims: number[][] = all.map(([name]) =>
+    named.has(name) ? [named.get(name)!] : [],
+  );
   for (const [i, name] of names.entries()) {
-    const reached: Set<number> = new Set([all.findIndex(([other]) => other === name)]);
+    const reached: Set<number> = new Set([
+      all.findIndex(([other]) => other === name),
+    ]);
     for (const from of reached)
       for (const [to, [other, ring]] of all.entries())
-        if (!reached.has(to) && !named.has(other) && goesOn(all[from]![1], ring)) {
+        if (
+          !reached.has(to) &&
+          !named.has(other) &&
+          goesOn(all[from]![1], ring)
+        ) {
           reached.add(to);
           claims[to]!.push(i);
         }
@@ -57,7 +66,9 @@ export function claimGarmentRings(
       return owner;
     },
     beside: names.map((_, i) => [
-      ...new Set(claims.filter((claimed) => claimed.includes(i)).flat().filter((other) => other !== i)),
+      ...new Set(claims.filter((claimed) => claimed.includes(i)).flat().filter((
+        other,
+      ) => other !== i)),
     ]),
   };
 }

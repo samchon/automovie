@@ -10,7 +10,10 @@ export function readPart(
   at: number,
 ): readonly number[] {
   const piece: number = trackPiece(times, at);
-  const seconds: number = Math.max(0, Math.min(at, times.at(-1)!) - times[piece]!);
+  const seconds: number = Math.max(
+    0,
+    Math.min(at, times.at(-1)!) - times[piece]!,
+  );
   const cubics: Float64Array = Float64Array.from(
     coefficients.slice(4 * width * piece, 4 * width * (piece + 1)),
   );

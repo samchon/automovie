@@ -28,6 +28,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { foldAll } from "./foldAll";
 import { playMovement } from "./playMovement";
 
 const RADIUS: number = 0.25;
@@ -130,6 +131,68 @@ describe("The movement as it is played", (): void => {
       );
       const afterResumed: number = cartAt(resumedTimed, secondLeg, 2)[1];
       near(afterResumed, beforeResumed, 1e-6, "prior root correction counted once at resumed boundary");
+      const ended = { ...timed, begin: timed.schedule.seconds.indexOf(4) };
+      const restored = valueOf(playMovement(ended, { ...firstLeg, resumed: firstLeg.pieces }));
+      const replaced = valueOf(playMovement(ended, { ...restored, resumed: start.pieces }));
+      const cleared = valueOf(playMovement(ended, { ...restored, resumed: undefined }));
+      for (const current of [restored, replaced, cleared]) {
+        const fresh = valueOf(playMovement(ended, { ...current, made: undefined }));
+        assert.deepEqual(current.made!.carried.pieces, fresh.made!.carried.pieces);
+        assert.deepEqual(cartAt(ended, current, 2), cartAt(ended, fresh, 2));
+      }
+      near(cartAt(ended, replaced, 2)[1], cartAt(timed, start, 2)[1], 1e-6, "the replacement supplies its own root");
+      near(cartAt(ended, cleared, 2)[1], beforeResumed, 1e-6, "without a restored piece the correction applies again");
     });
+  });
+});
+
+test("a chain of overlapping corrections keeps the order of every pair", () => {
+  withTimed(stage([]), (timed) => {
+    const piece = (start: number, end: number, turn: number) => {
+      const interval = { start, end };
+      return {
+        body: CART, interval, holder: -1, still: Float64Array.of(0),
+        place: null, attitude: null, coordinates: [standCurve("scalar", [turn], interval)],
+      };
+    };
+    const base = [piece(0, 4, 0)];
+    const changes = [piece(0, 2, 1), piece(1, 3, 2), piece(2, 4, 3)];
+    const calls: number[][] = [];
+    const folded = valueOf(foldAll({ ...timed, passes: {
+      ...timed.passes, foldMotion: (props) => {
+        calls.push(props.corrections.map((one) => one.interval.start));
+        return timed.passes.foldMotion(props);
+      },
+    } }, base, changes));
+    assert.deepEqual(calls, [[0], [1], [2]]);
+    let expected: typeof folded = base;
+    for (const one of changes) expected = valueOf(foldAll(timed, expected, [one]));
+    assert.deepEqual(folded, expected);
+  });
+});
+
+test("ten finished pieces reach the next leg unchanged and only the last piece reaches the fold", (): void => {
+  withTimed(stage([]), (timed) => {
+    const pieces = Array.from({ length: 11 }, (_, start) => {
+      const interval = { start, end: start + 1 };
+      return {
+        body: CART, interval, holder: -1, still: Float64Array.of(0),
+        place: standCurve("place", [0, 0, start], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: [standCurve("scalar", [0], interval)],
+      };
+    });
+    const correction = { ...pieces[10]!, place: null, attitude: null, coordinates: [standCurve("scalar", [1], pieces[10]!.interval)] };
+    const calls: number[][] = [];
+    const folded = valueOf(foldAll({ ...timed, passes: {
+      ...timed.passes, foldMotion: (props) => {
+        calls.push(props.pieces.map((piece) => piece.interval.start));
+        return timed.passes.foldMotion(props);
+      },
+    } }, pieces, [correction], new Set(pieces.slice(0, 10))));
+    assert.deepEqual(calls, [[10]]);
+    assert.equal(folded.length, 11);
+    for (let index = 0; index < 10; ++index) assert.equal(folded[index], pieces[index]);
+    assert.deepEqual(folded[10], valueOf(foldAll(timed, [pieces[10]!], [correction]))[0]);
   });
 });

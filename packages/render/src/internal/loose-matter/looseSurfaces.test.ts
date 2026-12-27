@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -33,7 +34,7 @@ function volumeOf({ place, points, triangles }: ILooseSurface, at: readonly numb
     ];
     volume += (p![0]! * area[0]! + p![1]! * area[1]! + p![2]! * area[2]!) / 6;
     const facing: number = [0, 1, 2].reduce((sum, axis): number => sum + normals[3 * a! + axis]! * area[axis]!, 0);
-    if (Math.hypot(...area) > 1e-9) assert.ok(facing > 0, `triangle ${first / 3} is turned against its normal`);
+    if (AutoMovieGeometryMath.hypot(area[0]!, area[1]!, area[2]!) > 1e-9) assert.ok(facing > 0, `triangle ${first / 3} is turned against its normal`);
   }
   assert.ok([...edges.values()].every((sum): boolean => sum === 0), "the surface is open");
   return volume;
@@ -43,7 +44,7 @@ function volumeOf({ place, points, triangles }: ILooseSurface, at: readonly numb
 const SQUARE: readonly number[] = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
 
 /** Area of the section of a cord of 32 sides for each square of its radius. */
-const SECTION: number = 16 * Math.sin(Math.PI / 16);
+const SECTION: number = 16 * AutoMovieGeometryMath.sin(Math.PI / 16);
 
 describe("surfaces of loose matter", (): void => {
   test("draws a sheet as a closed shell of its thickness, also where it is cut apart", (): void => {
@@ -63,6 +64,15 @@ describe("surfaces of loose matter", (): void => {
     }
   });
 
+  test("takes the normals of the matter that its parts were bent by", (): void => {
+    for (const surface of [looseSheet([0, 1, 2, 0, 2, 3], 0.1, 4), looseVolume([0, 1, 2, 3], SQUARE)]) {
+      const at: Float32Array = Float32Array.from(SQUARE);
+      const [positions, normals]: readonly Float32Array[] = [0, 1].map((): Float32Array => new Float32Array(3 * surface.points.length));
+      surface.place(at, positions!, normals!, Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0));
+      assert.deepEqual([...normals!.subarray(0, 12)], [1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0]);
+    }
+  });
+
   test("draws an open cord with two ends and a closed one with none", (): void => {
     const area: number = SECTION * 0.01;
     assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
@@ -72,7 +82,7 @@ describe("surfaces of loose matter", (): void => {
     assert.ok(ball > 0.8 * (4 / 3) * Math.PI * 0.001 && ball < (4 / 3) * Math.PI * 0.001);
     // A ring that leaves its plane, so the last side of the tube does not meet the first by itself.
     const ring: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] =>
-      [Math.cos((Math.PI * i) / 8), Math.sin((Math.PI * i) / 8), 0.3 * Math.sin((Math.PI * i) / 4)]).flat();
+      [AutoMovieGeometryMath.cos((Math.PI * i) / 8), AutoMovieGeometryMath.sin((Math.PI * i) / 8), 0.3 * AutoMovieGeometryMath.sin((Math.PI * i) / 4)]).flat();
     const cells: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] => [i, (i + 1) % 16]).flat();
     assert.ok(volumeOf(looseCord(cells, (): number => 0.05, ring), ring) > 0);
   });
@@ -85,7 +95,7 @@ describe("surfaces of loose matter", (): void => {
     const normals: Float32Array = new Float32Array(3 * surface.points.length);
     surface.place(Float32Array.from(places), new Float32Array(normals.length), normals);
     // The radius loses 0.1 in each metre, so the side leans back by that slope.
-    assert.ok(Math.abs(normals[1]! - 0.1 / Math.hypot(1, 0.1)) < 1e-6, `${normals[1]}`);
+    assert.ok(Math.abs(normals[1]! - 0.1 / AutoMovieGeometryMath.hypot(1, 0.1)) < 1e-6, `${normals[1]}`);
   });
 
   test("lays the pieces of a cut cord end to end, in whatever order and direction they come", (): void => {

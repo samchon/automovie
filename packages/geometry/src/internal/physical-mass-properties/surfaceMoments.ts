@@ -34,7 +34,9 @@ export function surfaceMoments(
   for (const loop of faces)
     for (let i: number = 2; i < loop.length; ++i) {
       // Near the faces the squares keep the digits that a far origin would take.
-      const [a, b, c] = [loop[0]!, loop[i - 1]!, loop[i]!].map((p) => subtract(p, origin)) as
+      const [a, b, c] = [loop[0]!, loop[i - 1]!, loop[i]!].map((p) =>
+        subtract(p, origin),
+      ) as
         [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
       const sum: IAutoMovieVector3 = add(add(a, b), c);
       const own: number = length(cross(subtract(b, a), subtract(c, a))) / 2;
@@ -61,10 +63,17 @@ export function surfaceMoments(
   const across: number = middle.x * middle.y - xy / area;
   const along: number = middle.x * middle.z - xz / area;
   const up: number = middle.y * middle.z - yz / area;
-  const { moments, rotation }: IAutoMoviePrincipalTensorFrame = physicalPrincipalAxes([
-    [y + z, across, along],
-    [across, x + z, up],
-    [along, up, x + y],
-  ]);
-  return { area, centroid: add(origin, middle), unit: moments, inertiaRotation: rotation };
+  const { moments, rotation }: IAutoMoviePrincipalTensorFrame = physicalPrincipalAxes(
+    [
+      [y + z, across, along],
+      [across, x + z, up],
+      [along, up, x + y],
+    ],
+  );
+  return {
+    area,
+    centroid: add(origin, middle),
+    unit: moments,
+    inertiaRotation: rotation,
+  };
 }

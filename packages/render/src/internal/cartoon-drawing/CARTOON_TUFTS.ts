@@ -15,8 +15,8 @@
  * coverage is spread over the bare gaps.
  *
  * `width`, `full` and `far` are empirical NPR defaults rather than
- * paper-prescribed constants. Verified in `CARTOON_TUFTS.test.ts` at alpha
- * cutoffs 0.3 and 0.5: `mass.full` keeps open gaps between sparse leaves while
+ * paper-prescribed constants. Measured at alpha cutoffs 0.3 and 0.5 on painted
+ * cards: `mass.full` keeps open gaps between sparse leaves while
  * closing fine gaps between dense strands across mip levels 1 to 4, and
  * `ink.far` keeps a two-texel stroke visible at mip level 4 (16 texels per
  * pixel) where the unscaled `ink.full` threshold drops it.

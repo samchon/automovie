@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { QUADRUPED_INPUTS } from "../../../executable/cases/internal/QUADRUPED_INPUTS";
 import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
@@ -31,13 +30,11 @@ const OWN = {
   deer: (seed: number) => AutoMovieArchetypeDeer.create({}, seed),
 };
 
-for (const [index, params] of ([
-  ...Object.values(QUADRUPED_INPUTS),
-  { ...QUADRUPED_INPUTS.dog, cohort: "sled", mass: 26 },
-  { ...QUADRUPED_INPUTS.cat, build: { withers: 0.315 }, mass: 6 },
-] as const).entries())
-  test(`keeps the coat and joint travel under the detailed ${params.kind} head at seed ${index}`, () => {
-    const seed: number = index;
+// One animal of each head: with ears on it, by a place and by a length of the nose, of a tacked and an
+// untacked producer.
+for (const params of [QUADRUPED_INPUTS.horse, QUADRUPED_INPUTS.dog, QUADRUPED_INPUTS.cat, QUADRUPED_INPUTS.camel])
+  test(`keeps the coat and joint travel under the detailed ${params.kind} head`, () => {
+    const seed: number = 1;
     const low = AutoMovieArchetypeQuadruped.create({ ...params, detail: "low" }, seed);
     const high = AutoMovieArchetypeQuadruped.create({ ...params, detail: "high" }, seed);
     assert.deepEqual(low, AutoMovieArchetypeQuadruped.create(params, seed));
@@ -70,15 +67,12 @@ test("the age table carries detail through to a foal with measured ear hinges", 
   );
 });
 
-test("builds each kind as that kind's own family builds it from the same seed", (): void => {
-  assert.deepEqual(
-    inspectArchetypeKindSelection(
-      AutoMovieArchetypeQuadruped.KINDS,
-      (kind, seed) => AutoMovieArchetypeQuadruped.create(QUADRUPED_INPUTS[kind], seed),
-      OWN,
-    ),
-    [],
-  );
+test("declares each kind as that kind's own family does from the same seed", (): void => {
+  for (const kind of AutoMovieArchetypeQuadruped.KINDS) {
+    const chosen = AutoMovieArchetypeQuadruped.create(QUADRUPED_INPUTS[kind], 7);
+    assert.deepEqual(chosen, OWN[kind](7));
+    assert.equal(chosen.draw.family, kind);
+  }
 });
 
 test("reports an undocumented kind, offering the documented kinds", (): void => {

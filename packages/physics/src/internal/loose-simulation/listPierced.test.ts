@@ -20,6 +20,7 @@ describe("Where two loose parts lie in each other", (): void => {
       matters: [{ first: 0, count }, { first: count, count: 3 }],
       owners: [...Array.from({ length: count }, () => 0), 1, 1, 1],
       meshes: {
+        joins: null,
         facets: Uint32Array.of(0, 1, 2, ...upright), edges: Uint32Array.of(0, 1, 1, 2, 2, 0, count, count + 1, count + 1, count + 2, count + 2, count),
         volumes: volume ? [{ matter: 0, wear: 0, volume: { first: 0, count, mesh: { cells: Uint32Array.of(0, 1, 2, 3) } } }] : [],
       },

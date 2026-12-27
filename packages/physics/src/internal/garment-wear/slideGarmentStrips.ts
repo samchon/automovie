@@ -27,7 +27,8 @@ export function slideGarmentStrips(
   }
   for (let sweep: number = 0; sweep < SWEEPS; ++sweep)
     for (const [i, all] of joined)
-      moves[i] = all.reduce((sum, { other, gap }) => sum + moves[other]! + gap, 0) / all.length;
+      moves[i] =
+        all.reduce((sum, { other, gap }) => sum + moves[other]! + gap, 0) / all.length;
   const sizes: Float64Array = new Float64Array(count);
   for (let i: number = 0; i < count; ++i) {
     const root: number = findDisjointSet(parent, i);

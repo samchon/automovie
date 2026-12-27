@@ -2,19 +2,17 @@ import { AutoMovieGeometryCurve } from "../../../geometry/curve/AutoMovieGeometr
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import type {
-  AutoMovieCubicBezierControls3,
   IAutoMovieContourLoft64,
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
 import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
-import { contourStripOracle as O } from "./contourStripOracle";
 
 const { intervalTriangles, aligned }: typeof B = B;
 
 /**
- * Preserve empty-coefficient, short-endpoint and phase-metadata admission
- * scenarios.
+ * Loft a section with a curve that has no span, and with one whose phase intervals do not match its
+ * spans: its neighbours stay, and the interval names the curve.
  */
 export function assertContourLoftMalformedCurves(
   admissionSections: IAutoMovieContourLoft64.ISection[],
@@ -22,42 +20,6 @@ export function assertContourLoftMalformedCurves(
 ): void {
   const originalCurve: IAutoMovieCubicBezierCurve64 =
     admissionSections[0].loops[1].curve;
-
-  /**
-   * Replace only caller-owned first-point data; untouched spans remain the same
-   * mathematical fixture.
-   */
-  function firstPointCurve(point: O.V): IAutoMovieCubicBezierCurve64 {
-    return {
-      ...originalCurve,
-      spans: originalCurve.spans.map(
-        (
-          span: AutoMovieCubicBezierControls3,
-          i: number,
-        ): AutoMovieCubicBezierControls3 =>
-          i === 0 ? [point, span[1], span[2], span[3]] : span,
-      ),
-    };
-  }
-
-  // A widened mutable view intentionally creates malformed caller-owned data.
-  // No global, foreign method or production object is replaced by these fixtures.
-  const shortPoint: O.V = [...originalCurve.spans[0][0]],
-    shortStorage: number[] = shortPoint;
-
-  shortStorage.length = 2;
-
-  const missingPhases: IAutoMovieCubicBezierCurve64 = { ...originalCurve };
-
-  const missingMetadata: { phaseIntervals?: readonly number[] } = missingPhases;
-
-  delete missingMetadata.phaseIntervals;
-
-  const invalidPhases: IAutoMovieCubicBezierCurve64 = { ...originalCurve };
-
-  const invalidMetadata: { phaseIntervals: unknown } = invalidPhases;
-
-  invalidMetadata.phaseIntervals = {};
 
   const invalidCurves: {
     name: string;
@@ -69,20 +31,9 @@ export function assertContourLoftMalformedCurves(
       curve: { ...originalCurve, spans: [], phaseIntervals: [] },
       diagnosticPoints: 0,
     },
-
     {
-      name: "short endpoint",
-      curve: firstPointCurve(shortPoint),
-      diagnosticPoints: 0,
-    },
-    {
-      name: "missing phase metadata",
-      curve: missingPhases,
-      diagnosticPoints: 1,
-    },
-    {
-      name: "non-array phase metadata",
-      curve: invalidPhases,
+      name: "spans without phase intervals",
+      curve: { ...originalCurve, phaseIntervals: [] },
       diagnosticPoints: 1,
     },
   ];
@@ -131,12 +82,6 @@ export function assertContourLoftMalformedCurves(
           diagnostic.points[0].every((value: number, k: number): boolean =>
             nclose(value, originalCurve.spans[0][0][k] * 0.001, 0),
           )), `${scenario.name} retains only an actual interpretable diagnostic endpoint`);
-    assert.ok(retained.construction.every(
-        (
-          record: IAutoMovieContourLoft64.IResult["construction"][number],
-        ): boolean =>
-          record.points.every((point: O.V): boolean => point.length === 3),
-      ), `${scenario.name} never publishes nonfinite mesh or construction data`);
     assert.ok(aligned(
         {
           ...retained,

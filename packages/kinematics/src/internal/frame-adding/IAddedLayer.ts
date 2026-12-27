@@ -5,20 +5,36 @@ import type {
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import type { IPasses } from "../leg-solving/IPasses";
+import type { IWrittenAdditions } from "../motion-addition/IWrittenAdditions";
 
 /** What the additions and the draws of the manners lay over the stated movement. */
 export interface IAddedLayer {
+  /** Precision of the movement that produced this layer. Absent on an empty initial layer. */
+  readonly tolerance?: AutoMovieKinematicsMotionAddition.IProps["tolerance"];
+
   /** These statements. */
   readonly statements: readonly IAutoMovieResolvedStatement[];
 
   /** The seconds of all moments, for which it was laid. */
   readonly seconds: Float64Array;
 
-  /** The entries of the stated movement that they change or read, and all where one follows a measure. */
+  /** The entries of the stated movement whose joints they change or read. */
   readonly below: readonly IAutoMovieResolvedPieces[];
+
+  /**
+   * The entries on which the measures that they follow hang, each with its root. Absent, they
+   * follow none that is read again.
+   */
+  readonly measured?: readonly IAutoMovieResolvedPieces[];
+
+  /** What they were written from. Absent, nothing was written. */
+  readonly written?: IWrittenAdditions;
 
   /** The measures that additions follow, read from the movement below them. */
   readonly follows: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
+
+  /** How far the factors that they take from these measures may be wrong. Absent, nothing was measured. */
+  readonly factors?: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[];
 
   /** The stated movement of each body that they change, with everything that they add. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];

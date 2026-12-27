@@ -1,9 +1,8 @@
 import type { IAutoMovieColor } from "@automovie/interface";
 
-import type { IViolationAppendRangeItemsSink } from "./IViolationAppendRangeItemsSink";
-
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { HEX_COLOR_PATTERN } from "./HEX_COLOR_PATTERN";
+import type { IViolationAppendRangeItemsSink } from "./IViolationAppendRangeItemsSink";
 
 const linearColorToSrgbHex = AutoMovieGeometryMath.linearColorToSrgbHex;
 

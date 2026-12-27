@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { readHumanJoint } from "../readHumanJoint";
@@ -9,7 +12,9 @@ import { frameHumanLimb } from "./frameHumanLimb";
 export function layHumanDigit(
   { joints: names, roll, tip }: IHumanDigitForm, joints: Readonly<Record<string, AutoMovieVector3Tuple>>, back: AutoMovieVector3Tuple,
 ): [AutoMovieVector3Tuple[], AutoMovieVector3Tuple] {
-  const bones: AutoMovieVector3Tuple[] = names.map((name) => readHumanJoint(joints, name));
+  const bones: AutoMovieVector3Tuple[] = names.map((name) =>
+    readHumanJoint(joints, name),
+  );
   const { along: first, front: level } = frameHumanLimb(bones, back)(0);
   const angle: number = roll * Math.PI / 180;
   const front: AutoMovieVector3Tuple = V.combine([

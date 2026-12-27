@@ -1,7 +1,7 @@
 import { quantity } from "../authored-measures/quantity";
-import { CAMEL_COLORS } from "./CAMEL_COLORS";
 import { CAMELID_JOINT_ANGLES } from "./CAMELID_JOINT_ANGLES";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
+import { CAMEL_COLORS } from "./CAMEL_COLORS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import { DOG_JOINTS } from "./DOG_JOINTS";
 import type { IQuadrupedSpecies } from "./IQuadrupedSpecies";

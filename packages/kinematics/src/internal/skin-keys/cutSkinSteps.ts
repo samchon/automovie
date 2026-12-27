@@ -47,5 +47,8 @@ function cut(
     .filter((second) => second > start && second < end)
     .sort((a, b) => a - b);
   const ends: readonly number[] = [start, ...inside, end];
-  return ends.slice(1).map((second, index) => ({ start: ends[index]!, end: second }));
+  return ends.slice(1).map((second, index) => ({
+    start: ends[index]!,
+    end: second,
+  }));
 }

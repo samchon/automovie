@@ -57,13 +57,7 @@ export function readAnimationValues(
   const values: number[] = Array.from(
     readAccessor(source, props.accessor as number),
   );
-  /** Refuses a value that is no number, which only a float accessor can hold. */
-  function admit(): number[] {
-    if (values.some((value: number): boolean => !(Math.abs(value) < Infinity)))
-      throw new ImportFault(path, "It holds a value that is no finite number.");
-    return values;
-  }
-  if (property !== "rotation") return admit();
+  if (property !== "rotation") return values;
   const stride: number = cubic ? 12 : 4;
   let farthest: number = QUATERNION_LENGTH_TOLERANCE;
   let finding: IAutoMovieGltfInspection.IFinding | null = null;
@@ -89,7 +83,6 @@ export function readAnimationValues(
     if (!cubic)
       for (let axis: number = 0; axis < 4; ++axis) values[at + axis]! /= length;
   }
-  admit();
   if (finding !== null) props.findings.push(finding);
   if (lost !== null)
     props.findings.push({

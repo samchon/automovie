@@ -2,8 +2,10 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domes
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 
 /** The animal that a piece of tack is laid on, and what every piece is made of. */
-export interface ITackWearer
-  extends Pick<AutoMovieArchetypeEquid.IWornTack, "saddleBehind"> {
+export interface ITackWearer extends Pick<
+  AutoMovieArchetypeEquid.IWornTack,
+  "saddleBehind"
+> {
   /** Height at the withers, metres. */
   withersHeight: number;
 

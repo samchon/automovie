@@ -29,17 +29,27 @@ export function materializeCompiledEffects(
     expected: string,
     reason: string,
   ): null {
-    errors.push(motionFinding("motion.effects", "parameter", segments, value, expected, reason, `Provide ${expected}.`));
+    errors.push(
+      motionFinding(
+        "motion.effects",
+        "parameter",
+        segments,
+        value,
+        expected,
+        reason,
+        `Provide ${expected}.`,
+      ),
+    );
     return null;
   }
   const { fixedStepSeconds } = props;
-  const stepSeconds: number = fixedStepSeconds > 0 && fixedStepSeconds < Infinity
+  const stepSeconds: number = fixedStepSeconds > 0
     ? fixedStepSeconds
     : ASSUMED_TOLERANCE.time;
   if (stepSeconds !== fixedStepSeconds)
     tell(
       ["fixedStepSeconds"],
-      Number.isFinite(fixedStepSeconds) ? fixedStepSeconds : null,
+      fixedStepSeconds,
       "a finite step above zero",
       `Fixed step ${fixedStepSeconds} is out of range; using ${ASSUMED_TOLERANCE.time} s.`,
     );
@@ -53,7 +63,10 @@ export function materializeCompiledEffects(
     ? { success: false, value: effects, errors }
     : { success: true, value: effects };
 
-  function bind(cue: IAutoMovieShotEffectCue, i: number): IAutoMovieCompiledEffect | null {
+  function bind(
+    cue: IAutoMovieShotEffectCue,
+    i: number,
+  ): IAutoMovieCompiledEffect | null {
     if (seen.has(cue.id))
       return tell(["cues", i, "id"], cue.id, "an id of its own for each cue", `An earlier cue is named "${cue.id}" and keeps the name.`);
     seen.add(cue.id);
@@ -63,18 +76,26 @@ export function materializeCompiledEffects(
     const recipe = recipes.get(zone.recipe);
     if (!recipe)
       return tell(["cues", i, "zone"], cue.zone, "a zone with the id of one effect recipe", `${recipe === null ? "Several effect recipes are" : "No effect recipe is"} named "${zone.recipe}", which zone "${zone.id}" of cue "${cue.id}" asks for.`);
-    if (!(cue.start > -Infinity && cue.end < Infinity && cue.end > cue.start))
-      return tell(["cues", i, "end"], Number.isFinite(cue.end) ? cue.end : null, "a finite end after a finite start", `Cue "${cue.id}" runs from ${cue.start} to ${cue.end}, which holds no time.`);
-    const admitted: admitEffectTransport.IResult = admitEffectTransport(recipe, "motion.effects", ["cues", i, "recipe"]);
+    // Subtracting opposite cue bounds can overflow before the intensity is interpolated.
+    if (cue.end <= cue.start || cue.end - cue.start === Infinity)
+      return tell(["cues", i, "end"], cue.end <= cue.start ? cue.end : null, "a positive cue duration in seconds", `Cue "${cue.id}" has no usable duration from ${cue.start} to ${cue.end}.`);
+    const admitted: admitEffectTransport.IResult = admitEffectTransport(
+      recipe,
+      "motion.effects",
+      ["cues", i, "recipe"],
+    );
     errors.push(...admitted.findings);
     return streamOf(props, cue, zone, admitted.recipe, stepSeconds);
   }
 }
 
 /** The rows by id. An id of several rows names none of them. */
-function index<T extends { id: string }>(rows: readonly T[]): Map<string, T | null> {
+function index<T extends { id: string }>(
+  rows: readonly T[],
+): Map<string, T | null> {
   const result = new Map<string, T | null>();
-  for (const item of rows) result.set(item.id, result.has(item.id) ? null : item);
+  for (const item of rows)
+    result.set(item.id, result.has(item.id) ? null : item);
   return result;
 }
 
@@ -120,6 +141,8 @@ function streamOf(
   };
   return {
     ...core,
-    digest: AutoMovieGeometryTextDigest.sha256(AutoMovieGeometryCanonicalJson.canonicalize(core)),
+    digest: AutoMovieGeometryTextDigest.sha256(
+      AutoMovieGeometryCanonicalJson.canonicalize(core),
+    ),
   };
 }

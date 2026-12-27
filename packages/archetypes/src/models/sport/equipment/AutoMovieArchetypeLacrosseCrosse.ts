@@ -6,11 +6,14 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
-import { LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROSSE_CROSSE_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import{ LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROSSE_CROSSE_BANDS";
 import { LACROSSE_CROSSE_REFERENCE } from "../../../internal/sport-implements/LACROSSE_CROSSE_REFERENCE";
 import { LACROSSE_CROSSE_UNITS } from "../../../internal/sport-implements/LACROSSE_CROSSE_UNITS";
-import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A lacrosse stick or crosse with its netted head. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
@@ -20,6 +23,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * The head lies at the bottom, its face toward +Z. The pocket rests behind
    * the head and the scoop marks its front edge. The pocket is strung as a ball in
    * it draws it, or hangs limp from the rim when its mesh is measured.
+   *
+   * Use `detail: "high"` for an eight-sided shaft with a butt cap.
    *
    * @param params The measured weight and shaft, and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -32,7 +37,12 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     AutoMovieArchetypeLacrosseCrosse.Affordance,
     AutoMovieArchetypeLacrosseCrosse.Dimension
   > {
-    return createLacrosseCrosseArchetype(params, seed);
+    const { detail, ...crosse } = params;
+    return dressModel(
+      createLacrosseCrosseArchetype(crosse, seed),
+      detail,
+      SPORT_DRESSES.lacrosseCrosse,
+    );
   }
 
   /**
@@ -106,9 +116,10 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * The identifier, the measured weight and shaft, the measured mesh, and any size
    * stated in place of its reference.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "rimReach" | "stringRun" | "ballSeat">, number>
-  > {
+  export interface IParams
+    extends
+      Partial<Record<Exclude<Dimension, "rimReach" | "stringRun" | "ballSeat">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

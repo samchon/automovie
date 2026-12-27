@@ -26,5 +26,7 @@ export function placeClearancePose(
     }
   }
   walk.met ||= counts;
-  return loops !== undefined ? { at, places, counts, loops } : { at, places, counts };
+  return loops !== undefined
+    ? { at, places, counts, loops }
+    : { at, places, counts };
 }

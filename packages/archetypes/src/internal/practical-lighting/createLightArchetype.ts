@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
+import { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
 import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
-import { createCandleArchetype } from "./createCandleArchetype";
-import { createFireTorchArchetype } from "./createFireTorchArchetype";
-import { createLanternArchetype } from "./createLanternArchetype";
-import { createPendantLampArchetype } from "./createPendantLampArchetype";
-import { createStandingLampArchetype } from "./createStandingLampArchetype";
+import { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
+import { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 
 /** The practical light a saved recipe names. */
 export function createLightArchetype(
@@ -17,15 +17,15 @@ export function createLightArchetype(
 > {
   switch (params.kind) {
     case "candle":
-      return createCandleArchetype(params, seed);
+      return AutoMovieArchetypeCandle.create(params, seed);
     case "fireTorch":
-      return createFireTorchArchetype(params, seed);
+      return AutoMovieArchetypeFireTorch.create(params, seed);
     case "pendant":
-      return createPendantLampArchetype(params, seed);
+      return AutoMovieArchetypePendantLamp.create(params, seed);
     case "lantern":
-      return createLanternArchetype(params, seed);
+      return AutoMovieArchetypeLantern.create(params, seed);
     case "floorLamp":
     case "tableLamp":
-      return createStandingLampArchetype(params, seed);
+      return AutoMovieArchetypeStandingLamp.create(params, seed);
   }
 }

@@ -4,17 +4,20 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
+import { after as exactly } from "./after";
 import { isMoment } from "./isMoment";
 
 /**
  * A moment that is not before another one: a wanted time after it, or a moment that
- * something else gives.
+ * something else gives. After no time it is that other moment itself, and no wish that
+ * could come later.
  */
 export function comes(
   id: string,
   after: IAutoMovieInstantReference,
   when: AutoMovieMotionWhen,
 ): Omit<IAutoMovieStagingInstant, "location"> {
+  if (when === 0) return exactly(id, after, 0);
   return isMoment(when)
     ? {
         type: "instant",

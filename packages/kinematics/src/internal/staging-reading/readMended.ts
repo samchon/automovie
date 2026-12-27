@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import { locateDeclared } from "./locateDeclared";
 import { mendText } from "./mendText";
 import { orderFindings } from "./orderFindings";
@@ -42,8 +43,9 @@ export function readMended<Text extends object, Value>(
         ? []
         : [remedy]),
     );
-    const remedies: readonly Reading.IReadingRemedy[] = asked.filter((inner): boolean =>
-      asked.every((outer): boolean => isInside(inner.at, outer.at) === false),
+    const remedies: readonly Reading.IReadingRemedy[] = asked.filter(
+      (inner): boolean =>
+        asked.every((outer): boolean => isInside(inner.at, outer.at) === false),
     );
     for (const [finding, asks] of faults) {
       const remedy: Reading.IReadingRemedy | undefined = asks !== undefined && remedies.includes(asks)
@@ -71,7 +73,9 @@ export function readMended<Text extends object, Value>(
         ? []
         : [locateDeclared(leftOut, one.at)]),
     );
-    remedies.forEach((one: Reading.IReadingRemedy): void => void done.add(keyOf(one)));
+    remedies.forEach(
+      (one: Reading.IReadingRemedy): void => void done.add(keyOf(one)),
+    );
     const seenGone: Set<string> = new Set<string>();
     const uniqueGone: Reading.ReadingPath[] = [];
     for (let i: number = 0; i < gone.length; ++i) {
@@ -92,7 +96,9 @@ export function readMended<Text extends object, Value>(
     value: Value | null,
     { told, warnings: noted }: Reading.IReadingReport,
   ): IMended<Value> {
-    const mended: readonly Reading.IReadingFinding[] = Array.from(found.values());
+    const mended: readonly Reading.IReadingFinding[] = Array.from(
+      found.values(),
+    );
     const isWarning = ({ severity }: Reading.IReadingFinding): boolean => severity ===
       "warning";
     return {
@@ -196,7 +202,10 @@ interface IMended<Value> {
 }
 
 /** Whether a place lies inside of another one and is not that one. */
-function isInside(at: Reading.ReadingPath, outer: Reading.ReadingPath): boolean {
+function isInside(
+  at: Reading.ReadingPath,
+  outer: Reading.ReadingPath,
+): boolean {
   return at.length > outer.length &&
     outer.every((
     segment,

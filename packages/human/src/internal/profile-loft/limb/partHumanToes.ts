@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
@@ -21,9 +24,6 @@ const SOFT: number = 0.5;
  * the toes, read on one woman.
  */
 const WEB = { from: 1.55, to: 2.2 } as const;
-/** The web runs out round a toe over this share of the toe's reach. Own. */
-const ROUND: number = 0.25;
-
 /**
  * Join the toes by their webs and keep them apart before these. Two toes meet on a
  * plane across the way from one bone to the other. Behind the end of the web each
@@ -45,7 +45,9 @@ export function partHumanToes(
   const gap: number = GAP_CELLS * detail;
   const soft: number = SOFT * (detail / HUMAN_DIGIT_DETAIL);
   return toes.map((toe, i) => {
-    const beside: readonly IHumanLimbTube[] = [toes[i - 1], toes[i + 1]].filter((other) => other !== undefined);
+    const beside: readonly IHumanLimbTube[] = [toes[i - 1], toes[i + 1]].filter((
+      other,
+    ) => other !== undefined);
     if (beside.length === 0) return toe;
     return { ...toe, at: (place, direction) => {
       const point: AutoMovieVector3Tuple = toe.at(place, direction);
@@ -74,7 +76,11 @@ export function partHumanToes(
   });
 }
 
+/** The web runs out round a toe over this share of the toe's reach. Own. */
+const ROUND: number = 0.25;
+
 /** A length, and nothing below zero, without an edge between both. */
 function soften(length: number, soft: number): number {
-  return soft * AutoMovieGeometryMath.log(1 + AutoMovieGeometryMath.exp(length / soft));
+  return soft *
+    AutoMovieGeometryMath.log(1 + AutoMovieGeometryMath.exp(length / soft));
 }

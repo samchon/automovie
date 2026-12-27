@@ -26,8 +26,7 @@ export function audioStarts(
       source !== undefined &&
       source !== null &&
       source.digest === cue.digest &&
-      source.duration > 0 &&
-      source.duration < Infinity;
+      source.duration > 0;
     if (!validSource)
       return { success: false, value: null, errors: [{
         ...filmFinding("film.audio", "audio", ["cues", index, "asset"], cue.asset,
@@ -36,13 +35,12 @@ export function audioStarts(
       }] };
     const assetSource: IAutoMovieCompilerFilm.IAsset = source!;
     const playbackRate: number = cue.rate * clock.rate;
+    // The product of the two rates can overflow.
     const validTiming: boolean =
       cue.clock === clock.clock &&
-      Math.abs(cue.start) < Infinity &&
       cue.offset >= 0 &&
       cue.offset <= assetSource.duration &&
-      (cue.duration === null ||
-        (cue.duration >= 0 && cue.duration < Infinity)) &&
+      (cue.duration === null || cue.duration >= 0) &&
       playbackRate > 0 &&
       playbackRate < Infinity;
     if (!validTiming)
@@ -60,7 +58,8 @@ export function audioStarts(
     const offset: number = cue.offset + (at - cue.start) * cue.rate;
     const end: number = Math.min(clock.interval[1], cue.duration === null ? Infinity : cue.start + cue.duration);
     const duration: number = Math.min(assetSource.duration - offset, (end - at) * cue.rate);
-    if (!clock.playing || duration <= 0) return { success: true, value: null, ...advice };
+    if (!clock.playing || duration <= 0)
+      return { success: true, value: null, ...advice };
     const delay: number = (at - clock.second) / clock.rate;
     // Detect overflow of the wall-clock delay division.
     if (Math.abs(delay) === Infinity)
@@ -69,7 +68,12 @@ export function audioStarts(
     const { id, asset, digest } = cue;
     return { success: true, value: { id, asset, digest, gain, pan, offset, duration, delay, playbackRate }, ...advice };
 
-    function tell(field: "gain" | "pan", expected: string, reason: string, fix: string): (typeof warnings)[number] {
+    function tell(
+      field: "gain" | "pan",
+      expected: string,
+      reason: string,
+      fix: string,
+    ): (typeof warnings)[number] {
       return {
         ...filmFinding("film.audio", "audio", ["cues", index, field], cue[field], expected, reason, fix),
         location: { subject: cue.id, ...(cue.clock === "film" ? { filmTime: cue.start } : {}) },

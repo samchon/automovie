@@ -57,6 +57,21 @@ export function prepareEnds(
   movers: ILooseMover[],
   seatOf: (body: number, link: number) => ILooseSeat | null,
 ): IEndReader {
+  // Moving parts precede carried ones, including when a rig repeats a part.
+  const parts = new Map<number, Map<number, ILooseMatter>>();
+  const moving = new Set(matters);
+  for (const list of [matters, carried])
+    for (const matter of list) {
+      const { body, loose } = matter.part;
+      if (loose === null) continue;
+      let own = parts.get(body);
+      if (!own) {
+        own = new Map();
+        parts.set(body, own);
+      }
+      if (!own.has(loose)) own.set(loose, matter);
+    }
+
   function place(
     body: number,
     link: number,
@@ -89,7 +104,13 @@ export function prepareEnds(
       return known ? own : null;
     }
     if (end.type === "along") {
-      const along: ILooseEndAlong | null = layAlong(report, statement, matters, end, props.interval);
+      const along: ILooseEndAlong | null = layAlong(
+        report,
+        statement,
+        matters,
+        end,
+        props.interval,
+      );
       if (!along) return null;
       writeStillFrame(HERE, at, 0);
       const points: readonly number[] = [
@@ -97,10 +118,12 @@ export function prepareEnds(
       ];
       return {
         ...NONE,
-        index: matters.find(({ part }) => part.body === end.body && part.loose === end.part)!.index,
+        index: parts.get(end.body)!.get(end.part)!.index,
         points,
         weights: points.map(() => 0),
-        along: framed ? { ...along, axes: { statement, root: place(end.body, 0, at).end } } : along,
+        along: framed
+          ? { ...along, axes: { statement, root: place(end.body, 0, at).end } }
+          : along,
       };
     }
     if (end.type === "made") {
@@ -131,16 +154,14 @@ export function prepareEnds(
       writeStillFrame(end.at, at, 0);
       return { ...NONE, own: at, made: { statement, members, rule } };
     }
-    const matter: ILooseMatter | undefined = [...matters, ...carried].find(
-      ({ part }) => part.body === end.body && part.loose === end.part,
-    );
+    const matter: ILooseMatter | undefined = parts.get(end.body)?.get(end.part);
     if (
       !matter ||
       end.points.some((point) => point >= matter.declared.rest.length / 3)
     )
       return null;
     const { position, rotation } = end.at ?? HERE;
-    if (!matters.includes(matter)) {
+    if (!moving.has(matter)) {
       const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
         end.points.reduce(
           (sum, point, k) => sum + end.weights[k] * matter.rest[3 * point + axis],
@@ -160,6 +181,26 @@ export function prepareEnds(
     const { declared, mesh, first, index } = matter;
     // Whatever parts makes a copy of a point.
     const whole: boolean = mesh.count === declared.rest.length / 3;
+    const beside: boolean = position.x !== 0 ||
+      position.y !== 0 ||
+      position.z !== 0;
+    if (whole && !framed && !beside) {
+      // A site uses the neighbours only for its axes. Sum repeated shares in declaration order,
+      // then read the points in the same order as a site on the unchanged part.
+      const shares: Map<number, number> = new Map();
+      end.points.forEach((point, k) =>
+        shares.set(point, (shares.get(point) ?? 0) + end.weights[k]),
+      );
+      const points: number[] = [...shares.keys()].filter((point) => shares.get(point) !== 0).sort(
+        (a, b) => a - b,
+      );
+      return {
+        ...NONE,
+        index,
+        points: points.map((point) => first + point),
+        weights: points.map((point) => shares.get(point)!),
+      };
+    }
     const [site] = AutoMovieGeometryLooseSiteOperations.followLooseSite(
       declared,
       Array.from(end.points, (point, k) => ({
@@ -192,9 +233,6 @@ export function prepareEnds(
       points: own.map((k) => read[k]),
       weights: own.map((k) => site.weights[k]),
     };
-    const beside: boolean = position.x !== 0 ||
-      position.y !== 0 ||
-      position.z !== 0;
     if (!framed && !beside) return bare;
     writeStillFrame(HERE, at, 0);
     return {

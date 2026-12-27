@@ -191,6 +191,49 @@ describe("inspectFilmProduction collision reuse", (): void => {
     }
   });
 
+  test("reads the touches of the bodies only for the layers that it tests", async (): Promise<void> => {
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
+    const stage: THREE.Group = new THREE.Group();
+    const street: THREE.Group = new THREE.Group();
+    scene.add(stage, street);
+    function inspect(collisions: "none" | "required" | "frame"): {
+      readonly asked: readonly THREE.Object3D[];
+      readonly told: readonly unknown[];
+      readonly scope: string;
+    } {
+      const asked: THREE.Object3D[] = [];
+      const { coverage, scope }: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
+        name: "layers",
+        geometry,
+        bodyAllowances: (root) => {
+          asked.push(root);
+          return [];
+        },
+        collisions: createFilmProductionCollisionCache(),
+        sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery", collisions },
+        production: {
+          scene, camera, seek: (): void => {}, dispose: (): void => {},
+          inspectionLayers: () => [
+            { id: "stage", root: stage, localSeconds: 0, required: true },
+            { id: "street", root: street, localSeconds: 0 },
+          ],
+        },
+      });
+      return {
+        asked,
+        scope,
+        told: coverage.flatMap((one) => (!one.success && one.code === "not-asked" ? [[one.key, one.required]] : [])),
+      };
+    }
+    const scope: string = JSON.stringify(["layers", "stage", "street"]);
+    const [stageKey, streetKey]: string[] = ["stage", "street"].map((id) => JSON.stringify([id, "layer"]));
+    assert.deepEqual(inspect("none"), { asked: [], scope, told: [[stageKey, true], [streetKey, false]] });
+    assert.deepEqual(inspect("required"), { asked: [stage], scope, told: [[streetKey, false]] });
+    assert.deepEqual(inspect("frame"), { asked: [stage, street], scope, told: [] });
+  });
+
   test("sequential delivery reuse matches cold single-frame inspection and skips redundant placements", async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
@@ -542,7 +585,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       });
       // Because the skinned mesh surface is not snapshotted, frame 1 still
       // places `from` and restores `to`.
-      assert.ok(placeCalls - before >= 2);
+      assert.equal(placeCalls - before, 2);
     } finally {
       boxGeo.dispose();
       material.dispose();

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { createRickshawArchetype } from "../../../internal/wheeled-carriages/createRickshawArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeRickshaw {
   /** The model's id, its free dimensions and which rickshaw. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "colors" | "spokes" | "hood" | Dimension
+    "detail" | "location" | "measurements" | "id" | "colors" | "spokes" | "hood" | Dimension
   > {
     /**
      * Which read rickshaw, whose own sizes stay, or a `specimen` of the author's

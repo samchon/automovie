@@ -14,13 +14,6 @@ export function ring(
   points: readonly (readonly [number, number, number])[],
 ): IAutoMovieLoftContract.IRing {
   const n: number = points.length;
-  for (let i: number = 0; i < n; i++) {
-    const [x, y, z]: readonly [number, number, number] = points[i]!;
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
-      throw new Error(
-        `${producer}: layer ${layer}'s ring point ${i} is not finite`,
-      );
-  }
   if (n < 3)
     throw new Error(
       `${producer}: layer ${layer}'s ring of ${n} points encloses no area`,
@@ -32,7 +25,8 @@ export function ring(
     terms[2 * i] = [p[0], q[2]];
     terms[2 * i + 1] = [-q[0], p[2]];
   }
-  if (binary64SumProductsSign(terms) === 0)
+  const sign = binary64SumProductsSign(terms);
+  if (sign === 0 || sign === undefined)
     throw new Error(
       `${producer}: layer ${layer}'s ring of ${n} points encloses no area`,
     );

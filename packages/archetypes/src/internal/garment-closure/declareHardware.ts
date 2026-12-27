@@ -3,5 +3,8 @@ import type { AutoMovieArchetypeGarmentClosure as C } from "../../models/garment
 import { solidAt } from "../garment-pattern/solidAt";
 
 export function declareHardware({ site, body }: C.IHardware): G.IPart {
-  return { sites: [site], solids: [{ ...solidAt(site.id, body), when: site.when }] };
+  return {
+    sites: [site],
+    solids: [{ ...solidAt(site.id, body), when: site.when }],
+  };
 }

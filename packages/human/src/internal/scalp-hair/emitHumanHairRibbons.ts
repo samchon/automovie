@@ -1,4 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -45,8 +49,8 @@ export function emitHumanHairRibbons(
     const i: number = hairs[row]!;
     const random: IHumanHairRandom = createHumanHairRandom(keys[i]! ^ SHADES);
     const roll: number = ROLL * random.signed();
-    const cosine: number = Math.cos(roll);
-    const sine: number = Math.sin(roll);
+    const cosine: number = AutoMovieGeometryMath.cos(roll);
+    const sine: number = AutoMovieGeometryMath.sin(roll);
     for (let k: number = 0; k < points; ++k) {
       const point: number = points * i + k;
       const at: number = 3 * point;
@@ -58,14 +62,18 @@ export function emitHumanHairRibbons(
       let tx: number = way[after]! - way[before]!;
       let ty: number = way[after + 1]! - way[before + 1]!;
       let tz: number = way[after + 2]! - way[before + 2]!;
-      let norm: number = Math.hypot(tx, ty, tz) || 1;
+      let norm: number = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
       tx /= norm;
       ty /= norm;
       tz /= norm;
       // The light takes this normal as it is. Squared to a hair that points at
       // the camera, it would turn aside and reflect as a grazed mirror.
       const [lx, ly, lz]: AutoMovieVector3Tuple = bendHumanHairNormal(
-        x - centre[0], y - centre[1], z - centre[2], shade.tilts[at]!, shade.tilts[at + 2]!,
+        x - centre[0],
+        y - centre[1],
+        z - centre[2],
+        shade.tilts[at]!,
+        shade.tilts[at + 2]!,
       );
       let nx: number = lx;
       let ny: number = ly;
@@ -74,14 +82,14 @@ export function emitHumanHairRibbons(
       nx -= lean * tx;
       ny -= lean * ty;
       nz -= lean * tz;
-      norm = Math.hypot(nx, ny, nz);
+      norm = Math.sqrt(nx * nx + ny * ny + nz * nz);
       if (norm < 1e-3) {
         // A hair straight out of the head shows a side of it.
         [nx, ny, nz] = Math.abs(ty) < 0.9 ? [ty * tx, ty * ty - 1, ty * tz] : [tx * tx - 1, tx * ty, tx * tz];
         nx = -nx;
         ny = -ny;
         nz = -nz;
-        norm = Math.hypot(nx, ny, nz);
+        norm = Math.sqrt(nx * nx + ny * ny + nz * nz);
       }
       nx /= norm;
       ny /= norm;
@@ -102,13 +110,19 @@ export function emitHumanHairRibbons(
         normals[3 * corner] = ROUND * lx + sign * SIDE * bx;
         normals[3 * corner + 1] = ROUND * ly + sign * SIDE * by;
         normals[3 * corner + 2] = ROUND * lz + sign * SIDE * bz;
-        for (let c: number = 0; c < 3; ++c) colors[3 * corner + c] = colours[at + c]!;
+        for (let c: number = 0; c < 3; ++c)
+          colors[3 * corner +
+          c] = colours[at +
+          c]!;
         uvs[2 * corner] = side;
         uvs[2 * corner + 1] = t;
       }
       if (k > 0) {
         const c: number = 2 * (points * row + k);
-        for (const value of [c - 2, c - 1, c, c, c - 1, c + 1, c - 2, c, c - 1, c, c + 1, c - 1])
+        for (
+          const value of
+          [c - 2, c - 1, c, c, c - 1, c + 1, c - 2, c, c - 1, c, c + 1, c - 1]
+        )
           indices[entry++] = value;
       }
     }
@@ -123,5 +137,5 @@ const SHADES: number = 0x51ed270b;
 const ROLL: number = 0.9;
 
 /** A normal 40 degrees to its side at each edge. */
-const ROUND: number = Math.cos((40 * Math.PI) / 180);
-const SIDE: number = Math.sin((40 * Math.PI) / 180);
+const ROUND: number = AutoMovieGeometryMath.cos((40 * Math.PI) / 180);
+const SIDE: number = AutoMovieGeometryMath.sin((40 * Math.PI) / 180);

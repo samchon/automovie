@@ -6,9 +6,6 @@ import type { IAutoMovieRenderCost } from "../../renderBudgetPreflight/IAutoMovi
 import type { IAutoMovieRenderCostLimit } from "../../renderBudgetPreflight/IAutoMovieRenderCostLimit";
 import { judgeRenderCosts } from "./judgeRenderCosts";
 
-/** Most owners one finding names; a reader follows the largest first. */
-const OWNERS: number = 10;
-
 /**
  * Tell in a sample's diagnostics how the costs of its pictures stand to the
  * stated limits: a finding for each one that is over, and coverage for every
@@ -24,7 +21,11 @@ export function appendCostFindings(
   const check: string = "budget";
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-  const judged: ReturnType<typeof judgeRenderCosts> = judgeRenderCosts(pictures, limits, OWNERS);
+  const judged: ReturnType<typeof judgeRenderCosts> = judgeRenderCosts(
+    pictures,
+    limits,
+    OWNERS,
+  );
   for (const { cost: key, unit, limit, value, verdict, owners } of judged.value) {
     if (limit === null) continue;
     if (value === null) {
@@ -82,3 +83,6 @@ export function appendCostFindings(
     coverage: [...(packet?.coverage ?? []), ...coverage],
   };
 }
+
+/** Most owners one finding names; a reader follows the largest first. */
+const OWNERS: number = 10;

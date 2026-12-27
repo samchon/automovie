@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanBodyAnatomy, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,40 +9,6 @@ import { fit, type IEdges, type IPhotoFace, type IPhotoFacePoint, type IPhotoRec
 
 type Torso = readonly [chest: number, chestDepth: number, waist: number, waistDepth: number, hip: number, buttockDepth: number];
 type Chords = readonly [cheek: number, jaw: number, mouth: number];
-
-/** Derive the live default male torso at 1750 mm stature from the compiler SDK. */
-function defaultTorso(): Torso {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    const subject = { target: "human", id: "baseline" } as const;
-    const added = compiler.add({
-      type: "human",
-      id: subject.id,
-      parameters: { body: { anatomy: { sex: "male", stature: 1750 } } },
-      prior: { type: "mass", massKg: 78, ageYears: 30 },
-    });
-    if (!added.success) assert.fail(JSON.stringify(added.errors));
-    const survey = compiler.model.product(subject, { type: "anthropometry" });
-    if (!survey.success) assert.fail(JSON.stringify(survey.errors));
-    const keys = [
-      "chestBreadth",
-      "chestDepth",
-      "waistBreadth",
-      "waistDepth",
-      "hipBreadth",
-      "buttockDepth",
-    ] as const;
-    return keys.map((key): number => {
-      const entry = survey.value[key];
-      if (entry.type === "missing") assert.fail(`Missing baseline ${key}`);
-      return entry.value;
-    }) as unknown as Torso;
-  } finally {
-    compiler.close();
-  }
-}
-
-const DEFAULT_TORSO: Torso = defaultTorso();
 
 function chords(head: IAutoMovieHumanHeadIdentity): Chords {
   return [head.faceWidth, head.mandibularWidth, head.face.mouth.width];
@@ -157,8 +122,8 @@ const subjects: ISubject[] = [
   { body: [295, 217, 263, 187, 326, 219], face: [128, 99, 39], yaw: -48 },
 ];
 
-for (const { body, face, yaw } of subjects)
-  test(`front and side marks improve the held-out ${yaw} degree projection over defaults`, (): void => {
+for (const [index, { body, face, yaw }] of subjects.entries())
+  test(`front and side marks give the held-out ${yaw} degree projection of their own subject`, (): void => {
     const { parameters } = recover(body, face);
     const anatomy: IAutoMovieHumanBodyAnatomy = parameters.body.anatomy;
     const fitted: Torso = [
@@ -168,8 +133,7 @@ for (const { body, face, yaw } of subjects)
     const held: IPhotoFace = portrait(face, yaw, 10);
     const overlap: (proposal: Torso) => number = prepareOverlap(body, yaw);
     const truth: number[] = [...body, ...face];
-    function score(torso: Torso, head: IAutoMovieHumanHeadIdentity): IScore {
-      const widths: Chords = chords(head);
+    function score(torso: Torso, widths: Chords): IScore {
       const predicted: number[] = [...torso, ...widths];
       const mae: number = predicted.reduce(
         (sum: number, value: number, i: number): number => sum + Math.abs(value - truth[i]!), 0,
@@ -183,12 +147,24 @@ for (const { body, face, yaw } of subjects)
       }, 0);
       return { mae, rms: Math.sqrt(error / landmarks.length), iou: overlap(torso) };
     }
-    const baseline: IScore = score(DEFAULT_TORSO, createPhotoHead());
-    const result: IScore = score(fitted, parameters.head);
-    console.info({ yaw, baseline, result });
-    // Edge rounding contributes at most one pixel per span. The subpixel
-    // mirrored chords have only floating-point reprojection error.
-    assert.ok(result.mae <= (3 * 2 + 3 * 2.5) / 9 + 1e-9 && result.mae < baseline.mae);
-    assert.ok(result.rms < 1e-9 && result.rms < baseline.rms);
-    assert.ok(result.iou > baseline.iou);
+    // Edge rounding contributes at most one pixel per span, 2 mm in front and
+    // 2.5 mm from the side. The subpixel mirrored chords have only
+    // floating-point reprojection error.
+    const pixels: readonly number[] = [2, 2.5, 2, 2.5, 2, 2.5];
+    for (const [i, pixel] of pixels.entries())
+      assert.ok(Math.abs(fitted[i]! - body[i]!) <= pixel + 1e-9, `span ${i}: ${fitted[i]} for ${body[i]}`);
+    const limits: IScore = {
+      mae: (3 * 2 + 3 * 2.5) / 9 + 1e-9,
+      rms: 1e-9,
+      // Half a pixel moves a row's edge by at most hypot(1, 1.25) mm, and both
+      // masks round to a millimetre: 2.61 mm of the least half width, 93.5 mm.
+      iou: 1 - 2.61 / 93.5,
+    };
+    const result: IScore = score(fitted, chords(parameters.head));
+    assert.ok(result.mae <= limits.mae && result.rms <= limits.rms && result.iou >= limits.iou, JSON.stringify(result));
+    // Neither the head that the fit began with nor another person passes.
+    const other: ISubject = subjects[1 - index]!;
+    assert.ok(score(fitted, chords(createPhotoHead())).rms > limits.rms);
+    const mistaken: IScore = score(other.body, other.face);
+    assert.ok(mistaken.mae > limits.mae && mistaken.rms > limits.rms && mistaken.iou < limits.iou, JSON.stringify(mistaken));
   });

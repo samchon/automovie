@@ -18,7 +18,9 @@ const BODY: Readonly<Record<AutoMovieArchetypeCart.OpenBody, readonly Dimension[
 };
 
 /** What the author of a carrier without a read model states. */
-export function limitOwnCart(params: AutoMovieArchetypeCart.IOwnParams): Limits {
+export function limitOwnCart(
+  params: AutoMovieArchetypeCart.IOwnParams,
+): Limits {
   const { carrier } = params;
   if (carrier.body === "cabin")
     return {

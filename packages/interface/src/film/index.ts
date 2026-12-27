@@ -8,7 +8,6 @@ export type * from "./IAutoMovieFilmDeliveryNode";
 export type * from "./IAutoMovieFilmDeliveryPlan";
 export type * from "./IAutoMovieFilmDeliveryPointer";
 export type * from "./IAutoMovieFilmDeliveryProduction";
-export type * from "./IAutoMovieFilmDeliveryReceipt";
 export type * from "./IAutoMovieFilmDeliveryScene";
 export type * from "./IAutoMovieFilmEntryKey";
 export type * from "./IAutoMovieFilmEntrySelection";

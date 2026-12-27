@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { COVERAGE_BYTE_LIGHT } from "./COVERAGE_BYTE_LIGHT";
 import type { ICoverageMipmap } from "./ICoverageMipmap";
 
 /**
@@ -24,11 +25,9 @@ export function halveCoverageMipmap(
   const space: THREE.ColorSpace = srgb
     ? THREE.SRGBColorSpace
     : THREE.LinearSRGBColorSpace;
-  const decoded: Float64Array = new Float64Array(256);
-  for (let byte: number = 0; byte < 256; ++byte) {
-    const value: number = byte / 255;
-    decoded[byte] = color.setRGB(value, value, value, space).r;
-  }
+  const decoded: ArrayLike<number> = COVERAGE_BYTE_LIGHT[srgb
+    ? "srgb"
+    : "linear"];
   const srcData: Uint8Array = image.data;
   const srcWidth: number = image.width;
   const srcHeight: number = image.height;

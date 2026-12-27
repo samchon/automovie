@@ -39,7 +39,7 @@ export function layRates(
   from: number,
   tell: IPasses["tell"] | null = timed.passes.tell,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  const { passes, staging, schedule, rates } = timed;
+  const { staging, schedule, rates } = timed;
   const { body, interval: life } = pieces;
   const { rig, start } = staging.bodies[body]!;
   const runs: readonly IRateRun[] = rates
@@ -78,7 +78,8 @@ export function layRates(
       tolerance: AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: staging.staging.tolerance }),
     });
     if (tell !== null)
-      for (const finding of findings) tell(placeFinding(staging, statement, finding), time.start);
+      for (const finding of findings)
+        tell(placeFinding(staging, statement, finding), time.start);
     const until: number = Math.min(
       life.end,
       ...bases.filter(({ end }) => end > time.end).map((base) => Math.max(base.start, time.end)),
@@ -92,19 +93,22 @@ export function layRates(
       time: { start: time.start, end: until },
       life,
     });
-    const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver({
-      passes,
-      staging,
-      pieces: {
+    const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver(
+      timed,
+      {
         ...entry,
         coordinates: entry.coordinates.map((one, index) => (index === coordinate
           ? written
           : one)),
       },
-      freedom: coordinate,
-      second: until,
-      ramp: rampAt(timed, body, coordinate, until),
-    });
+      [
+        {
+          freedom: coordinate,
+          second: until,
+          ramp: rampAt(timed, body, coordinate, until),
+        },
+      ],
+    );
     if (!over.success) return over;
     entry = over.value;
   }

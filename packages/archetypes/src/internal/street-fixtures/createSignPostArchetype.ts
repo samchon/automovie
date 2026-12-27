@@ -1,13 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "./STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { declareSignPost } from "./declareSignPost";
 
 /** Declare a sign on its post. */
@@ -28,12 +28,27 @@ export function createSignPostArchetype(
       },
       choices: {
         parts: foreignSizes(STREET_FIXTURE_UNITS, [
-          "height", "diameter", "head", "blankThickness", "mass",
+          "height",
+          "diameter",
+          "head",
+          "blankThickness",
+          "mass",
         ]),
-        source: specimenChoice<Dimension>(params.source, {}, STREET_FIXTURE_UNITS, undefined, {
-          fixes: ["head"],
-          choices: { model: { value: params.model, options: STREET_FIXTURE_MODELS.signPost } },
-        }),
+        source: specimenChoice<Dimension>(
+          params.source,
+          {},
+          STREET_FIXTURE_UNITS,
+          undefined,
+          {
+            fixes: ["head"],
+            choices: {
+              model: {
+                value: params.model,
+                options: STREET_FIXTURE_MODELS.signPost,
+              },
+            },
+          },
+        ),
       },
     },
     params,

@@ -4,12 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { BarSleeveAffordance } from "../../internal/strength-equipment/BarSleeveAffordance";
 import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSleeveDimension";
 import { CURL_BAR_UNITS } from "../../internal/strength-equipment/CURL_BAR_UNITS";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
-import { createCurlBar } from "../../internal/strength-equipment/createCurlBar";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createCurlBar } from "../../internal/strength-equipment/createCurlBar";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A short bar with slanted grips: the EZ curl bar. */
 export namespace AutoMovieArchetypeCurlBar {
@@ -19,6 +22,9 @@ export namespace AutoMovieArchetypeCurlBar {
    * Each hand takes the inner or the outer grip of its half, slanted opposite
    * ways, from the `-Z` side. Each sleeve turns on a bearing of its own and
    * carries `discs`, loose plates or both.
+   *
+   * Use `detail: "high"` for knurled bends, sleeves with collars and end caps and plates
+   * with a rim and a hub.
    *
    * @param params The bar's own measures and its load.
    * @param seed Optional seed recorded with these inputs.
@@ -31,7 +37,12 @@ export namespace AutoMovieArchetypeCurlBar {
     AutoMovieArchetypeCurlBar.Affordance,
     AutoMovieArchetypeCurlBar.Dimension
   > {
-    return createCurlBar(params, seed);
+    const { detail, ...bar } = params;
+    return dressModel(
+      createCurlBar(bar, seed),
+      detail,
+      STRENGTH_DRESSES.curlBar,
+    );
   }
 
   /**
@@ -72,7 +83,8 @@ export namespace AutoMovieArchetypeCurlBar {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.curlBar;
 
   /** One curl bar. Lengths are in metres. */
-  export interface IParams extends IBarSleeveParams {
+  export interface IParams
+    extends IBarSleeveParams, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

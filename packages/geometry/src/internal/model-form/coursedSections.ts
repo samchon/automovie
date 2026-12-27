@@ -33,7 +33,10 @@ export function coursedSections(
       const share: number = at - piece;
       return { at, way: share === 1 ? end : start + (end - start) * share, by };
     });
-  if (!sizes.length || sizes.some(({ at }, i) => i > 0 && at <= sizes[i - 1]!.at))
+  if (
+    !sizes.length ||
+    sizes.some(({ at }, i) => i > 0 && at <= sizes[i - 1]!.at)
+  )
     throw new RangeError("The stations of a course follow each other");
   const first: IAutoMovieVector2 = sizes[0]!.by;
   const last: IAutoMovieVector2 = sizes.at(-1)!.by;
@@ -43,14 +46,23 @@ export function coursedSections(
     x: Math.max(...sizes.map(({ by }) => by.x)),
     y: Math.max(...sizes.map(({ by }) => by.y)),
   };
-  const layout: ReturnType<typeof sectionLayout> = sectionLayout(shape, most, tell);
+  const layout: ReturnType<typeof sectionLayout> = sectionLayout(
+    shape,
+    most,
+    tell,
+  );
   const lengths: readonly number[] = cuts ?? line.cuts(layout.corners(most));
   const places: ICoursedSections.ISection[] = [];
   const put = (piece: number, share: number, begins: boolean = false): void => {
     const { start, end, at } = pieces[piece]!;
     const way: number = share === 1 ? end : start + (end - start) * share;
     const { centre, locate } = at(share);
-    places.push({ way, centre, points: layout.corners(sizeAt(sizes, way)).map(locate), begins });
+    places.push({
+      way,
+      centre,
+      points: layout.corners(sizeAt(sizes, way)).map(locate),
+      begins,
+    });
   };
   put(0, 0, true);
   for (const [i, count] of lengths.entries()) {
@@ -64,14 +76,20 @@ export function coursedSections(
       const from: number = breaks[k - 1]!;
       const to: number = breaks[k]!;
       // A share that divides the piece must not gain a length by rounding.
-      const parts: number = Math.max(1, Math.ceil(count * (to - from) * (1 - 4 * Number.EPSILON)));
+      const parts: number = Math.max(
+        1,
+        Math.ceil(count * (to - from) * (1 - 4 * Number.EPSILON)),
+      );
       for (let j: number = 1; j <= parts; ++j)
         put(i, j === parts ? to : from + (to - from) * (j / parts));
     }
   }
   return {
     sections: line.closed && !pieces.at(-1)!.turnsBack
-      ? [...places.slice(0, -1), { ...places[0]!, way: line.length, begins: false }]
+      ? [
+          ...places.slice(0, -1),
+          { ...places[0]!, way: line.length, begins: false },
+        ]
       : places,
     faces: layout.faces,
     line,

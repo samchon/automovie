@@ -30,7 +30,9 @@ export function explainUnreadMesh(
   followed: number = 0,
 ): string | undefined {
   if (isBatchedMesh(mesh)) return "batched-mesh";
-  const deformations: readonly IVertexDeformation[] = readVertexDeformations(mesh);
+  const deformations: readonly IVertexDeformation[] = readVertexDeformations(
+    mesh,
+  );
   const readsPose: boolean = deformations.length > followed;
   // The mesh's own vertex reader evaluates its morphs and skin before collision.
   if (readsPose && !deformations.every((one) =>

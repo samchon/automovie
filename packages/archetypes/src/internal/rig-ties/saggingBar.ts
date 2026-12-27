@@ -46,7 +46,7 @@ export function saggingBar<D extends string>(bar: {
       length: span,
       about: about ?? LEVEL_ROUND_BAR,
       sag,
-      longest: { operator: "*", left: 1 / 2 ** halvings, right: span },
+      longest: { operator: "*", left: 1 / (1 << halvings), right: span },
       halvings,
       held: "both",
       form: [

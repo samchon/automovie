@@ -24,11 +24,13 @@ export function buildSparseMorphLayout(
   vertexCount: number,
 ): ISparseMorphLayout {
   const positions: ISparseMorphTable<Float32Array> = packChannel(
-    targets.map(({ indices, positions: deltas }, target): IChannelTarget => ({
-      indices: indices ?? null,
-      deltas,
-      mark: target,
-    })),
+    targets.map(
+      ({ indices, positions: deltas }, target): IChannelTarget => ({
+        indices: indices ?? null,
+        deltas,
+        mark: target,
+      }),
+    ),
     vertexCount,
     (length): Float32Array => new Float32Array(length),
     (value): number => value,

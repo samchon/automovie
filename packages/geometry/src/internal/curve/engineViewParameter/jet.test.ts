@@ -15,13 +15,11 @@ describe("jet", () => {
   });
 
   test("differentiates the angle map", () => {
-    // x = 2 asin(sqrt(a / 4)) with a = s, b = 4 - s: x' = 1 / sqrt(ab),
-    // x'' = (a - b) / (2 (ab)^1.5). At s = 2: [1/2, 0]; at s = 1: ab = 3.
-    const angle = { type: "angle" as const, bottom: 0, top: 4 };
-    assert.deepEqual(jet(angle, 2), [0.5, 0]);
-    const [first, second] = jet(angle, 1)!;
-    assert.equal(first, 1 / Math.sqrt(3));
-    assert.equal(second, -2 / (2 * 3 ** 1.5));
+    // x = 2 asin(sqrt(a / span)) with a and b the distances to the two ends:
+    // x' = 1 / sqrt(ab), x'' = (a - b) / (2 (ab)^1.5). On [0, 4] at s = 2,
+    // a = b = 2. On [0, 5] at s = 1, a = 1, b = 4: x'' = -3 / 16.
+    assert.deepEqual(jet({ type: "angle", bottom: 0, top: 4 }, 2), [0.5, 0]);
+    assert.deepEqual(jet({ type: "angle", bottom: 0, top: 5 }, 1), [0.5, -3 / 16]);
   });
 
   test("is absent at a singular endpoint", () => {

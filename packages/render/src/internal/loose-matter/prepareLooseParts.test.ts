@@ -5,7 +5,9 @@ import { describe, test } from "vitest";
 
 import { readBoundCollisionCapsules } from "../collision-inspection/readBoundCollisionCapsules";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import type { ILooseParts } from "./ILooseParts";
+import { moveCarriedPart } from "./moveCarriedPart";
 import { prepareLooseParts } from "./prepareLooseParts";
 
 /** A square sheet of two triangles between x and y of 0 and 1. */
@@ -37,6 +39,73 @@ function row(mesh: THREE.Mesh, name: string, vertex: number): readonly number[] 
 }
 
 describe("prepareLooseParts", (): void => {
+  for (const count of [8, 16])
+    test(`retains a weighted attachment point through ${count} singular sheet placements`, () => {
+      assert.ok(FLAG.type === "sheet");
+      const root = new THREE.Group();
+      const badge = new THREE.Group();
+      root.add(badge);
+      badge.position.set(0.75, 0, 0.25);
+      const carried = moveCarriedPart(
+        FLAG, root, badge, [], [{ index: 0, weight: 0.25 }, { index: 1, weight: 0.75 }],
+        Float32Array.from(FLAG.rest), new THREE.Quaternion(),
+      );
+      const write = carried.learn([]);
+      for (let x = 0; x < count; ++x) {
+        // Four collinear points admit no unique fitted rotation.
+        const flat = Float32Array.of(x, 2, 3, x + 2, 2, 3, x + 3, 2, 3, x + 4, 2, 3);
+        assert.equal(write(flat, null), true);
+        assert.ok(badge.position.distanceTo(new THREE.Vector3(x + 1.5, 2, 3.25)) <= 1e-6);
+        assert.equal(write(null, null), true);
+        assert.deepEqual(badge.position.toArray(), [0.75, 0, 0.25]);
+      }
+      carried.dispose();
+    });
+
+  test("prepares a rigid attachment only when the loose topology changes", (): void => {
+    assert.ok(FLAG.type === "sheet");
+    const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
+    const badge: THREE.Group = new THREE.Group();
+    badge.position.set(1, 0, 0.25);
+    object.add(badge);
+    let restReads: number = 0;
+    const parts: ILooseParts = prepareLooseParts(
+      { object, parts: new Map<string, THREE.Object3D>([["flag", flag], ["badge", badge]]) },
+      rigOf({
+        ...FLAG,
+        carries: [{ part: "badge", points: [{
+          get index(): number { ++restReads; return 1; },
+          weight: 1,
+        }] }],
+      }),
+      new THREE.Matrix4(),
+    );
+    const rest: Float32Array = Float32Array.from(FLAG.rest);
+    const moved: Float32Array = Float32Array.of(0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1);
+    const base: IAutoMovieStagedLoose = {
+      part: 0, interval: { start: 0, end: 1 }, points: 4, step: 1, link: -1,
+      places: rest, speeds: new Float32Array(12), error: 0, depth: null,
+    };
+    const unchanged: ILooseParts["write"] = parts.learn([base]);
+    const initial: number = restReads;
+    const cells: Uint32Array = FLAG.triangles.slice();
+    let changes: number = 0;
+    const explicit: ILooseParts["write"] = parts.learn([0, 1, 2].map((start: number): IAutoMovieStagedLoose => ({
+      ...base, cells, interval: { start, end: start + 1 },
+      get points(): number { ++changes; return 4; },
+    })));
+    // A later writer must not replace the first attachment or freeze its current pose.
+    for (const at of [2, 0, 1]) {
+      explicit({ loose: [moved], cells: [cells] }, at);
+      assert.ok(Math.abs(badge.position.y + 0.25) <= 1e-6);
+      assert.ok(Math.abs(badge.quaternion.x - Math.SQRT1_2) <= 1e-6);
+      unchanged({ loose: [rest], cells: [null] }, 0);
+      assert.ok(Math.abs(badge.position.z - 0.25) <= 1e-6);
+      assert.ok(Math.abs(badge.quaternion.x) <= 1e-6);
+    }
+    assert.deepEqual([initial, restReads, changes], [1, 2, 1]);
+  });
+
   test("keeps all four contributions to the paint and carried shape of a cut volume", (): void => {
     const object: THREE.Group = new THREE.Group();
     const rest: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1);
@@ -252,6 +321,24 @@ describe("prepareLooseParts", (): void => {
     assert.deepEqual([flag.visible, cloth.visible], [true, false]);
   });
 
+  test("uploads a sheet that rests once, and again when it moves, comes back or the object moves under it", (): void => {
+    const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
+    const parts: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag]]) }, rigOf(FLAG), new THREE.Matrix4());
+    const cloth: THREE.Mesh = matterOf(object, "flag");
+    const uploads = (...points: readonly number[]): number => {
+      parts.write({ loose: [Float32Array.from(points)], cells: [null] });
+      return (cloth.geometry.getAttribute("position") as THREE.BufferAttribute).version;
+    };
+    const hung: readonly number[] = [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1];
+    assert.equal(uploads(...hung), 1);
+    for (let frame: number = 0; frame < 60; ++frame) assert.equal(uploads(...hung), 1);
+    assert.equal(uploads(...hung.slice(0, 11), 2), 2);
+    parts.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.equal(uploads(...hung.slice(0, 11), 2), 3);
+    object.position.set(1, 0, 0);
+    assert.equal(uploads(...hung.slice(0, 11), 2), 4);
+  });
+
   test("keeps the texture of the points of a cut that was prepared, and names one that was not", (): void => {
     const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
     const parts: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag]]) }, rigOf(FLAG), new THREE.Matrix4());
@@ -289,6 +376,34 @@ describe("prepareLooseParts", (): void => {
 
     matter.write({ loose: [new Float32Array(0)], cells: [null] });
     assert.deepEqual([flag.visible, hem.visible, badge.position.toArray()], [true, true, [1, 0, 0.25]]);
+  });
+
+  test("lets a skinned part on the matter follow its points", (): void => {
+    const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
+    const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(0.1, 0.1);
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(16), 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    const button: PosedSkinnedMesh = new PosedSkinnedMesh(geometry, new THREE.MeshStandardMaterial());
+    const bone: THREE.Bone = new THREE.Bone();
+    button.position.set(1, 0, 0.25);
+    object.add(bone, button);
+    object.updateMatrixWorld(true);
+    button.bind(new THREE.Skeleton([bone]));
+    // The body stands somewhere else than where its skin was bound.
+    object.position.set(3, 0, 0);
+    const corner = (): THREE.Vector3 => {
+      object.updateMatrixWorld(true);
+      button.invalidatePose();
+      return button.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(button.matrixWorld);
+    };
+    const loose: IAutoMovieRigLoose = { ...FLAG, carries: [{ part: "button", points: [{ index: 1, weight: 1 }] }] } as IAutoMovieRigLoose;
+    const matter: ILooseParts = prepareLooseParts({ object, parts: new Map<string, THREE.Object3D>([["flag", flag], ["button", button]]) }, rigOf(loose), new THREE.Matrix4());
+    // The corner rests at (0.95, 0.05, 0.25). A quarter turn about x takes y to z and z to -y.
+    // The points of a sample stand where the body stands, so they need its 3 m themselves.
+    matter.write({ loose: [Float32Array.of(3, 0, 0, 4, 0, 0, 4, 0, 1, 3, 0, 1)], cells: [null] });
+    assert.ok(corner().distanceTo(new THREE.Vector3(3.95, -0.25, 0.05)) <= 1e-6, corner().toArray().join(" "));
+    matter.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.ok(corner().distanceTo(new THREE.Vector3(3.95, 0.05, 0.25)) <= 1e-6, corner().toArray().join(" "));
   });
 
   test("bends a part with the matter below it, and shows it straight again without points", (): void => {
@@ -417,4 +532,24 @@ describe("prepareLooseParts", (): void => {
     parts.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0)], cells: [null] });
     assert.deepEqual(cloth.material, [red, green]);
   });
+});
+
+test("a motion distributes each block once across all the sheets", () => {
+  assert.ok(FLAG.type === "sheet");
+  const places = Float32Array.from(FLAG.rest);
+  for (const count of [0, 8, 16]) {
+    const object = new THREE.Group();
+    const sheets = Array.from({ length: count }, (_, i) => ({ ...FLAG, id: String(i) }));
+    const parts = prepareLooseParts({ object, parts: new Map() }, rigOf(...sheets), new THREE.Matrix4());
+    let reads = 0;
+    const blocks = sheets.map((_, i): IAutoMovieStagedLoose => ({
+      get part(): number { ++reads; return i; },
+      interval: { start: 0, end: 1 }, points: 4, step: 1, link: -1,
+      places, speeds: new Float32Array(12), error: 0, depth: null,
+    }));
+    const write = parts.learn(blocks);
+    write({ loose: sheets.map(() => places), cells: sheets.map(() => null) }, 0, "right");
+    assert.equal(reads, count);
+    for (const { id } of sheets) assert.ok(matterOf(object, id).visible);
+  }
 });

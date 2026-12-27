@@ -4,14 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { PROJECTILE_COLORS } from "./PROJECTILE_COLORS";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-
-type Dimension = AutoMovieArchetypeProjectile.Dimension;
 
 /**
  * A shaft upright on its nock, with a four-sided steel head where it has one and
@@ -36,8 +34,7 @@ export function declareProjectileShaft(
   const material = params.material ?? "wood";
   const { fletching } = params;
   const count: number = fletching?.count ?? feathers;
-  const vanes: readonly number[] =
-    fletching === undefined ? [] : Array.from({ length: count }, (_, i) => i);
+  const fletched: boolean = fletching !== undefined && count > 0;
   const pinched = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -82,21 +79,38 @@ export function declareProjectileShaft(
             },
           ] as const)
         : []),
-      ...vanes.map(
-        (vane) =>
-          ({
-            id: `vane-${vane}`,
-            color: colors.vanes,
-            mass: scaled(1 / count, quantity<Dimension>("featherMass")),
-            shape: {
-              type: "box",
-              width: quantity<Dimension>("featherThickness"),
-              height: quantity<Dimension>("featherLength"),
-              depth: quantity<Dimension>("featherHeight"),
+      ...(fletched
+        ? ([
+            {
+              id: "vane",
+              color: colors.vanes,
+              mass: scaled(1 / count, quantity<Dimension>("featherMass")),
+              shape: {
+                type: "box",
+                width: quantity<Dimension>("featherThickness"),
+                height: quantity<Dimension>("featherLength"),
+                depth: quantity<Dimension>("featherHeight"),
+              },
             },
-          }) as const,
-      ),
+          ] as const)
+        : []),
     ],
+    ...(fletched
+      ? {
+          repeats: [
+            {
+              parts: ["vane"],
+              at: {
+                part: "shaft",
+                align: { y: "min" as const },
+                offset: { y: quantity<Dimension>("featherPlace") },
+              },
+              course: { type: "circle" as const },
+              count,
+            },
+          ],
+        }
+      : {}),
     connections: [
       { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
       ...(headed
@@ -107,19 +121,14 @@ export function declareProjectileShaft(
             },
           ] as const)
         : []),
-      ...vanes.map(
-        (vane) =>
-          ({
-            parent: {
-              part: "shaft",
-              align: { y: "min" },
-              offset: { y: quantity<Dimension>("featherPlace") },
-              turn: { y: (360 * vane) / count },
-              reach: { z: radius },
+      ...(fletched
+        ? ([
+            {
+              parent: { part: null, offset: { z: radius } },
+              child: { part: "vane", align: { y: "min", z: "min" } },
             },
-            child: { part: `vane-${vane}`, align: { y: "min", z: "min" } },
-          }) as const,
-      ),
+          ] as const)
+        : []),
     ],
     sites: touching([
       {
@@ -171,3 +180,5 @@ export function declareProjectileShaft(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeProjectile.Dimension;

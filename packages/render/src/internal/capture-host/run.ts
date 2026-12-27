@@ -27,7 +27,7 @@ import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
 import type { IInstanceInspection } from "../draw-session/IInstanceInspection";
 import { createDrawAhead } from "../draw-session/createDrawAhead";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
 import { createRasterSheet } from "../raster-processing/createRasterSheet";
@@ -341,16 +341,14 @@ export async function run(
         await folder.claim([kept.file]);
         await folder.write(kept.file, source.bytes);
       }
-      const patterns: readonly string[] = cell.request.trail;
+      const selects: ReturnType<typeof prepareInspectionPatterns> =
+        prepareInspectionPatterns(cell.request.trail);
       const motionTrails: IAutoMovieInspectionTrail[] | undefined =
-        patterns.length === 0
+        cell.request.trail.length === 0
           ? undefined
           : drawing.motionTrails?.filter(
               (trail: IAutoMovieInspectionTrail): boolean =>
-                trail.samples !== undefined &&
-                patterns.some((pattern: string): boolean =>
-                  matchInspectionPath(trail.path, pattern),
-                ),
+                trail.samples !== undefined && selects(trail.path),
             );
       const scope: string | undefined = packet?.scope ??
         drawing.instanceInspection?.scope;

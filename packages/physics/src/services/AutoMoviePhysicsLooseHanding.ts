@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingResult } from "@automovie/interface";
+
 import { handLoose } from "../internal/loose-simulation/handLoose";
 import type { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
@@ -24,8 +26,13 @@ export namespace AutoMoviePhysicsLooseHanding {
    *
    * Where the seconds or the statements are others, a cut stops where it is: what is open stays open,
    * and what it had not reached holds.
+   *
+   * There is a state for every request. A memory whose mesh cannot be read is dropped with an error, and the
+   * places, the speeds and the rest shape stay.
    */
-  export function hand(props: IProps): AutoMoviePhysicsLooseSimulation.IState {
+  export function hand(
+    props: IProps,
+  ): IAutoMovieStagingResult<AutoMoviePhysicsLooseSimulation.IState, AutoMoviePhysicsLooseSimulation.IState> {
     return handLoose(props);
   }
 }

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGarmentCloth } from "./IGarmentCloth";
+import { prepareGarmentPanels } from "./prepareGarmentPanels";
 
 /**
  * Make a sheet of a sewn cloth.
@@ -23,8 +24,8 @@ import type { IGarmentCloth } from "./IGarmentCloth";
  * A pressed fold rests at its angle. An edge of it that the seams have joined to one point
  * bends nothing and is left out.
  *
- * @param positions Where each draw vertex begins, as `XYZ` triples.
- * @param points The point of each particle. All that one point joins begins in the middle.
+ * @param positions Where each draw vertex begins, as `XYZ` triples, or the places per particle if `points` is absent.
+ * @param points The point of each particle, absent if the particles already are the points. Each point begins at the mean.
  * @param over Ids of the sheets inside of it.
  */
 export function writeGarmentSheet(
@@ -33,24 +34,30 @@ export function writeGarmentSheet(
   fabric: IGarmentCloth,
   positions: ArrayLike<number>,
   id: string,
-  points: readonly number[],
+  points: readonly number[] | undefined,
   over: readonly string[],
   measured: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> =
-    AutoMovieGeometryGarment.measureThickness({ panels, indices, plies }, pattern, fabric.thickness),
-): IAutoMovieRigLooseSheet {
+    AutoMovieGeometryGarment.measureThickness(
+      { panels, indices, plies },
+      pattern,
+      fabric.thickness,
+    ),
+  cuts: ReturnType<typeof prepareGarmentPanels> = prepareGarmentPanels(pattern),
+): IAutoMovieRigLooseSheet & { readonly flat: Float64Array } {
   const counts: number[] = [];
-  for (const particle of particles) counts[points[particle]!] = (counts[points[particle]!] ?? 0) + 1;
+  for (const particle of particles) {
+    const point: number = points ? points[particle]! : particle;
+    counts[point] = (counts[point] ?? 0) + 1;
+  }
   const rest: Float64Array = new Float64Array(3 * counts.length);
   for (const [row, particle] of particles.entries()) {
-    const point: number = points[particle]!;
+    const point: number = points ? points[particle]! : particle;
+    const at: number = 3 * (points ? row : particle);
     for (let axis: number = 0; axis < 3; ++axis)
-      rest[3 * point + axis]! += positions[3 * row + axis]! / counts[point]!;
+      rest[3 * point + axis]! += positions[at + axis]! / counts[point]!;
   }
-  const cuts: ReadonlyMap<string, IAutoMovieGarmentPanel> = new Map(
-    pattern.panels.map((panel) => [panel.id, panel]),
-  );
-  const pieces: number[] = [];
-  const threads: number[] = [];
+  const pieces = new Float64Array(2 * indices.length);
+  const threads = new Float64Array(indices.length);
   const runs: { readonly from: number; count: number; readonly stack: number; readonly own: IAutoMovieGarmentPanel["fabric"] }[] = [];
   /** Square metres of the cloth of the garment, each ply counted. */
   let area: number = 0;
@@ -63,16 +70,24 @@ export function writeGarmentSheet(
       flat[indices[first + 2]!]!,
     ];
     const stack: number = measured.stacks?.[first / 3] ?? 1;
-    const { fabric: own, grain: { x, y } } = cuts.get(panels[indices[first]!]!)!;
+    const { fabric: own, x, y } = cuts.get(panels[indices[first]!]!)!;
     const last = runs[runs.length - 1];
     if (last?.stack === stack && last.own === own) ++last.count;
     else runs.push({ from: first / 3, count: 1, stack, own });
-    const size: number = (stack * Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))) / 2;
+    const size: number = (stack *
+      Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))) /
+      2;
     if (own === undefined) area += size;
     else mass -= own.density * size;
-    pieces.push(a.x, a.y, b.x, b.y, c.x, c.y);
-    const length: number = Math.sqrt(x * x + y * y);
-    threads.push(x / length, y / length, 0);
+    const at: number = 2 * first;
+    pieces[at] = a.x;
+    pieces[at + 1] = a.y;
+    pieces[at + 2] = b.x;
+    pieces[at + 3] = b.y;
+    pieces[at + 4] = c.x;
+    pieces[at + 5] = c.y;
+    threads[first] = x;
+    threads[first + 1] = y;
   }
   // Where every piece names its own cloth, no triangle reads the number of the sheet.
   const density: number = area > 0 ? mass / area : runs[0]!.own!.density;
@@ -94,7 +109,9 @@ export function writeGarmentSheet(
       };
     },
   );
-  const pointOf = (row: number): number => points[particles[row]!]!;
+  const pointOf = (row: number): number => points
+    ? points[particles[row]!]!
+    : particles[row]!;
   const pressed: readonly IAutoMovieRigLooseSheet.IFold[] = (folds ?? []).map(
     ({ degrees, edges }) => ({
       degrees,
@@ -114,14 +131,14 @@ export function writeGarmentSheet(
     material: fabric.id,
     ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
     triangles: Uint32Array.from(indices, pointOf),
-    flat: Float64Array.from(pieces),
+    flat: pieces,
     thickness: fabric.thickness,
     density,
     stretch: fabric.warp,
     across: fabric.weft,
     shear: fabric.shear,
     bend: fabric.bending,
-    thread: Float64Array.from(threads),
+    thread: threads,
     ...(pressed.length === 0 ? {} : { folds: pressed }),
     ...(thick.length === 0 ? {} : { panels: thick }),
     ...(over.length === 0 ? {} : { over }),

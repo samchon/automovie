@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
-import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";
 
 /**
@@ -115,7 +115,9 @@ export function declareAdjustableBench(
     draw,
     relations: [
       // The lowered head end stays over the base and the floor, and the two pads pass clear.
-      { type: "apart", things: ["back-pad"], from: ["seat-pad", "spine", ...feet.map(({ name }) => name)] },
+      { type: "apart", things: ["back-pad"], from: ["seat-pad", "spine", ...feet.map((
+        { name },
+      ) => name)] },
       { type: "above", things: ["back-pad", ...(held ? ["roller"] : [])] },
     ],
     parts: [

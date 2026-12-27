@@ -23,6 +23,15 @@ describe("prepareFilmIndirectTargets", (): void => {
     assert.deepEqual([targets.raw.depthTexture, targets.visibility.depthTexture], [null, null]);
   });
 
+  test("searches once for each output pixel, also for a raster that ends within a block", (): void => {
+    const stage: { targets: IFilmIndirectTargets | null } = { targets: null };
+    const targets: IFilmIndirectTargets = prepareFilmIndirectTargets(stage, 33, 16, 2);
+    assert.deepEqual([targets.raw.width, targets.raw.height], [17, 8]);
+    assert.deepEqual([targets.normal.width, targets.visibility.width], [33, 33]);
+    assert.equal(prepareFilmIndirectTargets(stage, 33, 16, 2), targets);
+    assert.equal(prepareFilmIndirectTargets(stage, 33, 16).raw.width, 33);
+  });
+
   test("keeps the targets at the same raster and replaces them, releasing the old ones, at another", (): void => {
     const stage: { targets: IFilmIndirectTargets | null } = { targets: null };
     const first: IFilmIndirectTargets = prepareFilmIndirectTargets(stage, 8, 8);

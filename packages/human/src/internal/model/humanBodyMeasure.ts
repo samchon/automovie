@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieBodyMeasure,
@@ -8,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFootPlacesAnkle } from "../foot/foot-places/humanFootPlacesAnkle";
+import { humanMassFromBmi } from "../measure-estimate/humanMassFromBmi";
 import { HUMAN_PARAMETER_FIELDS } from "../parameter-resolution/HUMAN_PARAMETER_FIELDS";
 import type { IHumanParameterMeasure } from "../parameter-resolution/IHumanParameterMeasure";
 import type { IHumanParameterRange } from "../parameter-resolution/IHumanParameterRange";
@@ -37,7 +39,11 @@ export function humanBodyMeasure(
   const warnings: Errors = [];
   switch (input.type) {
     case "standing":
-      return checked(input.name, standing(HUMAN_MEASURES[input.name], input.positions), errors);
+      return checked(
+        input.name,
+        standing(HUMAN_MEASURES[input.name], input.positions),
+        errors,
+      );
     case "joint": {
       const measure: IHumanMeasure.IJoint = HUMAN_MEASURES[input.name];
       const centres: Map<Joint, Point> = new Map();
@@ -48,7 +54,8 @@ export function humanBodyMeasure(
         const frame = item && humanObservationFrame(item.frame);
         const point = item?.point;
         if (rows.length !== 1 || !item?.source.trim() || !frame || !point ||
-            !Number.isFinite(Math.hypot(point.x, point.y, point.z))) {
+            !(AutoMovieGeometryMath.hypot(point.x, point.y, point.z) <
+              Infinity)) {
           const datum: string = tip ? "endpoint" : "centre";
           errors.push(
             humanParameterError(
@@ -77,16 +84,12 @@ export function humanBodyMeasure(
       let reason: string = "No survey prior.";
       if (input.prior) {
         warnings.push(...disagreement(input.massKg, input.prior));
-        const result = estimateHumanBody(
-          others,
-          input.prior,
-          undefined,
-          key,
-        );
-        warnings.push(...(result.success ? (result.warnings ?? []) : result.errors).map((
-          error,
-        ): IAutoMovieHumanError => ({ ...error, severity: "warning" })));
+        const result = estimateHumanBody(others, input.prior, undefined, key);
         const prediction = result.value.inferred[0];
+        if (!result.success && prediction)
+          for (const error of result.errors)
+            warnings.push({ ...error, severity: "warning" });
+        if (result.warnings) warnings.push(...result.warnings);
         if (prediction)
           return withHumanWarnings(warnings, checked(input.name, metres(reading, prediction.value), errors));
         if (!result.success)
@@ -96,36 +99,77 @@ export function humanBodyMeasure(
       errors.push(
         humanParameterError("constraint", "$.body.anatomy." + key, key, reason),
       );
-      return withHumanWarnings(warnings, { success: false, value: null, errors });
+      return withHumanWarnings(warnings, {
+        success: false,
+        value: null,
+        errors,
+      });
     }
     case "head": {
       const { field, reading }: IHumanMeasure.IHead = HUMAN_MEASURES[input.name];
       const path: string = "$.parameters.head." + field;
       const value: number | undefined =
-        admit(input.value, HUMAN_PARAMETER_FIELDS.head.fields[field], path, warnings);
-      return withHumanWarnings(warnings, value === undefined
-        ? { success: false, value: null, errors: [
-          humanParameterError("constraint", path, field, "Missing measurement."),
-        ] }
-        : checked(input.name, metres(reading, value), errors));
+        admit(
+          input.value,
+          HUMAN_PARAMETER_FIELDS.head.fields[field],
+          path,
+          warnings,
+        );
+      return withHumanWarnings(
+        warnings,
+        value === undefined
+          ? {
+              success: false,
+              value: null,
+              errors: [
+                humanParameterError(
+                  "constraint",
+                  path,
+                  field,
+                  "Missing measurement.",
+                ),
+              ],
+            }
+          : checked(input.name, metres(reading, value), errors),
+      );
     }
     case "mass": {
       const stature: number | undefined =
-        admit(input.stature, HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields.stature, "$.body.anatomy.stature", warnings);
+        admit(
+          input.stature,
+          HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields.stature,
+          "$.body.anatomy.stature",
+          warnings,
+        );
       const mass = bodyMass(input.massKg, input.prior, stature, errors);
       const result: Result<number> = errors.length
         ? { success: false, value: null, errors }
         : { success: true, value: mass! };
-      return withHumanWarnings([...warnings, ...disagreement(input.massKg, input.prior)], result);
+      return withHumanWarnings(
+        [...warnings, ...disagreement(input.massKg, input.prior)],
+        result,
+      );
     }
     case "pair": {
       const row: IHumanMeasure.IPair = HUMAN_MEASURES[input.name];
       const mm: number | undefined = paired(row, input, warnings);
-      return withHumanWarnings(warnings, mm === undefined
-        ? { success: false, value: null, errors: [
-          humanParameterError("constraint", `$.parameters.extremities.${row.part}`, row.field, "Neither side is measured."),
-        ] }
-        : checked(input.name, metres(row.reading, mm), errors));
+      return withHumanWarnings(
+        warnings,
+        mm === undefined
+          ? {
+              success: false,
+              value: null,
+              errors: [
+                humanParameterError(
+                  "constraint",
+                  `$.parameters.extremities.${row.part}`,
+                  row.field,
+                  "Neither side is measured.",
+                ),
+              ],
+            }
+          : checked(input.name, metres(row.reading, mm), errors),
+      );
     }
   }
 }
@@ -158,7 +202,7 @@ function standing(
     for (let i: number = 1; i < points.length; ++i) {
       const a: Point = points[i - 1]!;
       const b: Point = points[i]!;
-      length += Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      length += AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
     }
     sum += reading === "half" ? length / 2 : length;
   }
@@ -173,7 +217,9 @@ function admit(
   warnings: Errors,
 ): number | undefined {
   if (value === undefined) return undefined;
-  const { admits, expected, nearest }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+  const { admits, expected, nearest }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(
+    rule,
+  );
   if (admits(value)) return value;
   const near: number | undefined = nearest(value);
   warnings.push({
@@ -208,21 +254,21 @@ function bodyMass(
   massKg: number | undefined, prior: IAutoMovieHumanSurveyPrior | undefined,
   statureMm: number | undefined, errors: Errors,
 ): number | undefined {
-  const height: number | undefined = statureMm === undefined
-    ? undefined
-    : statureMm / 1000;
   const mass: number | undefined = massKg ?? (prior?.type === "bmi"
-    ? height === undefined ? undefined : prior.bmi * height * height : prior?.massKg);
-  if (mass === undefined || !(mass > 0 && Number.isFinite(mass)))
+    ? statureMm === undefined ? undefined : humanMassFromBmi(prior.bmi, statureMm) : prior?.massKg);
+  if (mass === undefined || !(mass > 0 && mass < Infinity))
     errors.push(humanParameterError("constraint", "$.massKg", "a positive mass in kg or a survey prior", "Missing or invalid mass."));
   return mass;
 }
 
 function metres(reading: IHumanMeasure.Reading, mm: number): number {
   switch (reading) {
-    case "length": return mm / 1000;
-    case "radius": return mm / 1000 / (2 * Math.PI);
-    case "ankle": return humanFootPlacesAnkle(mm) / 1000;
+    case "length":
+      return mm / 1000;
+    case "radius":
+      return mm / 1000 / (2 * Math.PI);
+    case "ankle":
+      return humanFootPlacesAnkle(mm) / 1000;
   }
 }
 
@@ -242,11 +288,19 @@ function paired(
         ...humanParameterError("constraint", path, row.field, "Missing sided measurement. The other side counts for both."),
         severity: "warning",
       });
-    const own: number | undefined = admit(one, row.part === "hands" ? hands.fields[side].fields[row.field]
-      : feet.fields[side].fields[row.field], path, warnings);
+    const own: number | undefined = admit(
+      one,
+      row.part === "hands"
+        ? hands.fields[side].fields[row.field]
+        : feet.fields[side].fields[row.field],
+      path,
+      warnings,
+    );
     if (own !== undefined) sides.push(own);
   }
-  return sides.length === 0 ? undefined : sides.reduce((sum, one) => sum + one, 0) / sides.length;
+  return sides.length === 0
+    ? undefined
+    : sides.reduce((sum, one) => sum + one, 0) / sides.length;
 }
 
 function checked(
@@ -254,7 +308,7 @@ function checked(
   value: number,
   errors: Errors,
 ): Result<number> {
-  if (!errors.length && !(value > 0 && Number.isFinite(value)))
+  if (!errors.length && !(value > 0 && value < Infinity))
     errors.push(humanParameterError("measurement", "$.measure." + name, "a positive finite measure", "Invalid standing dimensions.", value));
   return errors.length
     ? { success: false, value: null, errors }

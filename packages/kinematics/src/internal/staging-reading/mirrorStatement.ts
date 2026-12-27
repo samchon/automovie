@@ -5,9 +5,9 @@ import type {
   IAutoMovieCoordinateReference,
   IAutoMovieDirections,
   IAutoMovieFrameBody,
+  IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieMotionTrajectory,
   IAutoMovieStagingCouplingMember,
   IAutoMovieStagingCycle,
   IAutoMovieStagingMeasure,
@@ -120,7 +120,7 @@ export function mirrorStatement(
           return turns("in", owners) ? mirrorLegs(mirror.signs, value as readonly IAutoMovieMotionTrajectory.ILeg[]) : value;
         const place = value as IAutoMovieSurfacePlace;
         return on.body === mirror.id
-          ? mirrorBodyFrame(reading, mirror, atom.segments, { ...on, at: place }).image.at ?? place
+          ? (mirrorBodyFrame(reading, mirror, atom.segments, { ...on, at: place }).image.at ?? place)
           : place;
       }
       case "body":
@@ -152,7 +152,10 @@ export function mirrorStatement(
       };
     const { body, of, axis } = member.coordinate;
     if (body !== mirror.id) return { member, factor: 1, offset: 0 };
-    const { factor, offset, ...image } = mirrorCoordinate(mirror, axis === undefined ? { of } : { of, axis });
+    const { factor, offset, ...image } = mirrorCoordinate(
+      mirror,
+      axis === undefined ? { of } : { of, axis },
+    );
     return {
       member: { ...member, coordinate: { body, ...image } },
       factor: known(factor, [...segments, "tie", ...path]),
@@ -165,9 +168,7 @@ export function mirrorStatement(
     // An unknown name is reported where the names are resolved.
     const quiet: IReading = { ...reading, report: Reading.openReport() };
     const [number] = findStatements(quiet, entry, segments, id);
-    const relation: IReadingEntry | undefined = reading.entries.find(
-      (one: IReadingEntry): boolean => one.number === number,
-    );
+    const relation: IReadingEntry | undefined = reading.numbered[number ?? -1];
     return relation?.node.type === "relation" &&
       relation.symmetries.includes(symmetry) &&
       mirrorFrame(quiet, mirror, [], relation.node.a as PlainFrame).turned;
@@ -265,7 +266,11 @@ export function mirrorStatement(
     return { body, part };
   }
 
-  function refuse(place: Reading.ReadingPath, reason: string, fix: string): void {
+  function refuse(
+    place: Reading.ReadingPath,
+    reason: string,
+    fix: string,
+  ): void {
     Reading.addFinding(reading.report, {
       kind: "unsupported",
       segments: place,

@@ -14,6 +14,7 @@ import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a field gun on its carriage. */
 export namespace AutoMovieArchetypeCannon {
@@ -240,9 +241,8 @@ export namespace AutoMovieArchetypeCannon {
   }[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
-  > {
+  export interface IKindParams<K extends Kind>
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

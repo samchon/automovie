@@ -87,6 +87,33 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     return { one, laid: createState(one, layStart(one, 0), 0, one.rest) };
   }
 
+  test("an obstacle between two independent hanging cords costs neither plumb start", (): void => {
+    const { one: base } = makeCordCase([0], [0, 0, 0, 0.5, 0, 0, 1, 0, 0]);
+    const body = base.props.bodies[0]!;
+    for (const x of [0, 2, 2.129]) {
+      const one = prepareLoose(createFindingReport("two-plumb-lines"), {
+        ...base.props,
+        bodies: [-2, 2].map((offset, index) => ({
+          ...body, body: index, pieces: { ...body.pieces!, body: index, place: stillCurve("place", [offset, 2, 0]) },
+        })),
+        led: [{
+          body: 2, link: 0, material: null,
+          solid: {
+            kind: "box", id: "bar", material: "stone", halfExtents: { x: 0.125, y: 0.125, z: 0.125 },
+            transform: { position: { x, y: 1.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) },
+        }],
+      });
+      const start = createState(one, layStart(one, 0), 0, one.rest);
+      const before = start.places.slice();
+      const solved = solveCatenaryRest(one, start);
+      assert.deepEqual(start.places, before);
+      if (x !== 0) assert.equal(solved, start);
+      else assert.deepEqual(solved.places, Float64Array.of(-2, 2, 0, -2, 1.5, 0, -2, 1, 0, 2, 2, 0, 2, 1.5, 0, 2, 1, 0));
+    }
+  });
+
   test("places a single-pinned horizontal cord directly on the vertical plumb line", (): void => {
     const rest: number[] = [];
     for (let i: number = 0; i <= 4; ++i) rest.push(i * 0.25, 0, 0);

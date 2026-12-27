@@ -82,7 +82,6 @@ export interface IReadDrawResultProps extends IInstanceInspection {
    */
   tracked: readonly IAutoMovieTrackedPoint[] | undefined;
 
-
   /**
    * The source-backed trails sampled for this placed picture, if any.
    */

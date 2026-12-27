@@ -1,8 +1,5 @@
 import * as THREE from "three";
 
-/** More than any corner number of a shape, so that two of them make one key. */
-const CORNERS: number = 2 ** 26;
-
 /**
  * Halve the edges of a shape until each is as short as asked. Two triangles halve their
  * common edge at the same places, so no gap opens. Everything that the corners carry goes
@@ -48,16 +45,23 @@ export function divideEdges(
       const rest: number[][] = [
         [0, 1, 2].map((i): number => source.index?.getX(first + i) ?? first + i),
       ];
-      for (let corners: number[] | undefined = rest.pop(); corners; corners = rest.pop()) {
+      for (
+        let corners: number[] | undefined = rest.pop();
+        corners;
+        corners = rest.pop()
+      ) {
         const sides: readonly number[] = corners.map((corner, i): number =>
-          length(places[corner]!, places[corners![(i + 1) % 3]!]!));
+          length(places[corner]!, places[corners![(i + 1) % 3]!]!),
+        );
         const longest: number = Math.max(...sides);
         if (longest <= step) {
           indices.push(...corners);
           continue;
         }
         const at: number = sides.indexOf(longest);
-        const [a, b, c] = [0, 1, 2].map((i): number => corners![(at + i) % 3]!) as [number, number, number];
+        const [a, b, c] = [0, 1, 2].map(
+          (i): number => corners![(at + i) % 3]!,
+        ) as [number, number, number];
         const middle: number = middleOf(a, b);
         rest.push([a, middle, c], [middle, b, c]);
       }
@@ -82,3 +86,6 @@ export function divideEdges(
   if (out.attributes.normal) out.normalizeNormals();
   return out;
 }
+
+/** More than any corner number of a shape, so that two of them make one key. */
+const CORNERS: number = 67108864;

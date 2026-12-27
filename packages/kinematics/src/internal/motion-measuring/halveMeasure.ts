@@ -6,6 +6,7 @@ import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { IMeasureSpan } from "./IMeasureSpan";
 import { compareSpan } from "./compareSpan";
+import { cutAtBounds } from "./cutAtBounds";
 import { endsAgree } from "./endsAgree";
 
 /**
@@ -24,6 +25,8 @@ import { endsAgree } from "./endsAgree";
  * one cut report it together, retaining the refined observations. They still prove no range.
  *
  * @param shortest Seconds below which nothing is halved.
+ * @param every Whether the question has to hold at every second, so that a cubic is cut where it
+ * passes the bounds instead of being halved toward its passages.
  */
 export function halveMeasure(
   source: IMeasureSource,
@@ -31,6 +34,7 @@ export function halveMeasure(
   question: IMeasureQuestion | null,
   resolution: number,
   shortest: number,
+  every: boolean = false,
 ): readonly IMeasureSpan[] {
   const { start, end } = interval;
   const cuts: ReadonlySet<number> = new Set([
@@ -55,6 +59,16 @@ export function halveMeasure(
       source.enclose(from, to, before),
       question,
     );
+    const parts: readonly IMeasureSpan[] | null =
+      every && question !== null && span.value.type === "range" && span.keeps === null && from < to
+        ? cutAtBounds(source, from, to, question)
+        : null;
+    if (parts !== null) {
+      found.push(...parts);
+      before = span.value.type === "range" ? span.value : null;
+      run = null;
+      return;
+    }
     const middle: number = from + (to - from) / 2;
     if (
       to - from > shortest &&
@@ -67,7 +81,9 @@ export function halveMeasure(
       return;
     }
     before = span.value.type === "open" ? null : span.value;
-    const last: IMeasureSpan | undefined = found.length > first ? found.at(-1) : undefined;
+    const last: IMeasureSpan | undefined = found.length > first
+      ? found.at(-1)
+      : undefined;
     const { value, keeps } = span;
     if (
       question !== null && keeps !== null && last?.keeps === keeps &&
@@ -78,7 +94,8 @@ export function halveMeasure(
     ) {
       // The two children share one endpoint. Copy a run's first samples only once.
       run ??= [...last.value.samples];
-      for (let i: number = 1; i < value.samples.length; ++i) run.push(value.samples[i]!);
+      for (let i: number = 1; i < value.samples.length; ++i)
+        run.push(value.samples[i]!);
       found[found.length - 1] = {
         interval: { start: last.interval.start, end: to },
         value: { ...value, ...cover(last.value, value), samples: run },
@@ -99,13 +116,26 @@ export function halveMeasure(
 }
 
 /** A miss on each side of a band does not establish a miss of either bound throughout. */
-function sameViolation(a: IMeasureSpan, b: IMeasureSpan, tolerance: number): boolean {
-  return (a.above !== null && b.above !== null && Math.max(a.above.most, b.above.most) < -tolerance) ||
-    (a.below !== null && b.below !== null && Math.max(a.below.most, b.below.most) < -tolerance);
+function sameViolation(
+  a: IMeasureSpan,
+  b: IMeasureSpan,
+  tolerance: number,
+): boolean {
+  return (a.above !== null &&
+    b.above !== null &&
+    Math.max(a.above.most, b.above.most) < -tolerance) ||
+    (a.below !== null &&
+      b.below !== null &&
+      Math.max(a.below.most, b.below.most) < -tolerance);
 }
 
 function cover(a: IEnclosed, b: IEnclosed): IEnclosed {
-  return { least: Math.min(a.least, b.least), most: Math.max(a.most, b.most), first: a.first, last: b.last };
+  return {
+    least: Math.min(a.least, b.least),
+    most: Math.max(a.most, b.most),
+    first: a.first,
+    last: b.last,
+  };
 }
 
 function isFine(
@@ -116,9 +146,10 @@ function isFine(
   const { value, above, below, keeps } = span;
   if (value.type === "open") return !value.halve;
   if (value.samples !== null)
-    return span.deviation <= resolution && (question === null || keeps !== null);
-  if (question === null)
-    return value.most - value.least <= resolution;
+    return span.deviation <= resolution &&
+      (question === null ||
+      keeps !== null);
+  if (question === null) return value.most - value.least <= resolution;
   if (keeps !== null) return true;
   return (
     [above, below].every((one) => one === null || one.most - one.least <= resolution) &&

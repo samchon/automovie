@@ -5,8 +5,9 @@ import type {
 } from "@automovie/interface";
 
 /** A place by which an animal touches the world. */
-export interface ILeggedContact<Dimension extends string>
-  extends Pick<IAutoMovieModelRig.ISite, "optional"> {
+export interface ILeggedContact<
+  Dimension extends string,
+> extends Pick<IAutoMovieModelRig.ISite, "optional"> {
   /** Id of its site. */
   readonly id: string;
 

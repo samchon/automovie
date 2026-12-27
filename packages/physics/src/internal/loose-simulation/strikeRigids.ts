@@ -24,6 +24,7 @@ import { readRigidFrame } from "./readRigidFrame";
 import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
 import { shareLoad } from "./shareLoad";
+import { squared } from "./squared";
 
 /** What carries something: a rigid body, or a mover, and what moves inside the body. */
 type ICarrier = readonly [rigid: number, mover: number, shift: number];
@@ -63,7 +64,7 @@ export function strikeRigids(
   const { report, rigids, shifts, movers, solids, carriers, joints, holds, distance, time, props: { gravity } } = one;
   const degrees: number = Math3.degrees(1);
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   function vector(
     from: ArrayLike<number>,
@@ -146,8 +147,7 @@ export function strikeRigids(
       (sum, value, axis) => sum + value * approach[axis],
       0,
     );
-    const rises: boolean = (restitution *
-      closes) ** 2 >
+    const rises: boolean = squared(restitution * closes) >
       2 * weight * RISES * distance;
     touches.push({
       statement, a: touchedSide(meet, 0), b: touchedSide(meet, 1), point: vector(place, 0), normal: vector(normal, 0),
@@ -341,8 +341,9 @@ export function strikeRigids(
     const load: readonly number[] = pushOf(index).map((value) => value / time);
     return isBorne(holder.breaks, load.slice(3), load) ? [] : [holder];
   });
-  const [dropped, parted]: readonly (readonly number[])[] = (["joint", "hold"] as const).map((type) =>
-    broken.filter((one) => one.type === type).map(({ number }) => number),
+  const [dropped, parted]: readonly (readonly number[])[] = (["joint", "hold"] as const).map(
+    (type) =>
+      broken.filter((one) => one.type === type).map(({ number }) => number),
   );
   const gone: Uint8Array = state.parted.slice();
   for (const hold of parted) gone[hold] = 1;

@@ -5,9 +5,10 @@ export interface IHumanHairLocks {
 
   /**
    * Side of the parts of each hair, minus one, one, or zero behind the end of a
-   * part. Several parts add up, each three times the next.
+   * part. Up to five parts use balanced ternary. Longer sequences
+   * keep a separate digit for each part.
    */
-  readonly sides: Int8Array;
+  readonly sides: Int8Array | readonly string[];
 
   /**
    * One for a hair that is drawn by itself: short at the hairline, loose, or wound

@@ -1,4 +1,7 @@
-import type { IAutoMovieSkinFloor, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSkinFloor,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 
@@ -13,9 +16,14 @@ export function prepareFloorSurface(
   { normal: out, offset, relief }: IAutoMovieSkinFloor.IPlane,
 ): (places: ArrayLike<number>, at: number) => number {
   const normal: IAutoMovieVector3 = V.normalize(out);
-  const along = ({ x, y, z }: IAutoMovieVector3, p: ArrayLike<number>, at: number): number =>
+  const along = (
+    { x, y, z }: IAutoMovieVector3,
+    p: ArrayLike<number>,
+    at: number,
+  ): number =>
     x * p[at]! + y * p[at + 1]! + z * p[at + 2]!;
-  const plane = (p: ArrayLike<number>, at: number): number => along(normal, p, at) - offset;
+  const plane = (p: ArrayLike<number>, at: number): number => along(normal, p, at) -
+    offset;
   if (relief === undefined) return plane;
   const { corner, step, columns, heights } = relief;
   const u: IAutoMovieVector3 = V.scale(

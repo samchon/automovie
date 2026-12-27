@@ -36,7 +36,7 @@ describe("mountHumanCartoonMark", (): void => {
     mountHumanCartoonMark(part, head);
     const x: number = part.geometry.getAttribute("position").getX(0);
     // Bisection toward the centre resolves the edge at 0.05 to 0.2 / 2^16.
-    assert.ok(x <= 0.05 && 0.05 - x < 0.2 / 2 ** 16);
+    assert.ok(x <= 0.05 && 0.05 - x < 0.2 / 65536);
   });
 
   test("refuses a front with no centre support", (): void => {

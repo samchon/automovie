@@ -72,8 +72,12 @@ export function declareBarbell(
     },
   ] as const;
   /** A place on the shaft, from its middle toward `+X`. */
-  const along = (x: IAutoMovieModelDeclaration.IBind<number, Dimension>): Anchor => ({
-    part: "shaft", axes: "model", offset: { x },
+  const along = (
+    x: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  ): Anchor => ({
+    part: "shaft",
+    axes: "model",
+    offset: { x },
   });
   const pieces: Part[] = [
     {
@@ -94,8 +98,12 @@ export function declareBarbell(
     })),
   ];
   /** Where on the shaft a place from its middle toward `+X` lies, as a share. */
-  const shareAt = (side: number): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-    operator: "/", left: scaled(0.5, sum(between, scaled(side, grip))), right: between,
+  const shareAt = (
+    side: number,
+  ): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+    operator: "/",
+    left: scaled(0.5, sum(between, scaled(side, grip))),
+    right: between,
   });
   const whip = quantity<Dimension>("whip");
   const rim = {
@@ -168,7 +176,7 @@ export function declareBarbell(
         aperture: diameter, length: hand,
       },
       {
-        id: sleeve, 
+        id: sleeve,
         at: {
           part: null,
           offset: { x: { operator: "*", left: side, right: seat } },
@@ -178,7 +186,7 @@ export function declareBarbell(
         rides: spin,
       },
       {
-        id: end, 
+        id: end,
         at: {
           part: null,
           offset: { x: { operator: "*", left: side * 0.5, right: length } },

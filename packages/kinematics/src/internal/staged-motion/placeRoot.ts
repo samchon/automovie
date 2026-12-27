@@ -35,7 +35,8 @@ export function placeRoot(
   const position: IAutoMovieVector3 = vectorAt(values, place);
   const raw: IAutoMovieQuaternion = quaternionAt(values, attitude);
   const length: number = Math.sqrt(AutoMovieGeometryQuaternion.dot(raw, raw));
-  const valid: boolean = Number.isFinite(length) && length > 0;
+  // Detect overflow in the squared length before scaling the quaternion.
+  const valid: boolean = length > 0 && length < Infinity;
   const rotation: IAutoMovieQuaternion = valid
     ? scaled(raw, 1 / length)
     : { x: 0, y: 0, z: 0, w: 1 };

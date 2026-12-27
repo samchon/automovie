@@ -1,29 +1,29 @@
 import type {
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
-import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
-import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { weighUnknowns } from "../target-solving/weighUnknowns";
+import type { IBreach } from "./IBreach";
 import type { IDeparting } from "./IDeparting";
 import type { IKeptGap } from "./IKeptGap";
+import { departureStages } from "./departureStages";
+import { followDeparture } from "./followDeparture";
 import { groupGaps } from "./groupGaps";
 import { listDeparting } from "./listDeparting";
 import { prepareDeparture } from "./prepareDeparture";
 import { prepareSolids } from "./prepareSolids";
+import { prepareWayPoses } from "./prepareWayPoses";
 import { writeDeparture } from "./writeDeparture";
-
-type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
 
 /**
  * Lead the bodies around what they come too near to, as differences from the movement.
@@ -36,66 +36,75 @@ type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
  * everything does, or else the one after which least is missing. What remains is left to a solve at its
  * worst second, and the report names it.
  *
- * @param gaps The pairs that are known, with what they are asked to keep.
- * @param measured What was read of this very movement.
+ * @param look The movement with what was read of it.
+ * @param open The pairs that are too near in it, with what they are asked to keep.
  */
 export function findDepartures(
   timed: ITimed,
-  { pieces }: Pick<IMovement, "pieces">,
-  gaps: readonly IKeptGap[],
-  measured: readonly IMeasured[],
+  { pieces, measured }: NonNullable<IKeptGap["seen"]>,
+  open: readonly IBreach[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging, schedule } = timed;
   const { clearance, tolerance } = staging.staging;
-  // A pair that keeps its gap already is led nowhere.
-  const open: readonly IBreach[] = gaps.flatMap((gap): readonly IBreach[] => {
-    const found: readonly number[] = measured.flatMap(({ clearance: one }) =>
-      one.answer === "below" && isSamePair(one, gap) && overlapInTime(one.interval, gap.interval)
-        ? [one.least ?? one.gap]
-        : [],
-    );
-    return found.length === 0 ? [] : [{ ...gap, least: Math.min(...found) }];
-  });
-  if (open.length === 0) return { success: true, value: [] };
-
   const { prepared: { bodies, first, rules } } = prepareSolids(timed);
   const reader = passes.readClearances(
     { staging, schedule, pieces, prepared: { bodies, first, rules } },
     "stages",
   );
+  const carried = new Map<number, IAutoMovieResolvedPieces[]>();
+  for (const one of pieces)
+    if (one.holder !== -1)
+      for (const frame of staging.statements[one.holder]!.frames) {
+        if (frame.type !== "fixed" || frame.body === one.body) continue;
+        const list = carried.get(frame.body);
+        if (list) list.push(one);
+        else carried.set(frame.body, [one]);
+      }
+  const asked = new Set<number>();
+  const groups = groupGaps(open).map(({ body, interval, gaps }) => {
+    const links = new Set<number>();
+    for (const { a, b } of gaps)
+      for (const one of [a, b]) if (one.body === body) links.add(one.link);
+    const options = listDeparting(timed, pieces, body, [...links], interval);
+    if (!options.length) return { options, stages: [], seconds: [] };
+    const moved = new Set([body]);
+    for (const holder of moved)
+      for (const one of carried.get(holder) ?? [])
+        if (overlapInTime(one.interval, interval)) moved.add(one.body);
+    const stages = departureStages(first, measured, reader.during(interval), moved, interval, gaps);
+    asked.add(body);
+    for (const stage of stages)
+      for (const pair of stage.pairs) {
+        asked.add(bodyOfLink(first, pair.a));
+        asked.add(bodyOfLink(first, pair.b));
+      }
+    const seconds = new Set(reader.seconds(interval));
+    for (const { until } of stages) seconds.add(until);
+    return { options, stages, seconds: [...seconds].sort((a, b) => a - b) };
+  });
+  const poses = prepareWayPoses(timed, pieces, first, {
+    bodies: asked,
+    seconds: groups.map(({ seconds }) => seconds),
+  });
   const findings: IPasses.IFinding[] = [];
   const departures: IAutoMovieResolvedPieces[] = [];
-  for (const { body, interval, gaps: own } of groupGaps(open)) {
-    const links: readonly number[] = [
-      ...new Set(own.flatMap(({ a, b }) => [a, b]).filter((one) => one.body === body).map((
-        { link },
-      ) => link)),
-    ];
-    const stages: readonly AutoMoviePhysicsWaySearch.IStage[] = stagesOf(
-      body,
-      interval,
-      own as readonly IBreach[],
-    );
+  for (const [index, { options, stages, seconds }] of groups.entries()) {
     let best: IFound | null = null;
-    for (const departing of listDeparting(
-      timed,
-      pieces,
-      body,
-      links,
-      interval,
-    )) {
-      const way: AutoMoviePhysicsWaySearch.IWay = search(departing, stages);
-      if (way.departures.length === 0) continue;
-      if (best === null || missingOf(way) < missingOf(best.way))
-        best = { departing, way };
-      if (way.left === null) break;
+    for (const departing of options) {
+      const found = search(departing, stages, seconds);
+      if (found === null) continue;
+      if (best === null || missingOf(found.way) < missingOf(best.way))
+        best = found;
+      if (found.way.left === null) break;
     }
+    poses.finish(index);
     if (best !== null)
       departures.push(
         ...writeDeparture(
-          staging.bodies[body]!.rig,
+          staging.bodies[best.departing.body]!.rig,
           best.departing,
           best.way.departures,
+          best.followed,
         ),
       );
   }
@@ -104,14 +113,10 @@ export function findDepartures(
   function search(
     departing: IDeparting,
     stages: readonly AutoMoviePhysicsWaySearch.IStage[],
-  ): AutoMoviePhysicsWaySearch.IWay {
+    seconds: readonly number[],
+  ): IFound | null {
     const { body, coordinates, interval, root } = departing;
-    const { findings: unread, ...ways } = prepareDeparture(
-      timed,
-      pieces,
-      departing,
-      first,
-    );
+    const told: number = poses.findings.length;
     const { costs } = weighUnknowns({
       staging,
       part: {
@@ -123,83 +128,42 @@ export function findDepartures(
         schedule.seconds,
         (interval.start + interval.end) / 2,
       ),
+      ...(timed.weights && { weights: timed.weights }),
     });
     // The costs begin with three shifts and three turns of a root. Its shifts come last here, and no turn is searched.
     const freedoms: readonly AutoMoviePhysicsWaySearch.IFreedom[] = (root ? [...costs.slice(6), ...costs.slice(0, 3)] : [...costs]).map(
       (cost) => ({ cost }),
     );
+    const prepared = prepareDeparture(
+      staging,
+      pieces,
+      departing,
+      first,
+      poses.at,
+    );
     const answer: ReturnType<IPasses["findWay"]> = passes.findWay({
-      ...ways,
+      pose: prepared.pose,
+      lean: prepared.lean,
+      hold: prepared.hold,
       bodies,
-      seconds: reader.seconds(interval),
+      seconds,
       stages,
       freedoms,
       slack: (clearance?.tolerance ?? tolerance.distance) / 2,
     });
-    findings.push(
-      ...[...findingsOf(answer), ...unread].map((one) => ({ ...one, segments: ["bodies", body] })),
-    );
-    return answer.value;
-  }
-
-  /** The pairs that a way of one body may bring near, each with what it has to keep. */
-  function stagesOf(
-    body: number,
-    interval: IAutoMovieMotionInterval,
-    own: readonly IBreach[],
-  ): readonly AutoMoviePhysicsWaySearch.IStage[] {
-    const moved: ReadonlySet<number> = bodiesOn(body, interval);
-    const isPair = (
-      { a, b }: Pick<IKeptGap, "a" | "b">,
-      one: number,
-      other: number,
-    ): boolean => {
-      const [from, to]: readonly [number, number] = [
-        first[a.body]! + a.link,
-        first[b.body]! + b.link,
-      ];
-      return (from === one && to === other) || (from === other && to === one);
-    };
-    return reader.during(interval).map(({ until, pairs }) => ({
-      until,
-      pairs: pairs.flatMap(({ away, pair }) => {
-        if (
-          !away || (!moved.has(bodyOfLink(first, pair.a)) && !moved.has(bodyOfLink(first, pair.b)))
-        )
-          return [];
-        const asked: readonly number[] = own
-          .filter((one) => isPair(one, pair.a, pair.b))
-          .map(({ gap, least, yields }) => (yields === -1 ? (gap + Math.min(least, gap)) / 2 : gap));
-        if (asked.length > 0) return [{ ...pair, gap: Math.max(...asked) }];
-        // Nothing leaves its way at an end. So a pair that is too near there would forbid every way of the others.
-        const isBlocked: boolean = measured.some(
-          ({ clearance: one }) =>
-            one.answer === "below" && isPair(one, pair.a, pair.b) &&
-            [interval.start, interval.end].some((second) => one.interval.start <= second && second <= one.interval.end),
+    const way = answer.value;
+    const followed = way.departures.length === 0
+      ? null
+      : followDeparture(
+          staging.bodies[body]!.rig,
+          departing,
+          way.departures,
+          prepared.followed,
+          tolerance,
         );
-        return isBlocked ? [] : [pair];
-      }),
-    }));
-  }
-
-  /** A body with all that hangs on it at some time. */
-  function bodiesOn(
-    body: number,
-    time: IAutoMovieMotionInterval,
-  ): ReadonlySet<number> {
-    const found: Set<number> = new Set([body]);
-    // A set is read on while it grows.
-    for (const holder of found)
-      for (const one of pieces)
-        if (
-          one.holder !== -1 &&
-          overlapInTime(one.interval, time) &&
-          staging.statements[one.holder]!.frames.some((
-          frame,
-        ) => frame.type === "fixed" && frame.body === holder)
-        )
-          found.add(one.body);
-    return found;
+    for (const one of [...findingsOf(answer), ...poses.findings.slice(told)])
+      findings.push({ ...one, segments: ["bodies", body] });
+    return followed === null ? null : { departing, way, followed };
   }
 }
 
@@ -207,25 +171,10 @@ export function findDepartures(
 interface IFound {
   readonly departing: IDeparting;
   readonly way: AutoMoviePhysicsWaySearch.IWay;
+  readonly followed: readonly IAutoMovieStagedCurve[];
 }
 
 /** Metres that a way still misses most. */
 function missingOf({ left }: AutoMoviePhysicsWaySearch.IWay): number {
   return left?.missing ?? 0;
-}
-
-/** A known pair with the breach that was read of it. */
-interface IBreach extends IKeptGap {
-  /** Least distance that was read, metres. */
-  readonly least: number;
-}
-
-function isSamePair(
-  one: Pick<IKeptGap, "a" | "b">,
-  other: Pick<IKeptGap, "a" | "b">,
-): boolean {
-  return one.a.body === other.a.body &&
-    one.a.link === other.a.link &&
-    one.b.body === other.b.body &&
-    one.b.link === other.b.link;
 }

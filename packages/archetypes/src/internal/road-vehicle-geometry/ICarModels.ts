@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 

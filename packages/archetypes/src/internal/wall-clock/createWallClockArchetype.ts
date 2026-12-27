@@ -28,9 +28,6 @@ const HANDS = [
 ] as const;
 const POINTERS: readonly string[] = HANDS.map(({ id }) => `${id}Pointer`);
 
-/** The hours of the dial, each a twelfth of a turn on from the last. */
-const HOURS: readonly number[] = Array.from({ length: 12 }, (_, k) => k + 1);
-
 /** A ringed case with a dial, twelve marks and three hands on one arbor. */
 export function createWallClockArchetype(
   params: AutoMovieArchetypeWallClock.IParams,
@@ -92,14 +89,12 @@ export function createWallClockArchetype(
         sum(scaled(3, handGap), scaled(3, handThickness)),
         painted.arbor,
       ),
-      ...HOURS.map((hour) =>
-        boxPart<Dimension>(
-          `mark${hour}`,
-          quantity<Dimension>("markWidth"),
-          quantity<Dimension>("markLength"),
-          handThickness,
-          painted.marks,
-        ),
+      boxPart<Dimension>(
+        "mark",
+        quantity<Dimension>("markWidth"),
+        quantity<Dimension>("markLength"),
+        handThickness,
+        painted.marks,
       ),
       ...HANDS.map(({ id: hand }) =>
         boxPart<Dimension>(
@@ -115,18 +110,11 @@ export function createWallClockArchetype(
       placeAt<Dimension>("case", {}, undefined, FORWARD),
       placeAt<Dimension>("dial", {}, undefined, FORWARD),
       placeAt<Dimension>("arbor", { z: dial }, undefined, FORWARD),
-      ...HOURS.map((hour) => ({
-        parent: {
-          part: null,
-          offset: { z: dial },
-          turn: { z: -30 * hour },
-          reach: { y: inner },
-        },
-        child: {
-          part: `mark${hour}`,
-          align: { y: "max", z: "min" } as const,
-        },
-      })),
+      {
+        // The hours turn about the way the dial looks.
+        parent: { part: null, turn: { x: -90 }, reach: { y: inner } },
+        child: { part: "mark", align: { y: "max", z: "min" } },
+      },
       ...HANDS.map(({ id: hand, under }) =>
         placeAt<Dimension>(
           `${hand}Pointer`,
@@ -151,10 +139,14 @@ export function createWallClockArchetype(
       // The ring is round, so a hand clear of it at twelve is clear all round.
       { type: "apart", things: POINTERS, from: ["case"] },
       { type: "inside", things: ["dial", "arbor", ...POINTERS], of: "case" },
+      { type: "apart", things: ["mark"], from: ["arbor"] },
+    ],
+    repeats: [
       {
-        type: "apart",
-        things: HOURS.map((hour) => `mark${hour}`),
-        from: ["arbor"],
+        parts: ["mark"],
+        at: { part: null, offset: { z: dial }, turn: FORWARD },
+        course: { type: "circle" },
+        count: 12,
       },
     ],
     joints: [

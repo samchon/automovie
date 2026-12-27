@@ -10,7 +10,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { chainCurves } from "../curve-writing/chainCurves";
+import { lineCurve } from "../curve-writing/lineCurve";
 import { readFrameCurves } from "../curve-writing/readFrameCurves";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IWorld } from "../leg-solving/IWorld";
 import type { ILooseRun } from "../loose-running/ILooseRun";
@@ -20,6 +23,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -27,6 +31,7 @@ import { withTimed } from "../test/trial/withTimed";
 import type { IBaseRead } from "./IBaseRead";
 import { listBaseReads } from "./listBaseReads";
 import { trackFrame } from "./trackFrame";
+import { trackFrames } from "./trackFrames";
 
 const { distance } = TRIAL_SETTING.tolerance;
 
@@ -117,5 +122,82 @@ describe("The errors of speeds at which a frame of another movement is read", ()
     assert.deepEqual(speedsOf(drive(TIP, [0.3, 0.02])), [{ linear: 0.02 }]);
     assert.deepEqual(speedsOf(drive(TIP, [0.3])), [{ linear: 0.3 }]);
     assert.deepEqual(speedsOf(drive(TIP)), [{}]);
+  });
+});
+
+test("a straight frame skips unrelated moments and keeps a velocity corner on both sides", (): void => {
+  const base: IAutoMovieFrameReference = { type: "base", frame: onBody("cart") };
+  const stage = createDrive([
+    reach("first", "begin", base), reach("last", "end", base),
+    momentAt("quarter", 1), momentAt("thirdQuarter", 3),
+  ]);
+  withTimed(stage, (timed) => {
+    for (const corner of [false, true]) {
+      let visits = 0;
+      const straight = lineCurve("place", 0, 4, [0, 0, 0], [0, 0, 4]);
+      const place = corner ? chainCurves([
+        lineCurve("place", 0, 2, [0, 0, 0], [0, 0, 2]),
+        lineCurve("place", 2, 4, [0, 0, 2], [0, 0, 0]),
+      ]) : straight;
+      const track = trackOf(timed, (world) => ({
+        ...world,
+        timed: { ...world.timed, passes: {
+          ...world.timed.passes,
+          placeFrames: (props) => {
+            ++visits;
+            return world.timed.passes.placeFrames(props);
+          },
+        } },
+        movement: { ...world.movement, pieces: world.movement.pieces.map((piece) =>
+          piece.body === 0 ? { ...piece, place } : piece) },
+      }));
+      assert.equal(visits, corner ? 10 : 5);
+      assert.deepEqual([...track.place.times], corner ? [0, 2, 4] : [0, 4]);
+      for (const side of ["left", "right"] as const) {
+        const { at, velocity } = readFrameCurves(track.place, track.attitude, 2, side);
+        assert.equal(at.position.z, 2);
+        assert.equal(velocity.linear.z, side === "right" && corner ? -1 : 1);
+      }
+    }
+  });
+});
+
+test("a straight frame shared by many readers sweeps once per sample and reports its warnings once", (): void => {
+  const base: IAutoMovieFrameReference = { type: "base", frame: onBody("cart") };
+  withTimed(createDrive([reach("first", "begin", base), reach("last", "end", base)]), (timed) => {
+    const { movement } = valueOf(groundMovement(timed));
+    const frame = listBaseReads(timed)[0]!.frame.of[0]!;
+    const pieces = movement.pieces.map((piece) => piece.body !== 0 ? piece : {
+      ...piece, place: lineCurve("place", 0, 4, [0, 0, 0], [0, 0, 4]),
+    });
+    const warning = stagingFinding({
+      kind: "undecided", severity: "warning", segments: ["frames", 0], value: null,
+      expected: "A direction", reason: "The direction is assumed.", fix: "State a direction.",
+    });
+    for (const count of [1, 32, 64]) {
+      let visits = 0;
+      const told: (number | undefined)[] = [];
+      const tracks = valueOf(trackFrames({
+        timed: { ...timed, passes: {
+          ...timed.passes,
+          placeFrames: (props) => {
+            ++visits;
+            const placed = timed.passes.placeFrames(props);
+            return { ...placed, warnings: [warning] };
+          },
+        } },
+        pieces, frames: Array.from({ length: count }, () => frame), within: null,
+        interval: { start: 0, end: 4 }, name: "cart",
+        tell: (one, second) => { assert.deepEqual(one, warning); told.push(second); },
+      }));
+      assert.equal(visits, 5);
+      assert.deepEqual(told, [0, 4, 2, 1, 3]);
+      assert.equal(tracks.length, count);
+      for (const { place, attitude } of tracks) {
+        const { at, velocity } = readFrameCurves(place, attitude, 3, "right");
+        assert.equal(at.position.z, 3);
+        assert.equal(velocity.linear.z, 1);
+      }
+    }
   });
 });

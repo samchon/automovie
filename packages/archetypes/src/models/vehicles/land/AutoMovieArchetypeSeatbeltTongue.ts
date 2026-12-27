@@ -8,6 +8,8 @@ import { SEATBELT_TONGUE_COLORS } from "../../../internal/seatbelt-tongue/SEATBE
 import { SEATBELT_TONGUE_REFERENCE } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
 import { SEATBELT_TONGUE_UNITS } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_UNITS";
 import { createSeatbeltTongueArchetype } from "../../../internal/seatbelt-tongue/createSeatbeltTongueArchetype";
+import { dressSeatbeltTongue } from "../../../internal/vehicle-detail/dressSeatbeltTongue";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the tongue of a car's seat belt. */
 export namespace AutoMovieArchetypeSeatbeltTongue {
@@ -25,13 +27,16 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeSeatbeltTongue.IParams,
+    { detail, ...params }: AutoMovieArchetypeSeatbeltTongue.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSeatbeltTongue.Affordance,
     AutoMovieArchetypeSeatbeltTongue.Dimension
   > {
-    return createSeatbeltTongueArchetype(params, seed);
+    return dressSeatbeltTongue(
+      createSeatbeltTongueArchetype(params, seed),
+      detail,
+    );
   }
 
   /**
@@ -86,7 +91,8 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
   export interface IParams
     extends
       Record<StatedDimension, number>,
-      Partial<Record<PlateDimension, number>> {
+      Partial<Record<PlateDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

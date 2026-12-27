@@ -74,6 +74,11 @@ describe("realizeBicubicAtlas64", () => {
     const partial = realizeBicubicAtlas64({ ...pair(), maxVertices: 5 }, { retainTriangleParameters: true });
     assert.ok(!partial.success && partial.value !== null);
     assert.equal(partial.value.complete, false);
+    const vertices = partial.value.mesh.positions.length / 3;
+    assert.ok(vertices >= 4 && vertices <= 5);
+    assert.ok(partial.value.mesh.indices!.length >= 6);
+    for (const index of partial.value.mesh.indices!)
+      assert.ok(index >= 0 && index < vertices);
     assert.equal(partial.value.triangleParameters!.length, partial.value.mesh.indices!.length * 2);
     const empty = realizeBicubicAtlas64({ ...plane(), patches: [] }, { retainTriangleParameters: true });
     assert.ok(!empty.success);
@@ -86,6 +91,7 @@ describe("realizeBicubicAtlas64", () => {
     );
     assert.ok(collapsed.success);
     assert.ok(collapsed.value.counts.omittedZeroAreaTriangles > 0);
+    assert.equal(collapsed.value.mesh.indices!.length, 0);
     assert.equal(collapsed.value.triangleParameters!.length, 0);
   });
 });

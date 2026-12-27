@@ -51,7 +51,10 @@ export function solveNetwork({
     start.times,
     slack,
   );
-  if (!fine) return { type: "coarse" };
+  if (!fine) return {
+    type: "coarse",
+    required: start.times.reduce((size, second) => Math.max(size, leastGiving.slackOf(second)), 0),
+  };
   if (ring !== null && giving > tolerance)
     return { type: "ring", ring, split: false };
 

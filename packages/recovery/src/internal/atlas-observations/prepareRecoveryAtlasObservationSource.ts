@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import {
   selectRecoveryScalarIntervals,
@@ -24,7 +25,10 @@ export function prepareRecoveryAtlasObservationSource(
   given: IAutoMovieRecoveryAtlasObservationInput,
 ): IAutoMovieRecoveryAtlasObservationSource.IResult {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
-  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(given, found);
+  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(
+    given,
+    found,
+  );
   if (!input.topologyDomain || input.levelsMm.length < 2)
     throw new Error(
       "Two different automatic levels and a named domain are required",
@@ -37,7 +41,7 @@ export function prepareRecoveryAtlasObservationSource(
     );
   const selection: IAutoMovieRecoveryScalarIntervalsSelection.IResult =
     selectRecoveryScalarIntervals(input.levelsMm, order, input.scalarWindowMm);
-  const norm: number = Math.hypot(...input.axis);
+  const norm: number = recoveryNorm(input.axis);
   if (norm <= 0) throw new Error("A sweep direction is required");
   const heights: number[] = input.verticesMm.map(
     (point: Readonly<AutoMovieVector3Tuple>): number =>
@@ -74,5 +78,8 @@ export function prepareRecoveryAtlasObservationSource(
     heights,
   );
 
-  return noteRecoverySettings({ order, selection, heights, region, index }, found);
+  return noteRecoverySettings(
+    { order, selection, heights, region, index },
+    found,
+  );
 }

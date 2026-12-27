@@ -27,7 +27,8 @@ export function readBodyValues(
     interval,
   );
   if (!own)
-    return start?.values ?? Float64Array.from(rig.coordinates, ({ rest }) => rest);
+    return start?.values ??
+      Float64Array.from(rig.coordinates, ({ rest }) => rest);
   const values: Float64Array = own.still.slice();
   own.coordinates.forEach((curve, coordinate) => {
     if (curve)

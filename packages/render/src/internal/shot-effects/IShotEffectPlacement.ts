@@ -5,4 +5,6 @@ export interface IShotEffectPlacement {
 
   /** Second on that shot's own clock. */
   readonly time: number;
+  /** The selected occurrence when the same shot plays more than once. */
+  readonly entryId?: string;
 }

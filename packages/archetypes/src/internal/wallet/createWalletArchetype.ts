@@ -152,7 +152,9 @@ export function createWalletArchetype(
         short ? difference(x, bevel) : x,
         short ? difference(z, bevel) : z,
         bevel,
-        out === null || bow === 0 ? undefined : { x: scaled(-bow, out), other: 0 },
+        out === null || bow === 0
+          ? undefined
+          : { x: scaled(-bow, out), other: 0 },
       );
     return {
       type: "loft",

@@ -4,8 +4,8 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IFrameRule } from "./IFrameRule";
+import type { IFrameShares } from "./IFrameShares";
 import { placeFrame } from "./placeFrame";
-import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareFrameRule } from "./prepareFrameRule";
 import { writeStillFrame } from "./writeStillFrame";
 
@@ -16,7 +16,9 @@ import { writeStillFrame } from "./writeStillFrame";
  */
 export function prepareMade(
   { rule, at, undecided, members: stated }: AutoMoviePhysicsInfluencePreparing.IFrameMade,
-  bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[],
+  prepare: (
+    frame: AutoMoviePhysicsInfluencePreparing.IFrame,
+  ) => IFrameReader | number,
 ): IMade | number {
   const placing: IFrameRule = prepareFrameRule(
     rule,
@@ -26,7 +28,7 @@ export function prepareMade(
     placing.members.map((member) => stated[member]);
   const readers: IFrameReader[] = [];
   for (const { frame } of members) {
-    const reader: IFrameReader | number = prepareFrameReader(frame, bodies);
+    const reader: IFrameReader | number = prepare(frame);
     if (typeof reader === "number") return reader;
     readers.push(reader);
   }
@@ -34,9 +36,10 @@ export function prepareMade(
   return {
     members,
     read: (second, links, out) => {
+      const inner: (IFrameShares | null)[] = [];
       const { value, shares, doubt }: Rule.IRuledFrame = placing.place(
         readers.map((read) => {
-          read(second, links, own);
+          inner.push(read(second, links, own));
           return placeFrame(own);
         }),
       );
@@ -44,7 +47,7 @@ export function prepareMade(
       const laid: Rule.IFramePlace = Rule.fixFrame(value, at);
       writeStillFrame(laid.at, out, 0);
       out.set(laid.given!, 12);
-      return shares;
+      return { shares, members: inner };
     },
   };
 }
@@ -59,5 +62,5 @@ interface IMade {
     second: number,
     links: readonly Float64Array[],
     out: Float64Array,
-  ) => readonly number[];
+  ) => IFrameShares;
 }

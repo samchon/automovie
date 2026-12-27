@@ -19,38 +19,37 @@ const PATTERNS = {
 type Kind = keyof typeof PATTERNS;
 const KINDS = Object.keys(PATTERNS) as Kind[];
 
-test("matches the authored PCG3D reference words and normalized sample", (): void => {
-  const words: [number, number, number] = AutoMovieGeometryMaterial.pcg3d(
-    3,
-    5,
-    7,
-  );
-  assert.equal(
-    words.every((word: number): boolean => word >>> 0 === word),
-    true,
-    "unsigned 32-bit words",
-  );
-  assert.deepEqual(
-    AutoMovieGeometryMaterial.pcg3d(3, 5, 7),
-    words,
-    "deterministic",
-  );
-  assert.deepEqual(
-    AutoMovieGeometryMaterial.pcg3d(-1, 0, 2),
-    AutoMovieGeometryMaterial.pcg3d(0xffffffff, 0, 2),
-    "two's complement",
-  );
-  const origin: [number, number, number] = AutoMovieGeometryMaterial.pcg3d(
-    0,
-    0,
-    0,
-  );
-  const next: [number, number, number] = AutoMovieGeometryMaterial.pcg3d(1, 0, 0);
-  assert.equal(
-    origin.every((word: number, i: number): boolean => word !== next[i]),
-    true,
-    "neighbours differ",
-  );
+/**
+ * The words of PCG3D as Jarzynski and Olano define it, worked out apart from the
+ * code in whole numbers without a 32-bit limit and taken modulo 2^32.
+ */
+test.each([
+  [[0, 0, 0], [2_611_992_518, 2_833_812_075, 1_058_359_340]],
+  [[3, 5, 7], [1_296_689_015, 107_950_247, 644_781_372]],
+  [[0xffffffff, 0, 2], [569_773_904, 1_133_984_469, 2_996_579_072]],
+  // Two's complement: -1 is the word 0xffffffff.
+  [[-1, 0, 2], [569_773_904, 1_133_984_469, 2_996_579_072]],
+] as const)("PCG3D turns %j into the words of its definition", ([x, y, z], words): void => {
+  assert.deepEqual(AutoMovieGeometryMaterial.pcg3d(x, y, z), words);
+});
+
+test("the noise rises from each lattice corner along two of the three axes, as Perlin's twelve gradients do", (): void => {
+  // Near a corner only its own gradient counts: the others are faded by 10 h³.
+  const h: number = 1e-4;
+  const kinds: Set<string> = new Set();
+  for (let i: number = -4; i <= 4; ++i)
+    for (let j: number = -4; j <= 4; ++j) {
+      const corner: readonly number[] = [i, j, i * j];
+      const slopes: readonly number[] = [0, 1, 2].map((axis: number): number => {
+        const [x, y, z] = corner.map((own: number, k: number): number => own + (k === axis ? h : 0));
+        return AutoMovieGeometryMaterial.proceduralNoise(4, 1, x!, y!, z!) / h;
+      });
+      const gradient: readonly number[] = slopes.map((slope: number): number => Math.round(slope));
+      for (const [axis, slope] of slopes.entries()) assert.ok(Math.abs(slope - gradient[axis]!) < 1e-6, `${slope} at ${corner}`);
+      assert.equal(gradient.reduce((sum: number, own: number): number => sum + own * own, 0), 2);
+      kinds.add(gradient.join());
+    }
+  assert.ok(kinds.size > 6, `${kinds.size} gradients at 81 corners`);
 });
 
 describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
@@ -79,39 +78,16 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
     };
   }
 
-  /**
-   * The CPU reference of a procedural surface is a fixed function of its seed and
-   * sample point, and each kind draws the feature it names at the feature size it
-   * states.
-   *
-   * Scenarios:
-   *
-   * 1. Sampling the same surface at the same 1000 fixed points twice gives
-   *    bitwise-equal colour, roughness and height for every kind.
-   * 2. Changing only the seed changes the base colour at more than 90 % of those
-   *    1000 points for every kind.
-   * 3. Wood with `scale: 0.01` along a 1 m segment running radially out from its
-   *    axis line crosses 100 ± 10 rings, counted as pattern maxima above 0.5
-   *    between minima below 0.5.
-   * 4. Stone with `scale: 0.1` has one feature point in each 0.1 m lattice cube: at
-   *    the hashed feature point of a cube its F1 distance is 0, and at the
-   *    midpoint of two neighbouring cubes' feature points, where no third point
-   *    is nearer, F2 − F1 is 0.
-   * 5. Colour, roughness and height interpolate the pairs by the pattern value: a
-   *    sample's colour lies on the segment between the two colours at the value
-   *    it reports, and its height is the value times relief.
-   */
-  test("the CPU reference of a procedural surface is a fixed function of its seed and sample point, and each kind draws the feature it names at the feature size it states", (): void => {
-    const points: IAutoMovieSampleProceduralSurfaceObject["point"][] = Array.from(
-      { length: 1000 },
-      (_: unknown, index: number) => ({
-        x: ((index * 0.6180339887) % 1) * 2 - 1,
-        y: ((index * 0.7548776662) % 1) * 2 - 1,
-        z: ((index * 0.569840291) % 1) * 2 - 1,
-      }),
-    );
+  const points: readonly IAutoMovieSampleProceduralSurfaceObject["point"][] = Array.from(
+    { length: 1000 },
+    (_: unknown, index: number) => ({
+      x: ((index * 0.6180339887) % 1) * 2 - 1,
+      y: ((index * 0.7548776662) % 1) * 2 - 1,
+      z: ((index * 0.569840291) % 1) * 2 - 1,
+    }),
+  );
 
-    // 1 and 2. Determinism and seed sensitivity, every kind.
+  test("every kind repeats its samples bitwise, and another seed changes the colour at more than 90 % of the points", (): void => {
     for (const kind of KINDS) {
       const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
         kind,
@@ -154,8 +130,14 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
       assert.ok(equal, `${kind} samples are bitwise repeatable`);
       assert.ok(changed > 900, `${kind} changes colour at more than 90 % of points under a new seed (${changed})`);
     }
+  });
 
-    // 3. Wood rings along a radial segment from the axis line.
+  /**
+   * One metre straight out from the axis is 100 rings of 0.01 m. The noise lies in
+   * [-1, 1] and moves a ring by 0.3 of it at most, so the way begins before the
+   * first crest at a half ring, ends behind the hundredth, and no crest is added.
+   */
+  test("wood of 0.01 m has 100 rings along a metre from its axis", (): void => {
     const wood: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
       "wood",
       0.01,
@@ -174,9 +156,15 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
         low = false;
       } else if (!low && value < 0.25) low = true;
     }
-    assert.ok(Math.abs(rings - 100) <= 10, `wood crosses 100 ± 10 rings over 1 m (${rings})`);
+    assert.equal(rings, 100);
+  });
 
-    // 4. Stone feature points and the midpoint between two of them.
+  /**
+   * Stone has one feature point in each lattice cube. The nearest distance F1 is 0
+   * at it, and F2 − F1 is 0 half way between those of two neighbouring cubes where
+   * no third one is nearer.
+   */
+  test("stone has a point in each cube and a joint half way between two of them", (): void => {
     const seed: number = 5;
     function feature(i: number, j: number, k: number): [number, number, number] {
       const h: [number, number, number] = AutoMovieGeometryMaterial.proceduralHash(
@@ -208,10 +196,11 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
           (p[2] + q[2]) / 2,
         ];
         const half: number = Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]);
-        let crowded: boolean = false;
-        for (let a: number = -3; a <= 3 && !crowded; ++a)
-          for (let b: number = -3; b <= 3 && !crowded; ++b)
-            for (let c: number = -3; c <= 3 && !crowded; ++c) {
+        // A point nearer than one lattice unit lies in the cube of the midpoint or in one of its 26 neighbours.
+        let crowded: boolean = half > 1;
+        for (let a: number = -1; a <= 1 && !crowded; ++a)
+          for (let b: number = -1; b <= 1 && !crowded; ++b)
+            for (let c: number = -1; c <= 1 && !crowded; ++c) {
               const ci: number = Math.floor(m[0]) + a;
               const cj: number = Math.floor(m[1]) + b;
               const ck: number = Math.floor(m[2]) + c;
@@ -223,7 +212,7 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
               const r: [number, number, number] = feature(ci, cj, ck);
               crowded = Math.hypot(r[0] - m[0], r[1] - m[1], r[2] - m[2]) < half;
             }
-        if (crowded || half > 1) continue;
+        if (crowded) continue;
         ++midpoints;
         pair ??= [p, q];
         const [f1, f2]: [number, number] =
@@ -250,8 +239,9 @@ describe("AutoMovieGeometryMaterial procedural sampling", (): void => {
       },
     }).value;
     assert.ok(joint <= 0.25 + 1e-9, "at scale 0.1 the joint between two stones carries only the noise quarter");
+  });
 
-    // 5. Interpolation by the reported value.
+  test("colour, roughness and height lie between their two ends by the reported value", (): void => {
     const clay: IAutoMovieSampleProceduralSurface.IObjectSurface = make(
       "plaster",
       0.2,

@@ -10,6 +10,9 @@ import { MONITOR_BUILD } from "../../../internal/desk-monitor/MONITOR_BUILD";
 import { MONITOR_COLORS } from "../../../internal/desk-monitor/MONITOR_COLORS";
 import { MONITOR_UNITS } from "../../../internal/desk-monitor/MONITOR_UNITS";
 import { createDeskMonitorArchetype } from "../../../internal/desk-monitor/createDeskMonitorArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a desk monitor of one panel or of several side by side on one stand. */
 export namespace AutoMovieArchetypeDeskMonitor {
@@ -25,7 +28,12 @@ export namespace AutoMovieArchetypeDeskMonitor {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createDeskMonitorArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createDeskMonitorArchetype(own, seed),
+      detail,
+      PROP_DETAILS.monitor,
+    );
   }
 
   /** One panel, or two panels on one crossbar, unless `panels` counts them. */
@@ -80,7 +88,10 @@ export namespace AutoMovieArchetypeDeskMonitor {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

@@ -4,15 +4,32 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedRelation,
+  IAutoMovieStagingAddress,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { ICubicEvidence } from "../least-work/ICubicEvidence";
+import type { prepareFrameReaders } from "./prepareFrameReaders";
 
 /** What every measure of one motion reads. */
 export interface IMeasureContext {
   readonly staging: IAutoMovieResolvedStaging;
   readonly schedule: IAutoMovieResolvedSchedule;
   readonly motion: IAutoMovieStagedMotion;
+
+  /** Prepare the bodies of a frame for this report's played or laid motion. */
+  readonly selectBodies?: ReturnType<typeof prepareFrameReaders>;
+
+  /** The played relation for a statement, if it produced one. */
+  readonly relationAt?: (statement: number) => IAutoMovieStagedRelation | null;
+
+  /** Prepare shared collision shapes once for the measures that need them. */
+  readonly prepareSolids?: typeof AutoMoviePhysicsClearancePreparing.prepare;
+
+  /** Raw ranges indexed once per report, by body, coordinate, start and derivative. */
+  readonly ranges?: ReadonlyMap<string, ICubicEvidence>;
 
   /** The curves of the motion as pieces of each body, one entry for each placement. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -26,8 +43,11 @@ export interface IMeasureContext {
    */
   readonly laid: IAutoMovieStagedMotion | null;
 
-  /** Pre-indexed non-instant influence statements and the bodies they act on. */
-  readonly influences?: readonly {
+  /** The number of the statement of the staging that has an address, or -1. */
+  readonly statementAt: (address: IAutoMovieStagingAddress) => number;
+
+  /** What pushes from outside for longer than a moment, and the bodies on which it acts. */
+  readonly influences: readonly {
     readonly name: string;
     readonly during: IAutoMovieMotionInterval;
     readonly bodies: ReadonlySet<number>;

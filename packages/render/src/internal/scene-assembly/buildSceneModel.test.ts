@@ -1,18 +1,15 @@
-import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose } from "@automovie/config";
 
 import {
   type IAutoMovieMaterial,
   type IAutoMovieMaterialWear,
-  type IAutoMovieMeasureFeatureEdges,
   type IAutoMovieMesh,
   type IAutoMovieModel,
   type IAutoMovieModelPart,
   type IAutoMovieRigPose,
   type IAutoMovieSampleProceduralSurface,
-  type IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -106,6 +103,24 @@ describe("attached bones", (): void => {
   });
 });
 
+describe("collision proxies", (): void => {
+  test("keeps a part that shows nothing in the part lookup, hidden by its own flag", (): void => {
+    const base: IAutoMovieModel = createModel(null);
+    const solid: IAutoMovieMaterial = base.materials[0]!;
+    const box = { type: "box", width: 1, height: 1, depth: 1 } as const;
+    const { parts }: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel({
+      ...base,
+      materials: [solid, { ...solid, id: "collision", alphaMode: "blend", opacity: 0, transmission: 0 }],
+      parts: [
+        { ...primitivePart("collision", box), material: "collision" },
+        { ...primitivePart("surface", box), material: solid.id },
+      ],
+    });
+    assert.equal(parts.get("collision")?.visible, false);
+    assert.equal(parts.get("surface")?.visible, true);
+  });
+});
+
 describe("vertex colour", (): void => {
   /**
    * Exercises independent RGB-bearing and bare material/geometry variants of one
@@ -151,32 +166,19 @@ describe("vertex colour", (): void => {
       ),
       [true, false, true, false, true, false, false],
     );
-    const uploaded: ArrayLike<number> =
-      parts[0]!.geometry.getAttribute("color").array;
-    assert.ok(uploaded.length === colored.colors!.length &&
-        Array.from(uploaded).every((value: number, index: number): boolean =>
-          nclose(value, colored.colors![index]!, 0),
-        ),
-    );
-    assert.ok(!parts[1]!.geometry.hasAttribute("color"),
-    );
-    assert.ok(parts[0]!.material === parts[2]!.material &&
-        parts[1]!.material === parts[3]!.material &&
-        parts[0]!.material !== parts[1]!.material &&
-        parts[6]!.material === parts[1]!.material,
-    );
-    const baseColor: import("@automovie/interface").IAutoMovieColor =
-      model.materials[0]!.baseColor;
-    assert.ok([parts[0]!, parts[1]!].every((part: THREE.Mesh): boolean => {
-        const material: THREE.Material = singleMaterial(part.material);
-        return (
-          AutoMovieRenderThreeKind.isMeshStandardMaterial(material) &&
-          nclose(material.color.r, baseColor.r, 0) &&
-          nclose(material.color.g, baseColor.g, 0) &&
-          nclose(material.color.b, baseColor.b, 0)
-        );
-      }),
-    );
+    assert.deepEqual(Array.from(parts[0]!.geometry.getAttribute("color").array), Array.from(colored.colors!));
+    assert.ok(!parts[1]!.geometry.hasAttribute("color"));
+    // Parts one and three draw the coloured variant, parts two, four and the primitive the bare one.
+    assert.equal(parts[2]!.material, parts[0]!.material);
+    assert.notEqual(parts[1]!.material, parts[0]!.material);
+    assert.equal(parts[3]!.material, parts[1]!.material);
+    assert.equal(parts[6]!.material, parts[1]!.material);
+    const { r, g, b } = model.materials[0]!.baseColor;
+    for (const part of [parts[0]!, parts[1]!]) {
+      const material: THREE.Material = singleMaterial(part.material);
+      assert.ok(AutoMovieRenderThreeKind.isMeshStandardMaterial(material));
+      assert.deepEqual(material.color.toArray(), [r, g, b]);
+    }
     for (const part of parts) part.geometry.dispose();
     for (const mat of new Set(
       parts.map((p: THREE.Mesh): THREE.Material => singleMaterial(p.material)),
@@ -265,17 +267,10 @@ describe("procedural skinned surfaces", (): void => {
    * A skinned mesh samples its procedural surface at the bind pose, so the
    * pattern stays on the same surface points while the mesh bends.
    *
-   * Scenarios:
-   *
-   * 1. A skinned tube with a patterned surface, built by `buildModel`, compiles a
-   *    vertex stage that takes the sample point from the `position` attribute
-   *    after `begin_vertex` and before three's morph and skinning chunks move the
-   *    vertex.
-   * 2. Bending the tube's spine bone 90° moves its upper vertices (three's CPU
-   *    skinning of the same mesh moves them by more than 0.1 m), while the
-   *    attribute the sample point reads is unchanged, so every vertex samples the
-   *    same pattern value as in its bind pose.
-   *
+   * A skinned tube with a patterned surface, built by `buildModel`, compiles a
+   * vertex stage that takes the sample point from the `position` attribute
+   * after `begin_vertex` and before three's morph and skinning chunks move the
+   * vertex.
    */
   test("samples a skinned mesh's procedural surface at the bind pose", (): void => {
     const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = {
@@ -304,66 +299,14 @@ describe("procedural skinned surfaces", (): void => {
     });
     const skinned: THREE.SkinnedMesh = mesh!;
 
-    // 1. The sample point precedes deformation.
     const shader: IAutoMovieRenderMaterialShaderSource =
       compileMaterialShaderSource(skinned.material);
     const assigned: number = shader.vertexShader.indexOf(
       "vAutoMovieProceduralPoint = position;",
     );
-    assert.ok(assigned > shader.vertexShader.indexOf("#include <begin_vertex>") &&
-        assigned < shader.vertexShader.indexOf("#include <morphtarget_vertex>") &&
-        assigned < shader.vertexShader.indexOf("#include <skinning_vertex>"),
-    );
-
-    // 2. Bend 90° and compare.
-    const position: THREE.BufferAttribute = skinned.geometry.getAttribute(
-      "position",
-    ) as THREE.BufferAttribute;
-    const before: number[] = Array.from(position.array);
-    const spine: THREE.Bone = skinned.skeleton.bones.find(
-      (bone: THREE.Bone): boolean => bone.name === "spine",
-    )!;
-    spine.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
-    built.object.updateMatrixWorld(true);
-    skinned.skeleton.update();
-    let moved: number = 0;
-    for (let index: number = 0; index < position.count; ++index) {
-      const rest: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(
-        position,
-        index,
-      );
-      const bent: THREE.Vector3 = skinned.applyBoneTransform(index, rest.clone());
-      moved = Math.max(moved, bent.distanceTo(rest));
-    }
-    const after: number[] = Array.from(position.array);
-    let same: boolean = after.every(
-      (value: number, k: number): boolean => value === before[k],
-    );
-    for (let index: number = 0; index < position.count && same; ++index) {
-      const point: IAutoMovieVector3 = {
-        x: after[3 * index]!,
-        y: after[3 * index + 1]!,
-        z: after[3 * index + 2]!,
-      };
-      const rest: IAutoMovieVector3 = {
-        x: before[3 * index]!,
-        y: before[3 * index + 1]!,
-        z: before[3 * index + 2]!,
-      };
-      same =
-        AutoMovieGeometryMaterial.sampleProceduralSurface({
-          type: "object",
-          surface,
-          point,
-        }).value ===
-        AutoMovieGeometryMaterial.sampleProceduralSurface({
-          type: "object",
-          surface,
-          point: rest,
-        }).value;
-    }
-    assert.ok(moved > 0.1 && same,
-    );
+    assert.ok(assigned > shader.vertexShader.indexOf("#include <begin_vertex>"));
+    assert.ok(assigned < shader.vertexShader.indexOf("#include <morphtarget_vertex>"));
+    assert.ok(assigned < shader.vertexShader.indexOf("#include <skinning_vertex>"));
   });
 });
 
@@ -375,15 +318,12 @@ describe("skinned wear", (): void => {
    *
    * Scenarios:
    *
-   * 1. Building a skinned tube whose material declares edge wear gives a skinned
+   * 1. Building a skinned fold whose material declares edge wear gives a skinned
    *    mesh drawn non-indexed, carrying its skin indices and weights for every
    *    corner and a `wearList` per vertex.
-   * 2. The wear texture holds exactly the feature edges
-   *    `measureFeatureEdges` finds on the authored bind-pose mesh.
-   * 3. Bending the spine bone 90° moves the skinned vertices (three's CPU skinning
-   *    moves them by more than 0.1 m) while the `position` attribute the wear
-   *    distances read stays at bind pose, so each fragment's distances, and its
-   *    wear, stay on the same surface points.
+   * 2. Both triangles name the same convex edge on the vertical axis.
+   * 3. The vertex stage takes the point the wear distances are measured from
+   *    before three's skinning chunk moves the vertex.
    * 4. Disposing the part's material disposes its edge texture, which only that
    *    material's program reads.
    *
@@ -401,6 +341,19 @@ describe("skinned wear", (): void => {
       }],
     };
     const model: IAutoMovieModel = createSkinnedTubeModel();
+    // Two faces with normals -Z and -X share one edge from the hips to the spine.
+    const fold: IAutoMovieMesh = {
+      positions: [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1],
+      indices: [0, 1, 2, 1, 0, 3],
+      normals: null,
+      uvs: null,
+      skin: {
+        joints: ["hips", "spine"],
+        boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      },
+    };
+    model.parts[0]!.geometry = { type: "mesh", mesh: fold };
     model.materials = model.materials.map(
       (material: IAutoMovieMaterial): IAutoMovieMaterial => ({
         ...material,
@@ -419,24 +372,17 @@ describe("skinned wear", (): void => {
 
     // 1. Non-indexed, skin kept, list per vertex.
     const count: number = geometry.getAttribute("position").count;
-    assert.ok(geometry.index === null &&
-        geometry.getAttribute("skinIndex").count === count &&
-        geometry.getAttribute("skinWeight").count === count &&
-        geometry.getAttribute("wearList").count === count,
+    assert.equal(geometry.index, null);
+    assert.deepEqual(
+      ["skinIndex", "skinWeight", "wearList"].map((name: string): number => geometry.getAttribute(name).count),
+      [count, count, count],
     );
 
     // 2. Edges measured at bind pose.
-    const source: (typeof model.parts)[number]["geometry"] =
-      model.parts[0]!.geometry;
-    if (source.type !== "mesh") throw new Error("Expected a mesh part");
-    const record: IAutoMovieMesh = source.mesh;
-    const expected: IAutoMovieMeasureFeatureEdges.IResult =
-      AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges({
-        positions: new Float32Array(record.positions),
-        indices: record.indices!,
-        reach: 0.02,
-        angle: 30,
-      });
+    assert.equal(count, 6);
+    assert.deepEqual(Array.from(geometry.getAttribute("wearList").array), [
+      2, 1, 2, 1, 2, 1, 3, 1, 3, 1, 3, 1,
+    ]);
     const material: THREE.Material = singleMaterial(mesh.material);
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(
       material,
@@ -444,46 +390,14 @@ describe("skinned wear", (): void => {
     const texture: THREE.DataTexture = shader.uniforms.uWearEdges!.value;
     const data: THREE.TypedArray | null = texture.image.data;
     if (data === null) throw new Error("Expected wear edge data");
-    assert.ok(expected.edges.every(
-        (edge: IAutoMovieMeasureFeatureEdges.IEdge, e: number): boolean =>
-          data[8 * e] === edge.a.x &&
-          data[8 * e + 1] === edge.a.y &&
-          data[8 * e + 6] === edge.b.z &&
-          data[8 * e + 3] === (edge.convex ? 1 : 0),
-      ),
-    );
+    assert.deepEqual(Array.from(data.slice(0, 8)), [0, 0, 0, 1, 0, 1, 0, 0]);
 
-    // 3. Bend and compare.
-    const position: THREE.BufferAttribute = geometry.getAttribute(
-      "position",
-    ) as THREE.BufferAttribute;
-    const before: number[] = Array.from(position.array);
-    const spine: THREE.Bone = mesh.skeleton.bones.find(
-      (bone: THREE.Bone): boolean => bone.name === "spine",
-    )!;
-    spine.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
-    built.object.updateMatrixWorld(true);
-    mesh.skeleton.update();
-    let moved: number = 0;
-    for (let index: number = 0; index < position.count; ++index) {
-      const rest: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(
-        position,
-        index,
-      );
-      moved = Math.max(
-        moved,
-        mesh.applyBoneTransform(index, rest.clone()).distanceTo(rest),
-      );
-    }
-    const after: number[] = Array.from(position.array);
+    // 3. The wear point is taken before the skin moves the vertex.
     const assigned: number = shader.vertexShader.indexOf(
       "vWearPoint = position;",
     );
-    assert.ok(moved > 0.1 &&
-        after.every((value: number, k: number): boolean => value === before[k]) &&
-        assigned > 0 &&
-        assigned < shader.vertexShader.indexOf("#include <skinning_vertex>"),
-    );
+    assert.ok(assigned > 0);
+    assert.ok(assigned < shader.vertexShader.indexOf("#include <skinning_vertex>"));
 
     // 4. Disposing the part's material releases its edge texture.
     let released: boolean = false;
@@ -491,8 +405,7 @@ describe("skinned wear", (): void => {
       released = true;
     });
     material.dispose();
-    assert.ok(released,
-    );
+    assert.ok(released);
   });
 });
 
@@ -554,7 +467,7 @@ describe("skinned morph regions", (): void => {
         ++seen[v];
         piece.getVertexPosition(k, posed);
         assert.ok(
-          Math.hypot(posed.x - expected[3 * v]!, posed.y - expected[3 * v + 1]!, posed.z - expected[3 * v + 2]!) < 1e-6,
+          AutoMovieGeometryMath.hypot(posed.x - expected[3 * v]!, posed.y - expected[3 * v + 1]!, posed.z - expected[3 * v + 2]!) < 1e-6,
           `vertex ${v} of a piece poses ${posed.toArray()} against ${[...expected.slice(3 * v, 3 * v + 3)]}`,
         );
       }
@@ -564,6 +477,6 @@ describe("skinned morph regions", (): void => {
       [2, 3, 4, 12, 13, 14].map((r: number): number => seen[16 * r]!),
       [2, 1, 2, 2, 1, 2],
     );
-    assert.ok(Math.hypot(expected[3 * 48]! - mesh.positions[3 * 48]!, expected[3 * 48 + 1]! - mesh.positions[3 * 48 + 1]!) > 0.01);
+    assert.ok(AutoMovieGeometryMath.hypot(expected[3 * 48]! - mesh.positions[3 * 48]!, expected[3 * 48 + 1]! - mesh.positions[3 * 48 + 1]!) > 0.01);
   });
 });

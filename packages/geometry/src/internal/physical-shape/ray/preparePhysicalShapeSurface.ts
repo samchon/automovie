@@ -67,7 +67,9 @@ export function preparePhysicalShapeSurface(
 
 /** Bind one solid's line reader in the body frame. */
 function prepareSurfaceSpan(shape: IAutoMoviePhysicalShape) {
-  const { centre, rotation } = preparePhysicalShapeFrame(shape)(ORIGIN_RIGID_TRANSFORM);
+  const { centre, rotation } = preparePhysicalShapeFrame(shape)(
+    ORIGIN_RIGID_TRANSFORM,
+  );
   return {
     shape: shape.id,
     centre,

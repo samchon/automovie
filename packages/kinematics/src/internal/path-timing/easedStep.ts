@@ -27,7 +27,7 @@ export function easedStep(peak: number): IEasedStep {
   const { at } = AutoMovieGeometryMath.bracketedMinimum(
     (bend: number): number => {
       const { bends, thirds } = easedThirds(early, bend);
-      return thirds[0] ** 2 * bends[0] + thirds[1] ** 2 * (bends[1] - bends[0]) + thirds[2] ** 2 * (1 - bends[1]);
+      return (thirds[0] * thirds[0]) * bends[0] + (thirds[1] * thirds[1]) * (bends[1] - bends[0]) + (thirds[2] * thirds[2]) * (1 - bends[1]);
     },
     0,
     early,

@@ -19,6 +19,7 @@ import { sideVelocity } from "./sideVelocity";
  *
  * @param sample The bodies at the second of the event, read from the left with
  *   their rates, because the speed before the touch is asked.
+ * @param search How the nearest solid is found, where a caller asks for many touches.
  * @returns Null when the event has no place, or a side that is no matter and that states
  *   no speed.
  */
@@ -26,6 +27,7 @@ export function contactPlace(
   motion: Pick<IAutoMovieStagedMotion, "bodies" | "relations">,
   sample: Pick<IAutoMovieStagedSample, "bodies">,
   event: IAutoMovieStagedEvent,
+  search?: Parameters<typeof sideVelocity>[4],
 ): { readonly point: IAutoMovieVector3; readonly speed: number } | null {
   const sides: readonly IAutoMovieResolvedFrame[] =
     event.relation === -1
@@ -45,6 +47,7 @@ export function contactPlace(
       sample,
       side,
       point,
+      search,
     );
     if (!velocity) return null;
     velocities.push(velocity);

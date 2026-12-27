@@ -19,8 +19,6 @@ import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 import type { GroomingPropDrawModel } from "./GroomingPropDrawModel";
 
-type Limit = IAutoMovieModelLimit<GroomingPropDrawDimension>;
-
 /**
  * The dimensions of a personal-care item.
  *
@@ -181,3 +179,5 @@ export function drawCareItem(
     },
   };
 }
+
+type Limit = IAutoMovieModelLimit<GroomingPropDrawDimension>;

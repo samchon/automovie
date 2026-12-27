@@ -4,7 +4,6 @@ import type {
   IAutoMovieRigSite,
 } from "@automovie/interface";
 
-
 /**
  * Test the keypoint pictures of a rig: that each point has a place on it, and each shape
  * its points.

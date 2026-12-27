@@ -1,177 +1,13 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import { IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { type IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, type IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { filmEffectZone } from "../test/engine/filmEffectZone";
-import { nodeCanonicalDigest } from "../test/engine/nodeCanonicalDigest";
 import { prepareEffectSample } from "./prepareEffectSample";
-import { admitEffectTransport } from "./admitEffectTransport";
 import { materializeCompiledEffects } from "./materializeCompiledEffects";
-
-describe("Effect compiled streams", (): void => {
-  /**
-   * Effect streams preserve their owner protocol, ordered cue identity and
-   * independent input data.
-   *
-   * Scenarios:
-   *
-   * 1. Materialize sorted cues, tell each one without a zone, a recipe, a time or a name
-   *    of its own beside the others and preserve optional events.
-   * 2. Check shot/film domain-separated seeds, canonical digests and requested
-   *    clocks.
-   * 3. Mutate emitted bounds, recipe and intensity without changing authored inputs.
-   */
-  test("effect streams preserve their owner protocol, ordered cue identity and independent input data", (): void => {
-    const world: IAutoMovieWorldDesign = {
-      ...filmEffectWorld(),
-      effectZones: [
-        filmEffectZone("yard"),
-        filmEffectZone("gate", "fog-recipe", 5),
-        filmEffectZone("ruin", "missing-recipe", 9),
-      ],
-    };
-    const cues: IAutoMovieShotEffectCue[] = [
-      { id: "b", zone: "gate", start: 1, end: 2, intensity: { from: 0, to: 1 } },
-      {
-        id: "a",
-        zone: "yard",
-        start: 0,
-        end: 1,
-        intensity: { from: 1, to: 0.5 },
-        event: "door-opens",
-      },
-      {
-        id: "lost",
-        zone: "moat",
-        start: 0,
-        end: 1,
-        intensity: { from: 1, to: 1 },
-      },
-      {
-        id: "orphan",
-        zone: "ruin",
-        start: 0,
-        end: 1,
-        intensity: { from: 1, to: 1 },
-      },
-    ];
-
-    // One cue without a stream takes no other cue with it.
-    const mixed = materializeCompiledEffects({
-      type: "shot", world, shot: "shot-1", fixedStepSeconds: 1 / 30,
-      cues: [...cues, cues[0]!, { ...cues[1]!, id: "empty", end: 0 }],
-    });
-    assert.ok(!mixed.success);
-    assert.deepEqual(mixed.value.map(({ id }) => id), ["a", "b"]);
-    assert.deepEqual(mixed.errors.map(({ value }) => value), ["moat", "ruin", "b", 0]);
-    assert.match(mixed.errors[0]!.reason, /No effect zone is named "moat"/);
-    assert.match(mixed.errors[1]!.reason, /No effect recipe is named "missing-recipe"/);
-    const shot: IAutoMovieCompiledEffect[] =
-      materializeCompiledEffects({
-        type: "shot",
-        world,
-        shot: "shot-1",
-        fixedStepSeconds: 1 / 30,
-        cues: cues.slice(0, 2),
-      }).value;
-    assert.deepEqual(shot.map(
-        (
-          stream: IAutoMovieCompiledEffect,
-        ): {
-          id: string;
-          zone: string;
-          kind: IAutoMovieCompiledEffect["kind"];
-          event: string | null;
-          window: number[];
-          step: number;
-        } => ({
-          id: stream.id,
-          zone: stream.zone,
-          kind: stream.kind,
-          event: stream.event ?? null,
-          window: [stream.start, stream.end],
-          step: stream.fixedStepDuration,
-        }),
-      ), [
-        {
-          id: "a",
-          zone: "yard",
-          kind: "fog",
-          event: "door-opens",
-          window: [0, 1],
-          step: 1 / 30,
-        },
-        {
-          id: "b",
-          zone: "gate",
-          kind: "fog",
-          event: null,
-          window: [1, 2],
-          step: 1 / 30,
-        },
-      ], "shot streams are ordered, and carry their event");
-    function zoneSeed(id: string): number {
-      return world.effectZones.find(
-        (zone: IAutoMovieWorldEffectZone): boolean => zone.id === id,
-      )!.seed;
-    }
-    assert.deepEqual(shot.map((stream: IAutoMovieCompiledEffect): (string | number)[] => [
-        stream.seed,
-        stream.digest,
-      ]), shot.map((stream: IAutoMovieCompiledEffect): (string | number)[] => [
-        Number.parseInt(
-          nodeCanonicalDigest({
-            protocol: "automovie.effect-stream.v1",
-            shot: "shot-1",
-            cue: stream.id,
-            recipeSeed: 7,
-            zoneSeed: zoneSeed(stream.zone),
-          }).slice(7, 20),
-          16,
-        ),
-        nodeCanonicalDigest({ ...stream, digest: undefined }),
-      ]), "shot seeds and digests follow the shot stream protocol");
-    shot[0]!.bounds.min.x = 99;
-    shot[0]!.recipe.seed = 99;
-    shot[0]!.intensity.from = 99;
-    assert.deepEqual([
-        world.effectZones[0]!.bounds.min.x,
-        world.effectRecipes[0]!.seed,
-        cues[1]!.intensity.from,
-      ], [-1, 7, 1], "emitted data does not alias the authored world or cue");
-
-    const owner: { production: string; film: string } = {
-      production: "p",
-      film: "f",
-    };
-    const film: IAutoMovieCompiledEffect =
-      materializeCompiledEffects({
-        type: "film",
-        world,
-        seedOwner: owner,
-        fixedStepSeconds: 0.125,
-        cues: [cues[1]!],
-      }).value[0]!;
-    assert.deepEqual([film.seed, film.fixedStepDuration, film.digest], [
-        Number.parseInt(
-          nodeCanonicalDigest({
-            protocol: "automovie.film-effect-seed.v1",
-            owner,
-            cue: "a",
-            recipe: filmEffectRecipe(),
-            zone: filmEffectZone("yard"),
-          }).slice(7, 20),
-          16,
-        ),
-        0.125,
-        nodeCanonicalDigest({ ...film, digest: undefined }),
-      ], "film streams follow the film seed protocol and the supplied step");
-    assert.deepEqual(film.seed === shot[0]!.seed, false, "owners separate seeds");
-  });
-});
 
 describe("Effect particle expansion", (): void => {
   /**
@@ -277,7 +113,7 @@ describe("Effect particle expansion", (): void => {
           halfwaySize,
           1e-6,
         ), `endpoint ${end} m is accepted and used at half life`);
-    for (const invalid of [0.09, Infinity]) {
+    for (const invalid of [0.09, -1]) {
       const result = materialize(invalid);
       assert.equal(result.success, false, `final extent ${invalid} reports a finding`);
       assert.equal(result.errors.length, 1, `final extent ${invalid} reports one finding`);
@@ -328,8 +164,61 @@ describe("Effect particles that the budget leaves out", (): void => {
     assert.equal(prepareEffectSample(stream({ maxParticles: 1 }))(10).omitted, 0);
   });
 
-  test("the budget changes what is drawn and not how many live", (): void => {
-    for (let seed: number = 0; seed < 50; ++seed) {
+  test("the birth tick belongs to the stream, including a shifted cue", (): void => {
+    for (const start of [0, 10]) {
+      const streamAt = stream({ maxParticles: 3 });
+      const sample = prepareEffectSample({ ...streamAt, start, end: start + 1, fixedStepDuration: 0.01 });
+      for (const [time, count] of [[0.3, 3], [0.29, 2], [0.31, 3], [0.3, 3]] as const) {
+        const frame = sample(start + time);
+        assert.deepEqual(frame.particles.map(({ index }) => index), Array.from({ length: count }, (_, i) => i));
+        if (time === 0.3) assert.ok(nclose(frame.particles[2]!.ageRatio, 0, 1e-12));
+      }
+    }
+  });
+
+  test("a same-age burst needs only the drawn prefix while every particle lives", (): void => {
+    for (const burst of [32, 64]) {
+      const effect = stream({ maxParticles: 1 }, (recipe) => {
+        recipe.emission = { burst, rate: 0, duration: 1 };
+      });
+      let reads: number = 0;
+      effect.recipe.budget = { get maxParticles(): number { ++reads; return 1; } };
+      const sample = prepareEffectSample(effect);
+      for (const second of [2, 0, 1, 3, 0]) {
+        reads = 0;
+        const frame = sample(second);
+        assert.deepEqual(frame.particles.map(({ index }) => index), second < 2 ? [0] : []);
+        assert.equal(frame.omitted, second < 2 ? burst - 1 : 0);
+        // The single drawn particle and the first omitted one bound the budget reads.
+        assert.ok(reads <= (second < 2 ? 3 : 0));
+      }
+      effect.recipe.particle.lifetime = { min: 0.5, max: 2 };
+      const mixed = prepareEffectSample(effect)(1);
+      const all = prepareEffectSample({
+        ...effect, recipe: { ...effect.recipe, budget: { maxParticles: burst } },
+      })(1);
+      assert.ok(all.particles.length > 1 && all.particles.length < burst);
+      assert.deepEqual(mixed.particles, all.particles.slice(0, 1));
+      assert.equal(mixed.omitted, all.particles.length - 1);
+    }
+  });
+
+  test("a sparse late read keeps the last cached particle distinct from the next one", (): void => {
+    const effect = stream({ maxParticles: 1 }, (recipe) => {
+      recipe.emission = { rate: 1, burst: 0, duration: 70_000 };
+      recipe.particle.lifetime = { min: 1, max: 1 };
+    });
+    effect.end = 70_001;
+    const read = prepareEffectSample(effect);
+    for (const time of [65_536, 1, 65_537, 65_536]) {
+      const sample = read(time);
+      assert.deepEqual(sample.particles.map(({ index }) => index), [time - 1]);
+      assert.deepEqual(sample, prepareEffectSample(effect)(time));
+    }
+  });
+
+  test("the budget preserves the first live particles and counts the rest", (): void => {
+    for (const seed of [0, 11, 46]) {
       const effect: IAutoMovieCompiledEffect = stream({ maxParticles: 1 + (seed % 9) }, (recipe) => {
         recipe.emission = { rate: 5 + seed, burst: seed % 4, duration: 1 + (seed % 7) };
         recipe.particle.lifetime = { min: 0.5, max: 1 + (seed % 3) };
@@ -342,7 +231,10 @@ describe("Effect particles that the budget leaves out", (): void => {
       });
       for (const second of [0, 0.7, 3.3, 9.9]) {
         const { particles, omitted } = sample(second);
-        assert.equal(particles.length + omitted, whole(second).particles.length);
+        const all = whole(second);
+        assert.equal(all.omitted, 0);
+        assert.deepEqual(particles, all.particles.slice(0, effect.recipe.budget.maxParticles));
+        assert.equal(omitted, all.particles.length - particles.length);
       }
     }
   });
@@ -382,6 +274,17 @@ describe("Effect particles in the air", (): void => {
       assert.deepEqual(velocity, { x: 0, y: 0, z: 0 });
   });
 
+  test("a fast downward particle still starts above the floor", (): void => {
+    for (const speed of [-1e9, -1e200]) {
+      const effect = thrown();
+      effect.recipe.motion.rise = speed;
+      effect.recipe.motion.ballistic = { gravity: 1, floor: 0, retainStains: false };
+      const read = prepareEffectSample(effect);
+      assert.equal(read(0).particles[0]?.position.y, 2);
+      assert.equal(read(0.125).particles.length, 0);
+    }
+  });
+
   test("a tumbling particle turns by its rate and comes to lie on its face", (): void => {
     const sample = prepareEffectSample(thrown({ type: "tumble", min: 2, max: 2 }));
     const [before, after, lying] = [0.25, 0.5, 2].map((second) => sample(second).particles);
@@ -390,7 +293,7 @@ describe("Effect particles in the air", (): void => {
       const next = after![index]!.rotation!;
       const same: number = Math.abs(rotation!.x * next.x + rotation!.y * next.y + rotation!.z * next.z + rotation!.w * next.w);
       // Half of the 0.5 rad between the two seconds.
-      assert.ok(nclose(Math.acos(same), 0.25, 1e-9));
+      assert.ok(nclose(AutoMovieGeometryMath.acos(same), 0.25, 1e-9));
       const flat = lying![index]!.rotation!;
       assert.ok(nclose(AutoMovieGeometryQuaternion.rotateVector(flat, { x: 0, y: 0, z: 1 }).y, 1, 1e-12));
       headings.add(AutoMovieGeometryQuaternion.rotateVector(flat, { x: 1, y: 0, z: 0 }).x.toFixed(6));
@@ -433,22 +336,25 @@ describe("Effect off-step cue bounds", (): void => {
     );
     assert.deepEqual(samples.map((sample: IAutoMovieEffectSample): boolean => sample.active), [false, true, true, false], "simulation rounding neither drops the first owned frame nor extends the cue");
     assert.ok(nclose(samples[1]!.time, 0.04, 1e-6) && samples[1]!.particles.length === 2, "the first owned frame samples the opening burst at the authored start");
+    const ramp = prepareEffectSample({ ...flash, intensity: { from: 0, to: 1 } });
+    assert.ok(nclose(ramp(0.1).intensity, 0.75, 1e-12));
+    assert.deepEqual([ramp(0.04).intensity, ramp(0.12).active], [0, false]);
   });
 });
 
 describe("Effect compiled impact sprays", (): void => {
   /**
    * A three-dimensional spray keeps its declared visible opacity, lands as
-   * enlarged persistent stains and rejects malformed transport.
+   * enlarged persistent stains on contact.
    */
-  test("A three-dimensional spray keeps its declared visible opacity, lands as enlarged persistent stains and rejects malformed transport", (): void => {
+  test("A three-dimensional spray keeps its declared visible opacity, lands as enlarged persistent stains on contact", (): void => {
     const receipt: IAutoMovieContactReceipt = {
       id: "controlled-surface",
       source: "solver",
       start: 1,
       end: 1,
-      a: { body: "tool", bone: "root", shape: "surface", material: "solid" },
-      b: { body: "panel", bone: "root", shape: "surface", material: "coating" },
+      a: { body: "tool", link: "root", shape: "surface", material: "solid" },
+      b: { body: "panel", link: "root", shape: "surface", material: "coating" },
       point: { x: 0, y: 1, z: 0 },
       normal: { x: -1, y: 0, z: 0 },
       impulse: 1,
@@ -544,26 +450,7 @@ describe("Effect compiled impact sprays", (): void => {
         findings.push(`${stream.id}: airborne spray survives its lifetime`);
     }
     assert.equal(streams.length, 2);
-    const source: IAutoMovieCompiledEffect = streams[0]!;
-    const invalid: ((recipe: IAutoMovieEffectRecipe) => void)[] = [
-      (recipe: IAutoMovieEffectRecipe): void => {
-        recipe.motion.ballistic!.gravity = -1;
-      },
-      (recipe: IAutoMovieEffectRecipe): void => {
-        recipe.motion.ballistic!.stainSizeMultiplier = 0;
-      },
-    ];
-    for (const [index, change] of invalid.entries()) {
-      const recipe: IAutoMovieEffectRecipe = structuredClone(source.recipe);
-      change(recipe);
-      const admitted = admitEffectTransport(recipe);
-      if (admitted.findings.length === 0)
-        findings.push(`invalid transport ${index} raised no finding`);
-      const mended = admitted.recipe.motion.ballistic!;
-      if (!(mended.gravity >= 0 && (mended.stainSizeMultiplier ?? 1) > 0))
-        findings.push(`invalid transport ${index} was not mended into a playable range`);
-    }
-    assert.deepEqual(findings, [], "all measured spray, stain and refusal outcomes");
+    assert.deepEqual(findings, [], "all measured spray and stain outcomes");
   });
 });
 
@@ -697,7 +584,7 @@ describe("Effect compiled particle retention", (): void => {
         rise: 0,
         turbulence: 0,
         // Drop from y = 0.05 to floor = 0 takes ~0.101 s, so at t = 2s only particles
-        // spawned in (1.899, 2.0] (~2 particles) are airborne; earlier ones landed and vanished.
+        // spawned in (1.899, 2.0] (3 particles) are airborne; earlier ones landed and vanished.
         ballistic: { gravity: 9.81, floor: 0, retainStains: false },
       },
       budget: { maxParticles: 1 },
@@ -722,9 +609,8 @@ describe("Effect compiled particle retention", (): void => {
       }).value[0]!;
     const partialSample = prepareEffectSample(partialEffect)(2);
     assert.equal(partialSample.particles.length, 1);
-    assert.ok(
-      partialSample.omitted <= 3,
-      `expected only airborne particles omitted (<= 3), got ${partialSample.omitted}`,
-    );
+    // Born at 1.90, 1.95 and 2.00. The first is drawn and the next two omitted.
+    assert.equal(partialSample.particles[0]!.index, 37);
+    assert.equal(partialSample.omitted, 2);
   });
 });

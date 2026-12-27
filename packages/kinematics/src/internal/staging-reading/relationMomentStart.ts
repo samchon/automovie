@@ -17,10 +17,15 @@ export function relationMomentStart(
   field: "lead" | "load",
 ): number {
   const beforeCord: number = moments.length - count(cord?.at);
-  const beforeLoad: number = beforeCord - count(load?.type === "share" ? load.share : load?.normal);
+  const beforeLoad: number = beforeCord -
+    count(load?.type === "share" ? load.share : load?.normal);
   return field === "load" ? beforeLoad : beforeLoad - count(lead);
 }
 
-function count(scalar: AutoMovieResolvedNumbers<IAutoMovieStagingScalar> | undefined): number {
-  return scalar === undefined || typeof scalar === "number" ? 0 : scalar.keys.length;
+function count(
+  scalar: AutoMovieResolvedNumbers<IAutoMovieStagingScalar> | undefined,
+): number {
+  return scalar === undefined || typeof scalar === "number"
+    ? 0
+    : scalar.keys.length;
 }

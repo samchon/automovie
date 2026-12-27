@@ -297,7 +297,7 @@ describe("Contacts of a phase", (): void => {
   });
 
   /** A wheel of 0.3 m that goes along X at 0.6 m/s for 2 seconds. */
-  const roll = (turning: number, strength?: NonNullable<IAutoMovieRigFreedom["strength"]>): AutoMovieKinematicsMassMovement.IContact => {
+  const roll = (turning: number, strength?: NonNullable<IAutoMovieRigFreedom["strength"]>, level: object = {}): AutoMovieKinematicsMassMovement.IContact => {
     const drawn: IAutoMovieRig = drawWheel({ kind: "cylinder", radius: 0.3 });
     const rig: IAutoMovieRig = !strength ? drawn : {
       ...drawn, joints: drawn.joints!.map((joint) => (joint.motion.type !== "axes" ? joint : { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, strength })) } })),
@@ -307,7 +307,7 @@ describe("Contacts of a phase", (): void => {
       statements: [{
         type: "relation", id: "tread", meet: "surfaces", during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
         a: { type: "body", body: "ground", frame: "top" }, b: { type: "body", body: "cart", frame: "tread" },
-        hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+        hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" }, ...level },
       }],
     });
     const [contact] = acceptStaged(AutoMovieKinematicsContactReading.read({ staging, schedule, pieces: viewPieces(staging, motion), bodies: Int32Array.of(1), phase: 0 }));
@@ -315,14 +315,16 @@ describe("Contacts of a phase", (): void => {
   };
   const ROLLS: number = (-2 * 180) / Math.PI;
 
-  test("the contact of a wheel goes with the point below its middle, and slides where the wheel does not turn", (): void => {
+  test("the contact of a wheel goes with the point below its middle, and slides where a wheel that may slip does not turn", (): void => {
     const rolls = roll(ROLLS);
     assert.equal(rolls.slides, undefined);
     const shift: Float64Array = new Float64Array(3);
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(rolls.moves!.place!, 2, "left", shift);
     assert.ok(Math.hypot(shift[0]! - 1.2, shift[1]!, shift[2]!) < 1e-6);
     assert.equal(rolls.moves!.attitude, null);
-    const [skid] = roll(0).slides ?? [];
+    // Held along the way, it has to roll. That it does not is a miss of its statement and no slide.
+    assert.equal(roll(0).slides, undefined);
+    const [skid] = roll(0, undefined, { x: { type: "open" } }).slides ?? [];
     assert.deepEqual(skid?.interval, { start: 0, end: 2 });
     // Rubber states 0.8 and the ground 0.9, and neither a number for motion.
     assert.ok(Math.abs(skid!.friction - 0.85) < 1e-12 && Math.abs(skid!.against.coefficients[0]! + 1) < 1e-9);

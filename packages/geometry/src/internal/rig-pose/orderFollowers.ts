@@ -22,7 +22,9 @@ export function orderFollowers(
       else readers.set(one, [index]);
     }
   });
-  const order: number[] = missing.flatMap((count, index) => (count === 0 ? [index] : []));
+  const order: number[] = missing.flatMap((count, index) => (count === 0
+    ? [index]
+    : []));
   // The list grows while it is read.
   for (const index of order)
     for (const reader of readers.get(followers[index]!) ?? []) {

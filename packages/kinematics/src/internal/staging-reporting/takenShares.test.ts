@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createContext } from "../motion-measuring/createContext";
+import { stageOne } from "../test/stageOne";
+import { createRowRig } from "../test/trial/createRowRig";
 import { writeBoom } from "../test/writeBoom";
 import type { ITaken } from "./ITaken";
 import { takenFrames } from "./takenFrames";
@@ -42,13 +44,39 @@ describe("What corrections took from additions", (): void => {
     near(taken(31, part(7, 2, 1, 5))[0]?.taken, 0);
   });
 
+  test("a shared loss peaks between the turns of the parts and at a common cap", () => {
+    const { links, joints } = createRowRig("lever", ["bend"]);
+    const motion = (a: number, b: number) => stageOne(
+      { links: links.map(({ id }) => id), joints },
+      [{ times: [0, 1], coefficients: [a, b, 0, 0] }],
+    );
+    const a = { body: 0, coordinate: 0, statement: 3, curve: motion(0, 1).curves[0]! };
+    const b = { ...a, statement: 4, curve: still("scalar", [1], 0, 1) };
+    // A = t, B = 1. The played value 2t loses 1-t from the sum.
+    // The first share peaks at sqrt(2)-1, the second at the start.
+    for (const parts of [[a, b], [b, a]]) {
+      const found = takenValues(motion(0, 2), motion(1, 1), parts);
+      near(found.find(({ addition }) => addition === 3)?.taken, 3 - 2 * Math.sqrt(2));
+      near(found.find(({ addition }) => addition === 4)?.taken, 1);
+    }
+    // With B = -1 the correction -4(1-t) still divides by 1+t,
+    // and reaches that total exactly at 0.6. B never opposes it.
+    const opposite = { ...b, curve: still("scalar", [-1], 0, 1) };
+    const [first, second] = takenValues(motion(-5, 5), motion(-1, 1), [a, opposite]);
+    near(first?.taken, 0.6);
+    near(second?.taken, 0);
+  });
+
   test("a frame is compared with the place to which its additions led it", (): void => {
     const { staging, schedule, motion } = writeBoom(30);
     const context = createContext({ staging, schedule, motion, tracks: [] }, null);
     const during = { start: 1, end: 2 };
     const added = { addition: 7, target: 0, frame: WORLD, seen: WORLD, move: still("place", [0, 0.01, 0], 1, 2), turn: still("place", [0, 0, 0], 1, 2) };
-    const found = takenFrames(context, { place: still("place", [0.1, 0.004, 0], 1, 2), attitude: null }, [added], during);
-    assert.ok(typeof found !== "string");
+    const found = takenFrames(context, [{
+      ...added, interval: during,
+      wanted: [{ statement: 7, target: 0, place: still("place", [0.1, 0.004, 0], 1, 2), attitude: null }],
+    }]);
+    assert.ok(found[0] && !("missing" in found[0]));
     // What the frame lacks across the addition was not taken from it.
     near(found[0]?.taken, 0.004);
     near(found[0]?.size, 0.01);

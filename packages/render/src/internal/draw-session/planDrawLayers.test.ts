@@ -1,81 +1,47 @@
-import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieFilmLayer, IAutoMovieFilmStack, IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@automovie/interface";
+import type { IAutoMovieFilmStack, IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@automovie/interface";
 import * as THREE from "three";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { createStatedProduction } from "../test/engine/createStatedProduction";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { planDrawLayers } from "./planDrawLayers";
 import { planDrawPicture } from "./planDrawPicture";
 import { placeDrawLayer } from "./placeDrawLayer";
 
+/** Shot `a` for a second, then shot `b`, over whose first half second `a` dissolves. */
 function edit(): IAutoMovieProductionReader {
-  return createTestProduction([
-    { shot: "a", duration: 1, dissolve: 0.5 },
-    { shot: "b", duration: 1 },
-  ]);
+  return createStatedProduction({
+    duration: 2,
+    shots: ["a", "b"],
+    seconds: {
+      0.25: { live: 0, layers: [[0, 0.25, 1]] },
+      0.5: { live: 0, layers: [[0, 0.5, 1]] },
+      1.125: { live: 1, shown: 0, layers: [[0, 1.125, 0.75], [1, 0.125, 0.25]] },
+      1.25: { live: 1, layers: [[0, 1.25, 0.5], [1, 0.25, 0.5]] },
+      2: { live: 1, layers: [[1, 1, 1]] },
+    },
+  });
 }
 async function seekShot(): Promise<void> {}
 
-test("planning preserves checked picture sides, shutter limits and refusals", () => {
-  const reader = edit();
-  for (const second of [0, 1, 1.25, 1.5, 2, -1, 3]) {
-    for (const side of ["left", "right", undefined] as const) {
-      const result = side ? reader.present(second, side) : reader.read(second);
-      const plan = reader.plan(second, side);
-      if (!result.success) {
-        assert.deepEqual(plan, result);
-        continue;
-      }
-      assert.ok(plan.success);
-      const { picture } = result.value;
-      const project = (layer: IAutoMovieFilmLayer) => ({
-        ...layer, view: { shotId: layer.view.shotId, shotSecond: layer.view.shotSecond },
-      });
-      assert.deepEqual(plan.value, { ...result.value, picture: picture.type === "blend"
-        ? { ...picture, outgoing: project(picture.outgoing), incoming: project(picture.incoming) }
-        : picture.type === "play" ? project(picture) : picture });
-    }
-    for (const id of ["play-0", "play-1", "unknown"]) {
-      const layer = reader.layer(id, second);
-      assert.deepEqual(reader.layerTime(id, second), layer.success
-        ? { success: true, value: layer.value.view.shotSecond } : layer);
-      assert.deepEqual(reader.layerClock(id, second), layer.success ? { success: true, value: {
-        filmSecond: layer.value.view.staged.sample.second, shotSecond: layer.value.view.shotSecond,
-      } } : layer);
-      assert.deepEqual(reader.layerCamera(id, second), layer.success ? { success: true, value: {
-        camera: layer.value.view.camera, projection: layer.value.view.projection,
-      } } : layer);
-    }
-  }
-});
-
 test("repeated seeks and transition handles never copy the retained edit", async () => {
-  let layouts = 0;
-  let views = 0;
-  const production = new Proxy(edit(), {
-    get(target, key) {
-      if (key === "layout") ++layouts;
-      if (key === "read" || key === "present" || key === "layer") ++views;
-      return Reflect.get(target, key);
-    },
-  });
-  const handles: number[] = [];
+  const seeks: number[] = [];
+  const handles: [string, number][] = [];
   const scene = {
-    production, seek: async () => {},
-    seekShot: async (_shot: string, time: number) => { handles.push(time); },
+    // It throws at every question that would copy the edit or a shot.
+    production: edit(),
+    seek: async (second: number) => { seeks.push(second); },
+    seekShot: async (shot: string, time: number) => { handles.push([shot, time]); },
   };
   for (const second of [1.25, 0.5, 1.25, 2, 0.25]) {
     const plan = planDrawPicture("film", scene, second);
     for (const layer of plan.layers ?? [plan.placed])
       await placeDrawLayer("film", scene, layer, second);
   }
-  assert.deepEqual(handles, [1.25, 1.25]);
-  assert.equal(layouts, 0);
-  assert.equal(views, 0);
-  assert.equal(production.playId(0, "b"), undefined);
-  assert.equal(production.entryIndex("absent"), undefined);
+  assert.deepEqual(handles, [["a", 1.25], ["a", 1.25]]);
+  assert.deepEqual(seeks, [1.25, 0.5, 1.25, 2, 0.25]);
 });
 
 test("plans no layers for an uncut subject or a single full live shot", () => {
@@ -83,11 +49,11 @@ test("plans no layers for an uncut subject or a single full live shot", () => {
   assert.equal(planDrawLayers("film", { production: edit() }, 0.5), null);
 });
 
-test("plans both layers of a dissolve, halfway through", () => {
-  const layers: IAutoMoviePlaybackLayer[] | null = planDrawLayers("film", { production: edit(), seekShot }, 1.25);
+test("plans both layers of a dissolve on the clock of each shot", () => {
+  const layers: IAutoMoviePlaybackLayer[] | null = planDrawLayers("film", { production: edit(), seekShot }, 1.125);
   assert.deepEqual(layers, [
-    { entry: 0, shot: "a", time: 1.25, weight: 0.5, live: false },
-    { entry: 1, shot: "b", time: 0.25, weight: 0.5, live: true },
+    { entry: 0, shot: "a", time: 1.125, weight: 0.75, live: false },
+    { entry: 1, shot: "b", time: 0.125, weight: 0.25, live: true },
   ]);
 });
 
@@ -111,20 +77,24 @@ test("draws a cut without its production on the clock of the film, and names it"
 });
 
 test("gives the colour of a gap under a clip the weight that the clip leaves", () => {
-  const reader = edit();
-  const frame = reader.plan(0.5);
-  assert.ok(frame.success && frame.value.picture.type === "play");
-  const layer = frame.value.picture;
   function planned(
     r: number,
     weight: number,
     window?: IAutoMovieFilmStack.IWindow,
   ): IPlanDrawPictureResult {
     const picture: IAutoMovieFilmStack<IAutoMovieProductionReader.IClock> = {
-      type: "stack", layers: [{ layer, weight: window?.cover ?? 1 - weight, ...(window && { window }) }],
+      type: "stack",
+      layers: [{
+        layer: { type: "play", entryId: "play-0", view: { shotId: "a", shotSecond: 0.5 } },
+        weight: window?.cover ?? 1 - weight,
+        ...(window && { window }),
+      }],
       filler: { entryId: "gap", weight, filler: { r, g: 0, b: 0, a: 1, hex: null } },
     };
-    const production = { entryIndex: () => 0, plan: () => ({ success: true, value: { ...frame.value, picture } }) };
+    const production = {
+      entryIndex: () => 0,
+      plan: () => ({ success: true, value: { productionSecond: 0.5, live: "play-0", shown: "play-0", picture } }),
+    };
     return planDrawPicture("film", { production: production as unknown as IAutoMovieProductionReader, seekShot }, 0.5);
   }
   assert.deepEqual(planned(0.5, 0.25).backdrop, { type: "color", color: { r: 0.5, g: 0, b: 0, a: 1, hex: null }, weight: 0.25 });
@@ -139,10 +109,12 @@ test("gives the colour of a gap under a clip the weight that the clip leaves", (
   assert.equal(planned(0.5, 0).backdrop, undefined);
 });
 
-test("shows the heavier layer, the incoming one on a tie, and places the live entry otherwise", () => {
-  const blended: IPlanDrawPictureResult = planDrawPicture("film", { production: edit(), seekShot }, 1.25);
-  assert.equal(blended.shown?.shot, "b");
-  assert.equal(blended.placed, blended.shown);
+test("shows the layer that the film shows, and places the live entry of a plain second", () => {
+  const scene = { production: edit(), seekShot };
+  const outgoing: IPlanDrawPictureResult = planDrawPicture("film", scene, 1.125);
+  assert.equal(outgoing.shown?.shot, "a");
+  assert.equal(outgoing.placed, outgoing.shown);
+  assert.equal(planDrawPicture("film", scene, 1.25).shown?.shot, "b");
   const plain: IPlanDrawPictureResult = planDrawPicture("film", { production: edit() }, 0.5);
   assert.deepEqual([plain.layers, plain.shown, plain.placed], [null, null, { entry: 0, shot: "a", time: 0.5, weight: 1, live: true }]);
   assert.deepEqual(planDrawPicture("film", {}, 0.5), { layers: null, shown: null, placed: null });

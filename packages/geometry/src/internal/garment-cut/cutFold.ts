@@ -23,7 +23,7 @@ export function cutFold(
   const chart: ICutChart | undefined = charts.get(piece);
   if (!chart)
     throw new RangeError(`Fold ${id} names the unknown piece ${piece}`);
-  const angle: number = cutCoordinates(values, chart.landmarks).read(degrees);
+  const angle: number = cutCoordinates(values, chart).read(degrees);
   if (angle === 0 || Math.abs(angle) > 180)
     throw new RangeError(`Fold ${id} needs an angle from -180 to 180 degrees other than zero`);
   return "runs" in points

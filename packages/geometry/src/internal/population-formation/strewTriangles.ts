@@ -22,7 +22,8 @@ export function strewTriangles(
     const a: IAutoMovieVector3 = points[triangles[i]!]!;
     const b: IAutoMovieVector3 = points[triangles[i + 1]!]!;
     const c: IAutoMovieVector3 = points[triangles[i + 2]!]!;
-    const own: number = V.length(V.cross(V.subtract(b, a), V.subtract(c, a))) / 2;
+    const own: number = V.length(V.cross(V.subtract(b, a), V.subtract(c, a))) /
+      2;
     if (!(own > 0)) continue;
     ends.push((area += own));
     corners.push([a, b, c]);

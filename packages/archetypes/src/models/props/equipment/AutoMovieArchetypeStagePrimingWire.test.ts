@@ -78,12 +78,11 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       Math.abs(archetypeExtent(reader, "x", ["ring"]).size - WIRE) <= 1e-12,
       "the ring's wire",
     );
-    const ringParts = publication.model.parts.filter(({ name }) => name === "ring");
-    assert.ok(
-      ringParts.length > 0 &&
-        ringParts.every(({ id }) => publication.model.surfaces[id] === "steel"),
-    );
-    assert.equal(publication.model.surfaces.stem, "steel");
+    for (const part of ["ring", "stem"]) {
+      const cells = publication.model.parts.filter(({ name }) => name === part);
+      assert.ok(cells.length > 0, part);
+      for (const { id } of cells) assert.equal(publication.model.surfaces[id], "steel", id);
+    }
   });
 
   test("sharpens the stem and takes a garrison gun's longer wire", (): void => {

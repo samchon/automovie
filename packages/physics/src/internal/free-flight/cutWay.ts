@@ -41,8 +41,14 @@ export function cutWay(
         read(second, state);
         body.read(second, shape);
         return [
-          Math.max(fast, Math.sqrt(state[10] ** 2 + state[11] ** 2 + state[12] ** 2)),
-          Math.max(far, Math.sqrt(shape[0] ** 2 + shape[1] ** 2 + shape[2] ** 2)),
+          Math.max(
+            fast,
+            Math.sqrt(state[10] ** 2 + state[11] ** 2 + state[12] ** 2),
+          ),
+          Math.max(
+            far,
+            Math.sqrt(shape[0] ** 2 + shape[1] ** 2 + shape[2] ** 2),
+          ),
         ];
       },
       [0, 0],

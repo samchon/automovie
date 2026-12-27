@@ -28,6 +28,24 @@ describe("seekViewerTransport", (): void => {
     }
   });
 
+  test("tells its readers that it stopped although the sound cannot be silenced", async (): Promise<void> => {
+    const refusal: Error = new Error("no silence");
+    let refuses: boolean = false;
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      audio: {
+        play: async (): Promise<void> => {},
+        pause: (): void => { if (refuses) throw refusal; },
+      },
+    });
+    await playViewerTransport(driven.state);
+    refuses = true;
+    assert.throws((): void => seekViewerTransport(driven.state, 2), (error: unknown): boolean => error === refusal);
+    assert.deepEqual([driven.state.snapshot.playing, driven.state.snapshot.seconds], [false, 0]);
+    refuses = false;
+    seekViewerTransport(driven.state, 2);
+    assert.equal(driven.state.snapshot.seconds, 2);
+  });
+
   test("keeps the displayed second and the cursor on a refusal", async (): Promise<void> => {
     const driven: IDrivenViewerTransport = driveViewerTransport({
       place: (second: number): void => {

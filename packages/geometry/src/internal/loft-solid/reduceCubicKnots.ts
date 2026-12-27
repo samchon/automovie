@@ -9,7 +9,7 @@ import type { ILoftFacing } from "./ILoftFacing";
  * Knots go one group at a time, always the one whose removal deviates least
  * (Lyche and Morken 1987). The samples that stay settle where their curve runs
  * through the middle of the others. The deviation is that of the curve
- * `weighCubicKnots` draws through them, on knots at their chords, and it counts
+ * `prepareCubicKnots` draws through them, on knots at their chords, and it counts
  * every original sample.
  *
  * The lines lie on a skin. A sample that slides along the skin leaves it only by
@@ -112,7 +112,8 @@ function count(lines: readonly (readonly AutoMovieVector3Tuple[])[]): number[] {
     let mean: number = 0;
     for (const line of lines) {
       const [a, b] = [line[k - 1]!, line[k % n]!];
-      mean += hypotBinary64(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / lines.length;
+      mean +=
+        hypotBinary64(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / lines.length;
     }
     knots.push(knots[k - 1]! + mean);
   }

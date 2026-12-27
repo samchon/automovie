@@ -21,7 +21,7 @@ Merge published space views before the production's own so production views of t
 Declare each shot's stage, camera intent, frame rate, width and height, compile through the [compiler](sdk.md#compiler)'s `film` facade and play via the published camera and timeline:
 
 - Supply each staged body's drawn model bound to its rig in `playback.bodies`.
-- Mount flames with `AutoMovieRenderFlame.prepare` and surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`, calling `renderFeeds` with the film's `optics` from `beforeDraw` after `apply` so feed layers render.
+- Mount flames with `AutoMovieRenderFlame.prepare` and surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`, calling `renderFeeds` with the film's `optics` and the frame's camera from `beforeDraw` after `apply` so feed layers render, and only those that the frame can show. Leave the camera out where another view reads the screens, such as a bake of light probes.
 - Implement `seekShot` in `playback` for transitions.
 
 ## Shared modules

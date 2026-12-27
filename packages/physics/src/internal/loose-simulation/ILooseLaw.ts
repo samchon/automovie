@@ -16,5 +16,9 @@ export interface ILooseLaw {
   readonly vary: ((along: number, height: number, second: number) => number) | null;
 
   /** Turns the frame into the plane of the waves near a place, or `null` for a plain surface. */
-  readonly wave: ((second: number, place: readonly number[], frame: Float64Array) => void) | null;
+  readonly wave: ((
+    second: number,
+    place: readonly number[],
+    frame: Float64Array,
+  ) => void) | null;
 }

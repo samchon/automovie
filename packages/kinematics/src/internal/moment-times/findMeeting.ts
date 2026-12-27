@@ -6,13 +6,11 @@ import type {
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { coverDistance } from "./coverDistance";
 import { isUnbounded } from "./isUnbounded";
 import { joinCovers } from "./joinCovers";
 import { missedMeeting } from "./missedMeeting";
 import { readyMeeting } from "./readyMeeting";
-
-/** Share of the tolerance by which a meeting may be early. */
-const EARLY_SHARE = 1 / 4;
 
 /**
  * The first reading at which those who go can have covered the gap to a target.
@@ -68,18 +66,36 @@ export function findMeeting(
       at.y - origin.y,
       at.z - origin.z,
     );
-    const left: number = gap -
-      joinCovers(goers, second + tolerance * EARLY_SHARE, recedes);
-    if (left <= 0) {
+    // Interpolate the actual gap. Giving everyone extra travel time at every
+    // sample would advance even a meeting strictly inside the interval.
+    const covered = joinCovers(goers, second, recedes);
+    const left = gap - covered;
+    // Only the closing boundary can prevent a meeting within the time tolerance.
+    const atEnd = second === interval.end && left > 0 && tolerance > 0 &&
+      // Keep the existing quarter-tolerance at the deadline. A mover
+      // still waiting there cannot contribute even within that margin.
+      gap <= joinCovers(goers.filter(({ leaves }) => leaves < second), second + tolerance / 4, recedes);
+    if (left <= 0 || atEnd) {
       // Where what is covered jumps, no line leads there and the reading itself is the answer.
-      const jumps: boolean = before !== null && goers.some(({ leaves, wants }) =>
-        wants?.power === 0 && before!.second + tolerance * EARLY_SHARE < leaves + wants.seconds &&
-        second + tolerance * EARLY_SHARE >= leaves + wants.seconds,
-      );
-      const met: number = before === null || jumps || !Number.isFinite(before.left - left)
+      const jumps: boolean = before !== null && goers.some((goer) => {
+        const { leaves, wants } = goer;
+        // The reading at departure includes a waiting mover. Just after
+        // departure it must attain the arrival speed before it can meet.
+        if (
+          before!.second === leaves && coverDistance(goer, 0, recedes).distance === -Infinity
+        )
+          return true;
+        return wants?.power === 0 && before!.second < leaves + wants.seconds &&
+          second >= leaves + wants.seconds;
+      });
+      // The change of gap may overflow, including when the speed is not yet attainable.
+      const change = before === null ? 0 : before.left - left;
+      const met: number = before === null || atEnd || jumps || change === Infinity
         ? second
-        : before.second + (second - before.second) * (before.left / (before.left - left));
-      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second ? read : target(met);
+        : before.second + (second - before.second) * (before.left / change);
+      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second
+        ? read
+        : target(met);
       if (!there.success)
         return { success: false, value: null, errors: [...errors, ...there.errors] };
       const value: AutoMovieKinematicsMeetingTime.IMeeting = {
@@ -90,11 +106,23 @@ export function findMeeting(
         ? { success: true, value }
         : { success: false, value, errors };
     }
-    const rest: number = gap - Math.max(0, joinCovers(goers, second, recedes));
+    const rest: number = gap - Math.max(0, covered);
     if (nearest === null || rest < least)
       [nearest, least] = [{ second, at }, rest];
     if (second >= interval.end)
       return { success: false, value: nearest, errors: [...errors, missedMeeting(props, nearest.second, least, recedes)] };
+    if (second + step <= second)
+      return {
+        success: false,
+        value: nearest,
+        errors: [...errors, stagedFinding("AutoMovieKinematicsMeetingTime.find", {
+          kind: "range",
+          value: step,
+          expected: "A step that advances the reading in seconds",
+          reason: `Adding the step at ${second} s gives the same reading again.`,
+          fix: "Increase the time step or move the time origin closer to the meeting.",
+        })],
+      };
     before = { second, left };
     second = Math.min(
       interval.end,

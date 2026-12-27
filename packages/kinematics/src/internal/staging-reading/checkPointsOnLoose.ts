@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigSiteOnLoose } from "@automovie/interface";
 
-
 /**
  * Test the points of a loose part that carry something, and that their weights make a mean.
  *

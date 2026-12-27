@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelProducts } from "@automovie/interface";
 
-import { digestTestContent } from "../test/model/digestTestContent";
 import type { ContentDemand } from "./ContentDemand";
 import type { IModelRecord } from "./IModelRecord";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
@@ -41,7 +40,7 @@ function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
 }
 
 const TYPES = Object.keys(MODEL_CONTENTS) as ContentDemand["type"][];
-const record = (model: IAutoMovieModel): IModelRecord => suppliedModel(model, digestTestContent);
+const record = (model: IAutoMovieModel): IModelRecord => suppliedModel(model);
 
 test("models that differ in id, name and colour alone have equal content", () => {
   const left: IModelRecord = record(crane("left", "#ff0000"));

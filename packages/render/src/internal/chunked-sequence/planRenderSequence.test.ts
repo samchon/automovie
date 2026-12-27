@@ -7,7 +7,9 @@ import type {
 
 import { planRenderSequence } from "./planRenderSequence";
 
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import { createTestSchedule } from "../test/engine/createTestSchedule";
 
 function spec(fps: number, target: string = "Seq/One"): IAutoMovieRenderSpec {
   return {
@@ -25,7 +27,7 @@ describe("planRenderSequence", (): void => {
     const fps: number = 24000 / 1001;
     for (const duration of [9 / fps, 9009 / 24000, 9.5 / fps]) {
       const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
-        production: createTestProduction([
+        production: compileTestProduction([
           { shot: "a", duration }, { shot: "b", duration: 7 / fps },
         ], { numerator: 24000, denominator: 1001 }, "Seq/One"),
         spec: spec(fps),
@@ -47,7 +49,7 @@ describe("planRenderSequence", (): void => {
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
       production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"),
       spec: spec(2),
-    });
+    }, (reader) => createTestSchedule(reader, [2, 2]));
     // Two 1 s shots at 2 fps: frames at 0, 0.5, 1, 1.5 s.
     assert.deepEqual(plan.times, [0, 0.5, 1, 1.5]);
     assert.equal(plan.durationSeconds, 2);
@@ -79,7 +81,9 @@ describe("planRenderSequence", (): void => {
         { shot: "x", start: 0.5, duration: 2, rate: 0.5 },
       ], 4, "Seq/One"),
       spec: spec(4),
-    });
+    }, (reader) => createTestSchedule(reader, [2, 16], [
+      { entry: 1, from: "x", to: "x", kind: "crossDissolve", start: 0.5, end: 1, duration: 0.5 },
+    ]));
     assert.equal(plan.frameCount, 18);
     assert.deepEqual(
       plan.shots.map((span) => [span.played, span.trim?.duration, span.playbackRate]),
@@ -108,7 +112,9 @@ describe("planRenderSequence", (): void => {
         { shot: "a", duration: 0.5, dissolve: 0.5 }, { shot: "b", duration: 1 },
       ], 4, "Seq/One"),
       spec: spec(4),
-    });
+    }, (reader) => createTestSchedule(reader, [2, 4], [
+      { entry: 1, from: "a", to: "b", kind: "crossDissolve", start: 0.5, end: 1, duration: 0.5 },
+    ]));
     // The dissolve overlaps the outgoing tail: b enters at 0.5 s, runtime 1.5 s.
     assert.deepEqual(plan.transitionSpans, [
       { entry: 1, from: "a", to: "b", kind: "crossDissolve", start: 0.5, end: 1, duration: 0.5 },
@@ -129,7 +135,7 @@ describe("planRenderSequence", (): void => {
     const defaults: IAutoMovieSequenceRenderPlan = planRenderSequence({
       production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "봄날의 기억"),
       spec: { ...spec(2), target: "봄날의 기억" },
-    });
+    }, (reader) => createTestSchedule(reader, [2, 2]));
     assert.deepEqual(
       [defaults.frameDir, defaults.inputPattern, defaults.outputPath, defaults.firstFrame, defaults.lastFrame],
       [
@@ -145,7 +151,7 @@ describe("planRenderSequence", (): void => {
       spec: spec(2),
       frameDir: "out/f",
       outputPath: "out/v.mp4",
-    });
+    }, (reader) => createTestSchedule(reader, [2, 2]));
     assert.deepEqual(
       [custom.frameDir, custom.inputPattern, custom.outputPath, custom.frames[1]?.path],
       ["out/f", "out/f/frame_%01d.png", "out/v.mp4", "out/f/frame_1.png"],
@@ -157,19 +163,20 @@ describe("planRenderSequence", (): void => {
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
       production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"),
       spec: spec(2),
-    });
+    }, (reader) => createTestSchedule(reader, [2, 2]));
     assert.deepEqual([plan.sequenceFps, plan.renderFps], [2, 2]);
     assert.throws(() => planRenderSequence({
       production: createTestProduction([{ shot: "a", duration: 1 }], 24, "Seq/One"),
       spec: spec(2),
-    }), /must match/);
+    }, (reader) => createTestSchedule(reader, [24])), /must match/);
     assert.equal("editorialMarkers" in plan, false);
     assert.equal(plan.shots.some((span) => "playbackRate" in span), false);
   });
 
   test("refuses a spec aimed at another target", (): void => {
     assert.throws(
-      () => planRenderSequence({ production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"), spec: spec(2, "other") }),
+      () => planRenderSequence({ production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"), spec: spec(2, "other") },
+        () => assert.fail("A different target needs no schedule.")),
       /render spec target "other" must equal sequence "Seq\/One"/,
     );
   });

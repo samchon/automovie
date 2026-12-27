@@ -8,7 +8,9 @@ import type { ICarTraits } from "./ICarTraits";
  * states any: one measured sedan, the package standards and estimated values,
  * as each constant names. An author who has measured the car states its own.
  */
-export function referCarBody({ rows, rear, parted, sliding }: ICarTraits): Readonly<Partial<Record<CarDimension, number>>> {
+export function referCarBody(
+  { rows, rear, parted, sliding }: ICarTraits,
+): Readonly<Partial<Record<CarDimension, number>>> {
   const { floorHeight, ...shared } = CAR_BODY_REFERENCE;
   return {
     ...shared,

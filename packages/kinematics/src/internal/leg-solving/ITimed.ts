@@ -9,18 +9,25 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { ITouch } from "../contact-resting/ITouch";
 import type { IRateRun } from "../joint-keeping/IRateRun";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
+import type { IPreparedRoots } from "../root-carrying/IPreparedRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
+import type { IReplay } from "../span-recalling/IReplay";
+import type { IRigWeight } from "../target-solving/IRigWeight";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IPasses } from "./IPasses";
 
 /** A staging whose moments have their seconds, with what follows from these alone. */
 export interface ITimed {
+  /** Present while playing a leg whose results can be used after an edit. */
+  readonly replay?: IReplay;
+
   /** The services of this compilation. */
   readonly passes: IPasses;
 
@@ -33,8 +40,17 @@ export interface ITimed {
    */
   readonly rigs?: readonly IAutoMovieResolvedRig[];
 
+  /** What a departure costs on each rig of `staging`. One without an entry is weighed where it is asked. */
+  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
+
   /** What each statement depends on. */
   readonly reads: IAutoMovieResolvedReads;
+
+  /**
+   * What is read of the movement. Statements that are added stand behind the others, so its numbers
+   * hold for every form of the staging. Absent, everything is read.
+   */
+  readonly demand?: AutoMovieKinematicsMotionDemand.IDemand;
 
   /** The seconds of all moments and the phases between them. */
   readonly schedule: IAutoMovieResolvedSchedule;
@@ -71,6 +87,9 @@ export interface ITimed {
 
   /** Who holds each body in each phase. */
   readonly holders: readonly AutoMovieKinematicsHolderReading.IHeld[];
+
+  /** What gives each root its place, for the staging, seconds, holders and ways that it names. Absent, each reader finds it. */
+  readonly roots?: IPreparedRoots;
 
   /** Which bodies are worked on together, and in which order. */
   readonly steps: readonly AutoMovieKinematicsStretchOrder.IStep[];

@@ -18,7 +18,7 @@ describe("AutoMovieArchetypeLure", (): void => {
         tables: ["extent", "direction"], sites: ["eye"],
       }));
       const z = archetypeExtent(reader, "z");
-      const length: number = lure.dimensions.length ?? Number.NaN;
+      const length: number = lure.dimensions.length!;
       assert.ok(Math.abs(z.size - length) <= 1e-12, `${seed} spans its length`);
       assert.ok(Math.abs(z.low + z.high) <= 1e-12, `${seed} about the origin`);
       const eye = lure.affordances.find(({ id }) => id === "eye")!;

@@ -6,14 +6,15 @@ import type {
 import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { differentiateBernsteinVector } from "../bernstein-polynomials/differentiateBernsteinVector";
 import { evaluateBernsteinVector } from "../bernstein-polynomials/evaluateBernsteinVector";
-import type { ISectionPlace } from "./ISectionPlace";
-import type { ISectionSpan } from "./ISectionSpan";
 import {
   atan2Binary64,
   cosBinary64,
   hypotBinary64,
   tanBinary64,
 } from "../binary64/binary64Operations";
+import { squareOf } from "../scalar-arithmetic/squareOf";
+import type { ISectionPlace } from "./ISectionPlace";
+import type { ISectionSpan } from "./ISectionSpan";
 
 /**
  * Carry sections from one plane frame to the next, or tell why they cannot be.
@@ -54,7 +55,7 @@ export function framedSectionSpan(
     V.norm(V.cross(from.n, to.n)),
     V.dot(from.n, to.n),
   );
-  const reach: number = V.norm(way) / (3 * cosBinary64(lean / 4) ** 2);
+  const reach: number = V.norm(way) / (3 * squareOf(cosBinary64(lean / 4)));
   const axis = (key: "u" | "v"): AutoMovieVector3Tuple[] => [
     from[key],
     V.add(from[key], V.cross(spin, from[key])),

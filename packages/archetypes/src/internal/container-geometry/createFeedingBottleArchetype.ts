@@ -3,17 +3,16 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
-import { roundSection } from "./roundSection";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { columnDensity } from "../vessel-contents/columnDensity";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_COLORS } from "./FEEDING_BOTTLE_COLORS";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
+import { roundSection } from "./roundSection";
 
 /** A hollow round plastic bottle, with milk in it or empty, under a hollow teat. */
 export function createFeedingBottleArchetype(
@@ -52,11 +51,7 @@ export function createFeedingBottleArchetype(
           color: colors.milk,
           on: { part: "barrel", align: { y: "min" }, offset: { y: 2 * wall } },
           share: milk.level,
-          density: columnDensity<Dimension>(
-            quantity<Dimension>("milkMass"),
-            inner,
-            scaled<Dimension>(milk.level, hollow),
-          ),
+          mass: quantity<Dimension>("milkMass"),
         });
   const span = authoredLimit<Dimension>(
     "m",
@@ -193,14 +188,16 @@ export function createFeedingBottleArchetype(
   // Above it the separate sectors carry the milk cavity and shoulder.
   return Detail.apply(model, {
     detail,
-    drawings: [{
-      part: { path: ["barrel"], feature: 0 },
-      form: Sketch.loft([
-        roundSection(0, inner),
-        roundSection(0.4 * wall, difference(outer, 0.25 * wall)),
-        roundSection(wall, outer),
-      ]),
-    }],
+    drawings: [
+      {
+        part: { path: ["barrel"], feature: 0 },
+        form: Sketch.loft([
+          roundSection(0, inner),
+          roundSection(0.4 * wall, difference(outer, 0.25 * wall)),
+          roundSection(wall, outer),
+        ]),
+      },
+    ],
   });
 }
 

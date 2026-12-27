@@ -1,4 +1,4 @@
-import { bindRegisteredHumanSkin } from "../../skin-rig/bindRegisteredHumanSkin";
+import { prepareRegisteredHumanSkin } from "../../skin-rig/prepareRegisteredHumanSkin";
 import type { IHumanSkinTube } from "./IHumanSkinTube";
 import { createHumanTubeConstruction } from "./createHumanTubeConstruction";
 
@@ -20,7 +20,7 @@ export function bindHumanTube(contact: boolean, scale: number = 1): IHumanSkinTu
   if (cached !== undefined) return cached;
   const progress: string[] = [];
   const tube: IHumanSkinTube = {
-    skin: bindRegisteredHumanSkin(createHumanTubeConstruction(scale, {
+    skin: prepareRegisteredHumanSkin(createHumanTubeConstruction(scale, {
       contact,
       onContactProgress: (part: string): void => {
         progress.push(part);

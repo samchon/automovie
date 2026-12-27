@@ -43,7 +43,12 @@ export function declareOarlock<D extends string>({
     surface: "steel",
   });
   const parts = [
-    bar("shank", scaled<D>(0.5, shank), about(scaled<D>(-1, rise), 0), about(under, 0)),
+    bar(
+      "shank",
+      scaled<D>(0.5, shank),
+      about(scaled<D>(-1, rise), 0),
+      about(under, 0),
+    ),
     bar("saddle", horn, about(under, under), about(under, around)),
     bar("horn-0", horn, about(under, under), about(around, under)),
     bar("horn-1", horn, about(under, around), about(around, around)),

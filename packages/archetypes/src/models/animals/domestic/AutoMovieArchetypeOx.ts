@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { OX_COLORS } from "../../../internal/quadruped-anatomy/OX_COLORS";
 import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
+import { OX_COLORS } from "../../../internal/quadruped-anatomy/OX_COLORS";
 import { OX_CONSTRUCTION } from "../../../internal/quadruped-anatomy/OX_CONSTRUCTION";
 import { OX_EARS } from "../../../internal/quadruped-anatomy/OX_EARS";
 import { OX_HORNS } from "../../../internal/quadruped-anatomy/OX_HORNS";

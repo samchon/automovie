@@ -1,13 +1,15 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { scaled } from "../authored-measures/scaled";
 import { stroked } from "../rig-ties/stroked";
 import type { HelicopterLength } from "./HelicopterLength";
-import type { IHelicopterPieces } from "./IHelicopterPieces";
 
 /**
  * The blades of one rotor, evenly round its hub, each of which turns about its
@@ -16,8 +18,8 @@ import type { IHelicopterPieces } from "./IHelicopterPieces";
  * no blade: what it does within one turn is too fast to see.
  *
  * @param props.part The id of a blade less its number, from 0.
- * @param props.at The hub, turned for the blade at this angle so that `+Z` runs
- *   out along it and `+X` toward its leading edge.
+ * @param props.at The hub, its `+Y` along the rotor's axis, turned so that `+Z` runs
+ *   out along the first blade and `+X` toward its leading edge.
  */
 export function declareHelicopterBlades(props: {
   part: string;
@@ -29,18 +31,21 @@ export function declareHelicopterBlades(props: {
   trailing: number;
   thickest: number;
   color: string;
-  at: (angle: number) => Anchor;
+  at: Node<IAutoMovieModelAnchor>;
   rotor: AutoMovieArchetypeHelicopter.Affordance;
   lever: AutoMovieArchetypeHelicopter.Affordance;
   travel: number;
   reverse?: number;
-}): IHelicopterPieces {
-  const { chord, thickness, trailing, thickest } = props;
-  const numbers: number[] = Array.from({ length: props.count }, (_, k) => k);
+}): {
+  part: Node<IAutoMovieModelElement>;
+  connection: Node<IAutoMovieModelConnection>;
+  repeat: Node<IAutoMovieModelRepeat>;
+} {
+  const { part, joint, chord, thickness, trailing, thickest } = props;
   const back = scaled<Dimension>(PITCH_AXIS - 1, chord);
   return {
-    parts: numbers.map((k) => ({
-      id: `${props.part}-${k}`,
+    part: {
+      id: part,
       color: props.color,
       shape: {
         type: "extrusion",
@@ -57,25 +62,26 @@ export function declareHelicopterBlades(props: {
         ],
         depth: props.radius,
       },
-    })),
-    connections: numbers.map((k) => ({
-      parent: props.at((360 * k) / props.count),
-      child: { part: `${props.part}-${k}`, align: { z: "min" } },
-    })),
-    joints: numbers.map((k) => ({
-      id: `${props.joint}${k}` as const,
-      kind: "hinge",
-      at: {
-        part: `${props.part}-${k}`,
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-      },
-      travel: props.travel,
-      ...(props.reverse === undefined ? {} : { reverse: props.reverse }),
-      carries: [`${props.part}-${k}`],
-      rides: props.rotor,
-    })),
-    couplings: numbers.map((k) => stroked<Dimension>(`${props.joint}${k}`, props.lever)),
-    sites: [],
+    },
+    connection: { parent: { part: null }, child: { part, align: { z: "min" } } },
+    repeat: {
+      parts: [part],
+      at: props.at,
+      course: { type: "circle" },
+      count: props.count,
+      joints: [
+        {
+          id: joint,
+          kind: "hinge",
+          at: { part, facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } } },
+          travel: props.travel,
+          ...(props.reverse === undefined ? {} : { reverse: props.reverse }),
+          carries: [part],
+          rides: props.rotor,
+        },
+      ],
+      couplings: [stroked<Dimension>(joint, props.lever)],
+    },
   };
 }
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
@@ -90,4 +96,4 @@ type Dimension = AutoMovieArchetypeHelicopter.Dimension;
  */
 const PITCH_AXIS: number = 0.25;
 
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

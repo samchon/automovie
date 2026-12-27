@@ -47,7 +47,7 @@ export function fitSingle(
   const depth: number = (high - low) / (upper - lower);
   const distances: readonly number[] = locals.map(({ z }): number => depth - z);
   if (
-    distances.some((distance): boolean => !(distance >= p.near && distance <= p.far))
+    distances.some((distance): boolean => distance < p.near || distance > p.far)
   )
     return null;
 
@@ -85,8 +85,10 @@ export function fitSingle(
       z: depth,
     }),
   );
-  // Own-arithmetic overflow check on camera position reconstruction.
-  return Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity
-    ? null
-    : { position, rotation };
+  // The place of a camera far from its points can overflow.
+  return Math.abs(position.x) < Infinity &&
+    Math.abs(position.y) < Infinity &&
+    Math.abs(position.z) < Infinity
+    ? { position, rotation }
+    : null;
 }

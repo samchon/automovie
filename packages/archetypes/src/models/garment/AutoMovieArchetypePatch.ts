@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentCoverage,
   IAutoMovieVector2,
 } from "@automovie/interface";
@@ -46,7 +46,10 @@ export namespace AutoMovieArchetypePatch {
     readonly segments: number;
   }
 
-  export interface IParams extends Pick<D.IPiece, "id" | "grain" | "fabric" | "plies" | "placement" | "spacing"> {
+  export interface IParams extends Pick<
+    D.IPiece,
+    "id" | "grain" | "fabric" | "plies" | "placement" | "spacing"
+  > {
     readonly shape: IOutline | IRectangle | IDisc | IStar | ILeaf;
     readonly allowance: number;
     /** Pass this to the dressing's coverage check. */
@@ -68,9 +71,15 @@ export namespace AutoMovieArchetypePatch {
     readonly spacing?: number;
   }
 
-  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IDraft): D {
+  export function draft(
+    location: IAutoMovieCompilerLocation | undefined,
+    params: IDraft,
+  ): D {
     return assembleGarment(location, {
-      id: params.cut.id, density: params.density, fabric: params.fabric, spacing: params.spacing,
+      id: params.cut.id,
+      density: params.density,
+      fabric: params.fabric,
+      spacing: params.spacing,
       parts: [declarePatch(params.cut)],
     });
   }

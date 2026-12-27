@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Differentiate the seed update r·normalize(t+Bz) at its current
  * translation, holding the base radius fixed.
@@ -13,7 +15,8 @@ export function differentiateRecoveryMapTangent(
     if (row === undefined || row.length !== 3)
       throw new Error("camera-map-chart: owned seed chart required");
   }
-  const squared: number = Math.hypot(...translation) ** 2;
+  const length: number = AutoMovieGeometryMath.hypot(...translation);
+  const squared: number = length * length;
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (squared <= 0 || squared === Infinity) return null;
   const result: [number, number, number][] = tangent.map(

@@ -5,11 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
 import { WATER_POLO_BALL_BANDS } from "../../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
+import{ WATER_POLO_BALL_COLOR } from "../../../internal/ball-equipment/WATER_POLO_BALL_COLOR";
 import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
 import { createWaterPoloBallArchetype } from "../../../internal/ball-equipment/createWaterPoloBallArchetype";
+import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The ball of water polo, in the men's or the women's size. */
 export namespace AutoMovieArchetypeWaterPoloBall {
@@ -18,6 +20,8 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    * its author's own. The sphere's origin is its physical centre. That point is available to the
    * single-hand ball-custody and shot-resolution owners. The prop models the
    * ball's shape and mass for staging.
+   *
+   * Use `detail: "high"` for the channels between its panels.
    *
    * @param params Scene identity and optional regulation dimensions.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -30,7 +34,12 @@ export namespace AutoMovieArchetypeWaterPoloBall {
     AutoMovieArchetypeWaterPoloBall.Affordance,
     AutoMovieArchetypeWaterPoloBall.Dimension
   > {
-    return createWaterPoloBallArchetype(params, seed);
+    const { detail, ...ball } = params;
+    return detailBall(
+      createWaterPoloBallArchetype(ball, seed),
+      "waterPolo",
+      detail,
+    );
   }
 
   /* Physical circumference and mass and the spherical grip sites. */
@@ -54,7 +63,10 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   export const COLOR: string = WATER_POLO_BALL_COLOR;
 
   /** Scene identity, whose sizes the ball has and any of them fixed. */
-  export interface IParams extends Partial<Record<Exclude<Dimension, "diameter">, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Exclude<Dimension, "diameter">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;

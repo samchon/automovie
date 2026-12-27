@@ -223,7 +223,10 @@ export namespace AutoMovieExport {
   }
 
   /** One scene, its models and the program that will read it. */
-  export interface ISceneProps extends Pick<IModelProps, "format" | "recipient" | "clips" | "generation"> {
+  export interface ISceneProps extends Pick<
+    IModelProps,
+    "format" | "recipient" | "clips" | "generation"
+  > {
     /** The scene to write. Keep it unchanged until the export has captured it. */
     readonly scene: IAutoMovieSceneDisplay;
 

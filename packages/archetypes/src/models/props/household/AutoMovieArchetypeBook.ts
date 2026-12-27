@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BOOK_COLORS } from "../../../internal/handheld-accessories/BOOK_COLORS";
 import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a closed book with independently moving cover and leaf. */
 export namespace AutoMovieArchetypeBook {
@@ -30,7 +33,12 @@ export namespace AutoMovieArchetypeBook {
     AutoMovieArchetypeBook.Affordance,
     StationeryDrawDimension
   > {
-    return createBookArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createBookArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.book,
+    );
   }
 
   /**
@@ -60,7 +68,7 @@ export namespace AutoMovieArchetypeBook {
   export const COLORS: Readonly<Record<Colored, string>> = BOOK_COLORS;
 
   /** Measurements for one physical specimen. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

@@ -5,17 +5,17 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { unrollCurve } from "../staged-motion/unrollCurve";
 import { chainCurves } from "./chainCurves";
 import { cutCurve } from "./cutCurve";
 import { standCurve } from "./standCurve";
-import { unrollCurve } from "../staged-motion/unrollCurve";
 
 /** Write a curve over exactly these seconds. Where it has no piece it keeps the number of its nearest end. */
 export function coverTime(
   curve: IAutoMovieStagedCurve,
   { start, end }: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve {
-  const whole: IAutoMovieStagedCurve = unrollCurve(curve);
+  const whole: IAutoMovieStagedCurve = unrollCurve(curve, { start, end });
   const [first, last]: readonly [number, number] = [
     whole.times[0]!,
     whole.times.at(-1)!,

@@ -5,7 +5,8 @@ import type {
   IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
 
-import { firstOccurrences } from "./firstOccurrences";
+import type { IPhysicalSources } from "./IPhysicalSources";
+import { preparePhysicalSources } from "./preparePhysicalSources";
 import { weldMeshVertices } from "./weldMeshVertices";
 
 /**
@@ -37,50 +38,60 @@ export function resolveMeshPhysicalVertices(
   if (metadata === null) refuse("needs source and vertex arrays");
   if (metadata.vertices.length !== mesh.positions.length / 3)
     refuse("needs one source reference or null per render vertex");
-  const keys: string[] = [];
-  for (const source of metadata.sources) {
-    if (!Number.isSafeInteger(source.id) || source.id < 0)
-      refuse("sources need nonnegative safe integer IDs");
-    keys.push(`source:${JSON.stringify([source.domain, source.id])}`);
-  }
+  const sources: IPhysicalSources = preparePhysicalSources(metadata.sources);
   const coordinates: IAutoMovieWeldMeshVertices.IResult =
     weldMeshVertices(mesh.positions);
   const labels: string[] = [];
   const vertices: number[] = [];
-  // The first source with each source's key, and each such source's cell and
-  // identity; a vertex without a source takes its cell's identity.
-  const first: number[] = firstOccurrences(keys);
+  const domains: Map<string, IDomain> = new Map();
+  // The cell of each identity that a source point has. A vertex without a
+  // source takes its cell's identity.
   const sourceCells: (number | undefined)[] = [];
-  const sourceIdentities: (number | undefined)[] = [];
   const cellIdentities: (number | undefined)[] = [];
   for (let vertex: number = 0; vertex < metadata.vertices.length; vertex++) {
     const reference: number | null = metadata.vertices[vertex];
+    const cell: number = coordinates.vertices[vertex];
+    if (reference === null) {
+      const known: number | undefined = cellIdentities[cell];
+      vertices.push(known ?? labels.length);
+      if (known !== undefined) continue;
+      cellIdentities[cell] = labels.length;
+      labels.push(`position:${coordinates.labels[cell]}`);
+      continue;
+    }
     if (
-      reference !== null &&
-      (!Number.isInteger(reference) || reference < 0 || reference >= keys.length)
+      !Number.isInteger(reference) ||
+      reference < 0 ||
+      reference >= sources.count
     )
       refuse(
         `vertices[${vertex}] must be null or a resident source reference`,
       );
-    const cell: number = coordinates.vertices[vertex];
-    const source: number = reference === null ? -1 : first[reference];
-    if (source >= 0) {
-      const previous: number | undefined = sourceCells[source];
-      if (previous !== undefined && previous !== cell)
-        refuse(
-          `source ${keys[source]} aliases stand at different points`,
-        );
-      sourceCells[source] = cell;
+    const { domain, id }: IPhysicalSources.IPoint = sources.at(reference);
+    let own: IDomain | undefined = domains.get(domain);
+    if (own === undefined) {
+      own =
+        { label: `source:[${JSON.stringify(domain)},`, identities: new Map() };
+      domains.set(domain, own);
     }
-    const known: number | undefined =
-      source < 0 ? cellIdentities[cell] : sourceIdentities[source];
+    const known: number | undefined = own.identities.get(id);
+    if (known !== undefined && sourceCells[known] !== cell)
+      refuse(
+        `source ${labels[known]} aliases stand at different points`,
+      );
     vertices.push(known ?? labels.length);
     if (known !== undefined) continue;
-    if (source < 0) cellIdentities[cell] = labels.length;
-    else sourceIdentities[source] = labels.length;
-    labels.push(
-      source < 0 ? `position:${coordinates.labels[cell]}` : keys[source],
-    );
+    own.identities.set(id, labels.length);
+    sourceCells[labels.length] = cell;
+    labels.push(`${own.label}${id}]`);
   }
   return { labels, vertices };
+}
+
+/** The points of one domain that a vertex has referenced. */
+interface IDomain {
+  /** Start of each of their labels. */
+  readonly label: string;
+  /** Identity of each by its id. */
+  readonly identities: Map<number, number>;
 }

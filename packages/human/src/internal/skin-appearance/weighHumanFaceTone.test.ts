@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -19,11 +20,12 @@ function face(scale: number): IFace {
 /** Flush and shade at an arc across the face and a height over the lips, millimetres. */
 function weigh(wearer: IFace, across: number, up: number, facing: number = 1): [number, number] {
   const angle: number = across / 1000 / wearer.radius;
-  const out: [number, number] = [NaN, NaN];
+  const out: [number, number] = [-1, -1];
   weighHumanFaceTone(
-    wearer, wearer.axis + wearer.radius * Math.cos(angle), (wearer.mouthLine + up) / 1000,
-    wearer.radius * Math.sin(angle), facing, out,
+    wearer, wearer.axis + wearer.radius * AutoMovieGeometryMath.cos(angle), (wearer.mouthLine + up) / 1000,
+    wearer.radius * AutoMovieGeometryMath.sin(angle), facing, out,
   );
+  assert.ok(out[0] >= 0 && out[1] >= 0);
   return out;
 }
 

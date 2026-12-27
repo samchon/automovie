@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import { isMesh } from "../three-kinds/isMesh";
 import { MASK_EDGE_UNIFORM } from "./MASK_EDGE_UNIFORM";
 import { softenMaskEdge } from "./softenMaskEdge";
@@ -11,11 +12,14 @@ import { softenMaskEdge } from "./softenMaskEdge";
  * A target without samples has nothing to share, and over a transparent clear the
  * samples cannot tell their coverage apart from their alpha. Both keep the hard
  * cut, which the guide passes always draw.
+ *
+ * @param shown The visible objects of the scene, where the caller lists them.
  */
 export function drawWithMaskEdges(
   renderer: Pick<THREE.WebGLRenderer, "render">,
   scene: THREE.Scene,
   draw: () => void,
+  shown?: readonly THREE.Object3D[],
 ): void {
   if (
     scene.overrideMaterial !== null ||
@@ -24,10 +28,9 @@ export function drawWithMaskEdges(
     draw();
     return;
   }
-  scene.traverseVisible((object: THREE.Object3D): void => {
+  for (const object of shown ?? listShownObjects(scene))
     if (isMesh(object))
       for (const material of [object.material].flat()) softenMaskEdge(material);
-  });
   const prior: number = MASK_EDGE_UNIFORM.value;
   try {
     MASK_EDGE_UNIFORM.value = 1;

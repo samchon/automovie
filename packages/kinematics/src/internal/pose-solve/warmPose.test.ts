@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieRig,
@@ -15,6 +15,8 @@ import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { wishFrame } from "../test/wishFrame";
 import type { IPoseProblem } from "./IPoseProblem";
 import { beginPose } from "./beginPose";
@@ -309,6 +311,32 @@ describe("warmPose", (): void => {
     );
   });
 
+  test("folds a chain of a stated posture only where its range or its own bend leaves it one side", (): void => {
+    const reach: number = 0.9;
+    const foldFrom = (least: number, most: number, value: number): number | null => {
+      const stated: stateBodies.IStated = stateBodies({
+        bodies: [{
+          rig: drawChain("leg", [{ length: 0.5 }, { length: 0.5, freedom: { range: { least, most } } }], {
+            ends: [{ id: "end", from: "base", site: "tip", rest: { position: { x: 0, y: 1, z: 0 }, rotation: STILL } }],
+          }),
+          fixed: true, values: [{ of: "joint-2", axis: "turn", value }],
+        }],
+        statements: [wishFrame({ id: "nearer", of: { type: "body", body: "leg", frame: "tip" }, hold: { x: 0, y: reach, z: 0 } })],
+      });
+      const problem: IPoseProblem = stateProblem(askPose(stated));
+      return warmPose(problem, beginPose(problem))?.bodies[0]!.values[1] ?? null;
+    };
+    // Two links of half a metre whose ends are 0.9 m apart.
+    const bend: number = 2 * AutoMovieGeometryMath.acos(reach) * 180 / Math.PI;
+    for (const [least, most, value, wanted] of [[-110, 5, 4, -bend], [0, 110, 0, bend]] as const)
+      assert.ok(Math.abs(foldFrom(least, most, value)! - wanted) <= 1e-6, `${value} of ${least} to ${most}`);
+    // Either side would serve.
+    assert.equal(foldFrom(-110, 110, 0), null);
+    // A chain that is bent already has told its side.
+    for (const value of [-30, 30])
+      assert.ok(Math.abs(foldFrom(-110, 110, value)! - Math.sign(value) * bend) <= 1e-6, `${value}`);
+  });
+
   test("keeps rejecting planar non-ball chains with a movable distal hinge", (): void => {
     const planar: IAutoMovieRig = drawChain(
       "planar-three",
@@ -343,4 +371,32 @@ describe("warmPose", (): void => {
     const begun: IAutoMovieResolvedPose = beginPose(problem);
     assert.equal(warmPose(problem, begun), null);
   });
+});
+
+test("a hinge angle alone needs no sweep and two requests for the tip share one", (): void => {
+  const at = { type: "instant", id: "start" } as const;
+  const tip = { type: "body", body: "finger", frame: "tip" } as const;
+  for (const places of [0, 1, 2]) {
+    const stated = stateBodies({
+      bodies: [{ rig: drawChain("finger", [{ length: 0.05 }]), fixed: true }],
+      statements: [
+        goalOnValue({ id: "curl", at, body: "finger", of: "joint-1", axis: "turn", value: 90, spread: 0 }),
+        ...Array.from({ length: places }, (_, i) => goalOnPlace("end" + i, at, tip, { x: 0, y: 0, z: 0.05 })),
+      ],
+    });
+    const problem = stateProblem(askPose(stated));
+    assert.equal(problem.statements.length, places + 1);
+    const begun = beginPose(problem);
+    let sweeps = 0;
+    // sweepScene reads the plan once on entry, even when it has no columns to place.
+    const ground = { ...problem.ground, get sweepPlan() {
+      ++sweeps;
+      return problem.ground.sweepPlan!;
+    } };
+    const warmed = warmPose({ ...problem, ground }, begun);
+    if (places === 0) assert.equal(warmed, null);
+    assert.equal(sweeps, places === 0 ? 0 : 1);
+    const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
+    assert.ok(Math.abs(solved.pose.bodies[0]!.values[0]! - 90) <= 0.1);
+  }
 });

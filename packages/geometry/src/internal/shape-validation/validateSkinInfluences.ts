@@ -1,5 +1,4 @@
 import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
-
 import { SKIN_WEIGHT_STEP } from "./SKIN_WEIGHT_STEP";
 import { validateBufferLength } from "./validateBufferLength";
 

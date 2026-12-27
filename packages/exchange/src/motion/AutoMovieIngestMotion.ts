@@ -1,4 +1,7 @@
-import type { IAutoMovieClipMap, IAutoMovieMotionImport } from "@automovie/interface";
+import type {
+  IAutoMovieClipMap,
+  IAutoMovieMotionImport,
+} from "@automovie/interface";
 
 import { readBvhMotion } from "../internal/motion-import/bvh/readBvhMotion";
 import { readGltfMotion } from "../internal/motion-import/gltf/readGltfMotion";

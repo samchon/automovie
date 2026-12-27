@@ -1,30 +1,25 @@
 import type {
   AutoMovieStagingRank,
-  IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
-import { nameSecond } from "../staging-opening/nameSecond";
+import { appendReads } from "../staging-reading/appendReads";
 import type { IAskedFrame } from "./IAskedFrame";
 
 /**
  * State wanted frames as goals of one second, in a staging of their own.
  *
  * They stand behind all statements in their order, so the first one has the number of statements of
- * `timed`. No number of another statement or moment changes.
- *
- * @param part What the name of the answer ends with.
+ * `timed`. No number of another statement or moment changes, and what the others read is not found again.
  */
 export function askFrames(
   timed: ITimed,
   second: number,
   asked: readonly IAskedFrame[],
-  part: string,
-): IAutoMovieStagingResult<ITimed> {
-  const { passes, staging, schedule } = timed;
+): ITimed {
+  const { staging, schedule } = timed;
   const moment: number = schedule.seconds.length;
   const weakest: AutoMovieStagingRank = 1 + Math.max(
     0, ...staging.statements.map(({ rank }) => rank ?? 0), ...asked.map((
@@ -56,21 +51,13 @@ export function askFrames(
       }),
     ],
   };
-  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(
-    `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
-    { staging: wished },
-  );
-  if (!reads.success) return reads;
   return {
-    success: true,
-    value: {
-      ...timed,
-      staging: wished,
-      reads: reads.value,
-      schedule: {
-        ...schedule,
-        seconds: Float64Array.of(...schedule.seconds, second),
-      },
+    ...timed,
+    staging: wished,
+    reads: appendReads(wished, timed.reads),
+    schedule: {
+      ...schedule,
+      seconds: Float64Array.of(...schedule.seconds, second),
     },
   };
 }

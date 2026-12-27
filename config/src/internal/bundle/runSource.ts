@@ -43,6 +43,8 @@ export async function runSource(root: string, entry: string): Promise<void> {
     root,
     [...new Set([program, ...workspaceEntries(root)])],
     outdir,
+    // The program's own answer goes to the standard output.
+    (line: string): void => console.error(line),
   );
   await loadEsbuild(root).stop();
   const served: Map<string, string> = new Map(

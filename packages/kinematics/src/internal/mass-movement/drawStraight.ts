@@ -43,13 +43,17 @@ export function drawStraight(
         one,
         place,
       ) =>
-        Math.sqrt(one!.reduce((sum, value, number) => sum + (value - first[number]! - READ[place]! * (last[number]! - first[number]!)) ** 2, 0)) <= allowed);
+        Math.sqrt(one!.reduce((sum, value, number) => {
+          const error = value - first[number]! - READ[place]! * (last[number]! - first[number]!);
+          return sum + error * error;
+        }, 0)) <= allowed);
       if (met) {
         times.push(to);
         pieces.push([first, last, to - from]);
         continue;
       }
-      const middle: number = (from + to) / 2;
+      const middle = from + (to - from) / 2;
+      if (middle <= from || middle >= to) return null;
       open.push(
         { from: middle, to, first: between[1]!, last },
         { from, to: middle, first, last: between[1]! },

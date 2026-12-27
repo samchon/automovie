@@ -65,6 +65,9 @@ describe("encodeWave", (): void => {
       [new Float32Array(0), new Float32Array(0), 48_000],
       [one, new Float32Array(2), 48_000],
       [one, one, 0],
+      // The header holds whole rates, so this one would name 176,403 bytes a
+      // second for 44,100 samples of four bytes.
+      [one, one, 44_100.75],
       [one, one, 0x40000000],
       [one, one, Number.MAX_SAFE_INTEGER + 1],
     ];

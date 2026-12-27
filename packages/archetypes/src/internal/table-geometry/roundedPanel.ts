@@ -1,10 +1,11 @@
-import type { IAutoMovieConstructionLoft, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionLoft,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-
-type Length<D extends string> = IAutoMovieModelDeclaration.IExpression<D>;
 
 /** Ease the four upright corners while keeping the bearing faces flat. */
 export function roundedPanel<D extends string>(
@@ -14,7 +15,9 @@ export function roundedPanel<D extends string>(
   radiusShare: number,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, D> {
   const radius = scaled<D>(radiusShare, {
-    operator: "min", left: height, right: { operator: "min", left: width, right: depth },
+    operator: "min",
+    left: height,
+    right: { operator: "min", left: width, right: depth },
   });
   // Each corner passes through the diagonal of its quarter circle.
   const diagonal = scaled(1 - Math.SQRT1_2, radius);
@@ -37,3 +40,5 @@ export function roundedPanel<D extends string>(
     Sketch.section(scaled(0.5, height), outline),
   ]);
 }
+
+type Length<D extends string> = IAutoMovieModelDeclaration.IExpression<D>;

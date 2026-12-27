@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
 import { WEIGHT_PLATE_COLOR } from "../../internal/strength-equipment/WEIGHT_PLATE_COLOR";
 import { WEIGHT_PLATE_UNITS } from "../../internal/strength-equipment/WEIGHT_PLATE_UNITS";
 import { createWeightPlate } from "../../internal/strength-equipment/createWeightPlate";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A loose weight plate, for a bar's sleeve or for the hands. */
 export namespace AutoMovieArchetypeWeightPlate {
@@ -17,6 +20,8 @@ export namespace AutoMovieArchetypeWeightPlate {
    * `bore` on the bar's `leftSleeveMount` or `rightSleeveMount`; the next plate goes on
    * this one's `next`. The plate is the same from either face, so one
    * declaration loads both ends of a bar.
+   *
+   * Use `detail: "high"` for a raised rim and hub round a sunk face and an eased bore.
    *
    * @param params The plate's own measures and material.
    * @param seed Optional seed recorded with these inputs.
@@ -29,7 +34,12 @@ export namespace AutoMovieArchetypeWeightPlate {
     AutoMovieArchetypeWeightPlate.Affordance,
     AutoMovieArchetypeWeightPlate.Dimension
   > {
-    return createWeightPlate(params, seed);
+    const { detail, ...plate } = params;
+    return dressModel(
+      createWeightPlate(plate, seed),
+      detail,
+      STRENGTH_DRESSES.weightPlate,
+    );
   }
 
   /**
@@ -74,7 +84,7 @@ export namespace AutoMovieArchetypeWeightPlate {
   export const COLOR: string = WEIGHT_PLATE_COLOR;
 
   /** One plate, weighed and measured. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `weightPlate` when absent. */

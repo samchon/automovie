@@ -79,6 +79,8 @@ export function prepareBalance(
     list.push(row);
   }
 
+  const groups: Int32Array = new Int32Array(count);
+  for (const [root, own] of compMap) for (const row of own) groups[row] = root;
   const repeats: Uint8Array = new Uint8Array(count);
   const work: Float64Array = new Float64Array(width);
   const blocks: IComponentBalance[] = [];
@@ -164,7 +166,7 @@ export function prepareBalance(
     }
     return moved;
   };
-  return { repeats, load, pull };
+  return { groups, repeats, load, pull };
 }
 
 type IComponentBalance =
@@ -181,6 +183,9 @@ type IComponentBalance =
 
 /** How some rows pull at the unknowns that are free. */
 interface IBalance {
+  /** One number for all rows that hang together by their unknowns. */
+  readonly groups: Int32Array;
+
   /** Which rows repeat others. */
   readonly repeats: Uint8Array;
 

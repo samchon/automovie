@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
@@ -14,6 +13,7 @@ import type { VIOLIN_SIZES } from "../../internal/instrument-construction/VIOLIN
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
 import { VIOLIN_BUILD } from "../../internal/stringed-instruments/VIOLIN_BUILD";
 import { VIOLIN_COLORS } from "../../internal/stringed-instruments/VIOLIN_COLORS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 
 /** Declares a violin with its strings, neck and pegs. */

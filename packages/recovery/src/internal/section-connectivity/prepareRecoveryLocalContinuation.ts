@@ -39,7 +39,12 @@ export function prepareRecoveryLocalContinuation(
   const starts: Map<string, IAutoMovieRecoveryOpenCurveTip> = new Map(),
     ends: Map<string, IAutoMovieRecoveryOpenCurveTip> = new Map();
   const levels: Map<number, IAutoMovieRecoveryLevel> = new Map(
-    (bundle.levels ?? []).map((level: IAutoMovieRecoveryLevel): [number, IAutoMovieRecoveryLevel] => [level.beforeMm, level]),
+    (bundle.levels ?? []).map(
+      (level: IAutoMovieRecoveryLevel): [number, IAutoMovieRecoveryLevel] => [
+        level.beforeMm,
+        level,
+      ],
+    ),
   );
   let pairs: number = 0,
     unsupportedGroups: number = 0,
@@ -89,9 +94,14 @@ export function prepareRecoveryLocalContinuation(
     for (const tip of interval.tips ?? []) {
       const side: 0 | 1 = tip.side === "before" ? 0 : 1;
       claim(side, tip.arc);
-      (side === 0 ? ends : starts).set(key({ section: i + side, arc: tip.arc }), tip);
+      (side === 0 ? ends : starts).set(
+        key({ section: i + side, arc: tip.arc }),
+        tip,
+      );
     }
-    const level: IAutoMovieRecoveryLevel | undefined = levels.get(bundle.reports[i]!.coordinateMm);
+    const level: IAutoMovieRecoveryLevel | undefined = levels.get(
+      bundle.reports[i]!.coordinateMm,
+    );
     if (level?.afterMm === bundle.reports[i + 1]!.coordinateMm)
       for (const { before, after } of level.pieces ?? []) {
         for (const arc of before) if (!seen[0].has(arc)) claim(0, arc);

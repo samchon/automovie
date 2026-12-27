@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { SAME_DIRECTION } from "../shape-separation/SAME_DIRECTION";
 import type { ISurfaceGap } from "./ISurfaceGap";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
@@ -27,16 +28,13 @@ export function partSurfaces(
   b: ISurfaceGapBody,
   work: ISurfaceGapWorkspace,
   out: ISurfaceGap,
-  tolerance?: number,
 ): void {
   const { placed, asked, best, exits, planes, shifts: [free, trial, least] } = work;
   asked.set(placed.subarray(0, 3));
   const between: number = distanceOfCentres();
   const size: number = a.reach + b.reach;
   const rest: number = REST * size;
-  const still: number = tolerance !== undefined && tolerance > 0
-    ? Math.max(tolerance, STILL * size)
-    : STILL * size;
+  const still: number = STILL * size;
   listExits();
   let shortest: number = Infinity;
   let several: boolean = false;
@@ -239,10 +237,10 @@ export function partSurfaces(
     }
   }
 
-  /** Whether the surfaces are apart when A is shifted, and neither holds the other. */
+  /** Whether the surfaces are apart when A is shifted, and neither holds the other. Only then `work.best` is the nearest pair. */
   function isFree(shift: Float64Array): boolean {
     move(shift);
-    return findNearestSurfaces(a, b, Infinity, work) >= rest / 2 &&
+    return findNearestSurfaces(a, b, Infinity, work, rest / 2) > rest / 2 &&
       !holdsSurface(a, b, work);
   }
   function move(shift: Float64Array): void {
@@ -255,11 +253,13 @@ export function partSurfaces(
       b.centre[1]!,
       b.centre[2]!,
     ];
-    return Math.sqrt((m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]! - a.centre[0]!) ** 2 +
-      (m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!) ** 2 + (m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!) ** 2);
+    return Math.sqrt(squareOf(m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]! - a.centre[0]!) +
+      squareOf(m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!) + squareOf(m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!));
   }
   function lengthOf(shift: Float64Array): number {
-    return Math.sqrt(shift[0]! ** 2 + shift[1]! ** 2 + shift[2]! ** 2);
+    return Math.sqrt(
+      squareOf(shift[0]!) + squareOf(shift[1]!) + squareOf(shift[2]!),
+    );
   }
 }
 /** Share of the size at which two parted surfaces are held apart while the shift is sought, so that their normal is clear of rounding. */

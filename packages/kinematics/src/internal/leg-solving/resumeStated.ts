@@ -13,6 +13,8 @@ import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { layRates } from "../joint-keeping/layRates";
 import { statedBy } from "../joint-keeping/statedBy";
 import { takeOver } from "../joint-keeping/takeOver";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { followRange } from "../least-work/followRange";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { followPieces } from "../piece-joining/followPieces";
 import { rampAt } from "../root-carrying/rampAt";
@@ -38,18 +40,25 @@ export function resumeStated(
   second: number,
   isLed: boolean,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  const { passes, staging, schedule } = timed;
+  const { staging, schedule } = timed;
   const { body, interval: life } = laid;
   const { id, rig } = staging.bodies[body]!;
-  const bases: readonly number[] = staging.statements.flatMap(
-    ({ statement, bodies }, number) =>
-      statement.type === "base" && bodies[0] === body ? [number] : [],
-  );
+  const bases: readonly { readonly states: ReturnType<typeof statedBy>; readonly interval: IAutoMovieMotionInterval }[] =
+    staging.statements.flatMap(({ statement, bodies }, number) =>
+      statement.type === "base" && bodies[0] === body
+        ? [
+            {
+              states: statedBy(staging, [number]),
+              interval: statementInterval(staging, schedule.seconds, number),
+            },
+          ]
+        : [],
+    );
   const timesOf = (
     freedom: "root" | number,
   ): readonly IAutoMovieMotionInterval[] =>
-    bases.filter((number) => statedBy(staging, [number])(body, freedom)).map(
-      (number) => statementInterval(staging, schedule.seconds, number),
+    bases.flatMap(({ states, interval }) =>
+      states(body, freedom) ? [interval] : [],
     );
   const covers = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second &&
     second < end;
@@ -61,14 +70,13 @@ export function resumeStated(
     at: number,
     isNew: boolean,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> =>
-    takeOver({
-      passes,
-      staging,
-      pieces,
-      freedom,
-      second: at,
-      ramp: isNew ? rampAt(timed, body, freedom, at) : null,
-    });
+    takeOver(timed, pieces, [
+      {
+        freedom,
+        second: at,
+        ramp: isNew ? rampAt(timed, body, freedom, at) : null,
+      },
+    ]);
 
   let entry: IAutoMovieResolvedPieces = followPieces(
     front,
@@ -201,6 +209,36 @@ export function resumeStated(
     );
     if (!ran.success) return ran;
     entry = ran.value;
+  }
+
+  // A one-way catch counts from what the legs before have left, so its bound pushes from here on.
+  const isKnown = (coordinate: number): boolean => timesOf(coordinate).some(
+    ({ end }) => second < end,
+  );
+  for (const coupling of second < life.end ? rig.couplings : []) {
+    const pushed: ReturnType<typeof followRange> = followRange(
+      rig,
+      coupling,
+      isKnown,
+      entry,
+      { start: second, end: life.end },
+      (coordinate) =>
+        coordinateTolerance(rig, coordinate, staging.staging.tolerance),
+      staging.staging.tolerance.time,
+    );
+    if (!pushed) continue;
+    const [follower, curve] = pushed;
+    const before: IAutoMovieStagedCurve | null = entry.coordinates[follower]!;
+    const whole: IAutoMovieStagedCurve = overwriteCurve({
+      kind: "scalar",
+      before,
+      curve,
+      values: Float64Array.of(entry.still[follower]!),
+      time: { start: second, end: life.end },
+      life,
+    });
+    entry =
+      { ...entry, coordinates: entry.coordinates.map((one, index) => (index === follower ? whole : one)) };
   }
   return { success: true, value: entry };
 }

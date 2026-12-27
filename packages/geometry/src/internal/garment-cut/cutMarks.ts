@@ -3,12 +3,12 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { cutCross } from "./cutCross";
 import { cutLength } from "./cutLength";
 import { cutNearest } from "./cutNearest";
 import { cutTouch } from "./cutTouch";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find where a line drawn on a panel meets its stitch loop, as shares of each

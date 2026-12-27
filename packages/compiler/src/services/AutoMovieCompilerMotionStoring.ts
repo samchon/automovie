@@ -36,8 +36,8 @@ export namespace AutoMovieCompilerMotionStoring {
    * compilations give equal bytes. It writes no file; whoever calls it decides
    * where the bytes go. The cost grows with the curves and stored states.
    *
-   * A motion that is not whole, and a report of another motion, are refused as
-   * `damaged` before anything is written. So bytes that it gives can be read.
+   * A report of another motion is refused as `damaged` before anything is written. The motion
+   * is written as the compiler gave it, which has tested it. So bytes that it gives can be read.
    */
   export function store(props: IProps): IAutoMovieStagingResult<Uint8Array> {
     const checked = checkCompilation(

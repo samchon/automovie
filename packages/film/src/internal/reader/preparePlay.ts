@@ -11,6 +11,7 @@ import { conclude } from "../diagnostics/conclude";
 import { gather } from "../diagnostics/gather";
 import type { IEdit } from "../edit-clock/IEdit";
 import type { ISpan } from "../edit-clock/ISpan";
+import type { IStages } from "../staged/IStages";
 import type { IShotReader } from "./IShotReader";
 import { filmInterval } from "./filmInterval";
 import { gridSamples } from "./gridSamples";
@@ -18,6 +19,7 @@ import { prepareShot } from "./prepareShot";
 
 export function preparePlay(
   request: IAutoMovieCompilerRequest,
+  stages: IStages,
   queries: ReturnType<typeof filmQueries>,
   binding: IBinding,
   edit: IEdit,
@@ -43,13 +45,13 @@ export function preparePlay(
       found,
       prepareShot(
         request,
+        stages,
         queries,
         binding,
         samples,
         filmInterval(span),
         !check,
         !check,
-        !check || check.check === "clearance" || check.check === "visibility",
       ),
     ),
     found,

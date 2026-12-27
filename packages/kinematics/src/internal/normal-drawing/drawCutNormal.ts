@@ -21,30 +21,22 @@ export function drawCutNormal(
   least: number = -Infinity,
   most: number = Infinity,
 ): number {
-  if (least >= most)
-    return Number.isFinite(least)
-      ? least
-      : Number.isFinite(most)
-        ? most
-        : 0;
-  const low: number = least === -Infinity
-    ? 0
-    : least === Infinity
-      ? 1
-      : upperTail(-least);
+  if (least >= most) {
+    if (least === -Infinity || most === Infinity) return 0;
+    if (least === Infinity) return most === -Infinity ? 0 : most;
+    return least;
+  }
+  const low: number = upperTail(-least);
   const high: number = upperTail(most);
   const span: number = least >= 0
     ? upperTail(least) - high
     : most <= 0
       ? upperTail(-most) - low
       : 1 - low - high;
-  if (!(span > 0))
-    return Math.abs(least) <= Math.abs(most) ? least : most;
+  if (span <= 0) return Math.abs(least) <= Math.abs(most) ? least : most;
   const below: number = low + (draw + HALF_STEP) * span;
   const above: number = high + (1 - draw - HALF_STEP) * span;
-  const value: number = below <= above
-    ? -invertTail(below)
-    : invertTail(above);
+  const value: number = below <= above ? -invertTail(below) : invertTail(above);
   return Math.min(most, Math.max(least, value));
 }
 
@@ -78,8 +70,8 @@ function invertTail(tail: number): number {
   for (;;) {
     const height: number = HEIGHT * GeometryMath.exp((-place * place) / 2);
     const next: number = place + (shareBehind(place, height) - tail) / height;
-    if (!(next > place)) break;
-    place = next;
+    if (next > place) place = next;
+    else break;
   }
   return place;
 }

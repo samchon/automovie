@@ -19,9 +19,6 @@ const CHAINS = [
   { id: "leftChain", link: "leftChainLink", side: "max", x: 0.5 },
 ] as const;
 
-/** How far the seat swings to either side: beyond level its chains go slack, degrees. */
-const LEVEL: number = 90;
-
 /** A seat that hangs on a chain at each side and swings about the pivot axis. */
 export function declareSwingSeat(
   colors: Readonly<Record<"seat" | "chain", string>>,
@@ -132,3 +129,6 @@ export function declareSwingSeat(
     ]),
   };
 }
+
+/** How far the seat swings to either side: beyond level its chains go slack, degrees. */
+const LEVEL: number = 90;

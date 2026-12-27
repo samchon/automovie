@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find where each particle of one mesh of a garment lies on another mesh of the same cut.

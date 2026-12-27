@@ -17,7 +17,10 @@ export function createDesktopKeyboardArchetype(
   AutoMovieArchetypeDesktopKeyboard.Affordance,
   AutoMovieArchetypeDesktopKeyboard.Dimension
 > {
-  const build: AutoMovieArchetypeDesktopKeyboard.IBuild = { ...DESKTOP_KEYBOARD_BUILD, ...params.build };
+  const build: AutoMovieArchetypeDesktopKeyboard.IBuild = {
+    ...DESKTOP_KEYBOARD_BUILD,
+    ...params.build,
+  };
   const field: IKeyField = layKeys(params.blocks ?? KEYBOARD_BLOCKS.main);
   return declareKeyboard(
     {

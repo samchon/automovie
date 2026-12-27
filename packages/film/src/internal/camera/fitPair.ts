@@ -36,10 +36,10 @@ export function fitPair(
   if (!first || !second) return null;
   const line: IAutoMovieVector3 = v.subtract(second, first);
   const length: number = v.length(line);
-  if (!(length > 0)) return null;
+  if (length === 0) return null;
   const along: IAutoMovieVector3 = v.normalize(line);
   const beside: IAutoMovieVector3 = v.cross(along, up);
-  if (!(v.length(beside) > 0)) return null;
+  if (v.length(beside) === 0) return null;
   const besideUnit: IAutoMovieVector3 = v.normalize(beside);
   const sideSign: 1 | -1 =
     input.gate.sideSign ?? (v.cross(rays[0], rays[1]).y > 0 ? -1 : 1);
@@ -64,10 +64,7 @@ export function fitPair(
         AutoMovieGeometryMath.sin(angle);
   const position: IAutoMovieVector3 = v.add(
     first,
-    v.scale(
-      v.add(v.scale(along, cosInner), v.scale(away, sinInner)),
-      radius,
-    ),
+    v.scale(v.add(v.scale(along, cosInner), v.scale(away, sinInner)), radius),
   );
   // Own-arithmetic overflow check on camera position reconstruction.
   if (
@@ -100,8 +97,9 @@ export function fitPair(
   );
   const { near, far } = input.projection;
   const depthFirst: number = -rays[0].z * v.length(toFirst);
-  if (!(depthFirst >= near && depthFirst <= far)) return null;
   const depthSecond: number = -rays[1].z * v.length(toSecond);
-  if (!(depthSecond >= near && depthSecond <= far)) return null;
-  return { position, rotation };
+  return depthFirst >= near && depthFirst <= far &&
+    depthSecond >= near && depthSecond <= far
+    ? { position, rotation }
+    : null;
 }

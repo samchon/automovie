@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
 import {
   add,
   addScaled,

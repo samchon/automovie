@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionView,
@@ -122,7 +123,7 @@ export function readInspectionView(
         if (direction === null)
           return refuse(`has @up=${value}, which is not a triple`);
         up = direction;
-        const cross: number = Math.hypot(
+        const cross: number = AutoMovieGeometryMath.hypot(
           up.y * sight.z - up.z * sight.y,
           up.z * sight.x - up.x * sight.z,
           up.x * sight.y - up.y * sight.x,
@@ -130,8 +131,8 @@ export function readInspectionView(
         if (
           cross <=
           ALONG *
-            Math.hypot(up.x, up.y, up.z) *
-            Math.hypot(sight.x, sight.y, sight.z)
+            AutoMovieGeometryMath.hypot(up.x, up.y, up.z) *
+            AutoMovieGeometryMath.hypot(sight.x, sight.y, sight.z)
         )
           return refuse(
             `has @up=${value}, which is zero or lies along the line of sight`,

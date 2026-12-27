@@ -12,6 +12,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieGeometry,
   IAutoMovieHumanBranch,
+  IAutoMovieHumanError,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
@@ -22,15 +23,22 @@ import type {
 } from "@automovie/interface";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
+import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import type { IAutoMovieHumanPartFactories } from "../../model";
+import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
+import { drawHumanArms } from "../profile-loft/limb/drawHumanArms";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
+import { registeredHumanWearerLandmarks } from "../skin-rig/registeredHumanWearerLandmarks";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { humanSkinIdentity } from "./humanSkinIdentity";
+import { installHumanArms } from "./installHumanArms";
 import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
 import { verifyHumanArchive } from "./verifyHumanArchive";
@@ -53,7 +61,7 @@ const context: IAutoMovieCompilerQueryContext = {
 
 // Exercise the same isolation boundary as a top-level compiler read. A
 // retained function fails the clone, and a second query would repeat work.
-function fixture(): IFixture {
+function recordingRegistry() {
   const counts = new Map<string, number>();
   const registry: IAutoMovieCompilerRegistry = {
     register(definition) {
@@ -71,12 +79,59 @@ function fixture(): IFixture {
     },
   };
   return {
-    ...installModelSkin(registry),
-    generate: installHumanParameters(registry, () => assert.fail()).generate,
+    registry,
     executions: (name?: string): number => name === undefined
       ? [...counts.values()].reduce((a, b) => a + b, 0) : counts.get(name) ?? 0,
   };
 }
+
+function fixture(): IFixture {
+  const { registry, executions } = recordingRegistry();
+  return {
+    ...installModelSkin(registry),
+    generate: installHumanParameters(registry, () => assert.fail()).generate,
+    executions,
+  };
+}
+
+test("arm drawings follow their own joints and finger tapes across edits and undo", () => {
+  const { registry, executions } = recordingRegistry();
+  const read = installHumanArms(registry)(context);
+  const params = HUMAN_TEST_PEOPLE.smallMan.params;
+  const body = humanBodyAnatomyResolve(params);
+  const own = humanCanonicalJointsOf(params);
+  const same = { arm: false, hand: false };
+  const fingers = { left: {}, right: {} };
+  const base = drawHumanArms.input(body, [{ own }], same, fingers);
+  const cold = drawHumanArms(base);
+  const first = read(base);
+  assert.deepEqual(first, cold);
+  assert.notEqual(first.hands, cold.hands);
+  const foot = drawHumanArms.input(
+    { ...body, heelBreadth: 61 },
+    [{ own: { ...own, leftFoot: [42, 70, 20] } }], same, fingers,
+  );
+  assert.deepEqual(read(foot), cold);
+  assert.equal(executions("human.armSketches"), 1);
+  for (const side of ["left", "right"] as const) {
+    const changed = drawHumanArms.input(
+      body, [{ own }, { own }], { ...same, hand: true },
+      { ...fingers, [side]: { indexFingerGirth: 58 } },
+    );
+    const result = read(changed);
+    assert.deepEqual(result, drawHumanArms(changed));
+    assert.equal(result.armNotes.length, 1);
+    assert.equal(result.hands.length, 2);
+    assert.deepEqual(result.hands[side === "left" ? 1 : 0], cold.hands[0]);
+    assert.notDeepEqual(result.hands[0], result.hands[1]);
+  }
+  const wrist = structuredClone(own.leftHand!);
+  wrist[1] += 1;
+  const moved = drawHumanArms.input(body, [{ own: { ...own, leftHand: wrist } }], same, fingers);
+  assert.deepEqual(read(moved), drawHumanArms(moved));
+  assert.deepEqual(read(structuredClone(base)), cold);
+  assert.equal(executions("human.armSketches"), 4);
+});
 
 function identify(input: Omit<IPreparation, "identity">): IPreparation {
   return { ...input, identity: humanSkinIdentity(context, input) };
@@ -121,6 +176,21 @@ test("branch edits invalidate detached bindings and removal restores the origina
       [["human", "branches", 0, "anchor"]]);
   } finally {
     compiler.close();
+  }
+});
+
+test("a missing bind keeps the earlier deviation warning", () => {
+  const queries = fixture();
+  const input = identify({
+    construction: { accuracy: 0.0001, detail: "draw" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  for (const deviation of [-0.001, 0.001, -0.001]) {
+    const result = queries.wearerSkin(context, input, deviation);
+    assert.ok(!result.success && result.errors.some(({ reason }) => reason.includes("native bind")));
+    assert.deepEqual((result.warnings ?? []).map(({ segments, value }) => [segments, value]),
+      deviation < 0 ? [[["deviation"], deviation]] : []);
   }
 });
 
@@ -258,6 +328,50 @@ test.each([
   }
 });
 
+test("the edited right forearm and head reach the native joint and frame maps before any loft", (): void => {
+  const { parameters } = AutoMovieHumanParameters.fromRecord({ sex: "male", measures: { stature: 1790 } });
+  const errors: IAutoMovieHumanError[] = [];
+  const edited = resolveHumanDesign({
+    ...parameters,
+    design: { targets: [
+      { name: "headHeight", reference: "stature", ratio: 0.14 },
+      { name: "forearmLength", side: "right", mm: 281 },
+    ] },
+  }, errors);
+  assert.deepEqual(errors, []);
+  const queries = fixture();
+  const calibration = (shape: IPreparation["parameters"]) => {
+    const generated = queries.generate(context, shape);
+    assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
+    const { skeleton, bind } = generated.value;
+    const rig = registeredHumanSkinRig(skeleton, bind, "edited");
+    const { joints, frames } = registeredHumanWearerLandmarks(rig);
+    const stations = bind.flatMap((line) => line.stations);
+    const names = stations.flatMap((station) => station.joints);
+    assert.ok(names.length > 0);
+    assert.deepEqual(names.filter((name) => !joints[name]), []);
+    assert.deepEqual(names.filter((name) => !frames[name]), []);
+    for (const { joints: group, position: { x, y, z } } of stations)
+      for (const name of group) {
+        assert.deepEqual(joints[name], { x: z, y, z: -x }, name);
+        assert.ok(V.distance(frames[name]!.position, joints[name]!) < 1e-9, name);
+      }
+    return {
+      span: V.distance(joints.rightHand!, joints.rightLowerArm!),
+      head: joints.head,
+      identity: identify({
+        skeleton, bind, parameters: shape, construction: { detail: "coordinates", accuracy: 0.001 },
+      }).identity,
+    };
+  };
+  const selected = calibration(edited.parameters);
+  const omitted = calibration(parameters);
+  assert.notEqual(selected.identity, omitted.identity);
+  assert.notEqual(selected.span, omitted.span);
+  assert.notDeepEqual(selected.head, omitted.head);
+  assert.equal(queries.executions("human.skinSurface"), 0);
+});
+
 interface IRegisteredSuiteState {
   queries: IFixture;
   again: ReturnType<IFixture["generate"]>;
@@ -283,6 +397,8 @@ interface IRegisteredSuiteState {
 
 describe("one registered binding across calibration, skin, archive, wearer, and appearance queries", (): void => {
   let state: IRegisteredSuiteState | undefined;
+
+  const stance = [{ coordinate: { of: "rightLowerArm", axis: "flexion" }, value: 35 }] as const;
 
   // Stage calibration + neutral surface, skin binding, and archive encoding in
   // separate hooks so no single lifecycle step combines full lofting and full
@@ -335,6 +451,11 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
 
   beforeAll((): void => {
     assert.ok(state);
+    const fitted = state.queries.wearer(context, state.fresh, stance);
+    assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
+    assert.equal(state.queries.executions("human.boundSkin"), 1);
+    assert.equal(state.queries.executions("human.posedWearer"), 1);
+    assert.equal(state.queries.executions("human.skinArchive"), 0);
     const drawn: ReturnType<IFixture["skin"]> = state.queries.skin(context, state.fresh);
     assert.ok(drawn.success, drawn.success ? "" : JSON.stringify(drawn.errors));
     state.drawnSummary = {
@@ -424,6 +545,12 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.ok(frames);
     for (const [bone, frame] of Object.entries(frames))
       assert.ok(V.distance(frame!.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
+    // Each joint of the bind has its place and its frame there. The native skin has forward, up and right axes.
+    for (const { joints, position: { x, y, z } } of input.bind!.flatMap(({ stations }) => stations))
+      for (const joint of joints) {
+        assert.deepEqual(landmarks[joint], { x: z, y, z: -x }, joint);
+        assert.ok(frames[joint], joint);
+      }
     for (const side of ["left", "right"] as const) {
       const knee = landmarks[`${side}LowerLeg`]!;
       const ankle = landmarks[`${side}Foot`]!;
@@ -456,7 +583,33 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(verifyHumanArchive({ identity: general }, archive), false);
     const restored: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, identity, archive.length);
     assert.equal(restored.revision, identity);
+    assert.deepEqual(restored.bodyMesh.positions, wearer.value.neutral.positions);
     assert.deepEqual(encodeHumanSkin(restored, identity, archive.length), archive);
+    // A garment is fitted on the same bent person that the archive gives back.
+    const fitted = queries.wearer(context, input, stance);
+    assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
+    const { neutral: bent } = fitted.value;
+    const instance = restored.instantiate();
+    try {
+      assert.ok(instance.applyPose({ root: null, values: stance }).success);
+      assert.equal(instance.valueOf(stance[0].coordinate), stance[0].value);
+      assert.deepEqual(instance.positions(), bent.positions);
+      for (const { bone, worldPosition } of instance.resolvedBones()) assert.deepEqual(bent.joints[bone], worldPosition, bone);
+    } finally {
+      instance.dispose();
+    }
+    assert.deepEqual(bent.indices, wearer.value.neutral.indices);
+    assert.notDeepEqual(bent.joints.rightHand, landmarks.rightHand);
+    // The forearm is one rigid length in both, in metres.
+    const span = (at: typeof landmarks): number => V.distance(at.rightHand!, at.rightLowerArm!);
+    assert.ok(Math.abs(span(landmarks) - span(bent.joints)) < 1e-12);
+    // A posed skin has live joints, and its frames come from the pose.
+    assert.equal(bent.frames, undefined);
+    const refitted = queries.wearer(context, structuredClone(input), structuredClone(stance));
+    assert.ok(refitted.success);
+    assert.deepEqual(refitted.value.neutral.positions, bent.positions);
+    for (const name of ["human.armSketches", "human.skinSurface", "human.boundSkin", "human.posedWearer", "human.skinArchive"])
+      assert.equal(queries.executions(name), 1, name);
     const stripped: Uint8Array = encodeHumanSkin(restored, identity, archive.length, { includeCoordinates: false });
     assert.equal(verifyHumanArchive(input, stripped), false);
     const contact: IPreparation = identify({
@@ -554,9 +707,16 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(c.mesh.positions[0], initial);
     assert.equal(c.mesh.colors![0], colour);
     assert.equal(repeated.model.id, first.model.id);
+    // A drawing without coordinates is the same binding under its own name.
+    const plain: ReturnType<typeof queries.skin> = queries.skin(context, draw);
+    assert.ok(plain.success);
+    assert.equal(plain.value.coordinates, null);
+    assert.deepEqual([plain.value.bind, plain.value.model.id], [draw.identity, `human.skin.${draw.identity}`]);
+    assert.deepEqual(plain.value.bodyMesh.positions, bodyMesh.positions);
     assert.equal(queries.executions("human.boundSkin"), 1);
     assert.equal(queries.executions("human.skinArchive"), 1);
     assert.equal(queries.executions("human.appearance"), 2);
+    assert.equal(queries.executions("human.armSketches"), 1);
     assert.ok(c.mesh.physicalVertices);
     assert.equal(c.mesh.physicalVertices.vertices.length, meshes[0]!.rows.length);
   });

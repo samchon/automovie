@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import * as ts from "typescript/ast";
+import { API } from "typescript/sync";
 import { onTestFinished, test, vi } from "vitest";
 
 import { buildLintConfig } from "../internal/lint/buildLintConfig";
@@ -115,7 +117,14 @@ test("omits empty alternation patterns when a workspace has no private members o
   const onlyPublished: (specifier: string) => boolean = restrictions(
     buildLintConfig(
       undefined,
-      [{ name: "@unit/shape", folder: "packages/shape", pattern: "packages/*", private: false }],
+      [
+        {
+          name: "@unit/shape",
+          folder: "packages/shape",
+          pattern: "packages/*",
+          private: false,
+        },
+      ],
       "packages/shape",
     ),
   );
@@ -140,6 +149,35 @@ test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   const selectors: string[] = entries.map((entry: ISyntaxRestriction): string => entry.selector);
   assert.ok(selectors.includes('AssignmentExpression[operator="**="]'));
   assert.ok(!selectors.includes('BinaryExpression[operator="**="]'));
+  assert.equal((setting as unknown[])[0], "error");
+  assert.equal(createLintConfig(CONFIG).rules!["no-restricted-syntax"], undefined);
+
+  // The lint host reads the operator of a TypeScript binary node for an
+  // AssignmentExpression selector. Exercise the configured operator on parsed inputs.
+  const api = new API({ cwd: CONFIG });
+  try {
+    const parsed = api.createSourceFile("operators.ts", "a **= b; a *= b; a ** 2; obj.x **= 2;");
+    try {
+      const source = parsed.sourceFile;
+      const hits: string[] = [];
+      for (const node of source.statements) {
+        assert.ok(ts.isExpressionStatement(node) && ts.isBinaryExpression(node.expression));
+        const { operatorToken } = node.expression;
+        if (!ts.isAssignmentOperator(operatorToken.kind)) continue;
+        const op = operatorToken.getText(source);
+        for (const entry of entries)
+          if (entry.selector === `AssignmentExpression[operator="${op}"]`) {
+            assert.match(entry.message, /AutoMovieGeometryMath\.pow/u);
+            hits.push(node.expression.getText(source));
+          }
+      }
+      assert.deepEqual(hits, ["a **= b", "obj.x **= 2"]);
+    } finally {
+      parsed.dispose();
+    }
+  } finally {
+    api.close();
+  }
 });
 
 /** Whether the config's import patterns refuse a specifier. */

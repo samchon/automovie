@@ -21,11 +21,10 @@ import { prepareTraveller } from "./prepareTraveller";
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): conservative advancement, the method alone
  *
  * @param tell Hears of each statement that cannot be followed. The rest is measured.
- * @param broken Bodies that hold a number that is none. They are left out, told elsewhere.
  */
 export function firstTouch(
   { body, others, margin }: IAutoMovieCompilerEnvironment.ITravel,
-  tell: (fault: EnvironmentFault) => void, broken: ReadonlySet<number> = new Set(),
+  tell: (fault: EnvironmentFault) => void,
 ): IAutoMovieCompilerEnvironment.ITouch | null {
   if (margin !== undefined && margin <= 0)
     tell(new EnvironmentFault(["margin"], `Two solids cannot be told to touch at no distance, so ${MARGIN} m is taken.`,
@@ -33,7 +32,7 @@ export function firstTouch(
   const near: number = margin !== undefined && margin > 0 ? margin : MARGIN;
   const mover: ITraveller | null = prepareTraveller(body, ["body"], tell);
   const met: readonly ITraveller[] = others.flatMap((other, i) =>
-    broken.has(i) ? [] : (prepareTraveller(other, ["others", i], tell) ?? []),
+    prepareTraveller(other, ["others", i], tell) ?? [],
   );
   if (!mover) return null;
   const work: ISurfaceGapWorkspace = createSurfaceGapWorkspace(
@@ -41,7 +40,8 @@ export function firstTouch(
   );
   const gap: ISurfaceGap = createSurfaceGap();
   let best = null as IAutoMovieCompilerEnvironment.ITouch | null;
-  let end: number = Math.max(mover.end, ...met.map((other) => other.end));
+  let end: number = mover.end;
+  for (const other of met) end = Math.max(end, other.end);
   for (const other of met)
     for (const own of mover.solids)
       for (const solid of other.solids) advance(own, other, solid);

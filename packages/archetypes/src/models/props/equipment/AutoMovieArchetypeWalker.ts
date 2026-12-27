@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
+import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { MOBILITY_AID_MODELS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_MODELS";
 import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { ROLLATOR_BUILD as ROLLATOR_MADE } from "../../../internal/mobility-aid-geometry/ROLLATOR_BUILD";
@@ -18,6 +20,7 @@ import { WALKER_FRAME_COLORS } from "../../../internal/mobility-aid-geometry/WAL
 import { WALKER_HANDLE_HEIGHTS } from "../../../internal/mobility-aid-geometry/WALKER_HANDLE_HEIGHTS";
 import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry/createRollatorArchetype";
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a walking frame that folds, or a four-wheeled rollator. */
 export namespace AutoMovieArchetypeWalker {
@@ -25,7 +28,8 @@ export namespace AutoMovieArchetypeWalker {
    * A walking frame on two front wheels and two rear feet with a paired
    * hand-grip, a central floor reference and sides that fold in; or, with
    * `variant: "rollator"`, a four-wheeled rollator with front wheels that swivel,
-   * squeeze brake levers and a folding seat.
+   * squeeze brake levers and a folding seat. Use `detail: "high"` to show the
+   * moulded grips, the wheels' hubs and webs, the ferrules and the tube locks.
    *
    * @param params Source, model selection and measurements in metres and kilograms.
    * @param seed Stream for open choices and adjustable heights.
@@ -57,9 +61,18 @@ export namespace AutoMovieArchetypeWalker {
         AutoMovieArchetypeWalker.RollatorAffordance,
         AutoMovieArchetypeWalker.RollatorDimension
       > {
-    return params.variant === "rollator"
-      ? createRollatorArchetype(params, seed)
-      : createWalkerArchetype(params, seed);
+    const { detail, ...own } = params;
+    return own.variant === "rollator"
+      ? dressModel(
+          createRollatorArchetype(own, seed),
+          detail,
+          MOBILITY_AID_DRESSES.rollator,
+        )
+      : dressModel(
+          createWalkerArchetype(own, seed),
+          detail,
+          MOBILITY_AID_DRESSES.walker,
+        );
   }
 
   /**
@@ -143,7 +156,7 @@ export namespace AutoMovieArchetypeWalker {
   export type IParams = IPublishedParams | ISpecimenParams;
 
   /** What both frames take from the author. */
-  export interface IFrameParams {
+  export interface IFrameParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 
@@ -226,7 +239,10 @@ export namespace AutoMovieArchetypeWalker {
     ROLLATOR_PAINT;
 
   /** The rollator's settings; the author states every dimension. */
-  export interface IRollatorParams extends Record<RollatorDimension, number> {
+  export interface IRollatorParams
+    extends
+      Record<RollatorDimension, number>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     variant: "rollator";

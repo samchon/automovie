@@ -23,5 +23,9 @@ export interface IDrawnParts {
   readonly sizes: ReadonlyMap<string, number>;
 
   /** Read one component of a painted attribute at a combined vertex index. */
-  readonly readAttribute: (name: string, vertex: number, part: number) => number;
+  readonly readAttribute: (
+    name: string,
+    vertex: number,
+    part: number,
+  ) => number;
 }

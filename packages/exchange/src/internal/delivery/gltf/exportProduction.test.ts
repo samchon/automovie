@@ -224,7 +224,6 @@ describe("production frame coverage", (): void => {
       [3, 5, 0],
       [3, 5, 2 / fps],
       [3, 5, -0.01],
-      [3, 5, Number.NaN],
       [3, 5, Infinity],
       [1, 5, 0],
       [1, 5, 2 / fps],

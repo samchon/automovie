@@ -60,7 +60,8 @@ export function modelArithmetic(
       value = a.value / b.value;
       break;
     case "^":
-      if (b.unit) throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
+      if (b.unit)
+        throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
       if (a.value < 0 && !Number.isInteger(b.value))
         throw new RangeError(`${a.value} has no power of ${b.value}`);
       unit = a.unit === undefined ? undefined : raiseModelUnit(a.unit, b.value);

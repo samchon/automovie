@@ -1,6 +1,17 @@
-import type { IAutoMovieModelShapePath, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelShapePath,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
 
@@ -18,27 +29,38 @@ export function bandForms(
     const to: IAutoMovieVector3 = points[(i + 1) % points.length]!;
     const run: IAutoMovieVector3 = subtract(to, from);
     const way: IAutoMovieVector3 = normalize(run);
-    if (length(way) <= 0) throw new RangeError("A bar needs distinct endpoints");
+    if (length(way) <= 0)
+      throw new RangeError("A bar needs distinct endpoints");
     const out: IAutoMovieVector3 = normalize(cross(way, across));
     if (length(out) <= 0)
       throw new RangeError("The width of a flat path cannot run along one of its bars");
     const wide: IAutoMovieVector3 = cross(out, way);
-    const corners: readonly IAutoMovieVector3[] = CORNERS.map(([s, t]): IAutoMovieVector3 =>
+    const corners: readonly IAutoMovieVector3[] = CORNERS.map((
+      [s, t],
+    ): IAutoMovieVector3 =>
       add(scale(wide, s * width), scale(out, t * thickness)));
     return { from, to, way, wide, corners, half: length(run) / 2 };
   });
-  const starts: (readonly IAutoMovieVector3[])[] = bars.map(({ from, corners }) =>
-    corners.map((corner): IAutoMovieVector3 => add(from, corner)));
+  const starts: (readonly IAutoMovieVector3[])[] = bars.map(
+    ({ from, corners }) =>
+      corners.map((corner): IAutoMovieVector3 => add(from, corner)),
+  );
   const ends: (readonly IAutoMovieVector3[])[] = bars.map(({ to, corners }) =>
-    corners.map((corner): IAutoMovieVector3 => add(to, corner)));
+    corners.map((corner): IAutoMovieVector3 => add(to, corner)),
+  );
   for (let i: number = closed ? 0 : 1; i < count; ++i) {
     const last: number = (i + count - 1) % count;
-    const shared: readonly IAutoMovieVector3[] | null = mitre(bars[last]!, bars[i]!);
+    const shared: readonly IAutoMovieVector3[] | null = mitre(
+      bars[last]!,
+      bars[i]!,
+    );
     if (!shared) continue;
     starts[i] = shared;
     ends[last] = shared;
   }
-  return bars.map((_, i): IModelForm => convexForm([...starts[i]!, ...ends[i]!]));
+  return bars.map((_, i): IModelForm =>
+    convexForm([...starts[i]!, ...ends[i]!]),
+  );
 }
 
 /** One bar of the band. */
@@ -61,7 +83,10 @@ interface IBar {
 
 /** The corners of a rectangle as shares of its sides. */
 const CORNERS: readonly (readonly [number, number])[] = [
-  [-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5],
+  [-0.5, -0.5],
+  [0.5, -0.5],
+  [0.5, 0.5],
+  [-0.5, 0.5],
 ];
 
 /**
@@ -79,11 +104,20 @@ function mitre(before: IBar, after: IBar): readonly IAutoMovieVector3[] | null {
     const other: IAutoMovieVector3 = after.corners[k]!;
     const ahead: number = -dot(corner, normal) / lean;
     const back: number = -dot(other, normal) / lean;
-    if (Math.abs(ahead) > before.half || Math.abs(back) > after.half) return null;
-    shared.push(add(after.from, scale(add(
-      add(corner, scale(before.way, ahead)),
-      add(other, scale(after.way, back)),
-    ), 0.5)));
+    if (Math.abs(ahead) > before.half || Math.abs(back) > after.half)
+      return null;
+    shared.push(
+      add(
+        after.from,
+        scale(
+          add(
+            add(corner, scale(before.way, ahead)),
+            add(other, scale(after.way, back)),
+          ),
+          0.5,
+        ),
+      ),
+    );
   }
   return shared;
 }

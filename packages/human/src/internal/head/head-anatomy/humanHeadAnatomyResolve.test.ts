@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+
+import type { IAutoMovieHumanHeadIdentity, IAutoMovieHumanParameters } from "@automovie/interface";
+import { test } from "vitest";
+
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
+import { estimateHumanHeadProfile } from "./estimateHumanHeadProfile";
+import { humanHeadAnatomyResolve } from "./humanHeadAnatomyResolve";
+
+test("uses observed adult breadth, never a predicted face or a length alone as breadth", () => {
+  const measured = { length: 186.1, cephalicIndex: 100 * 150.6 / 186.1 };
+  for (const years of [undefined, 24, 50]) assert.deepEqual(estimateHumanHeadProfile(measured, years, 0), {});
+  for (const years of [25, 49]) {
+    const profile = estimateHumanHeadProfile(measured, years, 0);
+    assert.ok(Math.abs(profile.faceWidth! - (125.2 + 0.77 * 7.8)) < 1e-10);
+    assert.ok(Math.abs(profile.mandibularWidth! - (106 + 0.33 * 5.7)) < 1e-10);
+    assert.ok(Math.abs(profile.minimumFrontalWidth! - (102.9 + 0.41 * 5.8)) < 1e-10);
+    assert.equal(profile.faceHeight, 112.3);
+  }
+  assert.equal(estimateHumanHeadProfile({ length: 195 }, 30, 1).faceWidth, undefined);
+  assert.equal(estimateHumanHeadProfile({ cephalicIndex: 80 }, 30, 1).faceWidth, undefined);
+  // In men breadth did not predict the jaw. One SD more in breadth
+  // with mean length changes the face but leaves the jaw at its mean.
+  const male = estimateHumanHeadProfile({ length: 195, cephalicIndex: 100 * 155.5 / 195 }, 30, 1);
+  assert.ok(Math.abs(male.faceWidth! - (133.4 + 0.51 * 6.4)) < 1e-10);
+  assert.equal(male.mandibularWidth, 111.5);
+  const face = estimateHumanHeadProfile({ faceWidth: 139.8 }, 30, 1);
+  assert.ok(Math.abs(face.mandibularWidth! - (111.5 + 0.37 * 6.2)) < 1e-10);
+  assert.ok(Math.abs(face.faceHeight! - (120.3 + 0.22 * 5.4)) < 1e-10);
+  assert.equal(face.minimumFrontalWidth, undefined);
+});
+
+test("keeps independent length predictions when breadth or its fitted value overflows", () => {
+  const length = Number.MAX_VALUE;
+  const own = estimateHumanHeadProfile({ length }, 30, 0);
+  assert.deepEqual(estimateHumanHeadProfile({ length, cephalicIndex: 200 }, 30, 0), own);
+  const broad = estimateHumanHeadProfile({ length, cephalicIndex: 100 }, 30, 0);
+  assert.equal(broad.faceWidth, undefined);
+  assert.equal(broad.faceHeight, own.faceHeight);
+  assert.ok(broad.mandibularWidth! > 0 && broad.mandibularWidth! < Infinity);
+});
+
+/** Mean stature and breadths of the face and the jaw in centimetres by age, girls then boys (PMC13796033, tables 2 and 4). */
+const GROWTH = {
+  female: { 3: [96.92, 10.86, 8.65], 4: [104.11, 11.07, 8.86], 8: [129.97, 11.83, 9.45], 12: [155.77, 12.6, 9.92], 18: [167.74, 13.19, 10.29] },
+  male: { 3: [97.81, 11.1, 8.85], 4: [104.92, 11.29, 9.06], 8: [131.33, 12.11, 9.66], 12: [154.91, 12.86, 10.19], 18: [180.74, 13.9, 10.79] },
+} as const;
+
+test.each((["female", "male"] as const).flatMap((sex) => ([3, 4, 8, 12, 18] as const).map((years) => [sex, years] as const)))(
+  "the jaw of the mean %s of %i years is as broad as it was measured", (sex: "female" | "male", years: 3 | 4 | 8 | 12 | 18): void => {
+    const [stature, face, jaw]: number[] = GROWTH[sex][years].map((value, i) => value / GROWTH[sex][18][i]!);
+    const { stature: [tall], faceWidth: [broad] } = HUMAN_MEASURE_TABLE[sex];
+    const { mandibularWidth }: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve({
+      body: { anatomy: { sex, stature: stature! * tall! } }, head: { faceWidth: face! * broad! },
+    } as IAutoMovieHumanParameters);
+    const drawn: number = mandibularWidth / HUMAN_HEAD_ANATOMY_FACE.mandibularWidth.mean[sex === "female" ? 0 : 1];
+    // Means of about 80 people with a spread of 3.5 % are known to 0.4 %, and four of them enter here. Twice their joint error is 1.5 %.
+    assert.ok(Math.abs(drawn - jaw!) < 0.015, `${drawn.toFixed(3)} of the adult breadth, measured ${jaw!.toFixed(3)}`);
+  });
+
+test("the jaw keeps its share of the face from a child to an adult", (): void => {
+  const share = (params: IAutoMovieHumanParameters): number => {
+    const { mandibularWidth: _stated, ...head } = params.head;
+    const { mandibularWidth, faceWidth }: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve({ ...params, head } as IAutoMovieHumanParameters);
+    return mandibularWidth / faceWidth;
+  };
+  const [woman, man]: number[] = [HUMAN_TEST_PEOPLE.averageWoman.params, HUMAN_TEST_PEOPLE.averageMan.params].map((params) => share(params));
+  const people = { averageWoman: HUMAN_TEST_PEOPLE.averageWoman.params, averageMan: HUMAN_TEST_PEOPLE.averageMan.params,
+    child: HUMAN_TEST_PEOPLE.child.params, eli: HUMAN_CAST.eli!.parameters, alex: HUMAN_CAST.alex!.parameters };
+  const read = Object.entries(people).map(([name, params]) => ({ name, of: share(params) / (params.body.anatomy.sex === "male" ? man! : woman!) }));
+  // In the survey of growth the share lies between that of the adults and 3.5 % over it. Among adults it spreads by 5.2 %.
+  assert.ok(read.every(({ of }) => of > 1 - 0.052 && of < 1.035 + 0.052), read.map(({ name, of }) => `${name} ${of.toFixed(3)}`).join(", "));
+});

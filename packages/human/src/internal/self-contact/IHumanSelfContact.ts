@@ -30,8 +30,13 @@ export interface IHumanSelfContact extends AutoMovieGeometryMeshInspectionOperat
     positions: ArrayLike<number>,
   ): readonly [IHumanTissuePlace, IHumanTissuePlace] | null;
 
-  /** A foreign preparation has no certified triangle correspondence. */
+  /**
+   * A foreign preparation has no certified triangle correspondence.
+   * @param observe Optional capture observer around readback and measurement.
+   *   Excludes the snapshot and construction of the trace.
+   */
   inspect(
     instance: IAutoMovieHumanSkinInstance,
+    observe?: (phase: "placing" | "placed" | "measuring" | "measured") => void,
   ): IHumanContactInspection | { readonly kind: "unknown" };
 }

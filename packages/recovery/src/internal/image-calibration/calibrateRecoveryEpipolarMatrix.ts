@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -10,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
@@ -56,7 +58,11 @@ export function calibrateRecoveryEpipolarMatrix(
       { x: a[0]!, y: a[1]!, z: a[2]! },
       { x: b[0]!, y: b[1]!, z: b[2]! },
     );
-    const length: number = Math.hypot(cross.x, cross.y, cross.z);
+    const length: number = AutoMovieGeometryMath.hypot(
+      cross.x,
+      cross.y,
+      cross.z,
+    );
     if (length <= 0)
       throw new RecoverySolverRefusal("singular", "camera-essential: unresolved orientation frame");
     frames.push([
@@ -81,7 +87,7 @@ export function calibrateRecoveryEpipolarMatrix(
     AutoMovieGeometryMatrix3.transpose(second.inverse),
     AutoMovieGeometryMatrix3.multiply(essential, first.inverse),
   );
-  const pixelNorm: number = Math.hypot(...pixel);
+  const pixelNorm: number = recoveryNorm(pixel);
   if (pixelNorm <= 0)
     throw new RecoverySolverRefusal(
       "nonfinite",
@@ -90,8 +96,8 @@ export function calibrateRecoveryEpipolarMatrix(
   const meanRatio: number = (1 + ratio) / 2;
   const thirdRatio: number = factors.singularValues[2]! / largest;
   const relativeProjectionDiscrepancy: number =
-    Math.hypot(1 - meanRatio, ratio - meanRatio, thirdRatio) /
-    Math.hypot(1, ratio, thirdRatio);
+    AutoMovieGeometryMath.hypot(1 - meanRatio, ratio - meanRatio, thirdRatio) /
+    AutoMovieGeometryMath.hypot(1, ratio, thirdRatio);
   const poses: ICalibrateRecoveryEpipolarMatrixPose[] = [];
   const w: number[] = [0, -1, 0, 1, 0, 0, 0, 0, 1];
   for (const quarterTurn of [w, AutoMovieGeometryMatrix3.transpose(w)]) {

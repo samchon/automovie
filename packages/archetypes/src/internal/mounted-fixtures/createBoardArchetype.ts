@@ -38,7 +38,11 @@ export function createBoardArchetype(
   const sheet: readonly Dimension[] =
     params.form === undefined ? ["width", "height"] : [];
   const own: readonly Dimension[] = [
-    "width", "height", "depth", "mount", "mass",
+    "width",
+    "height",
+    "depth",
+    "mount",
+    "mass",
     ...(form.tray ? (["tray", "trayHeight"] as const) : []),
   ];
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {};

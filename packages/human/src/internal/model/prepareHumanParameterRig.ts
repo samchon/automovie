@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerStorage,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -8,9 +7,10 @@ import type { IPrepareHumanParameterRigRequest } from "./IPrepareHumanParameterR
 import type { IPrepareHumanParameterRigResult } from "./IPrepareHumanParameterRigResult";
 import { decodeHumanParameterRig } from "./decodeHumanParameterRig";
 import { encodeHumanParameterRig } from "./encodeHumanParameterRig";
-import type { humanFinding } from "./humanFinding";
+import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanParameterRigAddress } from "./humanParameterRigAddress";
+import { openHumanParameterRig } from "./openHumanParameterRig";
 import { placeHumanRig } from "./placeHumanRig";
 
 /**
@@ -40,27 +40,28 @@ export async function prepareHumanParameterRig(
     sdkIdentity,
     digest,
   );
-  let stored: IAutoMovieCompilerStorage.IStored | null = null;
-  if (replace !== true) {
-    stored = await storage.read(address);
-    if (stored !== null) {
-      const restored: IHumanParameterRig | null = decodeHumanParameterRig(
-        stored.bytes,
-        inputDigest,
-        sdkIdentity,
-      );
-      if (restored !== null) {
-        return {
-          success: true,
-          value: {
-            type: "restored",
-            address,
-            inputDigest,
-            size: stored.size,
-            rig: restored,
-          },
-        };
-      }
+  const { stored, publish } = await openHumanParameterRig(
+    storage,
+    address,
+    replace,
+  );
+  if (stored !== null) {
+    const restored: IHumanParameterRig | null = decodeHumanParameterRig(
+      stored.bytes,
+      inputDigest,
+      sdkIdentity,
+    );
+    if (restored !== null) {
+      return {
+        success: true,
+        value: {
+          type: "restored",
+          address,
+          inputDigest,
+          size: stored.size,
+          rig: restored,
+        },
+      };
     }
   }
   const built: ReturnType<typeof humanParameterRig> =
@@ -71,11 +72,16 @@ export async function prepareHumanParameterRig(
     inputDigest,
     sdkIdentity,
   );
-  await storage.store({
-    address,
-    expected: stored?.generation ?? null,
-    bytes,
-  });
+  if (!await publish(bytes)) return {
+    success: false,
+    value: null,
+    errors: [humanFinding(
+      "human.skeleton", "unsupported", ["parameters"],
+      "an unchanged parameter rig generation",
+      "The stored parameter rig changed during calibration. The new calibration was not published.",
+      address,
+    )],
+  };
   return {
     success: true,
     value: {

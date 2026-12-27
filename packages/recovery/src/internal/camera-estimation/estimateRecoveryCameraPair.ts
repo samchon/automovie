@@ -22,10 +22,10 @@ import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmission
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCameraViewSelection } from "./IRecoveryCameraViewSelection";
 import { admitRecoveryCameraPair } from "./admitRecoveryCameraPair";
-import { settleRecoveryCameraSeedControls } from "./settleRecoveryCameraSeedControls";
 import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
 import { relocateRecoveryCameraViews } from "./relocateRecoveryCameraViews";
 import { selectRecoveryCameraViews } from "./selectRecoveryCameraViews";
+import { settleRecoveryCameraSeedControls } from "./settleRecoveryCameraSeedControls";
 
 /**
  * Observe automatic image correspondences and estimate a calibrated relative

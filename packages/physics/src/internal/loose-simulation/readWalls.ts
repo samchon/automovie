@@ -40,7 +40,8 @@ export function readWalls(
   const { links, solids, owners, radii, meshes } = one;
   if (!links || !meshes || solids.length === 0 || own.activePoints.length === 0)
     return { pairs: [], readings: [] };
-  const poses: Float64Array = sharedPoses ?? placeLooseLinks(one, places, states, second);
+  const poses: Float64Array = sharedPoses ??
+    placeLooseLinks(one, places, states, second);
   const solidBoxes: Float64Array =
     sharedSolidBoxes ??
     boundLooseLinks(one, places, states, second).subarray(0, 6 * solids.length);
@@ -59,13 +60,12 @@ export function readWalls(
   const walls = own.walls;
   const kinds = meshes.kinds;
   const sparse = room.points;
-  const minimum: number = one.props.wallRadii?.maximum ?? 0;
   for (let i: number = 0; i < activePoints.length; ++i) {
     const point: number = activePoints[i]!;
     const px: number = places[3 * point]!;
     const py: number = places[3 * point + 1]!;
     const pz: number = places[3 * point + 2]!;
-    const reach: number = Math.max(radii[point]!, minimum) + near;
+    const reach: number = radii[point]! + near;
     box[0] = px - reach;
     box[1] = py - reach;
     box[2] = pz - reach;

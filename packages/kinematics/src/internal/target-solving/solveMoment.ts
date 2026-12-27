@@ -1,8 +1,10 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedOrder,
+  IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedReads,
+  IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -13,10 +15,16 @@ import { locateFindings } from "../finding-placing/locateFindings";
 import type { IStated } from "../joint-keeping/IStated";
 import { boundRates } from "../joint-keeping/boundRates";
 import type { IPasses } from "../leg-solving/IPasses";
+import { settleJoint } from "../pose-solve/settleJoint";
 import { placeCarried } from "../root-carrying/placeCarried";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import type { IHung } from "./IHung";
 import type { IPoseSolids } from "./IPoseSolids";
+import type { IRigWeight } from "./IRigWeight";
+import type { RepeatsAnswer } from "./RepeatsAnswer";
+import { goAlong } from "./goAlong";
+import { indexPairs } from "./indexPairs";
 import { narrowPose } from "./narrowPose";
 import { solidsOf } from "./solidsOf";
 import { weighUnknowns } from "./weighUnknowns";
@@ -26,7 +34,8 @@ import { weighUnknowns } from "./weighUnknowns";
  *
  * The parts are solved in their order, each on what the parts before it have found. A
  * body that is carried follows its holder without a solve, and it does so before a part
- * reads it. A pose with something wrong in it is played, and what is wrong is told.
+ * reads it. A joint of which nothing but its own value is asked is set to it without a question.
+ * A pose with something wrong in it is played, and what is wrong is told.
  */
 export function solveMoment(
   props: IMomentRequest,
@@ -34,19 +43,23 @@ export function solveMoment(
   const { passes, staging, reads, order, kept } = props;
   const carry = (
     pose: IAutoMovieResolvedPose,
-    changed?: IAutoMovieResolvedPose,
+    changed: readonly IAutoMovieResolvedPart.IUnknown[] | null,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     if (order.carried.length === 0) return { success: true, value: pose };
     let carried: IAutoMovieResolvedOrder["carried"] = order.carried;
-    if (changed !== undefined) {
+    if (changed !== null) {
+      if (changed.length === 0) return { success: true, value: pose };
       // Holders come first. Moving one also moves every load in the chain
       // below it, while a separate solve cannot change either rigid frame.
-      const moved: Set<number> = new Set(changed.bodies.map(({ body }) => body));
+      const whole: Set<number> = new Set();
       carried = carried.filter(({ body, statement }) => {
-        const [a, b] = staging.statements[statement]!.frames;
-        if (a!.type === "fixed" && b!.type === "fixed" && !moved.has(a!.body) && !moved.has(b!.body))
-          return false;
-        moved.add(body);
+        const isMoved: boolean = staging.statements[statement]!.frames.slice(0, 2).some((
+          frame,
+        ) =>
+          frame.type !== "fixed" || whole.has(frame.body) ||
+          changed.some((one) => one.body === frame.body && movesLink(staging.bodies[one.body]!.rig, one, frame.link)));
+        if (!isMoved) return false;
+        whole.add(body);
         return true;
       });
       if (carried.length === 0) return { success: true, value: pose };
@@ -64,16 +77,105 @@ export function solveMoment(
     });
   };
 
-  const first: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry(
-    props.near,
-  );
-  if (!first.success) return first;
-  let pose: IAutoMovieResolvedPose = first.value;
+  let pose: IAutoMovieResolvedPose = props.near;
+  // A single part looks at the pairs once anyway.
+  const index: ReturnType<typeof indexPairs> | null = props.solids === null || order.parts.length < 2
+    ? null
+    : indexPairs(props.solids.solids.pairs);
   const parts: AutoMovieKinematicsPoseSolve.ISolved[] = [];
+  /** What has moved since the loads were placed, or `null` before that. Setting a single joint reads none of them. */
+  let moved: IAutoMovieResolvedPart.IUnknown[] | null = null;
+  const place = (): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry(
+      pose,
+      moved,
+    );
+    moved = [];
+    return placed;
+  };
+  const take = (
+    part: IAutoMovieResolvedPart,
+    solved: AutoMovieKinematicsPoseSolve.ISolved,
+  ): void => {
+    const { bodies: found } = solved.pose;
+    if (found.length === 1) {
+      const only = found[0]!;
+      pose =
+        { bodies: pose.bodies.map((one) => one.body === only.body ? only : one) };
+    } else if (found.length > 1) {
+      const replacements = new Map<number, IAutoMovieResolvedPose.IBody>();
+      for (const one of found)
+        if (!replacements.has(one.body)) replacements.set(one.body, one);
+      pose =
+        { bodies: pose.bodies.map((one) => replacements.get(one.body) ?? one) };
+    }
+    if (moved !== null)
+      for (const unknown of part.unknowns) moved.push(unknown);
+  };
+  // Only a fresh position question can take a declared base as its answer.
+  const independent: readonly number[] = props.guess === null && props.former === undefined &&
+    props.rates === undefined && order.carried.length === 0 && !props.hung?.length ? props.bases : [];
   for (const part of order.parts) {
     const bodies: readonly number[] = part.unknowns.map(
       (unknown) => unknown.body,
     );
+    const weights: ReturnType<typeof weighUnknowns> = weighUnknowns({
+      staging,
+      part,
+      stated: props.stated,
+      bases: props.bases,
+      ...(props.weights && { weights: props.weights }),
+      ...(props.carried === undefined ? {} : { carried: props.carried }),
+    });
+    const masses: IMomentRequest["masses"] = props.masses.filter((mass) =>
+      mass.bodies.some((body) => bodies.includes(body)),
+    );
+    const solids: IPoseSolids["solids"] | null = props.solids === null
+      ? null
+      : solidsOf(
+          props.solids.solids,
+          props.solids.first,
+          new Set(bodies),
+          new Set(),
+          new Set(part.statements),
+          { staging, reads, unknowns: part.unknowns, ...(index && { index }) },
+        );
+    const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined && masses.length === 0 && solids === null
+      ? settleJoint(
+          {
+            staging,
+            part,
+            second: props.second,
+            side: props.side,
+            seconds: props.seconds,
+            near: pose,
+            ...weights,
+          },
+          independent,
+        )
+      : null;
+    if (known !== null) {
+      parts.push(known);
+      take(part, known);
+      continue;
+    }
+    const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = place();
+    if (!before.success) return before;
+    pose = props.hung === undefined || masses.length > 0
+      ? before.value
+      : goAlong(staging, passes.sweepTree, before.value, part.unknowns, props.hung);
+    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || props.reach !== undefined || props.repeats === undefined
+      ? null
+      : props.repeats(
+          part,
+          pose,
+          solids === null ? null : { solids, first: props.solids!.first },
+        );
+    if (again !== null) {
+      parts.push(again);
+      take(part, again);
+      continue;
+    }
     const { props: asked, widen } = narrowPose({
       staging,
       part,
@@ -81,14 +183,9 @@ export function solveMoment(
       side: props.side,
       seconds: props.seconds,
       near: pose,
-      ...weighUnknowns({
-        staging,
-        part,
-        stated: props.stated,
-        bases: props.bases,
-        ...(props.carried === undefined ? {} : { carried: props.carried }),
-      }),
+      ...weights,
       guess: props.guess,
+      ...(props.former === undefined ? {} : { former: props.former }),
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
       rolled: props.rolled.filter(({ statement }) =>
@@ -100,21 +197,10 @@ export function solveMoment(
       tracks: props.tracks,
       // An addition on a frame is laid over the finished movement, so no pose asks for it.
       moved: [],
-      solids: props.solids === null
-        ? null
-        : solidsOf(
-            props.solids.solids,
-            props.solids.first,
-            new Set(bodies),
-            new Set(),
-            new Set(part.statements),
-            { staging, unknowns: part.unknowns },
-          ),
+      solids,
       bases: null,
-      masses: props.masses.filter((mass) =>
-        mass.bodies.some((body) => bodies.includes(body)),
-      ),
-      reach: null,
+      masses,
+      reach: props.reach ?? null,
       rates: props.rates === undefined
         ? null
         : boundRates(part.unknowns, props.rates),
@@ -131,19 +217,37 @@ export function solveMoment(
       return { success: false, value: null, errors: findingsOf(solved) };
     findingsOf(solved).forEach((finding) => passes.tell(finding));
     parts.push(widen(found));
-    const answer: IAutoMovieResolvedPose = found.pose;
-    const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry({
-      bodies: pose.bodies.map(
-        (one) => answer.bodies.find((other) => other.body === one.body) ?? one,
-      ),
-    }, answer);
-    if (!next.success) return next;
-    pose = next.value;
+    take(part, found);
   }
+  const last: IAutoMovieStagingResult<IAutoMovieResolvedPose> = place();
+  if (!last.success) return last;
+  const yields: readonly number[] = parts.flatMap((part) =>
+    Array.from(part.yields ?? []),
+  );
   return {
     success: true,
-    value: { pose, asked: order.parts, parts },
+    value: {
+      pose: last.value,
+      asked: order.parts,
+      parts,
+      ...(order.carried.length === 0 ? {} : { carried: order.carried }),
+      ...(yields.length === 0 ? {} : { yields: Int32Array.from(yields) }),
+    },
   };
+}
+
+/** Whether some freedoms of a body move one of its links. One that leads others may move any of them. */
+function movesLink(
+  { couplings, coordinates: all, links }: IAutoMovieResolvedRig,
+  { root, coordinates }: IAutoMovieResolvedPart.IUnknown,
+  link: number,
+): boolean {
+  if (root) return true;
+  if (coordinates.length === 0) return false;
+  return couplings.length > 0 || coordinates.some((coordinate) => {
+    const { link: own } = all[coordinate]!;
+    return own >= 0 && own <= link && link <= links[own]!.last;
+  });
 }
 
 /** Rounds after which a solve gives up. Then its answer counts as undecided. ASSUMED: a solve that begins near its answer needs a few. */
@@ -165,6 +269,12 @@ interface IMomentRequest {
   /** Every body, from which the answer departs as little as it can. */
   readonly near: IAutoMovieResolvedPose;
   readonly guess: IAutoMovieResolvedPose | null;
+  /** The answer that the same statements had here before, from which each part goes on. Absent for a new question. */
+  readonly former?: IAutoMovieResolvedPose;
+  /** Neighbouring poses that bound the travel of the joints. */
+  readonly reach?: AutoMovieKinematicsPoseSolve.IReach;
+  /** What hangs on a link that this moment moves, and goes along with it before it is searched. Absent, each starts at `near`. */
+  readonly hung?: readonly IHung[];
   readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
   readonly ways: AutoMovieKinematicsPoseSolve.IProps["ways"];
   /** Where each round side is after its way until then. */
@@ -174,6 +284,8 @@ interface IMomentRequest {
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
   /** What has to be kept apart there, or `null` for nothing. */
   readonly solids: IPoseSolids | null;
+  /** Gives the answer that a part got before where its question is the same. Absent, each part is asked. */
+  readonly repeats?: RepeatsAnswer;
   /** Bounds of the rates, where some are asked. */
   readonly rates?: IRateBound;
   /** Which freedoms have a value from a base there, and the numbers of these bases. */
@@ -181,6 +293,8 @@ interface IMomentRequest {
   /** Bodies whose roots are carried rigidly by a holding relation included in `order.parts`. */
   readonly carried?: ReadonlySet<number>;
   readonly bases: readonly number[];
+  /** What a departure costs on the rigs that were weighed before. */
+  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
   /** Frames that belong to another movement than this one. */
   readonly tracks: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tracks"]>;
 }

@@ -21,12 +21,13 @@ test("admits rows that sum to one, also after storage in 16 bits", (): void => {
 });
 
 test("names the number, the part and the place of points without complete weight", (): void => {
-  for (const row of [[0, 0], [NaN, 1], [-0.5, 1.5], [0.5, 0.49]] as const)
+  for (const row of [[0, 0], [1, 1], [-0.5, 1.5], [0.5, 0.49]] as const)
     assert.throws(
       (): void => admitHumanSkinRows(skin(row)),
       /^Error: 1 of 3 points .* point 1 of thumb at \(0\.5000, 1\.2500, -0\.1250\) m\.$/u,
     );
   assert.throws((): void => admitHumanSkinRows(skin([0.5, 0.5], [0, 2])), /point 1 of thumb/u);
+  assert.throws((): void => admitHumanSkinRows(skin([0.5, 0.5], [0.5, 1])), /point 1 of thumb/u);
   assert.throws((): void => admitHumanSkinRows({ ...skin([0, 0]), weights: new Array<number>(6).fill(0) }), /^Error: 3 of 3 .* point 0 of trunk/u);
   assert.throws((): void => admitHumanSkinRows({ ...skin([0, 0]), coordinates: [] }), /point 1 at/u);
 });

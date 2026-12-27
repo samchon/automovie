@@ -2,6 +2,7 @@ import type { ILoosePressed } from "./ILoosePressed";
 import type { ILooseSunken } from "./ILooseSunken";
 import { areaOfContact } from "./areaOfContact";
 import { blendSunken } from "./blendSunken";
+import { squared } from "./squared";
 
 /** Places and weights of the formula of Gauss with three points over the way from 0 to 1. */
 const GAUSS: readonly (readonly [share: number, weight: number])[] = [
@@ -48,7 +49,7 @@ export function pressLine(
   const fall: number = b.depth - a.depth;
   // The places lie in the middle of the overlap, so they keep half of the difference in depth.
   const square: number = a.place.reduce(
-    (sum, value, axis) => sum + (b.place[axis] - value) ** 2,
+    (sum, value, axis) => sum + squared(b.place[axis] - value),
     -(fall * fall) / 4,
   );
   const seen: number = Math.sqrt(Math.max(0, square));

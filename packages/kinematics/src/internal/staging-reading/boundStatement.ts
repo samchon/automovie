@@ -102,14 +102,14 @@ export function boundStatement(
     const begin: number = approach.from === undefined
       ? -1
       : momentOf(approach.from, [...place, "from"]);
-    bound(begin, wish, time);
+    approaches(begin, 0);
     approach.own?.forEach(
       ({ from: start, later = 0, beside }, index: number): void => {
         const own: Reading.ReadingPath = [...place, "own", index];
         const base: number = start === undefined
           ? begin
           : momentOf(start, [...own, "from"]);
-        bound(base, wish, (later as number) + time);
+        approaches(base, later as number);
         beside?.forEach(({ from: one, to: other }, movement: number): void => {
           const first: number = momentOf(one, [
             ...own,
@@ -127,6 +127,12 @@ export function boundStatement(
         });
       },
     );
+
+    /** List a way to the wish. It is bound once all ties between moments are known. */
+    function approaches(start: number, later: number): void {
+      if (start >= 0 && wish >= 0)
+        reading.approaches.push({ address, from: start, to: wish, later });
+    }
   }
 
   /**
@@ -150,7 +156,9 @@ export function boundStatement(
     });
     if (statement.type === "keys") {
       // The first and the last key are the edges of the statement, so the others lie between them.
-      const listed: readonly number[] = keys.map(({ at }, index: number): number => momentOf(at, ["keys", index, "at"]));
+      const listed: readonly number[] = keys.map(
+        ({ at }, index: number): number => momentOf(at, ["keys", index, "at"]),
+      );
       for (const moment of new Set(listed)) {
         bound(listed[0]!, moment, 0);
         bound(moment, listed.at(-1)!, 0);
@@ -158,9 +166,15 @@ export function boundStatement(
     }
     // The coordinates of one joint mostly share their keys.
     const listed: Map<string, readonly number[]> = new Map(
-      [...tracks.values()].map((moments): readonly [string, readonly number[]] => [moments.join(), moments]),
+      [...tracks.values()].map(
+        (moments): readonly [string, readonly number[]] => [
+          moments.join(),
+          moments,
+        ],
+      ),
     );
-    for (const moments of listed.values()) reading.tracks.push({ address, moments });
+    for (const moments of listed.values())
+      reading.tracks.push({ address, moments });
   }
 
   function boundRows(value: unknown, place: Reading.ReadingPath): void {
@@ -182,7 +196,11 @@ export function boundStatement(
         : undefined;
       if (isMoment(at)) {
         const moment: number = momentOf(at, [...place, index, "at"]);
-        bound(before, moment, isWholeStaging(reading, before, moment) ? 0 : time);
+        bound(
+          before,
+          moment,
+          isWholeStaging(reading, before, moment) ? 0 : time,
+        );
         before = moment;
       }
       boundRows(row, [...place, index]);

@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import { test } from "vitest";
+
+import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
+import { seatHumanHead } from "./seatHumanHead";
+
+/** Radius of a neck, and the ways of the throat and the nape from its bones, of which the throat is the nearer one. */
+const NECK: number = 40;
+const DEEP: { readonly front: number; readonly back: number } = { front: 38, back: 62 };
+/** Radius of the trunk where the neck ends, and the degrees by which the shoulders fall from there. */
+const FOOT: number = 50;
+const FALL: number = 20 * Math.PI / 180;
+/** Millimetres between two joints of the upright bone. */
+const BONE: number = 200;
+const [FIRST, TIP]: readonly [number, number] = [2.83, 3.4];
+const TURNS: readonly number[] = Array.from({ length: 36 }, (_, i) => 10 * i - 90);
+/** The nearest point of the trunk is looked for on a net of points. */
+const NET: number = 0.6;
+
+/** Half breadth of the shoulders, which widen below the neck alone. The throat and the nape are upright. */
+const wide = (place: number): number => FOOT + Math.max(0, BONE * (3 - place)) * AutoMovieGeometryMath.cos(FALL) / AutoMovieGeometryMath.sin(FALL);
+function radiusOf(place: number, angle: number): number {
+  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
+  return 1 / AutoMovieGeometryMath.hypot(cos / wide(place), sin / (sin > 0 ? DEEP.front : DEEP.back));
+}
+const at = (place: number, turn: number): AutoMovieVector3Tuple => {
+  const angle: number = turn * Math.PI / 180;
+  const radius: number = radiusOf(place, angle);
+  return [radius * AutoMovieGeometryMath.cos(angle), BONE * place, radius * AutoMovieGeometryMath.sin(angle)];
+};
+const TRUNK: Parameters<typeof seatHumanHead>[1] = {
+  reach: { from: 0, root: 1, tip: TIP, to: 5, depth: 0 }, at,
+  placeOf: ([, y]) => y / BONE,
+  frame: (place) => ({ origin: [0, BONE * place, 0], front: [0, 0, 1], side: [1, 0, 0], along: [0, 1, 0] }),
+  bearing: ([x, , z]) => ({ direction: AutoMovieGeometryMath.atan2(z, x) * 180 / Math.PI, out: V.unit([x, 0, z])! }),
+  over: ([x, y, z]) => AutoMovieGeometryMath.hypot(x, z) - radiusOf(y / BONE, AutoMovieGeometryMath.atan2(z, x)),
+};
+
+/** Shortest way from a point to the trunk's skin. */
+function wayTo(point: AutoMovieVector3Tuple): number {
+  let least: number = Infinity;
+  for (let place: number = 2.4; place <= 3.4; place += 0.01) for (let turn: number = -180; turn < 180; turn += 3)
+    least = Math.min(least, V.norm(V.sub(at(place, turn), point)));
+  return least;
+}
+
+test("the root of the head begins as deep under every skin of the trunk as the join asks", (): void => {
+  // The head's own root is narrower than the shoulders, so it lies far inside them already.
+  const { rows: [first], start } = seatHumanHead({ detail: 1, rows: [TURNS.map((turn): AutoMovieVector3Tuple => {
+    // It leans over the sections of the trunk, too.
+    const place: number = FIRST + 0.1 * AutoMovieGeometryMath.sin(turn * Math.PI / 180);
+    const [x, y, z]: AutoMovieVector3Tuple = at(place, turn);
+    return [x * FOOT / wide(place), y, z];
+  })] }, TRUNK, NECK, NECK);
+  const shallow: string[] = first!.map(wayTo).flatMap((way, i) => (way < HUMAN_HEAD_REACH.depth * NECK - NET ? [`${way.toFixed(2)} mm in the direction ${TURNS[i]}`] : []));
+  assert.deepEqual(shallow, []);
+  // The point that closes the root lies inside the ring, round which its faces go once.
+  const turned: number[] = first!.map((point, i) => V.cross(V.sub(point, start!), V.sub(first![(i + 1) % first!.length]!, start!))[1]);
+  assert.ok(turned.every((one) => one < 0), `${turned.map((one) => one.toFixed(2)).join(" ")}`);
+});
+
+test("the jaw and the floor under the chin stay where they stand off the neck", (): void => {
+  // Half a neck's radius before the skin, both under and over the place at which the neck of the trunk ends.
+  const stand = (place: number): AutoMovieVector3Tuple[] => TURNS.map((turn) => {
+    const point: AutoMovieVector3Tuple = at(place, turn);
+    return V.add(point, V.scale(TRUNK.bearing(point, place).out, NECK / 2));
+  });
+  const rows: AutoMovieVector3Tuple[][] = [TURNS.map((turn) => at(FIRST, turn)), stand(TIP - 0.2), stand(TIP + 0.05), stand(TIP + 0.3)];
+  const { rows: [, ...seated] } = seatHumanHead({ detail: 1, rows }, TRUNK, NECK, NECK);
+  // ESTIMATE: a tenth of a millimetre is not seen.
+  for (const [i, row] of seated.entries()) for (const [k, point] of row.entries()) assert.ok(V.norm(V.sub(point, rows[i + 1]![k]!)) < 0.1, `row ${i}: ${point} for ${rows[i + 1]![k]}`);
+});
+
+test("the root of the head leaves the skin of the neck without a slope", (): void => {
+  // At a tenth of its way down a root with a slope would already lie a tenth of its depth under the skin.
+  const place: number = TIP - 0.1 * (TIP - FIRST);
+  const { rows: [, row, on] } = seatHumanHead({ detail: 1, rows: [FIRST, place, TIP].map((one) => TURNS.map((turn) => at(one, turn))) }, TRUNK, NECK, NECK);
+  for (const point of row!) {
+    const off: number = TRUNK.over(point, place);
+    assert.ok(off < 0 && off > -0.02 * DEEP.back, `${off.toFixed(2)} mm`);
+  }
+  for (const [i, point] of on!.entries()) assert.ok(V.norm(V.sub(point, at(TIP, TURNS[i]!))) < 1e-9);
+});
+
+
+test.each([12, 24])("a missing root stops after the first %s points and an exterior root seats inside", (n): void => {
+  const ring: AutoMovieVector3Tuple[] = Array.from({ length: n }, (_, i) => {
+    const turn: number = 2 * Math.PI * i / n;
+    return [80 * AutoMovieGeometryMath.cos(turn), 600, 80 * AutoMovieGeometryMath.sin(turn)];
+  });
+  const head = { detail: 1, rows: [ring, ring.map(([x, , z]): AutoMovieVector3Tuple => [x, 700, z])] };
+  let projections: number = 0;
+  let reads: number = 0;
+  const cylinder: typeof TRUNK = {
+    ...TRUNK,
+    at(place, turn) {
+      ++reads;
+      const angle: number = turn * Math.PI / 180;
+      return [40 * AutoMovieGeometryMath.cos(angle), BONE * place, 40 * AutoMovieGeometryMath.sin(angle)];
+    },
+    over: ([x, , z]) => AutoMovieGeometryMath.hypot(x, z) - 40,
+  };
+  assert.equal(seatHumanHead(head, { ...cylinder, placeOf: () => { ++projections; return null; } }, 40, 40), head);
+  assert.equal(projections, n);
+  assert.equal(reads, 0);
+  const { rows, start } = seatHumanHead(head, cylinder, 40, 40);
+  assert.equal(reads, 25 * 13);
+  for (const point of [...rows[0]!, start!]) assert.ok(cylinder.over(point, 3) < -28.552);
+  assert.deepEqual(rows[1], head.rows[1]);
+});

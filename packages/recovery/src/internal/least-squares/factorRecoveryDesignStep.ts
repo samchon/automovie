@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { factorRecoveryMapDesign } from "../camera-sparse-fit/factorRecoveryMapDesign";
+import type { IRecoveryDesignBlocks } from "./IRecoveryDesignBlocks";
 import type { IRecoveryDesignDirection } from "./IRecoveryDesignDirection";
 import type { IRecoveryDesignStep } from "./IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresStep } from "./IRecoveryLeastSquaresStep";
@@ -17,12 +18,22 @@ import { solveRecoveryDampedStep } from "./solveRecoveryDampedStep";
  * undamped design. Never form the normal matrix.
  */
 export function factorRecoveryDesignStep(
-  design: { readonly rows: readonly (readonly number[])[]; readonly right: readonly number[] },
+  design: {
+    readonly rows: readonly (readonly number[])[];
+    readonly right: readonly number[];
+    readonly blocks?: IRecoveryDesignBlocks;
+  },
   minimumRatio: number,
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IRecoveryDesignStep {
   const factor: IAutoMovieRecoveryMapDesignFactor =
-    factorRecoveryMapDesign(design.rows, design.right, minimumRatio, budget);
+    factorRecoveryMapDesign(
+      design.rows,
+      design.right,
+      minimumRatio,
+      budget,
+      design.blocks,
+    );
   const { rank, scales, rows, solveRight, designRatio } = factor;
   const width: number = scales.length;
   const directions: IRecoveryDesignDirection[] = [];
@@ -45,17 +56,17 @@ export function factorRecoveryDesignStep(
     return solveRecoveryDampedStep(directions, scales, damping);
   }
   // V diag(1 / sigma^2) V^T in normalized coordinates.
-  function covariance(): number[][] {
-    return scales.map((first: number, a: number): number[] =>
-      scales.map((second: number, b: number): number =>
-        directions.reduce(
-          (
-            sum: number,
-            { vector, singular }: IRecoveryDesignDirection,
-          ): number => sum + (vector[a]! / singular) * (vector[b]! / singular),
-          0,
-        ) / first / second),
-    );
+  function entry(a: number, b: number): number {
+    return directions.reduce(
+      (sum: number, { vector, singular }: IRecoveryDesignDirection): number =>
+        sum + (vector[a]! / singular) * (vector[b]! / singular), 0,
+    ) / scales[a]! / scales[b]!;
   }
-  return { gradient, designRatio, covariance, solve };
+  function covariance(): number[][] {
+    return scales.map((_, a) => scales.map((_, b) => entry(a, b)));
+  }
+  function variances(count: number): number[] {
+    return Array.from({ length: count }, (_, k) => entry(k, k));
+  }
+  return { gradient, designRatio, covariance, variances, solve };
 }

@@ -1,16 +1,19 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryPhotoSubject,
 } from "@automovie/interface";
 
-import { refusePhotoInput } from "./refusePhotoInput";
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
 import { PHOTO_ROTATION_ERROR } from "./PHOTO_ROTATION_ERROR";
 import { createPhotoAxes } from "./createPhotoAxes";
+import { refusePhotoInput } from "./refusePhotoInput";
 
 /**
  * Read a subject and join the measures that one oblique mark can mix.
@@ -47,7 +50,7 @@ export function preparePhotoFamilies(
     value: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple | null {
     const [x, y, z] = value;
-    const length: number = Math.hypot(x, y, z);
+    const length: number = AutoMovieGeometryMath.hypot(x, y, z);
     if (Math.abs(length - 1) <= PHOTO_ROTATION_ERROR) return [x, y, z];
     refuse(path, value, "a unit vector", "Divide the direction by its length.");
     return length > 0 && length < Infinity

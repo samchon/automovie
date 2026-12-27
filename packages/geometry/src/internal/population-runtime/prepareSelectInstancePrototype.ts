@@ -26,9 +26,7 @@ export function prepareSelectInstancePrototype<
 ): (slot: number, explicit: string | undefined) => Choice {
   const choices: readonly Choice[] = population.prototypes;
   if (choices.length === 0) return (): never => {
-    throw new Error(
-      `Population "${population.id}" has no prototype choices.`,
-    );
+    throw new Error(`Population "${population.id}" has no prototype choices.`);
   };
   const byId = new Map<string, Choice>();
   for (const choice of choices)

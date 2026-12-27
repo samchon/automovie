@@ -36,19 +36,20 @@ export function checkHolders(
   );
   statements.forEach(
     (
-      { statement, frames }: IAutoMovieResolvedStatement,
+      one: IAutoMovieResolvedStatement,
       index: number,
     ): void => {
       const span: IGroupSpan | null = spans[index];
-      if (statement.type !== "relation" || span === null) return;
+      if (one.statement.type !== "relation" || span === null) return;
       const held: Set<number> = new Set(
-        frames.flatMap((frame) => frameNeeds(frame)).filter(([, moment]) => moment < 0).map(
+        one.frames.flatMap((frame) => frameNeeds(frame)).filter(([, moment]) => moment < 0).map(
           ([body]) => body,
         ),
       );
       for (const body of held) holders[body].push([index, span]);
     },
   );
+  let moved: ReturnType<typeof isMovedWithin> | undefined;
   return bodies.flatMap((
     { id, fixed, rig }: IAutoMovieResolvedBody,
     body: number,
@@ -56,16 +57,19 @@ export function checkHolders(
     if (fixed || rig.coordinates.length > 0) return [];
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
     const order = holders[body].sort(([a, one], [b, other]): number => one.from - other.from || a - b);
+    if (order.length < 2) return [];
+    const begins = new Set<number>();
+    for (const [number, span] of order) {
+      const { statement } = statements[number];
+      if (statement.type === "relation" && statement.begin !== undefined)
+        begins.add(span.from);
+    }
     let last: readonly [statement: number, span: IGroupSpan] | null = null;
     for (const next of order) {
       const [index, { from }]: readonly [number, IGroupSpan] = next;
       if (last !== null && from > last[1].to) {
         const [before, { to }]: readonly [number, IGroupSpan] = last;
-        const meant: boolean =
-          order.some(([one, span]): boolean => {
-            const { statement } = statements[one];
-            return span.from === from && statement.type === "relation" && statement.begin !== undefined;
-          }) || statements.some((one, at): boolean => isMovedWithin(one, spans[at], body, to, from));
+        const meant: boolean = begins.has(from) || (moved ??= isMovedWithin(statements, spans))(body, to, from);
         if (!meant)
           errors.push(cutFinding({
             kind: "missing",

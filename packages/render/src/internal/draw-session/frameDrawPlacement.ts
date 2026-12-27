@@ -71,7 +71,9 @@ export async function frameDrawPlacement(
       call.request,
       seconds,
     );
-    const box: IAutoMovieRenderViewerSubjectBounds | null = handle.bounds(view.focus);
+    const box: IAutoMovieRenderViewerSubjectBounds | null = handle.bounds(
+      view.focus,
+    );
     union = uniteSubjectBounds(union, box);
     if (view.focus !== null && union === null)
       whole = uniteSubjectBounds(whole, handle.bounds());

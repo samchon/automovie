@@ -31,14 +31,25 @@ export function boundPieces(props: {
   readonly tolerance: number;
 }): readonly IAskedDuration[] {
   const { statement, curve, begin, limit, seconds, tolerance } = props;
-  const moments: readonly number[] = Array.from(props.moments).reverse();
-  const knots: readonly (number | undefined)[] = Array.from(
-    curve.times,
-    (second) =>
-      moments.find(
-        (moment) => Math.abs(seconds[moment]! - begin - second) <= tolerance,
-      ),
-  );
+  // Prefer the closest knot. Equal times still select the last declared
+  // key, but a neighbour one tolerance away cannot hide an exact match.
+  const exact = new Map<number, number>();
+  for (const moment of props.moments)
+    exact.set(seconds[moment]! - begin, moment);
+  const knots = Array.from(curve.times, (second) => {
+    const same = exact.get(second);
+    if (same !== undefined) return same;
+    let nearest: number | undefined;
+    let distance = tolerance;
+    for (const moment of props.moments) {
+      const gap = Math.abs(seconds[moment]! - begin - second);
+      if (gap <= distance) {
+        nearest = moment;
+        distance = gap;
+      }
+    }
+    return nearest;
+  });
   return knots.slice(1).flatMap((to, piece): readonly IAskedDuration[] => {
     const from: number | undefined = knots[piece];
     if (from === undefined || to === undefined || from === to) return [];

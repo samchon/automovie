@@ -9,7 +9,7 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/statement/turnedBy";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { GROUND_TOP } from "./GROUND_TOP";
 
@@ -22,7 +22,7 @@ export namespace liesOnBack {
    */
   export function placed({ facing = 0, at, ...props }: Pick<Parameters<typeof placePerson>[0], "id" | "person" | "values"> & { readonly at: IAutoMovieVector3; readonly facing?: number }): IPlacedModel {
     const { body, ...model } = placePerson({ ...props, at });
-    const rotation = AutoMovieGeometryQuaternion.multiply(turnedBy("y", facing), turnedBy("x", -90));
+    const rotation = AutoMovieGeometryQuaternion.multiply(rotatedBy("y", facing), rotatedBy("x", -90));
     return { ...model, body: { ...body, start: { in: { type: "world" }, place: { position: { ...at, y: at.y + DEEP }, rotation }, values: props.values ?? [] } } };
   }
 

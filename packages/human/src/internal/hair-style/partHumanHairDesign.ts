@@ -29,17 +29,19 @@ export function partHumanHairDesign(
       (from[0] * way[0] +
         from[1] * way[1] +
         from[2] * way[2]) /
-        (way[0] ** 2 +
-        way[1] ** 2 +
-        way[2] ** 2);
+        (way[0] * way[0] +
+        way[1] * way[1] +
+        way[2] * way[2]);
     const t: number = Math.min(1, Math.max(0, along));
-    const distance: number = Math.hypot(
+    const [x, y, z]: AutoMovieVector3Tuple = [
       from[0] - t * way[0],
       from[1] - t * way[1],
       from[2] - t * way[2],
-    );
-    if (distance >= least) continue;
-    least = distance;
+    ];
+    // The squares have the order of the distances.
+    const square: number = x * x + y * y + z * z;
+    if (square >= least) continue;
+    least = square;
     const across: number = at[0]! * (a[1] * b[2] -
       a[2] * b[1]) + at[1]! * (a[2] * b[0] -
       a[0] * b[2]) +

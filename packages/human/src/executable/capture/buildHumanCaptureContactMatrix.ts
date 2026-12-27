@@ -31,6 +31,7 @@ import type { IHumanCaptureSurveyScene } from "./IHumanCaptureSurveyScene";
 import { buildHumanCaptureSurvey } from "./buildHumanCaptureSurvey";
 import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
 import { listHumanCaptureShots } from "./listHumanCaptureShots";
+import { timeHumanContact } from "./timeHumanContact";
 import { prepareHumanCapturePoses } from "./prepareHumanCapturePoses";
 
 /**
@@ -65,7 +66,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
 } = {}): IHumanCaptureSurveyScene {
   const { person, prepared, instance }: IHumanCaptureFigure = figure;
   const poses: ReadonlyMap<IHumanCaptureAction, IHumanCaptureContactPose> = new Map(
-    listHumanCaptureContactPoses({ prepared, pose: prepareHumanCapturePoses(prepared, figure.touch) })
+    listHumanCaptureContactPoses({ prepared, pose: prepareHumanCapturePoses(prepared, figure.touch, figure.relaxed) })
       .map((pose): [IHumanCaptureAction, IHumanCaptureContactPose] => [pose.action, pose]),
   );
   const stood: IHumanCaptureAction[] = [];
@@ -119,11 +120,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
     if (!update.success)
       throw new Error(`Contact pose ${action.name}: ${update.errors.map((e) => e.reason).join("; ")}`);
     const posing: number = performance.now() - start;
-    const inspection: ReturnType<IHumanSelfContact["inspect"]> = contact.inspect(
-      probe,
-    );
-    if (inspection.kind === "unknown")
-      throw new Error("The contact pose belongs to a different preparation.");
+    const inspection = timeHumanContact(contact, probe);
     measured = {
       ...inspection,
       placement: posing + inspection.placement,
@@ -261,7 +258,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
       const pose: IHumanCaptureAction = survey.shown().action;
       if (verifyReadback && sample.auditRaster !== undefined)
         compareSkin(sample.auditRaster.renderer);
-      const { measurement, verdicts, placement, parity, model } = measure();
+      const { milliseconds, verdicts, placement, parity, model } = measure();
       const findings: IAutoMovieInspectionDiagnostics.IFinding[] = verdicts.map(
         (
           verdict: IMeasured["verdicts"][number],
@@ -329,7 +326,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
             { name: "preparation", value: preparation, unit: "ms" },
             {
               name: "measurement",
-              value: measurement.milliseconds,
+              value: milliseconds,
               unit: "ms",
             },
           ],
@@ -364,6 +361,10 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
 
 /** One pose's measured self-contact and how it stands. */
 interface IMeasured extends IHumanContactInspection {
+  /** Pose update and position readback in milliseconds. */
+  readonly placement: number;
+  /** Contact measurement in milliseconds. */
+  readonly milliseconds: number;
   /** Comparison on the first offscreen inspection of the pose. */
   parity?: IAutoMovieInspectionDiagnostics.IFinding;
   /** Each pair's measured witness, shared by every view of the placement. */

@@ -84,6 +84,30 @@ describe("fitRecoveryScalarProfiles", (): void => {
       assert.throws(() => fitRecoveryScalarProfiles(samples, spans, rank), diagnostic);
   });
 
+  test("keeps the common rank and independent controls through uneven knot steps", (): void => {
+    const stations: number[] = [0, 5, 15, 20, 27, 39, 46, 57, 60, 65, 73, 80, 98];
+    const samples: Sample[] = stations.map((yMm: number): Sample => ({
+      yMm,
+      values: [yMm, 30, 0, -yMm * yMm, yMm % 7],
+    }));
+    const batch = fitRecoveryScalarProfiles(samples, 5, 1e-10);
+    for (let field: number = 0; field < 5; field++) {
+      const single = fitRecoveryScalarProfiles(
+        samples.map(({ yMm, values }: Sample): Sample => ({
+          yMm,
+          values: [values[field]!],
+        })),
+        5,
+        1e-10,
+      );
+      assert.equal(batch.rankRatio, single.rankRatio);
+      for (const [index, span] of single.spans.entries()) {
+        assert.deepEqual(batch.spans[index]!.interval, span.interval);
+        assert.deepEqual(batch.spans[index]!.profiles[field], span.profiles[0]);
+      }
+    }
+  });
+
   test("refuses a fit whose spline columns fall below the admitted rank ratio", (): void => {
     assert.throws(
       () => fitRecoveryScalarProfiles(linearSamples(), 1, 0.999),

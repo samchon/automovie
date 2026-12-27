@@ -30,7 +30,8 @@ export function declareProjectileBall(
   const made = params.material;
   const surface = made ?? ball.surface;
   // Another material brings its own look where the author states no color.
-  const color = params.colors?.ball ?? (made === undefined ? ball.color : undefined);
+  const color = params.colors?.ball ??
+    (made === undefined ? ball.color : undefined);
   const coefficient =
     params.dragCoefficient === undefined
       ? ball.drag

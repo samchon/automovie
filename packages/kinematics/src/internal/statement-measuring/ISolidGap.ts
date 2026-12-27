@@ -3,6 +3,9 @@ export interface ISolidGap {
   /** Number of the pair in the solids. */
   readonly pair: number;
 
+  /** Inner link of a containment goal, whose outer links are alternatives. */
+  readonly inner?: number;
+
   /** Metres between the surfaces, negative for a depth. */
   readonly distance: number;
 

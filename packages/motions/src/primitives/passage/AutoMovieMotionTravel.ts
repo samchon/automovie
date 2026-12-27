@@ -3,14 +3,18 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
   IAutoMovieStagingPace,
-  IAutoMovieStagingValue,
   IAutoMovieStagingTolerance,
+  IAutoMovieStagingValue,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AHEAD } from "../../internal/statement/AHEAD";
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
+import { UP } from "../../internal/statement/UP";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
@@ -21,9 +25,7 @@ import { lasts } from "../../internal/statement/lasts";
 import { leaning } from "../../internal/statement/leaning";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
-import { AHEAD } from "../../internal/statement/AHEAD";
-import { ORIGIN } from "../../internal/statement/ORIGIN";
-import { UP } from "../../internal/statement/UP";
+import { sum } from "../../internal/statement/sum";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
@@ -104,6 +106,15 @@ export namespace AutoMovieMotionTravel {
 
     /** Degrees or metres in a second. */
     readonly rate: number;
+
+    /**
+     * Seconds in which it takes up the rate, and in which it comes to rest again at the end of the act.
+     * Absent, it has the rate from the first second to the last, as a propeller that already turned
+     * and still turns when the staging or the next act takes over.
+     *
+     * @minimum 0
+     */
+    readonly ramp?: number;
   }
 
   /** A joint with its values. */
@@ -154,7 +165,9 @@ export namespace AutoMovieMotionTravel {
    */
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
-    return act(props, ({ frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance }) => {
+    return act(props, (
+      { frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance },
+    ) => {
       const last: number = marks[marks.length - 1]!.at;
       const whole: number = stays ?? last;
       const second = (seconds: number) => at("begin", seconds);
@@ -166,23 +179,34 @@ export namespace AutoMovieMotionTravel {
             type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,
             course: {
               type: "points" as const, frame, in: held(frame, at("begin")),
-              points: marks.map(({ at: seconds, x = 0, y = 0, z = 0, velocity }: IMark) => stated({ place: ORIGIN, shift: { x, y, z }, at: second(seconds), velocity })),
+              points: marks.map((
+                { at: seconds, x = 0, y = 0, z = 0, velocity }: IMark,
+              ) => stated({ place: ORIGIN, shift: { x, y, z }, at: second(seconds), velocity })),
               attitude: faces === "keyed"
                 ? { type: "keyed" as const, keys: marks.map((mark: IMark) => ({ at: second(mark.at), rotation: leaning(mark) })) }
                 : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
             },
           })]),
-          ...(rolls === undefined ? [] : rolling(location, rolls)),
-          ...turns.map(({ joint, rate }: ITurn, index: number): StatementDraft => ({
-            type: "path", id: `turns${index}`, during: all, pace: { type: "keyed" }, course: { type: "rate", coordinate: { body, ...joint }, rate },
+          ...(rolls === undefined ? [] : rolling(location, rolls, at("end"))),
+          ...turns.map((
+            { joint, rate, ramp }: ITurn,
+            index: number,
+          ): StatementDraft => ({
+            type: "path", id: `turns${index}`, during: all, pace: ramp === undefined ? { type: "keyed" } : { type: "even", ramp }, course: { type: "rate", coordinate: { body, ...joint }, rate },
           })),
-          ...keys.map(({ joint, pace, values }: IKeys, index: number): StatementDraft => ({
+          ...keys.map((
+            { joint, pace, values }: IKeys,
+            index: number,
+          ): StatementDraft => ({
             type: "keys", id: `keys${index}`, body, pace,
             keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
-          ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({
-            id: `beats${index}`, location, from: second(from), lasts: to - from, ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
-            on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: order * trails })),
+          ...beats.map((
+            { joints, period, trails = 0, ahead = 0, ramp, from = 0, to = whole }: IBeat,
+            index: number,
+          ): StatementDraft => AutoMovieMotionPosture.layOver({
+            id: `beats${index}`, location, from: second(from), lasts: to === from ? 0 : sum(to, { value: from, factor: -1 }), ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
+            on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: sum({ value: order, factor: trails }) })),
           })),
         ],
       };
@@ -245,10 +269,26 @@ export namespace AutoMovieMotionTravel {
       const { moments, end } = lasts("begin", stays);
       return {
         moments,
-        way: members.flatMap(({ frame, later, aside, hold, rolls }: IMember, index: number): readonly StatementDraft[] => [
-          joined(`follows${index}`, during(at("begin"), end), shifted(later === 0 ? leader : { type: "delayed", frame: leader, seconds: later }, aside), frame, stated({ hold })),
-          ...(rolls === undefined ? [] : rolling(location, rolls, index)),
-        ]),
+        way: members.flatMap(
+          (
+            { frame, later, aside, hold, rolls }: IMember,
+            index: number,
+          ): readonly StatementDraft[] => [
+            joined(
+              `follows${index}`,
+              during(at("begin"), end),
+              shifted(
+                later === 0
+                  ? leader
+                  : { type: "delayed", frame: leader, seconds: later },
+                aside,
+              ),
+              frame,
+              stated({ hold }),
+            ),
+            ...(rolls === undefined ? [] : rolling(location, rolls, end, index)),
+          ],
+        ),
       };
     });
   }
@@ -285,14 +325,37 @@ export namespace AutoMovieMotionTravel {
       const { moments, end } = lasts("begin", stays);
       return {
         moments,
-        way: [joined("drawn", during(at("begin"), end), by, coupling, stated({ hold })), ...(rolls === undefined ? [] : rolling(location, rolls))],
+        way: [
+          joined(
+            "drawn",
+            during(at("begin"), end),
+            by,
+            coupling,
+            stated({ hold }),
+          ),
+          ...(rolls === undefined ? [] : rolling(location, rolls, end)),
+        ],
       };
     });
   }
 }
 
 /** Each tread rolls on the ground for as long as the act lasts. */
-function rolling(location: IAutoMovieMotionStart["location"], { on, treads }: AutoMovieMotionTravel.IRolling, member: number = 0): readonly IAutoMovieStagingGroup[] {
-  return treads.map((tread, index) => AutoMovieMotionContact.roll({ id: `rolls${member}-${index}`, location, from: at("begin"), a: on, b: tread, way: null, lasts: null }));
+function rolling(
+  location: IAutoMovieMotionStart["location"],
+  { on, treads }: AutoMovieMotionTravel.IRolling,
+  end: IAutoMovieInstantReference | null,
+  member: number = 0,
+): readonly IAutoMovieStagingGroup[] {
+  return treads.map((tread, index) =>
+    AutoMovieMotionContact.roll({
+      id: `rolls${member}-${index}`,
+      location,
+      from: at("begin"),
+      a: on,
+      b: tread,
+      way: null,
+      lasts: end,
+    }),
+  );
 }
-

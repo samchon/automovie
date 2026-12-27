@@ -16,6 +16,8 @@ import type { ICarLayout } from "./ICarLayout";
 import { cutCarRearDoor } from "./cutCarRearDoor";
 import { declareCarDoorLatch } from "./declareCarDoorLatch";
 import { declareCarDoorMirror } from "./declareCarDoorMirror";
+import { declareCarPanel } from "./declareCarPanel";
+import { grooveCarSide } from "./grooveCarSide";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
@@ -40,6 +42,7 @@ export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
     sites: groups.flatMap((group) => group.sites ?? []),
+    couplings: groups.flatMap((group) => group.couplings ?? []),
   };
 }
 
@@ -55,7 +58,7 @@ interface IDoor {
   /** The hinge's station. */
   hinge: Bind<IAutoMovieModelAnchor>;
 
-  /** The rear edge's station. */
+  /** The leaf's rear edge, ahead of the opening's by the shut line. */
   end: Bind<IAutoMovieModelAnchor>;
 
   /** The leaf's length from its hinge to its rear edge. */
@@ -65,18 +68,20 @@ interface IDoor {
 /** The front pair and, beside a second row, the rear pair. */
 function doors(l: ICarLayout): IDoor[] {
   const { at, z } = l;
+  const { gap } = l.build.door;
   const single: boolean = l.body.rows === 1;
+  // The inner corner of a leaf's rear edge swings past the edge at first, into the shut line.
   const front = {
     square: true,
     hinge: at.hinge,
-    end: single ? at.doorEnd : at.pillar,
-    span: difference(z.hinge, single ? z.doorEnd : z.pillar),
+    end: shiftCarAnchor(single ? at.doorEnd : at.pillar, { z: gap }),
+    span: difference(z.hinge, sum(single ? z.doorEnd : z.pillar, gap)),
   };
   const rear = {
     square: !l.body.passes,
     hinge: at.pillar,
-    end: at.doorEnd,
-    span: difference(z.pillar, z.doorEnd),
+    end: shiftCarAnchor(at.doorEnd, { z: gap }),
+    span: difference(z.pillar, sum(z.doorEnd, gap)),
   };
   return [
     { role: "driver", name: "driver", sign: l.side, ...front },
@@ -97,26 +102,37 @@ function hinged(
 ): ICarGroup {
   const { half, floor, belt, top } = l;
   const { windowHeight } = l.d;
-  const x = scaled(sign, half);
+  const { panel, pocket, gap, rebate } = l.build.door;
+  // The leaf is an outer sheet and a frame, whose hole is the handle's pocket, on an inner
+  // sheet that closes it and has the glass in its middle.
+  const core = panel - pocket.depth;
+  const x = scaled(sign, difference(half, panel - core / 2));
   const inside = scaled(sign, difference(half, l.build.pillar.inset));
   const out = { x: sign, y: 0, z: 0 };
   const across = { x: 0, y: 0, z: sign };
   const leaf: string = `door-${name}`;
+  const skin: string = `door-skin-${name}`;
+  const frame: string = `door-frame-${name}`;
   const handle: string = `door-handle-${name}`;
   const glass: string = `window-${name}`;
   // The leaf's height above the floor.
   const height = difference(belt, floor);
   const reach: Bind<number> = scaled(0.5, l.build.handle.length);
+  // The rod runs across its pocket, from end to end, and touches the plane of the side.
   const grip = {
-    x: scaled(sign, sum(half, l.build.door.standoff)),
+    x: scaled(sign, difference(half, l.build.door.rod)),
     y: difference(height, l.build.handle.drop),
+  };
+  const ends = {
+    fore: sum(l.build.handle.aft, reach),
+    aft: difference(l.build.handle.aft, reach),
   };
   const { parts, connections } = declareBoxes<CarDimension>([
     ...(square
       ? [
           {
             id: leaf,
-            size: [l.build.door.panel, height, span] as const,
+            size: [core, height, difference(span, rebate)] as const,
             on: shiftCarAnchor(hinge, { x }),
             by: { y: "min", z: "max" } as const,
             ...l.looks.door,
@@ -130,6 +146,16 @@ function hinged(
       by: { y: "min", z: "max" },
       ...l.looks.glass,
     },
+    // The leaf's window frame, outside the glass that goes down between its two posts.
+    ...([["fore", hinge, "max"], ["aft", end, "min"]] as const).map((
+      [edge, station, by],
+    ) => ({
+      id: `door-sash-${name}-${edge}`,
+      size: [l.build.sheet.skin, windowHeight, l.build.door.inset + rebate] as const,
+      on: shiftCarAnchor(station, { x: scaled(sign, difference(half, 0.5 * l.build.sheet.skin)), y: height }),
+      by: { y: "min", z: by } as const,
+      ...l.looks.door,
+    })),
   ]);
   // The lower corner of a leaf over the wheel gives way to the arch.
   const cut: Bind<IAutoMovieModelElement>[] = square
@@ -140,12 +166,12 @@ function hinged(
           shape: {
             type: "convex",
             points: [-0.5, 0.5].flatMap((share) => {
-              const face = sum(x, share * l.build.door.panel);
-              const { foot, head } = cutCarRearDoor(l, face);
+              const face = sum(x, share * core);
+              const { foot, head } = cutCarRearDoor(l, face, gap + rebate);
               return [
                 shiftCarAnchor(hinge, { x: face }),
                 shiftCarAnchor(hinge, { x: face, y: height }),
-                shiftCarAnchor(end, { x: face, y: height }),
+                shiftCarAnchor(end, { x: face, y: height, z: rebate }),
                 head,
                 foot,
               ];
@@ -154,6 +180,38 @@ function hinged(
           ...l.looks.door,
         },
       ];
+  // The outer sheet and the frame behind it, whose rear edge stands ahead of the sheet's.
+  const covers = [
+    { id: skin, from: l.build.door.skin, to: 0, ahead: 0 },
+    { id: frame, from: pocket.depth, to: l.build.door.skin, ahead: rebate },
+  ].map(({ id, from, to, ahead }) => {
+    const { foot, head } = cutCarRearDoor(l, 0, gap + ahead);
+    return declareCarPanel({
+      id,
+      sign,
+      inside: difference(half, from),
+      thickness: from - to,
+      outer: [
+        hinge,
+        shiftCarAnchor(hinge, { y: height }),
+        shiftCarAnchor(end, { y: height, z: ahead }),
+        ...(square ? [shiftCarAnchor(end, { z: ahead })] : [head, foot]),
+      ],
+      holes: [
+        (
+          [
+            [ends.aft, -0.5],
+            [ends.fore, -0.5],
+            [ends.fore, 0.5],
+            [ends.aft, 0.5],
+          ] as const
+        ).map(([z, share]) =>
+          shiftCarAnchor(end, { y: sum(grip.y, share * pocket.height), z }),
+        ),
+      ],
+      ...l.looks.door,
+    });
+  });
   // The middle pillar stands between the doors of two rows.
   const pillar: boolean =
     l.body.rows === 2 && (role === "driver" || role === "passenger");
@@ -171,16 +229,14 @@ function hinged(
     parts: [
       ...parts,
       ...cut,
+      ...covers.map(({ part }) => part),
       ...fittings.flatMap((fitting) => fitting.parts),
       ...declareBars<CarDimension>([
         {
           id: handle,
           radius: l.build.door.rod,
-          from: shiftCarAnchor(end, { ...grip, z: sum(l.build.handle.aft, reach) }),
-          to: shiftCarAnchor(end, {
-            ...grip,
-            z: difference(l.build.handle.aft, reach),
-          }),
+          from: shiftCarAnchor(end, { ...grip, z: ends.fore }),
+          to: shiftCarAnchor(end, { ...grip, z: ends.aft }),
           ...l.looks.metal,
         },
         ...(pillar
@@ -202,21 +258,26 @@ function hinged(
     fits: fittings.flatMap((fitting) => fitting.fits ?? []),
     connections: [
       ...connections,
+      ...covers.map(({ connection }) => connection),
       ...fittings.flatMap((fitting) => fitting.connections),
     ],
     joints: [
       ...fittings.flatMap((fitting) => fitting.joints),
       {
+        // On the leaf's outer edge, so that a leaf flush with the side swings off the wing.
         id: `${role}Door`,
         kind: "hinge",
         at: {
-          part: leaf,
-          align: { x: "center", y: "center", z: "max" },
+          ...shiftCarAnchor(hinge, { x: scaled(sign, half), y: scaled(0.5, height) }),
           facing: { out: { x: 0, y: -sign, z: 0 }, along: AFT },
         },
         carries: [
           leaf,
+          frame,
+          skin,
           handle,
+          `door-sash-${name}-fore`,
+          `door-sash-${name}-aft`,
           ...fittings.flatMap((fitting) => fitting.fixed),
         ],
         rides: null,
@@ -251,6 +312,8 @@ function hinged(
         at: {
           part: leaf,
           align: { x: "center", y: "min", z: "center" },
+          // The middle of the outer sheet, which goes further back than the leaf inside it.
+          offset: { z: -0.5 * rebate },
           ...lie,
         },
         width: span,
@@ -294,8 +357,8 @@ function sill(l: ICarLayout, role: "rearLeft" | "rearRight", sign: -1 | 1) {
 }
 
 /**
- * A load room's side door runs back outside its opening on a straight track, whose
- * lower face carries the leaf over the full stroke.
+ * A load room's side door, flush with the side while shut. It comes out of its opening and
+ * runs back outside the wall, and an arm on its rear edge runs in the wall's groove.
  */
 function sliding(l: ICarLayout): ICarGroup {
   const { half, top, at } = l;
@@ -304,28 +367,50 @@ function sliding(l: ICarLayout): ICarGroup {
   const inner = kerb > 0 ? "min" : "max";
   const width: Bind<number> = l.d.sideDoorWidth;
   const height: Bind<number> = l.d.sideDoorHeight;
-  // Thin returns reach the leaf's inner plane.
-  const { trim } = l.build.sliding;
+  const { gap, pocket } = l.build.door;
+  const { panel, seal, release, arm } = l.build.sliding;
+  const { lap } = seal;
   const side = scaled(kerb, half);
-  // A return at the opening's front edge, or at its rear edge `width` behind.
-  const jamb = (id: string, edge: "min" | "max", z: Bind<number>) => ({
-    id,
-    size: [l.build.sliding.stand, height, trim] as const,
-    on: shiftCarAnchor(at.cab, { x: side, z }),
-    by: { x: inner, y: "min", z: edge } as const,
+  const groove = grooveCarSide(l);
+  const out: number = panel + gap;
+  // A strip of the seal, from a height over the floor and a way behind the opening's front edge.
+  const strip = (
+    id: string,
+    y: Bind<number>,
+    high: Bind<number>,
+    aft: Bind<number>,
+    long: Bind<number>,
+  ) => ({
+    id: `sliding-seal-${id}`,
+    size: [seal.thickness, high, long] as const,
+    on: shiftCarAnchor(at.cab, {
+      x: scaled(kerb, difference(half, l.build.sheet.wall)),
+      y,
+      z: scaled(-1, aft),
+    }),
+    by: { x: inner, y: "min", z: "max" } as const,
     ...l.looks.door,
   });
-  return {
-    ...declareBoxes<CarDimension>([
-      jamb("sliding-jamb-front", "min", 0),
-      jamb("sliding-jamb-rear", "max", scaled(-1, width)),
-      {
-        id: "sliding-sill",
-        size: [l.build.sliding.stand, l.build.door.panel, width],
-        on: shiftCarAnchor(at.cab, { x: side }),
-        by: { x: inner, y: "max", z: "max" },
-        ...l.looks.door,
-      },
+  const foot = difference(groove.foot, l.floor);
+  const head = difference(groove.head, l.floor);
+  const rear = difference(width, lap);
+  const high = difference(height, gap);
+  // The handle's pocket near the leaf's front edge: a place at half lengths ahead of its
+  // middle and at a share of its height over it.
+  const { handle } = l.build;
+  const grip = (ahead: -1 | 1, share: number, x: Bind<number> = 0) =>
+    shiftCarAnchor(at.cab, {
+      x,
+      y: difference(l.belt, sum(l.floor, handle.drop - share * pocket.height)),
+      z: 0.5 * ahead * handle.length - handle.aft,
+    });
+  const { parts, connections } = declareBoxes<CarDimension>([
+      strip("front", 0, height, 0, lap),
+      strip("top", difference(height, lap), lap, lap, rear),
+      strip("bottom", 0, lap, lap, difference(width, 2 * lap)),
+      // The arm leaves the opening between the two at its rear edge.
+      strip("rear-low", 0, foot, rear, lap),
+      strip("rear-high", head, difference(difference(height, lap), head), rear, lap),
       {
         id: "sliding-header",
         size: [
@@ -338,38 +423,127 @@ function sliding(l: ICarLayout): ICarGroup {
         ...l.looks.door,
       },
       {
-        id: "sliding-track",
+        // The groove's bottom, on the wall's inner face.
+        id: "sliding-rail",
         size: [
-          l.build.sliding.stand + l.build.door.panel,
-          l.build.door.panel,
-          scaled(2, width),
+          seal.thickness,
+          l.build.sliding.groove + 2 * seal.thickness,
+          sum(groove.length, lap),
         ],
-        on: { part: "sliding-header", align: { x: outer, y: "min", z: "max" } },
-        by: { x: inner, y: "min", z: "max" },
+        on: shiftCarAnchor(at.cab, {
+          x: scaled(kerb, difference(half, l.build.sheet.wall)),
+          y: difference(foot, seal.thickness),
+          z: scaled(-1, width),
+        }),
+        by: { x: outer, y: "min", z: "max" },
+        ...l.looks.metal,
+      },
+      {
+        // The inner sheet, which closes the handle's pocket.
+        id: "door-sliding",
+        size: [panel - pocket.depth, high, difference(width, 2 * gap)],
+        on: shiftCarAnchor(at.cab, {
+          x: scaled(kerb, difference(half, pocket.depth)),
+          z: -gap,
+        }),
+        by: { x: outer, y: "min", z: "max" },
         ...l.looks.door,
       },
       {
-        id: "door-sliding",
-        size: [l.build.door.panel, height, width],
-        on: { part: "sliding-sill", align: { x: outer, y: "max", z: "max" } },
-        by: { x: inner, y: "min", z: "max" },
-        ...l.looks.door,
+        id: "sliding-arm",
+        size: [arm.depth, arm.height, arm.length],
+        on: shiftCarAnchor(at.cab, {
+          x: side,
+          y: scaled(0.5, sum(foot, head)),
+          z: difference(gap, width),
+        }),
+        by: { x: outer, z: "max" },
+        ...l.looks.metal,
       },
-    ]),
+    ]);
+  const cover = declareCarPanel({
+    id: "door-skin-sliding",
+    sign: kerb,
+    inside: difference(half, pocket.depth),
+    thickness: pocket.depth,
+    outer: [
+      shiftCarAnchor(at.cab, { z: -gap }),
+      shiftCarAnchor(at.cab, { y: high, z: -gap }),
+      shiftCarAnchor(at.cab, { y: high, z: difference(gap, width) }),
+      shiftCarAnchor(at.cab, { z: difference(gap, width) }),
+    ],
+    holes: [[grip(-1, -0.5), grip(1, -0.5), grip(1, 0.5), grip(-1, 0.5)]],
+    ...l.looks.door,
+  });
+  const rod = scaled(kerb, difference(half, l.build.door.rod));
+  return {
+    parts: [
+      ...parts,
+      cover.part,
+      ...declareBars<CarDimension>([
+        {
+          id: "door-handle-sliding",
+          radius: l.build.door.rod,
+          from: grip(1, 0, rod),
+          to: grip(-1, 0, rod),
+          ...l.looks.metal,
+        },
+      ]),
+    ],
+    connections: [...connections, cover.connection],
     joints: [
       {
         id: "slidingDoor",
         kind: "slider",
         at: {
-          part: "door-sliding",
+          ...shiftCarAnchor(at.cab, {
+            x: side,
+            y: scaled(0.5, height),
+            z: scaled(-0.5, width),
+          }),
           facing: { out: { x: kerb, y: 0, z: 0 }, along: AFT },
         },
-        carries: ["door-sliding"],
+        carries: [],
         rides: null,
         travel: width,
       },
+      {
+        id: "slidingDoorOut",
+        kind: "slider",
+        at: {
+          part: "door-sliding",
+          facing: { out: UP, along: { x: kerb, y: 0, z: 0 } },
+        },
+        carries: ["door-sliding", "door-skin-sliding", "door-handle-sliding", "sliding-arm"],
+        rides: "slidingDoor",
+        travel: out,
+      },
+    ],
+    couplings: [
+      {
+        type: "table",
+        id: "slidingDoorTrack",
+        leader: { of: "slidingDoor" },
+        follower: { of: "slidingDoorOut" },
+        rows: [
+          { leader: 0, follower: 0 },
+          { leader: release, follower: out },
+          { leader: width, follower: out },
+        ],
+      },
     ],
     sites: [
+      {
+        id: "slidingDoorGrip",
+        symmetry: "none",
+        at: {
+          part: "door-handle-sliding",
+          axes: "model",
+          facing: { out: { x: kerb, y: 0, z: 0 }, along: AHEAD },
+        },
+        aperture: 2 * l.build.door.rod,
+        length: l.build.handle.length,
+      },
       {
         id: "slidingAperture",
         at: {

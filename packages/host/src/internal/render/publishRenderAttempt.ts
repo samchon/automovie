@@ -46,7 +46,11 @@ export async function publishRenderAttempt(
   } catch (cause) {
     const failures: unknown[] = [cause];
     const messages: string[] = [String(cause)];
-    async function undo(from: string, to: string, original: boolean): Promise<void> {
+    async function undo(
+      from: string,
+      to: string,
+      original: boolean,
+    ): Promise<void> {
       try {
         await fs.rename(from, to);
       } catch (error) {

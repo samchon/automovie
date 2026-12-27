@@ -45,14 +45,18 @@ const TRUNK: readonly Row[] = [
 const GIRTHS: ReadonlySet<string> = new Set(["waist", "waistBack", "seat", "seatBack", "hips", "chest", "upperLeg", "neck"]);
 const ARM: readonly Row[] = [[0.9, 0.04, 0.04, 0.04], [1.38, 0.04, 0.04, 0.04]];
 
-/** A figure of blocks whose seat, waist, chest, armpits and crotch lie on the rows. */
-const FIGURE: IAutoMovieGarmentWearer = {
-  ...build([
+function blocks(trunk: readonly Row[]): ReturnType<typeof build> {
+  return build([
     [0.09, LEG], [-0.09, LEG], [0.25, ARM], [-0.25, ARM],
-    [0, TRUNK],
+    [0, trunk],
     [0, [[1.38, 0.29, 0.1, 0.1], [1.42, 0.29, 0.08, 0.08], [1.48, 0.06, 0.06, 0.06]]],
     [0, [[1.48, 0.06, 0.06, 0.06], [1.8, 0.06, 0.06, 0.06]]],
-  ]),
+  ]);
+}
+
+/** A figure of blocks whose seat, waist, chest, armpits and crotch lie on the rows. */
+const FIGURE: IAutoMovieGarmentWearer = {
+  ...blocks(TRUNK),
   joints: Object.fromEntries(([
     ["hips", 0.95, 0], ["spine", 1, 0], ["chest", 1.15, 0], ["upperChest", 1.3, 0],
     ["neck", 1.47, 0], ["head", 1.6, 0],
@@ -104,8 +108,6 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
     chest: 1.12,
     upperLeg: 0.64,
     neck: 0.48,
-    hpsToBust: 0.22,
-    hpsToWaistBack: 0.42,
     waistToArmpit: 0.33,
     waistToHips: 0.075,
     waistToSeat: 0.15,
@@ -122,6 +124,186 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   assert.ok(Math.abs(measures.shoulderSlope - 14.620873988631656) < 1e-9);
   assert.ok(Math.abs(measures.shoulderSlope - AutoMovieGeometryMath.atan2(0.05, 0.29 - 0.06 - 0.23 / 6) * 180 / Math.PI) < 1e-9);
   assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
+});
+
+it("takes the chest at the foremost skin even with a wider rib cage and a leaning spine", () => {
+  const positions = Array.from(FIGURE.positions);
+  // The trunk at the armpit measures 1.18 m around, still clear of the arms at 0.21 m.
+  for (let i = 0; i < positions.length; i += 3)
+    if (positions[i + 1] === 1.38 && Math.abs(positions[i + 2]!) === 0.17)
+      positions[i + 2] = Math.sign(positions[i + 2]!) * 0.195;
+  // The spine moves forward faster than the skin from 1.15 to 1.25 m.
+  const joints = { ...FIGURE.joints, upperChest: { x: 0.055, y: 1.3, z: 0 } };
+  const result = measureGarmentWearer({ ...FIGURE, joints, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  // At 1.25 m the rectangle is 0.32 by 0.24 m. Either adjacent 2 mm step
+  // changes its perimeter by at most 2 * (0.08 + 0.06 + 0.01) / 0.2 times the step.
+  const { chest } = result.value.measures;
+  assert.ok(Math.abs(chest - 1.12) <= 1.5 * 0.002, String(chest));
+});
+
+it("takes the first rib section when the front recedes or stays level towards the arms", () => {
+  for (const lower of [0.15, 0.125]) {
+    const positions = Array.from(FIGURE.positions);
+    for (let i = 0; i < positions.length; i += 3) {
+      if (positions[i]! <= 0) continue;
+      if (positions[i + 1] === 1.05) positions[i] = lower;
+      if (positions[i + 1] === 1.25) positions[i] = 0.125;
+    }
+    const result = measureGarmentWearer({ ...FIGURE, positions });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    // The first cut is 2 mm above the ribs (18/46 of 520 mm above the pelvis).
+    // Interpolate the two rectangular perimeters over their 200 mm separation.
+    const fraction = (950 + 520 * 18 / 46 + 2 - 1050) / 200;
+    const below = lower === 0.15 ? 0.96 : 0.91;
+    const expected = below + fraction * (1.09 - below);
+    const { chest } = result.value.measures;
+    // Allow rounding of the cut coordinates and the sum round the rectangle.
+    assert.ok(Math.abs(chest - expected) < 1e-12, `${chest} for ${expected}`);
+  }
+});
+
+it("a millimetre of projection can move the chest tape by 39 steps without moving the lower tapes", () => {
+  const lower = [-1, 0, 1].map((change) => {
+    const shape = blocks([
+      ...TRUNK.slice(0, 3),
+      [1.17, 0.145, 0.125, 0.1],
+      [1.25, 0.16, (125 + change) / 1000, 0.1],
+      TRUNK[4]!,
+    ]);
+    const result = measureGarmentWearer({ ...shape, joints: FIGURE.joints });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const { waist, measures } = result.value;
+    // In mm the first cut inside the shallow slope is 1.478 above
+    // 1170, the last 0.522 below 1250. Its gradient is at most 1/80,
+    // against 45/120 below and at least 24/130 above. Neither exterior
+    // neighbour wins. An exactly level front takes the lower cut.
+    const ribs = 950 + 520 * 18 / 46;
+    const height = ribs + (change > 0 ? 96 : 18);
+    const fraction = (height - 1170) / 80;
+    const expected = (1030 + (60 + 2 * change) * fraction) / 1000;
+    // Roundoff in the stepped heights, interpolation and perimeter sum.
+    assert.ok(Math.abs(measures.chest - expected) < 1e-12, `${measures.chest} for ${height} mm`);
+    return [
+      waist, measures.waist, measures.waistBack, measures.hips, measures.seat, measures.seatBack,
+      measures.upperLeg, measures.waistToHips, measures.waistToSeat, measures.waistToSeatSide,
+      measures.waistToUpperLeg, measures.crossSeam, measures.crossSeamFront,
+    ];
+  });
+  assert.deepEqual(lower[0], lower[1]);
+  assert.deepEqual(lower[2], lower[1]);
+});
+
+it("keeps the seat below the crest and the waist above it when girth increases through both", () => {
+  const positions = Array.from(FIGURE.positions);
+  // The hip section narrows to 0.30 by 0.18 m, then widens to 0.32 by 0.20 m.
+  for (let i = 0; i < positions.length; i += 3) {
+    const y = positions[i + 1]!;
+    if (Math.abs(positions[i + 2]!) > 0.17 || (y !== 0.9 && y !== 1.05)) continue;
+    positions[i] = Math.sign(positions[i]!) * (y === 0.9 ? 0.09 : 0.1);
+    positions[i + 2] = Math.sign(positions[i + 2]!) * (y === 0.9 ? 0.15 : 0.16);
+  }
+  const result = measureGarmentWearer({ ...FIGURE, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  // The 975 mm crest falls between even millimetres swept up from the legs.
+  // The waist sweep starts one step above it. Allow roundoff from the repeated steps.
+  const { waist, measures } = result.value;
+  assert.ok(Math.abs(waist.y - 0.977) < 1e-12, String(waist.y));
+  assert.ok(Math.abs(waist.y - measures.waistToSeat - 0.974) < 1e-12, String(measures.waistToSeat));
+  assert.ok(Math.abs(waist.y - measures.waistToHips - 0.9755) < 1e-12, String(measures.waistToHips));
+});
+
+it("lays the lengths from the shoulder along a body whose chest stands forward", () => {
+  // A ridge down the sides of the neck and the shoulders puts both side neck points level with the joints.
+  const positions: number[] = Array.from(FIGURE.positions);
+  for (let i: number = 0; i < positions.length; i += 3)
+    if (positions[i] === 0 && positions[i + 1]! >= 1.42) positions[i + 2]! *= 1.02;
+  const result = measureGarmentWearer({ ...FIGURE, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const { hpsToBust, hpsToWaistFront, hpsToWaistBack } = result.value.measures;
+  const run = (...way: readonly (readonly [depth: number, y: number])[]): number => way.slice(1).reduce((sum, [depth, y], i) =>
+    sum + AutoMovieGeometryMath.hypot(depth - way[i]![0], y - way[i]![1]), 0);
+  // The tape first meets the skin 2 / 15 of the 0.5 between the shoulders below its start, where the depth has grown from
+  // 0.08 at 1.42 towards 0.1 at 1.38. It then lies on the rows, whose slopes fall off all the way down.
+  const met: number = 1.47 - 0.5 * 2 / 15;
+  const depth: number = 0.08 + 0.02 * (1.42 - met) / 0.04;
+  const front: number = run([0, 1.47], [depth, met], [0.1, 1.38], [0.14, 1.25]);
+  const back: number = run([0, 1.47], [depth, met], [0.1, 1.38], [0.1, 1.25], [0.09, 1.05]);
+  assert.ok(front > 0.22 + 0.05 && back > 0.42 + 0.04);
+  assert.ok(Math.abs(hpsToBust - front) <= 0.003, `${hpsToBust} for ${front}`);
+  // From the chest it hangs straight down in front, and follows the back to the waist behind.
+  assert.ok(Math.abs(hpsToWaistFront - front - 0.2) <= 0.003, `${hpsToWaistFront} for ${front + 0.2}`);
+  assert.ok(Math.abs(hpsToWaistBack - back) <= 0.003, `${hpsToWaistBack} for ${back}`);
+});
+
+it("a shoulder of uniform depth keeps its thirteen degree fall on both pieces of cloth", () => {
+  // An upright box. Its roof is 110 mm wide on each side, with a 200 mm drop
+  // from neck to armpit. The central ridge gives each tape a unique start.
+  const neck: number = 1.58;
+  const tip: number = neck - 0.11 * AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(13));
+  const arm: Row[] = [[0.9, 0.015, 0.04, 0.04], [1.38, 0.015, 0.04, 0.04]];
+  const shape = build([
+    [0.09, LEG], [-0.09, LEG], [0.1875, arm], [-0.1875, arm],
+    [0, [...TRUNK.slice(0, -1), [1.38, 0.17, 0.08, 0.08]]],
+    [0, [[1.38, 0.22, 0.08, 0.08], [tip, 0.22, 0.08, 0.08], [neck, 0.11, 0.08, 0.08],
+      [1.59, 0.06, 0.06, 0.06], [1.8, 0.06, 0.06, 0.06]]],
+  ]);
+  const positions: number[] = Array.from(shape.positions);
+  for (let i: number = 0; i < positions.length; i += 3)
+    if (positions[i] !== 0 && positions[i + 1]! >= tip) positions[i + 2]! *= 0.995;
+  const joints = {
+    ...FIGURE.joints, neck: { x: 0, y: neck, z: 0 }, head: { x: 0, y: 1.7, z: 0 },
+    leftUpperArm: { x: 0, y: tip, z: -0.1875 }, rightUpperArm: { x: 0, y: tip, z: 0.1875 },
+    leftLowerArm: { x: 0, y: 1.1, z: -0.1875 }, rightLowerArm: { x: 0, y: 1.1, z: 0.1875 },
+  };
+  const result = measureGarmentWearer({ ...shape, positions, joints });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const { shoulderSlope, shoulderSlopeFront, shoulderSlopeBack } = result.value.measures;
+  assert.ok(Math.abs(shoulderSlope - 13) < 1e-9);
+  // A 2 mm level step over the 110 mm run subtends about one degree.
+  for (const slope of [shoulderSlopeFront, shoulderSlopeBack]) assert.ok(Math.abs(slope - 13) < 1, String(slope));
+});
+
+it("lets a shoulder fall in flat cloth by the lengths over it, one face at a time", () => {
+  // The same ridge, on a figure whose chest and back stand out by their own depths at the armpit.
+  const slopesOf = (front: number, back: number): readonly [number, number] => {
+    const positions: number[] = Array.from(FIGURE.positions);
+    for (let i: number = 0; i < positions.length; i += 3) {
+      if (positions[i] === 0 && positions[i + 1]! >= 1.42) positions[i + 2]! *= 1.02;
+      if (positions[i + 1] === 1.38 && Math.abs(positions[i]!) === 0.1) positions[i] = positions[i]! > 0 ? front : -back;
+    }
+    const result = measureGarmentWearer({ ...FIGURE, positions });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return [result.value.measures.shoulderSlopeFront, result.value.measures.shoulderSlopeBack];
+  };
+  // Half the neck at the level of its joint, and the tip.
+  const [half, tip]: [number, number] = [1.02 * (0.06 + 0.23 / 6), 1.02 * 0.29];
+  const met: number = 1.47 - 0.5 * 2 / 15;
+  /** How far the three lengths and the slope are from a triangle whose upper end lies outward by what the tape has on top. */
+  const misses = (deep: number, degrees: number): number => {
+    const depth: number = 0.08 + (deep - 0.08) * (1.42 - met) / 0.04;
+    const down: number = AutoMovieGeometryMath.hypot(depth, 1.47 - met) + AutoMovieGeometryMath.hypot(deep - depth, met - 1.38);
+    const seam: number = AutoMovieGeometryMath.hypot(tip - half, 0.05);
+    // In projection the 40 mm drop from the tip and the 50 mm rise of the
+    // shoulder together leave 90 mm between roof and armpit. The tape meets
+    // the box when that gap reaches the free length. Its depth varies linearly.
+    const fraction: number = (1.47 - met) / 0.09;
+    const diagonal: number = AutoMovieGeometryMath.hypot(tip - half, 0.04);
+    const first: number = 0.08 + fraction * (deep - 0.08);
+    const over: number = AutoMovieGeometryMath.hypot(fraction * diagonal, first)
+      + AutoMovieGeometryMath.hypot((1 - fraction) * diagonal, deep - first);
+    const slope: number = degrees * Math.PI / 180;
+    const aside: number = (down - (1.47 - 1.38)) * AutoMovieGeometryMath.sin(slope);
+    const upper = { x: aside, y: Math.sqrt(down * down - aside * aside) };
+    return AutoMovieGeometryMath.hypot(
+      upper.x + seam * AutoMovieGeometryMath.cos(slope), upper.y - seam * AutoMovieGeometryMath.sin(slope),
+    ) - over;
+  };
+  // A level is found to 2 mm, which the lengths take up.
+  for (const [front, back] of [[0.1, 0.1], [0.1, 0.14]] as const) {
+    const [one, other] = slopesOf(front, back);
+    assert.ok(Math.abs(misses(front, one)) < 0.002 && Math.abs(misses(back, other)) < 0.002, `${one} and ${other}`);
+  }
 });
 
 it("gives the same signed shoulder slope as the deterministic angle on rectangular necks", () => {
@@ -183,6 +365,25 @@ it("measures touching thighs and the crumbs of a fold as it measures the same bo
   // The fullest thigh is taken where a tape still goes around it: 0.79 and not 0.7.
   assert.ok(upperLeg > 0.55 && upperLeg < thigh);
   assert.ok(waistToUpperLeg < below);
+});
+
+it("measures thighs that touch from the knees up at the crotch", () => {
+  const plain = measureGarmentWearer(FIGURE);
+  assert.ok(plain.success);
+  // One outline around both thighs at every level between the knees and the crotch, which is found at 0.798.
+  const touching = build([[0, [[0.44, 0.18, 0.08, 0.08], [0.7975, 0.18, 0.08, 0.08]]]]);
+  const base: number = FIGURE.positions.length / 3;
+  const measured = measureGarmentWearer({
+    ...FIGURE, positions: [...Array.from(FIGURE.positions), ...Array.from(touching.positions)],
+    indices: [...Array.from(FIGURE.indices), ...Array.from(touching.indices, (i) => base + i)],
+  });
+  assert.ok(measured.success, JSON.stringify(measured));
+  const { upperLeg, waistToUpperLeg, ...rest } = measured.value.measures;
+  const { upperLeg: _, waistToUpperLeg: __, ...expected } = plain.value.measures;
+  assert.deepEqual(rest, expected);
+  // The leg narrows from 0.08 at 0.7 to 0.07 at 0.8, and a square has eight times its half.
+  assert.ok(Math.abs(upperLeg - 8 * 0.0702) < 1e-9, `${upperLeg}`);
+  assert.ok(Math.abs(waistToUpperLeg - (measured.value.waist.y - 0.798)) < 1e-9, `${waistToUpperLeg}`);
 });
 
 it("joins the cross seam in the middle of the median plane where the buttocks lie behind it", () => {

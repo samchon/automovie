@@ -18,11 +18,11 @@ import type { IAdmittedShapeUpdate } from "./IAdmittedShapeUpdate";
 import type { IPartMorphSupport } from "./IPartMorphSupport";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapeRig } from "./IPreparedShapeRig";
+import type { IRigRest } from "./IRigRest";
 import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
 import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
-import type { IRigRest } from "./IRigRest";
 import type { ISkinSlopes } from "./ISkinSlopes";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { admitShapeUpdate } from "./admitShapeUpdate";
@@ -32,13 +32,6 @@ import { widenShapeMorphs } from "./widenShapeMorphs";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
 import { writeShapeMorphDeltas } from "./writeShapeMorphDeltas";
 import { writeShapeSlopes } from "./writeShapeSlopes";
-
-/**
- * Metres, or parts of a unit quaternion, by which a link may differ from where it was and
- * stay there. The place of a link in its parent is worked out from places in the model, so it
- * takes a rounding when only the parent moved.
- */
-const ROUNDING: number = 1e-12;
 
 /**
  * Bind one instance's rest-shape writer: the pieces each part scatters into,
@@ -265,7 +258,10 @@ export function prepareApplyShape(
   };
 
   /** Put every link at the rest of a new rig. @returns How many links rest elsewhere now. */
-  function rewriteRig(target: IPreparedShapeRig, given: IAutoMovieSkinRig): number {
+  function rewriteRig(
+    target: IPreparedShapeRig,
+    given: IAutoMovieSkinRig,
+  ): number {
     // The caller may change its own rig and give it again.
     const next: IAutoMovieSkinRig = structuredClone(given);
     restLocals ??= listRestLocals(target);
@@ -292,6 +288,13 @@ export function prepareApplyShape(
     return moved;
   }
 }
+
+/**
+ * Metres, or parts of a unit quaternion, by which a link may differ from where it was and
+ * stay there. The place of a link in its parent is worked out from places in the model, so it
+ * takes a rounding when only the parent moved.
+ */
+const ROUNDING: number = 1e-12;
 
 function updateContactRestSnapshot(
   partId: string,

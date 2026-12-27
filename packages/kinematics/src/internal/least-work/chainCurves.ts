@@ -1,6 +1,7 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
-import { cutCurve } from "./cutCurve";
+import { coverTime } from "../curve-writing/coverTime";
+import { curveEnd } from "../staged-motion/curveEnd";
 
 /**
  * Write curves that follow each other in time as one. Between two of them the value of
@@ -9,26 +10,39 @@ import { cutCurve } from "./cutCurve";
 export function chainCurves(
   curves: readonly IAutoMovieStagedCurve[],
 ): IAutoMovieStagedCurve {
-  const parts: IAutoMovieStagedCurve[] = curves.map(
-    (curve: IAutoMovieStagedCurve, index: number): IAutoMovieStagedCurve => {
-      const next: IAutoMovieStagedCurve | undefined = curves[index + 1];
-      return cutCurve(
-        curve,
-        curve.times[0]!,
-        next ? next.times[0]! : curve.times.at(-1)!,
-      );
-    },
+  if (curves.length === 1) return curves[0]!;
+  // Corrections already cover adjacent intervals. Only gaps, overlaps or
+  // repeated pieces need a new list with their spans laid out.
+  let changed: IAutoMovieStagedCurve[] | undefined;
+  let pieces = 0;
+  for (let index = 0; index < curves.length; ++index) {
+    const curve = curves[index]!;
+    const last = curve.times.at(-1)!;
+    const repeated = curve.repeats !== undefined;
+    const end = curves[index +
+      1]?.times[0] ??
+      (repeated ? curveEnd(curve) : last);
+    let part = curve;
+    if (repeated || end !== last) {
+      changed ??= curves.slice();
+      part = coverTime(curve, { start: curve.times[0]!, end });
+      changed[index] = part;
+    }
+    pieces += part.times.length - 1;
+  }
+  const parts = changed ?? curves;
+  const times: Float64Array = new Float64Array(pieces + 1);
+  const coefficients: Float64Array = new Float64Array(
+    4 * parts[0]!.width * pieces,
   );
-  return {
-    ...parts[0]!,
-    times: Float64Array.of(
-      ...parts.flatMap(({ times }: IAutoMovieStagedCurve): number[] => Array.from(times.subarray(0, -1))),
-      parts.at(-1)!.times.at(-1)!,
-    ),
-    coefficients: Float64Array.from(
-      parts.flatMap(({ coefficients }: IAutoMovieStagedCurve): number[] =>
-        Array.from(coefficients),
-      ),
-    ),
-  };
+  let piece: number = 0;
+  let at: number = 0;
+  for (const part of parts) {
+    // The first knot of the next curve takes the place of the last one.
+    times.set(part.times, piece);
+    coefficients.set(part.coefficients, at);
+    piece += part.times.length - 1;
+    at += part.coefficients.length;
+  }
+  return { ...parts[0]!, times, coefficients };
 }

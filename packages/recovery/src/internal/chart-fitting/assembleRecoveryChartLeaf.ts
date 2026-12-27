@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
@@ -282,7 +285,7 @@ export function assembleRecoveryChartLeaf(
           ]!;
         maximumCanonicalRestrictionDifferenceMm = Math.max(
           maximumCanonicalRestrictionDifferenceMm,
-          Math.hypot(
+          AutoMovieGeometryMath.hypot(
             point[0] - net[k]![0],
             point[1] - net[k]![1],
             point[2] - net[k]![2],

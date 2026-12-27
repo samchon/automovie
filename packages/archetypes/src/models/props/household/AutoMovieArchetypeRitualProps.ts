@@ -7,12 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { RITUAL_PROPS_BANDS } from "../../../internal/ritual-props/RITUAL_PROPS_BANDS";
+import { RITUAL_PROPS_BUILDS } from "../../../internal/ritual-props/RITUAL_PROPS_BUILDS";
+import { RITUAL_PROPS_COLORS } from "../../../internal/ritual-props/RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_REFERENCE } from "../../../internal/ritual-props/RITUAL_PROPS_REFERENCE";
 import { RITUAL_PROPS_UNITS } from "../../../internal/ritual-props/RITUAL_PROPS_UNITS";
 import { createRitualPropsArchetype } from "../../../internal/ritual-props/createRitualPropsArchetype";
-import { RITUAL_PROPS_BUILDS } from "../../../internal/ritual-props/RITUAL_PROPS_BUILDS";
-import { RITUAL_PROPS_COLORS } from "../../../internal/ritual-props/RITUAL_PROPS_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares props of contemplative practice: a meditation cushion, a prayer
@@ -40,7 +43,12 @@ export namespace AutoMovieArchetypeRitualProps {
     AutoMovieArchetypeRitualProps.Affordance,
     AutoMovieArchetypeRitualProps.Dimension
   > {
-    return createRitualPropsArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createRitualPropsArchetype(own, seed),
+      detail,
+      PROP_DETAILS.incenseBurner,
+    );
   }
 
   /** The four props. */
@@ -317,11 +325,13 @@ export namespace AutoMovieArchetypeRitualProps {
   }
 
   /** Parameters of any ritual prop. */
-  export type IParams =
+  export type IParams = (
     | IMeditationCushionParams
     | IPrayerMatParams
     | IIncenseStickParams
-    | IIncenseBurnerParams;
+    | IIncenseBurnerParams
+  ) &
+    AutoMovieArchetypeDetail.IOptions;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

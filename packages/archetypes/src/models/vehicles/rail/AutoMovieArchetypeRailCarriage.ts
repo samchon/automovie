@@ -3,13 +3,17 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RAIL_CARRIAGE_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_COLORS";
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 import { createRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createRailCarriageArchetype";
+import { RAIL_CARRIAGE_DRESS } from "../../../internal/vehicle-detail/RAIL_CARRIAGE_DRESS";
+import { RAIL_PLATFORM_DRESS } from "../../../internal/vehicle-detail/RAIL_PLATFORM_DRESS";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 
 /**
@@ -338,7 +342,7 @@ export namespace AutoMovieArchetypeRailCarriage {
   }
 
   /** Source location, optional scene id and optional seat height in metres. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
@@ -400,7 +404,11 @@ export namespace AutoMovieArchetypeRailCarriage {
     AutoMovieArchetypeRailCarriage.Affordance,
     AutoMovieArchetypeRailCarriage.Dimension
   > {
-    return createRailCarriageArchetype(params, seed);
+    return dressModel(
+      createRailCarriageArchetype(params, seed),
+      params.detail,
+      RAIL_CARRIAGE_DRESS,
+    );
   }
 
   /** What the car is built to where `build` says nothing. */
@@ -444,7 +452,11 @@ export namespace AutoMovieArchetypeRailCarriage {
   export function createPlatform(
     params: IPlatformParams,
   ): IAutoMovieModelDeclaration<"platform" | "platformEdge", never> {
-    return createPlatformRailCarriageArchetype(params);
+    return dressModel(
+      createPlatformRailCarriageArchetype(params),
+      params.detail,
+      RAIL_PLATFORM_DRESS,
+    );
   }
 
   /** The carriage's reference width and floor height, the shape of `REFERENCE`. */

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -57,8 +57,8 @@ function mouthOf(): NonNullable<Parameters<typeof deriveHumanTongueRig>[3]> {
       crown: { name: kind, kind, width: 7, depth: 6, height: 8, neck: 5 },
       neck: [x + (jaw === "upper" ? 2 : 0), jaw === "lower" ? 4 : 19, side * z],
       axis: [0, jaw === "lower" ? 1 : -1, 0],
-      along: [-Math.sin(turn), 0, side * Math.cos(turn)],
-      out: [Math.cos(turn), 0, side * Math.sin(turn)],
+      along: [-AutoMovieGeometryMath.sin(turn), 0, side * AutoMovieGeometryMath.cos(turn)],
+      out: [AutoMovieGeometryMath.cos(turn), 0, side * AutoMovieGeometryMath.sin(turn)],
     } as unknown as IAutoMovieHumanToothPlacement))));
   return {
     teeth, stomion: 12, front: 76, width: 25, upper: 9, lower: 10, ridge: [57, 24],

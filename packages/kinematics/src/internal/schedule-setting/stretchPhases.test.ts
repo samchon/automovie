@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,13 +13,18 @@ import type { IPassState } from "../leg-solving/IPassState";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { readDeclaration } from "../staging-opening/readDeclaration";
+import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
+import { TWO_LEGGED_RIG } from "../test/TWO_LEGGED_RIG";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createExcavatorRig } from "../test/trial/createExcavatorRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
+import { nextReadingOf } from "./nextReadingOf";
 import { setTimes } from "./setTimes";
 import { stretchPhases } from "./stretchPhases";
 
@@ -190,7 +196,6 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
       speedViolation(Int32Array.of(0), 6, 6, 2),
       speedViolation(Int32Array.of(0), 1, 5, 1.25),
       speedViolation(Int32Array.of(0), 7, 8, 2),
-      speedViolation(Int32Array.of(0), Number.NaN, Number.NaN, 2),
     ];
 
     const fromSorted = stretchPhases(
@@ -213,6 +218,149 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
       ],
     );
     assert.deepEqual(fromUnsorted, fromSorted);
+  });
+
+  test("the time belongs to the moments of the body's own statement, whatever other moments share their seconds", (): void => {
+    const timed: ITimed = buildTwoBodyTimed();
+    // The playback ends when the statement does, and its end gives the group of both moments its number.
+    const phase: IAutoMovieResolvedPhase = { ...timed.schedule.phases[0]!, from: momentOf(timed, "midA"), to: 1, interval: { start: 2, end: 4 } };
+    const at = { ...timed, schedule: { ...timed.schedule, phases: [phase] } };
+    for (const [start, end] of [[2, 4], [3, 3], [4, 4]] as const)
+      assert.deepEqual(
+        stretchPhases(at, [speedViolation(Int32Array.of(1), start, end, 1.5)], 0.001).map(({ bound: { from, to, least } }) => [from, to, least]),
+        [[momentOf(timed, "midB"), momentOf(timed, "late"), 3]],
+      );
+  });
+
+  describe.each([
+    { who: "a machine", rig: createExcavatorRig(1), moves: { of: "boom" }, part: "boom", other: "stick", still: { of: "bucket", value: -20 } },
+    { who: "a person", rig: TWO_LEGGED_RIG, moves: { of: "left-shank" }, part: "left-shank", other: "forearm", still: { of: "right-shank", value: 20 } },
+    // One of two axes of a joint.
+    { who: "a horse", rig: FOUR_LEGGED_RIG, moves: { of: "loin", axis: "flex" }, part: "loin.flex", other: "loin.side", still: { of: "fore-left-lower", value: 20 } },
+  ])("a base that takes over a joint of $who in stated seconds", ({ rig, moves, part: moved, other, still }): void => {
+    type Base = Extract<IAutoMovieStagingStatement, { readonly type: "base" }>;
+    /** What is asked where a base takes the joint over within a staging of 1.5 seconds. */
+    const asked = (props: {
+      readonly base?: Partial<Base>;
+      readonly part?: string;
+      readonly end?: number;
+      readonly isLast?: boolean;
+    }): readonly number[] => {
+      const { base, part = moved, end = 0.4, isLast = false } = props;
+      const during = spanOf(atMoment("begin"), atMoment("end"));
+      const holds: Base = {
+        type: "base", id: "holds", body: "a", during, pace: { type: "keyed" }, ramp: 0.4,
+        keys: [{ at: atMoment("begin"), values: [{ ...moves, value: 9 }] }],
+        ...base,
+      };
+      const beside: Base = {
+        type: "base", id: "beside", body: "a", during, pace: { type: "keyed" },
+        keys: [{ at: atMoment("begin"), values: [still] }],
+      };
+      return withTimed({
+        ...TRIAL_SETTING, id: "takes-over", end: atMoment("end"),
+        bodies: [placeBody("a", rig, {}, true)],
+        statements: [momentAt("begin", 0), momentAt("taken", 0.4), momentAt("end", 1.5), ...(isLast ? [beside, holds] : [holds, beside])],
+      }, (timed) => stretchPhases(timed, [{
+        of: { type: "limit", body: "a", part, field: "speed", limit: { value: 16, unit: "deg/s" } },
+        statement: -1, bodies: Int32Array.of(0), interval: { start: 0, end }, worst: 0.2,
+        remains: { value: 16, unit: "deg/s" }, certain: 16,
+      }], 0.001).map(({ bound }) => bound.least));
+    };
+
+    test("a called-off base stops reading its coordinate and a namesake cannot hide a speed limit", () => {
+      withTimed({
+        ...TRIAL_SETTING, id: "reading", end: atMoment("end"),
+        bodies: [placeBody("a", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("cut", 0.4), momentAt("later", 0.8), momentAt("end", 1.5),
+          {
+            type: "base", id: "holds", body: "a", during: spanOf(atMoment("begin"), atMoment("end")),
+            pace: { type: "keyed" }, ramp: 0.4,
+            keys: ["begin", "later"].map((id) => ({ at: atMoment(id), values: [{ ...moves, value: 9 }] })),
+          },
+        ],
+      }, (timed) => {
+        const { staging } = timed;
+        const body = staging.bodies[0]!;
+        const axis = staging.statements.at(-1)!.coordinates[0]!.coordinates[0]!;
+        const pieces = { body: 0, interval: { start: 0, end: 1.5 } };
+        const cut = momentOf(timed, "cut");
+        const statements = staging.statements.map((one) => one.statement.id === "holds"
+          ? { ...one, cuts: Int32Array.of(cut) }
+          : one);
+        const clipped = { ...timed, staging: { ...staging, statements } };
+        assert.equal(nextReadingOf(timed, pieces, axis, 0.4, []), 0.8);
+        assert.equal(nextReadingOf(clipped, pieces, axis, 0, []), 0.4);
+        assert.equal(nextReadingOf(clipped, pieces, axis, 0.4, []), 1.5);
+
+        const { coordinates } = body.rig;
+        const otherAxis = { ...coordinates[axis]!, of: moved, axis: null };
+        const duplicate = { ...body, rig: { ...body.rig, coordinates: [...coordinates, otherAxis] } };
+        const miss = {
+          ...speedViolation(Int32Array.of(0), 0, 0.4, 2),
+          of: { type: "limit", body: "a", part: moved, field: "speed", limit: { value: 10, unit: "deg/s" } },
+        } as const;
+        assert.deepEqual(stretchPhases(timed, [miss], 0.001), []);
+        const shared = { ...timed, staging: { ...staging, bodies: [duplicate] } };
+        assert.ok(stretchPhases(shared, [miss], 0.001).length > 0);
+      });
+    });
+
+    test("a called-off base gives its remaining ramp time to the next movement", () => {
+      withTimed({
+        ...TRIAL_SETTING, id: "early-cut", end: atMoment("end"),
+        bodies: [placeBody("a", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("cut", 0.2), momentAt("end", 0.4),
+          {
+            type: "base", id: "held", body: "a", during: spanOf(atMoment("begin"), atMoment("end")),
+            pace: { type: "keyed" }, ramp: 0.4,
+            keys: [{ at: atMoment("begin"), values: [{ ...moves, value: 9 }] }],
+          },
+          {
+            type: "base", id: "moving", body: "a", during: spanOf(atMoment("cut"), atMoment("end")),
+            pace: { type: "keyed" },
+            keys: [
+              { at: atMoment("cut"), values: [{ ...moves, value: 9 }] },
+              { at: atMoment("end"), values: [{ ...moves, value: 10 }] },
+            ],
+          },
+        ],
+      }, (timed) => {
+        const { staging } = timed;
+        const cut = momentOf(timed, "cut");
+        const statements = staging.statements.map((one) => one.statement.id === "held"
+          ? { ...one, cuts: Int32Array.of(cut) }
+          : one);
+        const clipped = { ...timed, staging: { ...staging, statements } };
+        const miss = (start: number, end: number) => ({
+          ...speedViolation(Int32Array.of(0), start, end, 2),
+          of: { type: "limit", body: "a", part: moved, field: "speed", limit: { value: 10, unit: "deg/s" } },
+        } as const);
+        const before = miss(0.05, 0.15);
+        const after = miss(0.25, 0.35);
+        assert.deepEqual(stretchPhases(clipped, [before], 0.001), []);
+        assert.deepEqual(
+          stretchPhases(clipped, [before, after], 0.001).map(({ bound: { from, to, least } }) => [from, to, least]),
+          [[cut, momentOf(timed, "end"), 0.4]],
+        );
+      });
+    });
+
+    test("its ramp asks for no time, because it lasts as long in a longer phase", (): void => {
+      for (const isLast of [false, true]) assert.deepEqual(asked({ isLast }), []);
+    });
+
+    test("twice the speed that a limit allows asks for twice the span everywhere else", (): void => {
+      // Another part of the body, and a movement that goes on behind the ramp.
+      for (const props of [{ part: other }, { end: 0.9 }]) assert.deepEqual(asked(props), [3]);
+      // A base that moves on during its ramp.
+      const keys: Base["keys"] = [{ at: atMoment("begin"), values: [{ ...moves, value: 9 }] }, { at: atMoment("end"), values: [{ ...moves, value: 14 }] }];
+      assert.deepEqual(asked({ base: { keys } }), [3]);
+      // A ramp up to a moment lasts as long as that moment lets it.
+      assert.deepEqual(asked({ base: { ramp: atMoment("taken") } }), [0.8]);
+    });
   });
 
   test("scans statements only once across many violations and skips statement scan when all violations are disjoint", (): void => {

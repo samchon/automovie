@@ -1,5 +1,6 @@
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ILoftCell } from "./ILoftCell";
 import type { ILoftComposition } from "./ILoftComposition";
@@ -9,14 +10,21 @@ import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { enterLoftFrame } from "./enterLoftFrame";
+import { faceLoftCreases } from "./faceLoftCreases";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
+import { measureLoftRoom } from "./measureLoftRoom";
+import { nearestLoftTriangle } from "./nearestLoftTriangle";
+import { prepareLoftOwners } from "./prepareLoftOwners";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
+import { splitLoftFaces } from "./splitLoftFaces";
+import { tellTurnedLoftTriangles } from "./tellTurnedLoftTriangles";
+import { thinLoftCreases } from "./thinLoftCreases";
 import { unfoldLoftFaces } from "./unfoldLoftFaces";
 
 /**
@@ -56,20 +64,12 @@ const TURN = {
   creased: cosBinary64(40 * DEG2RAD),
 } as const;
 
-/** Part of an edge that each end keeps when a crossing is guessed, so that a guess always cuts something off. */
-const RIM: number = 0.05;
-
-/** Weight of the spring that holds a vertex, for each plane that pulls it. One twentieth leaves the planes to decide wherever they do. */
-const SPRING: number = 0.05;
-
-/** Share of the finest cell within which a vertex lies on the surface. */
-const LANDED: number = 0.01;
-
-/** Most steps that bring a vertex onto the surface. A blend is steeper or flatter than a distance by a part only, so each step leaves a part of the way. */
-const STEPS: number = 4;
-
-/** Rounds in which vertices even out. Each carries a vertex half the way to the middle of those beside it, so three leave an eighth. */
-const ROUNDS: number = 3;
+/**
+ * Share of a cell by which a crossing may leave the plane that touches the surface nearest to the middle.
+ * A surface that turns by less than `TURN.bent` on that way, half a diagonal at most, stays within the sine
+ * of that angle. Farther off the surface climbs a step between two places that face alike.
+ */
+const STEP: number = Math.sqrt(3) / 2 * sinBinary64(10 * DEG2RAD);
 
 /**
  * Contour a composition into one closed mesh.
@@ -97,7 +97,7 @@ export function contourLoftComposition(
     node: ILoftComposition,
   ): ILoftComposition {
     if (node.type !== "part")
-      return { ...node, children: node.children.map(seed) };
+      return { ...node, room: measureLoftRoom(node), children: node.children.map(seed) };
     if (node.middle !== undefined) return node;
     const b: Float64Array = node.solid.bounds;
     const sx: number = b[3]! - b[0]!;
@@ -146,7 +146,10 @@ export function contourLoftComposition(
     unit = Math.min(unit, node.solid.detail);
     const b: Float64Array = node.solid.bounds;
     for (let k = 0; k < 8; ++k)
-      leaveLoftFrame(node.frame, b[k & 1 ? 3 : 0]!, b[k & 2 ? 4 : 1]!, b[k & 4 ? 5 : 2]!).forEach((v, a) => {
+      leaveLoftFrame(node.frame, b[k & 1 ? 3 : 0]!, b[k & 2 ? 4 : 1]!, b[k & 4 ? 5 : 2]!).forEach((
+        v,
+        a,
+      ) => {
         box[a] = Math.min(box[a]!, v);
         box[a + 3] = Math.max(box[a + 3]!, v);
       });
@@ -196,6 +199,9 @@ export function contourLoftComposition(
       corners.set(key, (value = read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity));
     return value;
   };
+  const placeOf: (part: ILoftComposition.IPart) => number = prepareLoftOwners(
+    placed,
+  );
   // Octave-indexed tables keep every Map/Set key within 32-bit SMI range `code(x, y, z)`.
   const crossingsByOctAxis: Map<number, number[] | null>[] = Array.from(
     { length: 3 * (maxOctave + 1) },
@@ -210,7 +216,8 @@ export function contourLoftComposition(
     size: number,
     oct: number,
   ): number[] | null => {
-    const table: Map<number, number[] | null> = crossingsByOctAxis[3 * oct + axis]!;
+    const table: Map<number, number[] | null> = crossingsByOctAxis[3 * oct +
+      axis]!;
     const key: number = (x * wide + y) * wide + z;
     const known: number[] | null | undefined = table.get(key);
     if (known !== undefined) return known;
@@ -230,8 +237,12 @@ export function contourLoftComposition(
       const baseCoord: number = axis === 0 ? x : axis === 1 ? y : z;
       let [low, high, below, above] = [0, 1, start, end];
       let reading: ILoftComposition.IReading | null = null;
-      for (let step = 0; step < 2; ++step) {
-        const share: number = Number.isFinite(above - below)
+      // A chord may have a second, opposing sheet closer to one end.
+      // Keep the signed bracket and bisect only if the secant touched
+      // that sheet. Halving to CROSSED of a cell suffices for a distance.
+      const inward = start >= 0;
+      for (let step = 0;; ++step) {
+        const share: number = step < 2 && Math.abs(above - below) < Infinity
           ? Math.min(1 - RIM, Math.max(RIM, below / (below - above)))
           : 0.5;
         const at: number = low + share * (high - low);
@@ -244,9 +255,13 @@ export function contourLoftComposition(
         if (reading.distance < 0 === start < 0)
           [low, below] = [at, reading.distance];
         else [high, above] = [at, reading.distance];
+        const close = Math.abs(reading.distance) < CROSSED * size * unit;
+        if (step === 0 && !close) continue;
+        slopeInto(reading, slopeScratch);
+        if (inward ? slopeScratch[axis]! < 0 : slopeScratch[axis]! > 0) break;
+        if (high - low <= CROSSED) break;
       }
       if (reading) {
-        slopeInto(reading, slopeScratch);
         const nx: number = slopeScratch[0]!;
         const ny: number = slopeScratch[1]!;
         const nz: number = slopeScratch[2]!;
@@ -264,6 +279,10 @@ export function contourLoftComposition(
           ny,
           nz,
           finest,
+          // The parts that shape the surface there.
+          ...reading.parts.filter(({ weight }) => Math.abs(weight) > LIGHT).map((
+            { part },
+          ) => placeOf(part)),
         ];
       } else result = [px, py, pz, 0, 0, 0, Infinity];
     }
@@ -271,29 +290,54 @@ export function contourLoftComposition(
     return result;
   };
 
-  const dividedByOct: Set<number>[] = Array.from({ length: maxOctave + 1 }, () => new Set());
-  const leavesByOct: Map<number, ILoftCell>[] = Array.from({ length: maxOctave + 1 }, () => new Map());
+  const dividedByOct: Set<number>[] = Array.from(
+    { length: maxOctave + 1 },
+    () => new Set(),
+  );
+  const leavesByOct: Map<number, ILoftCell>[] = Array.from(
+    { length: maxOctave + 1 },
+    () => new Map(),
+  );
+  /**
+   * Whether a cell is too large for a crossing on its rim: the surface turns on the way there or climbs a
+   * step. Where two sheets meet, cells shrink two octaves further to keep them apart.
+   */
+  const tooLarge = (
+    // Distance and normal at the middle, and the finest detail there.
+    [distance, fx, fy, fz, finest]: readonly [number, number, number, number, number], [x, y, z]: ILoftCell["corner"], size: number, mark: readonly number[],
+  ): boolean => {
+    const turn: number = fx * mark[3]! + fy * mark[4]! + fz * mark[5]!;
+    const off: number = Math.abs(distance / unit
+      + fx * (mark[0]! - x - size / 2) + fy * (mark[1]! - y - size / 2) + fz * (mark[2]! - z - size / 2));
+    return (turn < TURN.bent || off > STEP * size) &&
+      size * unit > (turn < TURN.opposed ? COARSE.parting : COARSE.turning) * Math.min(finest, mark[6]!);
+  };
   /** Cells whose middle looks too far from the surface (codes only, without retaining pruned trees). */
-  const passedByOct: Set<number>[] = Array.from({ length: maxOctave + 1 }, () => new Set());
+  const passedByOct: Set<number>[] = Array.from(
+    { length: maxOctave + 1 },
+    () => new Set(),
+  );
   const slopeScratch: Float64Array = new Float64Array(3);
   const centerWinds: Map<ILoftComposition.IPart, ILoftWindingEvidence> = new Map();
-  (function divide(
+  const divide = (
     around: ILoftComposition,
     x: number,
     y: number,
     z: number,
     size: number,
     oct: number,
-  ): void {
+  ): void => {
     if (x + size <= from0) return;
-    // Half the diagonal and as much again for blends (which can be steeper than a
-    // signed distance). A single part is 1-Lipschitz up to its curvature lift `rise`,
-    // so no point of the cell can cross zero beyond half the diagonal plus `2 * rise`.
-    const blendReach: number = 1.5 * size * unit;
+    // A single part is 1-Lipschitz up to its curvature lift `rise`, so no point of the
+    // cell can cross zero beyond half the diagonal plus `2 * rise`. A blend is steeper.
+    const blendReach: number = Math.sqrt(3) / 2 * STEEPEST * size * unit;
     const isPart: boolean = around.type === "part";
     const reach: number =
       around.type === "part"
-        ? Math.min(blendReach, (Math.sqrt(3) / 2 * size * unit + 2 * around.solid.rise) * (1 + 1e-9))
+        ? Math.min(
+            blendReach,
+            (Math.sqrt(3) / 2 * size * unit + 2 * around.solid.rise) * (1 + 1e-9),
+          )
         : blendReach;
     const cx: number = ox + (x + size / 2) * unit;
     const cy: number = oy + (y + size / 2) * unit;
@@ -330,7 +374,19 @@ export function contourLoftComposition(
     // Cells shrink to the finest detail where the surface turns inside them.
     let finest: number = Infinity;
     for (const { part, weight } of centre.parts)
-      if (Math.abs(weight) > LIGHT) finest = Math.min(finest, part.solid.detail);
+      if (Math.abs(weight) > LIGHT)
+        finest = Math.min(finest, part.solid.detail);
+    slopeInto(centre, slopeScratch);
+    const fx: number = slopeScratch[0]!;
+    const fy: number = slopeScratch[1]!;
+    const fz: number = slopeScratch[2]!;
+    const middle: readonly [number, number, number, number, number] = [
+      centre.distance,
+      fx,
+      fy,
+      fz,
+      finest,
+    ];
     let split: boolean = size * unit > COARSE.flat * finest || x < from0;
     if (!split && size > 1) {
       // Ephemeral cell-scoped candidate leaf packet for single-part cells whose
@@ -343,7 +399,11 @@ export function contourLoftComposition(
         near.middle !== undefined
       ) {
         const cellReach: number =
-          (Math.sqrt(3) / 2 * size * unit + 2 * size * unit + near.solid.rise) * (1 + 1e-9);
+          (Math.sqrt(3) / 2 * size * unit +
+            2 * size * unit +
+            near.solid.rise) *
+            (1 +
+            1e-9);
         const cellLeaves: Int32Array | undefined = gatherCellLeaves(
           near.solid.bounds,
           near.solid.nodes,
@@ -356,19 +416,24 @@ export function contourLoftComposition(
         if (cellLeaves !== undefined)
           cellNear = { ...near, leaves: cellLeaves, reach: cellReach };
       }
-      slopeInto(centre, slopeScratch);
-      const fx: number = slopeScratch[0]!;
-      const fy: number = slopeScratch[1]!;
-      const fz: number = slopeScratch[2]!;
       const halfSize: number = size / 2;
       // A gap or a wall thinner than the cell may lie between its edges. The
       // distances at the corners then leave the plane through the centre.
-      for (let k = 0; k < 8 && !split && size * unit > COARSE.parting * finest; ++k) {
+      for (
+        let k = 0;
+        k < 8 && !split && size * unit > COARSE.parting * finest;
+        ++k
+      ) {
         const dx: number = k & 1 ? size : 0;
         const dy: number = k & 2 ? size : 0;
         const dz: number = k & 4 ? size : 0;
         const level: number = centre.distance
-          + unit * (fx * (dx - halfSize) + fy * (dy - halfSize) + fz * (dz - halfSize));
+          + unit * (fx * (dx -
+            halfSize) +
+            fy * (dy -
+            halfSize) +
+            fz * (dz -
+            halfSize));
         const actual: number = height(cellNear, x + dx, y + dy, z + dz, size);
         split = Math.abs(actual - level) > PLANE * size * unit
           && Math.min(Math.abs(actual), Math.abs(centre.distance)) < PLANE * size * unit;
@@ -380,25 +445,37 @@ export function contourLoftComposition(
           const ex: number = axis === 0 ? x : axis === 1 ? x + d2 : x + d1;
           const ey: number = axis === 1 ? y : axis === 2 ? y + d2 : y + d1;
           const ez: number = axis === 2 ? z : axis === 0 ? z + d2 : z + d1;
-          const mark: number[] | null = crossing(cellNear, ex, ey, ez, axis, size, oct);
-          if (!mark) continue;
-          const turn: number = fx * mark[3]! + fy * mark[4]! + fz * mark[5]!;
-          // Where two sheets meet, cells shrink two octaves further to keep
-          // them apart.
-          split = turn < TURN.bent &&
-            size * unit > (turn < TURN.opposed ? COARSE.parting : COARSE.turning) * Math.min(finest, mark[6]!);
+          const mark: number[] | null = crossing(
+            cellNear,
+            ex,
+            ey,
+            ez,
+            axis,
+            size,
+            oct,
+          );
+          split = mark !== null && tooLarge(middle, [x, y, z], size, mark);
         }
     }
-    if (split) {
-      const half: number = size / 2;
-      const nextOct: number = oct - 1;
-      dividedByOct[oct]!.add((x * wide + y) * wide + z);
-      for (let k = 0; k < 8; ++k)
-        divide(near, x + (k & 1 ? half : 0), y + (k & 2 ? half : 0), z + (k & 4 ? half : 0), half, nextOct);
+    if (!split) {
+      leavesByOct[oct]!.set((x * wide + y) * wide + z, {
+        corner: [x, y, z],
+        size,
+        near,
+      });
       return;
     }
-    leavesByOct[oct]!.set((x * wide + y) * wide + z, { corner: [x, y, z], size, near });
-  })(rooted, 0, 0, 0, span, maxOctave);
+    const half: number = size / 2;
+    dividedByOct[oct]!.add((x * wide + y) * wide + z);
+    // The middle of a cell is a corner of all of its parts, and it is read already.
+    corners.set(
+      ((x + half) * wide + y + half) * wide + z + half,
+      centre.distance,
+    );
+    for (let k = 0; k < 8; ++k)
+      divide(near, x + (k & 1 ? half : 0), y + (k & 2 ? half : 0), z + (k & 4 ? half : 0), half, oct - 1);
+  };
+  divide(rooted, 0, 0, 0, span, maxOctave);
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -408,6 +485,26 @@ export function contourLoftComposition(
   const faces: number[][] = [];
   // Whether the surface has a crease within a vertex's cell.
   const creased: boolean[] = [];
+  /** Skins that cross in the cell of a vertex on a crease, and the widest round between them. */
+  const skinsOf: Map<number, { readonly skins: readonly ILoftComposition[]; readonly round: number }> = new Map();
+  /**
+   * Skins of a composition in a cell. What a round as wide as the cell joins is one skin there, and
+   * only a narrower round, or none, leaves a crease between two.
+   */
+  const partSkins = (
+    node: ILoftComposition,
+    size: number,
+  ): { readonly skins: ILoftComposition[]; readonly round: number } => {
+    if (node.type === "part" || node.radius >= size)
+      return { skins: [node], round: 0 };
+    const within = node.children.map((child) => partSkins(child, size));
+    return {
+      skins: within.flatMap(({ skins }) => skins),
+      round: Math.max(node.radius, ...within.map(({ round }) => round)),
+    };
+  };
+  const placesOf = (node: ILoftComposition): number[] =>
+    node.type === "part" ? [placeOf(node)] : node.children.flatMap(placesOf);
   /** Read the composition at a vertex. */
   const look = (id: number): ILoftComposition.IReading => {
     const o: number = 3 * id;
@@ -422,12 +519,46 @@ export function contourLoftComposition(
       // Without a limit nothing is too far for an answer.
       ?? readLoftComposition(rooted, ax, ay, az) as ILoftComposition.IReading;
   };
-  /** Bring a vertex onto the surface along its gradient. */
-  const land = (id: number): ILoftComposition.IReading => {
+  /**
+   * Bring a vertex onto the surface along its gradient. A vertex that evens out
+   * afterwards leaves the surface again, so one step is enough before that.
+   */
+  const land = (
+    id: number,
+    steps: number = STEPS,
+  ): ILoftComposition.IReading => {
     const o: number = 3 * id;
+    // Cells reach two sizes far.
+    const landed: number = (LANDED * reaches[id]!) / 2;
     for (let step = 1;; ++step) {
-      const reading: ILoftComposition.IReading = look(id);
+      let reading: ILoftComposition.IReading = look(id);
       slopeInto(reading, slopeScratch);
+      // On a fold the closest sheet can switch between two rounds.
+      // Return towards the crossing of this cell that has the strongest
+      // support from the old normal, and project from the same side.
+      if (step === 1 && !creased[id] &&
+        slopeScratch[0]! * normals[o]! + slopeScratch[1]! * normals[o +
+          1]! + slopeScratch[2]! * normals[o +
+          2]! < 0) {
+        const start = positions.slice(o, o + 3);
+        for (let shift = 0.5; shift <= 1; shift *= 2) {
+          for (let a = 0; a < 3; ++a)
+            positions[o + a] = start[a]! + shift * (seeds[o + a]! - start[a]!);
+          const trial = look(id);
+          slopeInto(trial, slopeScratch);
+          if (
+            slopeScratch[0]! * normals[o]! + slopeScratch[1]! * normals[o +
+            1]! + slopeScratch[2]! * normals[o +
+            2]! >
+            0
+          ) {
+            reading = trial;
+            break;
+          }
+          for (let a = 0; a < 3; ++a) positions[o + a] = start[a]!;
+          slopeInto(reading, slopeScratch);
+        }
+      }
       const nx: number = slopeScratch[0]!;
       const ny: number = slopeScratch[1]!;
       const nz: number = slopeScratch[2]!;
@@ -437,8 +568,10 @@ export function contourLoftComposition(
       normals[o] = nx;
       normals[o + 1] = ny;
       normals[o + 2] = nz;
-      // A blend is no exact distance, so one step may fall short.
-      if (step === STEPS || Math.abs(reading.distance) < LANDED * unit)
+      if (
+        step === steps ||
+        Math.abs(reading.distance) < (reading.parts.length > 1 ? landed : landed * (DIRECT / LANDED))
+      )
         return reading;
     }
   };
@@ -492,7 +625,8 @@ export function contourLoftComposition(
       const az: number = axis === 2 ? mz : axis === 0 ? mz + sc : mz + sb;
       if (ax < from0) ax = span - ax;
       const spot: number =
-        (Math.floor(ax / size) * size * wide + Math.floor(ay / size) * size) * wide +
+        (Math.floor(ax / size) * size * wide +
+          Math.floor(ay / size) * size) * wide +
         Math.floor(az / size) * size;
       if (divSet.has(spot)) {
         isDivided = true;
@@ -535,7 +669,8 @@ export function contourLoftComposition(
       for (let o: number = oct; o <= maxOctave; ++o) {
         const other: number = 1 << o;
         const spot: number =
-          (Math.floor(ax / other) * other * wide + Math.floor(ay / other) * other) * wide +
+          (Math.floor(ax / other) * other * wide +
+            Math.floor(ay / other) * other) * wide +
           Math.floor(az / other) * other;
         const leafMap: Map<number, ILoftCell> = leavesByOct[o]!;
         let cell: ILoftCell | undefined = leafMap.get(spot);
@@ -598,6 +733,7 @@ export function contourLoftComposition(
     z,
   ) =>
     (read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity) < 0);
+  const seeds = new Float64Array(3 * count);
   const marks: number[][][] = Array.from({ length: count }, () => []);
   const owns: ILoftCell[] = [];
   edges.forEach(({ cells: around, from, axis, size, inside }, i) => {
@@ -626,7 +762,12 @@ export function contourLoftComposition(
     positions.push(
       ...settle(met, corner, size).map((v, a) => origin[a]! + unit * v),
     );
-    normals.push(0, 0, 0);
+    // Without a crease the planes at the crossings already tell how the surface lies in the cell.
+    let [nx, ny, nz] = [0, 0, 0];
+    for (const mark of met)
+      [nx, ny, nz] = [nx + mark[3]!, ny + mark[4]!, nz + mark[5]!];
+    const long: number = hypotBinary64(nx, ny, nz) || 1;
+    normals.push(nx / long, ny / long, nz / long);
     // The surface crosses the cell, so it is never farther than two sizes.
     reaches.push(2 * size * unit);
     const [cx, cy, cz] = corner.map(
@@ -640,15 +781,41 @@ export function contourLoftComposition(
         ),
       ),
     );
-    land(id);
+    if (!creased[id]) {
+      let best = -Infinity;
+      for (const mark of met) {
+        const support = mark[3]! * nx + mark[4]! * ny + mark[5]! * nz;
+        if (support <= best) continue;
+        best = support;
+        for (let a = 0; a < 3; ++a)
+          seeds[3 * id +
+          a] = origin[a]! + unit * mark[a]!;
+      }
+      continue;
+    }
+    const { skins, round } = partSkins(near, size * unit);
+    skinsOf.set(id, {
+      round,
+      skins: skins.filter((skin) => {
+        const places: number[] = placesOf(skin);
+        return met.some(
+          (mark) => mark.length > 7 && mark.slice(7).every((place) => places.includes(place)),
+        );
+      }),
+    });
+    land(id, 1);
   }
+  thinLoftCreases({ faces, creased });
   // Release octree and dual-edge tables once every vertex has its home cell.
   corners.clear();
-  for (let i: number = 0; i < crossingsByOctAxis.length; ++i) crossingsByOctAxis[i]!.clear();
-  for (let i: number = 0; i < seenByOctAxis.length; ++i) seenByOctAxis[i]!.clear();
+  for (let i: number = 0; i < crossingsByOctAxis.length; ++i)
+    crossingsByOctAxis[i]!.clear();
+  for (let i: number = 0; i < seenByOctAxis.length; ++i)
+    seenByOctAxis[i]!.clear();
   for (let i: number = 0; i < leavesByOct.length; ++i) leavesByOct[i]!.clear();
   for (let i: number = 0; i < passedByOct.length; ++i) passedByOct[i]!.clear();
-  for (let i: number = 0; i < dividedByOct.length; ++i) dividedByOct[i]!.clear();
+  for (let i: number = 0; i < dividedByOct.length; ++i)
+    dividedByOct[i]!.clear();
   cells.length = 0;
   edges.length = 0;
   marks.length = 0;
@@ -656,11 +823,12 @@ export function contourLoftComposition(
 
   const total: number = symmetric ? 2 * count : count;
   /** Place the reflected vertices opposite the others. */
-  const reflect = (): void => {
+  const reflect = (first: number = 0, end: number = count): void => {
+    if (!symmetric) return;
     // A vertex past the plane would turn the faces across it over. A hundredth of a cell keeps it clear of rounding and is not seen.
-    if (symmetric) for (let id = 0; id < count; ++id)
+    for (let id = first; id < end; ++id)
       positions[3 * id] = Math.max(positions[3 * id]!, 0.005 * reaches[id]!);
-    for (let i = 3 * count; i < 3 * total; ++i) {
+    for (let i = 3 * (count + first); i < 3 * (count + end); ++i) {
       const turn: number = i % 3 === 0 ? -1 : 1;
       positions[i] = turn * positions[i - 3 * count]!;
       normals[i] = turn * normals[i - 3 * count]!;
@@ -695,20 +863,138 @@ export function contourLoftComposition(
         const start: number = nbrOffsets[a]!;
         const end: number = start + nbrLen[a]!;
         let dup: boolean = false;
-        for (let k: number = start; k < end; ++k) if (nbrRaw[k] === b) { dup = true; break; }
-        if (!dup) { nbrRaw[end] = b; nbrLen[a] = nbrLen[a]! + 1; }
+        for (let k: number = start; k < end; ++k)
+          if (nbrRaw[k] === b) {
+          dup =
+          true;
+          break; }
+        if (!dup) {
+          nbrRaw[end] = b;
+          nbrLen[a] = nbrLen[a]! + 1;
+        }
       }
       if (b < count) {
         const start: number = nbrOffsets[b]!;
         const end: number = start + nbrLen[b]!;
         let dup: boolean = false;
-        for (let k: number = start; k < end; ++k) if (nbrRaw[k] === a) { dup = true; break; }
-        if (!dup) { nbrRaw[end] = a; nbrLen[b] = nbrLen[b]! + 1; }
+        for (let k: number = start; k < end; ++k)
+          if (nbrRaw[k] === a) {
+          dup =
+          true;
+          break; }
+        if (!dup) {
+          nbrRaw[end] = a;
+          nbrLen[b] = nbrLen[b]! + 1;
+        }
       }
     }
   }
+  /**
+   * Step of a vertex to where the skins in its cell cross, three of them in a corner. Null where one skin
+   * alone makes the crease, and where the crossing lies outside of the bounds or off the surface, as inside
+   * of another part.
+   */
+  const crossStep = (
+    id: number,
+    here: number[],
+    low: readonly number[],
+    high: readonly number[],
+  ): number[] | null => {
+    const { skins, round } = skinsOf.get(id)!;
+    if (skins.length < 2) return null;
+    const planeOf = (
+      skin: ILoftComposition,
+      [x, y, z]: readonly number[],
+    ): { readonly far: number; readonly plane: number[] } | null => {
+      const reading: ILoftComposition.IReading | null = readLoftComposition(
+        skin,
+        x!,
+        y!,
+        z!,
+        reaches[id]!,
+      );
+      if (!reading) return null;
+      const { distance } = reading;
+      slopeInto(reading, slopeScratch);
+      const normal: number[] = [...slopeScratch];
+      return {
+        far: Math.abs(distance),
+        plane: [
+          x! - distance * normal[0]!,
+          y! - distance * normal[1]!,
+          z! - distance * normal[2]!,
+          ...normal,
+        ],
+      };
+    };
+    const found: { readonly skin: ILoftComposition; readonly far: number; readonly plane: number[] }[] = skins.flatMap(
+      (skin) => {
+        const plane = planeOf(skin, here);
+        return plane ? [{ skin, ...plane }] : [];
+      },
+    );
+    const [one, two, three] = found.sort((a, b) => a.far - b.far);
+    if (!two) return null;
+    for (
+      const met of
+      three
+        ? [
+            [one!, two, three],
+            [one!, two],
+            [one!, three],
+            [two, three],
+          ]
+        : [[one!, two]]
+    ) {
+      // The planes of round skins miss their crossing, so they are taken again beside it.
+      let at: readonly number[] = here;
+      let planes: readonly { readonly far: number; readonly plane: number[] }[] = met;
+      let apart: number = Infinity;
+      for (
+        let step: number = 0;
+        step < STEPS && apart > MET * reaches[id]! / 2;
+        ++step
+      ) {
+        const way: number[] = meet(
+          planes.map(({ plane }) => plane),
+          at,
+          HELD * met.length,
+        );
+        const next: readonly number[] = at.map((v, a) => v + way[a]!);
+        at = next;
+        planes = met.flatMap(({ skin }) => planeOf(skin, next) ?? []);
+        // The step may lead out of reach of a skin that ends there.
+        if (planes.length < met.length) break;
+        // Where skins cross flatly, a place close to both is still far from their crossing.
+        apart =
+          Math.max(...planes.map(({ far }) => far)) / spread(planes.map((
+          { plane },
+        ) => plane));
+      }
+      if (planes.length < met.length || !(apart <=
+        MET * reaches[id]! / 2))
+        continue;
+      const step: number[] = at.map((v, a) => v - here[a]!);
+      if (step.some((v, a) => v < low[a]! || v > high[a]!)) continue;
+      const [x, y, z] = at as [number, number, number];
+      // Where two skins cross at the angle a, a round between them lowers the surface by sin a squared times a
+      // sixth of its radius, and a third skin does it once more. The next landing follows it down.
+      const sine: number = spread(planes.map(({ plane }) => plane));
+      const drop: number = round / 6 * (met.length > 2 ? 2 : sine * sine);
+      if (
+        Math.abs(readLoftComposition(homes[id]![3], x, y, z, reaches[id]!)?.distance ?? Infinity) <=
+        LANDED * reaches[id]! + drop
+      )
+        return step;
+    }
+    return null;
+  };
   let landed: ILoftComposition.IReading[] = [];
   const moves: Float64Array = new Float64Array(3 * count);
+  // Beside such vertices the surface turns by less than a crease, 40 degrees. One that evens out along its
+  // plane by half the way to them leaves the surface by an eighth of that way times the turn, a twelfth at
+  // most, so only the last round lands it.
+  const flat: Uint8Array = new Uint8Array(count);
   for (let round = 0; round < ROUNDS; ++round) {
     for (let id: number = 0; id < count; ++id) {
       const start: number = nbrOffsets[id]!;
@@ -743,11 +1029,16 @@ export function contourLoftComposition(
         dy += (positions[mo + 1]! - py) / ringSize;
         dz += (positions[mo + 2]! - pz) / ringSize;
       }
+      flat[id] = least > TURN.creased ? 1 : 0;
       if (creased[id]) {
         const tx: number = ny * bz - nz * by;
         const ty: number = nz * bx - nx * bz;
         const tz: number = nx * by - ny * bx;
-        const share: number = (dx * tx + dy * ty + dz * tz) / (tx * tx + ty * ty + tz * tz || 1);
+        const share: number = (dx * tx +
+          dy * ty +
+          dz * tz) /
+          (tx * tx + ty * ty + tz * tz ||
+          1);
         moves[o] = share * tx / 2;
         moves[o + 1] = share * ty / 2;
         moves[o + 2] = share * tz / 2;
@@ -759,32 +1050,55 @@ export function contourLoftComposition(
       }
     }
     for (let i = 0; i < moves.length; ++i) positions[i]! += moves[i]!;
-    landed = reaches.map((_, id) => land(id));
+    // Only the final round supplies the parts and shares for the charts.
+    if (round + 1 === ROUNDS) landed = reaches.map((_, id) => land(id));
+    else for (let id: number = 0; id < count; ++id)
+      if (flat[id] === 0) land(id, 1);
     reflect();
-    // One reading knows one side of a crease only. The tangent planes around a
-    // vertex on it meet where both sides do.
+    // One reading knows one side of a crease only. Where two parts cross, both skins are read at the
+    // vertex. Elsewhere the tangent planes around it meet where both sides do.
     const met: Map<number, number[]> = new Map();
     for (let id = 0; id < reaches.length; ++id) {
       if (!creased[id]) continue;
       const o: number = 3 * id;
-      const here: number[] = [positions[o]!, positions[o + 1]!, positions[o + 2]!];
-      const start: number = nbrOffsets[id]!;
-      const ringSize: number = nbrLen[id]!;
-      const planes: number[][] = [
-        [positions[o]!, positions[o + 1]!, positions[o + 2]!, normals[o]!, normals[o + 1]!, normals[o + 2]!],
+      const here: number[] = [
+        positions[o]!,
+        positions[o + 1]!,
+        positions[o + 2]!,
       ];
-      for (let k: number = start; k < start + ringSize; ++k) {
-        const mo: number = 3 * nbrRaw[k]!;
-        planes.push([
-          positions[mo]!, positions[mo + 1]!, positions[mo + 2]!,
-          normals[mo]!, normals[mo + 1]!, normals[mo + 2]!,
-        ]);
+      // Around a corner the planes of several vertices all meet in it. Each keeps to its
+      // own cell, so one alone stands there and the others line up along the creases.
+      const half: number = reaches[id]! / 4;
+      const low: number[] = here.map(
+        (v, a) => (homes[id]![a] as number) - half - v,
+      );
+      const high: number[] = here.map(
+        (v, a) => (homes[id]![a] as number) + half - v,
+      );
+      let step: number[] | null = crossStep(id, here, low, high);
+      if (!step) {
+        const start: number = nbrOffsets[id]!;
+        const planes: number[][] = [
+          [...here, normals[o]!, normals[o + 1]!, normals[o + 2]!],
+        ];
+        for (let k: number = start; k < start + nbrLen[id]!; ++k) {
+          const mo: number = 3 * nbrRaw[k]!;
+          planes.push([
+            positions[mo]!,
+            positions[mo + 1]!,
+            positions[mo + 2]!,
+            normals[mo]!,
+            normals[mo + 1]!,
+            normals[mo + 2]!,
+          ]);
+        }
+        step = meetWithin(planes, here, SPRING * planes.length, low, high);
       }
-      const step: number[] = meet(planes, here, SPRING * planes.length);
-      // Sheets that run almost along each other meet nowhere near.
-      const far: number = hypotBinary64(step[0]!, step[1]!, step[2]!) / (reaches[id]! / 4);
-      const div: number = Math.max(1, far);
-      met.set(id, [here[0]! + step[0]! / div, here[1]! + step[1]! / div, here[2]! + step[2]! / div]);
+      met.set(id, [
+        here[0]! + step[0]!,
+        here[1]! + step[1]!,
+        here[2]! + step[2]!,
+      ]);
     }
     for (const [id, place] of met) {
       const o: number = 3 * id;
@@ -794,11 +1108,27 @@ export function contourLoftComposition(
     }
     reflect();
   }
+  const ridges: readonly (readonly number[])[] = faces.filter((face) =>
+    face.some((id) => creased[id]),
+  );
+  /** Settle what follows from placed vertices: their reflections, and the normals on creases, of which landing knows one side only. */
+  const follow = (): void => {
+    reflect();
+    if (!ridges.length) return;
+    faceLoftCreases({ positions, normals, faces: ridges, creased });
+    reflect();
+  };
+  // The planes beside a round ridge meet beyond it, so the vertices on a crease
+  // land as all others did. The faces are judged and laid out only after that.
+  for (let id: number = 0; id < count; ++id)
+    if (creased[id]) landed[id] = land(id);
+  follow();
   if (findTurnedLoftFaces({ positions, normals, faces }).length > 0) {
     const neighbors: Set<number>[] = Array.from({ length: count }, (_, id) => {
       const set: Set<number> = new Set();
       const start: number = nbrOffsets[id]!;
-      for (let k: number = start; k < start + nbrLen[id]!; ++k) set.add(nbrRaw[k]!);
+      for (let k: number = start; k < start + nbrLen[id]!; ++k)
+        set.add(nbrRaw[k]!);
       return set;
     });
     unfoldLoftFaces({
@@ -807,10 +1137,24 @@ export function contourLoftComposition(
       faces,
       neighbors,
       creased,
-      land: (id) => {
-        landed[id] = land(id);
+      crossing: (id) => {
+        if (skinsOf.get(id)?.skins.length !== 2) return null;
+        const [x, y, z] = homes[id]!;
+        return [x, y, z];
       },
-      reflect,
+      land: (id) => {
+        const reading = land(id);
+        return () => {
+          landed[id] = reading;
+        };
+      },
+      reflect: (id, vertices, patch) => {
+        reflect(id, id + 1);
+        if (!vertices.size) return;
+        faceLoftCreases({ positions, normals, faces: patch, creased, vertices });
+        if (symmetric)
+          for (const corner of vertices) reflect(corner, corner + 1);
+      },
     });
   }
 
@@ -819,7 +1163,7 @@ export function contourLoftComposition(
   /** Write down the part that shapes a vertex and the place on it. */
   const own = (
     owner: number,
-    { vertices, shares }: ILoftSolidReading,
+    { vertices, shares }: Pick<ILoftSolidReading, "vertices" | "shares">,
   ): void => {
     const chart: number[] = [0, 0];
     const { charts: places, period } = placed[owner]!.solid;
@@ -840,159 +1184,144 @@ export function contourLoftComposition(
     owners.push(owner);
     charts.push(...chart);
   };
-  // The planes beside a round ridge meet beyond it, so the vertices on a crease
-  // land once more.
   const shaped: ILoftComposition.IReading["parts"][number][] = landed.map(
-    (reading, id) =>
-      (creased[id] ? land(id) : reading).parts.reduce(
-        (a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a),
-      ),
+    (reading) =>
+      reading.parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight)
+        ? b
+        : a)),
   );
-  reflect();
-  const turned: readonly (readonly number[])[] = findTurnedLoftFaces({
-    positions,
-    normals,
-    faces,
-  });
-  // Parts of one name stand at several places, and one solid may stand under several names.
-  const placedBySolid: Map<ILoftComposition.IPart["solid"], number[]> = new Map();
-  for (let i: number = 0; i < placed.length; ++i) {
-    const solid = placed[i]!.solid;
-    const bucket: number[] | undefined = placedBySolid.get(solid);
-    if (bucket === undefined) placedBySolid.set(solid, [i]);
-    else bucket.push(i);
-  }
-  const placeOf = ({ name, solid, frame }: ILoftComposition.IPart): number => {
-    const bucket: number[] | undefined = placedBySolid.get(solid);
-    if (bucket !== undefined)
-      for (let i: number = 0; i < bucket.length; ++i) {
-        const idx: number = bucket[i]!;
-        const other: ILoftComposition.IPart = placed[idx]!;
-        if (other.name === name && other.frame === frame) return idx;
-      }
-    return -1;
-  };
   for (const { part, reading } of shaped) own(placeOf(part), reading);
   // A reflected vertex lies at the same place of the reflected part. A part
   // that is its own reflection has another place there.
   const twins: number[] = symmetric
     ? placed.map(({ solid, frame }) => {
         const across: ILoftFrame = reflectLoftFrame(frame);
-        return placed.findIndex((other) => other.solid === solid && isSameLoftFrame(other.frame, across));
+        return placed.findIndex(
+          (other) => other.solid === solid && isSameLoftFrame(other.frame, across),
+        );
       })
     : [];
+  let hit: Float64Array | undefined;
   for (let id = count; id < total; ++id) {
-    const { part, reading } = shaped[id - count]!;
-    const owner: number = placeOf(part);
+    const source: number = id - count;
+    const owner: number = owners[source]!;
     const twin: number = twins[owner]!;
-    if (twin >= 0) own(twin, reading);
-    else {
-      const at: [number, number, number] = [positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!];
-      own(owner, readLoftSolid(placed[owner]!, ...enterLoftFrame(part.frame, ...at))!);
+    if (twin >= 0) {
+      owners.push(twin);
+      charts.push(charts[2 * source]!, charts[2 * source + 1]!);
+      continue;
     }
+    // The nearest triangle gives the chart without winding, curvature or a new normal.
+    const part: ILoftComposition.IPart = placed[owner]!;
+    const [x, y, z] = enterLoftFrame(
+      part.frame,
+      positions[3 * id]!,
+      positions[3 * id + 1]!,
+      positions[3 * id + 2]!,
+    );
+    hit ??= new Float64Array(3);
+    const nearest: number = nearestLoftTriangle(part, x, y, z, Infinity, hit);
+    if (nearest < 0) {
+      own(owner, readLoftSolid(part, x, y, z)!);
+      continue;
+    }
+    const { triangles } = part.solid;
+    const s1: number = hit[1]!;
+    const s2: number = hit[2]!;
+    own(owner, {
+      vertices: [
+        triangles[3 * nearest]!,
+        triangles[3 * nearest + 1]!,
+        triangles[3 * nearest + 2]!,
+      ],
+      shares: [1 - s1 - s2, s1, s2],
+    });
   }
 
-  // On a crease the surface has two normals. Its vertices take the mean of the
-  // faces around them, so shading does not jump from one side to the other.
-  const sums: Map<number, number[]> = new Map();
-  creased.forEach((sharp, id) => sharp && sums.set(id, [0, 0, 0]));
-  if (sums.size) {
-    for (const face of faces) {
-      if (!face.some((id) => creased[id])) continue;
-      const area: number[] = [0, 0, 0];
-      face.forEach((id, i) => {
-        const next: number = face[(i + 1) % face.length]!;
-        for (let a = 0; a < 3; ++a) {
-          const [b, c]: [number, number] = [(a + 1) % 3, (a + 2) % 3];
-          // Relative to one corner of the face, which keeps the digits.
-          const base: number = 3 * face[0]!;
-          area[a]! += (positions[3 * id + b]! - positions[base + b]!) * (positions[3 * next + c]! - positions[base + c]!)
-            - (positions[3 * id + c]! - positions[base + c]!) * (positions[3 * next + b]! - positions[base + b]!);
-        }
-      });
-      for (const id of face) {
-        const sum: number[] | undefined = sums.get(id);
-        if (sum) for (let a = 0; a < 3; ++a) sum[a]! += area[a]!;
-      }
-    }
-    for (const [id, sum] of sums) {
-      const size: number = hypotBinary64(sum[0]!, sum[1]!, sum[2]!);
-      if (size)
-        for (let a = 0; a < 3; ++a)
-        normals[3 * id +
-        a] = sum[a]! / size;
-    }
-    reflect();
-  }
-
-  // A quad splits where its two triangles face the surface best.
-  const facing = (a: number, b: number, c: number): number => {
-    const oa: number = 3 * a;
-    const ob: number = 3 * b;
-    const oc: number = 3 * c;
-    const ux: number = positions[ob]! - positions[oa]!;
-    const uy: number = positions[ob + 1]! - positions[oa + 1]!;
-    const uz: number = positions[ob + 2]! - positions[oa + 2]!;
-    const vx: number = positions[oc]! - positions[oa]!;
-    const vy: number = positions[oc + 1]! - positions[oa + 1]!;
-    const vz: number = positions[oc + 2]! - positions[oa + 2]!;
-    const wx: number = uy * vz - uz * vy;
-    const wy: number = uz * vx - ux * vz;
-    const wz: number = ux * vy - uy * vx;
-    const size: number = hypotBinary64(wx, wy, wz) || Infinity;
-    const da: number = (wx * normals[oa]! + wy * normals[oa + 1]! + wz * normals[oa + 2]!) / size;
-    const db: number = (wx * normals[ob]! + wy * normals[ob + 1]! + wz * normals[ob + 2]!) / size;
-    const dc: number = (wx * normals[oc]! + wy * normals[oc + 1]! + wz * normals[oc + 2]!) / size;
-    return Math.min(1, da, db, dc);
-  };
-  // Two quads along one line of the octree may lie between the same two cells.
-  // Only one of them splits from the one cell to the other.
-  const splits: Set<number> = new Set();
-  const split = (a: number, b: number): number => Math.min(a, b) * total +
-    Math.max(a, b);
+  const { indices: split } = splitLoftFaces({ positions, normals, faces });
   const indices: number[] = [];
-  for (
-    const [a, b, c, d] of
-    faces as [number, number, number, number | undefined][]
-  ) {
+  let next: number = 0;
+  for (const face of faces) {
     const made: number = indices.length;
-    if (d === undefined) indices.push(a, b, c);
-    else {
-      const [one, two] = [split(a, c), split(b, d)];
-      const better: boolean =
-        Math.min(facing(a, b, c), facing(a, c, d)) >=
-          Math.min(facing(b, c, d), facing(b, d, a));
-      const first: boolean = better ? !splits.has(one) : splits.has(two);
-      splits.add(first ? one : two);
-      if (first) indices.push(a, b, c, a, c, d);
-      else indices.push(b, c, d, b, d, a);
-    }
+    for (const end: number = next +
+      3 * (face.length -
+      2); next < end; ++next)
+      indices.push(split[next]!);
     // A face across the plane is its own reflection. Every other one has a
     // reflection, which turns the other way.
-    if (symmetric && Math.max(a, b, c, d ?? 0) < count)
-      for (let i = indices.length -
+    if (symmetric && Math.max(...face) < count)
+      for (let i: number = indices.length -
         1; i >= made; --i)
         indices.push(indices[i]! + count);
   }
-  return {
+  const mesh = {
     positions: Float64Array.from(positions),
     normals: Float64Array.from(normals),
     indices: Uint32Array.from(indices),
+  };
+  return {
+    ...mesh,
     owners: Int32Array.from(owners),
     charts: Float64Array.from(charts),
+    partners: symmetric
+      ? Uint32Array.from({ length: total }, (_, id) => (id < count
+          ? id + count
+          : id - count))
+      : null,
     parts: names,
-    turned: {
-      count: turned.length,
-      at: turned.length
-        ? [
-            positions[3 * turned[0]![0]!]!,
-            positions[3 * turned[0]![0]! + 1]!,
-            positions[3 * turned[0]![0]! + 2]!,
-          ]
-        : null,
-    },
+    turned: tellTurnedLoftTriangles(mesh.indices, mesh.positions, mesh.normals),
   };
 }
+
+/**
+ * Steepest slope of a blend. Its parts weigh one in sum, and in the passage between two skins that face
+ * each other the weights run down to a sixth below zero, so the slopes of both add up to 4 / 3 at most.
+ * ESTIMATE: a round whose width changes adds a little, and an edge that crosses the surface beside a
+ * cell left out brings that cell back.
+ */
+const STEEPEST: number = 1.4;
+
+/** Part of an edge that each end keeps when a crossing is guessed, so that a guess always cuts something off. */
+const RIM: number = 0.05;
+
+/**
+ * Share of its edge within which a guess of a crossing is one. What counts there is the plane that
+ * touches the surface, and in a cell that turns by 10 degrees it turns by half a degree on that way.
+ */
+const CROSSED: number = 0.05;
+
+/** Weight of the spring that holds a vertex, for each plane that pulls it. One twentieth leaves the planes to decide wherever they do. */
+const SPRING: number = 0.05;
+
+/**
+ * Weight of that spring where the planes are those of the crossing skins at the vertex itself. It holds the
+ * vertex along their crease. A step leaves the share w / (1 - cos a + w) of the way to skins that cross at the
+ * angle a, w being twice the weight, so four steps find them from 1.5 degrees on.
+ */
+const HELD: number = 0.00016;
+
+/** Share of its cell within which a vertex stands on the crossing of skins. ESTIMATE: a tenth is not seen beside faces of a cell. */
+const MET: number = 0.1;
+
+/**
+ * Share of its cell within which a vertex lies on the surface. A cell stays whole while
+ * the surface turns by less than 10 degrees in it, and an arc of that turn leaves its
+ * chord by 0.022 of the cell, so the faces miss more than the vertices do.
+ */
+const LANDED: number = 0.01;
+
+/**
+ * Share of its cell that one step carries a vertex onto the skin of a single part. The distance to
+ * one part is exact but for its lift, so its slope is the normal where the step ends and nothing
+ * is left to read there. A blend is no exact distance.
+ */
+const DIRECT: number = 0.1;
+
+/** Most steps that bring a vertex onto the surface. A blend is steeper or flatter than a distance by a part only, so each step leaves a part of the way. */
+const STEPS: number = 4;
+
+/** Rounds in which vertices even out. Each carries a vertex half the way to the middle of those beside it, so three leave an eighth. */
+const ROUNDS: number = 3;
 
 /** Point of a cell closest to all tangent planes at its crossings. */
 function settle(
@@ -1010,10 +1339,54 @@ function settle(
 }
 
 /**
- * Step from a point to where planes, given by point and normal, meet. A weak
- * spring holds the directions that no plane decides.
+ * Step from a point to where planes meet, within bounds of the step along each axis.
+ *
+ * Where they meet outside, the axis that leaves its bounds farthest is held on them
+ * and the others are solved again, so the step follows the line of two planes to the
+ * bound. That takes three solves more at most.
  */
-function meet(planes: number[][], from: number[], spring: number): number[] {
+function meetWithin(
+  planes: number[][], from: readonly number[], spring: number, low: readonly number[], high: readonly number[],
+): number[] {
+  const held: (number | null)[] = [null, null, null];
+  for (;;) {
+    const step: number[] = meet(planes, from, spring, held);
+    let out: number = -1;
+    let farthest: number = 0;
+    for (let a: number = 0; a < 3; ++a) {
+      const beyond: number = Math.max(low[a]! - step[a]!, step[a]! - high[a]!);
+      if (held[a] === null && beyond > farthest) [out, farthest] = [a, beyond];
+    }
+    if (out < 0) return step;
+    held[out] = step[out]! < low[out]! ? low[out]! : high[out]!;
+  }
+}
+
+/** How far two or three planes spread: the sine between two, the volume that the normals of three span. It is one for square planes and none for parallel ones. */
+function spread(planes: readonly number[][]): number {
+  const [[, , , ax, ay, az], [, , , bx, by, bz], third] = planes as [number[], number[], number[] | undefined];
+  const [x, y, z]: [number, number, number] = [
+    ay! * bz! - az! * by!,
+    az! * bx! - ax! * bz!,
+    ax! * by! - ay! * bx!,
+  ];
+  return third
+    ? Math.abs(x * third[3]! + y * third[4]! + z * third[5]!)
+    : hypotBinary64(x, y, z);
+}
+
+/**
+ * Step from a point to where planes, given by point and normal, meet. A weak
+ * spring holds the directions that no plane decides. The step along a held axis is
+ * given.
+ */
+function meet(
+  planes: readonly number[][], from: readonly number[], spring: number, held: readonly (number | null)[] = [
+    null,
+    null,
+    null,
+  ],
+): number[] {
   let [xx, xy, xz, yy, yz, zz, bx, by, bz] = [
     spring,
     0,
@@ -1045,6 +1418,19 @@ function meet(planes: number[][], from: number[], spring: number): number[] {
     by += d * ny;
     bz += d * nz;
   }
+  const [hx, hy, hz] = held as [number | null, number | null, number | null];
+  if (hx !== null) {
+    [by, bz] = [by - xy * hx, bz - xz * hx];
+    [xx, xy, xz, bx] = [1, 0, 0, hx];
+  }
+  if (hy !== null) {
+    [bx, bz] = [bx - xy * hy, bz - yz * hy];
+    [yy, xy, yz, by] = [1, 0, 0, hy];
+  }
+  if (hz !== null) {
+    [bx, by] = [bx - xz * hz, by - yz * hz];
+    [zz, xz, yz, bz] = [1, 0, 0, hz];
+  }
   const [ca, cb, cc]: number[] = [
     yy * zz - yz * yz,
     xz * yz - xy * zz,
@@ -1058,7 +1444,10 @@ function meet(planes: number[][], from: number[], spring: number): number[] {
   ];
 }
 
-function slopeInto(reading: ILoftComposition.IReading, out: Float64Array): void {
+function slopeInto(
+  reading: ILoftComposition.IReading,
+  out: Float64Array,
+): void {
   let nx: number = 0;
   let ny: number = 0;
   let nz: number = 0;

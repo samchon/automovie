@@ -55,7 +55,8 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
   });
 
   return {
-    compile: (context, input) => run(context, input.demand?.report === false ? input : checked(input)),
+    compile: (context, input) =>
+      run(context, input.demand?.report === false ? input : checked(input)),
     report: (context, input) => project(context, checked(input)),
   };
 
@@ -63,6 +64,9 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
     if (input.demand === undefined) return input;
     const { demand, ...source } = input;
     const { report: _report, ...rest } = demand;
-    return { ...source, ...(Object.keys(rest).length ? { demand: rest } : {}) } as Input;
+    return {
+      ...source,
+      ...(Object.keys(rest).length ? { demand: rest } : {}),
+    } as Input;
   }
 }

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigRoomOperations,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -101,7 +101,20 @@ export function readContactPass(
       ? null
       : Q.rotateVector(placed.at.rotation, direction);
   };
+  /** The direction and both forces are drawn over the same seconds, so each lever is placed once. */
+  const levers: Map<string, ILever | null> = new Map();
   const seeLever = (
+    stretch: IAutoMovieMotionInterval,
+    second: number,
+  ): ILever | null => {
+    const key: string = `${stretch.start}/${stretch.end}/${second}`;
+    const before: ILever | null | undefined = levers.get(key);
+    if (before !== undefined) return before;
+    const lever: ILever | null = placeLever(stretch, second);
+    levers.set(key, lever);
+    return lever;
+  };
+  const placeLever = (
     stretch: IAutoMovieMotionInterval,
     second: number,
   ): ILever | null => {
@@ -147,7 +160,14 @@ export function readContactPass(
     z: frames[7 * link + 2]!,
   };
   const masses = weighFilled(rig, pose.values);
-  const inertia: number = measureSpinInertia(rig, masses, frames, link, axis, origin);
+  const inertia: number = measureSpinInertia(
+    rig,
+    masses,
+    frames,
+    link,
+    axis,
+    origin,
+  );
   const curve: IAutoMovieStagedCurve | null = own.coordinates[spin] ?? null;
   const allowed: number = DRAWN * masses.reduce((
     sum,

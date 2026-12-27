@@ -2,9 +2,6 @@ import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 
-type Dimension = AutoMovieArchetypeCraftTool.Dimension;
-type Row = IAutoMovieModelConstraint<Dimension>;
-
 /** The rows that divide a craft tool's length and keep its eye and loop open. */
 export function craftToolConstraints(
   form: AutoMovieArchetypeCraftTool.IForm,
@@ -68,6 +65,9 @@ export function craftToolConstraints(
       : []),
   ];
 }
+type Dimension = AutoMovieArchetypeCraftTool.Dimension;
+
+type Row = IAutoMovieModelConstraint<Dimension>;
 
 /** What each working end takes of the length and what it is called. */
 const ENDS: Readonly<

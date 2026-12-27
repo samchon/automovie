@@ -17,7 +17,8 @@ import {
 export function listPublicNames(project: Project, root: string): string[] {
   const checker: Checker = project.checker;
   const source: SourceFile | undefined = project.program.getSourceFile(root);
-  const entry: ExportedSymbol | undefined = source && checker.getSymbolAtLocation(source);
+  const entry: ExportedSymbol | undefined = source &&
+    checker.getSymbolAtLocation(source);
   if (entry === undefined) throw new Error(`Missing module ${root}`);
   const names: string[] = [];
 
@@ -31,7 +32,8 @@ export function listPublicNames(project: Project, root: string): string[] {
         ? checker.getAliasedSymbol(member)
         : member;
       const name: string[] = [...path, member.name];
-      if (target.flags & SymbolFlags.Value & ~SymbolFlags.Module) names.push(name.join("."));
+      if (target.flags & SymbolFlags.Value & ~SymbolFlags.Module)
+        names.push(name.join("."));
       // A namespace that exports itself ends there.
       if (target.flags & SymbolFlags.Module && !within.includes(target.id))
         visit(target, name, [...within, target.id]);

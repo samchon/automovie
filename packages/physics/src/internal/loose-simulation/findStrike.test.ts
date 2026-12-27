@@ -14,6 +14,7 @@ import { findStrike } from "./findStrike";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { stepFrame } from "./stepFrame";
+import { stepLoose } from "./stepLoose";
 
 describe("findStrike impact localization and conservation invariants", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -297,14 +298,64 @@ describe("findStrike impact localization and conservation invariants", (): void 
     const initial = createState(one, { places: new Float64Array(0), speeds: new Float64Array(0), rigids, turns: new Float64Array(0) }, 0.8, one.rest);
     const span = prepareSpan(one, 0.8, 1.5, initial);
     const H: number = 1 / 480;
-    const localized = findStrike(one, span, initial, 0.8, 0.8 + H, { left: 1e9 });
+    const MANY: number = 1e9;
+    const [whole, search] = [{ left: MANY }, { left: MANY }];
+    assert.ok(stepLoose(one, span, initial, 0.8, 0.8 + H, true, whole) !== null);
+    const localized = findStrike(one, span, initial, 0.8, 0.8 + H, search);
     assert.ok(localized !== null);
     assert.ok(localized.length >= 0.25 * H, `already-sunk strike shrank step to ${localized.length / H} of H`);
 
-    const t0: number = Date.now();
-    const sim = AutoMoviePhysicsLooseSimulation.simulate(props);
-    const elapsedMs: number = Date.now() - t0;
-    assert.ok(elapsedMs < 5_000, `resting-box loose simulation took ${elapsedMs} ms`);
-    assert.ok(sim.value.end.length === 1);
+    // Two steps tell that the overlap was there at the begin: the whole one and one half as long.
+    const [cost, spent] = [MANY - whole.left, MANY - search.left];
+    assert.ok(cost > 0 && spent > cost && spent <= 2 * cost, `${spent} operations for ${cost} of one step`);
+    // What was spent is what it needs.
+    assert.equal(findStrike(one, span, initial, 0.8, 0.8 + H, { left: spent })?.length, localized.length);
+    assert.equal(findStrike(one, span, initial, 0.8, 0.8 + H, { left: spent - 1 }), null);
+
+    // Each of the 0.7 * 240 = 168 steps may be made once whole and be searched for a strike.
+    const played = AutoMoviePhysicsLooseSimulation.simulate({ ...props, most: 168 * (cost + spent) });
+    const told: readonly string[] = played.success ? [] : played.errors.map(({ reason }) => reason);
+    assert.ok(!told.some((reason) => reason.includes("used up")), told.join());
+    const [box] = played.value.end;
+    // An overlap of the begin stays and pushes nothing, so the box is borne only where it is deeper than its 0.638.
+    const deeper: number = 0.638 - box!.places[1]!;
+    assert.ok(deeper > 0 && deeper <= props.tolerance.distance, `rests ${deeper} deeper than it began`);
+    // Nothing gives it energy but its own weight on the way down.
+    assert.ok(Math.hypot(...box!.speeds.subarray(0, 3)) <= Math.sqrt(0.2 ** 2 + 2 * 9.81 * deeper));
+  });
+
+  /** Metres to a box, metres per second toward it, metres that a touch may be deep, and seconds of a step. */
+  const [GAP, SPEED, DISTANCE, STEP] = [0.0005, 2, 0.001, 1 / 480] as const;
+
+  /** Let a box come evenly to one that stands, and end the step up to a second at the strike. */
+  function strikeNear() {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      bodies: [crate(0, 1, half), crate(1, 1, half)], led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: DISTANCE, angle: 0.1, time: 0.001 }, interval: { start: 0, end: STEP },
+      start: [stateOf(0, [0, 0, 0], [SPEED, 0, 0, 0, 0, 0]), stateOf(1, [0.2 + GAP, 0, 0])], most: 1e9,
+    };
+    const one = prepareLoose(createFindingReport("findStrike-near"), props);
+    const rigids: Float64Array = new Float64Array(2 * STATE);
+    rigids.set([0, 0, 0, 0, 0, 0, 1, SPEED, 0, 0, 0, 0, 0], 0);
+    rigids.set([0.2 + GAP, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], STATE);
+    const initial = createState(one, { places: new Float64Array(0), speeds: new Float64Array(0), rigids, turns: new Float64Array(0) }, 0, one.rest);
+    const span = prepareSpan(one, 0, STEP, initial);
+    return (end: number) => {
+      const step = findStrike(one, span, initial, 0, end, { left: 1e9 });
+      assert.ok(step !== null && step.hits.some(({ strikes }) => strikes));
+      return step;
+    };
+  }
+
+  test("ends the step where a box that was still 0.5 mm away lies less than the tolerance deep", (): void => {
+    // At 2 m/s the box goes 4.17 mm in the whole step, touches after 0.5 mm and lies 1 mm deep after 1.5 mm.
+    const way: number = SPEED * strikeNear()(STEP).length;
+    assert.ok(way >= GAP - 1e-9 && way <= GAP + DISTANCE + 1e-9, `after ${way} metres`);
+  });
+
+  test.each([0.1, 0.5, 0.9])("a run that is made again up to a strike %d of the tolerance deep ends there and not before", (share): void => {
+    const end: number = (GAP + share * DISTANCE) / SPEED;
+    assert.equal(strikeNear()(end).second, end);
   });
 });

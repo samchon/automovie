@@ -1,7 +1,5 @@
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 
-type Dimension = AutoMovieArchetypeCraftTool.Dimension;
-
 /** The sizes of the parts one craft tool has. */
 export function craftToolSizes(
   form: AutoMovieArchetypeCraftTool.IForm,
@@ -20,6 +18,8 @@ export function craftToolSizes(
         : (["knob", "knobLength"] as const)),
   ];
 }
+
+type Dimension = AutoMovieArchetypeCraftTool.Dimension;
 
 const ENDS: Readonly<
   Record<AutoMovieArchetypeCraftTool.IForm["end"], readonly Dimension[]>

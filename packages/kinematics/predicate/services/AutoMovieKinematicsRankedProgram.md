@@ -10,6 +10,8 @@ The result is decided by the rows, bounds, weights and ranks that the caller sta
 
 Solves lexicographic bounded linear least-squares ranks by active-set projection with incremental LDL factorization. Every internal numerical tolerance and limit in the call path states its dimensionless origin and scale (`ranked-program/{loadStructuredRanks,solveStructuredRanks}.ts` in `904118e9b1`, and `packages/geometry/src/internal/dense-linear-algebra/prepareIncrementalLdl.ts` in `a89d772a9c`).
 
+`ranked-program/serveByLength.ts` serves rows of one rank whose lengths lie far apart by weighting (Van Loan 1985): the long rows first, then all of them once more, counted from that answer. `ranked-program/serveByLength.test.ts` checks rows that can be met together, rows in conflict against their closed least-squares answer, and a row whose slope is only rounding, at length ratios from 1 to 1e12.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings

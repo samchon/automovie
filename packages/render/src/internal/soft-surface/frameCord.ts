@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ICordCurve } from "./ICordCurve";
@@ -18,7 +19,9 @@ import type { ICordFrame } from "./ICordFrame";
  * @reference J. R. Frisvad, "Building an Orthonormal Basis from a 3D Unit Vector
  *   Without Normalization", Journal of Graphics Tools 16(3), 2012.
  */
-export function frameCord({ points, twists, closed }: ICordCurve): ICordFrame[] {
+export function frameCord(
+  { points, twists, closed }: ICordCurve,
+): ICordFrame[] {
   const count: number = points.length / 3;
   const places: THREE.Vector3[] = Array.from(
     { length: count },
@@ -70,7 +73,7 @@ export function frameCord({ points, twists, closed }: ICordCurve): ICordFrame[] 
   const total: number = lengths[count - 1]!;
   const last: THREE.Vector3 = normals[count - 1]!;
   const left: number = closed
-    ? Math.atan2(
+    ? AutoMovieGeometryMath.atan2(
         across.crossVectors(last, normals[0]!).dot(first),
         last.dot(normals[0]!),
       )

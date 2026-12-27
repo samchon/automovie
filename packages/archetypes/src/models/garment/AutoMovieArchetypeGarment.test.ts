@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompilerModel } from "@automovie/compiler";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
@@ -130,7 +130,7 @@ it("closes a dart, presses a pleat and leaves both ends of a tube open", () => {
 });
 
 it("keeps all four asymmetric arcs and external names when reusing a component", () => {
-  const compiler = new AutoMovieCompiler();
+  const compiler = new AutoMovieCompilerModel();
   try {
     for (const extent of [0.11, 0.16]) {
       const points = [[extent, 0], [0, -0.08], [-0.09, 0], [0, 0.13]] as const;
@@ -146,7 +146,7 @@ it("keeps all four asymmetric arcs and external names when reusing a component",
       });
       assert.ok(added.success);
       const dressing = { target: "dressing", id } as const;
-      const waist = compiler.model.product(dressing, { type: "section", name: "waist" });
+      const waist = compiler.product(dressing, { type: "section", name: "waist" });
       assert.ok(waist.success, waist.success ? "" : JSON.stringify(waist.errors));
       assert.equal(new Set(G.QUARTERS.map((key) => waist.value[key])).size, 4);
       const parts = G.QUARTERS.map((arc): G.IComponent => {
@@ -171,7 +171,7 @@ it("keeps all four asymmetric arcs and external names when reusing a component",
           }, ports: { [`waist.${arc}`]: chart.ports.waist! },
         };
       });
-      const cut = compiler.model.product(G.draft(undefined, { id: "tabs", density: 0.2, parts }), { type: "cut", dressing });
+      const cut = compiler.product(G.draft(undefined, { id: "tabs", density: 0.2, parts }), { type: "cut", dressing });
       assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
       for (const [i, arc] of G.QUARTERS.entries()) {
         assert.ok(nclose(cut.value.outlines[i]!.grossArea, (waist.value[arc] + 0.01) / 10, 1e-10));

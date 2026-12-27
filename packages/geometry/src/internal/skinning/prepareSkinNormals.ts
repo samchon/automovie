@@ -120,7 +120,11 @@ export function prepareSkinNormals(
     into: Float64Array,
     matrices?: Float64Array,
   ): void {
-    const read: ReturnType<typeof evaluate> = evaluate(posed, undefined, offsets);
+    const read: ReturnType<typeof evaluate> = evaluate(
+      posed,
+      undefined,
+      offsets,
+    );
     read(vertices, matrices, points);
     read(rim, undefined, points);
     into.fill(0);

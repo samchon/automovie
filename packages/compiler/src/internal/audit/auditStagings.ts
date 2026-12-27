@@ -1,13 +1,13 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieResult,
-  IAutoMovieStagingAnswer,
   IAutoMovieStagingAudit,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingReportRound,
 } from "@automovie/interface";
 
 import { finding } from "../diagnostics/finding";
+import { judgeAnswer } from "../diagnostics/judgeAnswer";
 import { roundIdentity } from "../diagnostics/roundIdentity";
 
 /**
@@ -74,9 +74,9 @@ export function auditStagings(
         } as const)),
         ...roundItems,
         ...(report?.statements ?? []).flatMap((entry) => {
-          const states: IAutoMovieStagingAudit.State[] = entry.wish
-            ? []
-            : entry.answers.map(stateOf);
+          const states: IAutoMovieStagingAudit.State[] = entry.answers.flatMap(
+            (answer) => judgeAnswer(answer, entry.wish === true) ?? [],
+          );
           if (entry.unread.length > 0) states.push("unverified");
           return states.length === 0 ? [] : [{
             staging,
@@ -84,16 +84,13 @@ export function auditStagings(
             judged: { type: "statement", entry },
           } as const];
         }),
-        ...(report?.limits ?? []).map((entry) => ({
-          staging,
-          state: stateOf(entry.answer),
-          judged: { type: "limit", entry },
-        } as const)),
-        ...(report?.pairs ?? []).map((entry) => ({
-          staging,
-          state: stateOf(entry.answer),
-          judged: { type: "pair", entry },
-        } as const)),
+        ...[
+          ...(report?.limits ?? []).map((entry) => ({ type: "limit", entry } as const)),
+          ...(report?.pairs ?? []).map((entry) => ({ type: "pair", entry } as const)),
+        ].flatMap((judged): readonly IAutoMovieStagingAudit.IItem[] => {
+          const state: IAutoMovieStagingAudit.State | null = judgeAnswer(judged.entry.answer, false);
+          return state === null ? [] : [{ staging, state, judged }];
+        }),
       ];
     },
   );
@@ -102,23 +99,6 @@ export function auditStagings(
     state: worst(items.map(({ state }) => state)),
     items,
   };
-}
-
-function stateOf(
-  { outcome }: IAutoMovieStagingAnswer,
-): IAutoMovieStagingAudit.State {
-  switch (outcome.type) {
-    case "met":
-      return "passed";
-    case "impossible":
-    case "nearest":
-      return "failed";
-    case "undecided":
-    case "untested":
-      return "unverified";
-    default:
-      return "unverified";
-  }
 }
 
 function worst(

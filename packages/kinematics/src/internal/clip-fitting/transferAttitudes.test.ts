@@ -1,0 +1,154 @@
+import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type { IAutoMovieRigJointMotion, IAutoMovieTrack } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { acceptStaged } from "../test/acceptStaged";
+import { createChain } from "../test/clip-fitting/createChain";
+import { playClipFit } from "../test/clip-fitting/playClipFit";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { atMoment } from "../test/trial/atMoment";
+import { listClipSeconds } from "./listClipSeconds";
+import { prepareClipLinks } from "./prepareClipLinks";
+import { settleClipLinks } from "./settleClipLinks";
+import { turnAbout } from "./turnAbout";
+
+const x = { x: 1, y: 0, z: 0 };
+const axis = { x: 0, y: -1, z: 0 };
+const freedom = { rest: 0, range: { least: -90, most: 90 } };
+const rest = { translation: TRIAL_ORIGIN.position, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } };
+const ball = (most: number): IAutoMovieRigJointMotion => ({
+  type: "ball", axis, side: x, x: freedom, y: freedom, twist: freedom,
+  border: { pole: axis, from: x, rows: [{ at: 0, most }] },
+  twistBySwing: [{ x: 0, y: 0, range: { least: -5, most: 5 } }],
+});
+
+function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): AutoMovieKinematicsClipFitting.IProps {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1], () => motion) }));
+  return {
+    body: "arm", from: atMoment("start"), rig,
+    links: [{ id: "root", parent: null, rest }, { id: "hand", parent: "root", rest }],
+    clip: { id: "turn", name: null, duration: 1, loop: "none", tracks: [track] },
+    map: {
+      place: { in: { type: "world" }, root: TRIAL_ORIGIN, turn: Q.identity() },
+      pairs: [{ from: "hand", to: "part-0", align: "attitude" }],
+      slides: motion.type === "axes" ? [{ from: "hand", to: "part-0", scale: 1 }] : [],
+      chains: [], channels: [], ends: [], contacts: [], scale: 1, pace: 1,
+    },
+    tolerance: { distance: 0.001, angle: 0.001, time: 0.001 },
+  };
+}
+
+test("the fitted base and start obey the measured swing and twist at the clipped pose", () => {
+  for (const [around, limit] of [[x, 10], [axis, 5]] as const) {
+    const q = turnAbout(around, M.radians(30));
+    const row = [q.x, q.y, q.z, q.w];
+    const props = request(ball(10), {
+      channel: { kind: "node", node: "hand", path: "rotation" },
+      interpolation: "linear", times: [0, 1], values: [...row, ...row],
+    });
+    const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
+    const wanted = turnAbout(around, M.radians(limit));
+    for (const second of [0, 0.5, 1])
+      assert.ok(M.degrees(Q.angle(playClipFit(fit, props.rig, second)("part-0").rotation, wanted)) < 0.001);
+    assert.ok(fit.start.values?.some(({ value }) => Math.abs(Number(value) - limit) < 1e-9));
+    assert.ok(fit.report.clipped.some(({ most }) => Math.abs(most - (30 - limit)) < 1e-9));
+    assert.ok(fit.report.residual.some(({ most }) => Math.abs(most - (30 - limit)) < 0.001));
+  }
+});
+
+test("a measured border can admit a diagonal swing outside the original ellipse", () => {
+  const q = turnAbout({ x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2 }, M.radians(100));
+  const row = [q.x, q.y, q.z, q.w];
+  const props = request(ball(110), {
+    channel: { kind: "node", node: "hand", path: "rotation" },
+    interpolation: "linear", times: [0, 1], values: [...row, ...row],
+  });
+  const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
+  assert.deepEqual(fit.report.residual, []);
+  assert.ok(M.degrees(Q.angle(playClipFit(fit, props.rig, 0.5)("part-0").rotation, q)) < 0.001);
+});
+
+test("a spherical linear turn agrees at quarters even if its midpoint was exact", () => {
+  const q = turnAbout(x, M.radians(160));
+  for (const sign of [1, -1]) {
+    const props = request(ball(90), {
+      channel: { kind: "node", node: "root", path: "rotation" },
+      interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, sign * q.x, 0, 0, sign * q.w],
+    });
+    const links = prepareClipLinks(props);
+    assert.deepEqual(listClipSeconds({ ...props, tolerance: { ...props.tolerance, time: Number.MIN_VALUE } }, links, []),
+      [{ time: 0, jumps: false }, { time: 1, jumps: false }]);
+    const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
+    assert.ok(fit.report.keys > 2);
+    for (const second of [0.25, 0.75]) {
+      const played = playClipFit(fit, props.rig, second)("base").rotation;
+      assert.ok(M.degrees(Q.angle(played, turnAbout(x, M.radians(second * 160)))) <= props.tolerance.angle);
+    }
+  }
+});
+
+test("a mapped slide reports only the component its axes cannot reproduce", () => {
+  const props = request({
+    type: "axes",
+    axes: [0.1, 1].map((most, i) => ({
+      id: "x" + i, motion: "slide", direction: x, range: { least: -most, most }, rest: 0,
+    })),
+  }, {
+    channel: { kind: "node", node: "hand", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0.25],
+  });
+  const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
+  const tip = playClipFit(fit, props.rig, 1)("tip");
+  assert.ok(Math.abs(tip.position.x - 1) < 1e-12);
+  assert.equal(tip.position.z, 0);
+  assert.deepEqual(fit.report.omitted, [{ node: "hand", path: "translation", reason: "slide", most: 0.25 }]);
+});
+
+test("a slide controlled by a later joint leaves only the unfilled distance to the free axis", () => {
+  const motion = (count: number): IAutoMovieRigJointMotion => ({
+    type: "axes",
+    axes: Array.from({ length: count }, (_, i) => ({
+      id: "x" + i, motion: "slide", direction: x, range: { least: -1, most: 1 }, rest: 0,
+    })),
+  });
+  const props = request(motion(2), {
+    channel: { kind: "node", node: "hand", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+    rig: {
+      ...createChain([1, 1], (index) => motion(2 - index)),
+      couplings: [{
+        type: "table", id: "carry", leader: { of: "part-1" }, follower: { of: "part-0", axis: "x0" },
+        rows: [{ leader: -1, follower: -1 }, { leader: 1, follower: 1 }],
+      }],
+    },
+  }));
+  const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+    ...props, rig,
+    map: { ...props.map, slides: [...props.map.slides, { from: "hand", to: "part-1", scale: 0.25 }] },
+  }));
+  const base = fit.statements.find((statement) => statement.type === "base");
+  assert.ok(base?.type === "base");
+  const last = base.keys.at(-1)!.values;
+  assert.equal(last.length, 2);
+  assert.equal(last.find(({ of }) => of === "part-1")!.value, 0.25);
+  assert.equal(last.find(({ of, axis }) => of === "part-0" && axis === "x1")!.value, 0.75);
+  assert.deepEqual(fit.report.omitted, []);
+});
+
+test("chains and stars retain parent order with one parent read per declaration", () => {
+  for (const size of [32, 64])
+    for (const chain of [true, false]) {
+      let reads = 0;
+      const links = Array.from({ length: size }, (_, i) => ({
+        id: String(i), rest, get parent() { ++reads; return i === 0 ? null : String(chain ? i - 1 : 0); },
+      }));
+      const result = settleClipLinks(links, () => assert.fail("Valid tree"));
+      assert.equal(reads, size);
+      assert.deepEqual(result.map(({ id }) => id), links.map(({ id }) => id));
+    }
+});

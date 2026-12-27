@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -35,6 +36,7 @@ export function createCombArchetype(
           depth: length,
         },
         color: colors.spine,
+        roughness: SURFACE_ROUGHNESS.mouldedPlastic,
       },
       {
         id: "tooth",
@@ -45,6 +47,7 @@ export function createCombArchetype(
           depth: toothWidth,
         },
         color: colors.teeth,
+        roughness: SURFACE_ROUGHNESS.mouldedPlastic,
       },
     ],
     repeats: [

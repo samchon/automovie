@@ -5,9 +5,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { binary64SumProductsSign } from "../../binary64/binary64SumProductsSign";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Build indexed strips from saved millimetre rings and their walks.
@@ -64,7 +64,6 @@ export function tessellateContourPath64(
       pair.steps.length !== p.pointsMm.length + q.pointsMm.length ||
       [...pair.steps].filter((step: string): boolean => step === "P").length !==
         p.pointsMm.length ||
-      !Number.isFinite(pair.objectiveAreaMm2) ||
       pair.objectiveAreaMm2 < 0
     )
       throw new Error(

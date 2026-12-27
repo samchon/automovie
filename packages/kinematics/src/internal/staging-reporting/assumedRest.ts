@@ -13,8 +13,8 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { keyedCoordinates } from "./keyedCoordinates";
+import type { prepareStatementsAt } from "./prepareStatementsAt";
 import { statedRates } from "./statedRates";
-import { statementsAt } from "./statementsAt";
 
 /** Share of the greatest rate of a piece that is a rounding of 0. */
 const ROUNDING: number = 1 / AutoMovieGeometryMath.pow(2, 32);
@@ -29,6 +29,7 @@ const ROUNDING: number = 1 / AutoMovieGeometryMath.pow(2, 32);
 export function assumedRest(
   context: IMeasureContext,
   number: number,
+  statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumedOpen[] {
   const { laid, motion, schedule, staging } = context;
   const resolved = staging.statements[number]!;
@@ -46,7 +47,7 @@ export function assumedRest(
   const own: number = resolved.bodies[0]!;
   const { rig } = staging.bodies[own]!;
   const taken: ReadonlySet<number> = new Set(
-    statementsAt(context, during.end)
+    statementsAt(during.end)
       .filter((one) => one.number !== number && one.interval.end > during.end && one.resolved.bodies[0] === own)
       .flatMap((one) => keyedCoordinates(one.resolved)),
   );

@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** One rigid part of a body at rest. */
 export interface IHumanoidSurfaceSegment {

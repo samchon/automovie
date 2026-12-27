@@ -26,11 +26,13 @@ import { releaseHumanOutfit } from "./releaseHumanOutfit";
  * pigment and irises, scalp hair and brows, lashes, then the garment. After
  * every placement the garment inspection refits the garment and looks up its pieces,
  * and the brows and lashes are reposed on the drawn skin before the figure shows. A
- * layer that cannot be mounted is left out, a garment that cannot follow is not drawn,
- * brows and lashes that cannot follow stay as they last lay, and standard error names
- * each with its reason. Disposal runs in reverse.
- * A required outfit instead keeps the whole subject hidden on any failed mount
- * or placement. The caller still disposes the instance on a failed mount.
+ * finish layer that cannot be mounted is left out, brows and lashes that cannot follow
+ * stay as they last lay, and standard error names each with its reason. Without its
+ * garments nobody is drawn. Disposal runs in reverse.
+ * A required outfit keeps the whole subject hidden on any failed mount or placement.
+ * The caller still disposes the instance on a failed mount.
+ *
+ * @throws Error when the garments cannot be mounted, and at a placement that they cannot follow.
  */
 export function buildHumanDressedMatrix(
   figure: IHumanCaptureFigure,

@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { sizeStage } from "./sizeStage";
+
 /**
  * One WebGL renderer for every 3D view of a page.
  *
@@ -39,10 +41,12 @@ export namespace SharedStage {
     view: IView;
     visible: boolean;
     dirty: boolean;
+    ratio?: number;
   }
 
   let renderer: THREE.WebGLRenderer | null = null;
   let observer: IntersectionObserver | null = null;
+  let sizes: ResizeObserver | undefined;
   let frame: number | null = null;
   const entries: Map<HTMLCanvasElement, IEntry> = new Map();
 
@@ -53,11 +57,20 @@ export namespace SharedStage {
    * @returns What stops drawing it.
    */
   export function register(view: IView): () => void {
-    const entry: IEntry = { view, visible: false, dirty: true };
+    const entry: IEntry = { view, visible: entries.get(view.canvas)?.visible ?? false, dirty: true };
     entries.set(view.canvas, entry);
     watch().observe(view.canvas);
+    sizes ??= new ResizeObserver((changes) => {
+      for (const change of changes) {
+        const current = entries.get(change.target as HTMLCanvasElement);
+        if (current) current.dirty = true;
+      }
+    });
+    sizes.observe(view.canvas);
     return (): void => {
+      if (entries.get(view.canvas) !== entry) return;
       observer?.unobserve(view.canvas);
+      sizes?.unobserve(view.canvas);
       entries.delete(view.canvas);
       if (entries.size === 0) stop();
     };
@@ -127,14 +140,17 @@ export namespace SharedStage {
     function step(now: number): void {
       frame = null;
       let visible: boolean = false;
+      const ratio: number = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
       for (const entry of entries.values()) {
         // A view out of the window is neither posed nor drawn; its clock is
         // read again when it comes back.
         if (!entry.visible) continue;
         visible = true;
         const changed: boolean = entry.view.tick(now);
-        if (!(changed || entry.dirty)) continue;
-        draw(entry.view);
+        if (!changed && !entry.dirty && entry.ratio === ratio) continue;
+        const resized = sizeStage(entry.view.canvas, ratio);
+        if (changed || resized || entry.ratio === undefined || entry.dirty) draw(entry.view);
+        entry.ratio = ratio;
         entry.dirty = false;
       }
       if (visible) frame = requestAnimationFrame(step);
@@ -151,6 +167,8 @@ export namespace SharedStage {
     frame = null;
     observer?.disconnect();
     observer = null;
+    sizes?.disconnect();
+    sizes = undefined;
     renderer?.forceContextLoss();
     renderer?.dispose();
     renderer = null;
@@ -158,22 +176,7 @@ export namespace SharedStage {
 
   /** Draw one view into its canvas. */
   function draw(view: IView): void {
-    const ratio: number = Math.min(
-      MAX_PIXEL_RATIO,
-      window.devicePixelRatio || 1,
-    );
-    const width: number = Math.max(
-      1,
-      Math.round(view.canvas.clientWidth * ratio),
-    );
-    const height: number = Math.max(
-      1,
-      Math.round(view.canvas.clientHeight * ratio),
-    );
-    if (view.canvas.width !== width || view.canvas.height !== height) {
-      view.canvas.width = width;
-      view.canvas.height = height;
-    }
+    const { width, height } = view.canvas;
 
     // The renderer's canvas holds the largest view drawn so far; each view is
     // drawn into its lower-left corner.

@@ -50,6 +50,39 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     return (ground.mesh.geometry.attributes.position as THREE.BufferAttribute).getY(z * 7 + x);
   }
 
+  test("matches a full grid on every seek and limits reads to the prints crossed", (): void => {
+    const source = prepared(0.01);
+    let reads: number = 0;
+    const local = draw({
+      ...source,
+      at: (time) => {
+        const ground = source.at(time);
+        return {
+          height: (x, z) => {
+            ++reads;
+            return ground.height(x, z);
+          },
+        };
+      },
+    });
+    const full = draw({ prints: source.prints, at: source.at, sunk: source.sunk });
+    try {
+      for (const [time, expected] of [[0, 49], [1, 18], [2, 16], [2, 0], [1, 16], [0, 18], [2, 34]] as const) {
+        reads = 0;
+        assert.equal(local.apply(time), full.apply(time));
+        assert.equal(reads, expected);
+        const a = local.mesh.geometry, b = full.mesh.geometry;
+        for (const name of ["position", "normal"])
+          assert.deepEqual(a.getAttribute(name).array, b.getAttribute(name).array);
+        assert.deepEqual(a.boundingBox, b.boundingBox);
+        assert.deepEqual(a.boundingSphere, b.boundingSphere);
+      }
+    } finally {
+      local.dispose();
+      full.dispose();
+    }
+  });
+
   test("draws each print from the second it starts, at the depth the feet stand in", (): void => {
     const ground: IAutoMovieRenderGroundImprintObject = draw(prepared(0.01));
     const position = ground.mesh.geometry.attributes.position as THREE.BufferAttribute;
@@ -141,4 +174,86 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     assert.equal(ground.mesh.parent, null);
     assert.throws(() => ground.apply(1), /disposed/u);
   });
+});
+
+test("the reads for a diagonal trail grow with its length", () => {
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const material = new THREE.MeshBasicMaterial();
+    const trail = Array.from({ length: count }, (_, i) => 3 * i + 1);
+    const last = count * 3 - 1;
+    const mesh = AutoMovieRenderGroundImprint.prepare({
+      spacing: 1, material, bounds: { minX: 0, maxX: last, minZ: 0, maxZ: last },
+      imprint: {
+        prints: trail.map((_, contact) => ({ contact, time: 1, depth: 0.5 })),
+        affected: { spacing: 1, bounds: trail.map((x) => ({ minX: x, maxX: x, minZ: x, maxZ: x })) },
+        sunk: () => () => 0,
+        at: (time) => ({
+          height: (x, z) => {
+            ++reads;
+            return time >= 1 && x === z && x % 3 === 1 ? -0.5 : 0;
+          },
+        }),
+      },
+    });
+    try {
+      mesh.apply(0);
+      for (const [time, expected] of [[1, 9 * count], [1, 0], [0, 9 * count]] as const) {
+        reads = 0;
+        mesh.apply(time);
+        assert.equal(reads, expected);
+        const geometry = mesh.mesh.geometry;
+        const reference = geometry.clone();
+        reference.computeVertexNormals();
+        assert.deepEqual(geometry.getAttribute("normal").array, reference.getAttribute("normal").array);
+        reference.dispose();
+      }
+    } finally {
+      mesh.dispose();
+      material.dispose();
+    }
+  }
+});
+
+test("separate prints skip the ground between them on both seeks", () => {
+  for (const distance of [4, 8]) {
+    const material = new THREE.MeshBasicMaterial();
+    const radius = (distance + 2) / 4;
+    const bounds = { minX: -radius, maxX: radius, minZ: -0.75, maxZ: 0.25 };
+    const calls: number[] = [];
+    const centres = [-distance, distance];
+    const imprint: AutoMovieGeometryGroundImprint.IPrepared = {
+      prints: centres.map((_, contact) => ({ contact, time: 1, depth: 0.25 })),
+      affected: { spacing: 0.25, bounds: centres.map((x) => ({ minX: x, maxX: x, minZ: -1, maxZ: -1 })) },
+      sunk: () => () => 0,
+      at: (time) => ({
+        height: (x, z) => {
+          calls.push(x);
+          return time >= 1 && centres.includes(4 * x) && z === -0.25 ? -0.25 : 0;
+        },
+      }),
+    };
+    const mesh = AutoMovieRenderGroundImprint.prepare({ imprint, material, spacing: 0.25, bounds });
+    try {
+      mesh.apply(0);
+      for (const [time, reads] of [[1, 18], [2, 0], [0, 18]] as const) {
+        calls.length = 0;
+        mesh.apply(time);
+        assert.equal(calls.length, reads);
+        assert.ok(calls.every((x) => Math.abs(4 * x) >= distance - 1));
+        const geometry = mesh.mesh.geometry;
+        const positions = geometry.getAttribute("position");
+        for (let i = 0; i < positions.count; ++i)
+          assert.equal(positions.getY(i), time >= 1 && centres.includes(4 * positions.getX(i)) &&
+            positions.getZ(i) === -0.25 ? -0.25 : 0);
+        const reference = geometry.clone();
+        reference.computeVertexNormals();
+        assert.deepEqual(geometry.getAttribute("normal").array, reference.getAttribute("normal").array);
+        reference.dispose();
+      }
+    } finally {
+      mesh.dispose();
+      material.dispose();
+    }
+  }
 });

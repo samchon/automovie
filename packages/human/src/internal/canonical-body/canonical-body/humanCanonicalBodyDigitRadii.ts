@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanFingerGirths } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanFingerGirths,
+} from "@automovie/interface";
 
 import { HAND_DIGIT_JOINTS } from "../../hand-anthropometry/HAND_DIGIT_JOINTS";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
@@ -20,8 +23,11 @@ export function humanCanonicalBodyDigitRadii(
   girths: IAutoMovieHumanFingerGirths = {},
 ): Readonly<Record<string, number>> {
   const radii: Record<string, number> = {};
-  const digits: (typeof HAND_DIGIT_JOINTS)[number] = HAND_DIGIT_JOINTS[sex === "female" ? 0 : 1];
-  const usual: number = handCircumference / HUMAN_MEASURE_TABLE[sex].handCircumference[0]!;
+  const digits: (typeof HAND_DIGIT_JOINTS)[number] = HAND_DIGIT_JOINTS[sex === "female"
+    ? 0
+    : 1];
+  const usual: number = handCircumference /
+    HUMAN_MEASURE_TABLE[sex].handCircumference[0]!;
   for (const [digit, name, field] of [
     [1, "Thumb", "thumbGirth"],
     [2, "Index", "indexFingerGirth"],
@@ -31,7 +37,9 @@ export function humanCanonicalBodyDigitRadii(
   ] as const) {
     const [last, next] = digits[digit - 1]!;
     // The thumb's second bone is its first free one.
-    const ringed: number = digit === 1 ? (next.girth + last.girth) / 2 : next.girth;
+    const ringed: number = digit === 1
+      ? (next.girth + last.girth) / 2
+      : next.girth;
     const own: number | undefined = girths[field];
     const scale: number = own === undefined ? usual : own / ringed;
     const near = scale * next.girth;

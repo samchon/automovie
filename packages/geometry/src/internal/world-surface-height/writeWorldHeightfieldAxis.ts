@@ -12,8 +12,9 @@ export function writeWorldHeightfieldAxis(
 ): IAutoMovieConstraintError | undefined {
   for (let index: number = 0; index < coordinates.length; ++index) {
     const point: number = origin + index * spacing;
+    // The lattice multiply and translation can overflow.
     if (
-      !Number.isFinite(point) ||
+      Math.abs(point) === Infinity ||
       (index > 0 && point <= coordinates[index - 1]!)
     )
       return worldHeightfieldFinding(

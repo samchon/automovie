@@ -27,6 +27,8 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { endsOfLoose } from "./endsOfLoose";
+import { holdsOfLoose } from "./holdsOfLoose";
+import { placeBegun } from "./placeBegun";
 
 type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
 type ILaw = ReturnType<typeof readLaws>[number];
@@ -215,6 +217,50 @@ describe("Ends and frames on what is found in a run", (): void => {
       ["points 1/0: 1,2", 3],
     ]);
     assert.deepEqual(led, []);
+  });
+
+  test("the weighted end keeps its initial separation across a restart", () => {
+    withTimed({
+      ...TRIAL_SETTING, id: "weighted", end: atMoment("end"),
+      bodies: [placeBody("one", HANGER, {}, true), placeBody("other", HANGER, {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 2),
+        {
+          type: "relation", id: "keep", meet: "frames", during: spanOf(atMoment("begin"), atMoment("end")),
+          a: TRIAL_WORLD, b: middle, hold: { x: { type: "kept", at: atMoment("begin") } },
+        },
+      ],
+    }, (timed) => {
+      const pieces = [0, 1].map((body): IAutoMovieResolvedPieces => ({
+        body, interval: LIFE, holder: -1, coordinates: [], still: new Float64Array(),
+        place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+      }));
+      const moves = (part: AutoMoviePhysicsLooseSimulation.IPart) => part.loose === 0;
+      const ends = endsOfLoose({
+        timed, pieces, runs: [], interval: LIFE, begin: 0, moves, leads: () => true,
+        tell: (finding) => assert.fail(finding.reason),
+      });
+      const read = (start: number, kept: ReturnType<typeof holdsOfLoose>["kept"]) => {
+        const states = [0, 1].map((body) => {
+          const x = 4 * body + start;
+          return {
+            part: { body, loose: 0, link: null }, places: Float64Array.of(x, 0, 0, x, -0.5, 0, x, -1, 0),
+            speeds: new Float64Array(9), rest: null, memory: new Float64Array(),
+          };
+        });
+        const place = placeBegun(timed, pieces, states, start);
+        const frame = timed.staging.statements[2]!.frames[1]!;
+        near(place(frame)!.position.x, 3 + start, distance, "weighted end");
+        return holdsOfLoose({ timed, moves, ends, kept, place, interval: { start, end: start + 1 } });
+      };
+      const first = read(0, []);
+      const next = read(1, first.kept);
+      for (const result of [first, next]) {
+        assert.equal(result.holds.length, 1);
+        assert.equal(result.kept.length, 1);
+        near(result.kept[0]!.six[0]!, 3, distance, "kept separation");
+      }
+    });
   });
 
   test("a cable that aims at its load hangs on the boom, and the load only places it", (): void => {

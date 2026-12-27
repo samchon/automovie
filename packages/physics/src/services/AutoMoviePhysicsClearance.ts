@@ -18,7 +18,12 @@ export namespace AutoMoviePhysicsClearance {
     selection?: readonly number[],
   ) => ReturnType<typeof AutoMoviePhysicsClearanceReading.read>;
 
-  /** Keep the geometry and pair definitions for this reader's lifetime. Each call gives independent witnesses and findings. */
+  /**
+   * Keep the prepared bodies and a copy of the pair definitions for this reader's lifetime.
+   *
+   * The bodies are shared and not copied, so their arrays must stay as they were prepared. Each
+   * call gives independent witnesses and findings.
+   */
   export function prepare(props: IProps): Reader {
     return prepareClearanceQuery(props);
   }

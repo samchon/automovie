@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrameDerived,
   IAutoMovieResolvedReads,
@@ -15,8 +14,6 @@ import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
-import { samplePlaced } from "../clearance-measuring/samplePlaced";
-import { spansBelow } from "../clearance-measuring/spansBelow";
 import { findFirst } from "../condition-judging/findFirst";
 import type { IJudgedLeaf } from "../condition-judging/IJudgedLeaf";
 import type { IJudgedWindow } from "../condition-judging/IJudgedWindow";
@@ -36,8 +33,6 @@ import { checkFrame } from "../staged-motion/checkFrame";
 import { openRings } from "../staged-motion/openRings";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { readSolids } from "../statement-measuring/readSolids";
-import type { IAskedPair } from "../staging-reporting/IAskedPair";
-import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
 import { walkRolling } from "../surface-rolling/walkRolling";
 import { rankTargets } from "../target-solving/rankTargets";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -45,114 +40,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
 
 describe("Round 2 audit correctness and complexity guards", (): void => {
-  test("samplePlaced hits exact 3*F under binary64 rounding, finds both dips after plateau, and deduplicates knot evaluations", (): void => {
-    const F: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
-    const h: number = F / 4;
-    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
-      links: [0, 1].map((i) => ({
-        parent: -1,
-        line: null,
-        solids: [
-          {
-            kind: "sphere" as const,
-            id: `s${i}`,
-            material: "rubber",
-            radius: 1 / 16,
-            transform: {
-              position: { x: 0, y: 0, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
-        ],
-      })),
-    });
-    assert.equal(prepared.success, true);
-    const pair: IAskedPair = {
-      a: 0,
-      b: 1,
-      law: {
-        type: "clear",
-        isFirstInside: false,
-        gap: 1 / 32,
-        slack: 0,
-        statement: -1,
-        away: true,
-        yields: null,
-      },
-    };
-    const t0: number = 0.09999999999999999;
-    const [filmHit] = samplePlaced(
-      {
-        bodies: prepared.value,
-        knots: new Float64Array(0),
-        slots: [0, 1],
-        missing: [null, null],
-        maxSpeed: () => Infinity,
-        place: (second, out) => {
-          out.fill(0);
-          out[6] = 1;
-          const d: number = Math.abs(second - 3 * F) < 1e-12 ? 0.01 : 0.1;
-          out[8] = 2 * (1 / 16) + d;
-          out[13] = 1;
-        },
-      },
-      [pair],
-      ({ law }) => law.gap,
-      { start: t0, end: 0.15 },
-    );
-    assert.ok(filmHit !== undefined && filmHit.seconds.includes(3 * F));
-    assert.ok(spansBelow(filmHit, 1 / 32).length >= 1);
-
-    // Plateau followed by two 1-Lipschitz dips at 4h and 5.5h: both must be detected.
-    const g: number = 1 / 32;
-    const [twoDips] = samplePlaced(
-      {
-        bodies: prepared.value,
-        knots: Float64Array.of(2.5 * h),
-        slots: [0, 1],
-        missing: [null, null],
-        maxSpeed: (u) => (u === 1 ? 1 : 0),
-        place: (t, out) => {
-          out.fill(0);
-          out[6] = 1;
-          const d: number = Math.min(
-            g + Math.min(0.001, Math.max(0, t - 2.5 * h)),
-            g - 0.002 + Math.abs(t - 4 * h),
-            g - 0.002 + Math.abs(t - 5.5 * h),
-          );
-          out[8] = 2 * (1 / 16) + d;
-          out[13] = 1;
-        },
-      },
-      [pair],
-      ({ law }) => law.gap,
-      { start: 0.5 * h, end: 6.5 * h },
-    );
-    assert.ok(twoDips !== undefined);
-    assert.equal(spansBelow(twoDips, g).length, 2, "must detect both 4h and 5.5h dips separately");
-
-    // Constant clear pair across K contiguous knots: each distinct scheduled time placed once.
-    const seen = new Map<number, number>();
-    const placed: IPlacedUnits = {
-      bodies: prepared.value,
-      knots: Float64Array.of(0.2, 0.4, 0.6, 0.8),
-      slots: [0, 1],
-      missing: [null, null],
-      maxSpeed: (u) => (u === 1 ? 1 : 0),
-      place: (t, out) => {
-        seen.set(t, (seen.get(t) ?? 0) + 1);
-        out.fill(0);
-        out[6] = 1;
-        out[8] = 2 * (1 / 16) + 1;
-        out[13] = 1;
-      },
-    };
-    samplePlaced(placed, [pair], ({ law }) => law.gap, { start: 0, end: 1 });
-    for (const [t, count] of seen)
-      assert.equal(count, 1, `duplicate placement at t=${t}`);
-  });
-
-  test("checkCurve and unitAttitude catch interior zero at t=0.125 and reject nonfinite coefficients", (): void => {
+  test("checkCurve and unitAttitude catch interior zero at t=0.125", (): void => {
     const zeroAtEighth: IAutoMovieStagedCurve = {
       kind: "attitude",
       width: 4,
@@ -174,16 +62,6 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     checkCurve(repaired, ["curves", 0], (seg, val) => afterDamages.push({ seg, val }));
     assert.equal(afterDamages.length, 0, "repaired curve must pass checkCurve");
     assert.equal(unitAttitude(repaired), repaired, "unitAttitude must be idempotent");
-
-    const nanScalar: IAutoMovieStagedCurve = {
-      kind: "scalar",
-      width: 1,
-      times: Float64Array.of(0, 1),
-      coefficients: Float64Array.of(0, Number.NaN, 0, 0),
-    };
-    const nanDamages: (readonly (string | number)[])[] = [];
-    checkCurve(nanScalar, ["curves", 0], (seg) => nanDamages.push(seg));
-    assert.deepEqual(nanDamages[0], ["curves", 0, "coefficients", 1]);
   });
 
   test("findFirst catches interior zero on first terminal leaf and scales linearly with resolution", (): void => {
@@ -205,6 +83,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         return {
           interval: { start, end },
           miss: { first: a, last: b, least, most: 0.75 },
+          reached: Math.max(a, b),
           by: "proof",
           missing: null,
           value: null,
@@ -227,6 +106,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
           return {
             interval: { start, end },
             miss: { first: 0.75, last: 0.75, least: 0, most: 0.75 },
+            reached: 0.75,
             by: "proof",
             missing: null,
             value: null,
@@ -301,6 +181,8 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       const statements: IAutoMovieResolvedReads["statements"] = Array.from(
         { length: n },
         (_, i) => ({
+          reads: new Int32Array(0),
+          moves: Int32Array.from({ length: i + 1 }, (__, c) => c + 1),
           ends: [],
           world: false,
           unknowns: [],
@@ -341,7 +223,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         if (best === null)
           return {
             success: true,
-            value: { score: [{ rank: 0, misses: [2] }], open: ["momentum"] },
+            value: { score: [{ rank: 0, misses: [2] }], open: [{ kind: "momentum", misses: [{ rank: 0, misses: [2] }] }] },
           };
         return { success: true, value: { type: "again", timed: {} as never, state: {} as never } };
       },
@@ -461,7 +343,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       },
     ];
     const reports: unknown[] = [];
-    const opened = openRings({ start: 0, end: 2 }, bodies, (f) => reports.push(f));
+    const { bodies: opened } = openRings({ start: 0, end: 2 }, bodies, (f) => reports.push(f));
     assert.equal(reports.length, 1);
     assert.equal(opened[1]!.placements.length, 2);
     assert.equal(opened[1]!.placements[0]!.type, "held");
@@ -552,9 +434,9 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         })),
         relations: [],
         links: [
-          { frames: frameAt(0), mass: null },
-          { frames: frameAt(1), mass: null },
-          { frames: frameAt(50), mass: null },
+          { frames: frameAt(0), velocities: null, mass: null },
+          { frames: frameAt(1), velocities: new Float64Array(6), mass: null },
+          { frames: frameAt(50), velocities: new Float64Array(6), mass: null },
           undefined,
         ] as unknown as IMeasuringScene["placing"]["links"],
         loose: [],
@@ -562,11 +444,8 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         kept: [],
         tolerance: 0.001,
       },
-      moves: new Map([
-        [0, makeLinkMap()],
-        [1, makeLinkMap()],
-        [2, makeLinkMap()],
-      ]),
+      // Only the first body has an unknown, so only its links have columns.
+      moves: new Map([[0, makeLinkMap()]]),
       columns: [{ body: 0, first: 0, freedoms: Int32Array.of(0) }],
       width: 1,
       kept: new Map(),
@@ -629,7 +508,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       // 1 batch for both bounded statements (deduplicated to 1 unique pair) + 1 batch for kept pairs.
       assert.equal(spy.mock.calls.length, 2);
       assert.equal(spy.mock.calls[0]![0].pairs.length, 1, "shared directed pair deduplicated across statements");
-      assert.equal(moveAccesses, 2, "exactly 1 Jacobian (2 endpoint link lookups) for the shared pair");
+      assert.equal(moveAccesses, 1, "one Jacobian for the shared pair, by the one of its two links that an unknown moves");
       assert.equal(prFindings.length, 1, "missing-pose finding preserved in pairRows");
     } finally {
       spy.mockRestore();

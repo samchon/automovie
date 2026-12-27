@@ -76,7 +76,13 @@ export function declareTennisNet(
   } as const);
   const sides = [
     { name: "left", side: "Left", site: "leftPost", toward: 1, x: across(1) },
-    { name: "right", side: "Right", site: "rightPost", toward: -1, x: across(-1) },
+    {
+      name: "right",
+      side: "Right",
+      site: "rightPost",
+      toward: -1,
+      x: across(-1),
+    },
   ] as const;
   function tape(
     part: string,
@@ -150,6 +156,7 @@ export function declareTennisNet(
         {
           id: `net-twine-${name}`,
           color: colors.net,
+          drawn: true,
           shape: squareNet<AutoMovieArchetypeTennisNet.Dimension>({
             corners: [
               { x: 0, y: foot },

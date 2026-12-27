@@ -6,15 +6,20 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPRUNG_CLAMP_DRAWINGS } from "../../../internal/prop-detail/SPRUNG_CLAMP_DRAWINGS";
+import { SELFIE_COLORS } from "../../../internal/selfie-stick/SELFIE_COLORS";
+import { SELFIE_STICK_DRESS } from "../../../internal/selfie-stick/SELFIE_STICK_DRESS";
 import { SELFIE_UNITS } from "../../../internal/selfie-stick/SELFIE_UNITS";
 import { createSelfieStickArchetype } from "../../../internal/selfie-stick/createSelfieStickArchetype";
-import { SELFIE_COLORS } from "../../../internal/selfie-stick/SELFIE_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a telescoping handheld phone mount. */
 export namespace AutoMovieArchetypeSelfieStick {
   /**
    * Declare a selfie stick along `+Y` from the end of its grip, its shutter
-   * button and phone clamp facing `+Z`.
+   * button and phone clamp facing `+Z`. Use `detail: "high"` to show the rubber
+   * rings of the grip, the domed button and the ribbed jaws.
    *
    * @param params Source location, optional scene ID, number of tubes and cloth
    *   of the strap, every main dimension and any lesser one.
@@ -25,7 +30,13 @@ export namespace AutoMovieArchetypeSelfieStick {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createSelfieStickArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createSelfieStickArchetype(own, seed),
+      detail,
+      SELFIE_STICK_DRESS,
+      () => SPRUNG_CLAMP_DRAWINGS,
+    );
   }
 
   /**
@@ -113,7 +124,8 @@ export namespace AutoMovieArchetypeSelfieStick {
   export interface IParams
     extends
       Record<MainDimension, number>,
-      Partial<Record<LesserDimension, number>> {
+      Partial<Record<LesserDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     /**

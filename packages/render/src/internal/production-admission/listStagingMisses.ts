@@ -11,8 +11,6 @@ import type {
 
 import type { IStagingMiss } from "./IStagingMiss";
 
-type Measurement = IAutoMovieInspectionDiagnostics.IMeasurement;
-
 /**
  * List what the played motion of a staging does not reach, does not say or had to
  * assume, each with its bodies and its seconds.
@@ -38,7 +36,10 @@ export function listStagingMisses(
   ): void {
     if (outcome.type === "met") return;
     misses.push({
-      code: outcome.type, bodies, interval, worst,
+      code: outcome.type,
+      bodies,
+      interval,
+      worst,
       message: `${subject} ${explain(outcome)}${part === null ? "" : ` This concerns ${part}.`}`,
       ...("remains" in outcome ? { remains: measure(outcome.remains) } : {}),
     });
@@ -50,7 +51,14 @@ export function listStagingMisses(
     interval: IAutoMovieMotionInterval = motion.interval,
     remains?: Measurement,
   ): void {
-    misses.push({ code, bodies, interval, worst: null, message, ...(remains ? { remains } : {}) });
+    misses.push({
+      code,
+      bodies,
+      interval,
+      worst: null,
+      message,
+      ...(remains ? { remains } : {}),
+    });
   }
 
   for (
@@ -86,6 +94,8 @@ export function listStagingMisses(
   return misses;
 }
 
+type Measurement = IAutoMovieInspectionDiagnostics.IMeasurement;
+
 /** What is missing, without its sign: the unit says of what it is. */
 function measure({ value, unit }: IAutoMovieQuantity): Measurement {
   return { name: "remains", value: Math.abs(value), unit };
@@ -106,8 +116,7 @@ function explain(
 ): string {
   if (outcome.type === "untested")
     return `was not tested, because this is missing: ${outcome.missing}.`;
-  if (outcome.type === "undecided")
-    return `was not decided: ${outcome.reason}`;
+  if (outcome.type === "undecided") return `was not decided: ${outcome.reason}`;
   const { remains, against } = outcome;
   const reason: string = outcome.type === "impossible"
     ? `cannot be met: ${outcome.reason} ${remains.value} ${remains.unit} are missing.`

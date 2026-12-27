@@ -3,22 +3,6 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IFlightPass } from "./IFlightPass";
 
-/** Newton refinement steps from the secant minimum of a span to the nearest second. */
-const STEPS: number = 2;
-
-/**
- * Dimensionless initial partition count (`16`) over `[from, to]`, independent of
- * frame rate so the bracket grid rescales identically under time-unit changes.
- */
-const INITIAL_PARTS: number = 16;
-
-/**
- * Dimensionless maximum binary refinement depth (`12`, up to `2^12 = 4096`
- * sub-intervals per initial span) when subdividing spans whose cubic-Hermite
- * chord deviation exceeds `near`.
- */
-const MAX_DEPTH: number = 12;
-
 /**
  * Find where a moving place is nearest to a wanted one.
  *
@@ -95,21 +79,37 @@ export function findPass(
       second = now.second - dot(now.offset, now.speed) / paceSq;
     }
     if (best.distance < nearest.distance) nearest = best;
-    if (open && away && best.distance <= near && (!first || best.distance < first.distance))
+    if (
+      open &&
+      away &&
+      best.distance <= near &&
+      (!first ||
+      best.distance < first.distance)
+    )
       first = best;
     else if (first) open = false;
     away ||= right.distance > near;
   };
 
-  const inspectSpan = (left: IPassing, right: IPassing, depth: number): void => {
+  const inspectSpan = (
+    left: IPassing,
+    right: IPassing,
+    depth: number,
+  ): void => {
     const dt: number = right.second - left.second;
     if (depth < MAX_DEPTH && dt > 0 && near > 0) {
       // Cubic Hermite midpoint deviation from the straight chord plus velocity-turn sagitta.
       let bendSq: number = 0;
       for (let axis: number = 0; axis < 3; ++axis) {
         const chord: number = right.offset[axis]! - left.offset[axis]!;
-        const avgRate: number = 0.5 * (left.speed[axis]! + right.speed[axis]!) * dt;
-        const turn: number = 0.125 * (right.speed[axis]! - left.speed[axis]!) * dt;
+        const avgRate: number = 0.5 *
+          (left.speed[axis]! +
+          right.speed[axis]!) *
+          dt;
+        const turn: number = 0.125 *
+          (right.speed[axis]! -
+          left.speed[axis]!) *
+          dt;
         const err: number = Math.abs(chord - avgRate) + Math.abs(turn);
         bendSq += err * err;
       }
@@ -134,6 +134,22 @@ export function findPass(
   }
   return { first, nearest };
 }
+
+/** Newton refinement steps from the secant minimum of a span to the nearest second. */
+const STEPS: number = 2;
+
+/**
+ * Dimensionless initial partition count (`16`) over `[from, to]`, independent of
+ * frame rate so the bracket grid rescales identically under time-unit changes.
+ */
+const INITIAL_PARTS: number = 16;
+
+/**
+ * Dimensionless maximum binary refinement depth (`12`, up to `2^12 = 4096`
+ * sub-intervals per initial span) when subdividing spans whose cubic-Hermite
+ * chord deviation exceeds `near`.
+ */
+const MAX_DEPTH: number = 12;
 
 /** A pass with the speed of one place against the other. */
 interface IPassing extends IFlightPass {

@@ -1,52 +1,83 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseClose } from "./ILooseClose";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import type { ILooseSweep } from "./ILooseSweep";
+import type { ISheetRelaxing } from "./ISheetRelaxing";
+import { boundLooseLinks } from "./boundLooseLinks";
+import { buildBoxTree } from "./buildBoxTree";
+import { createCloseCollector } from "./createCloseCollector";
 import { isSoft } from "./isSoft";
+import { keepLeans } from "./keepLeans";
+import { measurePair } from "./measurePair";
 import { meshSweepCost } from "./meshSweepCost";
+import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareSheetFall } from "./prepareSheetFall";
+import { prepareSheetRelaxing } from "./prepareSheetRelaxing";
+import { pressFacets } from "./pressFacets";
 import { readEnd } from "./readEnd";
-import { readSheetPotential } from "./readSheetPotential";
-import { readSheetSupport } from "./readSheetSupport";
-import { sheetStepClear } from "./sheetStepClear";
+import { readMover } from "./readMover";
+import { readWalls } from "./readWalls";
+import { searchMeshes } from "./searchMeshes";
 
 /**
- * Seek stationary equilibrium of a frictionless sheet under constant load.
+ * Seek where a sheet rests, in a few long steps.
  *
- * Eliminate held coordinates. Use the free translation mode to reach the
- * first support, then a scalar secant inverse stiffness on the free gradient.
- * Discard the secant on a contact change. Only a decrease in potential along
- * a certified path replaces the current feasible iterate. A residual force
- * must move each mass less than the rest tolerance over the full watch time.
- * Any unproved limit returns null and leaves the original start untouched.
+ * Its rest is the least of its stretch, shear, bend and weight among all places that its contacts and holds admit. Solids
+ * that rub also hold it along themselves, by a share of what they bear. Where the sheet lies on itself nothing is held,
+ * since a rest without that friction is one with it too.
  *
- * @reference [Liu et al.](https://users.cs.utah.edu/~ladislav/liu17towards/liu17towards.pdf)
- *   quasi-Newton descent and Armijo backtracking with sufficient decrease 0.3.
+ * Points that a hold makes one are one from the begin. In each step the contacts are looked at once, and then all places go
+ * together to the least of the step as its slope and its stiffness show it from where they stand. Nothing seeks it any
+ * nearer, since only the last step has to end at rest. One that leads farther than what was looked at is cut there, and one
+ * that leads much farther begins again with the time that its way tells. The next one lasts longer where the potential lost
+ * what was promised, and shorter where it did not.
+ *
+ * Its inertia carries what hangs free down as a whole, which no force between neighbours does. A place that goes against
+ * what pulls it stops at once and for itself, so nothing swings and no sleeve decides for a hem.
+ *
+ * It rests when no place goes farther than the stated way in a step that lasts as long as a rest is watched. It never will
+ * once nothing lies below it, and the search ends there.
+ *
+ * @returns The last places, out of all contacts, or `null` where something acts that the potential does not tell. Steps of time
+ *   know that, but no more about a rest than this search.
+ * @reference D. Baraff and A. Witkin, Large steps in cloth simulation, SIGGRAPH 1998
+ * @reference C. T. Kelley and D. E. Keyes, Convergence analysis of pseudo-transient continuation, SIAM J. Numerical
+ *   Analysis 35, 1998: one Newton step for each step of time, which grows as the rest comes near
+ * @reference D. W. Marquardt, An algorithm for least-squares estimation of nonlinear parameters, J. SIAM 11, 1963: what a
+ *   step gains of its promise tells how much holds the next one back
+ * @reference J. C. Simo and T. A. Laursen, An augmented Lagrangian treatment of contact problems involving friction,
+ *   Computers and Structures 42, 1992: the pull along a solid is told anew with its push, and bounded by it
+ * @reference [Codim-IPC](https://github.com/ipc-sim/Codim-IPC): that bound is read from the push of the step before
+ * @reference H. Jonsson, G. Mills and K. W. Jacobsen, Nudged elastic band method for finding minimum energy paths of
+ *   transitions, 1998: a speed that is dropped where it goes against its force
  */
 export function solveSheetRest(
   one: ILooseCase,
   { meshes: span }: ILooseSpan,
   state: ILooseState,
-  bound: ILooseSettling,
+  { longest, way: limit, lasts }: ILooseSettling,
   budget: { left: number },
-): Float64Array | null {
-  const { props, meshes, masses, solids, distance, holds } = one;
+): ISheetRest | null {
+  const { props, meshes, masses, solids, distance, holds, rigids, movers, carriers } = one;
   const { gravity, interval: { start } } = props;
-  const { longest, lasts, shuts, way } = bound;
   if (!span || !meshes || !state.swept || one.matters.length !== 1 || meshes.sheets.length !== 1 ||
-    props.start !== "settled" || longest < lasts || longest < shuts || props.changes.length ||
-    props.laws.length || one.laws.length || one.pushes.length || one.rigids.length || one.ties.length ||
-    span.pins.length || span.holds.length !== holds.length || span.passes.size ||
-    state.swept.glues.length || state.swept.lips.length || state.swept.wear.some((v) => v !== 0) ||
-    state.swept.radii.some((r, i) => r !== one.radii[i]) || state.sunk.some((d) => d !== 0) ||
+    props.start !== "settled" || props.changes.length || props.laws.length || one.laws.length || one.pushes.length ||
+    rigids.length || one.ties.length || span.pins.length || span.holds.length !== holds.length || span.passes.size ||
+    state.swept.glues.length || state.swept.lips.length || state.swept.wear.some((
+      v,
+    ) => v !== 0) ||
     props.bodies.some(({ shape, moves, pieces }) => shape.length || moves?.length || !pieces ||
       !still(pieces.place) || !still(pieces.attitude) || pieces.coordinates.length) ||
-    one.movers.some(({ move }) => !still(move.place) || !still(move.attitude)) ||
+    movers.some(({ move }) => !still(move.place) || !still(move.attitude)) ||
     props.contacts.some(({ breaks, during }) => breaks !== null || during.start > start || during.end < start + longest) ||
-    span.walls.size !== solids.length || span.solids.some((s) => s?.type !== "surface" || s.solid.kind !== "mesh") ||
     [...span.walls.values(), ...span.crosses.values()].some((row) =>
       !firm(row.rule) || row.runs?.some(({ rule }) => !firm(rule)))) return null;
   const { sheet, fabrics } = meshes.sheets[0]!;
@@ -55,164 +86,673 @@ export function solveSheetRest(
     declared.carries || sheet.areas.some((a) => a <= 0) || masses.some((m) => m <= 0) ||
     fabrics.some(({ stretch, across, shear, contraction }) =>
       contraction !== null || stretch === null || across === null || shear === null)) return null;
-  const shape: ILooseSheet = span.shape(start).sheets[0]!;
-  const wear: Float64Array = state.swept.wear;
-  const limit: number = Math.min(way, distance);
-  const g: number = Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z);
-  const fall: number = g * longest * longest / 2;
-  const axes: Map<number, number> = new Map();
-  const joins: [number, number][] = [];
-  const initial: Float64Array = state.places;
-  const places: Float64Array = initial.slice();
-  for (const hold of holds) {
-    const { a, b, directions, during } = hold;
-    if (hold.turns || hold.rows.length || hold.over || hold.breaks || hold.yields ||
-      during.start > start || during.end < start + longest || a.site || b.site || a.along || b.along ||
-      a.made || b.made || a.points.length !== 1 || a.weights[0] !== 1) return null;
-    const at: number = 3 * a.points[0]!;
+
+  const points: number = masses.length;
+  const roots: Int32Array = Int32Array.from(
+    { length: points },
+    (_, point) => point,
+  );
+  function rootOf(point: number): number {
+    while (roots[point] !== point) point = roots[point]!;
+    return point;
+  }
+  const leveled: { readonly point: number; readonly plane: readonly [number, number, number, number] }[] = [];
+  const pairs: { readonly a: number; readonly b: number; readonly gap: number }[] = [];
+  /** Points that are to be one and stand apart. */
+  const ties: (readonly [number, number])[] = [];
+  for (
+    const { a, b, directions, during, turns, rows, over, breaks, yields, gap } of
+    holds
+  ) {
+    if (turns || rows.length || over || breaks || yields || during.start > start || during.end < start + longest ||
+      a.site || b.site || a.along || b.along || a.made || b.made || a.points.length !== 1 || a.weights[0] !== 1) return null;
     if (b.points.length === 1 && b.weights[0] === 1 && directions.length === 9 &&
       directions.every((v, i) => v === (i % 4 === 0 ? 1 : 0))) {
-      // With self contact the open copies cannot coincide. Leave their
-      // coupled closure and thickness reactions to the full continuation.
-      if (hold.gap !== undefined || span.crosses.size || g > 0) return null;
-      joins.push([at, 3 * b.points[0]!]);
+      if (gap !== undefined)
+        pairs.push({ a: a.points[0]!, b: b.points[0]!, gap });
+      else if (measurePair(state.places, a.points[0]!, b.points[0]!) > distance)
+        ties.push([a.points[0]!, b.points[0]!]);
+      else roots[rootOf(a.points[0]!)] = rootOf(b.points[0]!);
     } else if (b.mover >= 0 && directions.length === 3) {
-      const { place, frame } = readEnd(one, b, initial, state.rigids, start);
-      const axis: number = directions.indexOf(1);
-      if (axis < 0 || directions.some((v, k) => k !== axis && v !== 0) ||
-        !frame || frame[3 + axis * 3] !== directions[0] || frame[4 + axis * 3] !== directions[1] ||
-        frame[5 + axis * 3] !== directions[2]) return null;
-      if (axes.has(at + axis) && axes.get(at + axis) !== place[axis]) return null;
-      axes.set(at + axis, place[axis]!);
+      const { place, frame } = readEnd(
+        one,
+        b,
+        state.places,
+        state.rigids,
+        start,
+      );
+      const own = { x: directions[0]!, y: directions[1]!, z: directions[2]! };
+      const [x, y, z]: readonly number[] = frame
+        ? turnVector(frame, own, 1)
+        : [own.x, own.y, own.z];
+      leveled.push({
+        point: a.points[0]!,
+        plane: [x!, y!, z!, x! * place[0] + y! * place[1] + z! * place[2]],
+      });
     } else return null;
   }
-  if (g > 0 && axes.size === 0 && solids.length === 0) return null;
-  const reach: number = Math.max(distance, fall, ...joins.map(([a, b]) =>
-    Math.abs(initial[a]! - initial[b]!) + Math.abs(initial[a + 1]! - initial[b + 1]!) +
-    Math.abs(initial[a + 2]! - initial[b + 2]!)), ...Array.from(axes, ([at, target]) =>
-      2 * Math.abs(initial[at]! - target)));
-  // Leave the entire 960 Hz dynamic continuation available on failure.
-  // Count every potential self pair, including neighbours, before pruning.
-  const points: number = masses.length;
+  const weighs: boolean = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0;
+
+  // Points that a hold makes one share a place.
+  const nodes: Int32Array = new Int32Array(points).fill(-1);
+  let count: number = 0;
+  for (let point: number = 0; point < points; ++point) {
+    const root: number = rootOf(point);
+    if (nodes[root]! < 0) nodes[root] = count++;
+    nodes[point] = nodes[root]!;
+  }
+  const sizes: Float64Array = new Float64Array(count);
+  const weights: Float64Array = new Float64Array(count);
+  for (let point: number = 0; point < points; ++point) {
+    ++sizes[nodes[point]!]!;
+    weights[nodes[point]!]! += masses[point]!;
+  }
+  for (let point: number = 0; point < points; ++point)
+    if (
+    span.lightness[point] ===
+    0
+  )
+    weights[nodes[point]!] = 0;
+  const levels: Float64Array = new Float64Array(4 * count);
+  for (const { point, plane } of leveled) {
+    const at: number = 4 * nodes[point]!;
+    const stated: boolean = levels[at] !== 0 ||
+      levels[at +
+      1] !== 0 ||
+      levels[at +
+      2] !== 0;
+    if (
+      stated &&
+      plane.some((v, k) => Math.abs(levels[at + k]! - v) > (k < 3 ? 4 * Number.EPSILON : distance))
+    )
+      return null;
+    // Two points that are one keep the middle of their levels.
+    levels.set(
+      [
+        plane[0],
+        plane[1],
+        plane[2],
+        stated ? (plane[3] + levels[at + 3]!) / 2 : plane[3],
+      ],
+      at,
+    );
+  }
+
+  const shape: ILooseSheet = span.shape(start).sheets[0]!;
+  let spacing: number = 0;
+  for (let at: number = 0; at < meshes.edges.length; at += 2)
+    spacing +=
+      2 * measurePair(state.places, meshes.edges[at]!, meshes.edges[at + 1]!) / meshes.edges.length;
+  const pull: number = Math.sqrt(
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
+  );
+  const relaxing: ISheetRelaxing = prepareSheetRelaxing(
+    shape,
+    fabrics,
+    nodes,
+    count,
+    weights,
+    [gravity.x, gravity.y, gravity.z],
+    [...ties, ...pairs.map(({ a, b }) => [a, b] as const)].map(([a, b]) => [
+      nodes[a]!,
+      nodes[b]!,
+    ]),
+  );
   const corners: number = meshes.facets.length;
-  const edges: number = meshes.edges.length / 2;
-  const pairs: number = span.crosses.size ? points * (corners / 3) + edges * (edges - 1) / 2 : 0;
-  const cost: number = meshSweepCost(corners, span.pairCount, points, pairs);
-  const repeat: number = holds.length ? 7 * meshSweepCost(corners, 0, points, 0) : 0;
-  const iterations: number = Math.ceil(60 * longest);
-  const reserve: number = iterations * (960 / 60) * (cost + repeat);
-  if (budget.left < reserve + cost) return null;
-  const gradient: Float64Array = new Float64Array(places.length);
-  const active: Uint8Array = new Uint8Array(state.marks.length);
-  const previous: Uint8Array = active.slice();
-  const before: Float64Array = places.slice();
-  const last: Float64Array = gradient.slice();
-  const trialGradient: Float64Array = gradient.slice();
-  const trial: Float64Array = places.slice();
-  const stiffness: number = fabrics.reduce((k, f) => Math.max(k, f.stretch!, f.across!, f.shear!), 0);
-  if (stiffness <= 0) return null;
-  // A direct solve is worthwhile only within the number of frames otherwise advanced.
-  for (let step: number = 0; step < iterations; ++step) {
-    if (budget.left < reserve + cost) return null;
-    budget.left -= cost;
-    const energy: number = readSheetPotential(one, shape, places, wear, gradient);
-    if (!Number.isFinite(energy)) return null;
-    previous.set(active);
-    active.fill(0);
-    const room: number = readSheetSupport(one, span, state, places, gradient, active, reach);
-    if (!(room >= 0)) return null;
-    if (step === 0 && g > 0 && axes.size === 0 && room >= fall) return null;
-    // The straight segment is a continuation of the initial opening down to zero.
-    if (step === 0 && (axes.size || joins.length)) {
-      for (const [k, target] of axes) places[k] = target;
-      for (const [a, b] of joins)
-        for (let k: number = 0; k < 3; ++k) {
-          const middle: number = (places[a + k]! + places[b + k]!) / 2;
-          places[a + k] = middle;
-          places[b + k] = middle;
-        }
-      if (places.some((v, k) => v !== initial[k])) {
-        if (largest(places, initial) < room && sheetStepClear(one, span, initial, places)) continue;
-        return null;
-      }
-    }
-    for (const [k, target] of axes) {
-      if (places[k] !== target) return null;
-      gradient[k] = 0;
-    }
-    for (const [a, b] of joins)
-      for (let k: number = 0; k < 3; ++k) {
-        if (places[a + k] !== places[b + k]) return null;
-        const mean: number = (gradient[a + k]! + gradient[b + k]!) / 2;
-        gradient[a + k] = mean;
-        gradient[b + k] = mean;
-      }
-    let acceleration: number = 0;
-    for (let p: number = 0; p < masses.length; ++p) {
-      const x: number = gradient[3 * p]!;
-      const y: number = gradient[3 * p + 1]!;
-      const z: number = gradient[3 * p + 2]!;
-      acceleration = Math.max(acceleration, Math.sqrt(x * x + y * y + z * z) / masses[p]!);
-    }
-    if ((g === 0 || axes.size > 0 || active.includes(1)) &&
-      acceleration * lasts * lasts / 2 <= limit && room >= 0 &&
-      sheetStepClear(one, span, places, places)) return places;
-    if (room <= 0) return null;
-    let scale: number = 1 / stiffness;
-    if (step > 0 && active.every((v, i) => v === previous[i])) {
-      let ss: number = 0;
-      let sy: number = 0;
-      for (let k: number = 0; k < places.length; ++k) {
-        const s: number = places[k]! - before[k]!;
-        ss += s * s;
-        sy += s * (gradient[k]! - last[k]!);
-      }
-      if (sy > 0) scale = ss / sy;
-    }
-    const falling: boolean = step === 0 && g > 0 && axes.size === 0 && !active.includes(1);
-    const down: readonly number[] = [gravity.x, gravity.y, gravity.z];
-    const direction: Float64Array = gradient.map((v, k) => falling ? down[k % 3]! * room / g : -scale * v);
-    const size: number = largest(direction);
-    const slope: number = direction.reduce((sum, v, k) => sum + v * gradient[k]!, 0);
-    if (slope >= 0 || size === 0) return null;
-    const safe: number = room - Math.min(room / 2, limit / 2);
-    let share: number = Math.min(1, safe / size);
-    let accepted: boolean = false;
-    while (share * size > Number.EPSILON * limit && budget.left >= reserve + cost) {
-      budget.left -= cost;
-      for (let k: number = 0; k < places.length; ++k) trial[k] = places[k]! + share * direction[k]!;
-      const next: number = readSheetPotential(one, shape, trial, wear, trialGradient);
-      if (next < energy && next <= energy + 0.3 * share * slope &&
-        largest(trial, places) < room && sheetStepClear(one, span, places, trial)) {
-        before.set(places);
-        last.set(gradient);
-        places.set(trial);
-        accepted = true;
+  const walls: Float64Array = new Float64Array(4 * count);
+  const nearest: Float64Array = new Float64Array(count);
+  const now: Float64Array = new Float64Array(3 * points);
+  const places: Float64Array = new Float64Array(3 * count);
+  gather(state.places);
+  const looked: Float64Array = places.slice();
+  /** Where the last step went, before it was put out of its contacts. */
+  const went: Float64Array = places.slice();
+  /** Metres per second with which each place goes on. */
+  const speeds: Float64Array = new Float64Array(3 * count);
+  const frames: ILooseRun["frames"] = solids.map((_, solid) => {
+    const own: Float64Array = readMover(
+      movers[carriers[solid]!]!,
+      null,
+      start,
+      "right",
+    );
+    return [own, own];
+  });
+  const room: ILooseRun["room"] = {
+    gaps: NONE,
+    spots: NONE,
+    points: new Map(),
+    facets: new Map(),
+    frontiers: new Map(),
+  };
+  let close: readonly ILooseClose[] = [];
+  /** What of the sheet touches the solids, or soon may. */
+  const leans: ILooseRun.ILean[] = [];
+  /** The same from the looks before, for each pair. */
+  const kept: Map<number, readonly ILooseRun.ILean[]> = new Map();
+  /** Newtons with which parts of the sheet were found to bear each other in the last step. */
+  const pushes: Map<number, Map<number, number>> = new Map();
+  /** The same along each axis for what draws points together that are to be one. */
+  const pulls: Float64Array = new Float64Array(3 * ties.length);
+  /** Metres that a place may go at most until the contacts are looked at again, and how far that reaches now. */
+  const most: number = ROAMS * spacing;
+  let roam: number = most;
+  /** Seconds in which what falls freely goes half as far, however heavy it is. */
+  const falls: number = weighs ? Math.sqrt(roam / (2 * pull)) : STEP;
+  /** Seconds of the next step, and of the last one. */
+  let [seconds, took]: [number, number] = [falls, falls];
+  /** Whether the last step gained what it promised, so its speeds go on, and whether it also went its whole way. */
+  let [keeps, solved]: [boolean, boolean] = [false, false];
+  /** Seconds that a step lasts at least whose way tells a rest. Without weight nothing says where the slack of a sheet lies. */
+  const watched: number = weighs ? lasts : STEP;
+  /** Metres per second with which the fastest place went in the last step, and before it one that falls freely in the first. */
+  let fastest: number = pull * falls;
+  /** Whether nothing can bear it any more. A level always does. */
+  const fallsOn = weighs && leveled.length === 0
+    ? prepareSheetFall(declared, nodes, weights, [
+        ...ties.map(([a, b]) => ({ a: nodes[a]!, b: nodes[b]!, long: measurePair(state.places, a, b) })),
+        ...pairs.map(({ a, b, gap }) => ({ a: nodes[a]!, b: nodes[b]!, long: gap })),
+      ], [gravity.x, gravity.y, gravity.z])
+    : null;
+  /** Six numbers for the box of each solid. */
+  let boxes: Float64Array = NONE;
+  for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
+    went.set(places);
+    // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
+    // What a tie draws together goes as far as the tie lets it, whatever way the last step went.
+    if (keeps)
+      roam =
+        Math.min(most, Math.max(distance, roam / 4, Math.min(most / 2, openOf()), (2 * goneFrom(looked) * seconds * seconds) / (took * took)));
+    meet();
+    const way: number = look > 0 ? goneFrom(looked) : Infinity;
+    if (look > 0) for (let node: number = 0; node < count; ++node) carry(node);
+    looked.set(places);
+    spread();
+    // A shorter step goes a short way without any rest, and so does one in which the ties hardly gain on what holds them open.
+    if (solved && took >= watched && way <= limit && shut())
+      return { places: now, moves: null };
+    if (fallsOn && leans.length === 0 && fallsOn(places, speeds, boxes, roam))
+      return { places: now, moves: fastest };
+    // What of the sheet is near itself and the solids. Each goes on with the push that it had.
+    const beside: readonly ILooseRun.ILean[] = keepLeans(kept, leans);
+    const selves: readonly ISheetRelaxing.IGap[] = close.map((one) =>
+      gapOf(one, pushOf(one)),
+    );
+    // What a solid bears it also holds along itself, by its push from the step before.
+    const leaning: readonly ISheetRelaxing.IGap[] = beside.map((one) => ({
+      ...gapOf(one, one.push ?? 0),
+      ...(one.friction > 0 && { rub: { most: one.friction * (one.push ?? 0), pull: one.pull ??= new Float64Array(3) } }),
+    }));
+    const bearing: readonly ISheetRelaxing.IGap[] = [...selves, ...leaning];
+    let gain: number = 0;
+    /** How much of its way a step may go. */
+    let share: number = 1;
+    let begun: number = 0;
+    relaxing.look(now, places);
+    for (;; ++begun) {
+      if (budget.left < 0) return leave();
+      relaxing.pace(speeds, seconds);
+      const found: ISheetRelaxing.IDescent = relaxing.descend(places, {
+        levels,
+        gaps: [...bearing, ...listTies(), ...listPairs()],
+      });
+      budget.left -= found.turns * meshSweepCost(corners, 0, points, 0);
+      gain = found.gain;
+      // A rejected step leaves no new places to project. Try a shorter time without carrying its speed.
+      if (!found.accepted) {
+        share = 1;
         break;
       }
-      share /= 2;
+      pair();
+      share = Math.min(1, roam / goneFrom(looked));
+      if (share >= CUT || begun === BEGINS) break;
+      // It went where nothing was looked at. What gets faster goes by the square of the time, so its way tells the time that it has.
+      seconds *= Math.sqrt(share);
+      places.set(looked);
     }
-    if (!accepted) return null;
+    // A share of a way that gains does so too where the potential has one least, as near to a rest.
+    if (share < 1)
+      for (let k: number = 0; k < places.length; ++k)
+      places[k] = looked[k]! + share * (places[k]! -
+      looked[k]!);
+    took = share * seconds;
+    fastest = goneFrom(looked) / took;
+    keeps = gain >= POOR;
+    solved = keeps && share === 1;
+    if (solved) {
+      // The pushes are told anew only where the places were found for the old ones.
+      relaxing.press(places);
+      tighten();
+    }
+    // The inertia of a step holds the places where the slope still tells the truth. So a step that gained what it promised
+    // may last for longer, up to a time in which a cloth swings to its rest, and one that did not has to be shorter.
+    if (!keeps) seconds = took / 2;
+    else if (share < 1) seconds = took;
+    else if (gain >= GOOD && begun === 0)
+      seconds = Math.min(weighs ? LONGEST : STEP, 2 * seconds);
+    if (seconds < falls / LEAST) return leave();
+    pushes.clear();
+    for (const [k, { push }] of selves.entries()) {
+      if (push === 0) continue;
+      const [first, second]: readonly [number, number] = keysOf(close[k]!);
+      const own: Map<number, number> = pushes.get(first) ?? new Map();
+      pushes.set(first, own.set(second, push));
+    }
+    for (const [k, { push }] of leaning.entries()) beside[k]!.push = push;
   }
-  return null;
+  return leave();
+
+  /** Give up, and take out of its contacts what the last step brought into them. */
+  function leave(): ISheetRest {
+    meet();
+    spread();
+    return { places: now, moves: fastest };
+  }
+
+  /** Metres that a place went at most. */
+  function goneFrom(others: Float64Array): number {
+    let far: number = 0;
+    for (let node: number = 0; node < count; ++node)
+      far = Math.max(far, wayOf(places, others, node));
+    return far;
+  }
+
+  function pushOf(one: ILooseClose): number {
+    if (pushes.size === 0) return 0;
+    const [first, second]: readonly [number, number] = keysOf(one);
+    return pushes.get(first)?.get(second) ?? 0;
+  }
+
+  /** What draws the points together that are to be one, and keeps them together. */
+  function listTies(): readonly ISheetRelaxing.IGap[] {
+    return ties.flatMap(([a, b], k): ISheetRelaxing.IGap[] => {
+      const wants: readonly number[] = drawTie(k);
+      return AXES.map((up, axis) => ({
+        nodes: [nodes[a]!, nodes[b]!],
+        shares: [1, -1],
+        up,
+        need: wants[axis]!,
+        even: true,
+        push: -pulls[3 * k + axis]!,
+      }));
+    });
+  }
+
+  /**
+   * Read how the first point of a tie is to stand from the second after a step, in which both together go no farther than a
+   * place may.
+   */
+  function drawTie(tie: number): readonly number[] {
+    const [p, q]: readonly [number, number] = [
+      3 * nodes[ties[tie]![0]]!,
+      3 * nodes[ties[tie]![1]]!,
+    ];
+    const far: readonly number[] = [0, 1, 2].map(
+      (axis) => looked[p + axis]! - looked[q + axis]!,
+    );
+    const long: number = Math.sqrt(
+      far[0]! * far[0]! + far[1]! * far[1]! + far[2]! * far[2]!,
+    );
+    const draws: number = (most / 2) * Math.min(1, seconds / falls);
+    return long > draws
+      ? far.map((value) => (value * (long - draws)) / long)
+      : [0, 0, 0];
+  }
+
+  /** Metres that the points of a tie are apart at most. */
+  function openOf(): number {
+    return ties.reduce(
+      (far, [a, b]) => Math.max(far, measurePair(places, nodes[a]!, nodes[b]!)),
+      0,
+    );
+  }
+
+  /** A seam admits the thickness between its points. A tie with a length must keep that length after all projections. */
+  function shut(): boolean {
+    return ties.every(([a, b]) => measurePair(now, a, b) <= one.radii[a]! + one.radii[b]!) &&
+      pairs.every(({ a, b, gap }) => Math.abs(measurePair(now, a, b) - gap) <= distance);
+  }
+
+  /** Let each tie pull with what it misses. */
+  function tighten(): void {
+    for (const [k, [a, b]] of ties.entries()) {
+      const wants: readonly number[] = drawTie(k);
+      for (let axis: number = 0; axis < 3; ++axis)
+        pulls[3 * k +
+          axis]! +=
+          relaxing.tight * (places[3 * nodes[a]! +
+          axis]! -
+          places[3 * nodes[b]! +
+          axis]! -
+          wants[axis]!);
+    }
+  }
+
+  function gapOf(
+    { points: own, shares, up, need }: Pick<ILooseClose, "points" | "shares" | "up" | "need">,
+    push: number,
+  ): ISheetRelaxing.IGap {
+    return {
+      nodes: own.map((point) => nodes[point]!),
+      shares,
+      up,
+      need,
+      even: false,
+      push,
+    };
+  }
+
+  /** Numbers of a point and a triangle, or of two edges, by which their push is found again. */
+  function keysOf(
+    { points: [a, b, c, d], own }: ILooseClose,
+  ): readonly [number, number] {
+    return [((own - 1) * points + a!) * points + b!, c! * points + d!];
+  }
+
+  /** The pairs as they stand. */
+  function listPairs(): readonly ISheetRelaxing.IGap[] {
+    return pairs.flatMap(({ a, b, gap }): ISheetRelaxing.IGap[] => {
+      const [p, q]: [number, number] = [nodes[a]!, nodes[b]!];
+      const long: number = measurePair(places, p, q);
+      const wayAt = (axis: number): number => (places[3 * p + axis]! - places[3 * q + axis]!) / long;
+      return long > 0
+        ? [
+            {
+              nodes: [p, q],
+              shares: [1, -1],
+              up: [wayAt(0), wayAt(1), wayAt(2)],
+              need: gap,
+              even: true,
+              push: 0,
+            },
+          ]
+        : [];
+    });
+  }
+
+  /** Let a place go on as it went in the last step, or stop it where nothing drives it on along its way. */
+  function carry(node: number): void {
+    const at: number = 3 * node;
+    const way: number = wayOf(places, looked, node);
+    let gains: number = 0;
+    for (let k: number = at; k < at + 3; ++k)
+      gains += (places[k]! -
+      looked[k]!) * (places[k]! -
+      looked[k]! -
+      took * speeds[k]!);
+    // What put it out of a contact gives it no speed.
+    const from: Float64Array = wayOf(went, looked, node) < way ? went : places;
+    for (let k: number = at; k < at + 3; ++k)
+      speeds[k] =
+        keeps && gains > DRIVES * way * way ? (from[k]! - looked[k]!) / took : 0;
+  }
+
+  /** Put a place on a plane, or on its outer side. */
+  function lay(node: number, planes: Float64Array, outside: boolean): void {
+    if (weights[node] === 0) return;
+    const [at, four]: [number, number] = [3 * node, 4 * node];
+    const off: number = planes[four +
+      3]! -
+      planes[four]! * places[at]! -
+      planes[four +
+      1]! * places[at +
+      1]! -
+      planes[four +
+      2]! * places[at +
+      2]!;
+    if (outside && off <= 0) return;
+    for (let axis: number = 0; axis < 3; ++axis)
+      places[at +
+      axis]! += off * planes[four +
+      axis]!;
+  }
+
+  /** Move apart what of the sheet comes too close. */
+  function part(): void {
+    for (const { points: own, shares, up, need } of close) {
+      let [gap, light]: [number, number] = [0, 0];
+      for (let k: number = 0; k < own.length; ++k) {
+        const node: number = nodes[own[k]!]!;
+        const at: number = 3 * node;
+        gap +=
+          shares[k]! * (up[0] * places[at]! +
+          up[1] * places[at +
+          1]! +
+          up[2] * places[at +
+          2]!);
+        if (weights[node]! > 0) light += shares[k]! * shares[k]!;
+      }
+      if (gap >= need || light === 0) continue;
+      const by: number = (need - gap) / light;
+      for (let k: number = 0; k < own.length; ++k) {
+        const node: number = nodes[own[k]!]!;
+        if (weights[node] === 0) continue;
+        for (let axis: number = 0; axis < 3; ++axis)
+          places[3 * node +
+          axis]! += by * shares[k]! * up[axis]!;
+      }
+    }
+  }
+
+  /** Move pairs to their distance. */
+  function pair(): void {
+    for (const { a, b, gap } of pairs) {
+      const [p, q]: [number, number] = [nodes[a]!, nodes[b]!];
+      const long: number = measurePair(places, p, q);
+      const movable: number = Math.sign(weights[p]!) + Math.sign(weights[q]!);
+      if (long === 0 || movable === 0) continue;
+      const by: number = (gap - long) / (long * movable);
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const goes: number = by *
+          (places[3 * p +
+          axis]! -
+          places[3 * q +
+          axis]!);
+        if (weights[p]! > 0) places[3 * p + axis]! += goes;
+        if (weights[q]! > 0) places[3 * q + axis]! -= goes;
+      }
+    }
+  }
+
+  /** Look at everything that the sheet may touch before the next look, and take it out of what it touches now. */
+  function meet(): void {
+    for (let node: number = 0; node < count; ++node) lay(node, levels, false);
+    spread();
+    walls.fill(0);
+    nearest.fill(Infinity);
+    leans.length = 0;
+    const poses: Float64Array | undefined = one.links && solids.length > 0
+      ? placeLooseLinks(one, now, state.rigids, start)
+      : undefined;
+    if (poses) {
+      boxes =
+        boundLooseLinks(one, now, state.rigids, start).subarray(0, 6 * solids.length);
+      const tree = span!.solidTreeCache.tree ??= buildBoxTree(boxes);
+      const { pairs: near, readings } = readWalls(
+        one,
+        span!,
+        now,
+        state.rigids,
+        start,
+        roam,
+        room,
+        poses,
+        boxes,
+        tree,
+      );
+      for (let k: number = 0; k < near.length; ++k) {
+        const { distance: gap, normal: { x, y, z } } = readings[k]!;
+        const { item, solid, rule: { friction } } = near[k]!;
+        const node: number = nodes[item]!;
+        if (!(gap < roam)) continue;
+        const at: number = 3 * item;
+        const need: number = x * now[at]! + y * now[at +
+          1]! + z * now[at +
+          2]! -
+          gap;
+        leans.push({
+          pair: (corners / 3 + item) * solids.length + solid,
+          points: [item],
+          shares: [1],
+          up: [x, y, z],
+          need,
+          gap,
+          friction,
+        });
+        if (gap >= nearest[node]!) continue;
+        nearest[node] = gap;
+        walls.set([x, y, z, need], 4 * node);
+      }
+      for (let node: number = 0; node < count; ++node) {
+        lay(node, walls, true);
+        lay(node, levels, false);
+      }
+      spread();
+      const sweep: ILooseSweep = {
+        length: 1,
+        places: now,
+        before: now.slice(),
+        lightness: span!.lightness,
+        forces: new Float64Array(3 * points),
+        states: state.rigids,
+        inerts: NONE,
+        thrusts: NONE,
+        moved: NONE,
+      };
+      pressFacets({
+        one,
+        meshes: span!,
+        sweep,
+        from: state,
+        kept: state,
+        end: start,
+        frames,
+        radii: one.radii,
+        room,
+        left: new Map(),
+        glues: [],
+        touches: new Map(),
+        laps: new Map(),
+        bounces: [],
+        loosened: [],
+        unlapped: [],
+        poses: placeLooseLinks(one, now, state.rigids, start),
+        solidBoxes: boxes,
+        solidTree: tree,
+        leans: { within: roam, list: leans, kept },
+      });
+      gather(now);
+      spread();
+    }
+    const collector = createCloseCollector(
+      {
+        one,
+        meshes: span!,
+        sweep: { before: now },
+        from: state,
+        radii: one.radii,
+        glues: [],
+      },
+      roam,
+    );
+    const found = searchMeshes(one, span!, now, roam, collector);
+    close = collector.close;
+    budget.left -=
+      meshSweepCost(corners, span!.pairCount, points, (found.corners.length + found.edges.length) / 2);
+    part();
+    pair();
+  }
+
+  /** Give each point the place that it shares. */
+  function spread(): void {
+    for (let point: number = 0; point < points; ++point)
+      for (let axis: number = 0; axis < 3; ++axis)
+        now[3 * point +
+        axis] = places[3 * nodes[point]! +
+        axis]!;
+  }
+
+  /** Give each place the middle of its points. */
+  function gather(all: Float64Array): void {
+    places.fill(0);
+    for (let point: number = 0; point < points; ++point)
+      for (let axis: number = 0; axis < 3; ++axis)
+        places[3 * nodes[point]! +
+        axis]! += all[3 * point +
+        axis]! / sizes[nodes[point]!]!;
+  }
+}
+
+/** Where the search for a rest ended. */
+interface ISheetRest {
+  /** Three numbers for each point. */
+  readonly places: Float64Array;
+
+  /** `null` at rest, else the greatest speed of the last step in metres per second. */
+  readonly moves: number | null;
+}
+
+/** Seconds of a step at most without weight, one picture. A pull goes through a whole cloth in it, and what is slack hardly drifts. */
+const STEP: number = 1 / 60;
+
+/** Steps after which a sheet without rest is given up. A bound on the work. */
+const LOOKS: number = 480;
+
+/** Share of its promise that a step has to gain, and that above which the next one lasts longer. The usual two of a region of trust. */
+const [POOR, GOOD]: readonly [number, number] = [1 / 4, 3 / 4];
+
+/** Share of its way from which on a step is cut where the look ends. One that went farther is solved anew in a shorter time. */
+const CUT: number = 1 / 2;
+
+/** How often one step begins again at most. What then still goes too far does not do so for its time, and is cut as it is. */
+const BEGINS: number = 2;
+
+/** Share of the first step below which none is tried any more. */
+const LEAST: number = 256;
+
+/** Seconds of a step at most. A cloth two metres long swings through its rest in less. */
+const LONGEST: number = 1;
+
+/**
+ * Share by which a way has to grow in a step for its speed to be kept. A sheet that slides along a frictionless solid
+ * goes on for ever otherwise.
+ */
+const DRIVES: number = 1 / 100;
+
+/** Share of an edge that a place goes at most until the next look, so that nothing passes what was not looked at. */
+const ROAMS: number = 1 / 2;
+
+const AXES: readonly (readonly [number, number, number])[] = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+
+const NONE: Float64Array = new Float64Array(0);
+
+/** Metres between a place in two lists. */
+function wayOf(
+  places: Float64Array,
+  others: Float64Array,
+  node: number,
+): number {
+  const [x, y, z]: [number, number, number] = [
+    places[3 * node]! - others[3 * node]!,
+    places[3 * node + 1]! - others[3 * node + 1]!,
+    places[3 * node + 2]! - others[3 * node + 2]!,
+  ];
+  return Math.sqrt(x * x + y * y + z * z);
 }
 
 function still(curve: IAutoMovieStagedCurve | null): boolean {
-  return curve !== null && curve.times.length === 2 && curve.coefficients.every((v, k) => k % 4 === 0 || v === 0);
+  return curve !== null &&
+    curve.times.length === 2 &&
+    curve.coefficients.every((
+    v,
+    k,
+  ) => k % 4 === 0 || v === 0);
 }
 
 function firm(rule: ILooseRule): boolean {
-  return rule.kind === "meets" && rule.friction === 0 && rule.breaks === null && !isSoft(rule);
-}
-
-/** Upper bound on the longest displacement of one point. */
-function largest(values: Float64Array, base?: Float64Array): number {
-  let square: number = 0;
-  for (let k: number = 0; k < values.length; k += 3) {
-    const x: number = values[k]! - (base?.[k] ?? 0);
-    const y: number = values[k + 1]! - (base?.[k + 1] ?? 0);
-    const z: number = values[k + 2]! - (base?.[k + 2] ?? 0);
-    square = Math.max(square, x * x + y * y + z * z);
-  }
-  return Math.sqrt(square) * (1 + 8 * Number.EPSILON) + Math.sqrt(Number.MIN_VALUE);
+  return rule.kind === "meets" && rule.breaks === null && !isSoft(rule);
 }

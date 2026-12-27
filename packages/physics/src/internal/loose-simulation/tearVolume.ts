@@ -34,13 +34,19 @@ export function tearVolume(
       u[2] * v[0] - u[0] * v[2],
       u[0] * v[1] - u[1] * v[0],
     ];
-    const square: number = normal.reduce((sum, value) => sum + value * value, 0);
+    const square: number = normal.reduce(
+      (sum, value) => sum + value * value,
+      0,
+    );
     if (square === 0) continue;
     for (const cell of cells) {
       const pull: ILooseTension | undefined = strains.get(parents[cell]);
       if (!pull || pull.strain <= most) continue;
       // Resolve the principal tensile strain onto the face normal on both axes.
-      const along: number = normal.reduce((sum, value, axis) => sum + value * pull.way[axis], 0);
+      const along: number = normal.reduce(
+        (sum, value, axis) => sum + value * pull.way[axis],
+        0,
+      );
       const opening: number = pull.strain * (along * along / square);
       if (opening > greatest) {
         greatest = opening;

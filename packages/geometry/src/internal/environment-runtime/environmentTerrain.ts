@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentTerrain, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentTerrain,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import { terrainPatches } from "./terrainPatches";
@@ -28,7 +31,6 @@ export function environmentTerrain(
       path: [id],
       iterations: [],
       model: null,
-      formKey: builder.digest(terrain.drawing),
       bounds: state.collisions.find((shape) => shape.entryId === owner && shape.partId === null)?.bounds ?? null,
       anchored: true,
       anchoredParts: [],

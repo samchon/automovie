@@ -1,4 +1,3 @@
-import type { IIncrementalLdlAddResult } from "./IIncrementalLdlAddResult";
 import type { IIncrementalLdlFactor } from "./IIncrementalLdlFactor";
 import type { IIncrementalLdlOptions } from "./IIncrementalLdlOptions";
 
@@ -8,17 +7,18 @@ import type { IIncrementalLdlOptions } from "./IIncrementalLdlOptions";
  *
  * Implements `daqp_update_LDL_add` (forward substitution, soft diagonal `rho`,
  * and `daqp_refine_pivot` when `sum * minD < GAIN * Number.EPSILON`) and
- * `daqp_update_LDL_remove` (Gill 1974 Algorithm C1 rank-1 downdate).
+ * `daqp_update_LDL_remove` (Gill 1974 Algorithm C1 rank-1 downdate). A solve keeps its forward half
+ * for the leading rows that stay with their right-hand side, as `reuse_ind` does there.
  *
  * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization
  */
 export function prepareIncrementalLdl(
   options: IIncrementalLdlOptions,
 ): IIncrementalLdlFactor {
-  const n: number = options.maxDimension;
-  if (!Number.isSafeInteger(n) || n < 1)
+  const stride: number = options.maxDimension;
+  if (!Number.isSafeInteger(stride) || stride < 1)
     throw new RangeError("maxDimension must be a positive integer.");
-  const maxActive: number = options.maxActive ?? n + 1;
+  const maxActive: number = options.maxActive ?? stride + 1;
   if (!Number.isSafeInteger(maxActive) || maxActive < 1)
     throw new RangeError("maxActive must be a positive integer.");
   const singTol: number = options.singularTolerance ?? DAQP_DEFAULT_SING_TOL;
@@ -30,9 +30,9 @@ export function prepareIncrementalLdl(
     throw new RangeError("Incremental LDL tolerances must be nonnegative.");
 
   const lLen: number = (maxActive * (maxActive + 1)) / 2;
-  const rowsLen: number = maxActive * n;
-  const zLen: number = Math.max(maxActive, n);
-  const totalLen: number = lLen + rowsLen + 4 * maxActive + zLen;
+  const rowsLen: number = maxActive * stride;
+  const zLen: number = Math.max(maxActive, stride);
+  const totalLen: number = lLen + rowsLen + 6 * maxActive + zLen;
   if (
     !Number.isSafeInteger(lLen) ||
     !Number.isSafeInteger(rowsLen) ||
@@ -40,7 +40,7 @@ export function prepareIncrementalLdl(
   )
     throw new RangeError("Incremental LDL workspace size overflows safe integer bounds.");
 
-  // One contiguous typed backing store partitioned into seven nonoverlapping views.
+  // One contiguous typed backing store partitioned into nine nonoverlapping views.
   const slab: Float64Array = new Float64Array(totalLen);
   let offset: number = 0;
   const L: Float64Array = slab.subarray(offset, (offset += lLen));
@@ -50,17 +50,32 @@ export function prepareIncrementalLdl(
   const xldl: Float64Array = slab.subarray(offset, (offset += maxActive));
   const zldl: Float64Array = slab.subarray(offset, (offset += zLen));
   const savedL: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const asked: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const forward: Float64Array = slab.subarray(offset, (offset += maxActive));
 
+  /** Where the row at each position is stored. A removal moves these numbers and no row. */
+  const slots: Int32Array = Int32Array.from({ length: maxActive }, (_, i) => i);
+  /** The columns of each stored row outside of which it is zero, from a multiple of four to one. */
+  const starts: Int32Array = new Int32Array(maxActive);
+  const stops: Int32Array = new Int32Array(maxActive);
+
+  let n: number = stride;
   let activeCount: number = 0;
   let singularIndex: number = -1;
+  /** Leading rows of the last solve whose factor is still the same. */
+  let solved: number = 0;
 
-  function solveLeading(k: number): void {
-    for (let i: number = 0, disp: number = 0; i < k; ++i) {
-      let s: number = xldl[i]!;
-      for (let j: number = 0; j < i; ++j) s -= L[disp++]! * xldl[j]!;
+  /** Go forward over the first `k` rows, of which the first `from` are done. */
+  function substitute(x: Float64Array, from: number, k: number): void {
+    for (let i: number = from, disp: number = arsum(from); i < k; ++i) {
+      let s: number = x[i]!;
+      for (let j: number = 0; j < i; ++j) s -= L[disp++]! * x[j]!;
       ++disp;
-      xldl[i] = s;
+      x[i] = s;
     }
+  }
+
+  function solveBack(k: number): void {
     for (let i: number = 0; i < k; ++i) xldl[i] = xldl[i]! / D[i]!;
     solveLt(L, xldl, 0, k);
   }
@@ -73,13 +88,18 @@ export function prepareIncrementalLdl(
 
     let rr0: number = 0;
     let rr1: number = 0;
-    const rowKOff: number = k * n;
+    const own: number = slots[k]!;
+    const rowKOff: number = own * stride;
     for (let it: number = 0; it < 2; ++it) {
-      for (let j: number = 0; j < n; ++j) zldl[j] = rows[rowKOff + j]!;
+      zldl.fill(0, 0, n);
+      for (let j: number = starts[own]!; j < stops[own]!; ++j)
+        zldl[j] = rows[rowKOff +
+        j]!;
       for (let i: number = 0; i < k; ++i) {
         const ci: number = L[newLStart + i]!;
-        const rowIOff: number = i * n;
-        for (let j: number = 0; j < n; ++j)
+        const slot: number = slots[i]!;
+        const rowIOff: number = slot * stride;
+        for (let j: number = starts[slot]!; j < stops[slot]!; ++j)
           zldl[j] = zldl[j]! - rows[rowIOff + j]! * ci;
       }
       let rr: number = 0;
@@ -93,14 +113,15 @@ export function prepareIncrementalLdl(
         break;
       }
       for (let i: number = 0; i < k; ++i) {
-        const rowIOff: number = i * n;
+        const slot: number = slots[i]!;
+        const rowIOff: number = slot * stride;
         let dot: number = 0;
-        for (let j: number = 0; j < n; ++j)
-          dot += rows[rowIOff +
-          j]! * zldl[j]!;
+        for (let j: number = starts[slot]!; j < stops[slot]!; ++j)
+          dot += rows[rowIOff + j]! * zldl[j]!;
         xldl[i] = -dot;
       }
-      solveLeading(k);
+      substitute(xldl, 0, k);
+      solveBack(k);
       for (let i: number = 0; i < k; ++i)
         L[newLStart + i] = L[newLStart + i]! - xldl[i]!;
     }
@@ -119,31 +140,44 @@ export function prepareIncrementalLdl(
     }
   }
 
-  function reset(): void {
+  function reset(dimension: number = n): void {
+    if (!Number.isSafeInteger(dimension) || dimension < 1 || dimension > stride)
+      throw new RangeError("dimension must be a positive integer up to maxDimension.");
+    n = dimension;
     activeCount = 0;
+    solved = 0;
     singularIndex = -1;
   }
 
   function addRow(
     row: readonly number[] | Float64Array,
     rho: number = 0,
-  ): IIncrementalLdlAddResult {
+    first: number = 0,
+    last: number = n - 1,
+  ): void {
     if (activeCount >= maxActive)
       throw new RangeError("Incremental LDL workspace capacity exceeded.");
     if (row.length !== n)
-      throw new RangeError("Constraint row length must match maxDimension.");
+      throw new RangeError("Constraint row length must match the dimension.");
     if (rho < 0)
       throw new RangeError("Soft-constraint slack rho must be nonnegative.");
 
     singularIndex = -1;
     const k: number = activeCount;
     const newLStart: number = arsum(k);
-    const rowKOff: number = k * n;
-    for (let j: number = 0; j < n; ++j) rows[rowKOff + j] = row[j]!;
+    const own: number = slots[k]!;
+    // Whole groups of four keep every product in the sum in which the whole row has it.
+    const from: number = Math.max(0, first) & ~3;
+    const to: number = Math.min(n, (last | 3) + 1);
+    starts[own] = from;
+    stops[own] = to;
+    for (let j: number = from, at: number = own * stride +
+      from; j < to; ++j)
+      rows[at++] = row[j]!;
     rhos[k] = rho;
 
     let nsActive: number = 0;
-    let sum: number = dotRows(rows, rowKOff, rowKOff, n);
+    let sum: number = dotSlots(own, own);
     if (rho > 0) {
       sum += rho;
       ++nsActive;
@@ -152,13 +186,13 @@ export function prepareIncrementalLdl(
 
     if (k === 0) {
       activeCount = 1;
-      if (sum < singTol || n + nsActive <= 0) singularIndex = 0;
-      return { index: 0, pivot: D[0]!, singular: singularIndex === 0 };
+      if (sum < singTol) singularIndex = 0;
+      return;
     }
 
     for (let i: number = 0; i < k; ++i) {
       if (rhos[i]! > 0) ++nsActive;
-      L[newLStart + i] = dotRows(rows, i * n, rowKOff, n);
+      L[newLStart + i] = dotSlots(slots[i]!, own);
     }
 
     // Forward substitution: l <- L \ (M_W m).
@@ -191,12 +225,21 @@ export function prepareIncrementalLdl(
 
     if (D[k]! < singTol || k >= n + nsActive) singularIndex = k;
     activeCount = k + 1;
-    return { index: k, pivot: D[k]!, singular: singularIndex === k };
+  }
+
+  /** The product of two stored rows over the columns that both have. */
+  function dotSlots(a: number, b: number): number {
+    const from: number = Math.max(starts[a]!, starts[b]!);
+    const to: number = Math.min(stops[a]!, stops[b]!);
+    return from < to
+      ? dotRows(rows, a * stride + from, b * stride + from, to - from)
+      : 0;
   }
 
   function removeRow(rmInd: number): void {
     if (!Number.isSafeInteger(rmInd) || rmInd < 0 || rmInd >= activeCount)
       throw new RangeError("Row index out of active range.");
+    solved = Math.min(solved, rmInd);
     if (rmInd === activeCount - 1) {
       --activeCount;
       if (singularIndex === activeCount) singularIndex = -1;
@@ -243,13 +286,13 @@ export function prepareIncrementalLdl(
       }
     }
 
-    // Shift stored constraint rows and soft slacks.
+    // Shift the places of the stored rows and the soft slacks. The place that is left comes behind them.
+    const left: number = slots[rmInd]!;
     for (let i: number = rmInd; i < activeCount - 1; ++i) {
       rhos[i] = rhos[i + 1]!;
-      const dstOff: number = i * n;
-      const srcOff: number = (i + 1) * n;
-      for (let j: number = 0; j < n; ++j) rows[dstOff + j] = rows[srcOff + j]!;
+      slots[i] = slots[i + 1]!;
     }
+    slots[activeCount - 1] = left;
 
     --activeCount;
     singularIndex = -1;
@@ -269,8 +312,16 @@ export function prepareIncrementalLdl(
     if (rhs.length !== activeCount)
       throw new RangeError("Right-hand side length must match activeCount.");
     const target: Float64Array = out ?? new Float64Array(activeCount);
-    for (let i: number = 0; i < activeCount; ++i) xldl[i] = rhs[i]!;
-    solveLeading(activeCount);
+    let same: number = 0;
+    while (same < solved && Object.is(asked[same], rhs[same])) ++same;
+    for (let i: number = same; i < activeCount; ++i) {
+      asked[i] = rhs[i]!;
+      forward[i] = rhs[i]!;
+    }
+    substitute(forward, same, activeCount);
+    solved = activeCount;
+    for (let i: number = 0; i < activeCount; ++i) xldl[i] = forward[i]!;
+    solveBack(activeCount);
     for (let i: number = 0; i < activeCount; ++i) target[i] = xldl[i]!;
     return target;
   }

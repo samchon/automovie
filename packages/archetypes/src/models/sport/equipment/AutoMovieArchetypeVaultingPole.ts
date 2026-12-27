@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { VAULTING_POLE_BANDS } from "../../../internal/sport-implements/VAULTING_POLE_BANDS";
 import { VAULTING_POLE_SERIES } from "../../../internal/sport-implements/VAULTING_POLE_SERIES";
 import { VAULTING_POLE_UNITS } from "../../../internal/sport-implements/VAULTING_POLE_UNITS";
 import { createVaultingPoleArchetype } from "../../../internal/sport-implements/createVaultingPoleArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 
 /** The long pole a pole vaulter runs with, plants and bends. */
 export namespace AutoMovieArchetypeVaultingPole {

@@ -20,6 +20,8 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { turnBy } from "../test/trial/turnBy";
 import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
+import { prepareCheck } from "./prepareCheck";
+import { prepareHeldReads } from "./prepareHeldReads";
 
 test("work at a held boundary follows the side that the contact reads", () => {
   const rig = createBlockRig({
@@ -51,6 +53,29 @@ test("work at a held boundary follows the side that the contact reads", () => {
   };
   const checked = acceptStaged(passes.checkBase("contact", base));
   assert.ok(checked.violations.some(({ statement }) => statement >= 0));
+  const prepared = prepareCheck(base);
+  const statements = prepared.statements.slice();
+  let visits = 0;
+  for (const [i, statement] of prepared.statements.entries())
+    Object.defineProperty(statements, i, { get() { ++visits; return statement; } });
+  const original = { ...base, prepared: { ...prepared, statements } };
+  const first = findRequirements(original, keepAnswers(original), prepareHeldReads(original));
+  assert.deepEqual(first, checked.answers.requirements);
+  assert.equal(visits, statements.length);
+  const last = { ...base, checked: { ...checked, answers: { ...checked.answers, requirements: first } } };
+  const same = { ...original, last };
+  visits = 0;
+  const repeated = findRequirements(same, keepAnswers(same), prepareHeldReads(same));
+  assert.deepEqual(repeated, first);
+  assert.equal(visits, 0);
+  const changed = {
+    ...same, pieces: pieces(0, 0, 0),
+    last: { ...last, checked: { ...checked, answers: { ...checked.answers, requirements: repeated } } },
+  };
+  const updated = findRequirements(changed, keepAnswers(changed), prepareHeldReads(changed));
+  assert.ok(visits > 0 && visits < statements.length);
+  const coldProps = { ...base, pieces: changed.pieces };
+  assert.deepEqual(updated, findRequirements(coldProps, keepAnswers(coldProps), prepareHeldReads(coldProps)));
   const run = (input: Checking.IProps, now: IAutoMovieResolvedPieces[], last: Checking.ILast | null) => {
     let probes = 0;
     const { reads } = input;
@@ -60,7 +85,7 @@ test("work at a held boundary follows the side that the contact reads", () => {
         ...one, get ends() { ++probes; return one.ends; },
       })) },
     };
-    const answers = findRequirements(props, keepAnswers(props));
+    const answers = findRequirements(props, keepAnswers(props), prepareHeldReads(props));
     return { answers, probes };
   };
   const counts = [];
@@ -94,9 +119,30 @@ test("work at a held boundary follows the side that the contact reads", () => {
   // Without a piece on the inside, the only curve at the boundary wins.
   const missing = { ...base, pieces: base.pieces.slice(2) };
   const prior = acceptStaged(passes.checkBase("contact", missing));
-  const changed = pieces(0, 0.4, 1).slice(2);
-  const edge = run(missing, changed, { ...missing, checked: prior });
-  assert.deepEqual(edge.answers, run(missing, changed, null).answers);
+  const changedPieces = pieces(0, 0.4, 1).slice(2);
+  const edge = run(missing, changedPieces, { ...missing, checked: prior });
+  assert.deepEqual(edge.answers, run(missing, changedPieces, null).answers);
   assert.ok(edge.probes > 0);
   assert.deepEqual(counts.slice(0, 3), [0, 0, 0]);
+
+  // A shared preparation first needs the groups when it can use its
+  // previous answers. The next reuse needs neither a scan nor a pose.
+  let scans = 0;
+  const measured = { ...reads, statements: reads.statements.map((one) => ({
+    ...one, get ends() { ++scans; return one.ends; },
+  })) };
+  const input = { ...base, reads: measured };
+  const ready = { ...input, prepared: prepareCheck(input) };
+  assert.equal(scans, 0);
+  let requirements = findRequirements(ready, keepAnswers(ready), prepareHeldReads(ready));
+  assert.deepEqual(requirements, first);
+  scans = 0;
+  for (const expected of [measured.statements.length, 0]) {
+    const previous = { ...input, checked: { ...checked, answers: { ...checked.answers, requirements } } };
+    const next = { ...ready, last: previous };
+    requirements = findRequirements(next, keepAnswers(next), prepareHeldReads(next));
+    assert.deepEqual(requirements, first);
+    assert.equal(scans, expected);
+    scans = 0;
+  }
 });

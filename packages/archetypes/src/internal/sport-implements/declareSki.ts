@@ -13,8 +13,8 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import { shutUntil } from "../rig-ties/shutUntil";
-import { flexingDeck } from "./flexingDeck";
 import { SPORT_COLORS } from "./SPORT_COLORS";
+import { flexingDeck } from "./flexingDeck";
 
 /**
  * One body through seven sections from the turned-up tip to the tail, narrowest
@@ -82,13 +82,18 @@ export function declareSki(
     { id: "heel-piece", away: 1 },
   ] as const;
   const up = { x: 0, y: 1, z: 0 } as const;
-  const flexing = params.flex === undefined ? null : flexingDeck<Dimension>({
-    part: "ski",
-    length,
-    flex: quantity<Dimension>("flex"),
-    middle: stance,
-    stiff: sum(quantity<Dimension>("soleLength"), scaled(2, quantity<Dimension>("bindingLength"))),
-  });
+  const flexing = params.flex === undefined
+    ? null
+    : flexingDeck<Dimension>({
+        part: "ski",
+        length,
+        flex: quantity<Dimension>("flex"),
+        middle: stance,
+        stiff: sum(
+          quantity<Dimension>("soleLength"),
+          scaled(2, quantity<Dimension>("bindingLength")),
+        ),
+      });
   return {
     type: "model",
     location: params.location,

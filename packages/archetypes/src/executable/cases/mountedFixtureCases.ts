@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { BAR_REFERENCE } from "../../internal/mounted-fixtures/BAR_REFERENCE";
 import { BIN_MODELS } from "../../internal/street-fixtures/BIN_MODELS";
@@ -542,8 +543,8 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       // Two metres of chain at 30 degrees, and the front edge ahead of them.
       ...placedAt("seat", {
         x: 0,
-        y: 2.4 - 2 * Math.cos(Math.PI / 6) - 0.085 * 0.5,
-        z: -1 + 0.085 * Math.cos(Math.PI / 6),
+        y: 2.4 - 2 * AutoMovieGeometryMath.cos(Math.PI / 6) - 0.085 * 0.5,
+        z: -1 + 0.085 * AutoMovieGeometryMath.cos(Math.PI / 6),
       }),
     ],
   },
@@ -1114,8 +1115,8 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...placedAt("knob", {
         x: 0,
-        y: 1 + 0.08 * Math.cos(LEVER_RISE),
-        z: 0.0145 / 2 + 0.08 * Math.sin(LEVER_RISE),
+        y: 1 + 0.08 * AutoMovieGeometryMath.cos(LEVER_RISE),
+        z: 0.0145 / 2 + 0.08 * AutoMovieGeometryMath.sin(LEVER_RISE),
       }),
       ...placedAt("shaft", { x: 0, y: 1, z: 0 }),
       {
@@ -1180,7 +1181,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a lever without a stop turns three quarters round to its right",
         read: { type: "distance", from: { at: {} }, to: { site: "knob" }, along: "x" },
-        equals: 0.2 * Math.cos((10 * Math.PI) / 180),
+        equals: 0.2 * AutoMovieGeometryMath.cos((10 * Math.PI) / 180),
         within: 1e-6,
       },
     ],
@@ -1193,7 +1194,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a lever turned 60 degrees leans to its left",
         read: { type: "distance", from: { at: {} }, to: { site: "knob" }, along: "x" },
-        equals: -0.2 * Math.cos((10 * Math.PI) / 180) * Math.sin(Math.PI / 3),
+        equals: -0.2 * AutoMovieGeometryMath.cos((10 * Math.PI) / 180) * AutoMovieGeometryMath.sin(Math.PI / 3),
         within: 1e-6,
       },
     ],

@@ -1,4 +1,6 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedSpan,
   IAutoMovieResolvedViolation,
 } from "@automovie/interface";
@@ -6,10 +8,85 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { foldMotion } from "../least-work/foldMotion";
 import type { ISpanWork } from "./ISpanWork";
 import { planSpans } from "./planSpans";
+import { uniteSpans } from "./uniteSpans";
 
 describe("Choosing the next solves of one step", (): void => {
+  test("a new axis on a longer correction can reach a second older correction", (): void => {
+    const span = (start: number, end: number, ...axes: number[]) => ({
+      ...spanAt(start, end),
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.from(axes) }],
+    });
+    const a = span(0, 1, 0, 1);
+    const b = { ...span(1, 2, 1), statements: Int32Array.of(2), violations: Int32Array.of(0) };
+    const c = { ...span(1.5, 2, 0), statements: Int32Array.of(1), violations: Int32Array.of(1) };
+    const apart = solvedOf(span(1, 2, 2));
+    const later = solvedOf(span(2 + 2 * Number.EPSILON, 3, 0));
+    for (const older of [[a, c], [c, a]]) {
+      const plan = planSpans([...older.map(solvedOf), apart, later], [b], checkedAt(1), true, IDS);
+      assert.equal(plan.grown, true);
+      assert.equal(plan.works?.length, 3);
+      assert.equal(plan.works![1], apart);
+      assert.equal(plan.works![2], later);
+      const { span: joined, knots } = plan.works![0]!;
+      assert.deepEqual(knots, []);
+      assert.deepEqual(joined.interval, { start: 0, end: 2 });
+      assert.deepEqual(joined.unknowns, a.unknowns);
+      assert.deepEqual([...joined.seconds], [0, 1, 1.5, 2]);
+      assert.deepEqual([...joined.statements], [0, 1, 2]);
+      assert.equal(joined.worst, b.worst);
+      assert.deepEqual([...uniteSpans([b, ...older])[0]!.violations], [0, 1]);
+      assert.equal(uniteSpans([a, c]).length, 2);
+      assert.equal(uniteSpans([b, c]).length, 2);
+      const base: IAutoMovieResolvedPieces = {
+        interval: { start: 0, end: 3 }, body: 0, holder: -1,
+        place: null, attitude: null, coordinates: [null, null, null], still: Float64Array.of(0, 0, 0),
+      };
+      const correction = ({ interval, unknowns }: IAutoMovieResolvedSpan): IAutoMovieResolvedPieces => ({
+        ...base, interval,
+        coordinates: base.coordinates.map((_, axis) => unknowns[0]!.coordinates.includes(axis) ? {
+          kind: "scalar", width: 1, times: Float64Array.of(interval.start, interval.end),
+          coefficients: Float64Array.of(0, 1, 0, 0),
+        } : null),
+      });
+      const fold = (spans: readonly IAutoMovieResolvedSpan[]) =>
+        foldMotion({
+          pieces: [base],
+          corrections: spans.map(correction),
+          demand: null,
+          tolerance: { distance: 1e-6, angle: 1e-6, time: 1e-6 },
+        });
+      assert.equal(fold([joined, c]).success, false);
+      const folded = fold(plan.works!.map(({ span }) => span));
+      assert.ok(folded.success);
+      const value = new Float64Array(1);
+      for (const [axis, curve] of folded.value[0]!.coordinates.entries()) {
+        assert.ok(curve);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, 1.75, "right", value);
+        assert.equal(value[0], axis === 2 ? 0.75 : 1.75);
+      }
+    }
+  });
+
+  test("independent spans need only one reading of each list of unknowns", (): void => {
+    for (const size of [32, 64]) {
+      let reads = 0;
+      const spans = Array.from({ length: size }, (_, body) => ({
+        ...spanAt(0, 1),
+        get unknowns() {
+          ++reads;
+          return [{ body, root: true, coordinates: Int32Array.of(0) }];
+        },
+      }));
+      const result = uniteSpans(spans);
+      assert.equal(reads, size);
+      assert.equal(result.length, size);
+      result.forEach((one, i) => assert.equal(one, spans[i]));
+    }
+  });
+
   test("the first spans and one that touches none are no growth", (): void => {
     const first = planSpans([], [spanAt(0, 1, 0)], checkedAt(0.4), false, IDS);
     assert.deepEqual([first.works?.length, first.grown, first.ended], [1, false, []]);
@@ -24,6 +101,16 @@ describe("Choosing the next solves of one step", (): void => {
     assert.equal(plan.grown, true);
     assert.deepEqual(plan.works?.map(({ span }) => span.interval), [{ start: 0, end: 2 }]);
     assert.deepEqual([plan.works?.[0]!.knots, plan.works?.[0]!.halved, plan.works?.[0]!.under], [[], [], null]);
+  });
+
+  test("a span that grows keeps the solved second of the older one, whether something states it or not", (): void => {
+    const missing = (start: number, worst: number, end: number, ...violations: readonly number[]): IAutoMovieResolvedSpan =>
+      ({ ...spanAt(start, end, ...violations), worst, seconds: Float64Array.of(worst) });
+    const known: ISpanWork = solvedOf(missing(1.19, 1.199, 1.21));
+    const secondsOf = (works: readonly ISpanWork[], targets: readonly { second: number; statements: readonly number[] }[]) =>
+      planSpans(works, [missing(1, 1.206, 2, 0)], checkedAt(1.206), true, IDS, [], targets).works?.map(({ span }) => [...span.seconds]);
+    assert.deepEqual(secondsOf([known], []), [[1.199, 1.206]]);
+    assert.deepEqual(secondsOf([known], [{ second: 1.199, statements: [0] }]), [[1.199, 1.206]]);
   });
 
   test("when no growth is left it is told, and other spans are still halved", (): void => {
@@ -113,7 +200,6 @@ function spanAt(start: number, end: number, ...violations: readonly number[]): I
     statements: Int32Array.of(0),
     worst: start,
     seconds: Float64Array.of(start, end),
-    price: 1,
     unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
   };
 }
@@ -143,7 +229,6 @@ function checkedAt(...worst: readonly number[]): AutoMovieKinematicsBaseChecking
         remains: { value: 1, unit: "m" },
       }),
     ),
-    holds: [],
     untested: [],
     spans: [],
     answers: { requirements: [], supports: [], clearances: [] },

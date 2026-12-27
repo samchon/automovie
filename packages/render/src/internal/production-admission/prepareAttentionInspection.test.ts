@@ -35,11 +35,16 @@ describe("prepareAttentionInspection", (): void => {
   });
 
   test("names a body that the staging does not have and a play without a staging", (): void => {
-    const edit = createTestProduction([{ shot: "yard", start: 1, duration: 2 }]);
-    const production = stageTestProduction(edit, { "play-0": { bodies: ["body"], motion: mast() } });
-    const asked = { entryId: "play-0", subjects: ["horse"], interval: { start: 0, end: 8 }, paths: {} };
-    for (const reader of [production, edit]) {
-      const { findings } = prepareAttentionInspection(asked, reader, prepareDiagnosticFrame(24, 2))(1);
+    const production = stageTestProduction(
+      createTestProduction([{ shot: "yard", start: 1, duration: 2 }]),
+      { "play-0": { bodies: ["body"], motion: mast() } },
+    );
+    const asked = { subjects: ["horse"], interval: { start: 0, end: 8 }, paths: {} };
+    // Every play of the film has a staging, so only a play that it lacks has none.
+    for (const entryId of ["play-0", "play-1"]) {
+      const { findings } = prepareAttentionInspection(
+        { ...asked, entryId }, production, prepareDiagnosticFrame(24, 2),
+      )(1);
       assert.ok(findings.length > 0);
       assert.ok(findings.every(({ check, source, message }) => check === "attention-admission" && source?.reason === message));
     }

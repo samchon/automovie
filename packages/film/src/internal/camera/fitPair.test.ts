@@ -49,7 +49,9 @@ test("both centres project to the asked points over the whole legal range", (): 
     return { x: 20 * next() - 10, y: 20 * next() - 10, z: 20 * next() - 10 };
   }
   let solved: number = 0;
-  while (solved < 1_000) {
+  // Nearly every draw has a camera, so twice the count is far more than a working solver needs.
+  for (let attempt: number = 0; solved < 1_000; ++attempt) {
+    assert.ok(attempt < 2_000, `only ${solved} of ${attempt} goals have a camera`);
     const goal: Goal = {
       points: [{ x: next(), y: next() }, { x: next(), y: next() }], theta: 0, phi: 2 * Math.PI * next(), up,
     };
@@ -71,6 +73,33 @@ test("both centres project to the asked points over the whole legal range", (): 
     }
     ++solved;
   }
+});
+
+test("finds the camera of a hand-drawn triangle and refuses it only beyond a clipping plane", (): void => {
+  // The axis meets this off-axis picture at (0.25, 0.25); (0.5, 0.25) is 45 degrees right of it.
+  const lens: IAutoMovieFilmView.IProjection = {
+    left: -0.1, right: 0.3, top: 0.1, bottom: -0.3, near: 0.1, far: 5,
+  };
+  // A camera at the origin that looks along -Z sees (0, 0, -2d) on its axis and (d, 0, -d) at 45
+  // degrees. The triangle has its right angle at the second point, and theta is twice that angle.
+  const gate: ReturnType<typeof preparePair> = preparePair(lens, {
+    points: [{ x: 0.25, y: 0.25 }, { x: 0.5, y: 0.25 }], theta: Math.PI, phi: 0, up,
+  });
+  assert.ok(gate);
+  near(gate.angle, Math.PI / 4, 1e-15);
+  const place = (d: number): IAutoMovieResolvedCamera | null => fitPair({
+    projection: lens, gate, points: [[{ x: 0, y: 0, z: -2 * d }], [{ x: d, y: 0, z: -d }]],
+  });
+  const camera: IAutoMovieResolvedCamera | null = place(1);
+  assert.ok(camera);
+  near(v.length(camera.position), 0, 1e-12);
+  near(Math.abs(camera.rotation.w), 1, 1e-12);
+
+  // The second point is the nearer one and meets the near plane, the first one the far plane.
+  assert.ok(place(0.1 * (1 + 1e-9)));
+  assert.equal(place(0.1 * (1 - 1e-9)), null);
+  assert.ok(place(2.5 * (1 - 1e-9)));
+  assert.equal(place(2.5 * (1 + 1e-9)), null);
 });
 
 test("the middle of the arc gives equal distances, a level camera and a level horizon", (): void => {

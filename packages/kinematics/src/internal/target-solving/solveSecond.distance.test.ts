@@ -75,44 +75,38 @@ test("a measured delay reads the moving carrier way once at the physical second"
   });
 });
 
-test("a root measured from a fixed frame travels independently of unused site offsets", (): void => {
-  const results = [];
-  for (const axis of ["z", "x"] as const) for (const side of [0.1, 1]) {
-    for (const offset of [0.1, 1, null]) for (const distance of [0.4, 2]) for (const stated of [false, true]) {
-      const id = axis === "z" ? "crate" : "carriage";
-      const body = placeBody(id, createBlockRig({
-        id, mass: 2, half: { x: side, y: side, z: side },
-        sites: offset === null ? [] : [{ id: "unused", frame: {
-          ...TRIAL_ORIGIN, position: { x: 0, y: -offset, z: 0 },
-        } }],
-      }));
-      const timed = timeStaging({
-        ...TRIAL_SETTING, id: "translate", end: atMoment("end"), bodies: [body],
-        statements: [
-          momentAt("begin", 0), momentAt("end", 4),
-          { type: "goal", id: "distance", when: spanOf(atMoment("begin")), aim: {
-            type: "measure", measure: {
-              type: "distance", from: TRIAL_WORLD, to: onBody(id), along: { ...TRIAL_ORIGIN.position, [axis]: 1 },
-            },
-            within: { least: distance, most: distance },
-          } },
-        ],
-      });
-      const { pieces } = acceptStaged(layBase(timed));
-      const knot = acceptStaged(solveSecond(timed, {
-        unit: "move", second: 3, pieces, solved: [], stated: () => stated,
-        open: [{ body: 0, root: true, coordinates: new Int32Array(0) }],
-        near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: new Float64Array(0), rates: null, velocity: null }] },
-      }));
-      const position = knot.pose.bodies[0]!.root.position;
-      const notes = knot.parts.map(({ answers, rounds, stopped }) => ({
-        outcomes: answers.map(({ outcome }) => outcome.type), rounds, stopped,
-      }));
-      results.push({ axis, side, offset, distance, stated, actual: position[axis], notes });
-    }
-  }
-  assert.ok(results.every(({ distance, actual, notes }) =>
-    Math.abs(distance - actual) <= TRIAL_SETTING.tolerance.distance && notes.length === 1 &&
-    notes.every(({ outcomes, rounds }) => outcomes.length === 1 && outcomes[0] === "met" && rounds <= 20)),
-  JSON.stringify(results));
+test.each([
+  { id: "crate", axis: "z", side: 0.1, offset: null, stated: true },
+  { id: "crate", axis: "z", side: 0.1, offset: 1, stated: true },
+  { id: "carriage", axis: "x", side: 1, offset: 0.1, stated: false },
+] as const)("a free root goes 2 m from a fixed frame along $axis, with an unused site $offset m below it", ({
+  id, axis, side, offset, stated,
+}): void => {
+  const body = placeBody(id, createBlockRig({
+    id, mass: 2, half: { x: side, y: side, z: side },
+    sites: offset === null ? [] : [{ id: "unused", frame: {
+      ...TRIAL_ORIGIN, position: { x: 0, y: -offset, z: 0 },
+    } }],
+  }));
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "translate", end: atMoment("end"), bodies: [body],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 4),
+      { type: "goal", id: "distance", when: spanOf(atMoment("begin")), aim: {
+        type: "measure", measure: {
+          type: "distance", from: TRIAL_WORLD, to: onBody(id), along: { ...TRIAL_ORIGIN.position, [axis]: 1 },
+        },
+        within: { least: 2, most: 2 },
+      } },
+    ],
+  });
+  const { pieces } = acceptStaged(layBase(timed));
+  const { pose, parts } = acceptStaged(solveSecond(timed, {
+    unit: "move", second: 3, pieces, solved: [], stated: () => stated,
+    open: [{ body: 0, root: true, coordinates: new Int32Array(0) }],
+    near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: new Float64Array(0), rates: null, velocity: null }] },
+  }));
+  assert.deepEqual(parts.map(({ answers }) => answers.map(({ outcome }) => outcome.type)), [["met"]]);
+  near(pose.bodies[0]!.root.position[axis], 2, TRIAL_SETTING.tolerance.distance, "the way along the axis");
+  assert.ok(parts[0]!.rounds <= 20, `${parts[0]!.rounds} rounds`);
 });

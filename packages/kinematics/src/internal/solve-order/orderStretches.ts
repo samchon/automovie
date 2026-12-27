@@ -12,6 +12,7 @@ import type { IPiece } from "./IPiece";
 import { cutBodies } from "./cutBodies";
 import { findBodyReadings } from "./findBodyReadings";
 import { orderRings } from "./orderRings";
+import type { prepareSets } from "./prepareSets";
 import { readsWithin } from "./readsWithin";
 import { waitForContacts } from "./waitForContacts";
 
@@ -20,15 +21,18 @@ import { waitForContacts } from "./waitForContacts";
  *
  * Only bodies that wait for each other at different seconds are cut. Those that are always
  * solved together when they read each other stay whole and are one step.
+ *
+ * @param sets Who needs whom under any set of statements of this staging.
  */
 export function orderStretches(
   props: AutoMovieKinematicsStretchOrder.IProps,
+  sets: ReturnType<typeof prepareSets>,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> {
   const { staging: { bodies }, schedule: { seconds }, begin, requests = [] } = props;
   const first: number = begin === undefined
     ? Number.NEGATIVE_INFINITY
     : seconds[begin]!;
-  const found: IBodyReadings = findBodyReadings(props);
+  const found: IBodyReadings = findBodyReadings(props, sets);
   const { waits }: IBodyReadings = found;
   // Behind the bodies stand the requests, which are ordered in the same way.
   const movers: readonly Pick<AutoMovieKinematicsStretchOrder.IRun, "from" | "to">[] = [
@@ -44,7 +48,7 @@ export function orderStretches(
   ): IAutoMovieMotionInterval | null => {
     const [declared, stated] = [seconds[from]!, seconds[to]!];
     // An end that never comes is that of the staging, and a begin that never comes is no life.
-    const end: number = Number.isNaN(stated) ? seconds[1]! : stated;
+    const end: number = stated < Infinity ? stated : seconds[1]!;
     if (isNew[mover]) return declared <= end ? { start: declared, end } : null;
     return declared < first && first < end ? { start: first, end } : null;
   });

@@ -9,6 +9,9 @@ import { HATCH_BANDS } from "../../../internal/building-openings/HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "../../../internal/building-openings/HATCH_DATA_HATCH";
 import { HATCH_UNITS } from "../../../internal/building-openings/HATCH_UNITS";
 import { createHatchArchetype } from "../../../internal/building-openings/createHatchArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a steel roof hatch with a hinged cover, underside push site and
@@ -36,7 +39,12 @@ export namespace AutoMovieArchetypeHatch {
     AutoMovieArchetypeHatch.Affordance,
     AutoMovieArchetypeHatch.Dimension
   > {
-    return createHatchArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createHatchArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.hatch,
+    );
   }
 
   /** Cover `hinge`, its moving underside `push`, and fixed roof `mouth`. */
@@ -75,7 +83,10 @@ export namespace AutoMovieArchetypeHatch {
   export const BUILD: Readonly<IBuild> = HATCH_DATA_HATCH;
 
   /** Optional scene ID, size and mass. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `hatch`. */

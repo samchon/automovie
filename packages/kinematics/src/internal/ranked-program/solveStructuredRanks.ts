@@ -1,15 +1,52 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
-
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import type { IRankedState } from "./IRankedState";
 import type { IStructuredRank } from "./IStructuredRank";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
+import { enterRow } from "./enterRow";
 import { leastDistance } from "./leastDistance";
 import { loadStructuredRanks } from "./loadStructuredRanks";
 import { measurePressures } from "./measurePressures";
 import { partitionRankComponents } from "./partitionRankComponents";
+import { serveByLength } from "./serveByLength";
 import { serveRank } from "./serveRank";
 import { settleRows } from "./settleRows";
+
+/**
+ * Serve structured ranks one after the other, and within a rank the far longer rows before the
+ * short ones.
+ */
+export function solveStructuredRanks(
+  props: IStructuredProps,
+): AutoMovieKinematicsRankedProgram.IStep {
+  // A common multiplier of all costs does not change the minimizing
+  // step. Remove extreme cost units before multiplying by row entries.
+  let light = Infinity;
+  let heavy = 0;
+  for (const cost of props.weights) {
+    light = Math.min(light, cost);
+    heavy = Math.max(heavy, cost);
+  }
+  if (heavy > 0 && (light < 1e-100 || light > 1e100)) {
+    const scale = Math.max(light, heavy / (Number.MAX_VALUE / 2));
+    const normalized = {
+      ...props,
+      weights: props.weights.map((cost) => cost / scale),
+    };
+    const answer = serveByLength(normalized, solveComponents);
+    // Only shortest-step pressures have the unit of the unknown costs.
+    let last = 0;
+    for (const [rank, misses] of answer.missed.entries())
+      if (misses.some((value) => Math.abs(value) > RANKED_LIMITS.missed))
+        last = rank;
+    return {
+      ...answer,
+      pressures: answer.pressures.map((loads, rank) =>
+        rank < last ? loads : loads.map((load) => load * scale),
+      ),
+    };
+  }
+  return serveByLength(props, solveComponents);
+}
 
 /**
  * Serve structured ranks one after the other, splitting genuinely independent row/column
@@ -22,18 +59,17 @@ import { settleRows } from "./settleRows";
  *
  * @reference [DAQP](https://github.com/darnstrom/daqp): hierarchical quadratic programming driver.
  */
-export function solveStructuredRanks(
+function solveComponents(
   props: IStructuredProps,
 ): AutoMovieKinematicsRankedProgram.IStep {
-  const { size, ranks, weights, rounds, tolerance } = props;
+  const { size, ranks, weights, rounds, tolerance, miss, pressures = true } = props;
   const rankCount: number = ranks.length;
   const ends: Int32Array = new Int32Array(rankCount + 1);
   for (let r: number = 0; r < rankCount; ++r)
     ends[r + 1] = ends[r]! + ranks[r]!.lower.length;
   const totalRowCount: number = ends[rankCount]!;
 
-  if (size === 0)
-    return finalizeEmpty(ranks, ends);
+  if (size === 0) return finalizeEmpty(ranks, ends);
 
   const invSqrtWeights: Float64Array = new Float64Array(size);
   for (let c: number = 0; c < size; ++c)
@@ -50,7 +86,12 @@ export function solveStructuredRanks(
   } = partitionRankComponents(size, ranks, invSqrtWeights, ends);
 
   // A damped preference needs each component's residual even in small systems.
-  if (single || (size <= 8 && !ranks.some((rank) => rank.kind === "rows" && rank.damp)))
+  if (
+    single ||
+    (size <= 8 &&
+    ranks[0]?.kind === "room" &&
+    !ranks.some((rank) => rank.kind === "rows" && rank.damp))
+  )
     return solveSingleComponent(props, ends, origFirst, origLast, compColsList[0]!);
 
   const compCount: number = compColsList.length;
@@ -76,7 +117,8 @@ export function solveStructuredRanks(
     const cols: readonly number[] = compColsList[compId]!;
     const byRank: number[][] = compRankRows[compId]!;
     let totalCompRows: number = 0;
-    for (let r: number = 0; r < rankCount; ++r) totalCompRows += byRank[r]!.length;
+    for (let r: number = 0; r < rankCount; ++r)
+      totalCompRows += byRank[r]!.length;
     if (totalCompRows === 0) continue;
     if (cols.length === 1 && totalCompRows === 1 && byRank[0]!.length === 1) {
       const r0: number = byRank[0]![0]!;
@@ -111,7 +153,11 @@ export function solveStructuredRanks(
         gRows[i] = gStart + origRow;
         cLower[i] = spec.lower[origRow]!;
         cUpper[i] = spec.upper[origRow]!;
-        if (cRowWeights !== null && spec.kind !== "room" && spec.weights !== null)
+        if (
+          cRowWeights !== null &&
+          spec.kind !== "room" &&
+          spec.weights !== null
+        )
           cRowWeights[i] = spec.weights[origRow]!;
         const subRow: Float64Array = new Float64Array(cSize);
         if (spec.kind === "room") {
@@ -138,6 +184,9 @@ export function solveStructuredRanks(
       cRanks.push({
         kind: "rows",
         rows: cMatrix,
+        ...(spec.kind === "rows" && spec.sides !== undefined
+          ? { sides: Int8Array.from(localRows, (row) => spec.sides![row]!) }
+          : {}),
         lower: cLower,
         upper: cUpper,
         weights: cRowWeights,
@@ -150,6 +199,7 @@ export function solveStructuredRanks(
       weights: cWeights,
       rounds,
       ...(tolerance !== undefined ? { tolerance } : {}),
+      ...(miss !== undefined ? { miss } : {}),
     };
     activeComps.push({
       cols: Int32Array.from(cols),
@@ -167,12 +217,17 @@ export function solveStructuredRanks(
   let rank0Apart: boolean = true;
 
   for (let rank: number = 0; rank < rankCount; ++rank) {
-    const snapshots: ICompSnapshot[] = activeComps.map(({ state }) => ({
-      vector: state.vector.slice(),
-      active: state.active.slice(),
-      multipliers: state.multipliers.slice(),
-      status: state.status.slice(),
-    }));
+    // A component without a row in this rank stays as it is.
+    const snapshots: (ICompSnapshot | null)[] = activeComps.map(({ state }) =>
+      state.ends[rank] === state.ends[rank + 1]
+        ? null
+        : ({
+            vector: state.vector.slice(),
+            active: state.active.slice(),
+            multipliers: state.multipliers.slice(),
+            status: state.status.slice(),
+          }),
+    );
     const endedByComp: ("exact" | "met" | "none" | "rounds")[] = new Array(
       activeComps.length,
     ).fill("met");
@@ -212,7 +267,13 @@ export function solveStructuredRanks(
         const ended: "exact" | "met" | "none" | "rounds" =
           r === 0 && rank0Apart
             ? leastDistance(state, end)
-            : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(comp.cols, end - start));
+            : serveRank(
+                state,
+                start,
+                end,
+                spec.kind === "rows" && spec.damp?.(comp.cols, end - start),
+                sidesOf(comp.props.ranks[r]!),
+              );
         totalChanges += state.changes - prevChanges;
         endedByComp[c] = ended;
         if (ended === "none") {
@@ -233,7 +294,9 @@ export function solveStructuredRanks(
       hitRounds = false;
       for (let c: number = 0; c < activeComps.length; ++c) {
         const comp: IActiveComponent = activeComps[c]!;
-        comp.state = loadStructuredRanks(comp.props, false, rankScales);
+        // A contradiction makes the first rank soft. Its independent
+        // blocks cannot trade residuals, so each needs its own scale.
+        comp.state = loadStructuredRanks(comp.props, false, rankScales, true);
         snapshots[c] = {
           vector: comp.state.vector.slice(),
           active: [],
@@ -248,7 +311,8 @@ export function solveStructuredRanks(
     if (hitRounds) {
       for (let c: number = 0; c < activeComps.length; ++c) {
         const { state } = activeComps[c]!;
-        const snap: ICompSnapshot = snapshots[c]!;
+        const snap: ICompSnapshot | null = snapshots[c]!;
+        if (snap === null) continue;
         state.vector.set(snap.vector);
         state.active = snap.active;
         state.multipliers = snap.multipliers;
@@ -260,7 +324,7 @@ export function solveStructuredRanks(
     }
 
     // Check global miss across all components and all-zero rows in `rank`.
-    let anyMissed: boolean = zeroRankRows[rank]!.some((row) => {
+    let anyMissed: boolean = pressures && zeroRankRows[rank]!.some((row) => {
       const spec: IStructuredRank = ranks[rank]!;
       const share: number =
         spec.kind !== "room" && spec.weights !== null
@@ -276,7 +340,7 @@ export function solveStructuredRanks(
     const compSlopes: (Float64Array | null)[] = new Array(
       activeComps.length,
     ).fill(null);
-    for (let c: number = 0; c < activeComps.length; ++c) {
+    for (let c: number = 0; pressures && c < activeComps.length; ++c) {
       const { state } = activeComps[c]!;
       const start: number = state.ends[rank]!;
       const end: number = state.ends[rank + 1]!;
@@ -335,7 +399,7 @@ export function solveStructuredRanks(
 
   for (let c: number = 0; c < activeComps.length; ++c) {
     const { cols, globalRows, state } = activeComps[c]!;
-    finalizeComponentPressures(state, open, completedRanks);
+    if (pressures) finalizeComponentPressures(state, open, completedRanks);
     const localStep: Float64Array = unreflectStep(state);
     for (let i: number = 0; i < cols.length; ++i)
       step[cols[i]!] = localStep[i]!;
@@ -360,7 +424,7 @@ export function solveStructuredRanks(
     origLast,
     step,
     globalStatus,
-    globalPressures,
+    pressures ? globalPressures : null,
     totalChanges,
     stopped,
   );
@@ -376,6 +440,7 @@ function solveSingleComponent(
   const { size, ranks } = props;
   const rankCount: number = ranks.length;
   let state: IRankedState = loadStructuredRanks(props, true);
+  if (props.start?.[0]) startFirst(state, props.start[0]);
   let stopped: "settled" | "rounds" = "settled";
   let open: number = 0;
   let completedRanks: number = rankCount;
@@ -401,7 +466,7 @@ function solveSingleComponent(
       const spec: IStructuredRank = ranks[rank]!;
       ended = rank === 0
         ? leastDistance(state, end)
-        : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(columns, end - start));
+        : serveRank(state, start, end, spec.kind === "rows" && spec.damp?.(columns, end - start), sidesOf(spec));
       if (ended === "none") {
         const { changes } = state;
         state = loadStructuredRanks(props, false);
@@ -420,9 +485,11 @@ function solveSingleComponent(
       }
     }
 
-    const slope: Float64Array = new Float64Array(size);
+    const slope: Float64Array = new Float64Array(
+      props.pressures === false ? 0 : size,
+    );
     let missed: boolean = false;
-    for (let row: number = start; row < end; ++row) {
+    for (let row: number = start; props.pressures !== false && row < end; ++row) {
       const miss: number = state.misses[row]!;
       if (miss === 0) continue;
       missed ||= Math.abs(miss) > RANKED_LIMITS.missed;
@@ -449,14 +516,16 @@ function solveSingleComponent(
     lockAndSettle(state, start, end, ended, rank < rankCount - 1);
   }
 
-  finalizeComponentPressures(state, open, completedRanks);
-  const step: Float64Array = unreflectStep(state);
-  const pressures: Float64Array =
-    completedRanks === rankCount
+  let pressures: Float64Array | null = null;
+  if (props.pressures !== false) {
+    finalizeComponentPressures(state, open, completedRanks);
+    pressures = completedRanks === rankCount
       ? state.pressures
       : state.pressures.map((value, row) =>
           row < ends[completedRanks]! ? value : 0,
         );
+  }
+  const step: Float64Array = unreflectStep(state);
   return buildFinalStep(
     size,
     ranks,
@@ -526,18 +595,20 @@ function finalizeComponentPressures(
   open: number,
   completedRanks: number,
 ): void {
-  const { rows, rowFirst, rowLast, active, settled, size, vector, ends } = state;
+  const { rows, rowFirst, rowLast, active, settled, size, vector, ends, factor } = state;
   const loads: Float64Array = new Float64Array(active.length);
   if (settled < size && active.length > 0) {
-    const factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor =
-      AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({
-        maxDimension: size - settled,
-        maxActive: active.length,
-      });
+    // No rank is served any more, so its factor is free for the rows without their softness.
+    factor.reset(size - settled);
     const free: number[] = [];
     for (let position: number = 0; position < active.length; ++position) {
       const row: number = active[position]!;
-      factor.addRow(rows[row]!.subarray(settled));
+      factor.addRow(
+        rows[row]!.subarray(settled),
+        0,
+        rowFirst[row]! - settled,
+        rowLast[row]! - settled,
+      );
       if (factor.singularIndex < 0) free.push(position);
       else factor.removeRow(factor.singularIndex);
     }
@@ -601,7 +672,7 @@ function buildFinalStep(
   origLast: Int32Array,
   step: Float64Array,
   status: Uint8Array,
-  pressures: Float64Array,
+  pressures: Float64Array | null,
   rounds: number,
   stopped: "settled" | "rounds",
 ): AutoMovieKinematicsRankedProgram.IStep {
@@ -654,13 +725,14 @@ function buildFinalStep(
     step,
     missed,
     active: atBounds,
-    pressures: atBounds.map(
-      (held: Int32Array, rank: number): Float64Array =>
-        Float64Array.from(
-          held,
-          (row: number): number => pressures[ends[rank]! + row]!,
+    pressures: pressures === null
+      ? []
+      : atBounds.map((held: Int32Array, rank: number): Float64Array =>
+          Float64Array.from(
+            held,
+            (row: number): number => pressures[ends[rank]! + row]!,
+          ),
         ),
-    ),
     rounds,
     stopped,
   };
@@ -684,12 +756,42 @@ function finalizeEmpty(
   );
 }
 
+function sidesOf(rank: IStructuredRank): Int8Array | undefined {
+  return rank.kind === "rows" ? rank.sides : undefined;
+}
+
+/** Reuse a complete first-rank hint only if it includes the cold entering row.
+ * Choosing the same pivot and side preserves the cold solution on nearly tied bounds. */
+function startFirst(state: IRankedState, rows: Int32Array): void {
+  const end = state.ends[1] ?? 0;
+  if (!rows.length || !end) return;
+  let gap: number = RANKED_LIMITS.violation;
+  let chosen = -1;
+  for (let row = 0; row < end; ++row) {
+    const miss = Math.max(state.least[row]!, -state.most[row]!);
+    if (miss > 0 && !rows.includes(row)) return;
+    if (miss > gap) {
+      gap = miss;
+      chosen = row;
+    }
+  }
+  if (chosen < 0) return;
+  state.side[chosen] = state.least[chosen]! > 0 ? -1 : 1;
+  enterRow(state, chosen, 0);
+}
+
 interface IStructuredProps {
+  readonly start?: readonly Int32Array[];
   readonly size: number;
   readonly ranks: readonly IStructuredRank[];
   readonly weights: Float64Array;
   readonly rounds: number;
+  /** Part of the unknowns' own size, whatever the rows count in, that may stay undone. */
   readonly tolerance?: number;
+  /** Greatest miss of a row, in its own unit, that the softness may leave. */
+  readonly miss?: number;
+  /** Whether the pressures are told. They cost a factor of their own. Absent, they are. */
+  readonly pressures?: boolean;
 }
 
 interface IActiveComponent {

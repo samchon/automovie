@@ -120,6 +120,32 @@ describe("tickViewerTransport", (): void => {
     assert.deepEqual([seconds, wanted, playing, error], [1, 1, false, "unplaceable"]);
   });
 
+  test("rewinds and names the refused second before a sound that cannot be silenced", async (): Promise<void> => {
+    const [refusal, noise]: Error[] = ["unplaceable", "no silence"].map((text) => new Error(text));
+    let silenced: boolean = true;
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      place: (second: number): void => {
+        if (second > 1) throw refusal;
+      },
+      audio: {
+        play: async (): Promise<void> => {},
+        pause: (): void => { if (!silenced) throw noise; },
+      },
+    });
+    await playViewerTransport(driven.state);
+    driven.elapse(1);
+    tickViewerTransport(driven.state);
+    silenced = false;
+    driven.elapse(1);
+    assert.throws((): boolean => tickViewerTransport(driven.state), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.deepEqual(error.errors, [refusal, noise]);
+      return true;
+    });
+    const { seconds, wanted, playing, error } = driven.state.snapshot;
+    assert.deepEqual([seconds, wanted, playing, error], [1, 1, false, "unplaceable\nno silence"]);
+  });
+
   test("stops on a step the film clock refuses", async (): Promise<void> => {
     const driven: IDrivenViewerTransport = driveViewerTransport();
     setViewerTransport(driven.state, { rate: Number.MAX_VALUE });

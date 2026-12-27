@@ -18,9 +18,9 @@ import type {
 
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { admitFilmDialogue } from "./admitFilmDialogue";
-import { encodeWave } from "./encodeWave";
 import { filmSoundFinding } from "./filmSoundFinding";
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
+import { writeWave } from "./writeWave";
 
 /**
  * Mix and master dialogue, cues, room tone and the given sound events as
@@ -226,17 +226,16 @@ export async function mixFilmSound(
   const master: ReturnType<typeof AutoMovieFilmSound.masterProductionSound> =
     AutoMovieFilmSound.masterProductionSound({ plan, rendered: mix.value });
   const rendered: IAutoMovieRenderedProductionSound = master.value;
-  const frames: number = rendered.pcm.length / plan.channels;
-  const channels: Float32Array[] = Array.from({ length: plan.channels }, (
-    _: unknown,
-    channel: number,
-  ): Float32Array => {
-    const samples: Float32Array = new Float32Array(frames);
-    for (let frame: number = 0; frame < frames; ++frame)
-      samples[frame] = rendered.pcm[frame * plan.channels + channel]!;
-    return samples;
-  });
-  const wav: Uint8Array = encodeWave(channels, SAMPLE_RATE, props.samples);
+  const wav: Uint8Array = writeWave(
+    Array.from({ length: plan.channels }, (_, channel) => ({
+      samples: rendered.pcm,
+      first: channel,
+      step: plan.channels,
+    })),
+    rendered.pcm.length / plan.channels,
+    SAMPLE_RATE,
+    props.samples,
+  );
   const adopted: ReadonlySet<string> = new Set(
     rendered.loudness.lines.map(({ id }) => id),
   );

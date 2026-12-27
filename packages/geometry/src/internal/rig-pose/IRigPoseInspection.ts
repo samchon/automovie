@@ -12,5 +12,7 @@ export interface IRigPoseInspection {
   readonly faults: readonly IRigPoseFault[];
 
   /** Place independent links and values, respecting the same held links as `pose`. */
-  readonly place: (held?: ReadonlyMap<string, IAutoMovieRigidTransform>) => IPosedRig;
+  readonly place: (
+    held?: ReadonlyMap<string, IAutoMovieRigidTransform>,
+  ) => IPosedRig;
 }

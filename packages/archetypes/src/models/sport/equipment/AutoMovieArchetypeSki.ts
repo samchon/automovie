@@ -5,13 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SKI_BANDS } from "../../../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../../../internal/sport-implements/SKI_LENGTHS";
 import { SKI_REFERENCE } from "../../../internal/sport-implements/SKI_REFERENCE";
 import { SKI_UNITS } from "../../../internal/sport-implements/SKI_UNITS";
-import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createSkiArchetype } from "../../../internal/sport-implements/createSkiArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** One alpine ski with its binding, for downhill skiing. */
 export namespace AutoMovieArchetypeSki {
@@ -29,6 +32,8 @@ export namespace AutoMovieArchetypeSki {
    * metres, and down where that is negative. A size the author does not state is the
    * reference's.
    *
+   * Use `detail: "high"` for toe and heel pieces with a housing on a plate and a jaw.
+   *
    * @param params The length and any size the author states.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -40,7 +45,8 @@ export namespace AutoMovieArchetypeSki {
     AutoMovieArchetypeSki.Affordance,
     AutoMovieArchetypeSki.Dimension
   > {
-    return createSkiArchetype(params, seed);
+    const { detail, ...ski } = params;
+    return dressModel(createSkiArchetype(ski, seed), detail, SPORT_DRESSES.ski);
   }
 
   /**
@@ -151,7 +157,10 @@ export namespace AutoMovieArchetypeSki {
    * The parameters: the length and any size the author states. A `specimen`
    * states its `length`; a listed size brings its own.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

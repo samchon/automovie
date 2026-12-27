@@ -1,0 +1,57 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  gap: 2rem;
+  align-items: start;
+}
+
+.view {
+  position: relative;
+  height: min(80vh, 52rem);
+  overflow: hidden;
+  border-radius: var(--am-radius);
+  background: var(--am-viewport);
+}
+
+.side {
+  display: grid;
+  gap: 2rem;
+}
+
+.columns:not([data-state="ready"]) .view canvas {
+  opacity: 0;
+}
+
+.shown {
+  margin: var(--am-space-3) 0 0;
+  font-size: 1.0625rem;
+}
+
+.side .slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--am-space-1) var(--am-space-3);
+  margin-top: var(--am-space-4);
+}
+
+.slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--am-accent);
+}
+
+.zoom {
+  display: flex;
+  gap: var(--am-space-2);
+}
+
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .view {
+    height: 65vh;
+  }
+}

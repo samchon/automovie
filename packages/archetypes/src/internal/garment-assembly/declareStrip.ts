@@ -4,7 +4,10 @@ import { declarePanel } from "./declarePanel";
 
 /** Lower left at the chart origin. */
 export function declareStrip(params: G.IStrip): G.IBlock {
-  const { width, length, allowance, grain = { x: 0, y: 1 }, free, ...piece } = params;
+  const { width, length, allowance, grain = {
+    x: 0,
+    y: 1,
+  }, free, ...piece } = params;
   return {
     ...declarePanel({
       ...piece, grain,

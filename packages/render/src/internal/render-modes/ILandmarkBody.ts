@@ -1,4 +1,7 @@
-import type { IAutoMovieLandmarkSet, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieLandmarkSet,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 /** One drawn body with the landmark set that is drawn of it. */

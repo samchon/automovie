@@ -7,6 +7,7 @@ import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
 import { readErrorCode } from "../file/readErrorCode";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
+import { TIMER_LIMIT } from "../page/TIMER_LIMIT";
 import type { ISilenceLimit } from "./ISilenceLimit";
 import { createSilenceLimit } from "./createSilenceLimit";
 import { listPlaybackGaps } from "./listPlaybackGaps";
@@ -25,18 +26,18 @@ import { listPlaybackGaps } from "./listPlaybackGaps";
 export async function recordReviewPlayback(
   props: AutoMovieHostReview.IPlaybackProps,
 ): Promise<AutoMovieHostReview.IPlaybackRecord> {
-  if (
-    typeof props.seconds !== "number" ||
-    !Number.isFinite(props.seconds) ||
-    props.seconds < 0
-  )
-    throw new RangeError(
-      `Playback recording seconds must be a finite nonnegative number, got ${String(props.seconds)}`,
-    );
   const timeout: number = props.timeout ?? PAGE_TIMEOUT_DEFAULT;
-  if (typeof timeout !== "number" || !Number.isFinite(timeout) || timeout <= 0)
+  const fits: boolean = timeout > 0 && timeout <= TIMER_LIMIT;
+  if (!fits)
     throw new RangeError(
-      `Playback recording timeout must be a finite positive number, got ${String(timeout)}`,
+      `Playback recording timeout must be positive and at most ${TIMER_LIMIT} ms, got ${timeout}`,
+    );
+  // The silence timer also waits through the whole requested playback.
+  const wait: number = timeout + props.seconds * 1000;
+  const recordable: boolean = props.seconds >= 0 && wait <= TIMER_LIMIT;
+  if (!recordable)
+    throw new RangeError(
+      `Playback recording seconds must be nonnegative and fit in ${TIMER_LIMIT - timeout} ms, got ${props.seconds}`,
     );
   const chromium: IRecordingChromium = props.chromium as IRecordingChromium;
   const silence: ISilenceLimit = createSilenceLimit(timeout);
@@ -119,9 +120,7 @@ export async function recordReviewPlayback(
       "Starting playback screencast",
       page.screencast.start({ path: stagedVideo, size: window }),
     );
-    const playbackLimit: ISilenceLimit = createSilenceLimit(
-      timeout + props.seconds * 1000,
-    );
+    const playbackLimit: ISilenceLimit = createSilenceLimit(wait);
     let frames: IAutoMoviePlayback.IFrame[];
     try {
       frames = await readWithSilence(
@@ -214,7 +213,10 @@ async function fitWindow(
   silence: ISilenceLimit,
 ): Promise<IAutoMoviePlayback.ISize> {
   let window: IAutoMoviePlayback.ISize = evenSize(film);
-  await silence.wait("Sizing the playback window", page.setViewportSize(window));
+  await silence.wait(
+    "Sizing the playback window",
+    page.setViewportSize(window),
+  );
   for (let k: number = 0; k < FITS; k++) {
     const asked: IAutoMoviePlayback.ISize = evenSize(
       await readWithSilence(
@@ -225,7 +227,10 @@ async function fitWindow(
     );
     if (asked.width === window.width && asked.height === window.height) break;
     window = asked;
-    await silence.wait("Sizing the playback window", page.setViewportSize(window));
+    await silence.wait(
+      "Sizing the playback window",
+      page.setViewportSize(window),
+    );
   }
   return window;
 }

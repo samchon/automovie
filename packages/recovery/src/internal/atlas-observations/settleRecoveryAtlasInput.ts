@@ -18,8 +18,16 @@ export function settleRecoveryAtlasInput(
 ): IAutoMovieRecoveryAtlasObservationInput {
   const { levelsMm, order, windowMm }: ReturnType<typeof settleRecoveryScalarIntervals> =
     settleRecoveryScalarIntervals(
-      { levelsMm: given.levelsMm, order: given.intervalOrder, windowMm: given.scalarWindowMm },
-      { levelsMm: "$input.levelsMm", order: "$input.intervalOrder", windowMm: "$input.scalarWindowMm" },
+      {
+        levelsMm: given.levelsMm,
+        order: given.intervalOrder,
+        windowMm: given.scalarWindowMm,
+      },
+      {
+        levelsMm: "$input.levelsMm",
+        order: "$input.intervalOrder",
+        windowMm: "$input.scalarWindowMm",
+      },
       found,
     );
   const { intervalOrder: _, scalarWindowMm: __, priorityFaces, ...rest } = given;

@@ -59,7 +59,12 @@ function lawsOf(
   maximum: number,
 ): Readonly<Record<"dryMass" | "dryStem", IAutoMovieModelLaw<Dimension>>> {
   const { b0, b1, stemWood, stemBark } = TREE_JENKINS[kind];
-  const trunk = { dimension: "dbh", unit: "m", minimum: 0.025, maximum } as const;
+  const trunk = {
+    dimension: "dbh",
+    unit: "m",
+    minimum: 0.025,
+    maximum,
+  } as const;
   return {
     dryMass: {
       source: `${source}, whole tree`,

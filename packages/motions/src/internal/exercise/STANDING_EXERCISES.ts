@@ -1,6 +1,5 @@
 import { facing } from "../statement/facing";
 import { shifted } from "../statement/shifted";
-import { sized } from "../whole-body/sized";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { HANGING } from "../whole-body/HANGING";
@@ -28,8 +27,8 @@ export const STANDING_EXERCISES = {
   }),
   // Up in front, over the head, and down behind.
   armCircles: (p) => ({
-    tempo: [1, 0, 1], pause: 0, start: { ...STANDS, hands: p.armed([0, 3]) }, passes: [{ ...STANDS, hands: p.armed([90, 3]) }],
-    effort: { ...STANDS, hands: p.armed([172, 5]) }, returns: [{ ...STANDS, hands: p.both({ ...p.reach(1.207, 0.345, -0.414), fingers: { x: 0.9, y: 0, z: -0.45 }, palm: HEADINGS.ahead }) }],
+    tempo: [0.5, 0, 0.5], pause: 0, start: { ...STANDS, hands: p.armed([0, 3]) }, passes: [{ ...STANDS, arrives: 0.5, hands: p.armed([90, 3]) }],
+    effort: { ...STANDS, hands: p.armed([172, 5]) }, returns: [{ ...STANDS, arrives: 0.5, hands: p.both({ ...p.reach(1.207, 0.345, -0.414), fingers: { x: 0.9, y: 0, z: -0.45 }, palm: HEADINGS.ahead }) }],
   }),
   backSquat: (p) => ({
     tempo: [1.5, 0.2, 1.2], start: { ...STANDS, hands: p.both(yoke(p)) }, effort: { ...squat(p), arms: HANGING, hands: p.both(yoke(p)) },
@@ -38,7 +37,9 @@ export const STANDING_EXERCISES = {
     tempo: [0.9, 0.2, 1.1], start: { ...hinge(p), chest: p.legs({ z: 0.054 }), arms: [55, 5] }, effort: { ...hinge(p), chest: p.legs({ z: 0.054 }), arms: [-20, 75] },
   }),
   calfRaise: () => ({
-    tempo: [0.8, 0.3, 1], start: STANDS, effort: { hips: null, arms: HANGING, bends: limbsBent({ knee: 0, ankle: -25 }) }, lifts: { parts: SIDES.map((foot) => `${foot}Heel`), since: "effort" },
+    tempo: [0.8, 0.3, 1], start: STANDS, effort: { hips: null, arms: HANGING, bends: limbsBent({ knee: 0, ankle: -25 }) }, lifts: { parts: SIDES.map((
+      foot,
+    ) => `${foot}Heel`), since: "effort" },
   }),
   chestStretch: (p) => ({
     tempo: [1, 1, 1], start: { ...STANDS, hands: p.both({ ...p.reach(0.345, 0.31, 0.948), fingers: HEADINGS.ahead, palm: HEADINGS.inward }) },
@@ -88,7 +89,9 @@ export const STANDING_EXERCISES = {
   }),
   legSwings: (p) => ({
     tempo: [0.7, 0, 0.7], pause: 0, start: { ...overOther(p), arms: HANGING, feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.161, z: -0.323 }))] },
-    effort: { ...overOther(p), arms: HANGING, feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.355, z: 0.656 }))] }, lifts: { parts: FOOT_PARTS.map((part) => `${p.side}${part}`), since: "ready" },
+    effort: { ...overOther(p), arms: HANGING, feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.355, z: 0.656 }))] }, lifts: { parts: FOOT_PARTS.map((
+      part,
+    ) => `${p.side}${part}`), since: "ready" },
   }),
   // From the other shoulder down over the front of the thigh.
   lowBlock: (p) => ({
@@ -108,12 +111,14 @@ export const STANDING_EXERCISES = {
   }),
   // Both shoulders come up from where they were, with arms that hang from them.
   shrug: (p) => ({
-    tempo: [0.5, 0.3, 0.6], start: { ...STANDS, hands: p.armed([0, 3]) }, effort: { ...STANDS, hands: p.armed([0, 3]), feet: SIDES.map((arm) => p.gone(`${arm}UpperArm`, p.legs({ y: 0.048 }))) },
+    tempo: [0.5, 0.3, 0.6], start: { ...STANDS, hands: p.armed([0, 3]) }, effort: { ...STANDS, hands: p.armed([0, 3]), feet: SIDES.map((
+      arm,
+    ) => p.gone(`${arm}UpperArm`, p.legs({ y: 0.048 }))) },
   }),
   // The hips sink with the weight on one foot as the chest turns to it, and then on the other one.
   streetRock: (p) => ({
-    tempo: [0.4, 0, 0.4], pause: 0, start: { hips: p.legs({ x: 0.054 * p.out, y: -0.032 }), arms: [10, 70], feet: [p.twisted(18 * p.out)] }, passes: [{ hips: p.legs({ y: -0.011 }), arms: [0, 70], feet: [p.twisted(0)] }],
-    effort: { hips: p.legs({ x: -0.054 * p.out, y: -0.032 }), arms: [10, 70], feet: [p.twisted(-18 * p.out)] },
+    tempo: [0.2, 0, 0.4], pause: 0, start: { hips: p.legs({ x: p.aside(p.side, 0.054), y: -0.032 }), arms: [10, 70], feet: [p.twisted(p.aside(p.side, 18))] }, passes: [{ arrives: 0.2, hips: p.legs({ y: -0.011 }), arms: [0, 70], feet: [p.twisted(0)] }],
+    effort: { hips: p.legs({ x: p.aside(p.other, 0.054), y: -0.032 }), arms: [10, 70], feet: [p.twisted(p.aside(p.other, 18))] },
   }),
   thighTrap: (p) => ({
     tempo: [0.4, 0.2, 0.5], start: { ...overOther(p), arms: HANGING }, effort: { ...overOther(p), arms: [15, 20], feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.559, z: 0.409 }))] },
@@ -127,19 +132,25 @@ export const STANDING_EXERCISES = {
     tempo: [1, 1.5, 1], start: STANDS,
     effort: {
       ...STANDS, hands: { [p.side]: { fingers: FINGERS.flat }, [p.other]: { fingers: FINGERS.cupped } }, feet: [p.onChest(`${p.side}LowerArm`, p.side, 0.276, 0.776, -0.034)],
-      meets: [[`${p.side}Palm`, facing(shifted(p.part("upperBack"), { x: sized.times(p.leg(0.043), p.out) })), tilted(35)], [`${p.other}Palm`, facing(p.part(`${p.side}Elbow`)), tilted(60)]],
+      meets: [[`${p.side}Palm`, facing(shifted(p.part("upperBack"), { x: p.leg(p.aside(p.side, 0.043)) })), tilted(35)], [`${p.other}Palm`, facing(p.part(`${p.side}Elbow`)), tilted(60)]],
     },
   }),
 } as const satisfies Record<string, (p: IBody) => repeatedExercise.IRow>;
 
 /** Down until the thighs are level. */
 function squat(p: IBody) {
-  return { hips: p.legs({ y: -0.505, z: -0.333 }), chest: p.legs({ z: -0.129 }) };
+  return {
+    hips: p.legs({ y: -0.505, z: -0.333 }),
+    chest: p.legs({ z: -0.129 }),
+  };
 }
 
 /** The trunk 60 degrees over nearly straight legs. */
 function hinge(p: IBody) {
-  return { hips: p.legs({ y: -0.048, z: -0.215 }), chest: p.legs({ z: 0.075 }) };
+  return {
+    hips: p.legs({ y: -0.048, z: -0.215 }),
+    chest: p.legs({ z: 0.075 }),
+  };
 }
 
 /** The hips over the foot that stays while the side that works is in the air. */
@@ -149,14 +160,28 @@ function overOther(p: IBody): Pick<IExerciseCourse.IPose, "hips" | "bears"> {
 
 /** A hand that holds a bar behind the neck. */
 function yoke(p: IBody): IPlace {
-  return { ...p.reach(0.621, 0.414, -0.069), fingers: HEADINGS.up, palm: HEADINGS.ahead };
+  return {
+    ...p.reach(0.621, 0.414, -0.069),
+    fingers: HEADINGS.up,
+    palm: HEADINGS.ahead,
+  };
 }
 
 function atHip(p: IBody): IPlace {
-  return { ...p.reach(0.379, -0.345, 0.034), fingers: HEADINGS.ahead, palm: HEADINGS.up };
+  return {
+    ...p.reach(0.379, -0.345, 0.034),
+    fingers: HEADINGS.ahead,
+    palm: HEADINGS.up,
+  };
 }
 
 /** One fist at a place, and the one that does not work at the hip. */
 function blocking(p: IBody, at: IPlace): IExerciseCourse.IPose {
-  return { ...STANDS, hands: { [p.side]: { fingers: FINGERS.fist, at }, [p.other]: { fingers: FINGERS.fist, at: atHip(p) } } };
+  return {
+    ...STANDS,
+    hands: {
+      [p.side]: { fingers: FINGERS.fist, at },
+      [p.other]: { fingers: FINGERS.fist, at: atHip(p) },
+    },
+  };
 }

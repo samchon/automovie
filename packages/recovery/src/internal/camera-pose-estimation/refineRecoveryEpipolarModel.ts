@@ -7,6 +7,8 @@ import type {
   IAutoMovieRecoveryEpipolarModelRefinement,
 } from "@automovie/interface";
 
+import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeastSquaresRules";
+import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { refineRecoveryCameraPose } from "./refineRecoveryCameraPose";
 import { scoreRecoveryEpipolarMatrix } from "./scoreRecoveryEpipolarMatrix";
 import { selectRecoveryCameraPose } from "./selectRecoveryCameraPose";
@@ -26,6 +28,7 @@ export function refineRecoveryEpipolarModel(
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
   policy: IAutoMovieRecoveryCameraPairInput["policy"],
   budget: IAutoMovieRecoveryCameraPairInput["budget"],
+  rules: IRecoveryLeastSquaresRules = RECOVERY_LEAST_SQUARES_RULES,
 ): IAutoMovieRecoveryEpipolarModelRefinement.IResult {
   let score: IAutoMovieRecoveryCameraResidualsScore.IResult = initialScore;
   let fittedMatrix: number[] = matrix.slice();
@@ -82,6 +85,7 @@ export function refineRecoveryEpipolarModel(
         maxIterations: budget.maxRefinementIterations,
         maxSweeps: budget.maxSingularSweeps,
       },
+      rules,
     );
     fits.push(fit);
     fittedMatrix = fit.fundamental;

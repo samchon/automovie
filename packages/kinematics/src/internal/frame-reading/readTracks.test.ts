@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { movingTrack } from "../test/movingTrack";
 import { readTracks } from "./readTracks";
 import { trackKnots } from "./trackKnots";
-import { tracksAlike } from "./tracksAlike";
+import { prepareTrackComparison } from "./prepareTrackComparison";
 
 const NAME = { type: "body", body: "cart" } as const;
 const CART: IAutoMovieResolvedFrame = {
@@ -41,14 +41,40 @@ describe("Frames of another movement", (): void => {
     assert.deepEqual([...new Set(trackKnots([track], [beside(without("pulls"))]))], [1, 3]);
   });
 
+  test("a later track of the same frame changes the answer at both ends and inside", (): void => {
+    const frame = without("pulls");
+    const at = (start: number, x: number) => movingTrack(without("pulls"), { x, y: 0, z: 0 }, { start, end: start + 1 });
+    const early = at(0, 1);
+    const fast = at(2, 2);
+    const slow = at(2, 1);
+    const former = [early, fast];
+    const next = [early, slow];
+    const same = prepareTrackComparison(former, next);
+    assert.ok(same([without("other")]));
+    assert.ok(!same([frame]));
+    assert.ok(!same([beside(frame)]));
+    for (const second of [2, 2.5, 3])
+      for (const side of ["left", "right"] as const) {
+        const speed = (tracks: typeof former) => readTracks(tracks, [frame], second, side)[0]!.velocity!.linear.x;
+        assert.deepEqual([speed(former), speed(next)], [2, 1]);
+        assert.deepEqual([speed([slow, fast]), speed([fast, slow])], [1, 2]);
+      }
+    for (const changed of [[early], [early, slow], [early, fast, slow], [early, at(1, 2)]]) {
+      assert.ok(!prepareTrackComparison(former, changed)([frame]));
+      assert.ok(!prepareTrackComparison(changed, former)([frame]));
+    }
+    assert.ok(!prepareTrackComparison([slow, fast], [fast, slow])([frame]));
+    assert.ok(prepareTrackComparison(former, [at(0, 1), at(2, 2)])([frame]));
+  });
+
   test("two looks are alike while every frame that is read goes the same way", (): void => {
     const [slow, held] = [movingTrack(without("pulls"), { x: 1, y: 0, z: 0 }, { start: 1, end: 3 }), derive({ type: "held", frame: NAME, at: { type: "instant", id: "then" } }, without("pulls"))];
     const again = movingTrack(without("pulls"), { x: 2, y: 0, z: 0 }, { start: 1, end: 3 });
     for (const frame of [beside(without("pulls")), held]) {
-      assert.ok(tracksAlike([frame], [track], [again]));
-      assert.ok(!tracksAlike([frame], [track], [slow]));
-      assert.ok(!tracksAlike([frame], [track], []));
+      assert.ok(prepareTrackComparison([track], [again])([frame]));
+      assert.ok(!prepareTrackComparison([track], [slow])([frame]));
+      assert.ok(!prepareTrackComparison([track], [])([frame]));
     }
-    assert.ok(tracksAlike([CART], [track], [slow]));
+    assert.ok(prepareTrackComparison([track], [slow])([CART]));
   });
 });

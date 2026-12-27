@@ -11,6 +11,7 @@ import type {
   IAutoMovieRecoveryDiskChart,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 /**
  * Choose a stable starting occurrence on an oriented private disk boundary
  * and measure its physical length exactly.
@@ -115,8 +116,8 @@ export function prepareRecoveryDiskBoundary(
       input.boundaryCycle[(anchor + i) % input.boundaryCycle.length]!,
   );
   const lengths: number[] = cycle.map((id: number, i: number): number =>
-    Math.hypot(
-      ...input.verticesMm[id]!.map(
+    recoveryNorm(
+      input.verticesMm[id]!.map(
         (x: number, k: number): number =>
           input.verticesMm[cycle[(i + 1) % cycle.length]!]![k]! - x,
       ),
@@ -155,7 +156,8 @@ export function prepareRecoveryDiskBoundary(
   const perimeterParts: IPrepareRecoveryDiskBoundaryScaledResult =
       scaled(total),
     perimeterMm: number =
-      perimeterParts.mantissa * 2 ** (exponent + perimeterParts.shift);
+      perimeterParts.mantissa *
+        AutoMovieGeometryMath.pow(2, exponent + perimeterParts.shift);
   if (perimeterMm <= 0)
     fail("physical boundary perimeter is unrepresentable", "collapsed");
   return {

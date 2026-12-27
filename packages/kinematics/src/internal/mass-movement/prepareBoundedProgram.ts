@@ -10,20 +10,6 @@ import { isScalarNormalContact } from "./isScalarNormalContact";
 import { prepareMassCsc } from "./prepareMassCsc";
 import { writeBoundedSystem } from "./writeBoundedSystem";
 
-type Question = Pick<IBearingQuestion, "contacts" | "force" | "twist">;
-
-interface IPattern {
-  readonly slots: Int32Array;
-  readonly matrix: Quadratic.IMatrix;
-  readonly hessian: Quadratic.IMatrix;
-  readonly prepared: Quadratic.IPrepared;
-}
-
-interface IProgram extends IPattern {
-  readonly system: IBoundedValues;
-  readonly linear: number[];
-}
-
 /**
  * Prepare each ordered contact layout once per reader and objective.
  * A directional search can outlive the next search, so each owns its values.
@@ -41,7 +27,12 @@ export function prepareBoundedProgram(diag01: number): (
     if (known) {
       const value: number[] = new Array<number>(known.slots.length);
       const system: IBoundedValues | null = writeBoundedSystem(
-        question, about, length, farthest, value, known.slots,
+        question,
+        about,
+        length,
+        farthest,
+        value,
+        known.slots,
       );
       return system && {
         ...known,
@@ -52,26 +43,59 @@ export function prepareBoundedProgram(diag01: number): (
     }
 
     const system: IBoundedSystem | null = buildBoundedSystem(
-      question, about, length, farthest,
+      question,
+      about,
+      length,
+      farthest,
     );
     if (!system) return null;
     const { slots, matrix }: IMassCscPlan = prepareMassCsc(
-      system.rows, system.columns, system.entryRows, system.entryCols,
-      system.entryVals, system.entryCount,
+      system.rows,
+      system.columns,
+      system.entryRows,
+      system.entryCols,
+      system.entryVals,
+      system.entryCount,
     );
-    const hessian: Quadratic.IMatrix = buildDiagonalHessian(system.columns, diag01);
+    const hessian: Quadratic.IMatrix = buildDiagonalHessian(
+      system.columns,
+      diag01,
+    );
     const prepared: Quadratic.IPrepared = Quadratic.prepare({
-      hessian, constraints: matrix,
+      hessian,
+      constraints: matrix,
     });
     const pattern: IPattern = { slots, matrix, hessian, prepared };
     patterns.set(key, pattern);
-    return { ...pattern, system, linear: new Array<number>(system.columns).fill(0) };
+    return {
+      ...pattern,
+      system,
+      linear: new Array<number>(system.columns).fill(0),
+    };
   };
+}
+
+type Question = Pick<IBearingQuestion, "contacts" | "force" | "twist">;
+
+interface IPattern {
+  readonly slots: Int32Array;
+  readonly matrix: Quadratic.IMatrix;
+  readonly hessian: Quadratic.IMatrix;
+  readonly prepared: Quadratic.IPrepared;
+}
+
+interface IProgram extends IPattern {
+  readonly system: IBoundedValues;
+  readonly linear: number[];
 }
 
 /** Branches that change the columns or ordered rows emitted by stateContactRows. */
 function topology({ contacts }: Question, farthest: number | null): string {
-  let key: string = farthest === null ? "fixed" : farthest < Infinity ? "box" : "free";
+  let key: string = farthest === null
+    ? "fixed"
+    : farthest < Infinity
+      ? "box"
+      : "free";
   for (const contact of contacts) {
     const { normal, corners, friction, pull, most, force, passes, slides, share } = contact;
     key += "/" + corners.length;
@@ -79,10 +103,13 @@ function topology({ contacts }: Question, farthest: number | null): string {
       key += isScalarNormalContact(contact) ? "s" : "v";
       if (most !== null) key += "m";
       if (force !== null) key += "f";
-      if (passes && (passes.least > -Infinity || passes.most < Infinity)) key += "p";
+      if (passes && (passes.least > -Infinity ||
+        passes.most < Infinity))
+        key += "p";
       if (pull !== Infinity) {
         key += pull ? "h" : "n";
-        key += slides ? "l" : friction === Infinity ? "u" : friction ? "c" : "t";
+        key +=
+          slides ? "l" : friction === Infinity ? "u" : friction ? "c" : "t";
       }
     }
     if (share !== null) key += "a";

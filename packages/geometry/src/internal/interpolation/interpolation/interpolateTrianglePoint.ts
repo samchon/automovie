@@ -19,35 +19,27 @@ export function interpolateTrianglePoint(
   points: readonly IAutoMovieVector3[],
   weights: readonly number[],
 ): IAutoMovieVector3 {
+  let low: number = 0,
+    high: number = 0;
   if (
-    points.length !== 3 ||
-    weights.length !== 3 ||
-    weights.some((w: number): boolean => !(w >= 0) || !Number.isFinite(w))
-  )
+    points.length === 3 &&
+    weights.length === 3 &&
+    weights.every((w) => w >= 0)
+  ) {
+    for (const weight of weights) {
+      low = adjacentFloat64(low + weight, false);
+      high = adjacentFloat64(high + weight, true);
+    }
+  } else
     throw new Error(
       "Triangle seating requires three points and nonnegative weights.",
     );
-  let low: number = 0,
-    high: number = 0;
-  for (const weight of weights) {
-    low = adjacentFloat64(low + weight, false);
-    high = adjacentFloat64(high + weight, true);
-  }
-  if (!(low <= 1 && high >= 1))
-    throw new Error(
-      "Triangle seating weights need a represented unit-sum enclosure.",
+  if (low <= 1 && high >= 1)
+    return points.reduce(
+      (sum, point, at) => add(sum, scale(point, weights[at])),
+      create(),
     );
-  const point: IAutoMovieVector3 = points.reduce(
-    (
-      sum: IAutoMovieVector3,
-      p: IAutoMovieVector3,
-      at: number,
-    ): IAutoMovieVector3 =>
-      add(
-        sum,
-        scale(p, weights[at]),
-      ),
-    create(),
+  throw new Error(
+    "Triangle seating weights need a represented unit-sum enclosure.",
   );
-  return point;
 }

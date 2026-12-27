@@ -12,6 +12,7 @@ import type { AutoMoviePhysicsLooseGrouping } from "@automovie/physics";
 import { holderLink } from "../frame-owners/holderLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import { reachOf } from "../mass-leading/reachOf";
+import { groupPieces } from "../piece-joining/groupPieces";
 
 /** A box over some seconds: least and greatest x, y, z. */
 interface IBoxed extends IAutoMovieMotionInterval {
@@ -49,6 +50,7 @@ export function boxesOfBodies(
   { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
   pieces: readonly IAutoMovieResolvedPieces[],
 ): (body: number) => AutoMoviePhysicsLooseGrouping.IBoxes {
+  let indexed: ReturnType<typeof groupPieces> | undefined;
   const known: Map<number, readonly IBoxed[]> = new Map();
   const whole: IAutoMovieMotionInterval = {
     start: schedule.phases[0]!.interval.start,
@@ -60,8 +62,8 @@ export function boxesOfBodies(
     // A body that would hold itself through others can be anywhere.
     known.set(body, [{ ...whole, box: ANYWHERE }]);
     const reach: number = reachOf(passes, staging.bodies[body]!.rig);
-    const found: readonly IBoxed[] = pieces
-      .filter((one) => one.body === body)
+    indexed ??= groupPieces(pieces);
+    const found: readonly IBoxed[] = (indexed.get(body) ?? [])
       .flatMap(({ interval, holder, place }): readonly IBoxed[] => {
         if (place === null) return [{ ...interval, box: ANYWHERE }];
         const own: readonly IBoxed[] = boxesOfCurve(place, interval);
@@ -72,8 +74,9 @@ export function boxesOfBodies(
         if (link.body === -1)
           return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
         const far = (box: readonly number[], axis: number): number => Math.max(-box[axis]!, box[3 + axis]!);
-        const arm: number = Math.max(0, ...own.map(({ box }) =>
-          AutoMovieGeometryMath.hypot(far(box, 0), far(box, 1), far(box, 2))));
+        let arm = 0;
+        for (const { box } of own)
+          arm = Math.max(arm, AutoMovieGeometryMath.hypot(far(box, 0), far(box, 1), far(box, 2)));
         return boxesOf(link.body)
           .filter(({ start, end }) => start <= interval.end && interval.start <= end)
           .map(({ start, end, box }) => ({

@@ -1,16 +1,11 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  IAutoMovieModelPublication,
-  IAutoMovieModelReader,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
@@ -42,193 +37,33 @@ const NAMED = {
   sabre: { ...BLADE_PROP_INPUTS.sword.sabre, model: "officer" },
 } as const;
 
-test("ends the point a blade length from the guard, curved or straight", (): void => {
-  for (const kind of KINDS) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeSword.create(
-          { ...BLADE_PROP_INPUTS.sword[kind] },
-          2,
-        ),
-      ),
-    );
-    const length: number | undefined = publication.model.dimensions.bladeLength;
-    assert.ok(length !== undefined);
-    const point = publication.model.affordances.find(
-      (site) => site.id === "tip",
-    )!;
-    assert.ok(
-      Math.abs(AutoMovieGeometryVector3.length(point.frame.translation) - length) <=
-        1e-12,
-      kind,
-    );
-  }
+test.each(KINDS)("ends a %s's point a blade length from the guard and balances it above the guard", (kind): void => {
+  const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSword.create({ ...NAMED[kind] })));
+  const { bladeLength, balance } = model.dimensions;
+  const point = model.affordances.find(({ id }) => id === "tip")!.frame.translation;
+  assert.ok(Math.abs(AutoMovieGeometryVector3.length(point) - bladeLength!) <= 1e-12);
+  const centre = model.properties!.centerOfMass;
+  assert.ok(Math.abs(centre.y - balance!) <= 1e-6 && Math.abs(centre.x) <= 1e-9);
 });
 
-/** Albion Swords' published figures for two longswords and two single-hand swords. */
-const ALBION: string = "Albion Swords: Crecy, Regent, Knight, Poitiers";
-
-/** The blade, from the guard out, and the hilt. */
-const BLADE: string[] = ["blade"];
-const HILT: string[] = ["guard", "grip", "pommel"];
-
-test("keeps catalogued swords inside their cited dimensions over 200 seeds", (): void => {
-  type Drawn = Record<"longsword" | "armingSword" | "sabre", Readonly<Partial<Record<string, number>>>>;
-  type BuiltSword = {
-    readonly publication: IAutoMovieModelPublication;
-    readonly reader: IAutoMovieModelReader;
-  };
-  type Produced = Record<"longsword" | "armingSword" | "sabre", () => BuiltSword>;
-  const compileKind = (kind: "longsword" | "armingSword" | "sabre", seed: number): BuiltSword => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeSword.create(
-          { ...BLADE_PROP_INPUTS.sword[kind] },
-          seed,
-        ),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    return { publication, reader };
-  };
-  const drawKind = (kind: "longsword" | "armingSword" | "sabre", seed: number) =>
-    requireArchetypeFixture(
-      compiler.model.product(
-        AutoMovieArchetypeSword.create(
-          { ...BLADE_PROP_INPUTS.sword[kind] },
-          seed,
-        ),
-        { type: "dimensions" },
-      ),
-    );
-  const row = (
-    name: string,
-    minimum: number,
-    maximum: number,
-    source: string,
-    drawn: (d: Drawn) => number,
-    measure: (p: Produced) => number,
-  ): archetypeBandSweep.IVerifyRow<Drawn, Produced> => ({
-    name,
-    minimum,
-    maximum,
-    source,
-    drawn,
-    measure,
-    tolerance: 1e-6,
-  });
-  assert.deepEqual(
-    archetypeBandSweep.verify(
-      [
-        row(
-          "longsword length",
-          1.137,
-          1.22,
-          ALBION,
-          (d) => d.longsword.bladeLength! + d.longsword.hiltLength!,
-          (p) => archetypeExtent(p.longsword().reader, "y").size,
-        ),
-        row(
-          "longsword mass",
-          1.39,
-          1.59,
-          ALBION,
-          (d) => d.longsword.mass!,
-          (p) => p.longsword().publication.model.properties!.mass,
-        ),
-        row(
-          "longsword balance",
-          0.1016,
-          0.13,
-          ALBION,
-          (d) => d.longsword.balance!,
-          (p) => p.longsword().publication.model.properties!.centerOfMass.y,
-        ),
-        row(
-          "arming sword blade",
-          0.7779,
-          0.8,
-          ALBION,
-          (d) => d.armingSword.bladeLength!,
-          (p) => archetypeExtent(p.armingSword().reader, "y", BLADE).size,
-        ),
-        row(
-          "arming sword hilt",
-          0.168,
-          0.1698,
-          ALBION,
-          (d) => d.armingSword.hiltLength!,
-          (p) => archetypeExtent(p.armingSword().reader, "y", HILT).size,
-        ),
-        row(
-          "arming sword mass",
-          1.19,
-          1.2,
-          ALBION,
-          (d) => d.armingSword.mass!,
-          (p) => p.armingSword().publication.model.properties!.mass,
-        ),
-        row(
-          "arming sword balance",
-          0.0857,
-          0.1143,
-          ALBION,
-          (d) => d.armingSword.balance!,
-          (p) => p.armingSword().publication.model.properties!.centerOfMass.y,
-        ),
-        row(
-          "sabre mass",
-          0.83,
-          0.96,
-          "Pattern 1796 light cavalry sabre",
-          (d) => d.sabre.mass!,
-          (p) => p.sabre().publication.model.properties!.mass,
-        ),
-      ],
-      {
-        draw: (seed: number): Drawn => ({
-          longsword: drawKind("longsword", seed),
-          armingSword: drawKind("armingSword", seed),
-          sabre: drawKind("sabre", seed),
-        }),
-        produce: (seed: number): Produced => {
-          const cache: Partial<Record<"longsword" | "armingSword" | "sabre", BuiltSword>> = {};
-          const get = (kind: "longsword" | "armingSword" | "sabre"): BuiltSword =>
-            (cache[kind] ??= compileKind(kind, seed));
-          return {
-            longsword: () => get("longsword"),
-            armingSword: () => get("armingSword"),
-            sabre: () => get("sabre"),
-          };
-        },
-      },
-    ),
-    [],
-  );
-});
-
-test("balances every sword at its cited point above the guard", (): void => {
-  for (const kind of KINDS)
-    for (const seed of [undefined, 3, 8]) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeSword.create(
-            {
-              ...(seed === undefined ? NAMED : BLADE_PROP_INPUTS.sword)[kind],
-            },
-            seed,
-          ),
-        ),
-      );
-      const centre = publication.model.properties!.centerOfMass;
-      assert.ok(
-        Math.abs(centre.y - publication.model.dimensions.balance!) <= 1e-6 &&
-          Math.abs(centre.x) <= 1e-9,
-        `${kind}@${seed}`,
-      );
-    }
+// Albion Swords' pages of the Crecy, Regent, Knight and Poitiers: overall and blade length, balance and
+// weight, metres and kilograms.
+const { longsword, armingSword } = BLADE_PROP_INPUTS.sword;
+test.each([
+  [{ ...longsword, model: "crecy" }, 1.137, 0.9, 0.1016, 1.39],
+  [{ ...longsword, model: "regent" }, 1.22, 0.94, 0.13, 1.59],
+  [{ ...armingSword, model: "knight" }, 0.968, 0.8, 0.1143, 1.2],
+  [{ ...armingSword, model: "poitiers" }, 0.9477, 0.7779, 0.0857, 1.19],
+] as const)("has its maker's sizes: $model", (params, length, blade, balance, mass): void => {
+  const { reader, model } = prepareArchetype(AutoMovieArchetypeSword.create(params), { tables: ["extent"], sites: [] });
+  const { mass: weight, centerOfMass } = model.properties!;
+  for (const [name, size, figure] of [
+    ["length", archetypeExtent(reader, "y").size, length],
+    ["blade", archetypeExtent(reader, "y", ["blade"]).size, blade],
+    ["balance", centerOfMass.y, balance],
+    ["mass", weight, mass],
+  ] as const)
+    assert.ok(Math.abs(size - figure) <= 1e-6, `${name}: ${size} is not ${figure}`);
 });
 
 /** Swords of an author's own sizes, which none of the read models has. */

@@ -4,12 +4,13 @@ import { test } from "vitest";
 
 import type { ILoftComposition } from "./ILoftComposition";
 import { blendLoftReadings } from "./blendLoftReadings";
+import { measureLoftGap } from "./measureLoftGap";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
-/** Width of the join. The finest part here has cells of 0.5, so skins that face each other join over 2. */
+/** Width of the join, the cells of the finest part here, and their diagonal. */
 const RADIUS: number = 8;
 const FINE: number = 0.5;
-const NEAR: number = 4 * FINE;
+const WIDE: number = Math.sqrt(3) * FINE;
 
 /** A small tube. Only the size of its cells counts here. */
 function part(name: string, detail: number): ILoftComposition.IPart {
@@ -27,32 +28,84 @@ function read(of: ILoftComposition.IPart, distance: number, turn: number): ILoft
 const blend = (low: number, apart: number, turn: number, passing?: boolean): ILoftComposition.IReading =>
   blendLoftReadings(read(COARSE, low, 0), read(SLIM, low + apart, turn), RADIUS, passing);
 
-test("skins that face each other join over the cells of the finest part and stay apart beyond", (): void => {
-  assert.ok(blend(1, 0, Math.PI).distance < 1 - NEAR / 5);
-  assert.equal(blend(1, NEAR, Math.PI).distance, 1);
-  assert.equal(blend(1, 1.5 * NEAR, Math.PI).distance, 1);
+test("a gap between level skins is filled where the diagonal of a cell of the finest part does not fit across it", (): void => {
+  // Between two walls the distances to both add up to the gap.
+  for (const radius of [0, RADIUS]) for (const near of [0.1, 0.2]) {
+    const across = (gap: number): number => blendLoftReadings(read(COARSE, near, 0), read(SLIM, gap - near, Math.PI), radius).distance;
+    assert.ok(across(WIDE - 0.01) < 0);
+    assert.equal(across(WIDE + 0.01), near);
+    assert.equal(across(2 * WIDE), near);
+  }
+});
+
+test("a wedge ends in a round that touches both skins, and a right angle keeps its edge", (): void => {
+  for (const turn of [0.75 * Math.PI, 0.9 * Math.PI]) {
+    // Two level skins through the origin, and the ball between them whose radius goes down with the square of the cosine.
+    const ball: number = Math.cos(turn) ** 2 * WIDE / 2;
+    const middle: number = ball / Math.cos(turn / 2);
+    for (const share of [0.2, 0.5, 0.9]) {
+      const { distance } = blendLoftReadings(read(COARSE, share * ball, 0), read(SLIM, share * ball, turn), 0);
+      assert.ok(Math.abs(distance - Math.max((share - 1) * ball, ball - (1 - share) * middle)) < 1e-9, `${turn} ${share} ${distance}`);
+    }
+  }
+  for (const turn of [0, 0.3, 0.5 * Math.PI])
+    assert.ok(Math.abs(blendLoftReadings(read(COARSE, 0.1, 0), read(SLIM, 0.1, turn), 0).distance - 0.1) < 1e-12);
 });
 
 test("the distance has no step where the round begins and where the angle passes a right one", (): void => {
   const small: number = 1e-6;
   for (const passing of [true, false]) {
-    for (const turn of [0.6 * Math.PI, 0.8 * Math.PI, Math.PI])
-      assert.ok(Math.abs(blend(1, NEAR - small, turn, passing).distance - blend(1, NEAR + small, turn, passing).distance) < 1e-5);
-    for (const apart of [0, NEAR / 2, NEAR, RADIUS / 2])
-      assert.ok(Math.abs(blend(1, apart, Math.PI / 2 - small, passing).distance - blend(1, apart, Math.PI / 2 + small, passing).distance) < 1e-5);
+    for (const turn of [0.6 * Math.PI, 0.8 * Math.PI]) {
+      // The ball between the skins touches the lower one in the foot of this point.
+      const cosine: number = Math.cos(turn);
+      const ball: number = cosine * cosine * WIDE / 2;
+      const begins: number = (ball - 0.01) * (1 - cosine);
+      assert.ok(Math.abs(blend(0.01, begins - small, turn, passing).distance - blend(0.01, begins + small, turn, passing).distance) < 1e-5);
+    }
+    for (const apart of [0, WIDE / 2, WIDE, RADIUS / 2])
+      assert.ok(Math.abs(blend(0.1, apart, Math.PI / 2 - small, passing).distance - blend(0.1, apart, Math.PI / 2 + small, passing).distance) < 1e-5);
+  }
+});
+
+test("a skin keeps its place beside a level one that never meets it, and two that meet pass over without a crease", (): void => {
+  assert.equal(blend(1, RADIUS / 3, 0).distance, 1);
+  const { distance } = blend(1, 0.1, 0);
+  assert.ok(distance > 1 && distance < 1.1, `${distance}`);
+  // Both skins change places at the same distance, so by symmetry the distance runs level there.
+  const small: number = 1e-6;
+  for (const turn of [0, 0.1, 0.5]) for (const side of [-1, 1]) {
+    const off: number = blendLoftReadings(read(COARSE, 1 + side * small, 0), read(SLIM, 1 - side * small, turn), RADIUS).distance;
+    assert.ok(Math.abs(off - blend(1, 0, turn).distance) < 1e-4 * small, `${turn} ${side}`);
+  }
+});
+
+test("two level skins that run out pass over without a crease, whatever share each still has", (): void => {
+  const small: number = 1e-6;
+  for (const [coarse, slim] of [[1, 1], [0.5, 0.5], [0.2, 0.7], [0.9, 0], [0, 0]] as const) {
+    const at = (off: number): ILoftComposition.IReading => blendLoftReadings(
+      { ...read(COARSE, 1 + off, 0), hold: coarse }, { ...read(SLIM, 1 - off, 0), hold: slim }, RADIUS);
+    const [before, after] = [at(-small), at(small)];
+    // The slopes on both sides agree where the two distances lie on one line through the middle.
+    assert.ok(Math.abs(before.distance + after.distance - 2 * at(0).distance) < 1e-4 * small, `${coarse} ${slim}`);
+    const weight = ({ parts }: ILoftComposition.IReading): number => parts.find((entry) => entry.part === COARSE)!.weight;
+    assert.ok(Math.abs(weight(before) - weight(after)) < 1e-4, `${coarse} ${slim} ${weight(before)} ${weight(after)}`);
+    // A mean lies between both, so nothing swells.
+    for (const { distance } of [before, after]) assert.ok(distance >= 1 - small && distance <= 1 + small, `${distance}`);
   }
 });
 
 test("the floor between two skins that face each other has no step where they change places", (): void => {
   // Two walls at the same distance on both sides of the middle line, and the floor that they stand on.
-  const web = (off: number): number => blendLoftReadings(
-    blendLoftReadings(read(COARSE, 0.5 + off, 0), read(SLIM, 0.5 - off, Math.PI), RADIUS), read(COARSE, 0.7, 0.3 * Math.PI), RADIUS).distance;
+  const web = (off: number): number => {
+    const [one, two, floor] = [read(COARSE, 0.3 + off, 0), read(SLIM, 0.3 - off, Math.PI), read(COARSE, 0.7, 0.3 * Math.PI)];
+    return blendLoftReadings(blendLoftReadings(one, two, RADIUS), floor, RADIUS, true, measureLoftGap([one, two], floor)).distance;
+  };
   for (const off of [1e-3, 1e-5]) assert.ok(Math.abs(web(off) - web(-off)) < 4 * off, `${web(off) - web(-off)}`);
 });
 
 test("the order of the two readings does not matter", (): void => {
   for (const apart of [0.3, 1, 3]) for (const turn of [0.2, Math.PI / 2, 0.75 * Math.PI, Math.PI]) {
-    const [low, high] = [read(COARSE, 1, 0), read(SLIM, 1 + apart, turn)];
+    const [low, high] = [read(COARSE, 0.1, 0), read(SLIM, 0.1 + apart, turn)];
     const [one, two] = [blendLoftReadings(low, high, RADIUS), blendLoftReadings(high, low, RADIUS)];
     assert.equal(one.distance, two.distance);
     const weights = ({ parts }: ILoftComposition.IReading): number[] => ["coarse", "fine"].map((name) => parts.find((entry) => entry.part.name === name)!.weight);
@@ -62,10 +115,10 @@ test("the order of the two readings does not matter", (): void => {
 
 test("the weights sum to one, and equal skins that face each other share evenly", (): void => {
   for (const apart of [0, 1, 3]) for (const turn of [0.2, 2, Math.PI]) {
-    const { parts } = blend(1, apart, turn);
+    const { parts } = blend(0.1, apart, turn);
     assert.ok(Math.abs(parts.reduce((sum, { weight }) => sum + weight, 0) - 1) < 1e-12);
   }
-  for (const { weight } of blend(1, 0, Math.PI).parts) assert.ok(Math.abs(weight - 0.5) < 1e-9);
+  for (const { weight } of blend(0.1, 0, Math.PI).parts) assert.ok(Math.abs(weight - 0.5) < 1e-9);
 });
 
 test("a fold of either skin narrows the round of a union and leaves that of a cut", (): void => {
@@ -80,8 +133,9 @@ test("a fold of either skin narrows the round of a union and leaves that of a cu
 });
 
 test("skins that face each other beside a fold still join over the cells of the finest part", (): void => {
-  const [low, high] = [read(COARSE, 1, 0), read(SLIM, 1, Math.PI)];
+  const [low, high] = [read(COARSE, 0.1, 0), read(SLIM, 0.1, Math.PI)];
   assert.equal(blendLoftReadings({ ...low, fold: 1 / FINE }, high, RADIUS).distance, blendLoftReadings(low, high, RADIUS).distance);
+  assert.ok(blendLoftReadings(low, high, RADIUS).distance < 0);
 });
 
 test("skins at a right angle and below join as wide as the radius, whatever their cells are", (): void => {

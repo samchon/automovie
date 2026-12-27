@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape, IAutoMovieShotRegion, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape, IAutoMovieFilmView, IAutoMovieShotRegion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -17,10 +17,12 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * @param half Half of the picture's height at 1 m. A wider shot has more.
  * @param frames The places of the post that are framed.
+ * @param optics The camera and its lens, 50 mm with a pupil of 20 mm focused at the post by default.
  */
 function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.ICheck>,
   board?: IAutoMovieEnvironmentCollisionShape, half: number = 1,
   frames: IAutoMovieShotRegion["frames"] = [{ type: "body", body: "post", frame: "base" }],
+  optics: Partial<Pick<IAutoMovieFilmView, "camera" | "focus" | "pupilDiameter">> = {},
 ): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker" | "framed"> {
   const subjects: readonly IAutoMovieShotRegion[] = [{ id: "hero", hard: null, dead: null, frames }];
   const motion = pairMotion(postMotion({ x: 0, y: 0, z: -4 }, ORIGIN), postMotion(wall, ORIGIN), "wall");
@@ -35,6 +37,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
       read: () => ({ success: true, value: {
         camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } }, projection: { left: -half, right: half, bottom: -half, top: half, near: 1, far: 10 },
         staged: { motion, sample: staged.value.read(1) },
+        focus: 4, lens: { focalLength: 50 }, settings: { circleOfConfusion: 0.03 }, pupilDiameter: 20, ...optics,
       } }) },
     { filmSecond: 1, productionSecond: null, origin: { type: "start" } },
   ] as unknown as Parameters<typeof inspectSample>));
@@ -80,6 +83,33 @@ test("an error that counts as met passes in a wide shot and shows in a close one
   assert.equal(inspect(away, check, undefined, 2).result, "passed");
   assert.equal(inspect(away, check, undefined, 1).result, "violated");
   assert.equal(inspect(away, { check: "accuracy" }).result, "undecided");
+
+  // A picture 2h m high at 1 m is 8h m high at 4 m, so half of its 1080 lines is 5 mm at h = 1.35.
+  assert.equal(inspect(away, check, undefined, 1.351).result, "passed");
+  assert.equal(inspect(away, check, undefined, 1.349).result, "violated");
+  // Twice the lines, or half the pixels, asks for twice the picture.
+  for (const accuracy of [{ height: 2160, pixels: 0.5 }, { height: 1080, pixels: 0.25 }]) {
+    assert.equal(inspect(away, { check: "accuracy", accuracy }, undefined, 2.702).result, "passed");
+    assert.equal(inspect(away, { check: "accuracy", accuracy }, undefined, 2.698).result, "violated");
+  }
+  // The same post 4 m behind the camera shows nothing.
+  assert.equal(inspect(away, check, undefined, 1, undefined,
+    { camera: { position: { x: 0, y: 0, z: -8 }, rotation: { ...ORIGIN, w: 1 } } }).result, "passed");
+});
+
+test("a region is in focus while its disc of blur stays within the circle of confusion", (): void => {
+  const away: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
+  const focused = (optics: Partial<Pick<IAutoMovieFilmView, "focus" | "pupilDiameter">>): string =>
+    inspect(away, { check: "focus" }, undefined, undefined, undefined, optics).result;
+  assert.equal(focused({}), "passed");
+  // Focused at 3 m, the post at 4 m draws 20 · 50 / 2950 · (1 - 3 / 4) = 0.0847 mm, above 0.03 mm.
+  assert.equal(focused({ focus: 3 }), "violated");
+  assert.equal(focused({ focus: 6 }), "violated");
+  // The disc shrinks with the pupil and meets 0.03 mm at 7.08 mm.
+  assert.equal(focused({ focus: 3, pupilDiameter: 7.07 }), "passed");
+  assert.equal(focused({ focus: 3, pupilDiameter: 7.09 }), "violated");
+  // A lens of 50 mm cannot focus at 50 mm.
+  assert.equal(focused({ focus: 0.05 }), "undecided");
 });
 
 test("a region of a staged body is found in the picture", (): void => {

@@ -12,4 +12,4 @@ import type { IMomentRing } from "./IMomentRing";
 export type MomentAnswer =
   | { readonly type: "found"; readonly seconds: Float64Array; readonly giving: number; readonly settled: boolean }
   | { readonly type: "ring"; readonly ring: IMomentRing; readonly split: boolean }
-  | { readonly type: "coarse" };
+  | { readonly type: "coarse"; readonly required?: number };

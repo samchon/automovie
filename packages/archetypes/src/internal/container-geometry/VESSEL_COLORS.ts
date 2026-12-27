@@ -1,7 +1,11 @@
 import type { IVesselInputs } from "./IVesselInputs";
 
-
-const POT = { body: "#b9bcc0", handle: "#2c2f33", lid: "#c4c7cb", knob: "#2c2f33" } as const;
+const POT = {
+  body: "#b9bcc0",
+  handle: "#2c2f33",
+  lid: "#c4c7cb",
+  knob: "#2c2f33",
+} as const;
 
 /** Authored colors of each vessel; no product was matched. */
 export const VESSEL_COLORS: IVesselInputs.IColors = {

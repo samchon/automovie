@@ -5,14 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { WheelchairSheetModel } from "../../../internal/mobility-aid-geometry/WheelchairSheetModel";
 import type { WHEELCHAIR_SHEET_ROWS } from "../../../internal/mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
+import type { WheelchairSheetModel } from "../../../internal/mobility-aid-geometry/WheelchairSheetModel";
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
-import { WHEELCHAIR_REFERENCE } from "../../../internal/wheeled-carriages/WHEELCHAIR_REFERENCE";
 import { WHEELCHAIR_RECIPE_RANGES } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
 import { WHEELCHAIR_RECIPE_UNITS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
+import { WHEELCHAIR_REFERENCE } from "../../../internal/wheeled-carriages/WHEELCHAIR_REFERENCE";
 import { createWheelchairArchetype } from "../../../internal/wheeled-carriages/createWheelchairArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a manual wheelchair, driven by its rider or pushed from behind. */
 export namespace AutoMovieArchetypeWheelchair {
@@ -329,7 +330,10 @@ export namespace AutoMovieArchetypeWheelchair {
    * band is reported, and each dimension left out comes from the chosen model or
    * is drawn from the seed.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `wheelchair` when absent. */
     id?: string;

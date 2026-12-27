@@ -1,6 +1,10 @@
 import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 
-const FITTINGS = { loops: "#f4f4f2", pleats: "#6ea9c2", wire: "#cfd3d6" } as const;
+const FITTINGS = {
+  loops: "#f4f4f2",
+  pleats: "#6ea9c2",
+  wire: "#cfd3d6",
+} as const;
 
 /** Authored colors of each mask; no product was matched. */
 export const FACE_MASK_COLORS: Readonly<

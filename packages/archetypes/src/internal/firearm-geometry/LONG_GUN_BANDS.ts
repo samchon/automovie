@@ -26,7 +26,10 @@ export const LONG_GUN_BANDS: Readonly<
     length: AutoMovieArchetypeBand.value(
       "m",
       30.5 * AutoMovieArchetypeUnits.INCH,
-      noted(LONG_GUN_CARBINE_SOURCE, "30.5 in with the stock retracted, all three"),
+      noted(
+        LONG_GUN_CARBINE_SOURCE,
+        "30.5 in with the stock retracted, all three",
+      ),
     ),
     barrel: AutoMovieArchetypeBand.value(
       "m",

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieInspectionDiagnostics,
@@ -42,6 +43,7 @@ export function prepareHumanContactParity(
   }
   include("body", prepared.bodyMesh);
   for (const part of prepared.mouthMeshes) include(part.name, part.mesh);
+  let reading: boolean = false;
   return (
     key: string,
     positionsOf: (part: string) => ArrayLike<number>,
@@ -52,14 +54,19 @@ export function prepareHumanContactParity(
     let location: string = "body";
     let compared: number = 0;
     let distinct: number = 0;
-    for (const [, visited] of parts.values()) visited.fill(0);
-    read(
-      (
-        part: string,
-        sources: Int32Array | undefined,
-        positions: Float32Array,
-      ): void => {
-        const coverage: [Uint8Array, Uint8Array] | undefined = parts.get(part);
+    // Sequential reads borrow the same flags. A synchronous read inside
+    // another one must account for its own seams and missing pieces.
+    const active = reading
+      ? new Map<string, [Uint8Array, Uint8Array]>()
+      : parts;
+    for (const [name, [referenced, visited]] of parts)
+      if (reading)
+        active.set(name, [referenced, new Uint8Array(referenced.length)]);
+      else visited.fill(0);
+    reading = true;
+    try {
+      read((part, sources, positions): void => {
+        const coverage: [Uint8Array, Uint8Array] | undefined = active.get(part);
         if (coverage === undefined)
           throw new Error(`Unknown skinned contact part "${part}".`);
         const [referenced, visited]: [Uint8Array, Uint8Array] = coverage;
@@ -68,7 +75,7 @@ export function prepareHumanContactParity(
           const vertex: number = sources === undefined ? i / 3 : sources[i / 3]!;
           ++count;
           if (referenced[vertex] === undefined) continue;
-          const error: number = Math.hypot(
+          const error: number = AutoMovieGeometryMath.hypot(
             expected[3 * vertex]! - positions[i]!,
             expected[3 * vertex + 1]! - positions[i + 1]!,
             expected[3 * vertex + 2]! - positions[i + 2]!,
@@ -87,8 +94,10 @@ export function prepareHumanContactParity(
             location = `${part}[${vertex}]`;
           }
         }
-      },
-    );
+      });
+    } finally {
+      reading = active !== parts;
+    }
     const complete: boolean =
       required > 0 && distinct === required && count === compared;
     const aligned: boolean = complete && worst <= 1e-6;

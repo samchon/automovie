@@ -52,12 +52,12 @@ The replay and drop samplers belong to the returned function. No module-level ca
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/physics/AutoMoviePhysicsFluid.ts:59-67` and `prepareFluidDomainReplay.ts:108`, `:173-175` hold the drops at the first or last solvable step outside the domain or after an overflow, with no finding. Repair: return the held state with a finding.
+Outside the domain and after an overflow the drops stand as at the first or last step that can be solved, and `src/internal/fluid-features/prepareDropsAt.ts:29-47` tells the second as a `range` error beside them, with what ended the solve.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/physics/AutoMoviePhysicsFluid.test.ts` calls `AutoMoviePhysicsFluid.prepareDrops` directly with length and time rescaling, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`). Lack of findings for held drops is recorded under integrity.
+`src/physics/AutoMoviePhysicsFluid.test.ts` calls `AutoMoviePhysicsFluid.prepareDrops` directly, compares the drops of one basin with those of another at four times the length and half the time, and checks the held step and the finding before the begin and behind the last step at two clocks. `src/internal/fluid-features/prepareFluidFeature.test.ts` compares it with the drops of the whole feature across seeks.
 
 - satisfied: true

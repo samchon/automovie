@@ -6,9 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { ROUND_DRESSES } from "../../../internal/detail-forms/ROUND_DRESSES";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SCENIC_POLE_DRESS } from "../../../internal/handheld-accessories/SCENIC_POLE_DRESS";
 import { SCENIC_STANDARD_COLORS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_COLORS";
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../../internal/handheld-accessories/createScenicStandardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a standard on a staff, with a banner or a round sign. */
 export namespace AutoMovieArchetypeScenicStandard {
@@ -23,6 +27,9 @@ export namespace AutoMovieArchetypeScenicStandard {
    * square's corners lie outside the disc, so content placed there overhangs
    * it.
    *
+   * Use `detail: "high"` to show the staff's ferrule and finial, the crossbar's ball ends
+   * and the raised rim of a roundel.
+   *
    * @param params The set measurements, installed mass and source.
    * @param seed Optional seed recorded with the fixed inputs.
    * @returns A declaration for the model compiler.
@@ -34,7 +41,11 @@ export namespace AutoMovieArchetypeScenicStandard {
     AutoMovieArchetypeScenicStandard.Affordance,
     AutoMovieArchetypeScenicStandard.Dimension
   > {
-    return createScenicStandardArchetype(params, seed);
+    const { detail, ...standard } = params;
+    return dressModel(createScenicStandardArchetype(standard, seed), detail, [
+      ...SCENIC_POLE_DRESS,
+      ...(params.kind === "roundel" ? [[/^panel$/, ROUND_DRESSES.rimmedDisc] as const] : []),
+    ]);
   }
 
   /* Author controls for a carried scenic standard. */
@@ -101,7 +112,8 @@ export namespace AutoMovieArchetypeScenicStandard {
   export type IParams = IBannerParams | IRoundelParams;
 
   /** What every standard states. */
-  export interface IStandardParams extends Record<StatedDimension, number> {
+  export interface IStandardParams
+    extends Record<StatedDimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Scene-unique id. */

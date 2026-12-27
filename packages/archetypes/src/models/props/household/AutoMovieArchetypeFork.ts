@@ -5,12 +5,16 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
+import { FORK_COLORS } from "../../../internal/hand-tool-geometry/FORK_COLORS";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import { FORK_COLORS } from "../../../internal/hand-tool-geometry/FORK_COLORS";
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
 import { createForkArchetype } from "../../../internal/hand-tool-geometry/createForkArchetype";
+import { detailFork } from "../../../internal/hand-tool-geometry/detailFork";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */
 export namespace AutoMovieArchetypeFork {
@@ -23,13 +27,18 @@ export namespace AutoMovieArchetypeFork {
    * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: IParams,
+    { detail, ...params }: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFork.Affordance,
     HandToolDrawDimension
   > {
-    return createForkArchetype(params, seed);
+    return dressModel(
+      createForkArchetype(params, seed),
+      detail,
+      CUTLERY_DRESSES.steel,
+      () => detailFork(params),
+    );
   }
 
   /** Precision `grip` near the tines and axial `face` at their positive-Y tip. */
@@ -67,7 +76,7 @@ export namespace AutoMovieArchetypeFork {
   export const COLORS: Readonly<Record<Colored, string>> = FORK_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "fork" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<IHandToolDrawParams, { kind: "fork" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

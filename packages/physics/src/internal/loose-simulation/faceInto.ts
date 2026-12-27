@@ -17,7 +17,10 @@ export function faceInto(
 ): { readonly path: Float64Array; readonly into: IAutoMovieVector3 } {
   const { rest } = volume;
   const last: number = path.length / 3 - 1;
-  const [low, high]: readonly number[] = [Math.floor(last / 2), Math.ceil(last / 2)];
+  const [low, high]: readonly number[] = [
+    Math.floor(last / 2),
+    Math.ceil(last / 2),
+  ];
   const middle: readonly number[] = [0, 1, 2].map(
     (axis) => (path[3 * low + axis] + path[3 * high + axis]) / 2,
   );

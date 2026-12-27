@@ -15,18 +15,22 @@ import { placeFinding } from "../finding-placing/placeFinding";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
 import { frameMotion } from "../frame-moving/frameMotion";
-import { isSameFrame } from "../frame-moving/isSameFrame";
 import { lifeOfFrames } from "../frame-moving/lifeOfFrames";
 import { relativeMotion } from "../frame-moving/relativeMotion";
-import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
-import { lateBends } from "../frame-owners/lateBends";
+import { bodiesRead } from "../frame-owners/bodiesRead";
+import { frameBends } from "../frame-owners/frameBends";
+import { rootOfFrame } from "../frame-owners/rootOfFrame";
+import { numberFrames } from "../frame-reading/numberFrames";
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
-import { statementInterval } from "../schedule-setting/statementInterval";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IFrameShift } from "./IFrameShift";
 import type { IMovedFrame } from "./IMovedFrame";
+import { coversShift } from "./coversShift";
+import { frameSlots } from "./frameSlots";
 import { shiftFrame } from "./shiftFrame";
 import { swingOn } from "./swingOn";
 
@@ -48,42 +52,88 @@ export function wantedFrames(
   timed: ITimed,
   { pieces, added }: Pick<IMovement, "pieces" | "added">,
 ): readonly IMovedFrame[] {
-  const groups: IPart[][] = [];
+  const groups = new Map<number, IPart[]>();
+  const slots = new Map<number, ReturnType<typeof frameSlots>>();
+  const numberOf = numberFrames();
   for (const one of added.frames) {
-    const read: IPart | null = readPart(timed, one);
+    const read: IPart | null = readPart(timed, one, slots);
     if (read === null) continue;
     const part: IPart | null = one.moving === undefined
       ? read
       : swingOn(timed, pieces, read, one.moving);
     if (part === null) continue;
-    const same: IPart[] | undefined = groups.find(([first]) =>
-      isSameFrame(first!.frame, part.frame),
-    );
-    if (same === undefined) groups.push([part]);
+    const key = numberOf(part.frame);
+    const same = groups.get(key);
+    if (same === undefined) groups.set(key, [part]);
     else same.push(part);
   }
 
   const { staging, schedule: { seconds }, passes } = timed;
-  return groups.flatMap((parts): readonly IMovedFrame[] => {
+  return [...groups.entries()].flatMap(([group, all]) => {
+    const live = all.flatMap((part) => {
+      const interval = lifeOfFrames(staging, seconds, [part.frame, part.axes], part.interval);
+      return interval === null ? [] : [{ ...part, interval }];
+    });
+    if (!live.length) return [];
+    const borders = [...new Set(live.flatMap(({ interval }) => [interval.start, interval.end]))]
+      .sort((a, b) => a - b);
+    const whole = { start: borders[0]!, end: borders.at(-1)! };
+    const common = lifeOfFrames(staging, seconds, live.flatMap((
+      { frame, axes },
+    ) => [frame, axes]), whole);
+    const shift = live.some((part) => part.shift);
+    const turn = live.some((part) => part.turns);
+    // Keep the single fit when every active period uses the same axes
+    // and degrees of freedom. Otherwise fit only what exists in each span.
+    const spans = borders.slice(1).flatMap((end, i) => {
+      const start = borders[i]!;
+      const parts = live.filter(({ interval }) => interval.start <= start && end <= interval.end);
+      return parts.length ? [{ parts, interval: { start, end } }] : [];
+    });
+    if (common?.start === whole.start && common.end === whole.end &&
+        spans.every(({ parts }) => parts.some((part) => part.shift) === shift &&
+          parts.some((part) => part.turns) === turn))
+      return fit(live, whole, group);
+    return spans.flatMap(({ parts, interval }) => fit(parts, interval, group));
+  });
+
+  function fit(
+    parts: readonly IPart[],
+    interval: IAutoMovieMotionInterval,
+    group: number,
+  ): readonly IMovedFrame[] {
     const { frame, statement } = parts[0]!;
     const frames: readonly IAutoMovieResolvedFrame[] = [frame, ...parts.map((
       { axes },
     ) => axes)];
-    const interval: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, frames, {
-      start: Math.min(...parts.map((part) => part.interval.start)),
-      end: Math.max(...parts.map((part) => part.interval.end)),
-    });
-    if (interval === null) return [];
-    // What bodies carry counts for a frame that is made of others.
-    const bodies: Iterable<number> = frames.some(({ type }) => type === "derived") ? staging.bodies.keys() : frames.flatMap(bodiesOfFrame);
-    const own: readonly number[] = [...seconds, ...parts.flatMap((
-      { move, turn },
-    ) => [...move.times, ...turn.times])];
+
+    const bodies = new Set(frames.flatMap((one) => bodiesRead(staging, one)));
+    // Knots of the shifts and every moment at which a reader of a moved body may ask for its pose.
+    const readers = new Set<number>(parts.map((part) => part.statement));
+    for (const body of bodies) {
+      const row = timed.reads.bodies[body]!;
+      for (const number of row.root) readers.add(number);
+      for (const list of row.coordinates)
+        for (const number of list) readers.add(number);
+    }
+    const moments: number[] = [];
+    for (const number of readers) {
+      const one = staging.statements[number]!;
+      for (const moment of [one.from, one.to, ...one.moments, ...one.cuts])
+        if (moment >= 0) moments.push(seconds[moment]!);
+    }
+    const own: number[] = moments;
+    for (const { move, turn } of parts)
+      for (const curve of [move, turn])
+        for (const at of listCurveKnots(curve, interval.start, interval.end))
+          own.push(at);
     const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
-      bends: lateBends([...own, ...bendsOf(staging, pieces, bodies)], frames),
+      bends: frameBends(staging, seconds, pieces, frames, interval, own),
       read: (second, side) => {
         const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, side);
+        for (const warning of read.warnings ?? [])
+          passes.tell(placeFinding(staging, statement, warning), second);
         if (!read.success) return read;
         const [place, ...axes] = read.value as readonly [IMoving, ...IMoving[]];
         return {
@@ -99,18 +149,24 @@ export function wantedFrames(
       tell: (finding) => passes.tell(placeFinding(staging, statement, finding)),
     });
     if (!curves.success) {
-      curves.errors.forEach((error) => passes.tell(placeFinding(staging, statement, error)));
+      curves.errors.forEach((error) =>
+        passes.tell(placeFinding(staging, statement, error)),
+      );
       return [];
     }
     const [shift, turns]: readonly [boolean, boolean] = [parts.some((part) => part.shift), parts.some((
       part,
     ) => part.turns)];
     return [{
-      targets: parts.map(({ statement: number, target, interval: time, move, turn: about }) => ({ statement: number, target, interval: time, move, turn: about })),
+      group,
+      targets: parts.map((
+        { statement: number, target, interval: time, move, turn: about },
+      ) => ({ statement: number, target, interval: time, move, turn: about })),
       interval,
       curves: curves.value,
       shift,
       turn: turns,
+      keeps: shift !== turns && rootOfFrame(staging, frame) >= 0,
       wanted: parts.filter((part) => part.statement === statement).map((
         { target },
       ) => ({
@@ -120,7 +176,7 @@ export function wantedFrames(
       })),
       seconds: secondsWithin(interval, own),
     }];
-  });
+  }
 }
 
 /** One target with what it adds. */
@@ -141,18 +197,22 @@ interface IPart extends IMovedFrame.ITarget {
 function readPart(
   { staging, schedule }: ITimed,
   { addition, target, move, turn }: AutoMovieKinematicsMotionAddition.IFrame,
+  slots: Map<number, ReturnType<typeof frameSlots>>,
 ): IPart | null {
   const { statement, frames } = staging.statements[addition]!;
   const stated = statement.type === "addition"
     ? statement.on[target]
     : undefined;
   if (statement.type !== "addition" || stated?.type !== "frame") return null;
-  const place: number = 2 *
-    statement.on.slice(0, target).filter(({ type }) => type === "frame").length;
+  let slot = slots.get(addition);
+  if (slot === undefined) slots.set(addition, slot = frameSlots(statement.on));
+  const interval = statementInterval(staging.statements[addition]!, schedule);
+  if (!interval) return null;
+  const place: number = slot(target);
   return {
     statement: addition,
     target,
-    interval: statementInterval(staging, schedule.seconds, addition),
+    interval,
     frame: frames[place]!,
     axes: frames[place + 1]!,
     move,
@@ -164,11 +224,13 @@ function readPart(
 
 function readShift(
   axes: IMoving,
-  { move, turn }: Pick<IMovedFrame.ITarget, "move" | "turn">,
+  { interval, move, turn }: IMovedFrame.ITarget,
   second: number,
   side: AutoMovieCompilerSide,
 ): IFrameShift {
   const read = (curve: IAutoMovieStagedCurve): IFrameShift.IChanging => {
+    if (!holdsAt(interval, second, side) || !coversShift(curve, second, side))
+      return { value: { x: 0, y: 0, z: 0 }, rate: { x: 0, y: 0, z: 0 } };
     const [value, rate]: readonly [Float64Array, Float64Array] = [
       new Float64Array(3),
       new Float64Array(3),

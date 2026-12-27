@@ -11,11 +11,12 @@ import type { IWorkspacePackage } from "./IWorkspacePackage";
  * workspace. A declared package that is not installed is passed over.
  *
  * @param root The folder of the package whose dependencies are followed.
- * @param tools Whether the packages that tests and tools need are followed too.
+ * @param tools Whose packages for tests and tools are followed too: those of
+ * all packages, those of the first one alone, or none.
  */
 export function workspacePackages(
   root: string,
-  tools: boolean = true,
+  tools: "all" | "own" | "none" = "all",
 ): IWorkspacePackage[] {
   const found: Map<string, IWorkspacePackage> = new Map();
   function visit(folder: string): void {
@@ -27,7 +28,7 @@ export function workspacePackages(
     found.set(folder, { folder, manifest, installed });
     const needed: Record<string, string> = {
       ...manifest.dependencies,
-      ...(tools ? manifest.devDependencies : {}),
+      ...(tools === "all" || (tools === "own" && found.size === 1) ? manifest.devDependencies : {}),
     };
     for (const name of Object.keys(needed)) {
       const link: string = path.join(folder, "node_modules", name);

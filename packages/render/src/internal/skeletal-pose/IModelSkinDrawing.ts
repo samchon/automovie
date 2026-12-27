@@ -8,10 +8,16 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
 
-/** Draws the skins of one copy of a model whose surface changes with the pose. */
+/** Draws the skins of one copy of a model, with what is solved for them beyond their weights. */
 export interface IModelSkinDrawing {
   /**
-   * Solve the skins at a pose and draw them.
+   * Whether the model has a skin that solves contacts, folds or strain at a pose. Any other
+   * skin follows its joints alone until a track moves it.
+   */
+  readonly solves: boolean;
+
+  /**
+   * Solve the skins at a pose and draw them. What a track laid on any other skin goes to its rest.
    *
    * The weights of the morph targets are read off the drawn meshes, whoever has set them.
    *
@@ -34,14 +40,21 @@ export interface IModelSkinDrawing {
     side: AutoMovieCompilerSide,
   ) => void;
 
-  /** Whether a part has such a skin. */
+  /** Whether a part has a skin over the links of the rig. */
   readonly has: (part: string) => boolean;
 
   /** Take the positions and normals of another shape. What was displaced goes to its rest. */
-  readonly reshape: (part: string, positions: ArrayLike<number>, normals: ArrayLike<number>) => void;
+  readonly reshape: (
+    part: string,
+    positions: ArrayLike<number>,
+    normals: ArrayLike<number>,
+  ) => void;
 
   /** Take other displacements of morph targets. */
-  readonly retarget: (part: string, deltas: readonly IAutoMovieRenderShapeMorphDelta[]) => void;
+  readonly retarget: (
+    part: string,
+    deltas: readonly IAutoMovieRenderShapeMorphDelta[],
+  ) => void;
 
   /** Take the rig of another shape. */
   readonly rebind: (rig: IAutoMovieSkinRig) => void;

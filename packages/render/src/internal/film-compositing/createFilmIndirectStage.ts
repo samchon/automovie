@@ -19,6 +19,8 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
   const resolution: THREE.Vector2 = new THREE.Vector2();
   const blurInverseProjection: THREE.Matrix4 = new THREE.Matrix4();
   const blurResolution: THREE.Vector2 = new THREE.Vector2();
+  const block: THREE.IUniform<number> = { value: 1 };
+  const cell: THREE.Vector2 = new THREE.Vector2();
   const uniforms: Record<string, THREE.IUniform> = {
     uFilmOcclusion: { value: null },
     uFilmOcclusionOn: { value: 0 },
@@ -59,6 +61,8 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
       uDirections: { value: FILM_OCCLUSION_DEFAULTS.directions },
       uSteps: { value: FILM_OCCLUSION_DEFAULTS.steps },
       uSample: { value: 0 },
+      uBlock: block,
+      uCell: { value: cell },
     },
   );
   const blur: THREE.RawShaderMaterial = material(FILM_OCCLUSION_SHADERS.blur, {
@@ -68,6 +72,8 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     uProjection: { value: projection },
     uInverseProjection: { value: blurInverseProjection },
     uResolution: { value: blurResolution },
+    uBlock: block,
+    uCell: { value: cell },
   });
   return {
     targets: null,
@@ -80,6 +86,8 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     resolution,
     blurInverseProjection,
     blurResolution,
+    block,
+    cell,
     uniforms,
     normal,
     normalVariants: new Map(),

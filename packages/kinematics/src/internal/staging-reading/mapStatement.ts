@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { IStatementAtom } from "./IStatementAtom";
 import { MEASURE_FIELDS } from "./MEASURE_FIELDS";
 import { PREDICATE_FIELDS } from "./PREDICATE_FIELDS";

@@ -59,12 +59,7 @@ export function declareSpokedWheel<D extends string>(wheel: ISpokedWheel<D>): {
     fits: [{ parts: [`${id}-rim`, hub, spoke], depth: build.spoke }],
     connections: [id, `${id}-rim`, hub].map((part) => ({ parent: at, child: { part } })),
     repeats: [{ parts: [spoke], at: { part: hub }, course: { type: "circle" }, count: build.spokes }],
-    moving: [
-      id,
-      `${id}-rim`,
-      hub,
-      ...Array.from({ length: build.spokes }, (_, k) => `${spoke}-${k}`),
-    ],
+    moving: [id, `${id}-rim`, hub, spoke],
   };
 }
 

@@ -9,8 +9,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { TABLE_KNIFE_COLORS } from "./TABLE_KNIFE_COLORS";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import { TABLE_KNIFE_COLORS } from "./TABLE_KNIFE_COLORS";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
@@ -51,13 +51,18 @@ export function createTableKnifeArchetype(
   ];
   const shoulder = difference<HandToolDrawDimension>(blade, width);
   const tip = Array.from({ length: ROUNDING }, (_, step) => {
-    const turn: number = ((step + 1) / ROUNDING) * (Math.PI / 2);
+    const turn: number = (90 * (step + 1)) / ROUNDING;
     return section(
-      sum(shoulder, scaled(Math.sin(turn), width)),
-      sum(
-        sum(back, thickness),
-        scaled(Math.cos(turn), difference(width, thickness)),
-      ),
+      sum(shoulder, {
+        operator: "*",
+        left: { function: "sin", of: turn },
+        right: width,
+      }),
+      sum(sum(back, thickness), {
+        operator: "*",
+        left: { function: "cos", of: turn },
+        right: difference(width, thickness),
+      }),
     );
   });
   return {
@@ -79,6 +84,8 @@ export function createTableKnifeArchetype(
           ],
         },
         color: colors.blade,
+        // Polished steel.
+        roughness: 0.2,
       },
     ],
     connections: [

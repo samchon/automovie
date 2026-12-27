@@ -11,14 +11,11 @@ import { createParticleMaterial } from "./createParticleMaterial";
 import { writeParticleCover } from "./writeParticleCover";
 
 describe("the shape of a particle in a shader", (): void => {
-  test("writes each step of the profile as a branch", (): void => {
-    assert.equal(writeParticleCover(AutoMovieFilmParticleProfile.DEFAULT), [
-      "float automovieParticleCover(float radius) {",
-      "  if (radius <= 0.28) return 1.0;",
-      "  if (radius <= 0.5) return mix(1.0, 0.0, smoothstep(0.28, 0.5, radius));",
-      "  return 0.0;",
-      "}",
-    ].join("\n"));
+  test("tests each radius of the profile in turn, and writes whole numbers as floats", (): void => {
+    const cover: string = writeParticleCover([{ radius: 0.25, cover: 1 }, { radius: 1, cover: 0.5 }, { radius: 2, cover: 0 }]);
+    assert.deepEqual([...cover.matchAll(/radius <= ([\d.]+)/gu)].map(([, radius]) => radius), ["0.25", "1.0", "2.0"]);
+    // GLSL ES converts no integer to a float by itself.
+    assert.doesNotMatch(cover, /(?<![\d.])\d+(?![\d.])/u);
   });
 
   test("blends plain colour in any order and lets a material keep its depth", (): void => {

@@ -13,7 +13,9 @@ import { stagingFinding } from "../finding-placing/stagingFinding";
 import { rateAllowance } from "../least-work/rateAllowance";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { missingTime } from "../schedule-setting/missingTime";
+import { curveEnd } from "../staged-motion/curveEnd";
 import type { IMeasuredLayers } from "./IMeasuredLayers";
 import { certainBelowAdded } from "./certainBelowAdded";
 import { cubicBelowAdded } from "./cubicBelowAdded";
@@ -37,17 +39,38 @@ export function limitsBelowAdded(
   coordinates: Int32Array,
 ): IBelow {
   const { staging, schedule } = timed;
-  const bound: ReturnType<typeof certainBelowAdded> = certainBelowAdded(timed, movement);
+  const bound: ReturnType<typeof certainBelowAdded> = certainBelowAdded(
+    timed,
+    movement,
+  );
   const findings: IPasses.IFinding[] = [];
   const measured: IViolation[] = [...violations];
+  const numbers: number[] = [];
   const kept: readonly IViolation[] = violations.flatMap((
     violation,
     index,
   ): readonly IViolation[] => {
+    const left: readonly IViolation[] = below(violation, index);
+    for (let count: number = 0; count < left.length; ++count)
+      numbers.push(coordinates[index]!);
+    return left;
+  });
+  return {
+    measured,
+    violations: kept,
+    coordinates: Int32Array.from(numbers),
+    findings,
+  };
+
+  /** What is left of a violation without the additions. */
+  function below(violation: IViolation, index: number): readonly IViolation[] {
     const { of, bodies, interval, remains } = violation;
     const body: number = bodies[0] ?? -1;
     if (
-      of.type !== "limit" || (of.field !== "speed" && of.field !== "acceleration") || body === -1
+      of.type !== "limit" ||
+        (of.field !== "speed" &&
+        of.field !== "acceleration") ||
+        body === -1
     )
       return [violation];
     const { field, part, limit } = of;
@@ -55,8 +78,8 @@ export function limitsBelowAdded(
     const coordinate: number = coordinates[index]!;
     if (coordinate < 0) return [violation];
     const parts: readonly AutoMovieKinematicsMotionAddition.IPart[] = movement.added.parts.filter(
-      ({ body: other, coordinate: own, curve: { times } }) =>
-        other === body && own === coordinate && times[0]! <= interval.end && interval.start <= times.at(-1)!,
+      ({ body: other, coordinate: own, curve }) =>
+        other === body && own === coordinate && curve.times[0]! <= interval.end && interval.start <= curveEnd(curve),
     );
     const power: 1 | 2 = field === "speed" ? 1 : 2;
     const time: number = staging.staging.tolerance.time;
@@ -65,20 +88,39 @@ export function limitsBelowAdded(
       const every: number | null = bound(body, coordinate, interval, power);
       if (every === null) return [violation];
       const excess: number = every - limit.value;
-      const allowed: number = rateAllowance(schedule.phases, interval, limit.value, power, time);
-      measured[index] = { ...violation, certain: excess > allowed ? excess : 0 };
+      const allowed: number = rateAllowance(
+        schedule.phases,
+        interval,
+        limit.value,
+        power,
+        time,
+      );
+      measured[index] =
+        { ...violation, certain: excess > allowed ? excess : 0 };
       return [measured[index]!];
     }
-    const greatest: number = greatestBelow(movement.pieces, parts, interval, power);
+    const greatest: number = greatestBelow(
+      movement.pieces,
+      parts,
+      interval,
+      power,
+    );
     const longest: number = Math.max(0, ...schedule.phases.filter((one) => touches(one.interval, interval)).map((
       { interval: { start, end } },
     ) => end - start));
-    const lacks = (rate: number): boolean => missingTime(rate, limit.value, power, longest) > staging.staging.tolerance.time;
+    const lacks = (rate: number): boolean => missingTime(rate, limit.value, power, longest) >
+      staging.staging.tolerance.time;
     if (lacks(greatest)) {
       const every: number = bound(body, coordinate, interval, power)!;
       const certain: number = lacks(every) ? every - limit.value : 0;
       measured[index] = { ...violation, certain };
-      return [{ ...violation, remains: { ...remains, value: greatest - limit.value }, certain }];
+      return [
+        {
+          ...violation,
+          remains: { ...remains, value: greatest - limit.value },
+          certain,
+        },
+      ];
     }
     for (const statement of new Set(parts.map((one) => one.statement)))
       findings.push(
@@ -93,8 +135,7 @@ export function limitsBelowAdded(
         }),
       );
     return [];
-  });
-  return { measured, violations: kept, findings };
+  }
 }
 
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
@@ -104,6 +145,9 @@ interface IBelow {
   /** The played misses in the original order, with the same indices as the correction spans. */
   readonly measured: readonly IViolation[];
   readonly violations: readonly IViolation[];
+
+  /** The coordinate of each of `violations`, or -1 where it speaks of none. */
+  readonly coordinates: Int32Array;
   readonly findings: readonly IPasses.IFinding[];
 }
 
@@ -155,7 +199,7 @@ function greatestBelow(
       continue;
     }
     const knots: readonly number[] = (played === null ? added : [played, ...added]).flatMap(
-      ({ times }) => [...times],
+      (curve) => listCurveKnots(curve, start, end),
     );
     const cuts: readonly number[] = [...new Set([start, ...knots.filter((one) => start < one && one < end), end])].sort(
       (a, b) => a - b,

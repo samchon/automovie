@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
@@ -29,7 +29,8 @@ export function declareJerseyBarrier(
   const curb = { dimension: "curb" } as const;
   const lowerFace = { dimension: "lowerFace" } as const;
   const massPerMetre = { dimension: "massPerMetre" } as const;
-  const color: string = params.colors?.block ?? STREET_COLORS.jerseyBarrier.block;
+  const color: string = params.colors?.block ??
+    STREET_COLORS.jerseyBarrier.block;
   // The lower face's edges: the curb's top edges, and each of them by the face's
   // run in toward the barrier's middle and its height up.
   const foot = (x: "min" | "max", z: "min" | "max") =>

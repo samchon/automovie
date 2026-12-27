@@ -23,12 +23,15 @@ import { accessorValues } from "./accessorValues";
 /**
  * Lower a single glTF animation channel to a flat SDK track.
  *
+ * @param clocks Key times by their accessor, shared by the tracks of the clip. A channel
+ *   adds its own.
  * @param at Place of the channel in the document.
  * @param findings Receives what was read in another way than written.
  */
 export function toTrack(
   channel: AnimationChannel,
   idByNode: Map<Node, string>,
+  clocks: Map<Accessor, number[]>,
   at: string,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): IAutoMovieTrack {
@@ -53,7 +56,9 @@ export function toTrack(
   const sampler: AnimationSampler | null = channel.getSampler();
   if (sampler === null) return fail("The channel has no sampler.");
   const input: Accessor | null = sampler.getInput();
-  const times: number[] | null = input === null ? null : accessorValues(input);
+  const times: number[] | null =
+    input === null ? null : (clocks.get(input) ?? accessorValues(input));
+  if (input !== null && times !== null) clocks.set(input, times);
   if (times === null || times.length === 0)
     return fail("Its sampler has no key times.");
   const output: Accessor | null = sampler.getOutput();
@@ -62,13 +67,6 @@ export function toTrack(
     : accessorValues(output);
   if (values === null || values.length === 0)
     return fail("Its sampler has no values.");
-  const nonFinite: number = values.findIndex(
-    (value: number): boolean => !Number.isFinite(value),
-  );
-  if (nonFinite !== -1)
-    return fail(
-      `Output value ${nonFinite} is not finite (${values[nonFinite]}).`,
-    );
 
   const unordered: number = findUnorderedGltfKeyframe(times);
   if (unordered !== -1)

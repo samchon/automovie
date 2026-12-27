@@ -6,9 +6,6 @@ import { scaleSeconds } from "./scaleSeconds";
 import { timingCells } from "./timingCells";
 import { trackLimits } from "./trackLimits";
 
-/** Even steps at which each cell is read. */
-const STEPS = 8;
-
 /**
  * The limit that asks for the most time, with the share that is reached.
  *
@@ -35,7 +32,13 @@ export function worstReach(
       const step: number = (to - from) / STEPS;
       for (const by of trackLimits(track)) {
         const read = (at: number): number =>
-          limitShare(track, cell, by, cubic, at === STEPS ? to : from + at * step);
+          limitShare(
+            track,
+            cell,
+            by,
+            cubic,
+            at === STEPS ? to : from + at * step,
+          );
         const shares: readonly number[] = Array.from(
           { length: STEPS + 1 },
           (_, at: number): number => read(at),
@@ -60,3 +63,6 @@ export function worstReach(
     }
   return worst;
 }
+
+/** Even steps at which each cell is read. */
+const STEPS = 8;

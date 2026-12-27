@@ -36,8 +36,12 @@ describe("fitDepthRange", (): void => {
     const endless: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, Infinity);
     for (const camera of [parallel, endless])
       for (const law of ["linear", "inverse"] as const) {
-        const { scale, offset } = readDepthGrey(fitDepthRange({ law, near: 0, far: 0 }, camera));
-        assert.ok(Number.isFinite(scale) && Number.isFinite(offset));
+        const range: IAutoMovieDepthRange = fitDepthRange({ law, near: 0, far: 0 }, camera);
+        const { scale, offset } = readDepthGrey(range);
+        const [first, last]: number[] = [range.near, range.far].map((depth: number): number =>
+          offset + scale * (law === "inverse" ? 1 / depth : depth));
+        // The nearest end is white and the farthest black.
+        assert.ok(Math.abs(first! - 1) < 1e-12 && Math.abs(last!) < 1e-12, `${law} ${first} ${last}`);
       }
   });
 });

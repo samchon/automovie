@@ -41,8 +41,8 @@ export interface IGltfEvaluation {
   readonly interruption: () => IAutoMovieExportError | null;
 
   /**
-   * Morph weights and hidden nodes of the file at rest. They are read before the static
-   * record of the file is taken, which the written file is compared with.
+   * Morph weights and hidden nodes of the file at rest. They are read before the film
+   * compiler takes the nodes.
    */
   readonly defaults: (() => void)[];
 

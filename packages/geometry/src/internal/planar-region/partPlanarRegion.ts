@@ -34,7 +34,8 @@ export function partPlanarRegion(
   const fault: IAutoMovieGeometryError = failure.errors[0]!;
   // Loops that cancel out in the sum of the area have one all the same, so the crossing is the fault.
   const reason: string =
-    planarRingCrossingFailure(region.outer, `${label} outer ring`) ?? fault.reason;
+    planarRingCrossingFailure(region.outer, `${label} outer ring`) ??
+      fault.reason;
   return {
     success: false,
     value,

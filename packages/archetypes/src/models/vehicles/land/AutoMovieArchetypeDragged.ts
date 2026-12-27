@@ -8,6 +8,7 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
 import { DRAGGED_UNITS } from "../../../internal/wheeled-carriages/DRAGGED_UNITS";
 import { createDraggedArchetype } from "../../../internal/wheeled-carriages/createDraggedArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a load that a horse draws along the ground, such as a plough, a harrow, a
@@ -138,7 +139,7 @@ export namespace AutoMovieArchetypeDragged {
   export const DIMENSIONS: readonly Dimension[] = DRAGGED_DIMENSIONS;
 
   /** Measure only the spans present on the selected implement. */
-  export type IParams = {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

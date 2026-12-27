@@ -62,7 +62,7 @@ export function refineRecoveryLeastSquares<
     };
   }
   while (true) {
-    const before: Interruption | undefined = problem.poll?.("model");
+    const before: Interruption | undefined = problem.poll?.("model", state);
     if (before !== undefined) return end("interrupted", before);
     model ??= problem.factor(state, evaluation);
     // Detects overflow of the model's own gradient.
@@ -74,7 +74,7 @@ export function refineRecoveryLeastSquares<
     if (solved.length === Infinity) return end("nonfinite");
     // A short step after an undefined trial is short only by its damping.
     if (defined && solved.length <= rules.step) return end("step");
-    const between: Interruption | undefined = problem.poll?.("trial");
+    const between: Interruption | undefined = problem.poll?.("trial", state);
     if (between !== undefined) return end("interrupted", between);
     iterations++;
     if (solved.predicted > 0) {

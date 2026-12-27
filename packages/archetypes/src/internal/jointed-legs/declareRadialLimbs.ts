@@ -42,13 +42,19 @@ export function declareRadialLimbs<D extends string, Id extends string>(
   };
   for (let index = 0; index < count; index++) {
     const turn = (360 / count) * index;
-    const angle = (turn * Math.PI) / 180;
+    // The limb runs to -Z. One shared direction turns each link outward.
+    const lateral = {
+      x: { function: "sin", of: turn },
+      y: scaled<D>(-1, { function: "cos", of: turn }),
+      z: 0,
+    } as const;
     for (let link = 1; link <= links; link++) {
       const nameOf = (base: string, number: number) =>
         number === 1 ? base : `${base}Link${number}`;
       const part = nameOf(limbs.part(index), link);
       parts.push({
         id: part,
+        roughness: 0.8,
         color: limbs.color,
         shape: {
           type: "strut",
@@ -68,8 +74,7 @@ export function declareRadialLimbs<D extends string, Id extends string>(
         id: nameOf(limbs.joint(index), link),
         kind: "ball",
         at: { part, align: { y: "min" } },
-        // The limb runs to `-Z`, so a turn about this axis brings it outward.
-        lateral: { x: Math.sin(angle), y: -Math.cos(angle), z: 0 },
+        lateral,
         carries: [part],
         rides:
           link === 1

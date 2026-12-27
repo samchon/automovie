@@ -16,6 +16,7 @@ import type {
   IAutoMovieModelJoint,
   IAutoMovieModelLight,
   IAutoMovieModelLine,
+  IAutoMovieModelMirror,
   IAutoMovieModelOutput,
   IAutoMovieModelPhysics,
   IAutoMovieModelRelation,
@@ -45,6 +46,7 @@ import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
 import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
 import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
+import { MODEL_MIRROR_FIELD } from "../model-fields/MODEL_MIRROR_FIELD";
 import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
 import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_RELATION_FIELD } from "../model-fields/MODEL_RELATION_FIELD";
@@ -54,6 +56,9 @@ import { MODEL_UNKNOWN_FIELD } from "../model-fields/MODEL_UNKNOWN_FIELD";
 import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
 import { readModelField } from "../model-fields/readModelField";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { ownerPath } from "../path-tree/ownerPath";
+import { pathNode } from "../path-tree/pathNode";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 import { detachModelData } from "./detachModelData";
@@ -87,11 +92,18 @@ export function bindModel(
   type Indices = NonNullable<IModelInput["indices"]>;
   let unresolved: boolean = false;
   let unweighed: boolean = false;
+  /** The value of each record in this declaration, by the table that read it. */
+  const evaluated: Map<object, Map<IModelField, unknown>> = new Map();
+  // Remember the search, including nearer misses, for this binding alone.
+  // Each referring expression still takes its own findings at its own path.
+  const draws: IPathTree<string, IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw> | null> =
+    { next: new Map() };
   const partIndices: number[] = [];
   const indices: { -readonly [Key in keyof Indices]: Indices[Key] } = {};
   const origin = member.field("origin")?.value;
   const drawings = member.field("drawings")?.value;
   const rig = member.field("rig")?.value;
+  const mirrors = member.field("mirrors")?.value;
   const lights = member.field("lights")?.value;
   const fits = member.field("fits")?.value;
   const formings = member.field("formings")?.value;
@@ -116,6 +128,7 @@ export function bindModel(
       MODEL_REPEAT_FIELD,
       member.field("repeats")?.value,
     ),
+    ...(mirrors && { mirrors: list<IAutoMovieModelMirror>("mirrors", MODEL_MIRROR_FIELD, mirrors) }),
     bends: list<IAutoMovieModelBend>(
       "bends",
       MODEL_BEND_FIELD,
@@ -187,12 +200,16 @@ export function bindModel(
     node: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>,
     path: Path
   ): boolean {
-    return holdsChoice(draw.provenance.models, node.when, ({ axis, finding }) => {
-      issues.errors.push({
-        ...finding("model.bind", path),
-        ...(axis === undefined ? {} : causes(axis)),
-      });
-    });
+    return holdsChoice(
+      draw.provenance.models,
+      node.when,
+      ({ axis, finding }) => {
+        issues.errors.push({
+          ...finding("model.bind", path),
+          ...(axis === undefined ? {} : causes(axis)),
+        });
+      },
+    );
   }
 
   function list<Value>(field: string, item: ModelField<Value>, nodes?: readonly IAutoMovieCompilerQueryContext.IData<
@@ -306,9 +323,33 @@ export function bindModel(
     }
   }
 
+  /**
+   * What a field of a record holds. A value that stands at several places is evaluated once
+   * for each table that reads it, unless it tells a finding, which belongs to every place.
+   * An element of a list is always its own, since later findings are placed by the element.
+   */
+  function held(
+    node: unknown,
+    reference: IModelField.Reference,
+    path: Path
+  ): unknown {
+    if (node === null || typeof node !== "object")
+      return visit(node, reference, path);
+    const field: IModelField = readModelField(reference);
+    const known: unknown = evaluated.get(node)?.get(field);
+    if (known !== undefined) return known;
+    const errors: number = issues.errors.length;
+    const warnings: number = issues.warnings.length;
+    const value: unknown = visit(node, field, path);
+    if (issues.errors.length === errors && issues.warnings.length === warnings) {
+      const tables: Map<IModelField, unknown> = evaluated.get(node) ??
+        new Map();
+      evaluated.set(node, tables.set(field, value));
+    }
+    return value;
+  }
+
   function evaluate(node: unknown, field: IModelField, path: Path): unknown {
-    if (typeof node === "number" && !Number.isFinite(node))
-      issues.fail("model.bind", "range", path, "Expected a finite scalar.");
     if (node === null || typeof node !== "object" || ArrayBuffer.isView(node))
       return node;
     // A mesh or a nested declaration owns its names and its draw. Only its own scope may bind them.
@@ -338,17 +379,12 @@ export function bindModel(
         throw new RangeError(`No field takes ${measure.unit}`);
       return measure.value;
     }
-    if (
-      field.together &&
-      Object.values(node).some((v) => typeof v === "number" && !Number.isFinite(v))
-    )
-      issues.fail("model.bind", "range", path, "Expected finite numbers.");
     if (field.record === "plain" || field.entries) {
       const each: IModelField.Reference = field.entries ?? field;
       return Object.fromEntries(
         Object.entries(node).map(([name, value]) => [
           name,
-          visit(value, each, [...path, name]),
+          held(value, each, [...path, name]),
         ]),
       );
     }
@@ -358,7 +394,7 @@ export function bindModel(
     return Object.fromEntries(Object.entries(node).flatMap(([name, value]) => {
       const at: Path = [...path, name];
       if (Object.hasOwn(fields, name))
-        return [[name, visit(value, fields[name]!, at)] as const];
+        return [[name, held(value, fields[name]!, at)] as const];
       if (value === undefined) return [[name, value] as const];
       issues.tell("model.bind", "unsupported", at, `The declaration has no field ${name}.`, name);
       return [];
@@ -380,16 +416,26 @@ export function bindModel(
   ): IModelMeasure {
     let source: IModelDraw | undefined = model ? undefined : draw;
     if (model && model.target === "model") {
-      const chain: readonly IAutoMovieCompilerOwner[] = model.scope ??
-        [...scope, { type: "model", id: member.id }];
-      for (let n: number = chain.length; n >= 0; --n) {
-        const target = context.member("model", model.id, chain.slice(0, n));
-        if (target) {
-          source = resolve(target.field("draw")!.value, path, model.id);
-          break;
+      const entry = pathNode(
+        draws,
+        model.scope
+          ? [model.id, "exact", ...ownerPath(model.scope)]
+          : [model.id, "nearest"],
+      );
+      if (entry.value === undefined) {
+        const chain: readonly IAutoMovieCompilerOwner[] = model.scope ??
+          [...scope, { type: "model", id: member.id }];
+        entry.value = null;
+        for (let n: number = chain.length; n >= 0; --n) {
+          const target = context.member("model", model.id, chain.slice(0, n));
+          if (target) {
+            entry.value = target.field("draw")!.value;
+            break;
+          }
+          if (model.scope) break;
         }
-        if (model.scope) break;
       }
+      if (entry.value) source = resolve(entry.value, path, model.id);
     }
     const value: number | undefined = source?.dimensions[dimension];
     const unit: AutoMovieModelUnit | undefined = source?.provenance.units[dimension];

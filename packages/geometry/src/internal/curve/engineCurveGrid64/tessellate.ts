@@ -15,6 +15,7 @@ import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMo
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import { AutoMovieGeometryPchipField64 } from "../../../geometry/curve/AutoMovieGeometryPchipField64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { admitNormalizedPhases64 } from "../engineCurve/admitNormalizedPhases64";
@@ -23,7 +24,6 @@ import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { CurveGrid64Row } from "./CurveGrid64Row";
 import type { CurveGrid64SpanFamily } from "./CurveGrid64SpanFamily";
-import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Tessellate one admitted curve grid. */
 export function tessellate(
@@ -45,25 +45,24 @@ export function tessellate(
       value: count,
     });
   if (
-    !Number.isFinite(input.resolutionMm) ||
     input.resolutionMm <= 0 ||
     !Number.isInteger(input.maxVertices) ||
     input.maxVertices < 4
   )
     return refuseGeometry("surface", "Positive spacing and vertex budget required", {
       path:
-        !Number.isFinite(input.resolutionMm) || input.resolutionMm <= 0
+        input.resolutionMm <= 0
           ? "$input.resolutionMm"
           : "$input.maxVertices",
       value:
-        !Number.isFinite(input.resolutionMm) || input.resolutionMm <= 0
+        input.resolutionMm <= 0
           ? input.resolutionMm
           : input.maxVertices,
     });
   if (
     stations.some(
       (x: number, i: number): boolean =>
-        !Number.isFinite(x) || (i > 0 && x <= stations[i - 1]!),
+        i > 0 && x <= stations[i - 1]!,
     )
   )
     return refuseGeometry("surface", "Increasing station coordinates required", {
@@ -73,8 +72,7 @@ export function tessellate(
   const period: number = input.period ?? 0;
   if (
     periodic &&
-    (!Number.isFinite(period) ||
-      period <= 0 ||
+    (period <= 0 ||
       period <= stations[count - 1]! - stations[0]!)
   )
     return refuseGeometry("surface", "Explicit complete station period required", {
@@ -83,7 +81,7 @@ export function tessellate(
     });
   if (
     input.guides.some(
-      (u: number): boolean => !Number.isFinite(u) || u < 0 || u > 1,
+      (u: number): boolean => u < 0 || u > 1,
     )
   )
     return refuseGeometry("surface", "Normalized guide coordinates required", {
@@ -96,7 +94,7 @@ export function tessellate(
   if (
     input.stationSamples?.some(
       (x: number): boolean =>
-        !Number.isFinite(x) || x < stations[0]! || x > stationEnd,
+        x < stations[0]! || x > stationEnd,
     )
   )
     return refuseGeometry("surface",

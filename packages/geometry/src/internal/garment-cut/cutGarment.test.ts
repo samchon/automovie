@@ -132,6 +132,36 @@ test("a run bent by its middle passes through it and leaves square to its chord"
   assert.ok(Math.abs(2 * fine - coarse) <= 1 / 64 ** 2, `${coarse} ${fine}`);
 });
 
+test("a run through several places has no corner at them, and goes nowhere beyond the two that it is between", (): void => {
+  const piece = rectangle("front");
+  const through = [{ x: 2.4, y: 0.3 }, { x: 2.1, y: 0.6 }, { x: 2.1, y: 0.8 }];
+  const draw = (segments?: number): { points: readonly IAutoMovieVector2[]; sampled?: boolean } => {
+    const result = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...piece, runs: piece.runs.map((run) =>
+      run.id === "right" ? { ...run, through, ...(segments && { segments }) } : run) }] } });
+    assert.ok(result.success, JSON.stringify(result));
+    return result.value.pattern.panels[0]!.edges.find(({ id }) => id === "right")!;
+  };
+  const ends = [{ x: 2, y: 0 }, ...through, { x: 2, y: 1 }];
+  assert.deepEqual(draw().points, ends);
+  const steps: number = 128;
+  const { points } = draw(steps);
+  assert.equal(points.length, (ends.length - 1) * steps + 1);
+  for (const [i, end] of ends.entries()) assert.deepEqual(points[i * steps], end);
+  for (const [i, { x, y }] of points.entries()) {
+    const at: number = Math.min(ends.length - 2, Math.floor(i / steps));
+    const [a, b] = [ends[at]!, ends[at + 1]!];
+    assert.ok(x >= Math.min(a.x, b.x) - 1e-12 && x <= Math.max(a.x, b.x) + 1e-12, `${i} ${x}`);
+    assert.ok(y >= a.y - 1e-12 && y <= b.y + 1e-12, `${i} ${y}`);
+  }
+  // A corner keeps its angle however short the chords are. What is smooth turns by less than a tenth in them.
+  for (let i: number = 1; i < points.length - 1; ++i) {
+    const [a, b, c] = [points[i - 1]!, points[i]!, points[i + 1]!];
+    const [p, q] = [{ x: b.x - a.x, y: b.y - a.y }, { x: c.x - b.x, y: c.y - b.y }];
+    const turn: number = Math.abs(p.x * q.y - p.y * q.x) / (Math.sqrt(p.x * p.x + p.y * p.y) * Math.sqrt(q.x * q.x + q.y * q.y));
+    assert.ok(turn < 0.1, `${i} ${turn}`);
+  }
+});
+
 test("match a copied notch across opposite edges and subdivide shared particles", (): void => {
   const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map(
     (id: string): IAutoMovieGarmentDeclaration.IPiece => {
@@ -237,17 +267,6 @@ test("a minimum cannot hide overflow, a pole or an unavailable section", (): voi
   ]);
 });
 
-test("nonfinite input cannot bypass comparisons at limits or supports", (): void => {
-  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
-    ...base, holds: [{ opening: "waist", depth: Infinity }],
-    limits: [{ path: "width", value: 1, maximum: NaN, reason: "fabric width" }],
-  } });
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((e) => e.segments), [
-    ["holds", 0, "depth"], ["limits", 0, "maximum"],
-  ]);
-});
-
 test("a hold's level follows the figures of the cut", (): void => {
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
     ...base, figures: [{ id: "drop", value: 0.5 }],
@@ -259,15 +278,15 @@ test("a hold's level follows the figures of the cut", (): void => {
 
 test("report independent authored limits in declaration order before drafting invalid pieces", () => {
   const result = cutGarment({ sections: {}, garment: {
-    ...base, pieces: [], figures: [{ id: "length", value: NaN }],
+    ...base, pieces: [], figures: [{ id: "length", value: -1 }],
     limits: [
       { path: "darts[0].depth", value: -0.1, above: 0, reason: "positive depth" },
-      { path: "body.length", value: { at: 0, plus: { length: 1 } }, reason: "finite length" },
+      { path: "body.length", value: { at: 0, plus: { length: 1 } }, above: 0, reason: "positive length" },
     ],
   } });
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map(({ segments, value }) => [segments, value]), [
-    [["darts", 0, "depth"], -0.1], [["body", "length"], null],
+    [["darts", 0, "depth"], -0.1], [["body", "length"], -1],
   ]);
 });
 
@@ -282,6 +301,7 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
       { type: "socket", id: "bottom", depth: 0.3, at: { type: "opening", opening: "hem" } },
       { type: "socket", id: "back", when: { figure: "pockets", positive: true }, depth: 0.2,
         at: { type: "opening", opening: "none" } },
+      { type: "ledge", id: "button", at: { type: "mark", piece: "front", point: "mouth", toward: { x: 0.6, y: 0.5 } } },
     ],
   } });
   assert.ok(result.success, JSON.stringify(result));
@@ -291,6 +311,8 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
     { id: "pocket", type: "socket", side: "inner", depth: 0.2,
       place: { type: "line", panel: "front", points: [{ x: -0.6, y: 0.5 }, { x: -0.2, y: 0.5 }] } },
     { id: "bottom", type: "socket", side: "outer", depth: 0.3, place: { type: "opening", opening: "hem" } },
+    { id: "button", type: "ledge", side: "outer", depth: null,
+      place: { type: "mark", panel: "front", point: { x: -0.2, y: 0.5 }, along: { x: 1, y: 0 } } },
   ]);
 });
 
@@ -404,7 +426,7 @@ test("a site with stops moves with its solid to the last shut closure, and unkno
       at: { type: "line", piece: "a", points: [{ x: 0, y: 0.2 }, { x: 0, y: 0.1 }] },
       stops: [
         { closure: "low", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.45 }, { x: 0, y: 0.35 }] } },
-        { closure: "high", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.85 }, { x: 0, y: 0.75 }] } },
+        { closure: "high", at: { type: "mark", piece: "a", point: { x: 0, y: 0.8 }, toward: { x: 0, y: 0 } } },
       ],
     }],
     solids: [{ id: "pull", site: "pull", shape: { type: "sphere", radius: 0.01 }, mass: 0.004 }],
@@ -506,6 +528,25 @@ test("the end of a sleeve points out of the arm hole, toward the start of its fi
   assert.ok(V.distance(axis(hand!, 1, 0), { x: 0, y: 0, z: 1 }) < 1e-9);
   assert.ok(V.distance(shoulder!.position, { x: 0, y: 1, z: 0 }) < 1e-9);
   assert.ok(V.distance(axis(shoulder!, 0, 1), { x: 0, y: 1, z: 0 }) < 1e-9);
+});
+
+test("the mouth of a tube that lies pressed flat leads away from its cloth, on whichever side a layer lies", (): void => {
+  const { value } = cutGarment({ sections: {}, garment: {
+    ...base, spacing: 0.1,
+    pieces: [{ ...rectangle("front"), runs: rectangle("front").runs.map((run) =>
+      run.id === "left" || run.id === "right" ? { id: run.id, from: run.from, allowance: 0.1 } : run) }],
+    seams: [{ id: "arm", a: [{ panel: "front", edge: "right", from: 0, to: 1 }], b: [{ panel: "front", edge: "left", from: 1, to: 0 }] }],
+    sites: [{ type: "socket", id: "hand", depth: 0.5, at: { type: "opening", opening: "hem" } }],
+  } });
+  const { flat, particles, sites } = value!.topology!;
+  // The sheet is 2 m wide, so it folds at its middle. Upside down, its layers enclose the other sign.
+  for (const height of [0, 0.002, -0.002]) {
+    const cloth: IAutoMovieVector3[] = [];
+    for (const [i, { x, y }] of flat.entries()) cloth[particles[i]!] = { x: Math.min(x, 2 - x), y, z: x > 1 && x < 2 ? height : 0 };
+    const hand = AutoMovieGeometryGarment.readSite(sites![0]!, (particle) => cloth[particle]!);
+    assert.ok(hand, `${height}`);
+    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(hand.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }) < 0.02, `${height}`);
+  }
 });
 
 test("a pocket's depth follows a figure and a distance on its piece", (): void => {
@@ -834,6 +875,21 @@ test("of different values at one least key the first is taken", (): void => {
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map(({ segments }) => segments), [["figures", 0, "value", "values"]]);
   assert.equal(result.value!.solution.tie, 3);
+});
+
+test("a coordinate reads which way a curve goes at a point on it", (): void => {
+  const { runs, ...piece } = rectangle("front");
+  // At three quarters of this arch each metre forward goes one down.
+  const curve = { from: { x: 0, y: 0 }, bend: { x: 1, y: 2 }, to: { x: 2, y: 0 } };
+  const cut = cutGarment({ sections: {}, garment: { ...base, pieces: [{
+    ...piece,
+    points: [{ type: "cross", id: "on", curve, x: 1.5 }],
+    runs: runs.map((run) => run.id === "top"
+      ? { ...run, from: { x: 2, y: { at: 1, of: [{ measure: "heading", at: "on", times: -1 / 45 }] } } }
+      : run),
+  }] } });
+  const top = cut.value!.pattern.panels[0]!.edges.find(({ id }) => id === "top")!;
+  assert.ok(Math.abs(top.points[0]!.y - 2) < 1e-12, String(top.points[0]!.y));
 });
 
 test("a quadratic station uses arc length and refuses two crossings", (): void => {

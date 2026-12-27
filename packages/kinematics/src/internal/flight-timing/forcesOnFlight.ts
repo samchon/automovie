@@ -90,11 +90,14 @@ export function forcesOnFlight(props: {
       within: base,
       name: `A link of ${id}`,
     });
+    moves.warnings?.forEach((finding) => tell(finding));
     if (!moves.success) {
       moves.errors.forEach((finding) => tell(finding));
       return null;
     }
-    links.push(...influencedBody(one, rig, massesOfLinks(staging, pieces, one, start), moves.value).links);
+    links.push(
+      ...influencedBody(one, rig, massesOfLinks(staging, pieces, one, start), moves.value).links,
+    );
   }
   const prepared: IAutoMovieStagingResult<IReader, IReader> = AutoMoviePhysicsInfluencePreparing.prepare(
     {

@@ -35,9 +35,7 @@ export function resolveGltfOptics(
     };
   }
   const panel: number | undefined =
-    node.mesh === undefined
-      ? undefined
-      : asset.meshes[node.mesh]![0]!.material;
+    node.mesh === undefined ? undefined : asset.meshes[node.mesh]![0]!.material;
   // Only the panel of an area light has a strength of its emission.
   if (
     panel !== undefined &&

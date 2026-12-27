@@ -1,0 +1,48 @@
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { locateCurvePass } from "./locateCurvePass";
+import { locateCurvePiece } from "./locateCurvePiece";
+import { readStagedCurve } from "./readStagedCurve";
+
+test("the two sides of a repeated knot use their own polynomial, rise and rate", () => {
+  const curve: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(1, 2, 4),
+    coefficients: Float64Array.of(0, 2, 0, 0, 2, 3, 0, 0),
+    repeats: { count: 3, rise: Float64Array.of(8) },
+  };
+  const values = new Float64Array(1), rates = new Float64Array(1);
+  for (const [second, value, left, right, a, b] of [
+    [1, 0, 0, 2, 0, 0], [2, 2, 2, 3, 0, 0], [4, 8, 3, 2, 0, 1],
+    [5, 10, 2, 3, 1, 1], [7, 16, 3, 2, 1, 2], [10, 24, 3, 0, 2, 2],
+  ] as const) {
+    for (const side of ["left", "right"] as const) {
+      assert.equal(locateCurvePiece(curve.times, second, side, 3).pass, side === "left" ? a : b);
+      readStagedCurve(curve, second, side, values, rates);
+      assert.deepEqual([values[0], rates[0]], [value, side === "left" ? left : right]);
+    }
+  }
+});
+
+test("a pass number advances at either side of the last safe boundary", () => {
+  const count = Number.MAX_SAFE_INTEGER;
+  const times = Float64Array.of(0, 1);
+  assert.equal(locateCurvePass(times, count - 1, "left", count), count - 2);
+  assert.equal(locateCurvePass(times, count - 1, "right", count), count - 1);
+  // The next representable integer beyond the safe range can have neither neighbour.
+  const stuck = 2 * (count + 1);
+  assert.equal(stuck + 1, stuck);
+  assert.equal(stuck - 1, stuck);
+  for (const invalid of [0, 1.5, count + 1])
+    assert.throws(() => locateCurvePass(times, 0, "left", invalid), RangeError);
+});
+
+test("coincident rounded starts still select the first left and last right pass", () => {
+  // The spacing doubles at 2. Half steps there round to the even endpoint.
+  const step = Number.EPSILON;
+  const times = Float64Array.of(1, 1 + step);
+  const first = 1 / step;
+  assert.equal(locateCurvePass(times, 2, "left", Number.MAX_SAFE_INTEGER), first - 1);
+  assert.equal(locateCurvePass(times, 2, "right", Number.MAX_SAFE_INTEGER), first + 1);
+});

@@ -27,7 +27,9 @@ export function adoptState(
   rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>,
 ): IAutoMovieStagedState | null {
   if (state === null) return null;
-  const bodies: readonly IAutoMovieStagedState.IBody[] = state.bodies.map((body) => {
+  const bodies: readonly IAutoMovieStagedState.IBody[] = state.bodies.map((
+    body,
+  ) => {
     const rig: IAutoMovieResolvedRig | null | undefined = rigs[body.id];
     if (
       !rig ||
@@ -52,14 +54,19 @@ function renumber(
   sample: IAutoMovieStagedSamplePresent,
   after: IAutoMovieResolvedRig,
 ): IAutoMovieStagedSamplePresent {
-  const whole: AutoMovieGeometryRigPoseOperations.IWholeRig = prepareWholeRig(before);
+  const whole: AutoMovieGeometryRigPoseOperations.IWholeRig = prepareWholeRig(
+    before,
+  );
   const { rig } = whole;
   const { values, frames } = whole.read(sample);
-  const rates: Float64Array | null = sample.rates && whole.rates(values, sample.rates);
+  const rates: Float64Array | null = sample.rates &&
+    whole.rates(values, sample.rates);
   const { links, coordinates } = matchRigs(rig, after);
   const linkOf = (link: number): number => links.indexOf(link);
   const couplingOf = (coupling: number): number =>
-    (after.rig.couplings ?? []).findIndex(({ id }) => id === before.rig.couplings![coupling]!.id);
+    (after.rig.couplings ?? []).findIndex(
+      ({ id }) => id === before.rig.couplings![coupling]!.id,
+    );
   return {
     ...sample,
     values: pickRows(values, coordinates, 1),

@@ -15,7 +15,6 @@ export function untestedCheck({
 >): AutoMovieKinematicsBaseChecking.IChecked {
   return {
     violations: [],
-    holds: [],
     untested: staging.statements.flatMap(({ statement, address }, number) =>
       statement.type === "instant"
         ? []

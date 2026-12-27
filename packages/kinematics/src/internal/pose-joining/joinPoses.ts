@@ -17,6 +17,7 @@ import { holdParted } from "./holdParted";
 import { orderKnots } from "./orderKnots";
 import { readPoseState } from "./readPoseState";
 import { settleEnd } from "./settleEnd";
+import { subtractBase } from "./subtractBase";
 import { tellJoin } from "./tellJoin";
 
 /**
@@ -75,25 +76,36 @@ export function joinPoses(
 
     const free: boolean = unknown.root && !hasAttitudeBelow(base, unknown.body);
     const states: IBodyKnot[] = [];
+    let relative: Float64Array | undefined;
     let first: IAutoMovieResolvedPose.IBody | undefined;
     for (const knot of knots) {
-      const read = (
-        pose: IAutoMovieResolvedPose,
-        side: "left" | "right",
-      ): IPoseState | null =>
-        readPoseState(
-          props,
-          unknown,
-          { relation, link: holder! },
-          pose,
-          knot.second,
-          side,
-          told,
-        );
-      const after: IPoseState | null = read(knot.after, "right");
-      const before: IPoseState | null = read(knot.before ?? knot.after, "left") ??
-        after;
-      if (!after || !before) continue;
+      const read = (pose: IAutoMovieResolvedPose): IPoseState | null =>
+        readPoseState(props, unknown, holder!, pose, knot.second, told);
+      const count: number = told.length;
+      const after: IPoseState | null = read(knot.after);
+      // One pose has one holder sweep. The base and the sign of the attitude
+      // may differ across the knot. Keep findings in their original side order.
+      const earlier: IAutoMovieResolvedPose = knot.before ?? knot.after;
+      const shared: IPoseState | null = after && earlier === knot.after && count === told.length
+        ? { values: after.values.slice(), rates: after.rates.slice() }
+        : null;
+      const start = after
+        ? subtractBase(
+            after,
+            props,
+            unknown,
+            relation,
+            knot.second,
+            "right",
+            told,
+          )
+        : undefined;
+      const left: IPoseState | null = shared ?? read(earlier);
+      if (left)
+        subtractBase(left, props, unknown, relation, knot.second, "left", told, relative);
+      if (!after) continue;
+      relative = start;
+      const before: IPoseState = left ?? after;
       if (free) {
         const earlier: IPoseState | undefined = states[states.length -
           1]?.after;

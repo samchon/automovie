@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraPolicy,
@@ -64,7 +65,8 @@ export function extractRecoveryImageFeatures(
       );
       // Only the layers that a feature names stay in memory.
       const picture: Float32Array = octave.layers[nearest]!;
-      const sigma: number = firstSigma * 2 ** (layer / intervals);
+      const sigma: number = firstSigma *
+        AutoMovieGeometryMath.pow(2, layer / intervals);
       for (
         const angle of
         measureRecoveryFeatureOrientations(
@@ -99,6 +101,7 @@ export function extractRecoveryImageFeatures(
   // Adaptive non-maximal suppression of Brown, Szeliski and Winder in O(N log N)
   // via descending-response incremental 2D spatial grid (bit-identical radiusSquared).
   const candidateCount: number = candidates.length;
+  const centreScale: number = AutoMovieGeometryMath.pow(2, 1 / (2 * intervals));
   if (candidateCount > 0) {
     const px: Float64Array = new Float64Array(candidateCount);
     const py: Float64Array = new Float64Array(candidateCount);
@@ -275,7 +278,7 @@ export function extractRecoveryImageFeatures(
       point: [x * spacing, y * spacing],
       // The difference of the blurs `s` and `q s` answers most strongly to a
       // blob of their geometric mean.
-      scale: sigma * 2 ** (1 / (2 * intervals)) * spacing,
+      scale: sigma * centreScale * spacing,
       orientationRadians: angle,
       response,
       descriptor,

@@ -36,7 +36,7 @@ export function endpointDerivative(
     // reorders the same arithmetic to avoid that rounding.
     function unresolved(candidate: number): boolean {
       return (
-        !Number.isFinite(candidate) ||
+        Math.abs(candidate) === Infinity ||
         (candidate === 0 && a[axis] !== b[axis])
       );
     }

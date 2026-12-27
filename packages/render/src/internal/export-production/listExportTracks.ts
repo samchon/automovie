@@ -32,7 +32,9 @@ export function listExportTracks(
 ): readonly IExportTrack[] {
   const tracks: IExportTrack[] = [];
   const sized: ReadonlySet<string> = new Set(
-    (model.outputs ?? []).flatMap(({ to }): readonly string[] => to.type === "scale" ? [to.part] : []),
+    (model.outputs ?? []).flatMap(({ to }): readonly string[] =>
+      to.type === "scale" ? [to.part] : [],
+    ),
   );
   const position: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
@@ -43,7 +45,11 @@ export function listExportTracks(
       if (object === undefined || !holds(object))
         errors.push(exportFrameError("parts." + part.id, part.id, "a rigid part of the drawn model"));
       else root("part", part.id, object);
-    } else if (sized.has(part.id) && (part.geometry.type !== "mesh" || !part.geometry.mesh.skin)) {
+    } else if (
+      sized.has(part.id) &&
+      (part.geometry.type !== "mesh" ||
+      !part.geometry.mesh.skin)
+    ) {
       const object: THREE.Object3D | undefined = target.parts.get(part.id);
       if (object === undefined)
         errors.push(exportFrameError("parts." + part.id, part.id, "a rigid part of the drawn model"));
@@ -184,10 +190,16 @@ export function listExportTracks(
       read();
       return rotation.toArray();
     });
-    bind(kind, name, "scale", (): number[] => {
-      read();
-      return hides?.() ? [0, 0, 0] : size.toArray();
-    }, resizes(kind, name) ? "sampled" : "STEP");
+    bind(
+      kind,
+      name,
+      "scale",
+      (): number[] => {
+        read();
+        return hides?.() ? [0, 0, 0] : size.toArray();
+      },
+      resizes(kind, name) ? "sampled" : "STEP",
+    );
   }
 
   /** Whether an output of the model moves the size of a node. */

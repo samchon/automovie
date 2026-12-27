@@ -106,8 +106,7 @@ export function timedWay(
     let beside: readonly number[] = state.rate.map(
       (rate: number, c: number): number => rate - Math.max(0, start) * way.read(0).slope[c]!,
     );
-    if (lengthOf(beside) <= ROUNDING * lengthOf(state.rate))
-      beside = zeros;
+    if (lengthOf(beside) <= ROUNDING * lengthOf(state.rate)) beside = zeros;
     if (pace.type === "fastest") {
       const braking: number = Math.min(
         limits.acceleration ?? Infinity,
@@ -120,7 +119,9 @@ export function timedWay(
       if (gain === Infinity || braking === Infinity)
         return refuse("missing", state.second, "A greatest acceleration in the pace or in the rig", "goes as fast as the limits allow, and nothing limits its acceleration, so its speed would jump.", "State the acceleration of the pace.");
       const sideways: number = lengthOf(
-        state.rate.map((rate: number, c: number): number => rate - start * way.read(0).slope[c]!),
+        state.rate.map(
+          (rate: number, c: number): number => rate - start * way.read(0).slope[c]!,
+        ),
       );
       if (way.size > 0 && sideways * (key.second - state.second) > tolerance)
         return refuse("conflict", state.second, "A speed along the way to the next key, or none", `goes straight to its key at ${key.second} s as fast as it can, and at ${state.second} s it comes with a speed beside that way.`, "Give the base a ramp, bring the movement before it to rest, or state another pace.");

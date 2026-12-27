@@ -63,7 +63,13 @@ export function declareHandBow(
   const look = build.surface === null ? {} : { surface: build.surface };
   const lowerHinge = { operator: "*", left: -1, right: hinge } as const;
   const limbs = [
-    { id: "lowerLimb", bend: "lowerBend", line: "string-lower", side: -1, hinge: lowerHinge },
+    {
+      id: "lowerLimb",
+      bend: "lowerBend",
+      line: "string-lower",
+      side: -1,
+      hinge: lowerHinge,
+    },
     { id: "upperLimb", bend: "upperBend", line: "string-upper", side: 1, hinge },
   ] as const;
   const curve = bowLimbCurve<AutoMovieArchetypeBow.Dimension>(

@@ -4,9 +4,62 @@ import { test } from "vitest";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { AutoMovieArchetypeBird as Bird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { assertJointContact } from "../test/archetypes/assertJointContact";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+
+for (const detail of ["low", "high"] as const)
+  test(`moving joins keep the ${detail} primaries clear through the wrist sweep`, () => {
+    for (const [length, span] of [[0.3, 0.67], [0.36, 0.5]] as const) {
+      const { reader } = prepareArchetype(Bird.create({ length, span, detail }, 13), {
+        tables: ["solids", "sweep"],
+      });
+      const { solids } = requireArchetypeFixture(reader.read({
+        type: "solids", state: {}, parts: ["trunk", "breast", "rump", "tail"],
+      }));
+      assert.ok(solids.length >= 4);
+      for (const stroke of [-90, 0, 90]) {
+        const shoulders = { leftShoulder: [stroke], rightShoulder: [stroke] };
+        const result = reader.read({
+          type: "sweep", obstacles: solids,
+          start: { ...shoulders, leftWrist: [0], rightWrist: [0] },
+          end: { ...shoulders, leftWrist: [90], rightWrist: [90] },
+        });
+        const sweep = requireArchetypeFixture(result);
+        assert.deepEqual(result.warnings ?? [], []);
+        assert.equal(sweep.part, null, `${span} m at ${stroke}: ${sweep.part} at ${sweep.phase}`);
+      }
+    }
+  });
+
+for (const detail of ["low", "high"] as const)
+  for (const [length, span, seed, build] of [
+    [0.3, 0.67, 13, {}], [0.36, 0.5, 29, {}], [0.33, 0.647, 37, { stroke: 81, tuck: 83 }],
+  ] as const)
+    test(`moving joins keep the ${detail} wrist at ${span} m on the shared face throughout the fold`, () => {
+      const { reader, site } = prepareArchetype(Bird.create({ length, span, detail, build }, seed), {
+        tables: ["pose", "mesh", "direction"],
+      });
+      for (const side of ["left", "right"] as const) {
+        const wrist = `${side}Wrist` as const;
+        const arm = `${side}-arm-wing`;
+        const hand = `${side}-hand-wing`;
+        assert.equal(reader.joints.find(({ id }) => id === wrist)?.parent, `${side}Shoulder`);
+        const { unit } = requireArchetypeFixture(reader.read({
+          type: "direction", state: {}, from: { site: wrist, axis: "y" },
+        }));
+        // Folding about this normal preserves both half-spaces. Raising the
+        // shoulder carries the entire join together.
+        assert.ok(Math.abs(unit.x) < 1e-10 && Math.abs(unit.z) < 1e-10);
+        const heights = (part: string) => requireArchetypeFixture(reader.read({
+          type: "mesh", part, state: {},
+        })).mesh.positions.filter((_, i) => i % 3 === 1);
+        const y = Math.min(...heights(arm));
+        assert.ok(Math.abs(y - Math.max(...heights(hand))) < 1e-10);
+        assertJointContact(reader, wrist, { ...site(wrist), y }, arm, hand);
+      }
+    });
 
 for (const [length, span, seed] of [[0.3, 0.67, 13], [0.36, 0.5, 29]] as const)
   for (const detail of ["low", "high"] as const)

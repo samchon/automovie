@@ -47,7 +47,7 @@ export function flexingDeck<D extends string>(deck: {
       part,
       about: { x: 1, y: 0, z: 0 },
       sag: flex,
-      longest: scaled<D>(1 / 2 ** HALVINGS, length),
+      longest: scaled<D>(1 / (1 << HALVINGS), length),
       halvings: HALVINGS,
       held: share(middle),
       form: [
@@ -60,7 +60,12 @@ export function flexingDeck<D extends string>(deck: {
       ],
       by: { coordinate: { of: "flex" }, full: flex },
     },
-    channel: { id: "flex", unit: "m", range: { least: scaled<D>(-1, flex), most: flex }, rest: 0 },
+    channel: {
+      id: "flex",
+      unit: "m",
+      range: { least: scaled<D>(-1, flex), most: flex },
+      rest: 0,
+    },
   };
 }
 

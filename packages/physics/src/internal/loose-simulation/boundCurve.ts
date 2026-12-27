@@ -10,7 +10,10 @@ export function boundCurve(
   const { times, coefficients, repeats } = curve;
   const value: Float64Array = new Float64Array(1);
   const found: number[] = [];
-  for (const [second, side] of [[start, "right"], [end, "left"]] as const) {
+  for (const [second, side] of [
+    [start, "right"],
+    [end, "left"],
+  ] as const) {
     Cubic.readStagedCurve(curve, second, side, value);
     found.push(value[0]);
   }

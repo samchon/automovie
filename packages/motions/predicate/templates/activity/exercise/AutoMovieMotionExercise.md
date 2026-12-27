@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-`exercise` returns one act that stands still, goes through the positions of the named exercise and closes, with the arms and the weights' grips beside the course.
+`exercise` returns one act of a course into the exercise, a repeat of one repetition for each side that works, a course out of it, the gestures of the arms on both courses and the grips of what the hands hold.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`side`, `still`, and the grip closing durations (`loads.arrives`, `loads.closes`) are required authored inputs (`AutoMovieMotionExercise.ts:56-79,120-127`). Lowering uniform repetitions without per-beat `seconds` overrides into `AutoMovieMotionPassage.repeat` is a lossless structural lowering locked by `AutoMovieMotionExercise.test.ts:51-92`, computing no hidden physical values.
+Every position, contact and balance is stated as a wish or a join, with its place in a repetition as declared sums of seconds that the compiler reads. `side`, `still` and the durations of a grip are inputs of the author.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExercise.test.ts` plays `reverseLunge`, `curl`, `plank`, `wallSit` on a thing, `loads`, `alternates`, `ground`, and `stood` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionExercise.test.ts` reads from the declaration which parts bear the body in lunges, jumping jacks, crunches, calf raises, a plank and a seat at a wall, the seconds of repetitions and the weights in the balance. No case plays an exercise.
 
-- satisfied: true
+- satisfied: false

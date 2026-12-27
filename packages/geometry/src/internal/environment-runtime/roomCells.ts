@@ -64,9 +64,15 @@ export function roomCells(
       const z: number = (p.x - q.x) / norm;
       planes.push({ normal: { x, y: 0, z }, offset: x * p.x + z * p.y });
     }
-    return { id: id + "/" + index, planes: planes.map((plane) => {
-      const normal: IAutoMovieVector3 = rotateVector(frame.rotation, plane.normal);
-      return { normal, offset: plane.offset + dot(normal, frame.position) };
-    }) };
+    return {
+      id: id + "/" + index,
+      planes: planes.map((plane) => {
+        const normal: IAutoMovieVector3 = rotateVector(
+          frame.rotation,
+          plane.normal,
+        );
+        return { normal, offset: plane.offset + dot(normal, frame.position) };
+      }),
+    };
   }
 }

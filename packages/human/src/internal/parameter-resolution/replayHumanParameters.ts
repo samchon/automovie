@@ -33,17 +33,25 @@ export function replayHumanParameters(
     return {
       success: false,
       value: null,
+      ...(estimate.warnings && { warnings: estimate.warnings }),
       errors: [humanParameterError(
         "syntax", "$.observed", "matching body observations",
         "The estimate belongs to different body measurements.",
       )],
     };
   const findings: IAutoMovieHumanError[] = [];
-  const value = applyHumanEstimate(author.value, estimate.value, findings);
-  return {
-    success: true,
-    value,
-    ...(findings.length && { warnings: findings.map((error): IAutoMovieHumanError =>
-      ({ ...error, severity: "warning" })) }),
-  };
+  const observations: IAutoMovieHumanError[] = [];
+  const value: ReturnType<typeof applyHumanEstimate> = applyHumanEstimate(
+    author.value,
+    estimate.value,
+    findings,
+    observations,
+    factories,
+  );
+  const warnings: IAutoMovieHumanError[] = [
+    ...(estimate.warnings ?? []),
+    ...findings.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
+    ...observations,
+  ];
+  return { success: true, value, ...(warnings.length && { warnings }) };
 }

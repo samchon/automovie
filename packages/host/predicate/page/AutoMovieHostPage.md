@@ -76,32 +76,6 @@ No test calls this public unit; No test passes it to `serveDrawPage`. Repair: ad
 
 - satisfied: false
 
-# src/page/AutoMovieHostPage.ts#AutoMovieHostPage.archiveLocator
-
-## @evidence .agents/skills/contracts/clauses.md#general-commands-and-explicit-state
-
-Root and producer name come from the caller; the path includes the SDK fingerprint.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
-
-Locates without preparing. Publishes no file and holds no lease, process or folder.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
-
-Refuses a producer name or hash of another form with a message naming the expected form.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
-
-`page/AutoMovieHostPage.test.ts` calls `archiveLocator`: it matches the archive path of one production, differs for another producer and refuses a bad hash and `../cloth`. CI `0c3c9c9833` job `unit (rest)` (160235514070) passed; host sources are unchanged since that commit.
-
-- satisfied: true
-
 # src/page/AutoMovieHostPage.ts#AutoMovieHostPage.findFreePort
 
 ## @evidence .agents/skills/contracts/clauses.md#general-commands-and-explicit-state

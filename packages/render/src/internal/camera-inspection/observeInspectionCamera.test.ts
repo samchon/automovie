@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
-import { gradeOcclusion } from "./gradeOcclusion";
+import { describe, test } from "vitest";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { AutoMovieRenderInspectionCamera } from "../../index";
 import {
   BoxGeometry,
+  Group,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -13,182 +13,150 @@ import {
 
 import { nclose, ulps } from "@automovie/config";
 
-/**
- * A required box is checked against actual delivery projection and depth while
- * sparse opaque witnesses and exact pixel-occlusion policy stay separate.
- *
- * 1. A shifted box survives the wide frame and lies wholly outside a narrower
- *    delivery frame and a left-hand crop. In the square frame, unit boxes at
- *    depth 5 m centred at x 3.5, 5 and 6.5 m are `possible`, `crosses-side` and
- *    `outside`. Near- and far-plane exclusions have distinct outcomes, even on
- *    the optical axis.
- * 2. An opaque wall blocks all sampled target rays. Stacked walls select the
- *    closest blocker on the camera's layers. A coplanar wall gives no strict
- *    witness. Sliding the wall to one side gives both blocked and clear
- *    witnesses. An alpha-tested wall leaves the rays through its box uncertain, and a
- *    low budget leaves occlusion unmeasured.
- * 3. An exact 25/100 pixel loss passes an inclusive 25% threshold and fails a
- *    lower threshold. Zero and invalid pixel counts have distinct states.
- *
- */
-test("observes a camera's framing, clipping and pixel coverage", (): void => {
+/** A unit box 5 m before a square 90 degree camera that sees from 1 to 20 m. */
+interface IStage {
+  scene: Scene;
+  camera: PerspectiveCamera;
+  target: Mesh;
+  observe(triangleBudget?: number): IAutoMovieCameraInspection.IResult;
+}
+
+function stage(): IStage {
   const scene: Scene = new Scene();
-  const camera: PerspectiveCamera = new PerspectiveCamera(90, 2, 1, 20);
-  const geometry: BoxGeometry = new BoxGeometry(1, 1, 1);
-  const beauty: MeshBasicMaterial = new MeshBasicMaterial();
-  const target: Mesh = new Mesh(geometry, beauty);
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 1, 20);
+  const target: Mesh = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
+  target.position.set(0, 0, -5);
   scene.add(target);
-  function observe(
-    triangleBudget: number = 0,
-  ): IAutoMovieCameraInspection.IResult {
-    return AutoMovieRenderInspectionCamera.observe({
-      scene,
-      camera,
-      target,
-      triangleBudget,
-    });
-  }
-
-  target.position.set(7, 0, -5);
-  assert.deepEqual(observe().framing, "possible");
-  camera.aspect = 1;
-  camera.updateProjectionMatrix();
-  assert.deepEqual(observe().framing,
-    "outside",
-  );
-  const pixels = AutoMovieRenderInspectionCamera.measurePlacedPixels(
-    {
-      scene,
-      camera,
-      width: 80,
-      height: 60,
-      mode: "viewer",
-      time: { filmTime: 0 },
-    },
+  return {
+    scene,
+    camera,
     target,
-  );
-  assert.ok(!pixels.success && pixels.value === null);
-  assert.equal(pixels.errors[0]?.path, "$input.sample.auditRaster");
-  assert.equal(pixels.errors[0]?.reason, "Native placed pixels require a capture or delivery renderer audit.");
-  for (const [x, framing] of [
-    [3.5, "possible"],
-    [5, "crosses-side"],
-    [6.5, "outside"],
-  ] as const) {
-    target.position.set(x, 0, -5);
-    assert.deepEqual(observe().framing,
-      framing,
-    );
-  }
-  target.position.set(7, 0, -5);
-  camera.setViewOffset(200, 100, 0, 0, 100, 100);
-  assert.deepEqual(observe().framing,
-    "outside",
-  );
-  camera.clearViewOffset();
+    observe: (triangleBudget: number = 0): IAutoMovieCameraInspection.IResult =>
+      AutoMovieRenderInspectionCamera.observe({ scene, camera, target, triangleBudget }),
+  };
+}
 
-  target.position.set(0, 0, -0.25);
-  assert.deepEqual(observe().framing,
-    "before-near",
-  );
-  target.position.z = -22;
-  assert.deepEqual(observe().framing,
-    "past-far",
-  );
-  target.position.z = -1;
-  assert.deepEqual(observe().framing,
-    "possible",
-  );
-
-  target.position.z = -5;
-  const blockerMaterial: MeshBasicMaterial = new MeshBasicMaterial();
-  const wall: Mesh = new Mesh(geometry, blockerMaterial);
-  wall.position.set(0, 0, -3);
+/** A thin wall of 2 x 2 m that hides the whole target from z = -3. */
+function wallAt(z: number, material: MeshBasicMaterial): Mesh {
+  const wall: Mesh = new Mesh(new BoxGeometry(1, 1, 1), material);
+  wall.position.set(0, 0, z);
   wall.scale.set(2, 2, 0.1);
-  scene.add(wall);
-  const blocked: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
-  assert.ok(blocked.status === "witnesses" &&
-      blocked.samples.blocked > 0 &&
-      blocked.samples.clear === 0 &&
-      blocked.samples.blocker !== undefined &&
-      nclose(blocked.samples.blocker.z, -2.95, ulps(4, 2, "single")),
-  );
-  assert.deepEqual(observe(23).occlusion.status,
-    "unmeasured",
-  );
-  const fartherWall: Mesh = new Mesh(geometry, blockerMaterial);
-  fartherWall.position.z = -4;
-  fartherWall.scale.copy(wall.scale);
-  scene.remove(wall);
-  scene.add(fartherWall, wall);
-  const stacked: IAutoMovieCameraInspection.IOcclusion = observe(36).occlusion;
-  assert.ok(stacked.status === "witnesses" &&
-      stacked.samples.blocked === 9 &&
-      stacked.samples.blocker !== undefined &&
-      nclose(stacked.samples.blocker.z, -2.95, ulps(4, 2, "single")),
-  );
-  wall.layers.set(1);
-  const onCameraLayer: IAutoMovieCameraInspection.IOcclusion =
-    observe(36).occlusion;
-  assert.ok(onCameraLayer.status === "witnesses" &&
-      onCameraLayer.samples.blocked === 9 &&
-      onCameraLayer.samples.blocker !== undefined &&
-      nclose(onCameraLayer.samples.blocker.z, -3.95, ulps(4, 2, "single")),
-  );
-  wall.layers.set(0);
-  scene.remove(fartherWall);
-  wall.position.z = -4.55;
-  assert.deepEqual(observe(24).occlusion.status,
-    "unmeasured",
-  );
-  wall.position.z = -3;
-  wall.position.x = -1.05;
-  const partial: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
-  assert.ok(partial.status === "witnesses" &&
-      partial.samples.blocked > 0 &&
-      partial.samples.clear > 0,
-  );
-  // Where the holes of a surface are is unknown, but not that a ray passes its box.
-  blockerMaterial.alphaTest = 0.5;
-  const pierced: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
-  assert.ok(pierced.status === "witnesses" &&
-      pierced.samples.blocked === 0 &&
-      pierced.samples.clear === partial.samples.clear &&
-      pierced.samples.uncertain === partial.samples.blocked,
-  );
+  return wall;
+}
 
-  function exact(
-    isolated: number,
-    visible: number,
-    maxOcclusionRatio: number,
-  ): IAutoMovieCameraInspection.IOcclusion {
-    return gradeOcclusion(
-      {
-        framing: "possible",
-        maxOcclusionRatio,
-        pixels: { isolated, visible },
-      },
-    ).occlusion;
-  }
-  assert.deepEqual(exact(100, 75, 0.25).status,
-    "within-limit",
-  );
-  const exceeded: IAutoMovieCameraInspection.IOcclusion = exact(100, 75, 0.2);
-  assert.ok(exceeded.status === "above-limit" && nclose(exceeded.ratio, 0.25, ulps(1, 4)),
-  );
-  assert.deepEqual(exact(0, 0, 0).status,
-    "no-target-pixels",
-  );
-  assert.throws(
-    (): IAutoMovieCameraInspection.IOcclusion => exact(20, 21, 0),
-    /inconsistent pixel counts/u,
-  );
-  camera.projectionMatrix.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-  assert.deepEqual(observe().framing,
-    "unavailable",
-  );
+function samplesOf({ occlusion }: IAutoMovieCameraInspection.IResult): IAutoMovieCameraInspection.IWitnesses {
+  assert.ok(occlusion.status === "witnesses", occlusion.status);
+  return occlusion.samples;
+}
 
-  geometry.dispose();
-  beauty.dispose();
-  blockerMaterial.dispose();
+describe("observeInspectionCamera", (): void => {
+  test("grades a box by the sides of the delivered frame", (): void => {
+    const { camera, target, observe }: IStage = stage();
+    // The right side of the frame runs through x = -z, so the box from 5.5 on only touches it.
+    for (const [x, framing] of [
+      [3.5, "possible"],
+      [5, "crosses-side"],
+      [6, "crosses-side"],
+      [6.5, "outside"],
+    ] as const) {
+      target.position.x = x;
+      assert.equal(observe().framing, framing, `x = ${x}`);
+    }
+    target.position.x = 7;
+    camera.aspect = 2;
+    camera.updateProjectionMatrix();
+    assert.equal(observe().framing, "possible");
+    // The left half of the wide gate ends at x = 0.
+    camera.setViewOffset(200, 100, 0, 0, 100, 100);
+    assert.equal(observe().framing, "outside");
+  });
+
+  test("tells a box before the near plane from one past the far plane", (): void => {
+    const { target, observe }: IStage = stage();
+    for (const [z, framing] of [
+      [-0.25, "before-near"],
+      [-1, "possible"],
+      [-22, "past-far"],
+    ] as const) {
+      target.position.z = z;
+      assert.equal(observe().framing, framing, `z = ${z}`);
+    }
+  });
+
+  test("has no framing for a target that is not displayed or a camera without a picture", (): void => {
+    const hidden: IStage = stage();
+    const group: Group = new Group();
+    hidden.scene.add(group);
+    group.add(hidden.target);
+    assert.equal(hidden.observe().framing, "possible");
+    group.visible = false;
+    assert.equal(hidden.observe().framing, "unavailable");
+
+    const loose: IStage = stage();
+    loose.target.removeFromParent();
+    assert.equal(loose.observe().framing, "unavailable");
+
+    const flat: IStage = stage();
+    flat.camera.projectionMatrix.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    assert.equal(flat.observe().framing, "unavailable");
+  });
+
+  test("refuses to count placed pixels without a renderer that draws them", (): void => {
+    const { scene, camera, target }: IStage = stage();
+    const pixels = AutoMovieRenderInspectionCamera.measurePlacedPixels(
+      { scene, camera, width: 80, height: 60, mode: "viewer", time: { filmTime: 0 } },
+      target,
+    );
+    assert.ok(!pixels.success && pixels.value === null);
+    assert.equal(pixels.errors[0]?.path, "$input.sample.auditRaster");
+    assert.equal(pixels.errors[0]?.reason, "Native placed pixels require a capture or delivery renderer audit.");
+  });
+
+  test("finds every ray to the target blocked by an opaque wall, and measures nothing one triangle short", (): void => {
+    const { scene, observe }: IStage = stage();
+    scene.add(wallAt(-3, new MeshBasicMaterial()));
+    const { blocked, clear, blocker }: IAutoMovieCameraInspection.IWitnesses = samplesOf(observe(24));
+    assert.deepEqual([blocked, clear], [9, 0]);
+    assert.ok(nclose(blocker!.z, -2.95, ulps(4, 2, "single")), `${blocker!.z}`);
+    assert.equal(observe(23).occlusion.status, "unmeasured");
+  });
+
+  test("names the closest blocker on the camera's layers", (): void => {
+    const { scene, observe }: IStage = stage();
+    const near: Mesh = wallAt(-3, new MeshBasicMaterial());
+    scene.add(wallAt(-4, new MeshBasicMaterial()), near);
+    for (const [layer, z] of [
+      [0, -2.95],
+      [1, -3.95],
+    ] as const) {
+      near.layers.set(layer);
+      const { blocked, blocker }: IAutoMovieCameraInspection.IWitnesses = samplesOf(observe(36));
+      assert.equal(blocked, 9);
+      assert.ok(nclose(blocker!.z, z, ulps(4, 2, "single")), `layer ${layer}: ${blocker!.z}`);
+    }
+  });
+
+  test("takes no witness from a wall that lies in the target's own face", (): void => {
+    const { scene, observe }: IStage = stage();
+    scene.add(wallAt(-4.55, new MeshBasicMaterial()));
+    assert.equal(observe(24).occlusion.status, "unmeasured");
+  });
+
+  test("leaves the rays through a pierced wall uncertain and the rays beside it clear", (): void => {
+    const { scene, observe }: IStage = stage();
+    const material: MeshBasicMaterial = new MeshBasicMaterial();
+    const wall: Mesh = wallAt(-3, material);
+    wall.position.x = -1.05;
+    scene.add(wall);
+    const solid: IAutoMovieCameraInspection.IWitnesses = samplesOf(observe(24));
+    assert.ok(solid.blocked > 0, `${solid.blocked} blocked`);
+    assert.ok(solid.clear > 0, `${solid.clear} clear`);
+    // Where the holes of a surface are is unknown, but not that a ray passes its box.
+    material.alphaTest = 0.5;
+    const pierced: IAutoMovieCameraInspection.IWitnesses = samplesOf(observe(24));
+    assert.deepEqual(
+      [pierced.blocked, pierced.clear, pierced.uncertain],
+      [0, solid.clear, solid.blocked],
+    );
+  });
 });

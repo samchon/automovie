@@ -3,11 +3,14 @@ import {
   AutoMovieFilmParticleProfile,
   AutoMovieFilmRenderNode,
 } from "@automovie/film";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
+  IAutoMovieCompilerFinding,
   IAutoMovieEffectParticle,
   IAutoMovieEffectSample,
   IAutoMovieMesh,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -29,8 +32,8 @@ import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformat
  * updates it at each placement of its shot. The caller removes the mesh from
  * its scene and then releases it with `dispose`.
  *
- * An effect that cannot be prepared, or not sampled at a second, shows nothing,
- * and its mesh carries the fault `effect-undrawn` or `effect-unsampled`. A profile
+ * A corrected stream or partial sample is drawn with its findings. An absent
+ * value shows nothing and carries `effect-undrawn` or `effect-unsampled`. A profile
  * that cannot be read gives way to the default one, by `particle-profile`.
  *
  * @param resolve Finds a material of the shot by its id. One that nobody
@@ -43,10 +46,7 @@ export function buildInstancedEffect(
 ): IAutoMovieRenderEffectViewerObject {
   const prepared: ReturnType<typeof physics.effect> = physics.effect(effect);
   const reader = prepared.value;
-  // The number of an effect that was not prepared may be the wrong one.
-  const capacity: number = reader === null
-    ? 0
-    : effect.recipe.budget.maxParticles;
+  const capacity: number = reader?.capacity ?? 0;
   const { shape, turn } = effect.recipe.particle;
   const stated = effect.recipe.particle.profile ??
     AutoMovieFilmParticleProfile.DEFAULT;
@@ -81,10 +81,7 @@ export function buildInstancedEffect(
     AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id);
   bindVertexDeformations(mesh, [createParticleCoverage(profile)]);
   mesh.count = 0;
-  if (!prepared.success) setDrawFault(mesh, {
-    code: "effect-undrawn",
-    message: `The effect "${effect.id}" is left out, because it could not be prepared: ${prepared.errors.map(({ reason }): string => reason).join(" ")}`,
-  });
+  report(prepared, "prepare");
   if (fault !== null) setDrawFault(mesh, {
     code: "particle-profile",
     message: `The particles of the effect "${effect.id}" have the default profile, because their own cannot be read. ${fault}`,
@@ -104,7 +101,7 @@ export function buildInstancedEffect(
   const stats: IAutoMovieRenderEffectViewerStats = {
     active: false,
     particles: 0,
-    cap: capacity,
+    cap: reader?.maxParticles ?? 0,
     intensity: 0,
   };
   const cameraPosition: THREE.Vector3 = new THREE.Vector3();
@@ -122,12 +119,12 @@ export function buildInstancedEffect(
       camera.getWorldQuaternion(cameraQuaternion);
       const result: ReturnType<typeof reader.read> = reader.read({ time });
       clearDrawFaults(mesh, "effect-unsampled");
-      if (!result.success) {
-        setDrawFault(mesh, {
-          code: "effect-unsampled",
-          message: `The effect "${effect.id}" is left out, because it could not be sampled: ${result.errors.map(({ reason }): string => reason).join(" ")}`,
-        });
+      clearDrawFaults(mesh, "effect-sample");
+      report(result, "sample");
+      if (result.value === null) {
         mesh.visible = false;
+        mesh.count = 0;
+        delete stats.omitted;
         Object.assign(stats, { active: false, particles: 0, intensity: 0 });
         return;
       }
@@ -149,7 +146,7 @@ export function buildInstancedEffect(
         const at: number = index * 16;
         place(particle, matrixArray, at);
         // The length of a streak is never below its size.
-        largest = Math.max(largest, Math.hypot(
+        largest = Math.max(largest, AutoMovieGeometryMath.hypot(
           matrixArray[at + 4]!,
           matrixArray[at + 5]!,
           matrixArray[at + 6]!,
@@ -175,12 +172,41 @@ export function buildInstancedEffect(
       ]),
     ),
   };
+
+  function report(
+    result: IAutoMovieResult<unknown, IAutoMovieCompilerFinding>,
+    stage: "prepare" | "sample",
+  ): void {
+    const code: string = stage === "prepare"
+      ? "effect-preparation"
+      : "effect-sample";
+    if (!result.success) {
+      const absent: boolean = result.value === null;
+      setDrawFault(mesh, {
+        code: absent
+          ? stage === "prepare"
+            ? "effect-undrawn"
+            : "effect-unsampled"
+          : code,
+        message: `Effect "${effect.id}" ${absent ? "is left out" : "is drawn as far as available"}. ${result.errors.map(({ reason }) => reason).join(" ")}`,
+      });
+    }
+    if (result.warnings?.length) setDrawFault(mesh, {
+      code,
+      about: "warnings",
+      category: "warning",
+      message: `Effect "${effect.id}". ${result.warnings.map(({ reason }) => reason).join(" ")}`,
+    });
+  }
 }
 
 /** Buffers of a stated shape, with the ball that holds it. */
 function buildShape(mesh: IAutoMovieMesh): THREE.BufferGeometry {
   // Only an atlas can fail to give buffers.
-  const geometry: THREE.BufferGeometry = buildGeometry({ type: "mesh", mesh }).value!;
+  const geometry: THREE.BufferGeometry = buildGeometry({
+    type: "mesh",
+    mesh,
+  }).value!;
   geometry.computeBoundingSphere();
   return geometry;
 }

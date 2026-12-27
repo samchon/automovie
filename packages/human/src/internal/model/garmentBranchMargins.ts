@@ -9,6 +9,8 @@ export function garmentBranchMargins(
     return { maximum: clearance };
   return {
     maximum: thickness.maximum / 2,
-    faces: Float64Array.from(thickness.faces, (full) => Math.max(clearance, full / 2)),
+    faces: Float64Array.from(thickness.faces, (full) =>
+      Math.max(clearance, full / 2),
+    ),
   };
 }

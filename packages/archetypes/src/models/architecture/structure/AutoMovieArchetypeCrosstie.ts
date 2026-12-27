@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import type { TIE_SIZES } from "../../../internal/mounted-fixtures/TIE_SIZES";
 import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a timber crosstie of a railway. */
 export namespace AutoMovieArchetypeCrosstie {
@@ -32,7 +35,12 @@ export namespace AutoMovieArchetypeCrosstie {
     AutoMovieArchetypeCrosstie.Affordance,
     ObstacleDimension
   > {
-    return createCrosstieArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createCrosstieArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.crosstie,
+    );
   }
   /**
    * The affordance ids:
@@ -73,7 +81,8 @@ export namespace AutoMovieArchetypeCrosstie {
    * selects a complete measured profile, which a size stated beside it conflicts
    * with.
    */
-  export interface IParams extends Partial<Record<Fixed, number>> {
+  export interface IParams
+    extends Partial<Record<Fixed, number>>, Detail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to `obstacle`. */
     id?: string;

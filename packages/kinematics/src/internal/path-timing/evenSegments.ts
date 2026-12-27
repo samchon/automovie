@@ -15,9 +15,15 @@ export function evenSegments(
   ramp: number,
   duration: number,
 ): readonly ITimingSegment[] {
-  const speed: number = (to - from - (ramp * (start + end)) / 2) / (duration - ramp);
-  const first: number = (4 * (speed - start)) / ramp ** 2;
-  const last: number = (4 * (end - speed)) / ramp ** 2;
+  const speed: number = (to -
+    from -
+    (ramp *
+    (start +
+    end)) / 2) /
+    (duration -
+    ramp);
+  const first: number = (4 * (speed - start)) / (ramp * ramp);
+  const last: number = (4 * (end - speed)) / (ramp * ramp);
   const half: number = ramp / 2;
   return [
     { seconds: half, acceleration: 0, jerk: first },

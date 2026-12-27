@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 

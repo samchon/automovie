@@ -31,8 +31,18 @@ export interface IFilmMediumPassProps {
   index: number;
 
   /**
+   * The samples that the picture is the mean of; absent for a single draw.
+   */
+  count?: number;
+
+  /**
    * How the picture's alpha is kept; absent marches an opaque picture, as
    * `buildMediumShader` states for each.
    */
   alpha?: AutoMovieRenderFilmAlpha;
+
+  /**
+   * The visible objects of the scene, where the caller lists them.
+   */
+  shown?: readonly THREE.Object3D[];
 }

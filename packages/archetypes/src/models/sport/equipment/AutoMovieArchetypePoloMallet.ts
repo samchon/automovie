@@ -5,10 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { POLO_MALLET_REFERENCE } from "../../../internal/sport-implements/POLO_MALLET_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import{ POLO_MALLET_REFERENCE } from "../../../internal/sport-implements/POLO_MALLET_REFERENCE";
 import { POLO_MALLET_UNITS } from "../../../internal/sport-implements/POLO_MALLET_UNITS";
-import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The mallet a polo player strikes the ball with from the saddle. */
 export namespace AutoMovieArchetypePoloMallet {
@@ -67,7 +71,10 @@ export namespace AutoMovieArchetypePoloMallet {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.poloMallet;
 
   /** The parameters: the sizes of one mallet, as its author measured it. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -105,6 +112,8 @@ export namespace AutoMovieArchetypePoloMallet {
    * of a forehand (a backhand strikes with the other side). A cane with a
    * measured `whip` bends about `X`, fore and aft of the swing.
    *
+   * Use `detail: "high"` for a round-ended head with turned rings and a wound grip.
+   *
    * @param params Any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -116,7 +125,13 @@ export namespace AutoMovieArchetypePoloMallet {
     AutoMovieArchetypePoloMallet.Affordance,
     AutoMovieArchetypePoloMallet.Dimension
   > {
-    return createPoloMalletArchetype(params, seed);
+    const { detail, ...mallet } = params;
+    return dressModel(
+      createPoloMalletArchetype(mallet, seed),
+      detail,
+      SPORT_DRESSES.poloMallet,
+      () => SPORT_DRAWINGS.poloMallet,
+    );
   }
 
   /** Each dimension's unit. */

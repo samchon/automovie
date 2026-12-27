@@ -19,7 +19,12 @@ export function settleValues(
 ): void {
   const { rig, columns } = body;
   const cut = (coordinate: number): void => {
-    const { least, most } = Room.roomOf(rig, coordinate, values);
+    let { least, most } = Room.roomOf(rig, coordinate, values);
+    const bound = body.travel?.get(coordinate);
+    if (bound && bound.least <= most && bound.most >= least) {
+      least = Math.max(least, bound.least);
+      most = Math.min(most, bound.most);
+    }
     if (values[coordinate]! < least) values[coordinate] = least;
     else if (values[coordinate]! > most) values[coordinate] = most;
   };

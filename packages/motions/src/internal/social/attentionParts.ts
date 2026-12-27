@@ -1,4 +1,7 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieFrameReference } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieFrameReference,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
@@ -28,9 +31,22 @@ export namespace attentionParts {
     part: Part,
     toward: IAutoMovieFrameReference,
   ): Required<Pick<AutoMovieMotionReach.ILook, "id" | "frame" | "axis" | "toward" | "within" | "by">> {
-    const by = (joints: readonly string[]): readonly IAutoMovieCoordinateReference[] =>
-      joints.flatMap((joint) => ["twist", "flexion"].map((axis) => bodyOf.joint(body, joint, axis)));
-    const [within, joints] = part === "head" ? ([15, ["neck", "head"]] as const) : ([1, [part]] as const);
-    return { id: part, frame: onPart(body, part), axis: AHEAD, toward, within, by: by(joints) };
+    const by = (
+      joints: readonly string[],
+    ): readonly IAutoMovieCoordinateReference[] =>
+      joints.flatMap((joint) =>
+        ["twist", "flexion"].map((axis) => bodyOf.joint(body, joint, axis)),
+      );
+    const [within, joints] = part === "head"
+      ? ([15, ["neck", "head"]] as const)
+      : ([1, [part]] as const);
+    return {
+      id: part,
+      frame: onPart(body, part),
+      axis: AHEAD,
+      toward,
+      within,
+      by: by(joints),
+    };
   }
 }

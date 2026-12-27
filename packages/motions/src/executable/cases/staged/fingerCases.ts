@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBanknote, AutoMovieArchetypeBook, AutoMovieArchetypePen, AutoMovieArchetypePhone, AutoMovieArchetypePlayingCard } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieStagingRotation, IAutoMovieVector3 } from "@automovie/interface";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -92,7 +92,7 @@ function lays(name: string, card: boolean): IStagedCase {
 /** What the right hand holds before the chest moves in it: about its length, along it, about itself, and into the palm. */
 function regrasps(): readonly IStagedCase[] {
   const moves = (name: string, thing: () => IPlacedModel, grip: IAutoMovieMotionJoin, arrives: number, { by = ORIGIN, turned = LEVEL, hold }: {
-    readonly by?: IAutoMovieVector3; readonly turned?: IAutoMovieQuaternion; readonly hold: IAutoMovieDirections;
+    readonly by?: IAutoMovieVector3; readonly turned?: IAutoMovieStagingRotation; readonly hold: IAutoMovieDirections;
   }): IStagedCase => {
     const { a, b } = grip;
     return companyCase(name, {
@@ -104,8 +104,8 @@ function regrasps(): readonly IStagedCase[] {
           move: {
             type: "slides", grip: { a, b, lead: 1 }, hold,
             way: {
-              pace: { type: "keyed" }, points: [{ place: ORIGIN, at: at("begin") }, { place: by, at: at("regrasped") }],
-              attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: LEVEL }, { at: at("regrasped"), rotation: turned }] },
+              pace: { type: "keyed" }, points: [{ place: ORIGIN, at: at("moves/begin") }, { place: by, at: at("moves/regrasped") }],
+              attitude: { type: "keyed", keys: [{ at: at("moves/begin"), rotation: LEVEL }, { at: at("moves/regrasped"), rotation: turned }] },
             },
           },
         }),

@@ -7,8 +7,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
-import { SCREWDRIVER_COLORS } from "./SCREWDRIVER_COLORS";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import { SCREWDRIVER_COLORS } from "./SCREWDRIVER_COLORS";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
@@ -30,10 +30,14 @@ export function createScrewdriverArchetype(
   const shank = quantity<HandToolDrawDimension>("shankDiameter");
   const thickness = quantity<HandToolDrawDimension>("tipThickness");
   const cross: boolean = (params.tip ?? "cross") === "cross";
-  const handle = declareToolHandle(difference(quantity("length"), blade), colors.handle, {
-    round: true,
-    density: MATERIAL_DENSITIES.acetal,
-  });
+  const handle = declareToolHandle(
+    difference(quantity("length"), blade),
+    colors.handle,
+    {
+      round: true,
+      density: MATERIAL_DENSITIES.acetal,
+    },
+  );
   const blades = (cross ? (["tip", "tipAcross"] as const) : (["tip"] as const)).map(
     (id, index) => ({
       part: {

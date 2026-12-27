@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
   IAutoMovieDirections,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,14 +23,14 @@ import { meanClipTurn } from "./meanClipTurn";
  * Sites on one link that touch in overlapping spans keep their true distances. They get
  * one turn and one shift in the plane, the least squares of both sets of places.
  *
- * @param seen The touching site seen from its support, for each touch at each sample.
+ * @param seen The touching site seen from its support, read only within its spans.
  * @param holds What each touch holds, as its relation or else its site states it.
  */
 export function fitContactPlaces(
   touches: readonly IClipTouch[],
   spans: readonly IClipSpan[],
   frames: readonly IClipFrame[],
-  seen: readonly (readonly IAutoMovieRigidTransform[])[],
+  seen: (contact: number, frame: number) => IAutoMovieRigidTransform,
   holds: readonly IAutoMovieDirections[],
 ): readonly IClipHold[] {
   const found: IClipHold[] = [];
@@ -51,12 +52,15 @@ export function fitContactPlaces(
       let last: number = first;
       while (last < frameCount && frames[last]!.time <= end) ++last;
       const ownList: ISample[] = [];
+      const contact = spans[span]!.contact;
       for (let frame: number = first; frame < last; ++frame) {
         const prevFrame: number = frame > first ? frame - 1 : frame;
         const nextFrame: number = frame + 1 < last ? frame + 1 : frame;
+        const { position, rotation } = seen(contact, frame);
         const sample: ISample = {
           span,
-          frame,
+          position,
+          rotation,
           weight: (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2,
         };
         ownList.push(sample);
@@ -64,10 +68,9 @@ export function fitContactPlaces(
       }
       samplesBySpan.set(span, ownList);
     }
-    const at = ({ span, frame }: ISample): IAutoMovieRigidTransform => seen[spans[span]!.contact]![frame]!;
     const layout: IClipLayout = layClipSites(
       group.map((span) => touches[spans[span]!.contact]!),
-      at(samples[0]!).rotation,
+      samples[0]!.rotation,
     );
     const spanOrder: Map<number, number> = new Map(
       group.map((span, order) => [span, order]),
@@ -81,15 +84,15 @@ export function fitContactPlaces(
       sample,
     ) => sum + sample.weight * read(sample), 0) /
       whole;
-    const x: number = mean((sample) => at(sample).position.x);
-    const z: number = mean((sample) => at(sample).position.z);
+    const x: number = mean((sample) => sample.position.x);
+    const z: number = mean((sample) => sample.position.z);
     const ownX: number = mean((sample) => site(sample).x);
     const ownZ: number = mean((sample) => site(sample).z);
     let along: number = 0;
     let across: number = 0;
     for (const sample of samples) {
       const { x: gx, z: gz } = site(sample);
-      const { position } = at(sample);
+      const { position } = sample;
       along +=
         sample.weight * ((gx -
         ownX) * (position.x -
@@ -107,28 +110,36 @@ export function fitContactPlaces(
     }
     const angle: number = M.atan2(across, along);
 
+    const cosine = M.cos(angle);
+    const sine = M.sin(angle);
     group.forEach((span, order) => {
       const gx: number = layout.places[order]!.x - ownX;
       const gz: number = layout.places[order]!.z - ownZ;
       const own: readonly ISample[] = samplesBySpan.get(span)!;
       const time: number = own.reduce((sum, { weight }) => sum + weight, 0);
       const place: IAutoMovieVector3 = {
-        x: x + gx * M.cos(angle) - gz * M.sin(angle),
-        y: own.reduce((sum, sample) => sum + sample.weight * at(sample).position.y, 0) / time,
-        z: z + gx * M.sin(angle) + gz * M.cos(angle),
+        x: x + gx * cosine - gz * sine,
+        y: own.reduce((sum, sample) => sum + sample.weight * sample.position.y, 0) / time,
+        z: z + gx * sine + gz * cosine,
       };
       const hold: IAutoMovieDirections = holds[spans[span]!.contact]!;
       const free = (direction: IAutoMovieDirection | undefined): boolean => direction?.type === "open" || direction?.type === "bounded";
+      const openX = free(hold.x);
+      const openZ = free(hold.z);
+      const height = hold.y?.type === "rested" ? place.y : 0;
+      let slide = 0;
+      let lift = 0;
+      for (const { position } of own) {
+        slide = Math.max(slide, M.hypot(openX ? 0 : position.x - place.x, openZ ? 0 : position.z - place.z));
+        lift = Math.max(lift, Math.abs(position.y - height));
+      }
       found[span] = {
         place, bent: layout.bent,
-        turn: meanClipTurn(own.map((sample) => at(sample).rotation), own.map((
+        turn: meanClipTurn(own.map((sample) => sample.rotation), own.map((
           { weight },
         ) => weight / time)),
-        slide: Math.max(...own.map((sample) => M.hypot(
-          free(hold.x) ? 0 : at(sample).position.x - place.x,
-          free(hold.z) ? 0 : at(sample).position.z - place.z,
-        ))),
-        lift: Math.max(...own.map((sample) => Math.abs(at(sample).position.y - (hold.y?.type === "rested" ? place.y : 0)))),
+        slide,
+        lift,
       };
     });
   }
@@ -138,6 +149,7 @@ export function fitContactPlaces(
 /** One sample of one touch with its part of the time. */
 interface ISample {
   readonly span: number;
-  readonly frame: number;
+  readonly position: IAutoMovieVector3;
+  readonly rotation: IAutoMovieQuaternion;
   readonly weight: number;
 }

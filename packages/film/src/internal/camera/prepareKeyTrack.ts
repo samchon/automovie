@@ -25,9 +25,7 @@ export function prepareKeyTrack(
     const ease: ReturnType<typeof prepareShotEasing> = prepareShotEasing(
       easing,
     );
-    if (!ease || !(seconds >= 0 &&
-      seconds > previous &&
-      seconds < Infinity))
+    if (!ease || seconds < 0 || seconds <= previous || seconds === Infinity)
       return null;
     eases.push(ease);
     previous = seconds;

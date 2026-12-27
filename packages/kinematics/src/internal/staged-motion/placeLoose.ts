@@ -28,7 +28,8 @@ export function placeLoose(
   const at: number = locateLooseStep(block, second, side);
   const seconds: number = second - (interval.start + at * step);
   const places: Float32Array = new Float32Array(3 * points);
-  const speeds: Float32Array | null = velocities && new Float32Array(3 * points);
+  const speeds: Float32Array | null = velocities &&
+    new Float32Array(3 * points);
 
   const stepPoints: number = 3 * points;
   const baseFrom: number = at * stepPoints;
@@ -73,9 +74,15 @@ export function placeLoose(
   const vx: number = hasLink && velocities ? velocities[vOff]! : 0;
   const vy: number = hasLink && velocities ? velocities[vOff + 1]! : 0;
   const vz: number = hasLink && velocities ? velocities[vOff + 2]! : 0;
-  const wx: number = hasLink && velocities ? AutoMovieGeometryQuaternion.DEG2RAD * velocities[vOff + 3]! : 0;
-  const wy: number = hasLink && velocities ? AutoMovieGeometryQuaternion.DEG2RAD * velocities[vOff + 4]! : 0;
-  const wz: number = hasLink && velocities ? AutoMovieGeometryQuaternion.DEG2RAD * velocities[vOff + 5]! : 0;
+  const wx: number = hasLink && velocities
+    ? AutoMovieGeometryQuaternion.DEG2RAD * velocities[vOff + 3]!
+    : 0;
+  const wy: number = hasLink && velocities
+    ? AutoMovieGeometryQuaternion.DEG2RAD * velocities[vOff + 4]!
+    : 0;
+  const wz: number = hasLink && velocities
+    ? AutoMovieGeometryQuaternion.DEG2RAD * velocities[vOff + 5]!
+    : 0;
 
   for (let point: number = 0; point < points; ++point) {
     const out: number = 3 * point;

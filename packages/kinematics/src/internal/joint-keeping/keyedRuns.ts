@@ -24,10 +24,13 @@ export function keyedRuns(
   const rows: number[] = [];
   for (let number: number = 0; number < staging.statements.length; ++number) {
     const st = staging.statements[number]!;
-    if (st.statement.type === "keys" && st.bodies[0] === body) rows.push(number);
+    if (st.statement.type === "keys" && st.bodies[0] === body)
+      rows.push(number);
   }
   if (rows.length === 0) return runs;
-  rows.sort((a, b) => staging.statements[a]!.rank! - staging.statements[b]!.rank! || a - b);
+  rows.sort(
+    (a, b) => staging.statements[a]!.rank! - staging.statements[b]!.rank! || a - b,
+  );
   const stronger: IAutoMovieMotionInterval[] = [...taken];
   for (let r: number = 0; r < rows.length; ++r) {
     const statement: number = rows[r]!;
@@ -37,7 +40,7 @@ export function keyedRuns(
       const k = keys[i]!;
       if (!k.use.coordinates.includes(coordinate)) continue;
       const sec: number = schedule.seconds[k.moment]!;
-      if (!Number.isNaN(sec)) seconds.push(sec);
+      if (sec < Infinity) seconds.push(sec);
     }
     const strongerEnd: number = stronger.length;
     let last: IKeyedRun | null = null;

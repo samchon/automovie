@@ -90,9 +90,26 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
         refined.map((s) => s.angle),
       );
       assert.equal(batch[1]!.length, 2);
+      assert.deepEqual(batch[0], refined);
+      for (const row of refined) {
+        const requested = kink(row.angle);
+        assert.deepEqual(row.vertices, requested.vertices);
+        assert.deepEqual(row.shifts, requested.shifts);
+      }
+      for (let i = 1; i < refined.length; ++i) {
+        const a = refined[i - 1]!, b = refined[i]!;
+        const midpoint = (a.angle + b.angle) / 2;
+        const line = ((a.shifts[1] ?? 0) + (b.shifts[1] ?? 0)) / 2;
+        const miss = Math.abs(line - (kink(midpoint).shifts[1] ?? 0));
+        assert.ok(miss <= 1e-3 * scale || refined.length === 8);
+      }
+      const [start, end] = batch[1]!;
+      assert.equal(start!.angle, -scale);
+      assert.equal(end!.angle, scale);
+      assert.ok((start!.shifts[0]! + end!.shifts[0]!) / 2 > 1e-6 * scale);
     }
 
-    // Empty batch -> []; non-increasing or NaN ranges throw.
+    // Empty batch -> []; non-increasing or overflowing ranges throw.
     assert.deepEqual(
       AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch([], () => []),
       [],
@@ -100,8 +117,8 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
     for (const [from, to] of [
       [1, 1],
       [2, 1],
-      [Number.NaN, 1],
-      [0, Number.NaN],
+      [-Number.MAX_VALUE, Number.MAX_VALUE],
+      [Number.MIN_VALUE, 0],
       [0, Number.POSITIVE_INFINITY],
     ] as const) {
       assert.throws(() =>
@@ -246,11 +263,22 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
       const placedBuf: Float64Array = new Float64Array(restPositions.length);
       placement.skin(restBones, placedBuf);
       assert.ok(Math.abs(placedBuf[0]! - restPositions[0]!) <= 1e-12);
+      placement.skin(overlappingBones, placedBuf);
+      const expected = placedBuf.slice();
+      sparse.vertices.forEach((id, i) => {
+        for (let k = 0; k < 3; ++k)
+          expected[3 * id + k]! += sparse.shifts[3 * i + k]!;
+      });
       placement.project(overlappingBones, placedBuf);
+      for (let i = 0; i < placedBuf.length; ++i)
+        assert.ok(Math.abs(placedBuf[i]! - expected[i]!) <= 1e-12 * scale);
+      const front = 3 * 4 + 2;
+      const back = 3 * (countA + 5) + 2;
+      assert.ok(placedBuf[back]! - placedBuf[front]! > pushedPositions[back]! - pushedPositions[front]!);
       assert.ok(placedBuf.every((v: number): boolean => Number.isFinite(v)));
     }
 
-    // No-value & refusal cases: < 4 vertices -> null; nonpositive/Inf deviation; negative/NaN clearance; missing contact/skin
+    // No-value & refusal cases: < 4 vertices -> null; nonpositive/Inf deviation; negative clearance; missing contact/skin
     assert.equal(
       AutoMovieGeometryImplicitSkinning.fitRegion([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2], null, [false, false], 3),
       null,
@@ -271,7 +299,7 @@ describe("AutoMovieGeometryImplicitSkinning", (): void => {
         restPositions: [],
         vertexRegions: [],
         pairs: [],
-        clearance: Number.NaN,
+        clearance: -Number.MIN_VALUE,
       }),
     );
     assert.throws(() =>

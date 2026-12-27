@@ -31,17 +31,26 @@ export function makeBends(
       ...(by && { follows: { by, rows: hinge.rows } }),
       path,
     })), path)) continue;
-    const own: readonly IModelPiece[] = pieces.filter(({ element }) => element.id === part);
+    const own: readonly IModelPiece[] = pieces.filter(
+      ({ element }) => element.id === part,
+    );
     for (const [i, owner] of moved.entries())
       if (owner !== null) owners.set(own[i]!.part.id, owner);
     for (const [i, name] of (bend.carries ?? []).entries()) {
       const other: IModelPlacement | undefined = layout.placed.get(name);
       if (!other || owners.has(name)) {
-        issues.tell("model.bend", "reference", [...path, "carries", i],
-          `${name} is ${other ? "carried by a joint already" : "no part"}, so it does not go along.`, name);
+        issues.tell(
+          "model.bend",
+          "reference",
+          [...path, "carries", i],
+          `${name} is ${other ? "carried by a joint already" : "no part"}, so it does not go along.`,
+          name,
+        );
         continue;
       }
-      const { min, max }: IAutoMovieModelProducts.IExtent = placementExtent([other]);
+      const { min, max }: IAutoMovieModelProducts.IExtent = placementExtent([
+        other,
+      ]);
       const owner: string | null = moved[bendIndex(placed, part, {
         x: (min.x + max.x) / 2,
         y: (min.y + max.y) / 2,

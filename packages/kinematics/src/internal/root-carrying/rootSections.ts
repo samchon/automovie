@@ -10,10 +10,10 @@ import { holdOf } from "../contact-resting/holdOf";
 import { holderLink } from "../frame-owners/holderLink";
 import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
+import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import type { IRootSection } from "./IRootSection";
-import { basesAt } from "./basesAt";
 
 /**
  * Tell for each second of each body what gives its root a place.
@@ -21,7 +21,8 @@ import { basesAt } from "./basesAt";
  * A base with places of the root counts first, because it states them along the way that
  * the root has. Then a way counts, then a relation that holds the link of the root in
  * every direction. Neighbours with one answer are one section. The sections stand in
- * order of time, and at one second a holder before what it holds.
+ * order of time, and at one second a holder before what it holds. What was prepared from the
+ * same staging, seconds, holders and ways is the answer.
  *
  * @param based Whether the bases are looked at. Without them the ways show on which a base
  *   lies.
@@ -30,12 +31,21 @@ export function rootSections(
   timed: ITimed,
   based: boolean,
 ): readonly IRootSection[] {
-  const { staging, schedule, holders } = timed;
+  const { staging, schedule, roots } = timed;
+  if (
+    based && roots?.staging === staging && roots.schedule === schedule &&
+    roots.holders === timed.holders && roots.ways === timed.ways
+  )
+    return roots.sections;
+  const holders: readonly IHeld[][] = staging.bodies.map((): IHeld[] => []);
+  for (const held of timed.holders) holders[held.body]?.push(held);
+  const bases: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> = based
+    ? listBases(timed)
+    : new Map();
   const sections: IRootSection[] = [];
   for (const body of staging.bodies.keys()) {
     const ways: readonly IPlayedWay[] = waysOfRoot(timed, body);
-    for (const held of holders) {
-      if (held.body !== body) continue;
+    for (const held of holders[body]!) {
       const phase: IAutoMovieMotionInterval = schedule.phases[held.phase]!.interval;
       const borders: readonly number[] = Array.from(
         new Set([
@@ -58,8 +68,11 @@ export function rootSections(
             );
       for (const interval of spans) {
         const last: IRootSection | undefined = sections.at(-1);
+        const middle: number = (interval.start + interval.end) / 2;
         const by: IRootSection["by"] =
-          based && isBased(timed, body, interval)
+          bases.get(body)?.some(
+            ({ start, end }) => start <= middle && middle <= end,
+          )
             ? "base"
             : giverOf(timed, held, ways, interval, last);
         if (
@@ -71,7 +84,7 @@ export function rootSections(
           sections[sections.length -
             1] =
             { ...last, interval: { start: last.interval.start, end: interval.end } };
-        else sections.push({ body, interval, holder: held.holder, depth: depthOf(timed, body, held.phase, []), by });
+        else sections.push({ body, interval, holder: held.holder, depth: depthOf(timed, holders, body, held.phase, []), by });
       }
     }
   }
@@ -80,23 +93,28 @@ export function rootSections(
   );
 }
 
-/** Whether a base states places of the root during a section. */
-function isBased(
+/** When a base states places of the root, by body. */
+function listBases(
   { staging, schedule }: ITimed,
-  body: number,
-  { start, end }: IAutoMovieMotionInterval,
-): boolean {
-  return basesAt(staging, schedule.seconds, (start + end) / 2).some((
-    number,
-  ) => {
-    const { statement, bodies } = staging.statements[number]!;
-    return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
-  });
+): ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> {
+  const bases: Map<number, IAutoMovieMotionInterval[]> = new Map();
+  for (const [number, { statement, bodies }] of staging.statements.entries()) {
+    if (statement.type !== "base" || statement.root === undefined) continue;
+    const interval: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      schedule.seconds,
+      number,
+    );
+    const own: IAutoMovieMotionInterval[] | undefined = bases.get(bodies[0]!);
+    if (own === undefined) bases.set(bodies[0]!, [interval]);
+    else own.push(interval);
+  }
+  return bases;
 }
 
 function giverOf(
   { staging }: ITimed,
-  { body, holder, relations }: AutoMovieKinematicsHolderReading.IHeld,
+  { body, holder, relations }: IHeld,
   ways: readonly IPlayedWay[],
   { start, end }: IAutoMovieMotionInterval,
   last: IRootSection | undefined,
@@ -126,13 +144,16 @@ function giverOf(
   )
     return last.by;
   // A frame of the world leads as well, although it is no holder with axes of its own.
-  if (
-    holder === -1 &&
-    relations.length === 1 &&
-    whole(relations[0]!) &&
-    holderLink(staging, body, relations[0]!)?.body === -1
-  )
-    return relations[0]!;
+  // What the joints meet beside it, as the soles below a seated body, changes nothing of that.
+  // Two that hold the root as a whole may ask for different places, so neither leads alone.
+  if (holder === -1) {
+    const anchors: Int32Array = relations.filter(whole);
+    if (
+      anchors.length === 1 &&
+      holderLink(staging, body, anchors[0]!)?.body === -1
+    )
+      return anchors[0]!;
+  }
   return "rest";
 }
 
@@ -168,32 +189,44 @@ function holdsRoot(
  * How many bodies have to be placed before one is: what bears it, those in whose frame its way
  * is stated, and what these need themselves.
  *
+ * @param holders The holders of each body.
  * @param open Bodies that ask, so a ring of them ends.
  */
 function depthOf(
   timed: ITimed,
+  holders: readonly (readonly IHeld[])[],
   body: number,
   phase: number,
   open: readonly number[],
 ): number {
-  const { staging, schedule, holders } = timed;
+  const { staging, schedule } = timed;
   const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
-  const holder: number = holders.find((one) => one.body === body && one.phase === phase)?.holder ??
+  const holder: number = holders[body]!.find((one) => one.phase === phase)?.holder ??
     -1;
   const bearer: number = holder === -1
     ? -1
     : (holderLink(staging, body, holder)?.body ?? -1);
-  const beside: readonly number[] = waysOfRoot(timed, body).flatMap(({ way, interval }) =>
-    interval.start <= end && start <= interval.end
-      ? liveBodiesOfFrame(way.in, schedule.seconds, Math.max(start, interval.start))
-      : [],
+  const beside: readonly number[] = waysOfRoot(timed, body).flatMap(
+    ({ way, interval }) =>
+      interval.start <= end && start <= interval.end
+        ? liveBodiesOfFrame(
+            way.in,
+            schedule.seconds,
+            Math.max(start, interval.start),
+          )
+        : [],
   );
   const sources: readonly number[] = [bearer, ...beside].filter(
     (one) => one !== -1 && one !== body && !open.includes(one),
   );
   return sources.reduce(
     (deepest, one) =>
-      Math.max(deepest, 1 + depthOf(timed, one, phase, [...open, body])),
+      Math.max(
+        deepest,
+        1 + depthOf(timed, holders, one, phase, [...open, body]),
+      ),
     0,
   );
 }
+
+type IHeld = AutoMovieKinematicsHolderReading.IHeld;

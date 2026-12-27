@@ -35,7 +35,9 @@ export function factorRecoveryMapSparseJointStep(
   const cameraScales: Float64Array = new Float64Array(cameraWidth);
   const pointScales: Float64Array[] = new Array<Float64Array>(blocks.length);
   const blockActiveCols: Int32Array[] = new Array<Int32Array>(blocks.length);
-  const blockObsLocalStarts: Int32Array[] = new Array<Int32Array>(blocks.length);
+  const blockObsLocalStarts: Int32Array[] = new Array<Int32Array>(
+    blocks.length,
+  );
   const colToLocal: Int32Array = new Int32Array(cameraWidth).fill(-1);
 
   let minimumPointDesignRatio: number = Infinity;
@@ -305,8 +307,7 @@ export function factorRecoveryMapSparseJointStep(
       }
 
       // Copy the 3 upper-triangular rows for back-substitution.
-      if (reuseDamped)
-        triangular[bIdx]!.set(work.subarray(0, 3 * localWidth));
+      if (reuseDamped) triangular[bIdx]!.set(work.subarray(0, 3 * localWidth));
       else triangular[bIdx] = work.slice(0, 3 * localWidth);
 
       // Accumulate the reduced camera rows directly into the compact Schur complement.
@@ -344,7 +345,10 @@ export function factorRecoveryMapSparseJointStep(
 
     // Symmetrize upper triangle of Schur complement into lower triangle.
     for (let i: number = 0; i < cameraWidth; i++) {
-      if (amount > 0) schur[i * cameraWidth + i] = schur[i * cameraWidth + i]! + amount;
+      if (amount > 0)
+        schur[i * cameraWidth +
+        i] = schur[i * cameraWidth +
+        i]! + amount;
       for (let j: number = i + 1; j < cameraWidth; j++)
         schur[j * cameraWidth + i] = schur[i * cameraWidth + j]!;
     }

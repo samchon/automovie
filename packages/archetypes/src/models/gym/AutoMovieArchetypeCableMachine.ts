@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { CABLE_MACHINE_UNITS } from "../../internal/strength-equipment/CABLE_MACHINE_UNITS";
-import { createCableMachine } from "../../internal/strength-equipment/createCableMachine";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { cableMachineDress } from "../../internal/strength-equipment/cableMachineDress";
+import { createCableMachine } from "../../internal/strength-equipment/createCableMachine";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /**
  * A machine that lifts a stack of weights by a cable: an adjustable column, a
@@ -25,6 +28,9 @@ export namespace AutoMovieArchetypeCableMachine {
    * One declaration makes every machine of this family: `spacing` puts two
    * columns up, `seat.knees` makes a pulldown and `seat.plates` a row.
    *
+   * Use `detail: "high"` for a stack of single plates of about 5 kg, a grooved pulley,
+   * rubber grips, an upholstered seat and a frame of rolled tube.
+   *
    * @param params The machine's own measures.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -36,7 +42,12 @@ export namespace AutoMovieArchetypeCableMachine {
     AutoMovieArchetypeCableMachine.Affordance,
     AutoMovieArchetypeCableMachine.Dimension
   > {
-    return createCableMachine(params, seed);
+    const { detail, ...machine } = params;
+    return dressModel(
+      createCableMachine(machine, seed),
+      detail,
+      cableMachineDress(machine),
+    );
   }
 
   /**
@@ -111,7 +122,7 @@ export namespace AutoMovieArchetypeCableMachine {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.cableMachine;
 
   /** One machine. Lengths are in metres. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

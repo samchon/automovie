@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
-import { observeSceneChange } from "../test/render/observeSceneChange";
 import type { IInspectionLedger } from "./IInspectionLedger";
 import { createInspectionLedger } from "./createInspectionLedger";
 
@@ -68,17 +66,5 @@ describe("createInspectionLedger", (): void => {
     for (const step of ledger.steps()) step();
     assert.equal(undone, 2);
     assert.equal(ledger.effects(), 0);
-  });
-
-  test("shows an operation that moves an object but declares only a material", (): void => {
-    const scene: THREE.Scene = new THREE.Scene();
-    const gear: THREE.Object3D = new THREE.Object3D();
-    scene.add(gear);
-    const observe: () => number = observeSceneChange(scene);
-    gear.position.x = 0.01;
-    assert.equal(
-      observe() & ~AutoMovieRenderInspectionEffect.MATERIAL,
-      AutoMovieRenderInspectionEffect.TRANSFORM,
-    );
   });
 });

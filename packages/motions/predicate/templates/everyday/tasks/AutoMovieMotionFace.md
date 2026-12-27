@@ -14,7 +14,7 @@ Places, aims, works, waits and durations are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and stated `stance` through the SDK.
 
 - satisfied: true
 
@@ -34,6 +34,6 @@ Times, places and the shake are inputs; a `null` shake adds no time.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and stated `stance` through the SDK.
 
 - satisfied: true

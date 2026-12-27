@@ -108,7 +108,10 @@ export function prepareLoadSearch(
     column[0] = x;
     column[1] = y;
     column[2] = z;
-    column[3] = (momentX * push.x + momentY * push.y + momentZ * push.z) / extent;
+    column[3] =
+      (momentX * push.x +
+      momentY * push.y +
+      momentZ * push.z) / extent;
     place[0] = momentZ;
     place[1] = -momentX;
     solve4x4(lu, piv, column, trade);
@@ -242,7 +245,15 @@ export function prepareLoadSearch(
           openX -= trade[row]! * places[2 * row]!;
           openZ -= trade[row]! * places[2 * row + 1]!;
         }
-        return { value, open: true, x: openX, z: openZ, held, excess, ...plane };
+        return {
+          value,
+          open: true,
+          x: openX,
+          z: openZ,
+          held,
+          excess,
+          ...plane,
+        };
       }
       // The excess then says what the plane leaves unproven.
       if (!exchange(leaving))

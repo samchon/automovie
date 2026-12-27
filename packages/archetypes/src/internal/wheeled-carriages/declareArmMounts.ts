@@ -57,7 +57,9 @@ export function declareArmMounts(): IWheelchairFittings {
         shape: {
           type: "tube" as const,
           radii: "face" as const,
-          stations: [0, sum(depth, quantity<Dimension>("socketFloor"))].map((y) => ({ y, outer: socket, inner: bore })),
+          stations: [0, sum(depth, quantity<Dimension>("socketFloor"))].map((
+            y,
+          ) => ({ y, outer: socket, inner: bore })),
         },
       })),
       ...declareBars<Dimension>(

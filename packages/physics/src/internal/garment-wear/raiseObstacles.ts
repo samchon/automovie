@@ -1,7 +1,11 @@
-import type { IAutoMovieGarmentSolver, IAutoMovieRigSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentSolver,
+  IAutoMovieRigSolidMesh,
+} from "@automovie/interface";
 
 import { surfaceFault } from "../clearance/surfaceFault";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
+import type { IRaisedSolid } from "./IRaisedSolid";
 import { raiseSurface } from "./raiseSurface";
 import { readGarmentNear } from "./readGarmentNear";
 
@@ -20,17 +24,20 @@ export function raiseObstacles(
   obstacles: readonly IGarmentObstacle[],
   material: number | IAutoMovieGarmentSolver.IThickness,
   deviation: number = 0,
-): readonly (IAutoMovieRigSolidMesh & { readonly minimumRadius?: number })[] {
-  const thickness: number = typeof material === "number" ? material : material.base;
-  const varies: boolean = typeof material !== "number" && material.faces !== undefined;
+): readonly IRaisedSolid[] {
+  const thickness: number = typeof material === "number"
+    ? material
+    : material.base;
+  const varies: boolean = typeof material !== "number" &&
+    material.faces !== undefined;
   const near: number = readGarmentNear(thickness);
   return obstacles.flatMap((obstacle, index) => {
     const id: string = String(index);
     if (index === 0 && varies) {
       // Skin contact requires max(stated clearance, local radius + deviation).
       // Split the contact tolerance equally between the obstacle and the sheet.
-      const minimumRadius: number = obstacle.clearance - deviation + near / 2;
-      return raise(obstacle, deviation + near / 2, id).map((solid) => ({ ...solid, minimumRadius }));
+      const clearance: number = Math.max(0, obstacle.clearance - deviation + near / 2);
+      return raise(obstacle, deviation + near / 2, id).map((solid) => ({ ...solid, clearance }));
     }
     const by: number = obstacle.clearance + (near - thickness) / 2;
     const { indices, thickness: lower } = obstacle;
@@ -51,49 +58,55 @@ export function raiseObstacles(
       raise({ ...obstacle, indices: rows }, offset, `${id}.${i}`));
   });
 
-  function raise(obstacle: IGarmentObstacle, by: number, id: string): IAutoMovieRigSolidMesh[] {
-    const raised: IAutoMovieRigSolidMesh | null = raiseSurface(obstacle, by, id);
-    if (!raised) return [];
-    if (raised.closed || !(by > 0)) return [raised];
-    const slab: IAutoMovieRigSolidMesh | null = extrudeOpenSlab(obstacle, raised, id);
-    return [slab ?? raised];
+  function raise(
+    obstacle: IGarmentObstacle,
+    by: number,
+    id: string,
+  ): IAutoMovieRigSolidMesh[] {
+    const raised = raiseSurface(obstacle, by, id, (surface, base) =>
+      extrudeOpenSlab(base, surface, obstacle.incidence),
+    );
+    return raised ? [raised] : [];
   }
 }
 
 /** Close a raised open manifold surface into a solid slab spanning `[0, by]` along its outward normals. */
 function extrudeOpenSlab(
-  obstacle: IGarmentObstacle,
+  base: Float64Array,
   raised: IAutoMovieRigSolidMesh,
-  id: string,
+  incidence: IGarmentObstacle["incidence"],
 ): IAutoMovieRigSolidMesh | null {
-  const base: IAutoMovieRigSolidMesh | null = raiseSurface(obstacle, 0, id);
-  if (!base || base.positions.length !== raised.positions.length) return null;
-  const vertCount: number = base.positions.length / 3;
+  const vertCount: number = base.length / 3;
   const srcIndices = raised.indices;
-  const edgeCounts: Map<string, number> = new Map();
+  /** How often each side of a triangle is there, by its two corners in their order. */
+  const edgeCounts: Map<number, number> = new Map();
   const directedEdges: [number, number][] = [];
   for (let t: number = 0; t + 2 < srcIndices.length; t += 3) {
     const a: number = srcIndices[t]!;
     const b: number = srcIndices[t + 1]!;
     const c: number = srcIndices[t + 2]!;
-    const tri: readonly (readonly [number, number])[] = [[a, b], [b, c], [c, a]];
+    const tri: readonly (readonly [number, number])[] = [
+      [a, b],
+      [b, c],
+      [c, a],
+    ];
     for (const [u, v] of tri) {
-      const key: string = `${u},${v}`;
+      const key: number = u * vertCount + v;
       edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
       directedEdges.push([u, v]);
     }
   }
   const boundary: [number, number][] = [];
   for (const [u, v] of directedEdges) {
-    const fwd: number = edgeCounts.get(`${u},${v}`) ?? 0;
-    const rev: number = edgeCounts.get(`${v},${u}`) ?? 0;
+    const fwd: number = edgeCounts.get(u * vertCount + v) ?? 0;
+    const rev: number = edgeCounts.get(v * vertCount + u) ?? 0;
     if (fwd === 1 && rev === 0) boundary.push([u, v]);
     else if (fwd > 1) return null;
   }
   if (boundary.length === 0) return null;
-  const positions: Float64Array = new Float64Array(2 * base.positions.length);
-  positions.set(base.positions, 0);
-  positions.set(raised.positions, base.positions.length);
+  const positions: Float64Array = new Float64Array(2 * base.length);
+  positions.set(base, 0);
+  positions.set(raised.positions, base.length);
   const indices: Uint32Array = new Uint32Array(
     2 * srcIndices.length + 6 * boundary.length,
   );
@@ -125,5 +138,5 @@ function extrudeOpenSlab(
     indices,
     closed: true,
   };
-  return surfaceFault(slab) === null ? slab : null;
+  return surfaceFault(slab, incidence) === null ? slab : null;
 }

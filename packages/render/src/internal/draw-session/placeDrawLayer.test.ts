@@ -1,4 +1,4 @@
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { createStatedProduction } from "../test/engine/createStatedProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMoviePlaybackTimeline } from "@automovie/interface";
@@ -10,12 +10,23 @@ import {
 } from "../../index";
 import { PerspectiveCamera, Scene } from "three";
 
-import { nclose } from "@automovie/config";
-
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { prepareDrawPicture } from "./prepareDrawPicture";
 
-/** All tested entries and seeks have exactly representable binary seconds. */
-const CLOCK_TOLERANCE: number = 0;
+test("a prepared blend keeps distinct occurrences with identical shot clocks", async () => {
+  const placed: (string | undefined)[] = [];
+  const scene: Pick<IAutoMovieRenderDrawScene, "production" | "seek" | "seekShot"> = {
+    production: createStatedProduction({
+      duration: 3, shots: ["same", "same", "same"],
+      seconds: { 1: { live: 2, layers: [[1, 0.5, 0.75], [2, 0.5, 0.25]], shown: 1 } },
+    }),
+    seek: async () => { placed.push("live"); },
+    seekShot: async (_shot, _time, _seconds, entryId) => { placed.push(entryId); },
+  };
+  const { plan, place } = prepareDrawPicture("repeat", scene, 1);
+  for (const layer of plan.layers!) await place(layer, 1);
+  assert.deepEqual(placed, ["play-1", "live"]);
+});
 
 /** A hard cut at second 1 with a doubled playback rate on the first entry. */
 const CUT: IAutoMoviePlaybackTimeline = {
@@ -41,13 +52,16 @@ const CUT: IAutoMoviePlaybackTimeline = {
  */
 test("places each layer on its own entry's clock before delegating", async (): Promise<void> => {
   const seeks: number[] = [];
+  const entries: (string | undefined)[] = [];
   const shotSeeks: [string, number, number][] = [];
   const film: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek"> = {
     cut: CUT,
-    production: createTestProduction([
-      { shot: "old", start: 2, duration: 2, rate: 2 },
-      { shot: "next", start: 0.25, duration: 1 },
-    ]),
+    production: createStatedProduction({
+      duration: 2,
+      shots: ["old", "next"],
+      seconds: { 0.5: { live: 0, layers: [[0, 3, 1]] }, 1: { live: 1, layers: [[1, 0.25, 1]] } },
+      handles: { "play-0@1": 4 },
+    }),
     seek: async (seconds: number): Promise<void> => {
       seeks.push(seconds);
     },
@@ -58,7 +72,9 @@ test("places each layer on its own entry's clock before delegating", async (): P
       shot: string,
       local: number,
       output: number,
+      entryId?: string,
     ): Promise<void> => {
+      entries.push(entryId);
       shotSeeks.push([shot, local, output]);
     },
   };
@@ -85,18 +101,8 @@ test("places each layer on its own entry's clock before delegating", async (): P
     1,
   );
 
-  assert.ok(
-      seeks.length === 3 &&
-      nclose(seeks[0]!, 0.25, CLOCK_TOLERANCE) &&
-      nclose(seeks[1]!, 0.5, CLOCK_TOLERANCE) &&
-      nclose(seeks[2]!, 1, CLOCK_TOLERANCE),
-  );
-  assert.ok(
-      shotSeeks.length === 1 &&
-      shotSeeks[0]![0] === "old" &&
-      nclose(shotSeeks[0]![1], 4, CLOCK_TOLERANCE) &&
-      nclose(shotSeeks[0]![2], 1, CLOCK_TOLERANCE),
-  );
+  assert.deepEqual(seeks, [0.25, 0.5, 1]);
+  assert.deepEqual(shotSeeks, [["old", 4, 1]]);
   const missing: { entry: number; shot: string } = { entry: 2, shot: "missing" };
   for (const [supplied, layer, second] of [
     [{ seek: film.seek }, previous, 0.5], [film, previous, 1], [film, next, 0.5], [byShot, missing, 1],
@@ -132,12 +138,8 @@ test("places each layer on its own entry's clock before delegating", async (): P
       undefined,
       previous,
     );
-    const selected: [string, number, number] | undefined = shotSeeks[1];
-    assert.ok(selected !== undefined &&
-        selected[0] === "old" &&
-        nclose(selected[1], 4, CLOCK_TOLERANCE) &&
-        nclose(selected[2], 1, CLOCK_TOLERANCE),
-    );
+    assert.deepEqual(shotSeeks[1], ["old", 4, 1]);
+    assert.deepEqual(entries, ["play-0", "play-0"]);
   } finally {
     placement.restore();
   }

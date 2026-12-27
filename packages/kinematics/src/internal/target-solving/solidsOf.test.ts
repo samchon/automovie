@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedPart,
+  IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
 } from "@automovie/interface";
@@ -100,6 +101,10 @@ describe("solidsOf", (): void => {
       ],
     };
 
+    const readsOf = (...may: readonly IAutoMovieResolvedPart.IUnknown[]) =>
+      ({ statements: staging.statements.map(() => ({ may })) }) as unknown as Pick<IAutoMovieResolvedReads, "statements">;
+    const reads = readsOf({ body: 0, root: false, coordinates: Int32Array.of(0, 1) });
+
     // Part 1: distal joint only (coord 1 -> moves link 2 only).
     const distalUnknowns: readonly IAutoMovieResolvedPart.IUnknown[] = [
       { body: 0, root: false, coordinates: Int32Array.of(1) },
@@ -110,8 +115,12 @@ describe("solidsOf", (): void => {
       new Set([0]),
       new Set(),
       new Set([goalDistalStmt]),
-      { staging, unknowns: distalUnknowns },
+      { staging, reads, unknowns: distalUnknowns },
     );
+    const ballGivesWay = solidsOf(allSolids, prepared.first, new Set([0]), new Set(), new Set([goalDistalStmt]), {
+      staging, reads: readsOf({ body: 1, root: true, coordinates: new Int32Array(0) }), unknowns: distalUnknowns,
+    });
+    assert.deepEqual(ballGivesWay?.pairs.map(({ statement }) => statement), [goalDistalStmt], "a meeting that lets only the ball move asks nothing of the hand");
     assert.ok(distalSolids !== null);
     assert.deepEqual(
       distalSolids.pairs.map(({ pair, statement }) => [pair.a, pair.b, statement]),
@@ -132,7 +141,7 @@ describe("solidsOf", (): void => {
       new Set([0]),
       new Set(),
       new Set([goalProximalStmt]),
-      { staging, unknowns: proximalUnknowns },
+      { staging, reads, unknowns: proximalUnknowns },
     );
     assert.ok(proximalSolids !== null);
     assert.deepEqual(

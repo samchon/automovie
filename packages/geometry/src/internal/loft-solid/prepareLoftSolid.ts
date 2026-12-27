@@ -1,179 +1,62 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-import { AutoMovieGeometryPchip64 } from "../../geometry/curve/AutoMovieGeometryPchip64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
-import { crossLoftOutline } from "./crossLoftOutline";
-import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
-import { measureLoftOutline } from "./measureLoftOutline";
+import { arrangeLoftGrid } from "./arrangeLoftGrid";
+import { divideLoftIntervals } from "./divideLoftIntervals";
+import { prepareLoftCurves } from "./prepareLoftCurves";
 import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
 import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
-import { weighCubicKnots } from "./weighCubicKnots";
 
 /**
  * Loft closed sketches into a closed solid.
  *
- * A periodic cubic closes every sketch and a cubic runs through the sketches.
+ * A periodic cubic closes every sketch and a cubic runs through the sketches, which
+ * leaves off and begins anew at the turns of a line.
  * At an end the curve of one side runs over the tip point into the curve of the
  * opposite side, half the length of the sketch round, so the end is round.
  * Without ends the sketches close into a ring. The sketches of a ring may share
  * points, about which it then turns.
  */
 export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
-  const { rows, corners = [], start, end } = sketch;
+  const { rows, corners = [] } = sketch;
   const n: number = rows.length;
   const m: number = rows[0]!.length;
-  const tips: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] | null = start && end
-    ? [start, end]
-    : null;
-  const spill: number = tips ? Math.min(3, n) : 0;
-  const sequence: { row: number; turned: boolean }[] = [
-    ...Array.from({ length: spill }, (_, i) => ({ row: spill - 1 - i, turned: true })),
-    ...Array.from({ length: tips ? n + 2 : n }, (_, i) => ({ row: tips ? i - 1 : i, turned: false })),
-    ...Array.from({ length: spill }, (_, i) => ({ row: n - 1 - i, turned: true })),
-  ];
-  // Places opposite the points of the sketches that the curves over the tips run into.
-  const across: AutoMovieVector3Tuple[][] = rows.map((row, r) =>
-    r < spill || r >= n - spill ? listOppositeLoftPoints(row, corners).map(({ place }) => place) : []);
-  const point = (e: number, j: number): AutoMovieVector3Tuple => {
-    const { row, turned } = sequence[e % sequence.length]!;
-    if (tips && row < 0) return tips[0];
-    if (tips && row >= n) return tips[1];
-    return (turned ? across : rows)[row]![j % m]!;
-  };
-  const gap = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
-    hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-  // Knots through the sketches follow the mean chords. Around, every sketch
-  // keeps the knots of its own chords, so wide steps in one sketch do not bend
-  // the others. The mean chords count the common places.
-  const stations: number[] = [0];
-  for (let e = 1; e < sequence.length + (tips ? 0 : 1); ++e) {
-    let mean: number = 0;
-    for (let j = 0; j < m; ++j) mean += gap(point(e - 1, j), point(e, j)) / m;
-    stations.push(stations[e - 1]! + mean);
-  }
-  const phases: number[] = [0];
-  for (let j = 0; j < m; ++j) {
-    let mean: number = 0;
-    for (const row of rows) mean += gap(row[j]!, row[(j + 1) % m]!) / n;
-    phases.push(phases[j]! + mean);
-  }
-
-  // Readings follow the curved surface between samples, so these may be coarser
-  // than the cells.
-  const step: number = 2 * sketch.detail;
+  const { tips, spill, sequence, point, gap, stations, phases, lines, owned, round, outline } = prepareLoftCurves(
+    sketch,
+  );
+  const parts: ReturnType<typeof divideLoftIntervals> = divideLoftIntervals({
+    detail: sketch.detail,
+    rows,
+    sequence,
+    point,
+    stations,
+    along: (j) => lines[owned[j]!]!.cubic,
+    round,
+  });
   const spread = (
-    from: number, to: number, size: (i: number) => number, breaks: readonly number[] = [],
+    from: number, to: number, counts: readonly number[], breaks: readonly number[] = [],
   ): [number, number][] => {
     const out: [number, number][] = [];
     for (let i = from; i < to; ++i) {
-      // A curve may turn a quarter between two sketch points. Where they stand
-      // closer than the readings, half of an interval already follows it.
-      const length: number = size(i);
-      const parts: number = length > step
-        ? Math.max(4, Math.ceil(length / step))
-        : 2;
-      for (let k = 0; k < parts; ++k) out.push([i, k / parts]);
-      // Both sides of a corner have their own normal there.
+      for (let k = 0; k < counts[i]!; ++k) out.push([i, k / counts[i]!]);
+      // Both sides of a corner or a turn have their own normal there.
       if (breaks.includes((i + 1) % to)) out.push([i, 1]);
     }
     return out;
   };
-  const reach = (e: number): number => {
-    let far: number = 0;
-    for (let j = 0; j < m; ++j)
-      far = Math.max(far, gap(point(e, j), point(e + 1, j)));
-    return far;
-  };
+  const bent: readonly number[] = lines.flatMap(({ turns }) => turns);
   const us: [number, number][] = tips
-    ? spread(spill, spill + n + 1, reach).slice(1)
-    : spread(0, n, reach);
-  const vs: [number, number][] = spread(
-    0,
-    m,
-    (j) => Math.max(...rows.map((row) => gap(row[j]!, row[(j + 1) % m]!))),
-    corners,
+    ? spread(spill, spill + n + 1, parts.stations, bent).slice(1)
+    : spread(0, n, parts.stations, bent);
+  const vs: [number, number][] = spread(0, m, parts.phases, corners);
+  const along: readonly ICubicKnotWeights[] = lines.map(({ cubic }) =>
+    cubic.weigh(us),
   );
-  const along: ICubicKnotWeights = tips
-    ? weighCubicKnots(stations, us)
-    : weighCubicKnots(stations.slice(0, n), us, stations[n]!);
 
   const wide: number = vs.length;
-  /** Places on one sketch and their slopes against the common phase. */
-  const outline = (
-    e: number,
-  ): { places: Float64Array; slopes: Float64Array } => {
-    const places: Float64Array = new Float64Array(3 * wide);
-    const slopes: Float64Array = new Float64Array(3 * wide);
-    const { row: station, turned } = sequence[e]!;
-    const row: readonly AutoMovieVector3Tuple[] = rows[station] ?? [point(e, 0)];
-    const own: number[] = measureLoftOutline(row);
-    // An end is a single point, and points may meet.
-    if (own.at(-1) === 0) {
-      for (let c = 0; c < wide; ++c) places.set(row[0]!, 3 * c);
-      return { places, slopes };
-    }
-    const turns = (knots: readonly number[]): number[] =>
-      Array.from(
-        { length: m + 5 },
-        (_, k) => knots[(k - 2 + m) % m]! + knots[m]! * Math.floor((k - 2) / m),
-      );
-    const passage: AutoMovieGeometryPchip64 = new AutoMovieGeometryPchip64(
-      turns(phases),
-      turns(own),
-    );
-    const rates: number[] = [];
-    const { value, slope } = weighCubicKnots(
-      own.slice(0, m),
-      vs.map(([j, share]): [number, number] => {
-        const phase: number = phases[j]! + share * (phases[j + 1]! - phases[j]!);
-        rates.push(passage.at(phase, true));
-        const reached: number = (passage.at(phase) - own[j]!) / (own[j + 1]! - own[j]!);
-        const at: [number, number] = [j, Math.min(1, Math.max(0, reached))];
-        return turned ? crossLoftOutline(own, at) : at;
-      }),
-      own[m]!,
-      corners,
-    );
-    // All samples use the same control points in the same order.
-    const points: Float64Array = new Float64Array(3 * m);
-    for (let j: number = 0; j < m; ++j) points.set(row[j]!, 3 * j);
-    for (let c: number = 0; c < wide; ++c) {
-      const weights: Float64Array = value[c]!;
-      const derivatives: Float64Array = slope[c]!;
-      const rate: number = rates[c]!;
-      let x: number = 0, y: number = 0, z: number = 0;
-      let dx: number = 0, dy: number = 0, dz: number = 0;
-      for (let j: number = 0; j < m; ++j) {
-        const w: number = weights[j]!;
-        const d: number = rate * derivatives[j]!;
-        const px: number = points[3 * j]!;
-        const py: number = points[3 * j + 1]!;
-        const pz: number = points[3 * j + 2]!;
-        x += w * px;
-        y += w * py;
-        z += w * pz;
-        dx += d * px;
-        dy += d * py;
-        dz += d * pz;
-      }
-      places[3 * c] = x;
-      places[3 * c + 1] = y;
-      places[3 * c + 2] = z;
-      slopes[3 * c] = dx;
-      slopes[3 * c + 1] = dy;
-      slopes[3 * c + 2] = dz;
-    }
-    return { places, slopes };
-  };
-  const outlines: ReturnType<typeof outline>[] = sequence.map((_, e) =>
-    outline(e),
-  );
+  const outlines = sequence.map((_, e) => outline(e, vs, true));
   const first: number = tips ? 1 : 0;
   const count: number = us.length * wide + 2 * first;
   const positions: Float64Array = new Float64Array(3 * count);
@@ -187,23 +70,45 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   for (let r = 0; r < us.length; ++r) {
     const station: number = sequence[us[r]![0]]!.row + us[r]![1];
-    // Along the ring, then around it, summed over the sketches.
-    const ring: Float64Array = positions.subarray(
-      3 * (first + r * wide),
-      3 * (first + (r + 1) * wide),
-    );
-    const pu: Float64Array = new Float64Array(3 * wide);
-    const pv: Float64Array = new Float64Array(3 * wide);
-    outlines.forEach(({ places, slopes }, e) => {
-      const w: number = along.value[r]![e]!;
-      const d: number = along.slope[r]![e]!;
-      if (w === 0 && d === 0) return;
-      for (let i = 0; i < ring.length; ++i) {
-        ring[i]! += w * places[i]!;
-        pu[i]! += d * places[i]!;
-        pv[i]! += w * slopes[i]!;
-      }
+    // Along the ring, then around it, summed over the sketches, on the curves of each point.
+    const rings = along.map(({ value, slope }) => {
+      const ring: Float64Array = new Float64Array(3 * wide);
+      const pu: Float64Array = new Float64Array(3 * wide);
+      const pv: Float64Array = new Float64Array(3 * wide);
+      outlines.forEach(({ places, slopes }, e) => {
+        const w: number = value[r]![e]!;
+        const d: number = slope[r]![e]!;
+        if (w === 0 && d === 0) return;
+        for (let i = 0; i < ring.length; ++i) {
+          ring[i]! += w * places[i]!;
+          pu[i]! += d * places[i]!;
+          pv[i]! += w * slopes[i]!;
+        }
+      });
+      return { ring, pu, pv };
     });
+    const { ring, pu, pv } = rings[0]!;
+    if (rings.length > 1) for (let c = 0; c < wide; ++c) {
+      const [j, share]: [number, number] = vs[c]!;
+      const [one, other] = [rings[owned[j]!]!, rings[owned[(j + 1) % m]!]!];
+      // Between two points the skin passes from the curves of one to those of the other, level at both.
+      const passed: number = share * share * (3 - 2 * share);
+      const rate: number = one === other
+        ? 0
+        : 6 * share * (1 - share) / (phases[j + 1]! - phases[j]!);
+      for (let i = 3 * c; i < 3 * c + 3; ++i) {
+        const lead: number = other.ring[i]! - one.ring[i]!;
+        const [at, u, v] = [
+          one.ring[i]! + passed * lead,
+          one.pu[i]! + passed * (other.pu[i]! - one.pu[i]!),
+          one.pv[i]! + passed * (other.pv[i]! - one.pv[i]!) + rate * lead,
+        ];
+        ring[i] = at;
+        pu[i] = u;
+        pv[i] = v;
+      }
+    }
+    positions.set(ring, 3 * (first + r * wide));
     for (let c = 0; c < wide; ++c) {
       const id: number = first + r * wide + c;
       const [j, share]: [number, number] = vs[c]!;
@@ -274,10 +179,12 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       return;
     triangles.push(i0, i1, i2);
   };
-  const at = (r: number, c: number): number => first +
-    (r %
-    us.length) * wide +
-    c % wide;
+  /** Vertex on a line of the grid. A tip is a line of one point before the first or behind the last. */
+  const at = (r: number, c: number): number => {
+    if (tips && r < 0) return 0;
+    if (tips && r === us.length) return count - 1;
+    return first + (r % us.length) * wide + c % wide;
+  };
   if (tips) for (
     const [tip, ring] of
     [[0, 0], [count - 1, us.length - 1]] as const
@@ -293,17 +200,22 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       3 * tip,
     );
   }
-  for (let c = 0; c < wide; ++c) {
-    // Nothing lies between the two sides of a corner.
-    if (vs[c]![1] === 1) continue;
-    if (tips) {
-      span(0, at(0, c + 1), at(0, c));
-      span(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
-    }
-    for (let r = 1; r < us.length + (tips ? 0 : 1); ++r) {
-      span(at(r - 1, c), at(r - 1, c + 1), at(r, c + 1));
-      span(at(r - 1, c), at(r, c + 1), at(r, c));
-    }
+  // Lines and columns before a gap of the grid. Nothing lies between the two sides of a corner or a turn.
+  const strips: number[] = tips ? [-1] : [];
+  for (let r = 0; r < us.length; ++r)
+    if (
+    us[r]![1] !== 1 ||
+    tips && r === us.length - 1
+  )
+    strips.push(r);
+  const columns: number[] = [];
+  for (let c = 0; c < wide; ++c) if (vs[c]![1] !== 1) columns.push(c);
+  const starts: Int32Array = new Int32Array(strips.length * columns.length + 1);
+  let quads: number = 0;
+  for (const c of columns) for (const r of strips) {
+    span(at(r, c), at(r, c + 1), at(r + 1, c + 1));
+    span(at(r, c), at(r + 1, c + 1), at(r + 1, c));
+    starts[++quads] = triangles.length / 3;
   }
   // Sketches may turn either way about their line. Normals point outwards.
   let volume: number = 0;
@@ -346,15 +258,31 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       const b: number = 3 * triangles[k + (i + 1) % 3]!;
       const turn: number =
         (normals[a]! - normals[b]!) * (positions[a]! - positions[b]!) +
-        (normals[a + 1]! - normals[b + 1]!) * (positions[a + 1]! - positions[b + 1]!) +
-        (normals[a + 2]! - normals[b + 2]!) * (positions[a + 2]! - positions[b + 2]!);
+        (normals[a +
+          1]! -
+          normals[b +
+          1]!) * (positions[a +
+          1]! -
+          positions[b +
+          1]!) +
+        (normals[a +
+          2]! -
+          normals[b +
+          2]!) * (positions[a +
+          2]! -
+          positions[b +
+          2]!);
       const absTurn: number = (turn < 0 ? -turn : turn) / 6;
       if (absTurn > rise) rise = absTurn;
     }
-  const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(
+  const hierarchy: ReturnType<typeof arrangeLoftGrid> = arrangeLoftGrid({
     positions,
-    triangles,
-  );
+    rows: strips.length,
+    columns: columns.length,
+    source: triangles,
+    starts,
+    corner: (r, c) => at(strips[r] ?? strips[r - 1]! + 1, columns[c] ?? wide),
+  });
   const dipoles: Float64Array = sumTriangleDipoles(
     positions,
     hierarchy.triangles,
@@ -369,9 +297,11 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   );
   return {
     detail: sketch.detail,
+    reversed: volume < 0,
     positions,
     normals,
     charts,
+    ...(sketch.places && { places: sketch.places }),
     period: tips ? 0 : n,
     rise,
     ...hierarchy,

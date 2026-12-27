@@ -22,6 +22,40 @@ function tetrahedra(...pieces: [size: number, at: number][]): IHumanSurface {
 }
 
 describe("keepOuterSkin", () => {
+  it("separates two closed fans that meet only at one corner", () => {
+    const surface = tetrahedra([2, 0], [1, 0]);
+    // Rotate the smaller tetrahedron half a turn and move it to the
+    // negative octant, reversing the winding after the reflection.
+    for (let i = 12; i < surface.positions.length; ++i)
+      surface.positions[i] = -surface.positions[i]!;
+    const indices = surface.indices.map((v) => v === 4 ? 0 : v);
+    indices.subarray(12).reverse();
+    for (const order of [indices, Uint32Array.of(...indices.slice(12), ...indices.slice(0, 12))]) {
+      const kept = keepOuterSkin({ ...surface, indices: order });
+      expect(kept.indices).toEqual(indices.slice(0, 12));
+      expect(kept.positions).toEqual(surface.positions.slice(0, 12));
+      expect(kept.owners).toEqual(Int32Array.of(0, 1, 2, 3));
+      expect(kept.notes).toHaveLength(1);
+      expect(kept.notes[0]!.detail).toContain("loose piece of 4 triangles");
+      const directed = new Set<string>();
+      for (let t = 0; t < kept.indices.length; t += 3)
+        for (let i = 0; i < 3; ++i)
+          directed.add(`${kept.indices[t + i]},${kept.indices[t + (i + 1) % 3]}`);
+      expect(directed.size).toBe(12);
+      for (const side of directed) expect(directed.has(side.split(",").reverse().join(","))).toBe(true);
+    }
+  });
+
+  it("keeps the winding and names an inward sheet even far from the origin", () => {
+    const surface = tetrahedra([-1, 1000000]);
+    const kept = keepOuterSkin(surface);
+    expect(kept.indices).toBe(surface.indices);
+    expect(kept.positions).toBe(surface.positions);
+    expect(kept.notes.map(({ contract }) => contract)).toEqual(["the outer skin encloses positive volume"]);
+    const empty = tetrahedra();
+    expect(keepOuterSkin(empty)).toBe(empty);
+  });
+
   it("drops crumbs and cavities and keeps every value of the body", () => {
     const surface: IHumanSurface = tetrahedra([0.1, 5], [2, 0], [-1, 0.1]);
     const kept: IHumanSurface = keepOuterSkin(surface);

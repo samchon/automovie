@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSoftBodySurface, IAutoMovieSoftBounds } from "@automovie/interface";
@@ -29,7 +30,7 @@ describe("softPropCordSurface", (): void => {
     for (let vertex: number = 0; vertex < 99; ++vertex) {
       const [x, y, z] = positions.slice(vertex * 3, vertex * 3 + 3);
       assert.ok(Math.abs(x! - Math.floor(vertex / 33)) < 1e-6);
-      assert.ok(Math.abs(Math.hypot(y!, z!) - 0.25) < 1e-6);
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(y!, z!) - 0.25) < 1e-6);
       assert.equal(Math.fround(x!), x);
       assert.ok(Math.abs(uvs![vertex * 2]! - (vertex % 33) / 32) < 1e-6);
       assert.ok(Math.abs(uvs![vertex * 2 + 1]! - x!) < 1e-6);
@@ -56,13 +57,13 @@ describe("softPropCordSurface", (): void => {
 
   test("keeps the particles on a curve whose chords stay within the error", (): void => {
     // A quarter circle of 1 m in six spans.
-    const arc = (angle: number): number[] => [Math.cos(angle), Math.sin(angle), 0];
+    const arc = (angle: number): number[] => [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle), 0];
     const particles: number[] = Array.from({ length: 7 }, (_: unknown, i: number): number[] => arc((i / 12) * Math.PI)).flat();
     const points: readonly number[] = Array.from(built(cord(particles), 0.02).source.points);
     for (let i: number = 0; i < particles.length; i += 3)
       assert.ok(points.some((_: number, k: number): boolean => k % 3 === 0 && [0, 1, 2].every((n) => points[k + n] === particles[i + n])));
     for (let k: number = 0; k + 5 < points.length; k += 3) {
-      const middle: number = Math.hypot((points[k]! + points[k + 3]!) / 2, (points[k + 1]! + points[k + 4]!) / 2);
+      const middle: number = AutoMovieGeometryMath.hypot((points[k]! + points[k + 3]!) / 2, (points[k + 1]! + points[k + 4]!) / 2);
       // Half a pixel of 200, and what the curve itself leaves the circle by.
       assert.ok(Math.abs(middle - 1) < 0.0001 + 0.0002, `${middle}`);
     }
@@ -73,10 +74,10 @@ describe("softPropCordSurface", (): void => {
     const { positions, normals } = result.surface.mesh;
     const size: number = result.topology.sides + 1;
     assert.deepEqual(
-      [0, 1, 2].map((ring: number): number => Math.round(1e6 * Math.hypot(positions[ring * size * 3 + 1]!, positions[ring * size * 3 + 2]!)) / 1e6),
+      [0, 1, 2].map((ring: number): number => Math.round(1e6 * AutoMovieGeometryMath.hypot(positions[ring * size * 3 + 1]!, positions[ring * size * 3 + 2]!)) / 1e6),
       [0.2, 0.1, 0],
     );
-    for (const ring of [0, 1, 2]) assert.ok(Math.abs(normals![ring * size * 3]! - 0.1 / Math.hypot(1, 0.1)) < 1e-6);
+    for (const ring of [0, 1, 2]) assert.ok(Math.abs(normals![ring * size * 3]! - 0.1 / AutoMovieGeometryMath.hypot(1, 0.1)) < 1e-6);
     assert.deepEqual(result.source.radius, [0.2, 0.1, 0]);
     assert.match(findSoftPropCordFault(cord([0, 0, 0, 1, 0, 0]), [0.1])!, /one for each particle/u);
   });
@@ -85,7 +86,7 @@ describe("softPropCordSurface", (): void => {
     // A closed path that leaves its plane, so its frames do turn.
     const particles: number[] = Array.from({ length: 13 }, (_: unknown, i: number): number[] => {
       const angle: number = ((i % 12) / 6) * Math.PI;
-      return [Math.cos(angle), Math.sin(angle), 0.3 * Math.sin(2 * angle)];
+      return [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle), 0.3 * AutoMovieGeometryMath.sin(2 * angle)];
     }).flat();
     const result: ISoftPropCordSurface = built(cord(particles), 0.05);
     const { positions } = result.surface.mesh;
@@ -106,7 +107,7 @@ describe("softPropCordSurface", (): void => {
     for (let vertex: number = 0; vertex < positions.length / 3; ++vertex) {
       const [x, y, z] = positions.slice(vertex * 3, vertex * 3 + 3);
       const center: number = Math.min(1, Math.max(0, x!));
-      assert.ok(Math.abs(Math.hypot(x! - center, y!, z!) - 0.25) < 1e-6);
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x! - center, y!, z!) - 0.25) < 1e-6);
       assert.ok(Math.abs(normals![vertex * 3]! - (x! - center) / 0.25) < 1e-6);
     }
     assert.ok(Math.abs(uvs![1]! + 0.125 * Math.PI) < 1e-6);
@@ -122,8 +123,8 @@ describe("softPropCordSurface", (): void => {
     const [still, turned] = [read([0, 0]), read([0, Math.PI / 2])];
     assert.deepEqual(turned[0], still[0]);
     // A quarter turn about +x carries y to z.
-    assert.ok(Math.hypot(turned[1]![0]! + still[1]![1]!, turned[1]![1]! - still[1]![0]!) < 1e-6);
-    assert.match(findSoftPropCordFault(line, 0.1, [0])!, /one finite angle for each particle/u);
+    assert.ok(AutoMovieGeometryMath.hypot(turned[1]![0]! + still[1]![1]!, turned[1]![1]! - still[1]![0]!) < 1e-6);
+    assert.match(findSoftPropCordFault(line, 0.1, [0])!, /one angle for each particle/u);
   });
 
   test("takes as many sides as the view needs", (): void => {

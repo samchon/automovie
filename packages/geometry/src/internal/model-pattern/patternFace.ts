@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelEdge,
   IAutoMovieModelShape,
   IAutoMovieModelShapeExtrusion,
   IAutoMoviePlanarRegion,
@@ -25,7 +26,7 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
           { x: -x, y },
         ],
       },
-      build: extrude(shape.depth),
+      build: extrude(shape.depth, shape.edge),
     };
   }
   if (shape.type === "extrusion" && shape.depth !== undefined) {
@@ -37,7 +38,7 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
         outer: outlinePoints(outer),
         holes: (holes ?? []).map(outlinePoints),
       },
-      build: extrude(shape.depth),
+      build: extrude(shape.depth, shape.edge),
     };
   }
   if (shape.type === "sheet") return {
@@ -50,6 +51,7 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
 
   function extrude(
     depth: number,
+    edge: IAutoMovieModelEdge | undefined,
   ): (
     part: IAutoMoviePlanarRegion,
   ) => readonly IModelForm[] {
@@ -58,6 +60,7 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
       outer,
       holes: holes ?? [],
       depth,
+      ...(edge && { edge }),
     });
   }
 }

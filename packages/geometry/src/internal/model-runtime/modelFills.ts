@@ -20,9 +20,6 @@ import { fillVessel } from "../vessel-contents/fillVessel";
 import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
 import type { ModelIssues } from "./ModelIssues";
 
-/** Steps of the table over the share. In a straight vessel the centre errs by at most a 16th of its height, and that where it is almost empty. */
-const STEPS: number = 8;
-
 /**
  * Weigh what lies in each room of a model whose contents have a density or mass,
  * over the share that is full.
@@ -38,7 +35,9 @@ export function modelFills(
   for (const { channel, factor, to } of outputs)
     if (to.type === "fill")
       byPart.set(to.part, [...(byPart.get(to.part) ?? []), { channel, factor, to }]);
-  return [...byPart].flatMap(([id, stated]): IAutoMovieModelProducts["fills"] => {
+  return [...byPart].flatMap((
+    [id, stated],
+  ): IAutoMovieModelProducts["fills"] => {
     // The channels of one room share what it holds; reject contradictory declarations regardless of order.
     const densities: readonly number[] = stated
       .map(({ to }) => to.density)
@@ -54,7 +53,7 @@ export function modelFills(
     }
     const share: number = stated[0]!.to.share;
     for (const { to } of stated) {
-      if (!Number.isFinite(to.share) || to.share < 0 || to.share > 1) {
+      if (to.share < 0 || to.share > 1) {
         issues.tell("model.output", "range", ["outputs"],
           `What lies in ${id} needs a resting share between 0 and 1 to weigh its contents.`, to.share);
         return [];
@@ -69,7 +68,7 @@ export function modelFills(
       .map(({ to }) => to.repose)
       .filter((value): value is number => value !== undefined);
     const badRepose: number | undefined = reposes.find(
-      (value) => !Number.isFinite(value) || value < 0 || value > 90,
+      (value) => value < 0 || value > 90,
     );
     if (badRepose !== undefined) {
       issues.tell("model.output", "range", ["outputs"],
@@ -82,18 +81,20 @@ export function modelFills(
       return [];
     }
     const repose: number | undefined = reposes[0];
-    const badDensity: number | undefined = densities.find((value) => !Number.isFinite(value) || value < 0);
+    const badDensity: number | undefined = densities.find((value) => value < 0);
     if (badDensity !== undefined) {
       issues.tell("model.output", "range", ["outputs"],
         `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, badDensity);
       return [];
     }
-    if (densities.length > 1 && densities.some((value) => value !== densities[0])) {
+    if (
+      densities.length > 1 && densities.some((value) => value !== densities[0])
+    ) {
       issues.tell("model.output", "range", ["outputs"],
         `What lies in ${id} states conflicting densities across its channels.`, densities[0]);
       return [];
     }
-    const badMass: number | undefined = masses.find((value) => !Number.isFinite(value) || value < 0);
+    const badMass: number | undefined = masses.find((value) => value < 0);
     if (badMass !== undefined) {
       issues.tell("model.output", "range", ["outputs"],
         `What lies in ${id} weighs nothing here, because it needs a closed room and a mass of at least 0.`, badMass);
@@ -119,7 +120,7 @@ export function modelFills(
     const room = isClosed ? fillVessel({ positions: mesh!.positions, indices: indices! }) : null;
     let fullMass: number;
     if (mass !== undefined) {
-      if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
+      if (!room || room.volume <= 0 || room.volume === Infinity) {
         issues.tell("model.output", "range", ["outputs"],
           `What lies in ${id} weighs nothing here, because it needs a closed room and a mass of at least 0.`, mass);
         return [];
@@ -132,14 +133,15 @@ export function modelFills(
       }
       fullMass = mass / share;
     } else {
-      if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
+      if (!room || room.volume <= 0 || room.volume === Infinity) {
         issues.tell("model.output", "range", ["outputs"],
           `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, density!);
         return [];
       }
       fullMass = room.volume * density!;
     }
-    if (!Number.isFinite(fullMass)) {
+    // Filling the room by mass or density can overflow.
+    if (fullMass === Infinity) {
       issues.tell("model.output", "range", ["outputs"],
         `What lies in ${id} cannot derive a finite full mass.`, mass !== undefined ? mass : density!);
       return [];
@@ -163,6 +165,9 @@ export function modelFills(
     }];
   });
 }
+
+/** Steps of the table over the share. In a straight vessel the centre errs by at most a 16th of its height, and that where it is almost empty. */
+const STEPS: number = 8;
 
 /** The mass of what lies below a surface, in the frame of the model. */
 function weigh(

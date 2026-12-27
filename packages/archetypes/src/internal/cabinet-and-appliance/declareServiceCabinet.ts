@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineDimension";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import type { MachineDimension } from "./MachineDimension";
 
 /**
  * A cabinet on the floor centred at the origin. With a front, `cabinet-front`

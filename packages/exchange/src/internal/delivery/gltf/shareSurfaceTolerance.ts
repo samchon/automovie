@@ -18,7 +18,7 @@ export function shareSurfaceTolerance(
   { budgets, surfaceTolerance }: Pick<IAutoMovieExportOptions, "budgets" | "surfaceTolerance">,
   levers: IGltfLevers,
 ): readonly IAutoMovieExportOptions.IBudget[] {
-  if (surfaceTolerance === undefined || !(surfaceTolerance > 0)) return budgets;
+  if (surfaceTolerance === undefined || surfaceTolerance <= 0) return budgets;
   const kinds: [AutoMovieExportMetric, number][] = Object.entries(METRICS).map(
     ([path, metric]): [AutoMovieExportMetric, number] => [metric, levers[path as keyof IGltfLevers]],
   ).filter(([, lever]): boolean => lever > 0);

@@ -9,14 +9,13 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IJointStretch } from "./IJointStretch";
-import type { IRequirement } from "./IRequirement";
+import type { IRigRequirement } from "./IRigRequirement";
 import { borderFaults } from "./borderFaults";
 import { coordinateAllowance } from "./coordinateAllowance";
 import { coordinateName } from "./coordinateName";
-import { joinFaults } from "./joinFaults";
-import { jointStretches } from "./jointStretches";
 import { limitOf } from "./limitOf";
 import { swingFaults } from "./swingFaults";
+import { testJoints } from "./testJoints";
 import { twistFaults } from "./twistFaults";
 
 /**
@@ -30,31 +29,31 @@ import { twistFaults } from "./twistFaults";
  * of the ranges.
  */
 export function ballRequirements(
-  { staging, pieces }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging">,
   body: number,
   interval: IAutoMovieMotionInterval,
-): IRequirement[] {
+): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
   const { time } = staging.staging.tolerance;
   return rig.links.flatMap((
     { first, joint }: IAutoMovieResolvedLink,
-  ): IRequirement[] => {
+  ): IRigRequirement[] => {
     if (joint < 0) return [];
     const { id: name, motion } = rig.rig.joints![joint]!;
     if (motion.type !== "ball") return [];
-    const list: IRequirement[] = [];
+    const list: IRigRequirement[] = [];
     const add = (
       part: string,
       field: string,
       limit: number,
       unit: AutoMovieStagingUnit,
       order: readonly number[],
-      test: (stretches: readonly IJointStretch[]) => Omit<IFaults, "missing">,
+      test: (stretch: IJointStretch) => readonly IFault[],
     ): void => {
       list.push({
         of: limitOf(id, part, field, limit, unit), statement: -1, bodies: [body], interval, anchors: [],
         reads: [{ body, root: false, coordinates: Int32Array.from(order) }],
-        test: (asked: IAutoMovieMotionInterval): IFaults => ({ missing: null, ...test(jointStretches(pieces, body, order, asked)) }),
+        test: ({ joints }, asked, kept): IFaults => testJoints(joints(order, asked), kept, test),
       });
     };
     const past = (coordinate: number): number => coordinateAllowance(rig, coordinate, staging.staging.tolerance);
@@ -64,32 +63,17 @@ export function ballRequirements(
     };
     const ranges: readonly [IAutoMovieRigRange, IAutoMovieRigRange] = [rangeOf(first), rangeOf(first + 1)];
     if (motion.border !== undefined)
-      add(name, "border", 1, "share", [first, first + 1], (
-        stretches: readonly IJointStretch[],
-      ) => ({
-        faults: joinFaults(stretches.flatMap((
-          one: IJointStretch,
-        ): readonly IFault[] => borderFaults(motion, one, past(first)))),
-        sampled: true,
-      }));
+      add(name, "border", 1, "share", [first, first + 1], (one) => borderFaults(motion, one, past(first), time));
     else if (
       ranges.every(({ least, most }: IAutoMovieRigRange): boolean => [-least, most].some((
       half: number,
     ): boolean => half > 0 && half < Infinity))
     )
-      add(name, "swing", 1, "share", [first, first + 1], (
-        stretches: readonly IJointStretch[],
-      ) => {
-        const found = stretches.map((one: IJointStretch) => swingFaults(one, { ranges, allowance: past(first), shortest: time }));
-        return { faults: joinFaults(found.flatMap((
-          { faults },
-        ): readonly IFault[] => faults)), elsewhere: found.flatMap((
-          { elsewhere },
-        ) => elsewhere) };
-      });
+      add(name, "swing", 1, "share", [first, first + 1], (one) => swingFaults(one, { ranges, allowance: past(first), shortest: time }));
 
     const samples = motion.twistBySwing ?? [];
     if (samples.length === 0) return list;
+    const compare = twistFaults(samples);
     const twist: number = first + 2;
     const { least, most, unit } = rig.coordinates[twist]!;
     const tolerance: number = past(twist);
@@ -98,10 +82,9 @@ export function ballRequirements(
       [["least", least, 0, Infinity], ["most", most, -Infinity, 0]] as const
     )
       add(coordinateName(rig, twist), `twistBySwing.${side}`, limit, unit, [first, first + 1, twist], (
-        stretches: readonly IJointStretch[],
-      ) => ({
-        faults: joinFaults(stretches.flatMap((one: IJointStretch): IFault[] => twistFaults(one, samples, side, { least: low, most: high, tolerance, scale: tolerance, unit }))),
-      }));
+        one,
+      ) =>
+        compare(one, side, { least: low, most: high, tolerance, scale: tolerance, unit }));
     return list;
   });
 }

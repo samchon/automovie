@@ -25,25 +25,11 @@ export function zipSite(
       ],
     },
     stops: [
-      ...stations.map((y, i): IAutoMovieGarmentSite.IStop => {
-        const below: number = stations[i - 1] ?? 0;
-        const step: number = Math.min(REACH, (y - below) / 2);
-        return {
-          closure: `placket.${i}`,
-          at: {
-            type: "line",
-            piece: "left.placket",
-            points: [
-              { x: 0, y },
-              { x: 0, y: y - step },
-            ],
-          },
-        };
-      }),
+      ...stations.map((y, i): IAutoMovieGarmentSite.IStop => ({
+        closure: `placket.${i}`,
+        at: { type: "mark", piece: "left.placket", point: { x: 0, y }, toward: { x: 0, y: 0 } },
+      })),
       ...(top ? [top] : []),
     ],
   }));
 }
-
-/** Metres of the stop line below each tooth. Only its middle and its direction count. */
-const REACH: number = 0.001;

@@ -115,7 +115,7 @@ describe("prepareHumanSkinOpening", (): void => {
     for (const [v, shift] of shifts) {
       for (let axis: number = 0; axis < 3; ++axis) skin[3 * v + axis]! += shift[axis]!;
       farthest = Math.max(farthest, Math.abs(v % 31 - 15.5));
-      const distance: number = AutoMovieGeometryMath.hypot(...shift);
+      const distance: number = AutoMovieGeometryMath.hypot(shift[0]!, shift[1]!, shift[2]!);
       assert.ok(distance < 0.0013, `vertex ${v} moves ${1000 * distance} mm`);
     }
     assert.ok(least(skin) >= 0.05, `${least(skin)}`);

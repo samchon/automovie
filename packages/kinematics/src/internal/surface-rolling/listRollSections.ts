@@ -14,23 +14,31 @@ export function listRollSections(
   end: number,
   others: readonly number[],
 ): readonly IRollStretch[] {
-  const begin: number = Math.min(
-    ...leads.map(({ interval }): number => interval.start),
-  );
-  const borders: readonly number[] = [...new Set([...leads.flatMap((
-    { interval },
-  ): number[] => [interval.start, interval.end]), ...others, end])]
-    .filter((second: number): boolean => second >= begin && second <= end)
-    .sort((a: number, b: number): number => a - b);
-  return borders.slice(1).map((to: number, index: number): IRollStretch => {
-    const from: number = borders[index]!;
-    return {
-      interval: { start: from, end: to },
-      leads: leads.filter(({ interval }): boolean => interval.start <= from && to <= interval.end).map(
-        ({ lead }) => lead,
-      ),
-    };
-  });
+  const borders = new Set<number>([end]);
+  let begin = Infinity;
+  for (const { interval } of leads) {
+    begin = Math.min(begin, interval.start);
+    borders.add(interval.start);
+    borders.add(interval.end);
+  }
+  for (const second of others) borders.add(second);
+  const times = [...borders]
+    .filter((second) => second >= begin && second <= end)
+    .sort((a, b) => a - b);
+  const byStart = new Map(times.map((second, index) => [second, index]));
+  const sections = times.slice(1).map((to, index) => ({
+    interval: { start: times[index]!, end: to },
+    leads: [] as IRollingLead[],
+  }));
+  // Visit the relations in their stated order, even when a later one begins first.
+  for (const { lead, interval } of leads) {
+    const start = byStart.get(interval.start);
+    if (start === undefined) continue;
+    const last = byStart.get(Math.min(interval.end, end))!;
+    for (let index = start; index < last; ++index)
+      sections[index]!.leads.push(lead);
+  }
+  return sections;
 }
 
 /** A time in which the same relations roll a body. */

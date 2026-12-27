@@ -77,11 +77,14 @@ export function locateHumanFaceLandmarks(
   );
 
   // The profile from the tip of the nose to the brow, and its deepest place.
-  const tip: number = rows(subnasale, eyeY).reduce(
-    (best: number, up: number): number =>
-      (front(0, up) ?? -Infinity) > (front(0, best) ?? -Infinity) ? up : best,
-    subnasale,
-  );
+  let tip: number = subnasale;
+  let farthest: number = -Infinity;
+  for (const up of rows(subnasale, eyeY)) {
+    const depth: number = front(0, up) ?? -Infinity;
+    if (depth <= farthest) continue;
+    farthest = depth;
+    tip = up;
+  }
   const root: number = depart(rows(tip, brow[1]), (up: number): number | null => front(0, up), -1)?.at ??
     eyeY;
   const before: number | null = front(0, root);
@@ -233,23 +236,46 @@ function lookAtFace(
     Math.max(...heights) / 1000,
   ];
   const reach: number = (3 * width) / 1000;
-  const near: number[] = [];
+  // Centre each band on a millimetre sample so roundoff in y - low
+  // cannot send adjacent samples to the same band. Include both ends
+  // of each triangle's span in mesh order.
+  const nearest = (y: number): number => Math.round((y - low) * 1000);
+  const last: number = nearest(high);
+  const band = (y: number): number => Math.max(0, Math.min(last, nearest(y)));
+  const bands: number[][] = Array.from(
+    { length: last + 1 },
+    (): number[] => [],
+  );
   for (let i: number = 0; i < corners.length; i += 3) {
     const [a, b, c]: [number, number, number] = [
       3 * corners[i]!,
       3 * corners[i + 1]!,
       3 * corners[i + 2]!,
     ];
+    const bottom: number = Math.min(
+      positions[a + 1]!,
+      positions[b + 1]!,
+      positions[c + 1]!,
+    );
+    const top: number = Math.max(
+      positions[a + 1]!,
+      positions[b + 1]!,
+      positions[c + 1]!,
+    );
     if (
-      Math.max(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!) >= low &&
-      Math.min(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!) <= high &&
+      top >= low && bottom <= high &&
       Math.max(positions[a + 2]!, positions[b + 2]!, positions[c + 2]!) >= 0 &&
       Math.min(positions[a + 2]!, positions[b + 2]!, positions[c + 2]!) <= reach
-    ) near.push(a, b, c);
+    ) {
+      const end: number = band(top);
+      for (let row: number = band(bottom); row <= end; ++row)
+        bands[row]!.push(a, b, c);
+    }
   }
   return (across: number, up: number): number | null => {
     const z: number = across / 1000;
     const y: number = up / 1000;
+    const near: readonly number[] = bands[band(y)]!;
     let best: number = -Infinity;
     for (let i: number = 0; i < near.length; i += 3) {
       const [a, b, c]: [number, number, number] = [
@@ -311,7 +337,8 @@ function depart(
   const to: number | null = read(last);
   if (from === null || to === null) return null;
   let best: IPlace | null = null;
-  for (const at of places) {
+  for (let i: number = 1; i + 1 < places.length; ++i) {
+    const at: number = places[i]!;
     const x: number | null = read(at);
     if (x === null) continue;
     const by: number = sign *

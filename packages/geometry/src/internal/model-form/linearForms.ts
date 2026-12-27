@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelShapeBar,
   IAutoMovieModelShapePath,
   IAutoMovieModelShapePlate,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64, powBinary64 } from "../binary64/binary64Operations";
 import { facing } from "../rigid-transforms/transform/facing";
 import {
   add,
@@ -20,20 +20,16 @@ import type { IModelForm } from "./IModelForm";
 import { bandForms } from "./bandForms";
 import { barSegments } from "./barSegments";
 import { betweenForm } from "./betweenForm";
-import { ellipsePoints } from "./ellipsePoints";
+import { pathPoints } from "./pathPoints";
 import { primitiveForm } from "./primitiveForm";
-import { hypotBinary64, powBinary64 } from "../binary64/binary64Operations";
+import { resolvedEnd } from "./resolvedEnd";
 
 export function linearForms(
   shape: IAutoMovieModelShapeBar | IAutoMovieModelShapePath | IAutoMovieModelShapePlate | IAutoMovieModelShapeStrut,
 ): IModelForm[] {
   const forms: IModelForm[] = [];
   if (shape.type === "path") {
-    const points: IAutoMovieVector3[] = [];
-    for (const p of shape.points)
-      if ("center" in p)
-        for (const { x, y } of ellipsePoints(p)) points.push({ x, y, z: 0 });
-      else points.push("part" in p ? resolved(p) : p);
+    const points: IAutoMovieVector3[] = pathPoints(shape);
     if (points.length < (shape.closed ? 3 : 2))
       throw new RangeError("Insufficient path endpoints");
     const { radius, section, closed, round } = shape;
@@ -80,8 +76,8 @@ export function linearForms(
     }
     return forms;
   }
-  let a: IAutoMovieVector3 = resolved(shape.from);
-  let b: IAutoMovieVector3 = resolved(shape.to);
+  let a: IAutoMovieVector3 = resolvedEnd(shape.from);
+  let b: IAutoMovieVector3 = resolvedEnd(shape.to);
   const direction: IAutoMovieVector3 = subtract(b, a);
   const height: number = length(direction);
   if (shape.type === "plate") {
@@ -154,10 +150,4 @@ export function linearForms(
   if (wide && length(normalize(cross(direction, wide))) <= 0)
     throw new RangeError("The width of a square bar cannot run along it");
   return [betweenForm(a, b, sizes, shape.round, wide)];
-
-  function resolved(anchor: IAutoMovieModelAnchor): IAutoMovieVector3 {
-    if (anchor.part !== null)
-      throw new RangeError("Resolve bar endpoints before constructing their common form");
-    return { x: 0, y: 0, z: 0, ...anchor.offset };
-  }
 }

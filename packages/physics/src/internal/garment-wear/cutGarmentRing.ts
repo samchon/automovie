@@ -39,7 +39,8 @@ export function cutGarmentRing(
         );
         // A folded part may enter this plane elsewhere. Test the intersection,
         // since neither end of a long edge need be close to this section.
-        if (Math.abs(ring.nearest(hit, true).level - level) > ring.radius) continue;
+        if (Math.abs(ring.nearest(hit, true).level - level) > ring.radius)
+          continue;
         const at: IAutoMovieVector3 = V.subtract(hit, origin);
         points.push({ x: V.dot(at, side), y: 0, z: V.dot(at, front) });
       }
@@ -58,12 +59,15 @@ export function cutGarmentRing(
   let last: number = found.length - 1;
   while (!found[last]) --last;
   return found.map((section, i) => {
-    for (let k: number = 1; !section; ++k) section = found[i + k] ?? found[i - k] ?? null;
+    for (let k: number = 1; !section; ++k)
+      section = found[i + k] ?? found[i - k] ?? null;
     return i < first || i > last ? { ...section, extended: true } : section;
   });
 }
 
-function outline(points: readonly { x: number; y: number; z: number }[]): IGarmentSection | null {
+function outline(
+  points: readonly { x: number; y: number; z: number }[],
+): IGarmentSection | null {
   const hull = hull2D(points);
   if (hull.length < 3) return null;
   // A diagonal can add a collinear point to the section without changing its centre.

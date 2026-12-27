@@ -35,17 +35,6 @@ const BAILS: Readonly<
   specimen: [],
 };
 
-/** Degrees from X at which the groove cuts a round of the dome this wide. */
-const cutBy = (across: "diameter" | "crown") =>
-  ({
-    function: "asin",
-    of: {
-      operator: "/",
-      left: quantity<Dimension>("grooveWidth"),
-      right: quantity<Dimension>(across),
-    },
-  }) as const;
-
 /** Declare a cricket wicket, the Law's own or its author's. */
 export function createCricketWicketArchetype(
   params: AutoMovieArchetypeCricketWicket.IParams,
@@ -122,3 +111,14 @@ export function createCricketWicketArchetype(
     params,
   );
 }
+
+/** Degrees from X at which the groove cuts a round of the dome this wide. */
+const cutBy = (across: "diameter" | "crown") =>
+  ({
+    function: "asin",
+    of: {
+      operator: "/",
+      left: quantity<Dimension>("grooveWidth"),
+      right: quantity<Dimension>(across),
+    },
+  }) as const;

@@ -47,7 +47,8 @@ export function declareFoldingHood<D extends string>(
   joints: Node<IFoldingHoodJoint, D>[];
   couplings: Node<IAutoMovieModelCoupling, D>[];
 } {
-  if (hood === undefined) return { parts: [], connections: [], joints: [], couplings: [] };
+  if (hood === undefined)
+    return { parts: [], connections: [], joints: [], couplings: [] };
   const gore: number = hood.cover / GORES.length;
   const cloth: number = hood.cloth ?? CLOTH;
   return {

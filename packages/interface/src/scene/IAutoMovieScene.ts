@@ -1,8 +1,8 @@
+import type { IAutoMovieShotBound } from "../cinematics";
 import type {
   IAutoMovieCompilerNode,
   IAutoMovieCompilerUse,
 } from "../compiler";
-import type { IAutoMovieShotBound } from "../cinematics";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
 import type { IAutoMovieStaging } from "../staging";
 

@@ -28,11 +28,20 @@ export function layLine(
   weigh: boolean = false,
 ): ILaidLine {
   const { length: taut, pieces }: ITautLine = tautLine(stops);
-  const free = pieces.filter((piece): piece is ILineSpan => piece.type === "span");
-  const named = hangs ? free.filter((span, i) => hangs.includes(i) && span.length > 0) : free;
+  const free = pieces.filter(
+    (piece): piece is ILineSpan => piece.type === "span",
+  );
+  const named = hangs
+    ? free.filter((span, i) => hangs.includes(i) && span.length > 0)
+    : free;
   const loose: ReadonlySet<object> = new Set(named.length > 0 ? named : free);
-  const share: number = free.reduce((sum, span) => sum + (loose.has(span) ? span.length : 0), 0);
-  const more: number = length !== null && length > taut && share > 0 ? length - taut : 0;
+  const share: number = free.reduce(
+    (sum, span) => sum + (loose.has(span) ? span.length : 0),
+    0,
+  );
+  const more: number = length !== null && length > taut && share > 0
+    ? length - taut
+    : 0;
   const points: IAutoMovieVector3[] = [free[0]!.from];
   let bars: IAutoMovieVector3[] | undefined;
   let from: IAutoMovieVector3 | undefined;
@@ -46,7 +55,9 @@ export function layLine(
         const before = pieces[i - 1];
         const after = pieces[i + 1];
         const sections = hangSupportedSpan(
-          piece, piece.length * (1 + more / share), within,
+          piece,
+          piece.length * (1 + more / share),
+          within,
           before?.type === "contact" ? before.body : undefined,
           after?.type === "contact" ? after.body : undefined,
         );
@@ -61,7 +72,9 @@ export function layLine(
         }
       } else {
         const way: IAutoMovieVector3 = subtract(piece.to, piece.from);
-        const unit: IAutoMovieVector3 = normalizationScale(way) ? normalize(way) : scale(way, 1 / piece.length);
+        const unit: IAutoMovieVector3 = normalizationScale(way)
+          ? normalize(way)
+          : scale(way, 1 / piece.length);
         push(piece.to);
         from ??= unit;
         to = unit;
@@ -69,7 +82,13 @@ export function layLine(
       }
     }
   }
-  return { taut, points, bars, from: from ?? NOWHERE, to: lastArc?.tangent(1) ?? to };
+  return {
+    taut,
+    points,
+    bars,
+    from: from ?? NOWHERE,
+    to: lastArc?.tangent(1) ?? to,
+  };
 
   function contact(piece: ILineContact): void {
     if (piece.turn > 0) {
@@ -81,14 +100,24 @@ export function layLine(
         // A drawing outside the arc must not add mass to the line. Only
         // assembly needs its straight bars between points on the curve.
         bars ??= points.slice();
-        const chords: number = roundSegments(piece.length / piece.turn, degrees, { within });
-        for (let i: number = 1; i < chords; ++i) append(bars, piece.at(i / chords));
+        const chords: number = roundSegments(
+          piece.length / piece.turn,
+          degrees,
+          { within },
+        );
+        for (let i: number = 1; i < chords; ++i)
+          append(bars, piece.at(i / chords));
       }
       // Consecutive tangents meet on the angle bisector at r / cos(half turn).
       // Keep the axial rise linear, including on the two end half-edges.
-      const count: number = roundSegments(piece.radius, degrees, { within, touch: "face" });
-      const radius: number = piece.radius / cosBinary64(piece.turn / (2 * count));
-      for (let i: number = 0; i < count; ++i) append(points, piece.at((i + 0.5) / count, radius));
+      const count: number = roundSegments(piece.radius, degrees, {
+        within,
+        touch: "face",
+      });
+      const radius: number = piece.radius /
+        cosBinary64(piece.turn / (2 * count));
+      for (let i: number = 0; i < count; ++i)
+        append(points, piece.at((i + 0.5) / count, radius));
     }
     push(piece.to);
   }

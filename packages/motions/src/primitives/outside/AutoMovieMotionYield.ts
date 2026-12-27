@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingAddition, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieStagingAddition,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
@@ -41,35 +44,44 @@ export namespace AutoMovieMotionYield {
    * and a branch on which a bird lands are other frames, sizes and times. It breaks no contact
    * and no wish. A body that has to step after its weight needs an act of its own.
    *
-   * @returns The act with the moments `begin`, `given`, `leaves` and `end`.
+   * @returns The act with the moments `begin`, `given`, `leaves` and `end`. Each follower
+   *   reaches all four moments later by its delay, including the return.
    */
   export function give(props: IYield): IAutoMovieStagingGroup {
-    return act(props, ({ on, rises, holds, returns }) => ({
-      moments: [
-        comes("given", at("begin"), rises),
-        holds === null ? after("leaves", at("given"), 0) : comes("leaves", at("given"), holds),
-        comes("end", at("leaves"), returns),
-      ],
-      way: [
-        {
-          type: "addition",
-          id: "gives",
-          during: during(at("begin"), at("end")),
-          on,
-          ramp: 0,
-          law: {
-            type: "keys",
-            curve: {
-              keys: [
-                { at: at("begin"), value: 0 },
-                { at: at("given"), value: 1 },
-                ...(holds === null ? [] : [{ at: at("leaves"), value: 1 }]),
-                { at: at("end"), value: 0 },
-              ],
-            },
+    return act(props, ({ on, rises, holds, returns }) => {
+      // A target delay moves the law alone. Move its interval with it so the return fits.
+      const giveAt = (
+        id: string,
+        targets: IYield["on"],
+        delay?: IYield["on"][number]["delay"],
+      ): StatementDraft => ({
+        type: "addition",
+        id,
+        during: during(at("begin", delay), at("end", delay)),
+        on: targets,
+        ramp: 0,
+        law: {
+          type: "keys",
+          curve: {
+            keys: [
+              { at: at("begin", delay), value: 0 },
+              { at: at("given", delay), value: 1 },
+              ...(holds === null ? [] : [{ at: at("leaves", delay), value: 1 }]),
+              { at: at("end", delay), value: 0 },
+            ],
           },
-        } satisfies StatementDraft,
-      ],
-    }));
+        },
+      });
+      return {
+        moments: [
+          comes("given", at("begin"), rises),
+          holds === null ? after("leaves", at("given"), 0) : comes("leaves", at("given"), holds),
+          comes("end", at("leaves"), returns),
+        ],
+        way: on.some(({ delay }) => delay !== undefined)
+          ? on.map(({ delay, ...target }, i) => giveAt(i === 0 ? "gives" : `gives${i}`, [target], delay))
+          : [giveAt("gives", on)],
+      };
+    });
   }
 }

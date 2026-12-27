@@ -16,7 +16,8 @@ export function turnAboutAxis(
   if (!d) throw new RangeError("An axis needs a direction with a length.");
   return Array.from({ length: count }, (_, k): ILoftFrame => {
     const angle: number = 2 * Math.PI * k / count;
-    const turn = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple => V.rotate(v, d, angle);
+    const turn = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+      V.rotate(v, d, angle);
     return {
       axes: [turn([1, 0, 0]), turn([0, 1, 0]), turn([0, 0, 1])],
       origin: V.sub(axis.point, turn(axis.point)),

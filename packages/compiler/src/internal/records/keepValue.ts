@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
@@ -23,7 +26,8 @@ export function keepValue(
     id,
     owners,
     get digest(): string | null {
-      if (digest === undefined) digest = Plain.digestPlainPart(value, store.kept);
+      if (digest === undefined)
+        digest = Plain.digestPlainPart(value, store.kept);
       return digest;
     },
     get version(): string {

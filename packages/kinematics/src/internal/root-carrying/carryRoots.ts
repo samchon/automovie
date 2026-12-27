@@ -11,6 +11,7 @@ import type {
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { readHold } from "../contact-resting/readHold";
+import type { IFittedBefore } from "../curve-writing/IFittedBefore";
 import type { IRootCurves } from "../curve-writing/IRootCurves";
 import { chainCurves } from "../curve-writing/chainCurves";
 import { cutCurve } from "../curve-writing/cutCurve";
@@ -49,6 +50,7 @@ import { findPieceChanges } from "../piece-joining/findPieceChanges";
 import { isMovedOtherwise } from "../piece-joining/isMovedOtherwise";
 import { standLate } from "../piece-joining/standLate";
 import { linkFrame } from "../staging-reporting/linkFrame";
+import type { ILaidRoot } from "./ILaidRoot";
 import type { IRootSection } from "./IRootSection";
 import { basesAt } from "./basesAt";
 import { fitRoot } from "./fitRoot";
@@ -67,7 +69,8 @@ import { sourcesOfSection } from "./sourcesOfSection";
  *
  * It is asked again when joints have got other curves, because a held thing hangs on
  * them. A section keeps its answer while everything that it reads moves as before in its time,
- * and what was told of it is told again.
+ * and what was told of it is told again. One that is fitted is fitted anew only in the times in
+ * which something moves otherwise.
  *
  * Bodies that follow each other in a ring are drawn all the same. One of them goes beside the last
  * known place of the other, and that is told.
@@ -158,12 +161,16 @@ export function carryRoots(
     const old: IMadeMovement.ISection | undefined = before?.sections.find(
       (one) => isSameSection(one.section, section),
     );
+    const asked: ReturnType<typeof listReads> = old === undefined || late.length > 0
+      ? []
+      : listReads(timed, section);
+    const isMoved = (one: Parameters<typeof isMovedOtherwise>[3]): boolean =>
+      isMovedOtherwise(staging, changes, done, one);
     const isKept: boolean =
       old !== undefined &&
-      late.length === 0 &&
-      listReads(timed, section).every(
-        (read) => !isMovedOtherwise(staging, changes, done, read),
-      );
+        !old.resumed &&
+        late.length === 0 &&
+        !asked.some(isMoved);
     const resumedSecond: number = timed.begin === 0
       ? -Infinity
       : timed.schedule.seconds[timed.begin]!;
@@ -179,7 +186,18 @@ export function carryRoots(
               end <= one.interval.end,
           )
         : undefined;
-    let root: IRootCurves;
+    /** What was fitted before holds in each time in which nothing that it follows moves otherwise. */
+    const fitted: IFittedBefore<IRootCurves> | undefined =
+      old?.root.seconds !== undefined && late.length === 0 && old.told.length === 0 &&
+      !asked.some((one) => one.wait === undefined && isMoved(one))
+        ? {
+            seconds: old.root.seconds,
+            curves: old.root,
+            isSame: (from, to) =>
+              !asked.some((one) => one.wait !== undefined && isMoved({ ...one, interval: { start: from - one.wait, end: to }, inside: true })),
+          }
+        : undefined;
+    let root: ILaidRoot;
     let told: IMadeMovement.ISection["told"];
     let isResumedSection: boolean = false;
     if (keptPiece !== undefined) {
@@ -191,11 +209,10 @@ export function carryRoots(
       isResumedSection = true;
     } else if (isKept) {
       ({ root, told } = old!);
-      isResumedSection = old!.resumed === true;
       told.forEach((one) => passes.tell(...one));
     } else {
       const heard: Parameters<IPasses["tell"]>[] = [];
-      const answer: IAutoMovieStagingResult<IRootCurves> = layRoot(
+      const answer: IAutoMovieStagingResult<ILaidRoot> = layRoot(
         {
           ...timed,
           passes: {
@@ -211,16 +228,19 @@ export function carryRoots(
         entry,
         known,
         (second, bodies) => poseBefore(known, second, bodies),
+        fitted,
       );
       if (!answer.success) return blame(timed, section, answer);
       root = answer.value;
       told = heard;
-      if (before !== undefined)
-        changes.set(section.body, [
-          ...(changes.get(section.body) ?? []),
-          ...compareRoots(old?.root ?? null, root, section.interval),
-        ]);
     }
+    // A restored root can differ from the one fitted on the preceding pass.
+    // Its followers and the joined body pieces must see the same change.
+    if (before !== undefined && root !== old?.root)
+      changes.set(section.body, [
+        ...(changes.get(section.body) ?? []),
+        ...compareRoots(old?.root ?? null, root, section.interval),
+      ]);
     found.push({ section, root, told, resumed: isResumedSection });
     done.push({
       ...cutPieces(entry, section.interval),
@@ -243,12 +263,18 @@ export function carryRoots(
   };
 }
 
-/** What a section reads of each body, and when. */
+/**
+ * What a section reads of each body, and when.
+ *
+ * What it follows second by second names in `wait` how much earlier it reads it. What it reads
+ * without that counts for the whole section.
+ */
 function listReads(
   { staging, schedule, reads }: ITimed,
   section: IRootSection,
-): readonly Parameters<typeof isMovedOtherwise>[3][] {
-  const { body, holder, by, interval } = section;
+): readonly (Parameters<typeof isMovedOtherwise>[3] & { readonly wait?: number })[] {
+  const { body, holder, by, in: axes, interval } = section;
+  if (axes === "bearer") return [{ body, interval, root: true, wait: 0 }];
   const begin: IAutoMovieMotionInterval = {
     start: interval.start,
     end: interval.start,
@@ -256,11 +282,13 @@ function listReads(
   if (typeof by === "number") {
     const kept = reads.statements[by]!.values.flatMap(({ moment }) => {
       const second: number = schedule.seconds[moment]!;
-      return staging.statements[by]!.frames.flatMap(bodiesOfFrame).map((one) => ({
-        body: one,
-        interval: { start: second, end: second },
-        root: false,
-      }));
+      return staging.statements[by]!.frames.flatMap(bodiesOfFrame).map(
+        (one) => ({
+          body: one,
+          interval: { start: second, end: second },
+          root: false,
+        }),
+      );
     });
     return [
       ...kept,
@@ -268,6 +296,7 @@ function listReads(
         body: source,
         interval,
         root: false,
+        wait: 0,
       })),
     ];
   }
@@ -277,12 +306,13 @@ function listReads(
   const wait: number =
     typeof by === "object" ? Math.max(...delaysOfFrame(by.way.in)) : 0;
   return [
-    { body, interval: by === "base" ? interval : begin, root: true },
+    by === "base" ? { body, interval, root: true, wait: 0 } : { body, interval: begin, root: true },
     ...(bearer === -1 ? [] : [{ body: bearer, interval: begin, root: false }]),
     ...sourcesOfSection(staging, section, schedule.seconds).map((one) => ({
       body: one,
       interval: { start: interval.start - wait, end: interval.end },
       root: false,
+      wait,
     })),
     ...(typeof by === "object"
       ? [
@@ -317,15 +347,19 @@ function compareRoots(
 function layRoot(
   timed: ITimed,
   givers: readonly IRootSection[],
-  { body, interval, holder, by }: IRootSection,
+  { body, interval, holder, by, in: axes }: IRootSection,
   entry: IAutoMovieResolvedPieces,
   done: readonly IAutoMovieResolvedPieces[],
   before: (
     second: number,
     bodies: readonly number[],
   ) => IAutoMovieStagingResult<IAutoMovieResolvedPose>,
-): IAutoMovieStagingResult<IRootCurves> {
+  fitted: IFittedBefore<IRootCurves> | undefined,
+): IAutoMovieStagingResult<ILaidRoot> {
   const { passes, staging } = timed;
+  const fittedBefore: { readonly before?: IFittedBefore<IRootCurves> } = fitted === undefined
+    ? {}
+    : { before: fitted };
   const { id } = staging.bodies[body]!;
   const stand = (
     { position, rotation }: IAutoMovieRigidTransform,
@@ -436,6 +470,7 @@ function layRoot(
         own: (second, side, _, frame) => carryMotion(frame, local(hold.at(second, side))),
         bends: hold.bends,
         done,
+        ...fittedBefore,
       });
     if (hold.bends.length === 0) {
       const { at } = hold.at(interval.start, "right");
@@ -463,6 +498,13 @@ function layRoot(
       tell: tellAt(passes, ["bodies", body]),
     });
   }
+
+  const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
+    interval.end > interval.start
+      ? cutCurve(curve, interval.start, interval.end)
+      : curve;
+  if (axes === "bearer" && entry.place !== null && entry.attitude !== null)
+    return { success: true, value: { place: cut(entry.place), attitude: cut(entry.attitude) } };
 
   // Everything else is known in the world and is written in the axes of the holder.
   // A leader whose frame is rigid in no link is never a holder, and the world holds the body then.
@@ -493,10 +535,7 @@ function layRoot(
     return { success: true, value: stand(relativeTo(bearer.value, root)) };
   }
 
-  const bearing: IAutoMovieResolvedFrameFixed = linkFrame(
-    link.body,
-    link.link,
-  );
+  const bearing: IAutoMovieResolvedFrameFixed = linkFrame(link.body, link.link);
   if (by === "base") {
     const { place, attitude } = entry;
     if (place === null || attitude === null)
@@ -511,17 +550,15 @@ function layRoot(
         own: (second, side) => readFrameCurves(place, attitude, second, side),
         bends: [...place.times, ...attitude.times],
         done,
+        ...fittedBefore,
       });
     const back: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
       bearer.value,
     );
-    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
-      moveCurve(
-        interval.end > interval.start
-          ? cutCurve(curve, interval.start, interval.end)
-          : curve,
-        back,
-      );
+    const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => moveCurve(
+      cut(curve),
+      back,
+    );
     return {
       success: true,
       value: { place: write(place), attitude: write(attitude) },
@@ -554,6 +591,7 @@ function layRoot(
     bearer: bearer.value,
     turned: relativeTo(bearer.value, own?.root ?? bearer.value).rotation,
     done,
+    ...fittedBefore,
   });
 }
 

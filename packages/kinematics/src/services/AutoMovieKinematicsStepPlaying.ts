@@ -12,6 +12,8 @@ import type { ILeg as Leg } from "../internal/leg-solving/ILeg";
 import type { ILegAsked as LegAsked } from "../internal/leg-solving/ILegAsked";
 import type { ILegRead as LegRead } from "../internal/leg-solving/ILegRead";
 import type { ILegTies as LegTies } from "../internal/leg-solving/ILegTies";
+import type { ILooked as Looked } from "../internal/leg-solving/ILooked";
+import type { ILooks as Looks } from "../internal/leg-solving/ILooks";
 import type { IMovement as Movement } from "../internal/leg-solving/IMovement";
 import type { IOpenedLeg as OpenedLeg } from "../internal/leg-solving/IOpenedLeg";
 import type { IPassState as PassState } from "../internal/leg-solving/IPassState";
@@ -27,11 +29,19 @@ import { playSteps } from "../internal/leg-solving/playSteps";
 import { tellWork } from "../internal/leg-solving/tellWork";
 import { untestedReport } from "../internal/leg-solving/untestedReport";
 import type { IDecision as Decision } from "../internal/schedule-setting/IDecision";
+import type { IReplay } from "../internal/span-recalling/IReplay";
+import { wantedWays } from "../internal/way-playing/wantedWays";
 
 /** Work out the movement of a leg step by step. */
 export namespace AutoMovieKinematicsStepPlaying {
   /** A staging whose moments have their seconds, with what follows from these alone. */
   export type ITimed = Timed;
+
+  /** The looks and the solved parts of one play of a leg, in declaration order. */
+  export interface IHistory {
+    readonly looks: ILooks;
+    readonly solved: IReplay.IHistory;
+  }
 
   /**
    * The services that one compilation calls, bound to its request.
@@ -63,6 +73,12 @@ export namespace AutoMovieKinematicsStepPlaying {
 
   /** A staging at new seconds, from which its movement is worked out again. */
   export type IRetimed = Retimed;
+
+  /** A look at a movement with the times at which it was made, from which the next play begins. */
+  export type ILooked = Looked;
+
+  /** Every look of one play by its place in it, from which a play that differs in little takes what stands. */
+  export type ILooks = Looks;
 
   /** A finished motion with everything in it that is not as declared. */
   export type IDrawn = Drawn;
@@ -138,14 +154,20 @@ export namespace AutoMovieKinematicsStepPlaying {
    * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
    *   movement asks for.
    * @param asked Where a leg goes on and how far it is needed, or `null` for a whole staging.
+   * @param before What the play before has seen, at other seconds or with other touches, or `null`. The
+   *   answer is the same with it.
+   * @param beside What another play has seen at each place, such as the one before an edit. The answer has the
+   *   same bits with it. Its bodies and statements need the same numbers.
    */
   export function play(
     declared: ITimed,
     state: IPassState,
     solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
     asked: Pick<ILegAsked, "open" | "ends"> | null = null,
+    before: ILooked | null = null,
+    beside?: ILooks,
   ): ReturnType<typeof playSteps> {
-    return playSteps(declared, state, solve, asked);
+    return playSteps(declared, state, solve, asked, before, beside);
   }
 
   /**
@@ -177,6 +199,21 @@ export namespace AutoMovieKinematicsStepPlaying {
     movement: Omit<IMovement, "pieces" | "slips">,
   ): IAutoMovieStagingResult<IMovement> {
     return playMovement(timed, movement);
+  }
+
+  /**
+   * Tell where each declared way leads its frame in the world.
+   *
+   * It is the way itself at its seconds, whatever moves the frame, and the same one by which the
+   * movement is checked while it is worked out. One in a frame that moves goes with that frame as
+   * `movement` has it, within the tolerance of the staging. A path that states the rate of a
+   * coordinate leads no frame and is not among them.
+   */
+  export function ways(
+    timed: ITimed,
+    movement: Pick<IMovement, "pieces">,
+  ): ReturnType<typeof wantedWays> {
+    return wantedWays(timed, movement.pieces);
   }
 
   /**

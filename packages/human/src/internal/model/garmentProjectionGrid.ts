@@ -6,15 +6,19 @@ import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
  * binary64 grid. An all-zero face imposes no exponent on its partner.
  */
 export function garmentProjectionGrid(values: readonly number[]): IGrid {
-  const parts: IAutoMovieBinary64Dyadic[] = values.map(AutoMovieGeometryMath.decomposeFiniteBinary64);
+  const parts: IAutoMovieBinary64Dyadic[] = values.map(
+    AutoMovieGeometryMath.decomposeFiniteBinary64,
+  );
   let exponent: number = Infinity;
   for (const part of parts)
     if (part.significand !== 0n) exponent = Math.min(exponent, part.exponent);
   return {
     exponent,
-    values: parts.map((part) => part.significand === 0n
-      ? 0n
-      : part.significand << BigInt(part.exponent - exponent)),
+    values: parts.map((part) =>
+      part.significand === 0n
+        ? 0n
+        : part.significand << BigInt(part.exponent - exponent),
+    ),
   };
 }
 

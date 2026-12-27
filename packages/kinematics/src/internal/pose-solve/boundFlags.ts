@@ -1,8 +1,6 @@
+import { AT_LIMIT } from "./AT_LIMIT";
 import type { IPoseBox } from "./IPoseBox";
 import type { IPoseProblem } from "./IPoseProblem";
-
-/** Part of the width of an unknown within which it stands at its bound. */
-const AT_LIMIT: number = 1e-6;
 
 /**
  * Compute which unknowns stand at their lower or upper box bounds directly from `box` and `widths`,

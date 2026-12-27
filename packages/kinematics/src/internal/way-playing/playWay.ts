@@ -21,6 +21,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
 import { composeWay } from "../path-playing/composeWay";
+import { stretchTiming } from "../path-timing/stretchTiming";
 import { missingTime } from "../schedule-setting/missingTime";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IPlayedWay } from "./IPlayedWay";
@@ -64,14 +65,20 @@ export function playWay(props: {
     const at = (moment: number): number => seconds[moment]!;
     const elapsed = (second: number): number => second - interval.start;
     const points: Float64Array = Float64Array.from(way.moments ?? [], at);
-    const offsets: Float64Array = interval.start === 0 ? points : points.map(elapsed);
+    const offsets: Float64Array = interval.start === 0
+      ? points
+      : points.map(elapsed);
     // A shortened interval plays a prefix at the original speed.
     let span: number = duration;
     if (course.type === "points")
-      for (const second of offsets) if (second > span) span = second;
+      for (const second of offsets)
+        if (second > span && second < Infinity) span = second;
     // The interval and named points precede the attitude keys in the resolved path.
     const keys: Float64Array | null = course.type === "points" && course.attitude.type === "keyed"
-      ? Float64Array.from(resolved.moments.subarray(-course.attitude.keys.length), at)
+      ? Float64Array.from(
+          resolved.moments.subarray(-course.attitude.keys.length),
+          at,
+        )
       : null;
     const shape: IAutoMovieStagingResult<
       AutoMovieKinematicsPathLaying.ILaid,
@@ -93,9 +100,11 @@ export function playWay(props: {
       // Play these curves on the staging clock. Only the spline parameters
       // need elapsed time. All of their knots already have absolute seconds.
       origin = 0;
-      ({ progress, passes: corners } = keyedProgress(interval, span, points, keys, laid.corners));
-    } else
-      progress = lineCurve("scalar", 0, duration, [0], [duration / span]);
+      ({
+        progress,
+        passes: corners,
+      } = keyedProgress(interval, span, points, keys, laid.corners));
+    } else progress = lineCurve("scalar", 0, duration, [0], [duration / span]);
   } else {
     laid = way.laid;
     const timing: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = timeIn(
@@ -174,10 +183,19 @@ function playJoints(
   for (const joint of way.joints) {
     if (scalar && way.along[scalar.track]!.curve === joint.curve) {
       const { curve } = scalar;
-      joints.push({ ...joint, curve: { ...curve, times: curve.times.map((time) => begin + time) } });
+      joints.push({
+        ...joint,
+        curve: { ...curve, times: curve.times.map((time) => begin + time) },
+      });
       continue;
     }
-    const played = composeWay(joint.curve, progress, begin, joint.tolerance, joint);
+    const played = composeWay(
+      joint.curve,
+      progress,
+      begin,
+      joint.tolerance,
+      joint,
+    );
     if (typeof played === "number") return [];
     joints.push({ ...joint, curve: played.curve });
   }
@@ -197,9 +215,11 @@ interface ITimedWay {
  * Time a way for its seconds. A stated speed at the end that asks for less time than there
  * is gives way to the greatest one that this time allows, and the seconds stay. Of everything else that
  * the time forbids the nearest timing stands beside what is told.
+ *
+ * A point whose moment never comes has no second, and the way passes it when its pace leads there.
  */
 function timeIn(props: {
-  readonly passes: Pick<IPasses, "timeWay">;
+  readonly passes: Pick<IPasses, "timeWay" | "tell">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly way: IWay;
   readonly seconds: Float64Array;
@@ -208,16 +228,35 @@ function timeIn(props: {
 }): IAutoMovieStagingResult<ITimedWay, ITimedWay | null> {
   const { way, laid, interval, seconds } = props;
   const duration: number = interval.end - interval.start;
+  const { shortest } = way;
+  if (
+    shortest?.scales === true &&
+    way.marks.length === 0 &&
+    duration >= shortest.least - props.staging.staging.tolerance.time
+  )
+    return { success: true, value: { timing: duration > shortest.least ? stretchTiming(shortest, duration) : shortest, slower: 0 } };
   const request: Parameters<typeof timeWay>[0] = {
     passes: props.passes,
     staging: props.staging,
     way,
     laid,
     duration,
-    marks: way.marks.map(([point, moment]) => [
-      point,
-      seconds[moment]! - interval.start,
-    ]),
+    marks: way.marks.flatMap((
+      [point, moment],
+    ): readonly (readonly [number, number])[] => {
+      if (seconds[moment]! < Infinity)
+        return [[point, seconds[moment]! - interval.start]];
+      const number: number = (way.course.skipped ?? 0) + point;
+      props.passes.tell(stagingFinding({
+        kind: "missing",
+        segments: ["course", way.course.course.type === "points" ? "points" : "places", number],
+        value: null,
+        expected: "A moment that comes",
+        reason: `Point ${number} lies at a moment that never comes. The way passes it when its pace leads there.`,
+        fix: "Give the point a moment that happens, or none.",
+      }));
+      return [];
+    }),
   };
   const timing: ReturnType<IPasses["timeWay"]> = timeWay(request);
   if (timing.success)
@@ -354,8 +393,7 @@ function passesOf(
         4 * pace,
         0,
       );
-      if (aL > 1e-6 && aR < -1e-6)
-        found.push(interval.start + times[pace]!);
+      if (aL > 1e-6 && aR < -1e-6) found.push(interval.start + times[pace]!);
     }
   }
   const raw: number[] = [];
@@ -398,7 +436,10 @@ function passesOf(
           else if (Math.abs(last - knot) <= PARAM_TOLERANCE)
             found.push(interval.start + times[pace]! + high);
           else if (first < knot !== last < knot) {
-            const linear: boolean = coefficients[4 * pace + 2] === 0 && coefficients[4 * pace + 3] === 0;
+            const linear: boolean = coefficients[4 * pace +
+              2] === 0 &&
+              coefficients[4 * pace +
+              3] === 0;
             const crossing: number = linear
               ? (knot - first) / coefficients[4 * pace + 1]!
               : AutoMovieGeometryMath.bracketedBisection(

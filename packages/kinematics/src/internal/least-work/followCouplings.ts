@@ -12,19 +12,19 @@ import { coordinateTolerance } from "./coordinateTolerance";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { foldCurve } from "./foldCurve";
 import { followLed } from "./followLed";
+import { followRange } from "./followRange";
 import { followRing } from "./followRing";
 import { followSum } from "./followSum";
-import { followTable } from "./followTable";
 import { readKnot } from "./readKnot";
 import { statedStart } from "./statedStart";
-import { tableLine } from "./tableLine";
 
 /**
  * Let the coordinates that no base names follow those that lead them through the couplings
  * of a rig.
  *
  * A table, a rod and the swing of a ball give their follower, a sum with one value its only
- * open coordinate where that counts by its own value, and a ring in a plane its two open ones. What was laid so leads others in
+ * open coordinate where that counts by its own value, and a ring in a plane its two open ones. A bound of a sum
+ * takes its only open coordinate along where it bears on it from the begin on. What was laid so leads others in
  * turn. Nothing is chosen: a coupling that leaves more open is met later by the correction, and
  * so is one whose answer differs from a stated start or that has none.
  *
@@ -49,22 +49,12 @@ export function followCouplings(
     one,
     tolerance,
   );
-  // Coordinates whose movement is known, and couplings that were not used yet.
+  // Coordinates whose movement is known.
   const known: Set<number> = new Set(named);
-  const left: Set<IAutoMovieResolvedRig.ICoupling> = new Set(rig.couplings);
 
   const follow = (
     coupling: IAutoMovieResolvedRig.ICoupling,
   ): IFollowed | null => {
-    if (coupling.type === "table" && !coupling.repeats) {
-      const { leader, follower, rows } = coupling;
-      if (known.has(follower) || !known.has(leader)) return null;
-      const curve: IAutoMovieStagedCurve | null = joints.coordinates[leader]!;
-      if (curve !== null)
-        return [[follower, foldCurve(followTable(curve, rows, near(follower)))]];
-      const { base, rise } = tableLine(rows, 2, 1, joints.still[leader]!);
-      return [[follower, Float64Array.of(base + rise * joints.still[leader]!)]];
-    }
     if (
       coupling.type === "sum" &&
       coupling.tables === undefined &&
@@ -139,12 +129,70 @@ export function followCouplings(
         ];
   };
 
+  // Whether a coupling can be followed changes only when one of its coordinates gets known.
+  const { couplings } = rig;
+  const ties: Map<number, number[]> = new Map();
+  for (const [index, coupling] of couplings.entries())
+    for (const one of couplingCoordinates(rig, coupling)) {
+      const own: number[] | undefined = ties.get(one);
+      if (own === undefined) ties.set(one, [index]);
+      else own.push(index);
+    }
+  const left: Set<number> = new Set(couplings.keys());
+  const asked: Set<number> = new Set(left);
+  let next: number = 0;
+  const learn = (one: number): void => {
+    known.add(one);
+    for (const index of ties.get(one) ?? [])
+      if (left.has(index)) {
+        asked.add(index);
+        next = Math.min(next, index);
+      }
+  };
+  const led = couplings.flatMap((coupling, index) =>
+    listLedCoordinates({ couplings: [coupling] }).map((one) => ({
+      ...one,
+      index,
+    })),
+  );
+  let waiting: number = 0;
+  // Sums with a range that were not asked yet with all others laid.
+  const ranges: Set<number> = new Set(
+    couplings.flatMap(
+      (one, index) => (one.type === "sum" && one.least !== one.most
+        ? [index]
+        : []),
+    ),
+  );
+  const pushNext = (): boolean => {
+    for (const index of ranges) {
+      const pushed: ReturnType<typeof followRange> = followRange(
+        rig,
+        couplings[index]!,
+        (one: number): boolean => known.has(one),
+        joints,
+        life,
+        near,
+        tolerance.time,
+      );
+      if (pushed === undefined) continue;
+      ranges.delete(index);
+      if (pushed === null) continue;
+      const [follower, curve] = pushed;
+      joints.coordinates[follower] = curve;
+      learn(follower);
+      return true;
+    }
+    return false;
+  };
+
   while (left.size > 0) {
-    let used: IAutoMovieResolvedRig.ICoupling | undefined;
-    for (const coupling of left) {
-      const followed: IFollowed | null = follow(coupling);
+    // The first coupling in the order of the rig that can be followed goes first.
+    for (; next < couplings.length; ++next) {
+      if (!asked.delete(next)) continue;
+      const followed: IFollowed | null = follow(couplings[next]!);
       if (followed === null) continue;
-      used = coupling;
+      left.delete(next);
       const starts = ([, own]: IFollowed[number]): number => (own instanceof Float64Array
         ? own[0]!
         : readKnot(own, life.start, "right").value[0]!);
@@ -162,20 +210,25 @@ export function followCouplings(
           joints.still[one] = starts(part);
           joints.coordinates[one] = own instanceof Float64Array ? null : own;
         }
-      for (const [one] of followed) known.add(one);
-      break;
+      for (const [one] of followed) learn(one);
+      // What was learned may lead one that stands before this one.
+      --next;
     }
-    if (used !== undefined) {
-      left.delete(used);
-      continue;
-    }
+    // A bound pushes only what nothing gives a value.
+    if (pushNext()) continue;
     // Where nothing leads any more, a leader that nothing moves stands where it is.
-    const standing: number | undefined = listLedCoordinates({ couplings: [...left] })
-      .filter(({ follower }): boolean => !known.has(follower))
-      .flatMap(({ leaders }): readonly number[] => leaders)
-      .find((leader: number): boolean => !known.has(leader));
+    let standing: number | undefined;
+    for (; waiting < led.length && standing === undefined; ++waiting) {
+      const { index, follower, leaders } = led[waiting]!;
+      if (left.has(index) && !known.has(follower))
+        standing = leaders.find((
+        leader: number,
+      ): boolean => !known.has(leader));
+    }
     if (standing === undefined) break;
-    known.add(standing);
+    // The same follower may wait for another leader.
+    --waiting;
+    learn(standing);
   }
   return joints;
 }

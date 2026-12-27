@@ -33,10 +33,12 @@ export function heldBefore(
     const { type } = other.statement;
     if (number === statement || (type !== "goal" && type !== "relation"))
       return [];
-    if (
-      !other.frames.some((frame) => frame.type === "fixed" && frame.body === wanted.body && frame.link === wanted.link)
-    )
-      return [];
+    const holds = (frame: IAutoMovieResolvedFrame): boolean =>
+      frame.type === "fixed" && frame.body === wanted.body && frame.link === wanted.link;
+    // A frame goal can use this link as its reference without holding it.
+    if (other.statement.type === "goal" && other.statement.aim.type === "frame") {
+      if (!holds(other.frames[1]!)) return [];
+    } else if (!other.frames.some(holds)) return [];
     const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
     return [start, end].filter((one) => one < second);
   });

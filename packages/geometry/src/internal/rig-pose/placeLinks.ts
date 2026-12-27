@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieRigidTransform,
   IAutoMovieRigJoint,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";

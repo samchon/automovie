@@ -38,7 +38,10 @@ export function clinicalFrame(
   const directions: Map<ClinicalAxis, IAutoMovieVector3> = new Map();
   let back: IAutoMovieQuaternion = Q.identity();
   for (const name of [...order].reverse()) {
-    const own: IAutoMovieVector3 = V.scale(V.normalize(axes[name]), neutral[name]?.sign ?? 1);
+    const own: IAutoMovieVector3 = V.scale(
+      V.normalize(axes[name]),
+      neutral[name]?.sign ?? 1,
+    );
     directions.set(name, Q.rotateVector(Q.inverse(back), own));
     back = Q.multiply(Q.prepareAxisAngle(own)(0 - restOf(name)), back);
   }

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanCanalLight } from "./IHumanCanalLight";
 
@@ -22,12 +25,22 @@ export function shadeHumanCanals(
   canals: Int32Array,
 ): IHumanCanalLight {
   const colors: Float32Array = new Float32Array(3 * canals.length).fill(1);
-  const gloss: Float32Array = Float32Array.from(canals, (canal: number): number => canal < 0 ? 1 : 0);
+  const gloss: Float32Array = Float32Array.from(
+    canals,
+    (canal: number): number => canal < 0 ? 1 : 0,
+  );
   const rims: Map<number, Set<number>> = new Map();
   for (let i: number = 0; i < corners.length; i += 3) {
-    const triangle: [number, number, number] = [corners[i]!, corners[i + 1]!, corners[i + 2]!];
-    const canal: number = Math.max(...triangle.map((v: number): number => canals[v]!));
-    if (canal < 0 || triangle.every((v: number): boolean => canals[v]! >= 0)) continue;
+    const triangle: [number, number, number] = [
+      corners[i]!,
+      corners[i + 1]!,
+      corners[i + 2]!,
+    ];
+    const canal: number = Math.max(
+      ...triangle.map((v: number): number => canals[v]!),
+    );
+    if (canal < 0 || triangle.every((v: number): boolean => canals[v]! >= 0))
+      continue;
     const rim: Set<number> = rims.get(canal) ?? new Set();
     rims.set(canal, rim);
     for (const v of triangle)
@@ -35,8 +48,14 @@ export function shadeHumanCanals(
       else rim.add(v);
   }
   const apart = (v: number, x: number, y: number, z: number): number =>
-    Math.hypot(positions[3 * v]! - x, positions[3 * v + 1]! - y, positions[3 * v + 2]! - z);
-  const radii: Map<number, number> = new Map(Array.from(rims, ([canal, rim]: [number, Set<number>]): [number, number] => {
+    AutoMovieGeometryMath.hypot(
+      positions[3 * v]! - x,
+      positions[3 * v + 1]! - y,
+      positions[3 * v + 2]! - z,
+    );
+  const radii: Map<number, number> = new Map(Array.from(rims, (
+    [canal, rim]: [number, Set<number>],
+  ): [number, number] => {
     const mean = (k: number): number =>
       Array.from(rim).reduce((sum: number, v: number): number => sum + positions[3 * v + k]!, 0) / rim.size;
     const [x, y, z]: [number, number, number] = [mean(0), mean(1), mean(2)];
@@ -47,10 +66,18 @@ export function shadeHumanCanals(
     if (rim === undefined) continue;
     let depth: number = Infinity;
     for (const w of rim)
-      depth = Math.min(depth, apart(w, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!));
+      depth =
+        Math.min(depth, apart(w, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!));
     const radius: number = radii.get(canals[v]!)!;
-    const access: number = U.smoothstepBetween(HIDDEN, OPEN, radius * radius / (radius * radius + depth * depth));
-    for (let c: number = 0; c < 3; ++c) colors[3 * v + c] = DEEP[c]! + access * (1 - DEEP[c]!);
+    const access: number = U.smoothstepBetween(
+      HIDDEN,
+      OPEN,
+      radius * radius / (radius * radius + depth * depth),
+    );
+    for (let c: number = 0; c < 3; ++c)
+      colors[3 * v +
+      c] = DEEP[c]! + access * (1 -
+      DEEP[c]!);
   }
   return { colors, gloss };
 }
@@ -60,4 +87,8 @@ const HIDDEN: number = 0.13;
 const OPEN: number = 0.91;
 
 /** Light thrown back at the end of a canal over that at its opening, linear red, green and blue. */
-const DEEP: readonly [number, number, number] = [0.21 / 0.86, 0.13 / 0.7, 0.105 / 0.66];
+const DEEP: readonly [number, number, number] = [
+  0.21 / 0.86,
+  0.13 / 0.7,
+  0.105 / 0.66,
+];

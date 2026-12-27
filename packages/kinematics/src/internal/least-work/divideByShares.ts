@@ -8,34 +8,36 @@ export function divideByShares(
   parts: readonly ISharedPart[],
   value: number,
 ): number[] {
-  const values: number[] = parts.map((): number => 0);
-  const open: Set<number> = new Set(parts.keys());
+  const values: number[] = parts.map(() => 0);
+  const open = new Set(parts.keys());
   let left: number = value;
-  while (open.size > 0) {
-    const whole: number = [...open].reduce(
-      (sum: number, part: number): number => sum + parts[part]!.share,
-      0,
-    );
-    if (whole === 0) break;
-    const full: number[] = [...open].filter((part: number): boolean => {
-      const { share, least, most }: ISharedPart = parts[part]!;
-      const own: number = (left * share) / whole;
-      return share > 0 && (own < least || own > most);
-    });
-    if (full.length === 0) {
-      for (const part of open)
-        values[part] =
-        (left *
-        parts[part]!.share) / whole;
-      return values;
+  while (open.size) {
+    let whole: number = 0;
+    for (const index of open) whole += parts[index]!.share;
+    const lower: number[] = [];
+    const upper: number[] = [];
+    let sum: number = 0;
+    for (const index of open) {
+      const part = parts[index]!;
+      // A zero share takes no part until every weighted joint reaches a limit.
+      const share = whole === 0
+        ? left / open.size
+        : left * parts[index]!.share / whole;
+      if (share < part.least) lower.push(index);
+      if (share > part.most) upper.push(index);
+      values[index] = Math.min(part.most, Math.max(part.least, share));
+      sum += values[index]!;
     }
-    const all: number = left;
-    for (const part of full) {
-      const { share, least, most }: ISharedPart = parts[part]!;
-      values[part] = (all * share) / whole < least ? least : most;
-      left -= values[part]!;
-      open.delete(part);
+    // Clipping may push opposite ways. Fix only the side that cannot reopen
+    // when the free shares move to make up the difference.
+    if (sum === left || (!lower.length && !upper.length)) return values;
+    const fixed = !upper.length || (lower.length && sum > left) ? lower : upper;
+    let taken: number = 0;
+    for (const index of fixed) {
+      taken += values[index]!;
+      open.delete(index);
     }
+    left -= taken;
   }
   return values.map(
     (one: number, part: number): number => one + left * parts[part]!.share,

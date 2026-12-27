@@ -48,6 +48,12 @@ export namespace AutoMovieKinematicsMomentTimes {
     /** Statements that a moment calls off, so that they press on nothing after it. */
     readonly cuts: readonly ICut[];
 
+    /**
+     * Who names which moments. The end of the staging does not press a moment that only called-off
+     * statements name. Absent, it presses every one that no such statement owns.
+     */
+    readonly readers?: readonly IReader[];
+
     /** What has passed in an earlier plan. Absent or `null`, nothing has. */
     readonly past?: IPast | null;
   }
@@ -58,8 +64,7 @@ export namespace AutoMovieKinematicsMomentTimes {
     readonly second: number;
 
     /**
-     * The second of each moment. One behind `second`, and one that is not a number, has
-     * not passed and is planned.
+     * The second of each moment. One behind `second` has not passed and is planned.
      */
     readonly seconds: Float64Array;
 
@@ -80,6 +85,15 @@ export namespace AutoMovieKinematicsMomentTimes {
 
     /** Earlier moment at which an approach to the statement begins, when distinct from `from`. */
     readonly begins?: number;
+  }
+
+  /** One statement, or anything else that needs the moments that it names. */
+  export interface IReader {
+    /** Numbers of the moments that it names. */
+    readonly moments: readonly number[];
+
+    /** Numbers of the moments that call it off. Empty, nothing does. */
+    readonly cuts: readonly number[];
   }
 
   /** The seconds that are wanted for one duration. */
@@ -117,7 +131,7 @@ export namespace AutoMovieKinematicsMomentTimes {
 
   /** The seconds of one plan. */
   export interface IPlan {
-    /** The second of each moment. Not a number for one that never comes. */
+    /** The second of each moment, `Infinity` for one that never comes. */
     readonly seconds: Float64Array;
 
     /** Preferred durations that gave way, and those that an event left no time for. */
@@ -153,6 +167,9 @@ export namespace AutoMovieKinematicsMomentTimes {
    * earlier second stays as it was planned without them, and the rest is planned
    * again. A moment that is counted back from an event cannot come before it. It comes
    * with the event, and its duration is listed as missed.
+   *
+   * What will be called off need not end within the staging, not even in the plan before the call.
+   * So the end of the staging hurries nothing that only such statements need.
    *
    * Seconds are always found. Of bounds that contradict each other one is left out and missed
    * by as little as can be: first the limit of a body and what was found, then that something ends

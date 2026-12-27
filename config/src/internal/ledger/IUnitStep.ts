@@ -1,0 +1,14 @@
+/** One step of a test file, written as it begins and open until the next one. */
+export interface IUnitStep {
+  /** The test file, relative to its package. */
+  file: string;
+
+  /** Vitest's identity of the test or suite, which the loading of a file lacks. */
+  id?: string;
+
+  /** The test's full name, or what else the file is doing. */
+  name: string;
+
+  /** When the step began, in milliseconds since the epoch. */
+  at: number;
+}

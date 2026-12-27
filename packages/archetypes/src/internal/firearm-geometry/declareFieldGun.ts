@@ -11,13 +11,17 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { geared } from "../rig-ties/geared";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
+import { FIELD_GUN_DRESS } from "./FIELD_GUN_DRESS";
 import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
 import type { IFieldGunSizes } from "./IFieldGunSizes";
 import { declareFieldGunTube } from "./declareFieldGunTube";
 import { declareFieldGunWheel } from "./declareFieldGunWheel";
+import { drawFieldGun } from "./drawFieldGun";
+import { gunWheelDress } from "./gunWheelDress";
 
 /**
  * A field gun on its carriage, the 6-pdr where the author states nothing else:
@@ -106,7 +110,7 @@ export function declareFieldGun(
       inner: "max",
     },
   ] as const;
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "fieldGun",
@@ -204,7 +208,11 @@ export function declareFieldGun(
           id: side.wheel,
           shape: {
             type: "assembly",
-            model: declareFieldGunWheel(location, side.side, build, sizes, wood),
+            model: dressModel(
+              declareFieldGunWheel(location, side.side, build, sizes, wood),
+              params.detail,
+              gunWheelDress(side.side, build),
+            ),
           },
         }),
       ),
@@ -445,6 +453,9 @@ export function declareFieldGun(
       acoustic: "metal",
     },
   };
+  return dressModel(model, params.detail, FIELD_GUN_DRESS, () =>
+    drawFieldGun(build, sizes),
+  );
 }
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;

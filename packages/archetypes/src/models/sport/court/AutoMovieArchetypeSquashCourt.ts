@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { SQUASH_COURT_REFERENCE } from "../../../internal/sport-implements/SQUASH_COURT_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import{ SQUASH_COURT_REFERENCE } from "../../../internal/sport-implements/SQUASH_COURT_REFERENCE";
 import { SQUASH_COURT_UNITS } from "../../../internal/sport-implements/SQUASH_COURT_UNITS";
 import { createSquashCourtArchetype } from "../../../internal/sport-implements/createSquashCourtArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A squash court with its four walls, tin and lines. */
 export namespace AutoMovieArchetypeSquashCourt {
@@ -24,6 +27,8 @@ export namespace AutoMovieArchetypeSquashCourt {
    * the tin's centres on their faces, `t` the floor's short-line centre a rally
    * returns to. Left is `+X`, the left of a player who faces the front wall.
    *
+   * Use `detail: "high"` for the sloping top of the tin.
+   *
    * @param params The mass and any size the author states.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
@@ -35,7 +40,12 @@ export namespace AutoMovieArchetypeSquashCourt {
     AutoMovieArchetypeSquashCourt.Affordance,
     AutoMovieArchetypeSquashCourt.Dimension
   > {
-    return createSquashCourtArchetype(params, seed);
+    const { detail, ...court } = params;
+    return dressModel(
+      createSquashCourtArchetype(court, seed),
+      detail,
+      SPORT_DRESSES.squashCourt,
+    );
   }
 
   /* Companion types and constants of {@link AutoMovieArchetypeSquashCourt.create}. */
@@ -89,7 +99,8 @@ export namespace AutoMovieArchetypeSquashCourt {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.squashCourt;
 
   /** The author states the mass, and any size other than the rule's. */
-  export interface IParams extends Partial<Record<Shape, number>> {
+  export interface IParams
+    extends Partial<Record<Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

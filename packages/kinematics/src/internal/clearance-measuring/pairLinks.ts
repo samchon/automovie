@@ -34,7 +34,12 @@ export function pairLinks(
     // A whole link needs a law for every combination, including the two first
     // units. Their order also gives the original order of the whole links.
     const row: readonly number[] | undefined = partners?.(index);
-    next: for (let k: number = row === undefined ? i + 1 : 0; k < (row?.length ?? all.length); ++k) {
+    next: for (
+      let k: number = row === undefined ? i + 1 : 0;
+      k < (row?.length ??
+      all.length);
+      ++k
+    ) {
       let b: number;
       let others: readonly ISolidUnit[];
       if (row === undefined) {
@@ -60,7 +65,17 @@ export function pairLinks(
       if (least === null) continue;
       const { away, gap, isFirstInside, statement, type, yields } = least;
       const isTurned: boolean = type === "inside" && !isFirstInside;
-      result.push({ pair: { type: type === "inside" ? "inside" : "apart", a: isTurned ? b : a, b: isTurned ? a : b, gap }, statement, away, yields });
+      result.push({
+        pair: {
+          type: type === "inside" ? "inside" : "apart",
+          a: isTurned ? b : a,
+          b: isTurned ? a : b,
+          gap,
+        },
+        statement,
+        away,
+        yields,
+      });
     }
   }
   return result;

@@ -23,9 +23,6 @@ const GL3: readonly (readonly [node: number, weight: number])[] = [
   [Math.sqrt(3 / 5), 5 / 9],
 ];
 
-/** Maximum span of one 3-point Gauss-Legendre panel on a smooth stretch, seconds. */
-const PANEL_SECONDS: number = 0.25;
-
 /**
  * Prepare the place of a round side over the other one, with its slip since both began to
  * touch, or say what is missing.
@@ -88,11 +85,10 @@ export function prepareRolling(
   for (let cut: number = 0; cut + 1 < cuts.length; ++cut) {
     const start: number = cuts[cut]!;
     const end: number = cuts[cut + 1]!;
-    const span: number = end - start;
-    if (!(span > 0)) continue;
-    for (let panel: number = 0; ; ++panel) {
+    if (end <= start) continue;
+    for (let panel: number = 0;; ++panel) {
       const a: number = start + panel * PANEL_SECONDS;
-      if (!(a < end)) break;
+      if (a >= end) break;
       const next: number = start + (panel + 1) * PANEL_SECONDS;
       const b: number = next > a && next < end ? next : end;
       const step: Slip | string = panelOver(a, b);
@@ -149,6 +145,9 @@ export function prepareRolling(
     };
   };
 }
+
+/** Maximum span of one 3-point Gauss-Legendre panel on a smooth stretch, seconds. */
+const PANEL_SECONDS: number = 0.25;
 
 /** A round side at one second. */
 type IRolledSide = Omit<

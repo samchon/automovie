@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
@@ -33,7 +34,7 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  * stitching and the cloth below so move by one field without a step and do not
  * part.
  *
- * A cell in an armpit or between the thighs reaches the skin of two limbs, which
+ * A cell in a narrow gap reaches skin on both sides of it, which
  * part in a pose. A point therefore takes a corner's nearest skin only where
  * that hangs together with the point's own place, and otherwise the nearest skin
  * round that place. Such a corner exists once for each skin it follows.
@@ -41,7 +42,7 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the binding of tailored
  *   clothes, ported. There the offset of a corner turns with the joint of the nearest skin.
  *   Here it turns with the face, as the pins do there, because a posed skin comes without its
- *   joints. The skin of one limb is told from another here by the way over the surface
+ *   joints. The skin on one side of a gap is told from the other here by the way over the surface
  *
  * @param skin The neutral skin, whose copies of a row along a seam its indices name as one.
  * @returns The binding of `XYZ` triples in metres, or why the skin cannot
@@ -49,46 +50,28 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  */
 export function prepareGarmentFollow(
   skin: IAutoMovieGarmentSolver.ISurface,
+  sheet: IGarmentSheet = prepareGarmentSheet(
+    skin.indices,
+    skin.positions.length / 3,
+  ),
+  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
+    sheet,
+    skin.positions,
+  ),
 ): IAutoMovieResult<
   (
     points: ArrayLike<number>,
+    anchors?: Uint32Array,
   ) => IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null>,
   IAutoMovieGeometryError,
   null
 > {
-  const { positions, indices } = skin;
-  const count: number = positions.length / 3;
-  const sides: Map<number, number> = new Map();
-  const kept: number[] = [];
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const [a, b, c] = [
-      indices[i]!,
-      indices[i + 1]!,
-      indices[i + 2]!,
-    ];
-    if (a === b || b === c || c === a) continue;
-    for (const rows of [
-      [a, b],
-      [b, c],
-      [c, a],
-    ] as const) {
-      const side: number = Math.min(rows[0], rows[1]) * count +
-        Math.max(rows[0], rows[1]);
-      const faces: number = (sides.get(side) ?? 0) + 1;
-      if (faces > 2)
-        return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
-          { path: "skin.indices", value: i / 3 });
-      sides.set(side, faces);
-    }
-    kept.push(a, b, c);
-  }
-  if (!kept.length)
+  const { positions } = skin;
+  if (sheet.nonmanifold !== undefined)
+    return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
+      { path: "skin.indices", value: sheet.nonmanifold });
+  if (!sheet.indices.length)
     return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "skin.indices" });
-  const sheet: IGarmentSheet = prepareGarmentSheet(kept, count);
-  const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
-    sheet,
-    positions,
-  );
   const nearest = (point: Vector): IGarmentPlace => findGarmentPlace(
     root,
     sheet.indices,
@@ -99,18 +82,35 @@ export function prepareGarmentFollow(
 
   function bind(
     points: ArrayLike<number>,
+    anchors?: Uint32Array,
   ): IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null> {
     const corners: IGarmentBind[] = [];
+    /** Of each corner, the place of its face among those that carry any. */
+    const carriers: number[] = [];
+    const order: Map<number, number> = new Map();
     const free: Map<string, IGarmentPlace> = new Map();
     const known: Map<string, number> = new Map();
     const places: Uint32Array = new Uint32Array(8 * points.length / 3);
     const weights: Float64Array = new Float64Array(places.length);
+    const shares: Float64Array = new Float64Array(3);
     for (let i: number = 0; i < points.length; i += 3) {
-      const own: IGarmentPlace = nearest([
-        points[i]!,
-        points[i + 1]!,
-        points[i + 2]!,
-      ]);
+      const point: Vector = [points[i]!, points[i + 1]!, points[i + 2]!];
+      const face = anchors?.[i / 3];
+      // The contact pass already found the supporting face. Recover its
+      // barycentric location without another search across the whole skin.
+      const own: IGarmentPlace = face === undefined
+        ? nearest(point)
+        : {
+            face,
+            distance: measureGarmentFace(
+              sheet.indices,
+              positions,
+              face,
+              ...point,
+              shares,
+            ),
+            shares: [shares[0]!, shares[1]!, shares[2]!],
+          };
       const home: Vector = placeOf(own);
       const cell: number[] = [0, 1, 2].map((axis) =>
         Math.floor(points[i + axis]! / CELL),
@@ -149,6 +149,8 @@ export function prepareGarmentFollow(
           id = corners.length;
           known.set(key, id);
           corners.push(bound);
+          if (!order.has(place.face)) order.set(place.face, order.size);
+          carriers.push(order.get(place.face)!);
         }
         places[8 * i / 3 + k] = id;
         weights[8 * i / 3 + k] = weight;
@@ -156,7 +158,18 @@ export function prepareGarmentFollow(
     }
     return {
       success: true,
-      value: (skin, out) => followGarment(corners, places, weights, skin, out),
+      value: (skin, out, report) =>
+        followGarment(
+          corners,
+          carriers,
+          places,
+          weights,
+          skin,
+          out,
+          sheet,
+          positions,
+          report,
+        ),
     };
   }
 
@@ -235,23 +248,30 @@ const HOME: number = 0.05;
 /** Carry the corners of the lattice with their faces, and every point with the corners of its cell. */
 function followGarment(
   corners: readonly IGarmentBind[],
+  carriers: readonly number[],
   places: Uint32Array,
   weights: Float64Array,
   skin: ArrayLike<number>,
   out: Float32Array | Float64Array,
+  sheet: IGarmentSheet,
+  rest: ArrayLike<number>,
+  report?: (face: number) => void,
 ): void {
   const posed: Float64Array = new Float64Array(3 * corners.length);
-  for (const [i, { rows, shares, offset }] of corners.entries()) {
-    const axes: readonly [Vector, Vector, Vector] | null = frameGarmentFace(
-      skin,
-      rows,
-    );
+  /** The frame of each face that carries a corner, read once for all its corners. */
+  const frames: Frame[] = [];
+  for (let i: number = 0; i < corners.length; ++i) {
+    const { rows, shares, offset }: IGarmentBind = corners[i]!;
+    const axes: Frame = frames[carriers[i]!] ??=
+      frameGarmentFace(skin, rows) ?? carryFrame(rows, sheet, rest, skin, (
+        face: number,
+      ): void => report?.(face));
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
       for (let k: number = 0; k < 3; ++k)
         place +=
           shares[k]! * skin[3 * rows[k]! +
-          axis]! + (axes ? offset[k]! * axes[k]![axis]! : 0);
+          axis]! + offset[k]! * axes[k]![axis]!;
       posed[3 * i + axis] = place;
     }
   }
@@ -264,4 +284,55 @@ function followGarment(
         axis]!;
       out[3 * i + axis] = place;
     }
+}
+
+type Frame = readonly [Vector, Vector, Vector];
+
+/** A collapsed face keeps its barycentric anchors. Transport its offset
+ * by the change of frame across a surviving shared edge.
+ * @reference R. Sumner and J. Popović, Deformation Transfer for Triangle Meshes, 2004.
+ */
+function carryFrame(
+  rows: Vector, sheet: IGarmentSheet, rest: ArrayLike<number>,
+  skin: ArrayLike<number>, report: (face: number) => void,
+): Frame {
+  const own: Frame = frameGarmentFace(rest, rows)!;
+  let source: number | undefined;
+  for (let edge: number = 0; edge < 3; ++edge) {
+    const a: number = rows[edge]!;
+    const b: number = rows[(edge + 1) % 3]!;
+    for (let i: number = sheet.starts[a]!; i < sheet.starts[a + 1]!; ++i) {
+      const other: number = sheet.faces[i]!;
+      const k: number = 3 * other;
+      const adjacent: Vector = [
+        sheet.indices[k]!,
+        sheet.indices[k + 1]!,
+        sheet.indices[k + 2]!,
+      ];
+      if (
+        adjacent[0] === rows[0] &&
+        adjacent[1] === rows[1] &&
+        adjacent[2] === rows[2]
+      ) {
+        source = sheet.ordinals[other]!;
+        continue;
+      }
+      if (!adjacent.includes(b)) continue;
+      const before: Frame | null = frameGarmentFace(rest, adjacent);
+      const after: Frame | null = frameGarmentFace(skin, adjacent);
+      if (!before || !after) continue;
+      const turn = (axis: Vector): Vector => {
+        const x: number = V.dot(axis, before[0]);
+        const y: number = V.dot(axis, before[1]);
+        const z: number = V.dot(axis, before[2]);
+        const at = (i: number): number => x * after[0][i]! +
+          y * after[1][i]! +
+          z * after[2][i]!;
+        return [at(0), at(1), at(2)];
+      };
+      return [turn(own[0]), turn(own[1]), turn(own[2])];
+    }
+  }
+  report(source!);
+  return own;
 }

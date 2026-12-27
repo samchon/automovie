@@ -56,3 +56,42 @@ describe("A link that came off its body", (): void => {
     assert.deepEqual(read([followPieces(middle!, entry(2, 4))]), [[[1, 1, 4, 1, 2]]]);
   });
 });
+
+test("each overlay is indexed once and covers only its own body in input order", (): void => {
+  for (const count of [2, 32]) {
+    let visits = 0;
+    const pieces = Array.from({ length: count }, (_, body) => entry(0, 2, { body }));
+    const runs = pieces.map(({ body }) => ({
+      pieces: [{
+        ...entry(1, 2, { ...off(1, 2) }),
+        get body() {
+          ++visits;
+          return body;
+        },
+      }],
+    })).reverse();
+    const result = layRuns(pieces, runs);
+    assert.equal(visits, count);
+    assert.deepEqual(result.map((one) => one.body), pieces.flatMap(({ body }) => [body, body]));
+    assert.deepEqual(read(result), pieces.flatMap(() => [[], [[1, 1, 2, 1, 2]]]));
+  }
+});
+
+test("a row of disjoint runs is visited linearly even if supplied backwards", (): void => {
+  for (const count of [32, 64]) {
+    let visits = 0;
+    const pieces = Array.from({ length: count }, (_, start) => ({
+      ...entry(start, start + 1, { holder: start }),
+      get interval() {
+        ++visits;
+        return { start, end: start + 1 };
+      },
+    })).reverse();
+    const answer = layRuns([entry(0, count)], [{ pieces }]);
+    assert.deepEqual(answer.map(({ holder }) => holder), Array.from({ length: count }, (_, i) => i));
+    assert.ok(visits <= count * 5, String(visits));
+    const last = entry(0, count, { holder: count });
+    assert.ok(layRuns([entry(0, count)], [{ pieces: [...pieces, last] }]).every(({ holder }) => holder === count));
+    assert.equal(layRuns([entry(1, 1)], [{ pieces }])[0]!.holder, 0);
+  }
+});

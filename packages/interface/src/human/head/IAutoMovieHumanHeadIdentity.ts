@@ -52,7 +52,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Morphological face height: Euclidean three-dimensional distance from nasion
-   * to gnathion, millimetres, following the [FaceBase inter-landmark
+   * to gnathion, the lowest point of the chin on the midline, millimetres,
+   * following the [FaceBase inter-landmark
    * protocol](https://www.facebase.org/resources/human/facial_norms/notes/).
    *
    * @exclusiveMinimum 0
@@ -74,6 +75,12 @@ export interface IAutoMovieHumanHeadIdentity {
    * @exclusiveMinimum 0
    */
   mandibularWidth: number;
+
+  /** Jaw rotation centre ahead of tragion in millimetres. Omit to derive it from the eye and ear. */
+  jawAheadOfTragion?: number;
+
+  /** Jaw rotation centre below tragion in millimetres. Omit to derive it from the eye and ear. */
+  jawBelowTragion?: number;
 
   /**
    * Minimum frontal width: frontotemporale to frontotemporale, the narrowest
@@ -111,7 +118,7 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Bitragion menton arc: the surface arc from tragion to tragion passing under
    * the chin through the menton, a taut tape, millimetres (ANSUR 1988, Gordon
-   * et al. 1989). Absent: ANSUR 1988's women's or men's line on the face width.
+   * et al. 1989). Absent: the border of the jaw is a parabola from below.
    *
    * @exclusiveMinimum 0
    */
@@ -120,7 +127,7 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Bitragion subnasale arc: the surface arc from tragion to tragion passing
    * under the nose through the subnasale, a taut tape, millimetres (ANSUR
-   * 1988). Absent: ANSUR 1988's line on the face width.
+   * 1988). Absent: the cheeks have the mean depth of the sex.
    *
    * @exclusiveMinimum 0
    */
@@ -183,8 +190,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Tragion to subnasale, the three-dimensional distance (FaceBase middle
-   * facial depth t-sn), the mean of both sides, millimetres. Absent: as
-   * `tragionNasionDepth`.
+   * facial depth t-sn), the mean of both sides, millimetres. It places the
+   * subnasale where `subnasaleAheadOfGlabella` is absent.
    *
    * @exclusiveMinimum 0
    */
@@ -192,8 +199,8 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Tragion to gnathion, the three-dimensional distance (FaceBase lower facial
-   * depth t-gn), the mean of both sides, millimetres. Absent: as
-   * `tragionNasionDepth`.
+   * depth t-gn), the mean of both sides, millimetres. It places the chin where
+   * `pogonionAheadOfGlabella` is absent.
    *
    * @exclusiveMinimum 0
    */
@@ -201,15 +208,15 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Upper lip protrusion: labrale superius ahead of the subnasale-soft pogonion
-   * line, millimetres (Legan and Burstone). Absent: their norm, 3 on FaceBase's
-   * women's or men's mean face height.
+   * line, millimetres (Legan and Burstone). Absent: 4.5 on FaceBase's women's or
+   * men's mean face height, as Arnett's profiles have it.
    */
   upperLipProtrusion?: number;
 
   /**
    * Lower lip protrusion: labrale inferius ahead of the subnasale-soft pogonion
-   * line, millimetres (Legan and Burstone). Absent: their norm, 2 on FaceBase's
-   * women's or men's mean face height.
+   * line, millimetres (Legan and Burstone). Absent: 3.5 on FaceBase's women's or
+   * men's mean face height, as Arnett's profiles have it.
    */
   lowerLipProtrusion?: number;
 
@@ -251,8 +258,8 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Cornea behind nasion: the front of the cornea behind the soft-tissue nasion with the
    * eye looking straight ahead, along the Frankfort plane, millimetres (negative: in front).
-   * It places the eyeballs in the depth of the face. Absent, the eye lies as far ahead of
-   * the outer orbital rim as the average of the person's sex.
+   * It places the eyeballs in the depth of the face. Absent: 0.28 of the nasal bridge
+   * length (Byrd and Hobar 1993), about 13 on an average adult.
    */
   corneaBehindNasion?: number;
 
@@ -285,8 +292,9 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Bitragion coronal arc: the surface arc from tragion to tragion over the top
-   * of the head in the coronal plane, a taut tape (ANSUR 1988), millimetres.
-   * Absent: ANSUR 1988's women's or men's line on the head circumference.
+   * of the head in the coronal plane, a taut tape over the pressed hair (ANSUR
+   * 1988), millimetres. Absent: the vault keeps its usual shape over the breadth
+   * and the height of the head.
    *
    * @exclusiveMinimum 0
    */

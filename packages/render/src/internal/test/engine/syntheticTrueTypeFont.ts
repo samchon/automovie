@@ -189,7 +189,7 @@ export function syntheticTrueTypeFont(
     ...u32(0x00010000),
     ...u16(tags.length),
     ...u16(power * 16),
-    ...u16(Math.log2(power)),
+    ...u16(31 - Math.clz32(power)),
     ...u16(tags.length * 16 - power * 16),
     ...records,
     ...body,

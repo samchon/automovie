@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieHumanSkinMark, IAutoMovieHumanSkinMarks, IAutoMovieHumanSkinSites, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -152,7 +153,8 @@ test("a port-wine stain spreads to its whole size with the amount", (): void => 
     // Half of the amount lies half way between both.
     assert.ok(nclose(widest(0.5), (widest(1e-9) + whole) / 2, 1e-6));
     // A mild stain covers less than a quarter of the skin that a severe one covers.
-    assert.ok((widest(0.25) / whole) ** 2 < 0.25);
+    const ratio: number = widest(0.25) / whole;
+    assert.ok(ratio * ratio < 0.25);
   }
 });
 
@@ -169,7 +171,7 @@ test("marks of one kind that meet make one patch of one depth", (): void => {
       const [cover]: number[] = read(on, marks, x, y);
       // Marks that reach here with their whole inner disc.
       const over: number = Array.from({ length: count }, (_: unknown, m: number): number =>
-        Number(Math.hypot(1000 * centre[3 * m]! - x, 1000 * centre[3 * m + 1]! - y) < 0.59 * radiusMm[m]!),
+        Number(AutoMovieGeometryMath.hypot(1000 * centre[3 * m]! - x, 1000 * centre[3 * m + 1]! - y) < 0.59 * radiusMm[m]!),
       ).reduce((sum: number, one: number): number => sum + one, 0);
       assert.ok(cover === 0 || nclose(cover!, 0.6, 1e-12), `${cover} at ${x}, ${y}`);
       if (over > 0) assert.ok(cover! > 0);
@@ -280,7 +282,7 @@ test("a blurred mark keeps its pigment and an uneven one its bounds", (): void =
   let inside: number = 0;
   let outside: number = 0;
   for (const [a, b, cover] of scan({ irregularity: 0.4 })) {
-    const distance: number = Math.hypot(a, b);
+    const distance: number = AutoMovieGeometryMath.hypot(a, b);
     if (distance < 3.4) assert.equal(cover, 1);
     if (distance > 8.6) assert.equal(cover, 0);
     if (distance < 5.8 && cover < 0.5) ++inside;

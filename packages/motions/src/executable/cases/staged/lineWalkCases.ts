@@ -3,7 +3,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { worldAt } from "../../../internal/test/staging/worldAt";
+import { shifted } from "../../../internal/statement/shifted";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
@@ -28,7 +28,7 @@ export function lineWalkCases(): readonly IStagedCase[] {
         ...beat(name, 0.5, 0.96, z), sets: from,
         named: [{ frame: onPart("a", foot), in: { type: "world" } as const, place: { x, y: LIFT, z }, spread: { distance: 0.01, angle: 5 } }],
       });
-      const stands = (foot: Foot, z: number, from: string, to: string | null) => ({ a: worldAt({ x: 0, y: 0, z }), b: onPart("a", foot), from, to, sets: null });
+      const stands = (foot: Foot, z: number, from: string, to: string | null) => ({ a: shifted(GROUND_TOP, { z }), b: onPart("a", foot), from, to, sets: null });
       const starts = (foot: Foot, to: string) => ({ ...staysOn(GROUND_TOP, foot), from: "begin", to, sets: null });
       return {
         seconds: 4.6, bodies: [GROUND, placed.body], declarations: [placed.declaration],

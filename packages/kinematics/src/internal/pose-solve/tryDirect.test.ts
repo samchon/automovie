@@ -4,13 +4,76 @@ import { describe, test } from "vitest";
 
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
+import { shareReach } from "../test/shareReach";
 import { stateBodies } from "../test/stateBodies";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import { beginPose } from "./beginPose";
 import { readState } from "./readState";
 import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
 import { tryDirect } from "./tryDirect";
+
+test("the steps to a pose far from its begin fall by squares and do not swing about it", (): void => {
+  // Two bars that rise by 55 degrees and fold back by 110 reach 0.52 m ahead of the shoulder, and 0.85 m is wanted.
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{
+      rig: drawChain("arm", [{ length: 0.45 }, { length: 0.45, freedom: { range: { least: 5, most: 160 }, rest: 80 } }]), fixed: true,
+      values: [{ of: "joint-1", value: 35 }, { of: "joint-2", value: 110 }],
+    }],
+    statements: [wishFrame({ id: "ahead", of: onBody("arm", "tip"), hold: { z: 0.85 } })],
+  });
+  const problem = stateProblem(askPose(stated, { rounds: 20 }));
+  const { state, rounds } = tryDirect(problem, readState(problem, beginPose(problem), undefined, true), 20);
+  assert.ok(state !== null && rounds <= 8, `${rounds} rounds`);
+  const [lift, bend] = state.pose.bodies[0]!.values;
+  const nearest = shareReach(0.45, 0.85, 35, 110);
+  assert.ok(Math.abs(lift! - nearest.lift) <= 0.1 && Math.abs(bend! - nearest.bend) <= 0.1, `${lift} and ${bend} for ${JSON.stringify(nearest)}`);
+});
+
+test("a chain that is a hair too short ends at its full length and does not swing about it", (): void => {
+  // The place lies 0.3 mm beyond the 0.9 m of both bars, so within the 1 mm that are allowed.
+  const [ahead, height]: readonly [number, number] = [0.54018, 0.72024];
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{
+      rig: drawChain("arm", [{ length: 0.45 }, { length: 0.45 }]), fixed: true,
+      values: [{ of: "joint-1", value: 20 }, { of: "joint-2", value: 30 }],
+    }],
+    statements: [wishFrame({ id: "beyond", of: onBody("arm", "tip"), hold: { y: height, z: ahead } })],
+  });
+  const problem = stateProblem(askPose(stated, { rounds: 20 }));
+  const { state, rounds } = tryDirect(problem, readState(problem, beginPose(problem), undefined, true), 20);
+  assert.ok(state !== null, `${rounds} rounds`);
+  const [lift, bend] = state.pose.bodies[0]!.values;
+  assert.ok(Math.abs(bend!) <= 0.1, `bent by ${bend}`);
+  assert.ok(Math.abs(lift! - 36.8699) <= 0.1, `lifted by ${lift}`);
+});
+
+test("a bar that is a hair too short for a weak wish keeps its stronger contact and the key of the thing it touches", (): void => {
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [
+      { rig: drawChain("bar", [{ length: 0.07 }]) },
+      {
+        rig: drawChain("key", [{ length: 0, motion: { type: "axes", axes: [{ id: "turn", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: -0.1, most: 0.1 }, rest: 0 }] } }]), fixed: true,
+        place: { position: { x: 0, y: 0.07, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, values: [{ of: "joint-1", value: 0.01 }],
+      },
+    ],
+    statements: [
+      { ...goalOnValue({ id: "dips", at: { type: "instant", id: "start" }, body: "key", of: "joint-1", axis: "turn", value: 0.01, spread: 0 }), rank: 0 },
+      wishFrame({ id: "touches", rank: 10, around: onBody("key", "tip"), of: onBody("bar", "tip"), hold: { x: 0, y: 0, z: 0 } }),
+      wishFrame({ id: "stands", rank: 1000, of: onBody("bar"), hold: { x: 0, y: 0, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
+    ],
+  });
+  // Nobody states anything of the bar. Its tip has to go 0.01 m aside, so its foot comes 0.711 mm nearer to the key.
+  const { state, stopped, rounds } = searchPose(stateProblem(askPose(stated, { habits: Int32Array.of(0, 1, 2, 3, 4, 5, 6), rounds: 20 })));
+  const [bar, key] = state.pose.bodies as [IAutoMovieResolvedPose.IBody, IAutoMovieResolvedPose.IBody];
+  const told: string = `${stopped} after ${rounds} rounds, bar at ${JSON.stringify(bar)}, key at ${key.values[0]}`;
+  assert.ok(Math.abs(key.values[0]! - 0.01) <= 1e-12, told);
+  assert.ok(state.misses[2]!.most <= 0.1, `the contact misses ${state.misses[2]!.most}, ${told}`);
+  const { y, z } = bar.root.position;
+  assert.ok(Math.abs(Math.sqrt(y * y + z * z) - (Math.sqrt(0.07 * 0.07 + 0.01 * 0.01) - 0.07)) <= 1e-5, told);
+});
 
 describe("tryDirect early exit on conflicting or stagnant unmet poses", (): void => {
   test("exits early instead of burning 12 rounds when a lower-rank bend rule conflicts with a higher-rank wish", (): void => {
@@ -62,9 +125,42 @@ describe("tryDirect early exit on conflicting or stagnant unmet poses", (): void
     );
 
     const searched = searchPose(problem);
-    assert.equal(searched.settled, true, "ranked solver must settle cleanly with the preserved round budget");
+    assert.equal(searched.stopped, "settled", "ranked solver must settle cleanly with the preserved round budget");
     // Higher-rank tip wish (rank 1) must be met within tolerance.
     assert.ok(searched.state.misses[1]!.most <= 1, `tip wish miss=${searched.state.misses[1]!.most}`);
+  });
+
+  test("the ranks go on from the pose that met all but the weakest wishes", (): void => {
+    const keys: readonly number[] = [40, -60, 50, -30];
+    const rig: IAutoMovieRig = drawChain("arm", keys.map(() => ({ length: 0.4 })));
+    // The keys put the tip at this place without a turn. It has to stand there turned by 24 degrees.
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [
+        wishFrame({ id: "tip", rank: 10, of: onBody("arm", "tip"), hold: { y: 1.4287, z: 0.32031, turnX: 24 } }),
+        ...keys.map((value, index) => ({
+          ...goalOnValue({ id: `key-${index}`, at: { type: "instant", id: "start" }, body: "arm", of: `joint-${index + 1}`, axis: "turn", value, spread: 0 }),
+          rank: 1000,
+        })),
+      ],
+    });
+    const base = askPose(stated);
+    const near: IAutoMovieResolvedPose = {
+      bodies: base.near.bodies.map((one) => ({ ...one, values: Float64Array.from(keys) })),
+    };
+    const problem = stateProblem({ ...base, near, rounds: 20 });
+    const tip: number = problem.ranks.findIndex(({ phase }) => phase === 1);
+    const { state, nearest } = tryDirect(problem, readState(problem, beginPose(problem), undefined, true), 20);
+    assert.equal(state, null);
+    assert.ok(nearest !== undefined && nearest.misses[tip]!.most <= 0.1, `the first try leaves ${nearest?.misses[tip]!.most}`);
+
+    const searched = searchPose(problem);
+    assert.ok(searched.state.misses[tip]!.most <= 0.1, `the tip misses by ${searched.state.misses[tip]!.most}`);
+    assert.equal(searched.stopped, "settled", `after ${searched.rounds} rounds`);
+    assert.ok(
+      searched.state.misses[tip + 1]!.sum <= nearest.misses[tip + 1]!.sum * (1 + 1e-6),
+      `the keys miss ${searched.state.misses[tip + 1]!.sum} after ${nearest.misses[tip + 1]!.sum}`,
+    );
   });
 
   test("exits immediately at a stagnant unmet fixed point instead of spinning to the 12-round cap", (): void => {

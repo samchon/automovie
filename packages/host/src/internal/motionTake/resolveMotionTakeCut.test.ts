@@ -68,6 +68,71 @@ test("keeps an admitted timeline when the selected second lies outside it", (): 
   assert.equal(result.value?.production.duration, 4);
 });
 
+test("reopens on the same cut and carries each preparation and selection finding once", (): void => {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const sequence = takeSequence(["A"]);
+    const other = { ...takeSequence(["C"]), id: "other" };
+    const calls: string[] = [];
+    const opened = resolveMotionTakeCut({
+      replace: (declarations) => {
+        calls.push("replace");
+        return compiler.replace(declarations);
+      },
+      film: {
+        prepare: (id) => {
+          calls.push("prepare");
+          return compiler.film.prepare(id);
+        },
+        anchor: (selection, second, side) => {
+          calls.push(`anchor ${second}`);
+          const result = compiler.film.anchor(selection, second, side);
+          if (result.success) return result;
+          const warning = { ...result.errors[0]!, severity: "warning" as const, reason: "changed edit" };
+          return { ...result, warnings: [warning] };
+        },
+      },
+    }, { declarations: [other, other, sequence], sequence: sequence.id }, { outputSeconds: 3 }, "reopen");
+    assert(opened.success);
+    assert.equal(opened.value.anchor.outputSeconds, 2);
+    assert.deepEqual(calls, ["replace", "prepare", "anchor 3", "anchor 2"]);
+    assert.deepEqual(opened.warnings?.map(({ kind, severity }) => [kind, severity]), [
+      ["duplicate", "error"], ["take", "warning"], ["take", "error"],
+    ]);
+    assert.equal(opened.warnings?.[1]?.reason, "changed edit");
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a refused replay keeps the preceding frame and layer warnings", (): void => {
+  const selected = resolve(takeSequence(), { outputSeconds: 1 });
+  assert(selected.success);
+  const cut = selected.value;
+  const frame = cut.production.present(3, "right");
+  const layer = cut.production.layerStaged(cut.occurrence.entryId, 1);
+  const missing = cut.production.staging("missing");
+  assert(frame.success && layer.success && !missing.success);
+  const warning = { ...missing.errors[0]!, severity: "warning" as const };
+  for (const failedLayer of [true, false]) {
+    const result = replayMotionTake({
+      ...cut,
+      production: {
+        ...cut.production,
+        present: () => ({ ...frame, warnings: [{ ...warning, reason: "frame" }] }),
+        layerStaged: () => ({
+          ...(failedLayer ? missing : layer), warnings: [{ ...warning, reason: "layer" }],
+        }),
+        staging: () => ({ ...missing, warnings: [{ ...warning, reason: "staging" }] }),
+      },
+    });
+    assert(!result.success);
+    assert.deepEqual(result.errors, missing.errors);
+    assert.deepEqual(result.warnings?.map(({ reason }) => reason),
+      failedLayer ? ["frame", "layer"] : ["frame", "layer", "staging"]);
+  }
+});
+
 test("refuses an unresolved shot and retiming that collapses a boundary", (): void => {
   const sequence: IAutoMovieSequence = takeSequence();
   const second = sequence.entries[1]!;

@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
   IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
@@ -13,11 +14,8 @@ import { placeFrame } from "../frame-reading/placeFrame";
 import type { IAskedRange } from "../statement-measuring/IAskedRange";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import type { IPoseProblem } from "./IPoseProblem";
-import type { IPoseRow } from "./IPoseRow";
 import type { IProvenMiss } from "./IProvenMiss";
 import { hangFrame } from "./hangFrame";
-
-const PLACES: readonly string[] = ["x", "y", "z"];
 
 /**
  * Prove that two frames can come neither as near nor as far as a wish asks.
@@ -27,8 +25,8 @@ const PLACES: readonly string[] = ["x", "y", "z"];
  * places counts from where the second frame hangs when the first one stands still, and else
  * from the first one.
  *
- * @param places The rows of the wanted place in the axes of the first frame, or the wanted
- *   distance.
+ * @param places The bounds of the wanted place along the three axes of the first frame, or the
+ *   wanted distance.
  * @returns `null` where nothing is proven.
  */
 export function proveSpan(
@@ -36,9 +34,9 @@ export function proveSpan(
   scene: IMeasuringScene,
   a: IAutoMovieResolvedFrame,
   b: IAutoMovieResolvedFrame,
-  places: readonly IPoseRow[] | Pick<IAskedRange, "least" | "most">,
+  places: readonly (readonly [low: number, high: number])[] | Pick<IAskedRange, "least" | "most">,
   tolerance: number,
-): IAutoMovieStagingResult<Omit<IProvenMiss, "statement" | "parts"> | null> {
+): IAutoMovieStagingResult<Omit<IProvenMiss, "statement" | "rows"> | null> {
   const first = hangFrame(problem, scene, a, b);
   if (!first.success) return first;
   const second = hangFrame(problem, scene, b, a);
@@ -46,7 +44,7 @@ export function proveSpan(
   if (first.value === null || second.value === null)
     return { success: true, value: null };
   const [one, other] = [first.value, second.value];
-  const { distance, subtract, component } = AutoMovieGeometryVector3;
+  const { distance, subtract, component, length } = AutoMovieGeometryVector3;
   const apart: number = distance(one.anchor, other.anchor);
   let least: number = Math.max(
     0,
@@ -57,33 +55,30 @@ export function proveSpan(
   let most: number = apart + one.most + other.most;
   let from: number;
   let to: number;
+  let toward: IAutoMovieVector3 | null = null;
   if ("least" in places) ({ least: from, most: to } = places);
   else {
+    const { rotateVector, inverse } = AutoMovieGeometryQuaternion;
     let point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    let turned: IAutoMovieQuaternion | null = null;
     if (one.limit === null) {
       const at = placeFrame(scene.placing, a);
       if (!at.success) return at;
       const { position, rotation } = at.value.at;
-      point =
-        AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(rotation), subtract(other.anchor, position));
+      turned = rotation;
+      point = rotateVector(inverse(rotation), subtract(other.anchor, position));
       [least, most] = [other.least, other.most];
     }
-    let [nearest, farthest]: [number, number] = [0, 0];
-    PLACES.forEach((name: string, axis: number): void => {
-      const row: IPoseRow | undefined = places.find(({ part }) => part === name);
-      const origin: number = component(point, axis);
-      const [low, high] = row === undefined
-        ? [-Infinity, Infinity]
-        : [
-            row.value + row.lower * row.tolerance - origin,
-            row.value + row.upper * row.tolerance - origin,
-          ];
-      const near: number = Math.max(low, -high, 0);
+    let farthest: number = 0;
+    const [x, y, z] = places.map((bounds, axis: number): number => {
+      const [low, high] = bounds.map((bound: number): number => bound - component(point, axis)) as [number, number];
       const far: number = Math.max(Math.abs(low), Math.abs(high));
-      nearest += near * near;
       farthest += far * far;
+      return low > 0 ? low : Math.min(high, 0);
     });
-    [from, to] = [Math.sqrt(nearest), Math.sqrt(farthest)];
+    const nearest: IAutoMovieVector3 = { x: x!, y: y!, z: z! };
+    [from, to] = [length(nearest), Math.sqrt(farthest)];
+    if (turned !== null && from > 0) toward = rotateVector(turned, nearest);
   }
   const lacks: number = Math.max(from - most, least - to);
   const against: readonly IAutoMovieStagingOpponentLimit[] = [one.limit, other.limit].flatMap(
@@ -95,6 +90,7 @@ export function proveSpan(
     success: true,
     value: {
       remains: { value: lacks, unit: "m" },
+      ...(toward === null ? {} : { toward }),
       against,
       reason: from - most >= least - to
         ? "The wanted place is farther than all joints together can reach."

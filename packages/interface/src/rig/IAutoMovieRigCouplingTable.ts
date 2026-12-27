@@ -6,8 +6,9 @@ import type { IAutoMovieRigCouplingTie } from "./IAutoMovieRigCouplingTie";
  *
  * @template Coordinate How a coordinate is named.
  */
-export interface IAutoMovieRigCouplingTable<Coordinate = IAutoMovieRigCoordinate>
-  extends IAutoMovieRigCouplingTie<Coordinate> {
+export interface IAutoMovieRigCouplingTable<
+  Coordinate = IAutoMovieRigCoordinate,
+> extends IAutoMovieRigCouplingTie<Coordinate> {
   /** The variant. */
   readonly type: "table";
 

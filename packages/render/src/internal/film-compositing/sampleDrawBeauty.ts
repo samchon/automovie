@@ -71,6 +71,9 @@ export async function sampleDrawBeauty(
             height: props.height,
             sample: sample.index,
             samples: sample.count,
+            ...(props.supersample === undefined
+              ? {}
+              : { supersample: props.supersample }),
           },
           draw,
         ),

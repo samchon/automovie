@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { OWN_SLOTS } from "../model-validation/OWN_SLOTS";
+import { copyPlainContent } from "../plain-content/copyPlainContent";
 import type { IModelRecord } from "./IModelRecord";
 
 /** Keep references to project assets intact while scoping every child-owned image and material. */
@@ -21,7 +22,7 @@ export function nestedMaterials(
     images.push({ ...image, id });
   }
   for (const original of child.model.materials) {
-    const value = structuredClone(original);
+    const value = copyPlainContent(original);
     value.id = unique(original.id, materialIds);
     table.set(original.id, value.id);
     for (const { field: key } of OWN_SLOTS) {

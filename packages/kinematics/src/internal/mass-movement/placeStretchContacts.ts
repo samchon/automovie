@@ -20,5 +20,5 @@ export function placeStretchContacts(
     : { start: second, end: second + beside };
   return contacts.map((contact) =>
     placeContactAt(contact, interval, second, side),
-  );
+  ).filter((one) => one !== null);
 }

@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
-import { outsideParameter } from "./outsideParameter";
 import { asinBinary64 } from "../../binary64/binary64Operations";
+import { outsideParameter } from "./outsideParameter";
 
 /**
  * Map a station to its source parameter.
@@ -16,7 +16,6 @@ export function at(
   station: number,
 ): number {
   if (parameter === undefined) return station;
-  if (!Number.isFinite(station)) throw outsideParameter(parameter, station);
   const extent: number =
     parameter.type === "root"
       ? Math.max(Math.abs(parameter.pole), Math.abs(station))

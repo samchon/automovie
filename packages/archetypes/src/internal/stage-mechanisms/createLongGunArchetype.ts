@@ -8,11 +8,13 @@ import type {
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { dressModel } from "../detail-forms/dressModel";
 import type { IFirearmMechanism } from "../firearm-geometry/IFirearmMechanism";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_BUILD } from "../firearm-geometry/LONG_GUN_BUILD";
 import { LONG_GUN_CALIBRES } from "../firearm-geometry/LONG_GUN_CALIBRES";
 import { LONG_GUN_COLORS } from "../firearm-geometry/LONG_GUN_COLORS";
+import { LONG_GUN_DRESS } from "../firearm-geometry/LONG_GUN_DRESS";
 import { LONG_GUN_FORMS } from "../firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
 import { declareBoltAction } from "../firearm-geometry/declareBoltAction";
@@ -20,6 +22,7 @@ import { declareLeverAction } from "../firearm-geometry/declareLeverAction";
 import { declareLongGun } from "../firearm-geometry/declareLongGun";
 import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
 import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
+import { drawGunSights } from "../firearm-geometry/drawGunSights";
 import type { ILongGunLockSizes } from "./ILongGunLockSizes";
 import { LONG_GUN_KINDS } from "./LONG_GUN_KINDS";
 import { LONG_GUN_LOCK_SIZES } from "./LONG_GUN_LOCK_SIZES";
@@ -42,6 +45,7 @@ export function createLongGunArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLongGun.Affordance, Dimension> {
   const { kind } = params;
+  const { detail, ...fixed } = params;
   const form: AutoMovieArchetypeLongGun.IForm = {
     ...LONG_GUN_FORMS[kind],
     ...params.form,
@@ -57,7 +61,7 @@ export function createLongGunArchetype(
     family: "longGun",
     units: LONG_GUN_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: kind,
@@ -106,7 +110,7 @@ export function createLongGunArchetype(
           left: length,
           right: { operator: "*", left: barrel, right: build.foreEndAt },
         };
-  return declareLongGun(
+  return dressModel(declareLongGun(
     form,
     build,
     colors,
@@ -116,7 +120,9 @@ export function createLongGunArchetype(
     params.location,
     params.id ?? kind,
     draw,
-  );
+  ), detail, LONG_GUN_DRESS, () =>
+    // A musket is aimed over the stud of its bayonet.
+    form.action === "flintlock" ? [] : drawGunSights(build));
 }
 
 /** The sizes that a gun of these parts has, and why each is above zero. */

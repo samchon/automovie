@@ -27,6 +27,9 @@ export interface IRecord {
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
 
+  /** The answers that read nothing and that its computation asked for. They are never tested, and stay as long as it. */
+  lent: readonly IRecord[];
+
   /** Null before the first run and after it was dropped. */
   answer: IAnswer | null;
 
@@ -51,8 +54,11 @@ export interface IRecord {
   /** How many edges of other records name it. */
   readers: number;
 
-  /** Whether the stored answer was certified deeply immutable and may return without cloning. */
-  frozen: boolean;
+  /**
+   * The objects of a frozen answer that lead to something mutable. Only these are copied for
+   * a caller outside. Null when the answer is not frozen and is copied whole.
+   */
+  spine: ReadonlySet<object> | null;
 
   /** Whether it is being tested or run. */
   busy: boolean;
@@ -66,10 +72,4 @@ export interface IRecord {
     edges: ReadonlyMap<object, number>;
     answer: ReadonlyMap<object, number>;
   };
-
-  /** Its place in the queue of answers that may be dropped. */
-  queued: boolean;
-  visited: boolean;
-  newer?: IRecord;
-  older?: IRecord;
 }

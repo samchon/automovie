@@ -7,6 +7,7 @@ import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingTrack } from "./ITimingTrack";
 import { JERK_CLOSENESS } from "./JERK_CLOSENESS";
 import { LENGTH_CLOSENESS } from "./LENGTH_CLOSENESS";
+import { firstSlope } from "./firstSlope";
 import { knotSeconds } from "./knotSeconds";
 import { placeAtLength } from "./placeAtLength";
 import { refusePath } from "./refusePath";
@@ -59,9 +60,13 @@ export function lengthPieces(
   const times: number[] = [0];
   const coefficients: number[] = [];
   const cubic: Float64Array = new Float64Array(4);
+  const cutsOf = knotSeconds(table);
+  // A shared end has one inverse, even when the next cubic gives it another rate.
+  let previous: { readonly length: number; readonly at: ReturnType<typeof placeAtLength> } | undefined;
   for (const [cell, wanted] of cubics.entries()) {
     const begin: number = law.times[cell];
-    const open: [number, number, number][] = knotSeconds(table, wanted, law.times[cell + 1] - begin)
+    type End = readonly [place: number, rate: number];
+    const open: [number, number, number, End?, End?][] = cutsOf(wanted, law.times[cell + 1] - begin)
       .map((
         second: number,
         at: number,
@@ -70,20 +75,8 @@ export function lengthPieces(
       .slice(0, -1)
       .reverse();
     for (let next = open.pop(); next !== undefined; next = open.pop()) {
-      const [from, to, depth]: [number, number, number] = next;
-      const ends = [from, to].map(
-        (second: number): readonly [number, number] => {
-          const [place, piece] = placeAtLength(
-            track,
-            table,
-            cubicValue(wanted, 0, second),
-          );
-          return [
-            place,
-            cubicRate(wanted, 0, second) / slopeAt(track, piece, place)[0],
-          ];
-        },
-      );
+      const [from, to, depth, low, high] = next;
+      const ends: readonly [End, End] = [low ?? at(from), high ?? at(to)];
       const part: number = trackPiece(
         track.knots,
         (ends[0][0] + ends[1][0]) / 2,
@@ -96,13 +89,13 @@ export function lengthPieces(
       else {
         const [slope, change, bend] = slopeAt(track, part, begins);
         const push: number = (cubicAcceleration(wanted, 0, from) -
-          change * rate ** 2) /
+          change * (rate * rate)) /
           slope;
         cubic.set([
           begins,
           rate,
           push / 2,
-          (6 * wanted[3] - 3 * change * rate * push - bend * rate * rate ** 2) / (6 * slope),
+          (6 * wanted[3] - 3 * change * rate * push - bend * rate * (rate * rate)) / (6 * slope),
         ]);
       }
       const good: boolean = PROBES.every((share: number): boolean => {
@@ -112,9 +105,9 @@ export function lengthPieces(
         const push: number = cubicAcceleration(cubic, 0, second);
         return (
           Math.abs(slope * rate - cubicRate(wanted, 0, from + second)) <= LENGTH_CLOSENESS * top &&
-          Math.abs(slope * push + change * rate ** 2 - cubicAcceleration(wanted, 0, from + second)) <= LENGTH_CLOSENESS * pull &&
+          Math.abs(slope * push + change * (rate * rate) - cubicAcceleration(wanted, 0, from + second)) <= LENGTH_CLOSENESS * pull &&
           (limits.jerk === Infinity ||
-            Math.abs(6 * slope * cubic[3] + 3 * change * rate * push + bend * rate * rate ** 2) <= limits.jerk * (1 - JERK_CLOSENESS))
+            Math.abs(6 * slope * cubic[3] + 3 * change * rate * push + bend * rate * (rate * rate)) <= limits.jerk * (1 - JERK_CLOSENESS))
         );
       });
       if (good) {
@@ -131,7 +124,22 @@ export function lengthPieces(
           fix: "Lay the way over its own length, or let it rest at that place.",
         });
       const middle: number = (from + to) / 2;
-      open.push([middle, to, depth + 1], [from, middle, depth + 1]);
+      const split: End = at(middle);
+      open.push(
+        [middle, to, depth + 1, split, ends[1]],
+        [from, middle, depth + 1, ends[0], split],
+      );
+    }
+
+    function at(second: number): End {
+      const length: number = cubicValue(wanted, 0, second);
+      if (previous === undefined || !Object.is(length, previous.length))
+        previous = { length, at: placeAtLength(track, table, length) };
+      const [place, piece] = previous.at;
+      return [
+        place,
+        cubicRate(wanted, 0, second) / firstSlope(track, piece, place),
+      ];
     }
   }
   return { success: true, value: { times, coefficients } };

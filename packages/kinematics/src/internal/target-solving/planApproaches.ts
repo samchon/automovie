@@ -3,11 +3,12 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import { rollingEnds } from "../contact-resting/rollingEnds";
 import type { IKeyedRun } from "../joint-keeping/IKeyedRun";
 import type { IStated } from "../joint-keeping/IStated";
+import { keyedAt } from "../joint-keeping/keyedAt";
 import { keyedRuns } from "../joint-keeping/keyedRuns";
-import { listKeys } from "../joint-keeping/listKeys";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
@@ -18,6 +19,8 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IPosedTarget } from "./IPosedTarget";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { approachOf } from "./approachOf";
+import { bearingLink } from "./bearingLink";
+import { partLeaders } from "./partLeaders";
 
 /**
  * Tell for each freedom when it sets off for each of its targets.
@@ -28,6 +31,9 @@ import { approachOf } from "./approachOf";
  * behind its end are lists of their own. So are those from the first to the last key of a
  * row, through which its pace leads. The approach of the strongest statement that states one
  * counts.
+ *
+ * The way of a root that hangs on a moving link lies in the axes of that link, so the body stays in its hold however
+ * the link swings between two targets. Where a base takes the root over behind it, its way lies in the world as the base.
  *
  * @param step Number of the step. What earlier ones have finished stays.
  * @param targets In order of time.
@@ -62,6 +68,8 @@ export function planApproaches(
     }
     list.push(t);
   }
+  /** What leads each part of a target. Each freedom asks for it again. */
+  const leaders: Map<IPosedTarget, ReturnType<typeof partLeaders>> = new Map();
   const plans: IApproachPlan[] = [];
   for (const [body, freedom] of freedomsOf(targets)) {
     const life: IAutoMovieMotionInterval = {
@@ -77,7 +85,11 @@ export function planApproaches(
     for (let i: number = 0; i < own.length; ++i) {
       const sec: number = targets[own[i]!]!.second;
       if (keptSet.has(sec)) continue;
-      const lasting: readonly IAutoMovieMotionInterval[] = lastsAt(sec, body, freedom);
+      const lasting: readonly IAutoMovieMotionInterval[] = lastsAt(
+        sec,
+        body,
+        freedom,
+      );
       if (lasting.length > 0) {
         keptSet.add(sec);
         kept.push(sec);
@@ -87,6 +99,9 @@ export function planApproaches(
     const stated: readonly IAutoMovieMotionInterval[] = [
       ...bases.flatMap((base) => (base.stated(body, freedom) ? [base.interval] : [])),
       ...timed.rates.flatMap((run) => (run.body === body && run.coordinate === freedom ? [run.interval] : [])),
+      // The joints that set the pace of a path have their curves over all of it.
+      ...timed.ways.flatMap(({ interval, joints }) =>
+        (joints?.some((one) => one.body === body && one.coordinate === freedom) ? [interval] : [])),
     ];
     const runs: readonly IKeyedRun[] = freedom === "root"
       ? []
@@ -131,7 +146,11 @@ export function planApproaches(
       // two moments of a base are its bounds, followed by a moment for each key.
       if (freedom !== "root")
         for (const base of bases) {
-          if (base.interval.start >= second || second > base.interval.end || !base.stated(body, freedom))
+          if (
+            base.interval.start >= second ||
+            second > base.interval.end ||
+            !base.stated(body, freedom)
+          )
             continue;
           const { statement, moments, coordinates } = staging.statements[base.number]!;
           if (statement.type !== "base") continue;
@@ -139,7 +158,13 @@ export function planApproaches(
           let use: number = 0;
           for (const [key, { values }] of statement.keys.entries()) {
             const at: number = seconds[moments[key + 2]!]!;
-            if (start < at && at < second && coordinates.slice(use, use + values.length).some((one) => one.coordinates.includes(freedom)))
+            if (
+              start < at &&
+              at < second &&
+              coordinates.slice(use, use + values.length).some((
+              one,
+            ) => one.coordinates.includes(freedom))
+            )
               start = at;
             use += values.length;
           }
@@ -157,15 +182,15 @@ export function planApproaches(
     ];
     for (const [start, list] of lists) {
       const last: number = targets[list[list.length - 1]!]!.second;
-      const run = runs.find(({ interval }) => interval.start <= start && start < interval.end);
-      // A lasting constraint splits the plan, but a key on this very axis
-      // can explicitly carry its pace through the cut. An unstated speed
+      const run = runs.find(
+        ({ interval }) => interval.start <= start && start < interval.end,
+      );
+      // A lasting constraint splits the plan, but a row that states the speed of this
+      // very axis there carries its pace through the cut. An unstated speed
       // still leaves the next approach to the constraint.
       const stands: boolean = keptBehindSet.has(start) && (run === undefined ||
-        freedom === "root" || !listKeys(staging.statements[run.statement]!).some(
-          ({ moment, use, rate }) => rate !== null && seconds[moment] === start &&
-            use.coordinates.length === 1 && use.coordinates[0] === freedom,
-        ));
+        freedom === "root" || (keyedAt(staging.statements[run.statement]!, seconds, start).get(freedom)?.rate ??
+          null) === null);
       // A continuing base takes the coordinate back at the wish.
       let until: number = freedom !== "root" && stated.some((one) => one.start <= last && last < one.end)
         ? last
@@ -174,52 +199,101 @@ export function planApproaches(
         const one: number = untils[u]!;
         if (one >= last && one > start && one < until) until = one;
       }
+      const hangs: IApproachPlan["hangs"] | null = freedom === "root" && !stated.some((
+        one,
+      ) => one.start === until)
+        ? hangsDuring(open, start, until)
+        : null;
+      const meets = list
+        .filter((index) => targets[index]!.second > start)
+        .map((index, place, all) => meetOf(index, body, freedom, start, place === 0 ? null : targets[all[place - 1]!]!.second));
+      // Leave the base running up to the stated departure, including its rate.
+      // A delay of just this coordinate still holds it from the common departure.
+      let departure: number = start;
+      const first = meets[0];
+      if (
+        freedom !== "root" &&
+        !stands &&
+        run === undefined &&
+        first?.isBeginStated
+      ) {
+        const from = approachOf(staging.statements[first.statement]!)?.from;
+        const arrival = targets[first.target]!.second;
+        if (from !== undefined && from !== null && start < seconds[from]! && seconds[from]! < arrival &&
+          bases.some((base) => base.interval.start <= start && arrival <= base.interval.end && base.stated(body, freedom))) {
+          departure = seconds[from]!;
+          for (const meet of meets) {
+            departure = Math.min(departure, meet.time.begin);
+            for (const beside of meet.beside)
+              departure =
+              Math.min(departure, beside.begin);
+          }
+          departure = Math.max(start, departure);
+        }
+      }
       plans.push({
         body,
         freedom,
-        start,
+        start: departure,
         until,
         stands,
-        paced: stands ? null : run ?? null,
-        meets: list
-          .filter((index) => targets[index]!.second > start)
-          .map((index, place, all) => meetOf(index, body, freedom, start, place === 0 ? null : targets[all[place - 1]!]!.second)),
+        ...(hangs === null ? {} : { hangs }),
+        paced: stands ? null : (run ?? null),
+        meets,
       });
     }
   }
   return plans;
 
-  /** An explicit approach reaches the shared boundary from the preceding
-   * open section. Starting it in the next one would leave no time to meet it.
-   * A new contact on its own still starts with the following section. */
+  /** The link on which a body hangs all along a time, or `null` where none does or no target tells where it hung there first. */
+  function hangsDuring(
+    open: readonly IRootSection[],
+    start: number,
+    until: number,
+  ): IApproachPlan["hangs"] | null {
+    const section: IRootSection | undefined = open.find(({ interval }) =>
+      interval.start <= start && start < interval.end && until <= interval.end);
+    const on: ReturnType<typeof bearingLink> = section === undefined
+      ? null
+      : bearingLink(staging, section);
+    if (section === undefined || on === null) return null;
+    let from: number = -1;
+    for (const [index, { second }] of targets.entries())
+      if (section.interval.start <= second && second <= start) from = index;
+    return from < 0 ? null : { on, from };
+  }
+
+  /**
+   * Whether a statement brings the root to its place where two open sections meet.
+   *
+   * A wish wants its pose at that second, and so does a contact that places the root alone and says
+   * how it is led there. The way to it is in the section before. In the next one it would have no
+   * time. Any other new contact starts with the following section.
+   */
   function arrivesFromBefore(target: IPosedTarget, body: number): boolean {
     return decidersOf(target, body, "root").some((number) => {
-      const entry = staging.statements[number]!;
-      if (entry.statement.type !== "goal" || entry.statement.approach?.from === undefined)
-        return false;
-      if (!timed.reads.statements[number]!.may.some((one) => one.body === body && one.root))
-        return false;
-      const from = approachOf(entry)?.from;
-      return from !== undefined && from !== null && seconds[from]! < target.second;
+      const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
+      if (resolved.statement.type === "goal")
+        return timed.reads.statements[number]!.may.some((one) => one.body === body && one.root);
+      return placesRootAlone(timed, body, number) && approachOf(resolved) !== null &&
+        statementInterval(staging, seconds, number).start === target.second;
     });
   }
 
-  /** Statements of a target that decide a freedom there, by their part of the pose. */
+  /** Statements of a target that decide a freedom there, by their part of the pose or by what this part follows. */
   function decidersOf(
-    { knot, statements }: IPosedTarget,
+    target: IPosedTarget,
     body: number,
     freedom: "root" | number,
   ): readonly number[] {
-    const out: number[] = [];
-    for (let i: number = 0; i < knot.asked.length; ++i) {
-      const part = knot.asked[i]!;
-      if (!part.unknowns.some((one) => holds(one, body, freedom))) continue;
-      for (let j: number = 0; j < part.statements.length; ++j) {
-        const st: number = part.statements[j]!;
-        if (statements.includes(st)) out.push(st);
-      }
-    }
-    return out;
+    const { knot: { asked, carried = [] }, statements } = target;
+    let own: ReturnType<typeof partLeaders> | undefined = leaders.get(target);
+    if (own === undefined)
+      leaders.set(target, (own = partLeaders(staging, asked, carried, statements)));
+    return [
+      ...own.flatMap((deciders, index) => (asked[index]!.unknowns.some((one) => holds(one, body, freedom)) ? deciders : [])),
+      ...(freedom === "root" ? carried.flatMap((one) => (one.body === body && statements.includes(one.statement) ? [one.statement] : [])) : []),
+    ];
   }
 
   function lastsAt(
@@ -235,7 +309,11 @@ export function planApproaches(
         const statement: number = deciders[j]!;
         // Keys want a value at their seconds and keep nothing between them.
         if (staging.statements[statement]!.statement.type === "keys") continue;
-        const span: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
+        const span: IAutoMovieMotionInterval = statementInterval(
+          staging,
+          seconds,
+          statement,
+        );
         if (span.start < span.end) out.push(span);
       }
     }
@@ -282,7 +360,8 @@ export function planApproaches(
     const rawBegin: number = origin + (mine?.later ?? 0);
     // When an earlier lasting or kept boundary starts this plan after an earlier valid `from`,
     // keep the approach inside the plan while leaving invalid `rawBegin >= target.second` to be reported.
-    const clampedToStart: boolean = rawBegin < start && rawBegin < target.second;
+    const clampedToStart: boolean = rawBegin < start &&
+      rawBegin < target.second;
     const begin: number = clampedToStart ? start : rawBegin;
     return {
       target: index,

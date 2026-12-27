@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /**
  * Keep the clock of each keyed place or attitude on a single linear time law.
@@ -22,7 +25,10 @@ export function keyedProgress(
       for (const second of list)
         if (second > start && second < end) inside.add(second);
   const times: Float64Array = new Float64Array(inside.size + 2);
-  times.set([...inside].sort((a, b) => a - b), 1);
+  times.set(
+    [...inside].sort((a, b) => a - b),
+    1,
+  );
   times[0] = start;
   times[times.length - 1] = end;
   const coefficients: Float64Array = new Float64Array(4 * (times.length - 1));

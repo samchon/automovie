@@ -24,7 +24,7 @@ describe("resizeDisplayCompositor", (): void => {
     assert.deepEqual([compositor.width, compositor.height], [6, 3]);
     for (const [i, copy] of copies(compositor).entries()) {
       assert.deepEqual(copy.image, { width: 6, height: 3 });
-      assert.equal(copy.version, (versions[i] ?? Number.NaN) + 1);
+      assert.equal(copy.version, versions[i]! + 1);
     }
     assert.equal(compositor.resizing, undefined);
   });

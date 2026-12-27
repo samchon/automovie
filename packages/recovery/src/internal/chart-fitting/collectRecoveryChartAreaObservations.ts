@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartAreaObservations,
@@ -8,10 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { RECOVERY_SETTINGS } from "../operation-settings/RECOVERY_SETTINGS";
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
-import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet";
+import { prepareRecoveryChartWindows } from "./prepareRecoveryChartWindows";
 
 /**
  * Integrate physical-area weighted positions from affine source triangles
@@ -20,9 +22,14 @@ import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet
 export function collectRecoveryChartAreaObservations(
   input: IAutoMovieRecoveryChartAreaObservations.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartAreaObservations.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartAreaObservations.IResult | null> {
-  return settleRecoveryInput(input, ["maxObservations", "physicalGradientLengthMm"], collect, {
-    maxObservations: RECOVERY_SETTINGS.maxObservationRows,
-  });
+  return settleRecoveryInput(
+    input,
+    ["maxObservations", "physicalGradientLengthMm"],
+    collect,
+    {
+      maxObservations: RECOVERY_SETTINGS.maxObservationRows,
+    },
+  );
 }
 
 function collect(
@@ -84,13 +91,10 @@ function collect(
     return refuseRecoveryAdmission("$input.rectangles", { left: cuts[0], right: cuts.at(-1) },
       "A complete unit-square cover.", "Observation rectangles do not cover the unit square",
       "Supply a partition that reaches both chart edges.");
+  const { overlap } = prepareRecoveryChartWindows(rectangles);
   for (let i: number = 1; i < cuts.length; i++) {
-    const intervals: readonly (readonly [number, number, number, number])[] =
-      rectangles
-        .filter(
-          (r: readonly number[]): boolean =>
-            r[0]! <= cuts[i - 1]! && r[1]! >= cuts[i]!,
-        )
+    const intervals = overlap(cuts[i - 1]!, cuts[i]!, 0, 1)
+        .map((index: number) => rectangles[index]!)
         .sort(
           (a: readonly number[], b: readonly number[]): number => a[2]! - b[2]!,
         );
@@ -132,7 +136,7 @@ function collect(
     const y1: number = c[1] - a[1];
     const y2: number = c[2] - a[2];
     return (
-      Math.hypot(
+      AutoMovieGeometryMath.hypot(
         x1 * y2 - x2 * y1,
         x2 * y0 - x0 * y2,
         x0 * y1 - x1 * y0,
@@ -257,16 +261,8 @@ function collect(
       : s1v > s2v
         ? s1v
         : s2v;
-    for (let patch: number = 0; patch < rectangles.length; patch++) {
-      const [u0, u1, v0, v1]: readonly [number, number, number, number] =
-        rectangles[patch]!;
-      if (
-        maxU <= u0 ||
-        minU >= u1 ||
-        maxV <= v0 ||
-        minV >= v1
-      )
-        continue;
+    for (const patch of overlap(minU, maxU, minV, maxV)) {
+      const [u0, u1, v0, v1] = rectangles[patch]!;
       const jet: ReturnType<typeof createRecoveryChartPhysicalJet> | undefined = input.physicalGradientLengthMm
         ? createRecoveryChartPhysicalJet({
             pointsMm: [source[0]!.point, source[1]!.point, source[2]!.point],

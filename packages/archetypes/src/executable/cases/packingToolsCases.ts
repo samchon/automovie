@@ -2,8 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { faultyCases } from "./internal/faultyCases";
 import { liesOn } from "./internal/liesOn";
 import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
@@ -68,11 +70,6 @@ const dispenser = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...packingTapeDispenser,
     ...changes,
   });
-
-const faulty = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
-  create,
-  faults: true,
-});
 
 /** What a packer needs of the box cutter and the packing-tape dispenser. */
 export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -182,15 +179,6 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "packing-tools-box-cutter-tight-channel": faulty(() =>
-    cutter({ channelHeight: 0.0004 }),
-  ),
-  "packing-tools-box-cutter-wide-slit": faulty(() =>
-    cutter({ slitWidth: 0.016 }),
-  ),
-  "packing-tools-box-cutter-deep-corners": faulty(() =>
-    cutter({ cornerCut: 0.012 }),
-  ),
   "packing-tools-dispenser-small-taping": {
     // The roll turns by 90 degrees, so that a corner of its round stands on top.
     create: () => dispenser(SMALL),
@@ -211,36 +199,29 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "packing-tools-dispenser-axle-fills-the-core": faulty(() =>
-    dispenser({ axleDiameter: 0.08 }),
-  ),
-  "packing-tools-dispenser-pin-fills-the-roller": faulty(() =>
-    dispenser({ pinDiameter: 0.022 }),
-  ),
-  "packing-tools-box-cutter-foreign-dimension": faulty(() =>
-    cutter({ rollDiameter: packingTapeDispenser.rollDiameter }),
-  ),
-  "packing-tools-box-cutter-overlong-travel": faulty(() =>
-    cutter({ sliderTravel: 0.14, bladeLength: 0.155 }),
-  ),
-  "packing-tools-box-cutter-overlong-blade": faulty(() =>
-    cutter({ bladeLength: 0.17 }),
-  ),
-  "packing-tools-box-cutter-short-blade": faulty(() =>
-    cutter({ bladeLength: 0.05 }),
-  ),
-  "packing-tools-box-cutter-overwide-blade": faulty(() =>
-    cutter({ bladeWidth: 0.034 }),
-  ),
-  "packing-tools-box-cutter-thick-blade": faulty(() =>
-    cutter({ bladeThickness: 0.005 }),
-  ),
-  "packing-tools-box-cutter-overwide-slider": faulty(() =>
-    cutter({ sliderWidth: 0.034 }),
-  ),
-  "packing-tools-box-cutter-narrow-blade": faulty(() =>
-    cutter({ bladeWidth: 0.005 }),
-  ),
+  ...faultyCases(cutter, {
+    "packing-tools-box-cutter-tight-channel": [{ channelHeight: 0.0004 }, "The blade lies free in its channel."],
+    "packing-tools-box-cutter-wide-slit": [{ slitWidth: 0.016 }, "The slider covers the slit."],
+    "packing-tools-box-cutter-deep-corners": [{ cornerCut: 0.012 }, "The slider lies on the body's flat top."],
+    "packing-tools-box-cutter-foreign-dimension": [
+      { rollDiameter: packingTapeDispenser.rollDiameter }, OTHER_KIND_REASON,
+    ],
+    "packing-tools-box-cutter-overlong-travel": [
+      { sliderTravel: 0.14, bladeLength: 0.155 }, "The slider still holds the blade at full travel.",
+    ],
+    "packing-tools-box-cutter-overlong-blade": [
+      { bladeLength: 0.17 }, "The retracted blade lies inside the body.",
+    ],
+    "packing-tools-box-cutter-overwide-blade": [
+      { bladeWidth: 0.034 }, "The blade's channel leaves the body its side walls.",
+    ],
+    "packing-tools-box-cutter-thick-blade": [
+      { bladeThickness: 0.005 }, "The blade's channel lies between the body's faces.",
+    ],
+    "packing-tools-box-cutter-narrow-blade": [
+      { bladeWidth: 0.005 }, "The slit is narrower than the blade it keeps in.",
+    ],
+  }),
   "packing-tools-dispenser-rest": {
     create: () => dispenser(),
     promises: [
@@ -304,24 +285,20 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("tapeLead", "z", 0),
     ],
   },
-  "packing-tools-dispenser-foreign-dimension": faulty(() =>
-    dispenser({ bladeLength: boxCutter.bladeLength }),
-  ),
-  "packing-tools-dispenser-empty-roll": faulty(() =>
-    dispenser({ rollDiameter: 0.07 }),
-  ),
-  "packing-tools-dispenser-cutter-in-roller": faulty(() =>
-    dispenser({ leadLength: 0.008 }),
-  ),
-  "packing-tools-dispenser-long-lead": faulty(() =>
-    dispenser({ leadLength: 0.04 }),
-  ),
-  "packing-tools-dispenser-deep-cutter": faulty(() =>
-    dispenser({ cutterDepth: 0.03 }),
-  ),
-  "packing-tools-dispenser-low-roller": faulty(() =>
-    dispenser({ rollerDrop: 0.07 }),
-  ),
+  ...faultyCases(dispenser, {
+    "packing-tools-dispenser-axle-fills-the-core": [{ axleDiameter: 0.08 }, "The hub is wound round its axle."],
+    "packing-tools-dispenser-pin-fills-the-roller": [{ pinDiameter: 0.022 }, "The rubber stands round its pin."],
+    "packing-tools-dispenser-foreign-dimension": [{ bladeLength: boxCutter.bladeLength }, OTHER_KIND_REASON],
+    "packing-tools-dispenser-empty-roll": [{ rollDiameter: 0.07 }, "Tape is wound round the core."],
+    "packing-tools-dispenser-cutter-in-roller": [{ leadLength: 0.008 }, " into roller"],
+    "packing-tools-dispenser-long-lead": [
+      { leadLength: 0.04 }, "The tape's free end stays below the hub's axis.",
+    ],
+    "packing-tools-dispenser-deep-cutter": [{ cutterDepth: 0.03 }, " into roll"],
+    "packing-tools-dispenser-low-roller": [
+      { rollerDrop: 0.07 }, "The roller hangs no lower than the frame that holds it.",
+    ],
+  }),
   "packing-tools-dispenser-wide-handle": {
     create: () => dispenser({ handleWidth: 0.06 }),
     promises: [RESTING_PROMISE],

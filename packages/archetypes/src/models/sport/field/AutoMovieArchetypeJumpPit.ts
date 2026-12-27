@@ -6,11 +6,14 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
 import { JUMP_PIT_REFERENCE } from "../../../internal/track-apparatus/JUMP_PIT_REFERENCE";
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createJumpPitArchetype } from "../../../internal/track-apparatus/createJumpPitArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The board and the sand pit of the long jump or the triple jump. */
 export namespace AutoMovieArchetypeJumpPit {
@@ -24,6 +27,8 @@ export namespace AutoMovieArchetypeJumpPit {
    * `reach` beyond it. `board` is the board's top and `sand` the sand's, each
    * `+Y` up, both at the runway's height 0.
    *
+   * Use `detail: "high"` for the take-off board with its indicator strip.
+   *
    * @param params The event and any figure the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -35,7 +40,12 @@ export namespace AutoMovieArchetypeJumpPit {
     AutoMovieArchetypeJumpPit.Affordance,
     AutoMovieArchetypeJumpPit.Dimension
   > {
-    return createJumpPitArchetype(params, seed);
+    const { detail, ...pit } = params;
+    return dressModel(
+      createJumpPitArchetype(pit, seed),
+      detail,
+      TRACK_DRESSES.jumpPit,
+    );
   }
 
   /**
@@ -104,7 +114,10 @@ export namespace AutoMovieArchetypeJumpPit {
    * is its author's own, such as a school's. The rules do not bound it, and all its
    * sizes are then required.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

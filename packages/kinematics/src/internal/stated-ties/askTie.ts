@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieResolvedStatement,
@@ -12,6 +11,7 @@ import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { askSurfaces } from "../statement-measuring/askSurfaces";
 import { tellMeasured } from "../statement-measuring/tellMeasured";
 import type { IStatedTie } from "./IStatedTie";
+import { bindTie } from "./bindTie";
 import { resolveTie } from "./resolveTie";
 
 /**
@@ -85,20 +85,7 @@ export function askTie(
     );
     return [];
   }
-  const law = held === undefined
-    ? tie.rig.couplings[0]!
-    : held.state.engaged
-      ? Room.engageTies(tie.rig, [held.state]).couplings[0]!
-      : null;
-  return [
-    {
-      type: "tie",
-      tie,
-      holds,
-      law: law as Extract<StatementAsk, { readonly type: "tie" }>["law"],
-      around: held?.values ?? null,
-    },
-  ];
+  return [bindTie({ tie, holds }, held ?? null)];
 }
 
 type IHold = Extract<StatementAsk, { readonly type: "tie" }>["holds"][number];

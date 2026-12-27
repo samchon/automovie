@@ -10,8 +10,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
+import { touching } from "../contact-surfaces/touching";
 import { HIGH_CHAIR_COLORS } from "./HIGH_CHAIR_COLORS";
 
 type Dimension = AutoMovieArchetypeHighChair.Dimension;

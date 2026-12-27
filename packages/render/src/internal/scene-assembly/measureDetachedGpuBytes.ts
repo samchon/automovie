@@ -4,8 +4,8 @@ import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAut
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
-import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import type { ISkinSlopes } from "./ISkinSlopes";
+import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { readSkinSlopes } from "./readSkinSlopes";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 

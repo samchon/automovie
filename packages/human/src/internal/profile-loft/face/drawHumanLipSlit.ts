@@ -20,7 +20,10 @@ export function drawHumanLipSlit(
   const width: number = 2 * mouth.half;
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
-    Math.min(DETAIL_BOUNDS[1], Math.min(DETAIL_SHARE * width, DETAIL_CUT_CAP * cut)),
+    Math.min(
+      DETAIL_BOUNDS[1],
+      Math.min(DETAIL_SHARE * width, DETAIL_CUT_CAP * cut),
+    ),
   );
   const parted: number = Math.max(cut, PARTED * width);
   const left: AutoMovieVector3Tuple[][] = SIDES.map((side) => {
@@ -38,12 +41,19 @@ export function drawHumanLipSlit(
     ].map(([at, high]): AutoMovieVector3Tuple => [side * mouth.half, up + high, at]);
   });
   const [up, ahead] = mouth.contact(TIP);
-  const end: AutoMovieVector3Tuple = [TIP * mouth.half, up, ahead - POINT * width];
+  const end: AutoMovieVector3Tuple = [
+    TIP * mouth.half,
+    up,
+    ahead - POINT * width,
+  ];
   return {
     detail,
     start: reflectHumanPoint(end),
     end,
-    rows: [...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)), ...left],
+    rows: [
+      ...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)),
+      ...left,
+    ],
   };
 }
 /** Its end as a share of the way to the corner, and how far that lies behind the contact as a share of the mouth's width. */

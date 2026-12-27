@@ -13,9 +13,9 @@ import type {
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { statementInterval } from "../least-work/statementInterval";
+import { drawCutNormal } from "../normal-drawing/drawCutNormal";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
-import { drawCutNormal } from "../normal-drawing/drawCutNormal";
 import type { IDrawnUse } from "./IDrawnUse";
 import { scalarPieces } from "./scalarPieces";
 
@@ -45,7 +45,10 @@ export function drawManner(
   const { staging } = props;
   const read: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = read;
-  const span: IAutoMovieMotionInterval | null = statementInterval(props.staging.statements[number]!, props.schedule);
+  const span: IAutoMovieMotionInterval | null = statementInterval(
+    props.staging.statements[number]!,
+    props.schedule,
+  );
   if (
     statement.type !== "manner" ||
     statement.seed === undefined ||
@@ -61,7 +64,7 @@ export function drawManner(
   const whole: IAutoMovieMotionInterval | null = movement(body);
   if (whole === null) return [];
   const { id, rig } = staging.bodies[body]!;
-  const reads: IAutoMovieResolvedReads | null = takeStaged(
+  const reads: IAutoMovieResolvedReads | null = props.reads ?? takeStaged(
     AutoMovieKinematicsStatementReads.find({ staging }),
     findings,
   );

@@ -8,7 +8,6 @@ import type { AutoMovieArchetypeDress as Dress } from "../../models/garment/Auto
 import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
-import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { shirtHemPlies } from "../garment-shirt/shirtHemPlies";
@@ -87,8 +86,13 @@ export function declareDress(
     return {
       centre,
       depth,
-      waist: gather === 1 ? baseWaist : { type: "product", values: [gather, baseWaist] },
-      hip: { type: "sum", values: [sectionArc(skirt.hip, name), skirt.hipEase[name]] },
+      waist: gather === 1
+        ? baseWaist
+        : { type: "product", values: [gather, baseWaist] },
+      hip: {
+        type: "sum",
+        values: [sectionArc(skirt.hip, name), skirt.hipEase[name]],
+      },
     };
   };
   const skirtDraft: Skirt.IBlockDraft = {
@@ -105,7 +109,11 @@ export function declareDress(
     fabric,
     segments,
     spacing,
-    allowances: { seam: allowance.seam, waist: allowance.seam, hem: allowance.hem },
+    allowances: {
+      seam: allowance.seam,
+      waist: allowance.seam,
+      hem: allowance.hem,
+    },
     pockets: skirt.pockets,
     mouths: skirt.mouths,
     block: skirt.block,
@@ -135,13 +143,17 @@ export function declareDress(
     path.startsWith("allowance");
   const bodicePath = (path: string): string => {
     if (shared(path)) return path;
-    if (path === "hip" || path.startsWith("hip.")) return `bodice.waist${path.slice(3)}`;
-    if (path === "hipEase" || path.startsWith("hipEase.")) return `bodice.waistEase${path.slice(7)}`;
+    if (path === "hip" || path.startsWith("hip."))
+      return `bodice.waist${path.slice(3)}`;
+    if (path === "hipEase" || path.startsWith("hipEase."))
+      return `bodice.waistEase${path.slice(7)}`;
     return `bodice.${path}`;
   };
   const singleDart: boolean = "centre" in skirt.dart;
   const skirtPath = (path: string): string => {
-    const match = /^(frontLeft|frontRight|backLeft|backRight)\.(centre|depth|waist|hip)$/.exec(path);
+    const match = /^(frontLeft|frontRight|backLeft|backRight)\.(centre|depth|waist|hip)$/.exec(
+      path,
+    );
     if (match) {
       const [, q, field] = match;
       if (field === "centre" || field === "depth")
@@ -157,9 +169,6 @@ export function declareDress(
       .filter(({ path }) => !shared(path) && !path.startsWith("allowances"))
       .map((limit) => ({ ...limit, path: skirtPath(limit.path) })),
     ...sectionLimits("skirt.hip", skirt.hip),
-    ...garmentLimits("skirt.hipEase", skirt.hipEase, G.QUARTERS, {
-      reason: "an ease is a finite length",
-    }),
     ...(skirt.gather === undefined
       ? []
       : [

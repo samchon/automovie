@@ -6,7 +6,10 @@ import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geomet
  * Cancel equal numbers of units and round once, at the final quotient.
  * Used only when the ordinary operations would lose a finite result.
  */
-export function productRatio(top: readonly number[], bottom: readonly number[]): number {
+export function productRatio(
+  top: readonly number[],
+  bottom: readonly number[],
+): number {
   const grid = Binary.finiteBinary64Grid([1, ...top, ...bottom]);
   let numerator = 1n;
   let denominator = 1n;

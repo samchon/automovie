@@ -3,8 +3,8 @@ import type {
   IAutoMovieResolvedPose,
 } from "@automovie/interface";
 
-import type { IStated } from "../joint-keeping/IStated";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import type { IStartOf } from "./IStartOf";
 import type { ITarget } from "./ITarget";
 
 /** A target with its pose. */
@@ -21,6 +21,9 @@ export interface IPosedTarget extends ITarget {
    */
   readonly near: IAutoMovieResolvedPose;
 
-  /** Which freedoms had a value of their own in `near`. The comfort of the rig decided any other. */
-  readonly stated: IStated;
+  /**
+   * What gave each freedom its value in `near`. That a wish held where the movement stood was seen with
+   * one opening, so after another one such a freedom begins at its rest.
+   */
+  readonly starts: IStartOf;
 }

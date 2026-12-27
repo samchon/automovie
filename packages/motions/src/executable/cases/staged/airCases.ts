@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -104,8 +105,8 @@ function circled(radius: number, degrees: number, seconds: number, count: number
   return Array.from({ length: count + 1 }, (_, index) => {
     const share: number = index / count, angle: number = (degrees * share * Math.PI) / 180, speed: number = (radius * degrees * Math.PI) / 180 / seconds;
     return {
-      at: seconds * share, x: radius * (1 - Math.cos(angle)), y: rises * share, z: radius * Math.sin(angle), yaw: degrees * share,
-      velocity: { x: speed * Math.sin(angle), y: rises / seconds, z: speed * Math.cos(angle) },
+      at: seconds * share, x: radius * (1 - AutoMovieGeometryMath.cos(angle)), y: rises * share, z: radius * AutoMovieGeometryMath.sin(angle), yaw: degrees * share,
+      velocity: { x: speed * AutoMovieGeometryMath.sin(angle), y: rises / seconds, z: speed * AutoMovieGeometryMath.cos(angle) },
     };
   });
 }

@@ -3,6 +3,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -254,7 +255,7 @@ function tamps(): IStagedCase {
     seconds: 4.8, tables: [workBench()], things: () => [lying(AutoMovieArchetypeBarHospitality.create({ location: here(), id: "machine", kind: "espressoMachine", ...espressoMachine }), { at: workBench.place(0, 0.62), facing: 180, fixed: true, values: [{ of: "portafilter", value: 45 }] })],
     does: () => [
       propAct.shapes("holds tamper", BEGIN, "right", FINGERS.rounded, 0.6, at("tamps/end")), propAct.drives({ id: "tamps", from: BEGIN, join: propAct.worked(gripOf({ on: tamper, fingers: AXES.back, before: { y: 0.03, z: 0.05 }, hold: nearly(20) })), joint: ["machine", "tamperLift"], arrives: 0.7, values: [[0.05, 0.4], [0, 0.6]], lasts: 0.05 }),
-      propAct.shapes("holds handle", at("tamps/end"), "right", FINGERS.gripped, 0.6, at("locks/end")), propAct.drives({ id: "locks", from: at("tamps/end"), join: barGrip.join("right", { on: handle, radius: espressoMachine.handleDiameter / 2 }), joint: ["machine", "portafilter"], arrives: 0.7, values: [[0, 0.5]], lasts: 0.1 }),
+      propAct.shapes("holds handle", at("tamps/end"), "right", barGrip.closed(espressoMachine.handleDiameter / 2), 0.6, at("locks/end")), propAct.drives({ id: "locks", from: at("tamps/end"), join: barGrip.join("right", { on: handle, radius: espressoMachine.handleDiameter / 2 }), joint: ["machine", "portafilter"], arrives: 0.7, values: [[0, 0.5]], lasts: 0.1 }),
       propAct.home(at("locks/end"), "right", 0.6), ...steadies("steadies", "left", at("tamps/end"), { a: outAt({ x: 0.17, y: TOP + 0.16, z: 0.58 }, AXES.left, AXES.up), b: facing(onPart("a", "leftPalm")), hold: nearly(25) }, 0.6, "locks/end"),
       seen.moved(tamper, "tamps/contact", "tamps/value0", { least: 0.045 }, AXES.up), seen.moved(tamper, "tamps/value0", "tamps/value1", { most: -0.045 }, AXES.up), seen.moved(handle, "locks/contact", "locks/value0", { least: 0.05 }),
     ],
@@ -273,7 +274,7 @@ function steams(): IStagedCase {
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: propAct.WHOLE_HAND, holds: at("puts/leaves") }),
       propAct.brings("steams", at("takes/end"), [propAct.comes(pitcher, place(-0.15, TOP + 0.18, 0.4), 0.5, SQUARE)], 1.2), propAct.leads("comes", at("steams/end"), pitcher, [[swirl(0.025, 0), 0.4]]),
-      propAct.rounds({ id: "swirls", from: at("comes/arrival0"), end: pitcher, places: propAct.circle(swirl, 0.025), count: 4, seconds: 0.4 }), ...pours(at("swirls/end"), onPart("pitcher", "lip"), { turnX: { type: "held", value: 70 } }), ...cupFilling.runs(at("pours/tipped"), FLOW),
+      propAct.rounds({ id: "swirls", from: at("comes/arrival0"), end: pitcher, places: propAct.circle(worldAt({ x: -0.16, y: TOP + 0.16, z: 0.36 }), 0.025, (on) => outAt(ORIGIN, AXES.up, AXES.left, on)), count: 4, seconds: 0.4 }), ...pours(at("swirls/end"), onPart("pitcher", "lip"), { turnX: { type: "held", value: 70 } }), ...cupFilling.runs(at("pours/tipped"), FLOW),
       propAct.puts({ id: "puts", from: at("pours/end"), thing: "pitcher", on: stands, arrives: 0.7 }), seen.apart(pitcher, swirl(0, 0), ["comes/arrival0", "swirls/end"], { least: 0.02, most: 0.03 }),
     ],
   });

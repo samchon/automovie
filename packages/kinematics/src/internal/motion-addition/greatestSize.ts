@@ -5,7 +5,9 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 export function greatestSize(
   { times, coefficients, repeats }: IAutoMovieStagedCurve,
 ): number {
-  const shift: number = repeats === undefined ? 0 : (repeats.count - 1) * repeats.rise[0]!;
+  const shift: number = repeats === undefined
+    ? 0
+    : (repeats.count - 1) * repeats.rise[0]!;
   let greatest: number = 0;
   for (let piece: number = 0; piece < times.length - 1; ++piece) {
     const range = AutoMovieGeometryCubicPieceOperations.cubicRange(

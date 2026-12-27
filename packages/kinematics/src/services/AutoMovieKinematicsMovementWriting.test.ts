@@ -101,6 +101,13 @@ describe("AutoMovieKinematicsMovementWriting", (): void => {
       // Tie length is 2*scale while bodies stand 3*scale apart -> measureStruts flags the overstretch!
       const stretchFindings = AutoMovieKinematicsMovementWriting.measureStruts(timed, { pieces, masses: [], runs: [] });
       assert.ok(stretchFindings.length >= 1);
+      assert.equal(stretchFindings.length, 1);
+      const missed = stretchFindings[0]!;
+      assert.equal(missed.kind, "missed");
+      assert.equal(missed.severity, "warning");
+      assert.deepEqual(missed.segments, ["statements", 2, "law", "length"]);
+      assert.ok(typeof missed.value === "number" && Math.abs(missed.value - scale) < 1e-12 * scale);
+      assert.match(missed.reason, /at 0 s/);
     }
   });
 });

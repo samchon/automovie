@@ -1,0 +1,234 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+
+import { countPassed } from "../approach-laying/countPassed";
+import { readTerm } from "../approach-laying/readTerm";
+import { coverTime } from "../curve-writing/coverTime";
+import { overwriteCurve } from "../curve-writing/overwriteCurve";
+import { standCurve } from "../curve-writing/standCurve";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { addCurves } from "../least-work/addCurves";
+import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { statementInterval } from "../least-work/statementInterval";
+import type { IMovement } from "../leg-solving/IMovement";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { ISolvedKnot } from "./ISolvedKnot";
+import { fitHeldRates } from "./fitHeldRates";
+
+/**
+ * Ease joints that can move together while keeping the instantaneous velocity
+ * of every contact. Never change a knot value or a rate at a change of contact.
+ * A change is accepted for the whole group or for none of it.
+ */
+export function easeHeldRates(
+  timed: ITimed,
+  below: readonly IAutoMovieResolvedPieces[],
+  part: IAutoMovieResolvedPieces,
+  knots: readonly ISolvedKnot[],
+  movement?: IMovement,
+): IAutoMovieResolvedPieces {
+  if (
+    knots.length < 3 ||
+    !knots.some((knot) => knot.parts.some((one) => one.rateTies))
+  )
+    return part;
+  const { body, interval } = part;
+  const { schedule, staging, reads } = timed;
+  const { id, rig } = staging.bodies[body]!;
+  // A follower or a moving bound needs its own path check after a joint changes.
+  if (rig.couplings.length || rig.coordinates.some((one) => one.by !== null))
+    return part;
+  const cuts = new Set(timed.touches?.map(({ second }) => second));
+  for (const n of timed.struck ??
+    [])
+    cuts.add(schedule.seconds[staging.statements[n]!.from]!);
+  const shaped = new Set<number>();
+  const overlaps = (time: typeof interval) => time.start < interval.end &&
+    time.end > interval.start;
+  if (
+    movement?.runs.some(({ run }) => run.pieces.some((one) => one.body === body && overlaps(one.interval)))
+  )
+    return part;
+  for (const [axis, curve] of part.coordinates.entries()) {
+    if (!curve) continue;
+    if (movement?.locks?.some((lock) => lock.body === body && lock.coordinate === axis && overlaps(lock.interval)) ||
+      movement?.raised.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)) ||
+      movement?.corrections.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)))
+      shaped.add(axis);
+    for (const n of reads.bodies[body]!.coordinates[axis]!) {
+      const one = staging.statements[n]!;
+      const time = statementInterval(one, schedule);
+      if (!time || one.statement.type === "condition") continue;
+      if (one.statement.type === "meeting" || one.statement.type === "relation") {
+        cuts.add(time.start);
+        cuts.add(time.end);
+        if (
+          one.statement.type === "relation" &&
+          (one.statement.begin ||
+          one.statement.end)
+        )
+          shaped.add(axis);
+      } else if (
+        overlaps(time) &&
+        (time.start !== time.end ||
+        one.statement.type !== "goal" ||
+        one.statement.approach)
+      )
+        shaped.add(axis);
+    }
+  }
+  const borders = [...cuts].sort((a, b) => a - b);
+  let at = 0;
+  let coordinates: (IAutoMovieStagedCurve | null)[] | undefined;
+  let axes: number[] = [];
+  const rows: Float64Array[][] = [];
+  // A run consists of interior knots, plus one fixed neighbour on either side.
+  for (let i = 1; i + 1 < knots.length; ++i) {
+    const knot = knots[i]!;
+    const left = knots[i - 1]!.second;
+    const right = knots[i + 1]!.second;
+    while (at < borders.length && borders[at]! <= left) ++at;
+    const group = left < knot.second && knot.second < right && (borders[at] ?? Infinity) >= right
+      ? groupAt(knot, body)
+      : null;
+    if (
+      !group ||
+      group.axes.length !== axes.length ||
+      axes.some((axis, j) => axis !== group.axes[j])
+    ) {
+      const shared = rows.length > 0;
+      if (shared) fit(i);
+      rows.length = 0;
+      axes = group?.axes ?? [];
+      // A new set of coordinates shares a fixed border with the old one.
+      if (shared && group) continue;
+    }
+    if (group) rows.push(group.rows);
+  }
+  if (rows.length) fit(knots.length - 1);
+  return coordinates ? { ...part, coordinates } : part;
+
+  function fit(to: number): void {
+    if (axes.some((axis) => shaped.has(axis) || !part.coordinates[axis]))
+      return;
+    const own = knots.slice(to - rows.length - 1, to + 1);
+    const times = Float64Array.from(own, ({ second }) => second);
+    const time = { start: times[0]!, end: times.at(-1)! };
+    const base = below.find(
+      (one) => one.body === body && one.interval.start <= time.start && time.end <= one.interval.end,
+    );
+    if (!base || time.start < interval.start || interval.end < time.end) return;
+    const tracks = axes.map((axis) => {
+      const curve = part.coordinates[axis]!;
+      const under = coverTime(
+        base.coordinates[axis] ?? standCurve("scalar", [base.still[axis]!], base.interval),
+        time,
+      );
+      const sum = addCurves(under, coverTime(curve, time));
+      const { least, most } = rig.coordinates[axis]!;
+      const { speed, acceleration } = coordinateLimits(id, rig, axis);
+      const limits = {
+        least,
+        most,
+        speed: speed?.limit.value ?? Infinity,
+        acceleration: acceleration?.limit.value ?? Infinity,
+      };
+      const tolerance = coordinateTolerance(
+        rig,
+        axis,
+        staging.staging.tolerance,
+      );
+      return { axis, curve, under, sum, limits, tolerance };
+    });
+    const known = new Set(times);
+    if (tracks.some(({ sum }) => sum.times.some((second) => !known.has(second))) ||
+      !tracks.some(({ sum, limits, tolerance }) => (countPassed(sum, limits, tolerance) & 1) !== 0)) return;
+    const values: Float64Array[] = [];
+    const rates: Float64Array[] = [];
+    for (const [i, second] of times.entries()) {
+      const terms = tracks.map(({ sum }) =>
+        readTerm(sum, second, i === times.length - 1 ? "left" : "right"),
+      );
+      values.push(Float64Array.from(terms, ([value]) => value));
+      rates.push(Float64Array.from(terms, ([, rate]) => rate));
+    }
+    const answer = fitHeldRates(times, values, rates, [[], ...rows, []]);
+    if (!answer) return;
+    const changes: IAutoMovieStagedCurve[] = [];
+    for (
+      const [j, { sum, limits, tolerance, under, curve }] of
+      tracks.entries()
+    ) {
+      const coefficients = new Float64Array(4 * (times.length - 1));
+      for (let i = 1; i < times.length; ++i)
+        Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
+          0, answer[i - 1]![j]! - rates[i - 1]![j]!, 0, answer[i]![j]! - rates[i]![j]!);
+      const change = addCurves(coverTime(curve, time), {
+        ...sum,
+        times,
+        coefficients,
+      });
+      const result = addCurves(under, change);
+      if (
+        countPassed(result, limits, tolerance) !== 0 ||
+        !(peak(result) <=
+        peak(sum))
+      )
+        return;
+      changes.push(change);
+    }
+    coordinates ??= [...part.coordinates];
+    for (const [j, axis] of axes.entries())
+      coordinates[axis] = overwriteCurve({
+        kind: "scalar", before: coordinates[axis]!, values: new Float64Array(1), time, life: interval, curve: changes[j]!,
+      });
+  }
+}
+
+/** Restrict the rows to one body, leaving every other rate unchanged. */
+function groupAt(knot: ISolvedKnot, body: number) {
+  if (knot.before || knot.yields?.length || knot.carried?.length) return null;
+  const index = knot.asked.findIndex((part) =>
+    part.unknowns.some((one) => one.body === body),
+  );
+  const part = knot.parts[index];
+  if (!part?.rateTies || !part.eased || part.stopped !== "settled" ||
+    knot.asked.some((one, i) => one.after.includes(index) || (i !== index && one.unknowns.some((
+      own,
+    ) => own.body === body)))) return null;
+  let offset = 0;
+  for (const unknown of knot.asked[index]!.unknowns) {
+    if (unknown.root) offset += 6;
+    if (unknown.body === body) {
+      const used = new Set(
+        part.rateTies.flatMap((row) => row.map(([column]) => column)),
+      );
+      const columns = Array.from(unknown.coordinates.keys()).filter((j) =>
+        used.has(offset + j),
+      );
+      if (columns.length < 2) return null;
+      const axes = columns.map((j) => unknown.coordinates[j]!);
+      const rows = part.rateTies.map((row) => {
+        const terms = new Map(row);
+        return Float64Array.from(columns, (j) => terms.get(offset + j) ?? 0);
+      });
+      return { axes, rows };
+    }
+    offset += unknown.coordinates.length;
+  }
+  return null;
+}
+
+/** The acceleration of a cubic is linear between its ends. */
+function peak({ times, coefficients }: IAutoMovieStagedCurve): number {
+  let highest = 0;
+  for (let i = 1; i < times.length; ++i) {
+    const at = 4 * (i - 1);
+    highest = Math.max(highest, Math.abs(Cubic.cubicAcceleration(coefficients, at, 0)),
+      Math.abs(Cubic.cubicAcceleration(coefficients, at, times[i]! - times[i - 1]!)));
+  }
+  return highest;
+}

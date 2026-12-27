@@ -3,6 +3,8 @@ import type {
   IAutoMovieStagingOpponentLimit,
 } from "@automovie/interface";
 
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
+
 /** One compared number over the unknowns. An error of 1 is just met, whatever its unit is. */
 export interface IPoseRow {
   /** Number of the statement, or -1. */
@@ -19,6 +21,15 @@ export interface IPoseRow {
    * two solids or the place of a common mass. Else `null`.
    */
   readonly limit: IAutoMovieStagingOpponentLimit | null;
+
+  /** What the statement, the rig or the addition asks for with it. Absent for a value that is no part of an ask. */
+  readonly ask?: StatementAsk;
+
+  /** Which entry of a request for several key values made this row. */
+  readonly key?: Extract<StatementAsk, { type: "values" }>["values"][number];
+
+  /** Set where other rows of its rank imply it, so that it only leads the steps and is no answer. */
+  readonly implied?: true;
 
   /** The value of the pose. */
   readonly value: number;
@@ -50,6 +61,16 @@ export interface IPoseRow {
    * direction. `null` for a row whose change never depends on the step.
    */
   readonly along: ((step: Float64Array) => Float64Array | null) | null;
+
+  /** The two tangents of a rig law at a corner, including the motion of known leaders. */
+  readonly corner?: {
+    readonly body: number;
+    readonly columns: readonly number[];
+    readonly tangent: (rates: Float64Array, left: boolean) => {
+      readonly change: Float64Array;
+      readonly drift: number;
+    };
+  };
 
   /** Change of the asked value per second, in tolerances. */
   readonly rate: number;

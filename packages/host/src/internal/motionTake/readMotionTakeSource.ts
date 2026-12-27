@@ -8,6 +8,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashFile } from "../file/hashFile";
 import { importProductionCheckEntry } from "../production-check/importProductionCheckEntry.mjs";
 import { withProductionImports } from "../production/imports/withProductionImports";
@@ -32,11 +34,14 @@ import { selectMotionTakeExport } from "./selectMotionTakeExport";
  *
  * A take saved before package digests were recorded is measured as its record
  * did it, so it still opens and keeps its form.
+ *
+ * @param hash Digests the installed files, which a branch and its original share.
  */
 export async function readMotionTakeSource(
   root: string,
   module: string,
   saved?: Pick<IAutoMovieMotionTake, "source" | "provenance">,
+  hash: InstalledFileHash = createInstalledFileHash(),
 ): Promise<IMotionTakeSourceRecord> {
   const graph: IMotionTakeGraph = await collectMotionTakeFiles(root, module);
   const measured: Map<string, string> = new Map(
@@ -67,6 +72,7 @@ export async function readMotionTakeSource(
   const packages: Map<string, string> = await identifyMotionTakePackages(
     root,
     graph.packages,
+    hash,
   );
   const recorded: IAutoMovieMotionTakeProvenance.IProvider[] =
     saved?.provenance.providers.filter(({ id }): boolean =>

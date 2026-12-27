@@ -35,7 +35,7 @@ export function createInspectionGrid(
       Math.abs(grid.max.z),
     ) /
       step >
-    2 ** 23
+    8388608
   )
     step *= 10;
   const centre: THREE.Vector3 = new THREE.Vector3(

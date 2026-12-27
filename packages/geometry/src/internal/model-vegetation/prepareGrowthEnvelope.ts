@@ -15,7 +15,7 @@ import type { IGrowthEnvelope } from "./IGrowthEnvelope";
  */
 export function prepareGrowthEnvelope(mesh: IAutoMovieMesh): IGrowthEnvelope {
   const caster: IAutoMovieDetailedMeshRayCaster = createMeshRayCaster(mesh);
-  const winding: ReturnType<typeof createMeshWindingQuery> = createMeshWindingQuery(mesh);
+  const winding = createMeshWindingQuery(mesh, true);
   const contains = ({ x, y, z }: IAutoMovieVector3): boolean => {
     const { inside, surface } = winding([x, y, z]);
     return inside || surface;

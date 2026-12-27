@@ -2,6 +2,25 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { chooseAngleBranches } from "./chooseAngleBranches";
+import { listFullTurns } from "./listFullTurns";
+
+test("an open axis keeps both windings until the following sample decides", () => {
+  const ranges = [{ least: 0, most: 360 }];
+  const chosen = chooseAngleBranches({
+    count: 3, start: [0], ranges, winds: [true],
+    solve: (i, before) => [{ angles: [i === 1 ? before[0]! : i === 2 ? -10 : 0], open: [i === 1] }],
+  });
+  assert.deepEqual(chosen, [[360], [360], [350]]);
+  for (const first of [0, 360]) {
+    const jumps = Math.abs(first - 350) > 90 ? 1 : 0;
+    assert.ok(Number(Math.abs(chosen[1]![0]! - chosen[2]![0]!) > 90) <= jumps);
+  }
+});
+
+test("a short sequence visits only nearby windings in a wide range", () => {
+  const options = listFullTurns(0, { least: 0, most: 360 * 64 }, 360 * 12, 2);
+  assert.deepEqual(options.map(({ angle }) => angle), [10, 11, 12, 13, 14].map((turn) => turn * 360));
+});
 
 describe("The choice among the solutions of a joint", (): void => {
   let state: number = 41;
@@ -38,6 +57,10 @@ describe("The choice among the solutions of a joint", (): void => {
         count: 12, start: START, ranges: RANGES, winds: [false, false, false],
         solve: (second) => rows[second]!.map((angles) => ({ angles, open: [false, false, false] })),
       });
+      assert.equal(chosen.length, rows.length);
+      for (const [i, angles] of chosen.entries())
+        assert.ok(rows[i]!.some((candidate) => angles.length === candidate.length &&
+          candidate.every((angle, axis) => angle === angles[axis])));
       const own: ReturnType<typeof cost> = cost(chosen);
       for (let code: number = 0; code < 4096; ++code)
         assert.ok(!less(cost(rows.map((row, second) => row[(code >> second) & 1]!)), own));
@@ -49,6 +72,7 @@ describe("The choice among the solutions of a joint", (): void => {
       count: 40, start: [0, 7], ranges: [{ least: -Infinity, most: Infinity }, { least: -90, most: 90 }], winds: [true, true],
       solve: (second, before) => [{ angles: [((10 * second + 180) % 360) - 180, before[1]!], open: [false, true] }],
     });
+    assert.equal(chosen.length, 40);
     chosen.forEach(([wound, open], second) => {
       assert.ok(Math.abs(wound! - 10 * second) < 1e-9);
       assert.equal(open, 7);

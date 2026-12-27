@@ -13,7 +13,7 @@ import type { IPieceChange } from "./IPieceChange";
  *
  * What bears it counts as well, however many bodies hang on each other. A
  * change that only touches the border of the time counts, since that second is
- * read too.
+ * read too. Who reads both borders from the inside alone says so.
  *
  * @param changes The changes of the curves of each body.
  * @param pieces The movement, which says what bears whom.
@@ -23,14 +23,18 @@ export function isMovedOtherwise(
   staging: IAutoMovieResolvedStaging,
   changes: ReadonlyMap<number, readonly IPieceChange[]>,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { body, interval, root }: IPart,
+  { body, interval, root, inside = false }: IPart,
   open: readonly number[] = [],
 ): boolean {
   if (changes.size === 0) return false;
+  const meets = (one: IAutoMovieMotionInterval): boolean =>
+    inside
+      ? one.start < interval.end && interval.start < one.end
+      : one.start <= interval.end && interval.start <= one.end;
   if (
     changes
       .get(body)
-      ?.some((one) => (one.root || !root) && meets(one.interval, interval)) ===
+      ?.some((one) => (one.root || !root) && meets(one.interval)) ===
     true
   )
     return true;
@@ -39,7 +43,7 @@ export function isMovedOtherwise(
     if (
       one.body !== body ||
       one.holder === -1 ||
-      !meets(one.interval, interval)
+      !meets(one.interval)
     )
       return false;
     const bearer: number = holderLink(staging, body, one.holder)?.body ?? -1;
@@ -57,6 +61,7 @@ export function isMovedOtherwise(
             end: Math.min(one.interval.end, interval.end),
           },
           root: false,
+          inside,
         },
         asking,
       )
@@ -74,11 +79,7 @@ interface IPart {
 
   /** Whether only its root is asked, and none of its joints. */
   readonly root: boolean;
-}
 
-function meets(
-  a: IAutoMovieMotionInterval,
-  b: IAutoMovieMotionInterval,
-): boolean {
-  return a.start <= b.end && b.start <= a.end;
+  /** Whether the begin is read from its right side alone and the end from its left one. Absent, both sides count. */
+  readonly inside?: boolean;
 }

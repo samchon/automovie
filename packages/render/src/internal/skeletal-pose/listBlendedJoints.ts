@@ -9,7 +9,8 @@ export function listBlendedJoints(
 ): Int32Array {
   const count: number = used.length;
   const places: Int32Array = new Int32Array((used.at(-1) ?? -1) + 1);
-  for (let place: number = 0; place < count; ++place) places[used[place]!] = place;
+  for (let place: number = 0; place < count; ++place)
+    places[used[place]!] = place;
   const blended: Uint8Array = new Uint8Array(count * count);
   for (let vertex: number = 0; vertex + 1 < firsts.length; ++vertex)
     for (let i: number = firsts[vertex]!; i < firsts[vertex + 1]!; ++i) {

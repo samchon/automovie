@@ -17,7 +17,10 @@ export function validateDrivenCurve(
       "a curve needs at least one point",
       points,
     );
-  points.forEach(({ source }: IAutoMovieDrivenCurvePoint, index: number): void => {
+  points.forEach((
+    { source }: IAutoMovieDrivenCurvePoint,
+    index: number,
+  ): void => {
     if (index > 0 && source <= points[index - 1]!.source)
       collector.push(
         "range",

@@ -7,6 +7,7 @@ import type {
 import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
+import { clipChainRatio } from "./clipChainRatio";
 import { findClipLink } from "./findClipLink";
 
 /**
@@ -16,7 +17,7 @@ import { findClipLink } from "./findClipLink";
  * rig in the compared pose, because an error of a joint weighs least there.
  *
  * @param rested The links of the rig in the compared pose.
- * @returns 1 where no two such links lie apart in both bodies.
+ * @returns 1 where no such pair gives a representable positive scale.
  */
 export function compareClipSizes(
   { pairs, chains }: IAutoMovieClipMap,
@@ -28,10 +29,7 @@ export function compareClipSizes(
   const both = [...pairs, ...chains.flatMap(({ from, to }) => [{ from: from[0], to: to[0] }, { from: from[1], to: to[1] }])].map(
     ({ from, to }) => ({
       source: vectorAt(compared.places, 3 * findClipLink(links, from)),
-      target: vectorAt(
-        rested,
-        7 * rig.links.findIndex(({ id }) => id === to),
-      ),
+      target: vectorAt(rested, 7 * rig.links.findIndex(({ id }) => id === to)),
     }),
   );
   let farthest: number = 0;
@@ -43,8 +41,10 @@ export function compareClipSizes(
         V.distance(one.target, other.target),
       ];
       if (source === 0 || target <= farthest) continue;
+      const scale = clipChainRatio(target, source);
+      if (typeof scale === "string") continue;
       farthest = target;
-      ratio = target / source;
+      ratio = scale;
     }
   return ratio;
 }

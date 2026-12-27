@@ -30,37 +30,15 @@ describe("readTrailChannel", (): void => {
         return at.time.filmTime * 90;
       },
     };
-    assert.deepEqual(readTrailChannel(channel, sample), {
-      channel,
-      value: 45,
-      invalid: false,
-    });
+    assert.deepEqual(readTrailChannel(channel, sample), { channel, value: 45 });
     assert.deepEqual(asked, [sample]);
-    assert.equal(readTrailChannel(scalar(null), sample).value, null);
-    assert.equal(readTrailChannel(scalar(null), sample).invalid, false);
-  });
-
-  test("marks a number that is not finite and keeps no value of it", (): void => {
-    for (const value of [NaN, Infinity, -Infinity]) {
-      const { value: kept, invalid } = readTrailChannel(scalar(value), sample);
-      assert.deepEqual([kept, invalid], [null, true]);
-    }
-    const vector: IAutoMovieRenderTrailChannel = {
-      ...base,
-      type: "vector",
-      space: "world",
-      read: () => ({ x: 0, y: NaN, z: 0 }),
-    };
-    assert.equal(readTrailChannel(vector, sample).invalid, true);
-    const frame: IAutoMovieRenderTrailChannel = {
-      ...base,
-      type: "frame",
-      read: () => ({
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: NaN },
-      }),
-    };
-    assert.equal(readTrailChannel(frame, sample).invalid, true);
+    for (const value of [null, Infinity])
+      assert.equal(readTrailChannel(scalar(value), sample).value, value);
+    for (const type of ["vector", "frame"] as const)
+      assert.equal(
+        readTrailChannel({ ...base, type, space: "world", read: () => null }, sample).value,
+        null,
+      );
   });
 
   test("copies plain numbers out of an object its owner uses again", (): void => {
@@ -69,8 +47,18 @@ describe("readTrailChannel", (): void => {
       { ...base, type: "vector", space: "local", read: () => shared },
       sample,
     );
+    const turn: THREE.Quaternion = new THREE.Quaternion(0, 1, 0, 0);
+    const place = readTrailChannel(
+      { ...base, type: "frame", read: () => ({ position: shared, rotation: turn }) },
+      sample,
+    );
     shared.set(0, 0, 0);
+    turn.identity();
     assert.deepEqual(value, { x: 1, y: 2, z: 3 });
+    assert.deepEqual(place.value, {
+      position: { x: 1, y: 2, z: 3 },
+      rotation: { x: 0, y: 1, z: 0, w: 0 },
+    });
     const text = readTrailChannel(
       { ...base, unit: "", type: "text", read: (): string => "ajar" },
       sample,

@@ -8,7 +8,7 @@ export function endsAny(
   tolerance: number,
 ): boolean {
   const second: number = seconds[cut];
-  // An end that never comes is no number, and what waits for it is still in force.
+  // What waits for an end that never comes is still in force.
   return cuts.some(({ moment, from, to, begins }): boolean =>
-    moment === cut && seconds[begins ?? from] < second - tolerance && (Number.isNaN(seconds[to]) || seconds[to] > second));
+    moment === cut && seconds[begins ?? from] < second - tolerance && !(seconds[to] <= second));
 }

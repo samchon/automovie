@@ -12,7 +12,6 @@ import { convexForm } from "../model-form/convexForm";
 import { modelForms } from "../model-form/modelForms";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 import { assembleTestModel } from "../test/model/assembleTestModel";
-import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -353,7 +352,6 @@ describe("formedForms and formMesh", (): void => {
         input,
         (shape, physical, index) =>
           issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
-        digestTestContent,
         issues,
       );
       return { record, issues };
@@ -526,7 +524,6 @@ describe("formedForms and formMesh", (): void => {
       },
       (shape, physical, index) =>
         issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
-      digestTestContent,
       issues,
     );
     assert.equal(issues.errors.length, 1);

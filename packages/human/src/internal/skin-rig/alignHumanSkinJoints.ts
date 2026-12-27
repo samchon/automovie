@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3 as V,
@@ -51,10 +52,7 @@ export function alignHumanSkinJoints(
   const jointAxes: IHumanDerivedSkinRig["jointAxes"] = { ...rig.jointAxes };
   const restFrames: IHumanDerivedSkinRig["restFrames"] = { ...rig.restFrames };
   const places: Map<string, IHumanBone> = new Map(
-    humanoid.bones.map((bone): [string, IHumanBone] => [
-      bone.bone,
-      bone,
-    ]),
+    humanoid.bones.map((bone): [string, IHumanBone] => [bone.bone, bone]),
   );
   function frameOf(bone: string): IAutoMovieQuaternion {
     return R.inverse(bindings.get(bone)!.inverseBind).rotation;
@@ -89,9 +87,9 @@ export function alignHumanSkinJoints(
     const far: IAutoMovieVector3 = Q.rotateVector(bound, w!);
     const near: IAutoMovieVector3 = Q.rotateVector(Q.inverse(bound), u!);
     const angles: number[] = [
-      Math.atan2(-hand * V.dot(far, v!), V.dot(far, w!)),
-      Math.asin(Math.max(-1, Math.min(1, hand * V.dot(far, u!)))),
-      Math.atan2(-hand * V.dot(near, v!), V.dot(near, u!)),
+      AutoMovieGeometryMath.atan2(-hand * V.dot(far, v!), V.dot(far, w!)),
+      AutoMovieGeometryMath.asin(Math.max(-1, Math.min(1, hand * V.dot(far, u!)))),
+      AutoMovieGeometryMath.atan2(-hand * V.dot(near, v!), V.dot(near, u!)),
     ];
 
     // The axes in the skin bone's own frame.
@@ -147,11 +145,11 @@ const MIRROR: number = 1e-9;
 const ZERO_ANGLE: number = 1e-12;
 
 function turnOf(axis: IAutoMovieVector3, angle: number): IAutoMovieQuaternion {
-  const s: number = Math.sin(angle / 2);
+  const s: number = AutoMovieGeometryMath.sin(angle / 2);
   return {
     x: s * axis.x,
     y: s * axis.y,
     z: s * axis.z,
-    w: Math.cos(angle / 2),
+    w: AutoMovieGeometryMath.cos(angle / 2),
   };
 }

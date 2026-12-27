@@ -5,7 +5,9 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { bindStretches } from "../internal/solve-order/bindStretches";
 import { orderStretches } from "../internal/solve-order/orderStretches";
+import { prepareSets } from "../internal/solve-order/prepareSets";
 
 /** Decide whose movement is settled first where bodies read each other. */
 export namespace AutoMovieKinematicsStretchOrder {
@@ -141,6 +143,17 @@ export namespace AutoMovieKinematicsStretchOrder {
   export function order(
     props: IProps,
   ): IAutoMovieStagingResult<readonly IStep[]> {
-    return orderStretches(props);
+    return orderStretches(props, prepareSets(props.staging, props.reads));
+  }
+
+  /**
+   * Order the stretches of one staging, whose times are set again and again.
+   *
+   * Who needs whom under a set of statements hangs on no second, so it is found once for each form
+   * that the staging takes. Each answer equals that of `order`. What is kept lives as long
+   * as the one who binds it.
+   */
+  export function bind(): typeof order {
+    return bindStretches();
   }
 }

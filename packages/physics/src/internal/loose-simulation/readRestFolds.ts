@@ -29,16 +29,20 @@ export function readRestFolds(
   }
   const angles: Map<string, number> = new Map();
   for (const { edges, degrees } of folds) {
-    const kept: number = Number.isFinite(degrees)
-      ? Math.max(-180, Math.min(180, degrees))
-      : 0;
+    const kept: number = Math.max(-180, Math.min(180, degrees));
     if (kept !== degrees)
       report.tell("range", [body, loose!, kept], "an angle from -180 to 180 degrees", `A fold of sheet "${id}" of body ${body} states ${degrees} degrees. ${kept} are taken, since cloth does not turn through itself.`, "State an angle of at most half a turn.");
     for (let at: number = 0; at + 1 < edges.length; at += 2) {
       const [a, b]: [number, number] = [edges[at], edges[at + 1]];
       const key: string = keyOf(a, b);
       if ((met.get(key) ?? 0) < 2) {
-        report.tell("reference", [body, loose!, a, b], "an edge between two triangles", `Sheet "${id}" of body ${body} states a fold from point ${a} to point ${b}, where no two triangles meet. It is left out.`, "Name both ends of an edge that two triangles share.");
+        report.tell(
+          "reference",
+          [body, loose!, a, b],
+          "an edge between two triangles",
+          `Sheet "${id}" of body ${body} states a fold from point ${a} to point ${b}, where no two triangles meet. It is left out.`,
+          "Name both ends of an edge that two triangles share.",
+        );
         continue;
       }
       const known: number | undefined = angles.get(key);

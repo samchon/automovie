@@ -9,7 +9,9 @@ export function buildTriangleHierarchy(
   surface: ICollisionTriangleSurface,
 ): IHierarchy {
   return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
-    Array.from({ length: surface.triangles.length / 3 }, (_: unknown, ordinal: number) =>
-      triangleEntry(surface, ordinal)),
+    Array.from(
+      { length: surface.triangles.length / 3 },
+      (_: unknown, ordinal: number) => triangleEntry(surface, ordinal),
+    ),
   );
 }

@@ -17,7 +17,7 @@ const DEGREE: number = 180 / Math.PI;
 
 /** What the unknowns of a part are, body by body and in the order of the costs. */
 export function listFreedoms(
-  { staging, part, near, costs, habits }: AutoMovieKinematicsPoseSolve.IProps,
+  { staging, part, near, costs, habits, reach: time }: AutoMovieKinematicsPoseSolve.IProps,
 ): Pick<IPoseProblem, "bodies" | "bodyIndex" | "freedoms"> {
   const open: ReadonlySet<number> = new Set(habits);
   const bodies: IPoseProblem.IBody[] = [];
@@ -57,10 +57,37 @@ export function listFreedoms(
           ? { kind: "shift", axis, coordinate: -1, scale: 1, width: 2 * reach, step: SHIFT * shiftReach, comfort: null }
           : { kind: "spin", axis: axis - 3, coordinate: -1, scale: DEGREE, width: 2 * Math.PI, step: TURN, comfort: null });
     const columns: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
+    const travel = time?.jointsOnly || time?.other !== undefined
+      ? new Map<number, IPoseProblem.ITravel>()
+      : undefined;
+    const neighbours = time && travel ? (time.other ? [time, time.other] : [time])
+      .filter(({ over }) => over > 0)
+      .map(({ from, over }) => ({ values: from.bodies.find((one) => one.body === body)?.values, over }))
+      : [];
     for (const coordinate of coordinates) {
       const { unit, least, most } = rig.coordinates[coordinate]!;
       const turns: boolean = unit === "deg";
       const scale: number = turns ? DEGREE : 1;
+      // A full turn can have more than one representative. Neither representative alone bounds it.
+      if (travel && (!turns || most - least < 360)) {
+        const speed = coordinateFreedomOf(rig, coordinate)?.speed;
+        if (speed !== undefined) {
+          let lower = -Infinity;
+          let upper = Infinity;
+          for (const { values, over } of neighbours) {
+            const at = values?.[coordinate];
+            if (at === undefined) continue;
+            lower = Math.max(lower, at - speed * over);
+            upper = Math.min(upper, at + speed * over);
+          }
+          // The span must reopen incompatible neighbours. The rig still takes precedence here.
+          if (
+            lower !== -Infinity &&
+            Math.max(lower, least) <= Math.min(upper, most)
+          )
+            travel.set(coordinate, { least: lower, most: upper, speed });
+        }
+      }
       columns[coordinate] = freedoms.length;
       add({
         kind: turns ? "turn" : "slide",
@@ -84,7 +111,16 @@ export function listFreedoms(
       inside[coordinate] =
         Math.min(Math.max(inside[coordinate]!, range.least), range.most);
     }
-    bodies.push({ body, rig, root, first, columns, reach, near: inside });
+    bodies.push({
+      body,
+      rig,
+      root,
+      first,
+      columns,
+      reach,
+      near: inside,
+      travel,
+    });
   }
   const bodyIndex: Map<number, IPoseProblem.IBody> = new Map(
     bodies.map((one) => [one.body, one]),

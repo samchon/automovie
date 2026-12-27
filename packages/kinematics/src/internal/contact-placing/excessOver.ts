@@ -7,6 +7,7 @@ export function excessOver(
   place: IPlanePoint,
 ): number {
   if (type === "edge") return x * place.x + z * place.z - size;
-  const distance: number = Math.sqrt((place.x - x) ** 2 + (place.z - z) ** 2);
+  const [dx, dz] = [place.x - x, place.z - z];
+  const distance: number = Math.sqrt(dx * dx + dz * dz);
   return type === "inside" ? distance - size : size - distance;
 }

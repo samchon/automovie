@@ -9,13 +9,13 @@ export interface ISkinFoldTopology {
   /** Number of triangle indices in the source mesh or patch. */
   readonly indexCount: number;
 
-  /** Welded position-group index for each vertex (`0 .. groupCount - 1`). */
+  /** Physical point index for each vertex (`0 .. groupCount - 1`). */
   readonly groupOf: Int32Array;
 
   /** CSR offsets into `groupVertices`, length `groupCount + 1`. */
   readonly groupOffsets: Int32Array;
 
-  /** Vertices sharing each welded rest position, in ascending vertex order. */
+  /** Vertices sharing each rest point, in ascending vertex order. */
   readonly groupVertices: Int32Array;
 
   /** CSR offsets into `neighbors`, length `groupCount + 1`. */

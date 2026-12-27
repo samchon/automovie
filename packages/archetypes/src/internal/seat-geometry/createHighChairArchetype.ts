@@ -7,6 +7,8 @@ import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMov
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignLimits } from "../authored-measures/foreignLimits";
 import { withReference } from "../authored-measures/withReference";
+import { dressModel } from "../detail-forms/dressModel";
+import { HIGH_CHAIR_DRESS } from "./HIGH_CHAIR_DRESS";
 import { HIGH_CHAIR_REFERENCE } from "./HIGH_CHAIR_REFERENCE";
 import { HIGH_CHAIR_TRAY_REFERENCE } from "./HIGH_CHAIR_TRAY_REFERENCE";
 import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
@@ -42,7 +44,7 @@ const TRAY_FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
 
 /** A high chair whose legs splay from the seat's corners to its footprint. */
 export function createHighChairArchetype(
-  params: AutoMovieArchetypeHighChair.IParams,
+  { detail, ...params }: AutoMovieArchetypeHighChair.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHighChair.Affordance,
@@ -50,40 +52,44 @@ export function createHighChairArchetype(
 > {
   const { colors: _colors, tray: trayed, ...fixed } = params;
   const tray: boolean = trayed === true;
-  return declareHighChair(
-    params,
-    withReference<Dimension>(
-      {
-        family: "highChair",
-        units: HIGH_CHAIR_UNITS,
-        seed,
-        fixed,
-        limits: authoredLimits<Dimension>(HIGH_CHAIR_UNITS, {
-          mass: "Weigh the empty high chair.",
-        }),
-        constraints: tray ? [...FITS, ...TRAY_FITS] : FITS,
-        choices: {
-          tray: {
-            value: tray ? "with" : "without",
-            options: {
-              with: {
-                limits: tray
-                  ? {}
-                  : foreignLimits<Dimension>(
-                      HIGH_CHAIR_UNITS,
-                      [],
-                      Object.keys(HIGH_CHAIR_TRAY_REFERENCE) as Dimension[],
-                      "A tray has it.",
-                    ),
+  return dressModel(
+    declareHighChair(
+      params,
+      withReference<Dimension>(
+        {
+          family: "highChair",
+          units: HIGH_CHAIR_UNITS,
+          seed,
+          fixed,
+          limits: authoredLimits<Dimension>(HIGH_CHAIR_UNITS, {
+            mass: "Weigh the empty high chair.",
+          }),
+          constraints: tray ? [...FITS, ...TRAY_FITS] : FITS,
+          choices: {
+            tray: {
+              value: tray ? "with" : "without",
+              options: {
+                with: {
+                  limits: tray
+                    ? {}
+                    : foreignLimits<Dimension>(
+                        HIGH_CHAIR_UNITS,
+                        [],
+                        Object.keys(HIGH_CHAIR_TRAY_REFERENCE) as Dimension[],
+                        "A tray has it.",
+                      ),
+                },
+                without: {},
               },
-              without: {},
             },
           },
         },
-      },
-      tray
-        ? { ...HIGH_CHAIR_REFERENCE, ...HIGH_CHAIR_TRAY_REFERENCE }
-        : HIGH_CHAIR_REFERENCE,
+        tray
+          ? { ...HIGH_CHAIR_REFERENCE, ...HIGH_CHAIR_TRAY_REFERENCE }
+          : HIGH_CHAIR_REFERENCE,
+      ),
     ),
+    detail,
+    HIGH_CHAIR_DRESS,
   );
 }

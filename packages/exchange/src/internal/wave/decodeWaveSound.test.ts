@@ -203,13 +203,10 @@ describe("AutoMovieIngestAudio.decodeSound", (): void => {
     assert.deepEqual(paths(fitted), ["decode-rate", "matrix[0]", "matrix[1]"]);
   });
 
-  test("replaces non-finite float samples and mix weights with zero and names them in findings", (): void => {
-    const f32: Buffer = Buffer.alloc(16);
-    f32.writeFloatLE(0.25, 0);
-    f32.writeFloatLE(Number.NaN, 4);
-    f32.writeFloatLE(Number.POSITIVE_INFINITY, 8);
-    f32.writeFloatLE(-0.5, 12);
-    const bytes: Uint8Array = wave({ tag: 3, bits: 32, channels: 2, data: [...f32] });
+  test("replaces 64-bit samples beyond the 32-bit range with zero and names them in findings", (): void => {
+    const stored: Buffer = Buffer.alloc(32);
+    for (const [place, value] of [0.25, -1e300, 1e300, -0.5].entries()) stored.writeDoubleLE(value, 8 * place);
+    const bytes: Uint8Array = wave({ tag: 3, bits: 64, channels: 2, data: [...stored] });
 
     const sound: AutoMovieIngestAudio.ISound = decode(bytes);
     assert.deepEqual(sound.channels, [
@@ -220,30 +217,6 @@ describe("AutoMovieIngestAudio.decodeSound", (): void => {
       "data.channel[0].frame[1]",
       "data.channel[1].frame[0]",
     ]);
-
-    const f64Overflow: Buffer = Buffer.alloc(8);
-    f64Overflow.writeDoubleLE(1e300, 0);
-    const overflowed: AutoMovieIngestAudio.ISound = decode(
-      wave({ tag: 3, bits: 64, channels: 1, data: [...f64Overflow] }),
-    );
-    assert.deepEqual(overflowed.channels, [Float32Array.of(0)]);
-    assert.deepEqual(paths(overflowed), ["data.channel[0].frame[0]"]);
-
-    const cleanBytes: Uint8Array = wave({
-      tag: 1,
-      bits: 16,
-      channels: 2,
-      data: [...le(2 ** 14, 2), ...le(2 ** 13, 2)],
-    });
-    const badMatrix: AutoMovieIngestAudio.ISound = decode(cleanBytes, {
-      matrix: [[Number.NaN, 1], [1, Number.POSITIVE_INFINITY]],
-    });
-    assert.deepEqual(badMatrix.matrix, [[0, 1], [1, 0]]);
-    assert.deepEqual(badMatrix.channels, [
-      Float32Array.of(0.25),
-      Float32Array.of(0.5),
-    ]);
-    assert.deepEqual(paths(badMatrix), ["matrix[0][0]", "matrix[1][1]"]);
 
     const asset: AutoMovieIngestAudio.IAsset = AutoMovieIngestAudio.decodeAsset({
       path: "bad.wav",

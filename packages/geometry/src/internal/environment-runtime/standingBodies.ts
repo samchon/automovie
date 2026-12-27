@@ -26,7 +26,9 @@ export function standingBodies(
         hypotBinary64(centre[0]!, centre[1]!, centre[2]!) + reach)),
       depth: (at, other, stands) => {
         const [p, q] = [at.position, stands.position];
-        if (hypotBinary64(p.x - q.x, p.y - q.y, p.z - q.z) >= body.reach + other.reach)
+        if (
+          hypotBinary64(p.x - q.x, p.y - q.y, p.z - q.z) >= body.reach + other.reach
+        )
           return 0;
         const [a, b] = [place(at), place(stands)];
         let deepest: number = 0;
@@ -44,6 +46,12 @@ export function standingBodies(
 
 function place({ position, rotation }: IAutoMovieRigidTransform): Float64Array {
   return Float64Array.of(
-    position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w,
+    position.x,
+    position.y,
+    position.z,
+    rotation.x,
+    rotation.y,
+    rotation.z,
+    rotation.w,
   );
 }

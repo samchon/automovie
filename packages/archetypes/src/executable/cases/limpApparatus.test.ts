@@ -11,7 +11,6 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
 import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
-import { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
@@ -87,23 +86,25 @@ test("the bed of a trampoline goes down to the floor and its springs follow", ()
   assert.ok(spring.min < height! - 0.49, "a spring follows");
 });
 
-test("each rope of a ring gives outward by its own channel", (): void => {
-  const { bends, rig } = AutoMovieArchetypeRing.create({ ...GYM_INPUTS.ring, give: 0.3 }, 1);
-  assert.equal(bends!.length, 16);
-  assert.equal(rig!.channels!.length, 16);
-  assert.ok(rig!.channels!.some(({ id }) => id === "westRope4Sag"));
-  assert.equal(AutoMovieArchetypeRing.create({ ...GYM_INPUTS.ring }, 1).bends, undefined);
-});
-
 test("a band pulls back with its measured force at twice its length", (): void => {
   const { loop, tube } = GYM_INPUTS.resistanceBand;
-  const drawn = (declaration: IAutoMovieModelDeclaration) => declaration.rig?.coordinates?.map(({ coordinate }) => coordinate);
-  assert.deepEqual(drawn(AutoMovieArchetypeResistanceBand.create({ ...loop })), [{ of: "stretch" }]);
-  assert.deepEqual(drawn(AutoMovieArchetypeResistanceBand.create({ ...tube })), undefined);
-  assert.deepEqual(
-    drawn(AutoMovieArchetypeResistanceBand.create({ ...tube, pull: 90 })),
-    [{ of: "leftStretch" }, { of: "rightStretch" }],
-  );
+  /** Newtons with which each free end draws back, by how far it is drawn. */
+  const pulls = (declaration: IAutoMovieModelDeclaration, drawn: number): Record<string, number> => {
+    const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+    const rig = requireArchetypeFixture(compiler.model.product(publication, { type: "statedRig" }));
+    return Object.fromEntries((rig?.coordinates ?? []).map(
+      ({ coordinate, stiffness }) => [coordinate.of, stiffness! * drawn],
+    ));
+  };
+  const flat = pulls(AutoMovieArchetypeResistanceBand.create({ ...loop }), 1.0414);
+  assert.deepEqual(Object.keys(flat), ["stretch"]);
+  assertNear(flat.stretch!, 289, "the loop");
+  assert.deepEqual(pulls(AutoMovieArchetypeResistanceBand.create({ ...tube }), 0.6), {});
+  // Both halves carry one force, so each is drawn by its own 0.6 m.
+  const halves = pulls(AutoMovieArchetypeResistanceBand.create({ ...tube, pull: 90 }), 0.6);
+  assert.deepEqual(Object.keys(halves), ["leftStretch", "rightStretch"]);
+  assertNear(halves.leftStretch!, 90, "the left half");
+  assertNear(halves.rightStretch!, 90, "the right half");
 });
 
 test("a lariat's loop closes as its hondo runs in, and the hand takes the rope", (): void => {

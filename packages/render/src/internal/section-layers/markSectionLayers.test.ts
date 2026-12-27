@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieMark, IAutoMovieSectionPlane } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -46,7 +47,7 @@ describe("markSectionLayers", (): void => {
     assert.equal(corners.length, 6);
     corners.forEach((point: number[], i: number): void => {
       const next: number[] = corners[(i + 1) % 6]!;
-      assert.ok(nclose(Math.hypot(...point.map((value: number, axis: number): number => value - next[axis]!)), Math.SQRT1_2, 1e-6));
+      assert.ok(nclose(AutoMovieGeometryMath.hypot(point[0]! - next[0]!, point[1]! - next[1]!, point[2]! - next[2]!), Math.SQRT1_2, 1e-6));
       assert.ok(nclose(point[0]! + point[1]! + point[2]!, 0, 1e-9));
     });
   });

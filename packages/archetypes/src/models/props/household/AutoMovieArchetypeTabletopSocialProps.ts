@@ -5,13 +5,17 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { scaled } from "../../../internal/authored-measures/scaled";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import { CLOCK_SIGN } from "../../../internal/tabletop-social-props/CLOCK_SIGN";
+import { MATCH_HEAD } from "../../../internal/tabletop-social-props/MATCH_HEAD";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
 import { createTabletopSocialPropsArchetype } from "../../../internal/tabletop-social-props/createTabletopSocialPropsArchetype";
-import { CLOCK_SIGN } from "../../../internal/tabletop-social-props/CLOCK_SIGN";
-import { MATCH_HEAD } from "../../../internal/tabletop-social-props/MATCH_HEAD";
-import { TABLETOP_SOCIAL_PROPS_COLORS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares things played with at a table: a deck of cards in one piece or card by
@@ -44,7 +48,41 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     AutoMovieArchetypeTabletopSocialProps.Affordance,
     AutoMovieArchetypeTabletopSocialProps.Dimension
   > {
-    return createTabletopSocialPropsArchetype(params, seed);
+    const { detail, ...physical } = params;
+    const model = createTabletopSocialPropsArchetype(physical, seed);
+    // The tray opening stays square. A quarter of the card thickness in half-length units.
+    return dressModel(model, detail, FITTING_DETAILS.tabletopSocialProps, () =>
+      params.kind === "matchbox"
+        ? [
+            {
+              part: "sleeve",
+              form: {
+                type: "finish",
+                unit: "z",
+                bodies: [
+                  {
+                    form: {
+                      type: "edge",
+                      stations: [
+                        [0, 0],
+                        [0.96, 0],
+                        [
+                          1,
+                          scaled<Dimension>(0.5, {
+                            operator: "/",
+                            left: { dimension: "wall" },
+                            right: { dimension: "length" },
+                          }),
+                        ],
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          ]
+        : [],
+    );
   }
 
   /**
@@ -69,7 +107,13 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     AutoMovieArchetypeTabletopSocialProps.Affordance,
     AutoMovieArchetypeTabletopSocialProps.Dimension
   >[] {
-    return createSingleCards(params, seed);
+    const { detail, ...physical } = params;
+    const cards = createSingleCards(physical, seed);
+    return detail === "high"
+      ? cards.map((card) =>
+          dressModel(card, detail, FITTING_DETAILS.tabletopSocialProps),
+        )
+      : cards;
   }
 
   /** The props. */
@@ -259,8 +303,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, optional scene ID and deck measurements. */
   export interface ICardDeckParams
-    extends Measures<CardDeckDimension>,
-      IColored {
+    extends Measures<CardDeckDimension>, IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -276,8 +319,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, optional scene ID and the hand's measurements. */
   export interface ICardHandParams
-    extends Measures<CardHandDimension>,
-      IColored {
+    extends Measures<CardHandDimension>, IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -293,8 +335,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, optional scene ID and one card's measurements. */
   export interface ISingleCardParams
-    extends Measures<SingleCardDimension>,
-      IColored {
+    extends Measures<SingleCardDimension>, IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -307,8 +348,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, the number of cards and one card's measurements. */
   export interface ISingleCardsParams
-    extends Measures<SingleCardDimension>,
-      IColored {
+    extends Measures<SingleCardDimension>, Detail.IOptions, IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -321,9 +361,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, optional scene ID and matchbox measurements. */
   export interface IMatchboxParams
-    extends Measures<MatchboxDimension>,
-      IColored,
-      IMatched {
+    extends Measures<MatchboxDimension>, IColored, IMatched {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -339,9 +377,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, optional scene ID and match measurements. */
   export interface IMatchStickParams
-    extends Record<MatchStickDimension, number>,
-      IColored,
-      IMatched {
+    extends Record<MatchStickDimension, number>, IColored, IMatched {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -359,8 +395,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
 
   /** Source location, optional scene ID and clock measurements. */
   export interface IChessClockParams
-    extends Measures<ChessClockDimension>,
-      IColored {
+    extends Measures<ChessClockDimension>, IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -399,13 +434,13 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   export const SIGN: Readonly<ISign> = CLOCK_SIGN;
 
   /** Parameters of any tabletop prop. */
-  export type IParams =
+  export type IParams = Detail.IOptions & (
     | ICardDeckParams
     | ICardHandParams
     | ISingleCardParams
     | IMatchboxParams
     | IMatchStickParams
-    | IChessClockParams;
+    | IChessClockParams);
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

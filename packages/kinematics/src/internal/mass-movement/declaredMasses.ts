@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigMass } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigMass,
+} from "@automovie/interface";
 
 /** The stated masses in parent order, or the first link in that order without a mass. */
 export function declaredMasses(

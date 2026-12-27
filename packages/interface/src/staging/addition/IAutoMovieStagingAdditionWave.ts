@@ -9,6 +9,12 @@ export interface IAutoMovieStagingAdditionWave {
   readonly period: IAutoMovieStagingScalar;
 
   /**
+   * Share of the whole cycle by which the wave is ahead. Absent, zero.
+   * The kth harmonic advances by k times this share of its own period.
+   */
+  readonly phase?: number;
+
+  /**
    * The sines. Number `k` from 1 runs `k` times in a period.
    *
    * @minItems 1

@@ -29,6 +29,12 @@ export function settleRecoveryInput<
   own?: Readonly<Partial<Record<Name, IRecoverySettingRule>>>,
 ): IAutoMovieResult<T, Finding | IAutoMovieRecoveryError.IAdmission, T | Fallback> {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
-  const settled: Input = settleRecoverySettings(input, "$input", names, found, own);
+  const settled: Input = settleRecoverySettings(
+    input,
+    "$input",
+    names,
+    found,
+    own,
+  );
   return tellRecoverySettings(operate(settled), found);
 }

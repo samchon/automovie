@@ -33,7 +33,10 @@ export function carryFittedContact(
     readonly rest: readonly IAutoMovieResolvedBone[];
   },
 ): Pick<IFittedContact, "contact" | "index"> {
-  const ways: readonly (IWay | null)[] = contact.regions.map((_, region): IWay | null => {
+  const ways: readonly (IWay | null)[] = contact.regions.map((
+    _,
+    region,
+  ): IWay | null => {
     const members: Int32Array = index.membersOf!(region);
     const same = ({ bone }: IAutoMovieResolvedBone): boolean => bone === contact.carriers[region];
     const before: IAutoMovieResolvedBone = rest.find(same)!;
@@ -131,7 +134,9 @@ function boxOf(
   members: Int32Array,
   { worldPosition, worldRotation }: IAutoMovieResolvedBone,
 ): IBox {
-  const axes: readonly IAutoMovieVector3[] = UNITS.map((unit) => rotateVector(worldRotation, unit));
+  const axes: readonly IAutoMovieVector3[] = UNITS.map((unit) =>
+    rotateVector(worldRotation, unit),
+  );
   const middle: number[] = [0, 0, 0];
   const half: number[] = [0, 0, 0];
   if (members.length !== 0)
@@ -163,7 +168,9 @@ function wayBetween(
   const scales: readonly number[] = from.half.map((size, k) =>
     size > 0 && to.half[k]! > 0 ? to.half[k]! / size : 1,
   );
-  const shifts: readonly number[] = scales.map((scale, k) => to.middle[k]! - scale * from.middle[k]!);
+  const shifts: readonly number[] = scales.map(
+    (scale, k) => to.middle[k]! - scale * from.middle[k]!,
+  );
   if (
     scales.every((scale) => scale === 1) &&
     shifts.every((shift) => shift === 0) &&
@@ -172,10 +179,19 @@ function wayBetween(
   )
     return null;
   const onto: readonly number[] = turnBy(to.axes, scales, from.axes);
-  const back: readonly number[] = turnBy(from.axes, scales.map((scale) => 1 / scale), to.axes);
-  const home: readonly number[] = AXES.map((axis) => before.worldPosition[axis]);
+  const back: readonly number[] = turnBy(
+    from.axes,
+    scales.map((scale) => 1 / scale),
+    to.axes,
+  );
+  const home: readonly number[] = AXES.map(
+    (axis) => before.worldPosition[axis],
+  );
   const place: readonly number[] = AXES.map((axis) =>
-    to.axes.reduce((sum, one, k) => sum + shifts[k]! * one[axis], after.worldPosition[axis]),
+    to.axes.reduce(
+      (sum, one, k) => sum + shifts[k]! * one[axis],
+      after.worldPosition[axis],
+    ),
   );
   return {
     onto,
@@ -192,18 +208,29 @@ function turnBy(
   scales: readonly number[],
   source: readonly IAutoMovieVector3[],
 ): readonly number[] {
-  return AXES.flatMap((row) => AXES.map((column) =>
-    scales.reduce((sum, scale, k) => sum + scale * target[k]![row] * source[k]![column], 0),
-  ));
+  return AXES.flatMap((row) =>
+    AXES.map((column) =>
+      scales.reduce(
+        (sum, scale, k) => sum + scale * target[k]![row] * source[k]![column],
+        0,
+      ),
+    ),
+  );
 }
 
-function multiply(matrix: readonly number[], vector: readonly number[]): readonly number[] {
+function multiply(
+  matrix: readonly number[],
+  vector: readonly number[],
+): readonly number[] {
   return [0, 3, 6].map((row) =>
     matrix[row]! * vector[0]! + matrix[row + 1]! * vector[1]! + matrix[row + 2]! * vector[2]!,
   );
 }
 
-function subtract(a: readonly number[], b: readonly number[]): readonly number[] {
+function subtract(
+  a: readonly number[],
+  b: readonly number[],
+): readonly number[] {
   return a.map((value, k) => value - b[k]!);
 }
 
@@ -223,9 +250,11 @@ function carryRegion(
   return {
     ...region,
     radius: radius * scale,
-    bounds: Float64Array.from([-1, 1].flatMap((side) =>
-      middle.map((value, k) => value + shift[k]! + side * half[k]!),
-    )),
+    bounds: Float64Array.from(
+      [-1, 1].flatMap((side) =>
+        middle.map((value, k) => value + shift[k]! + side * half[k]!),
+      ),
+    ),
   };
 }
 

@@ -9,6 +9,7 @@ import { JELLYFISH_COLORS } from "../../../internal/jellyfish-geometry/JELLYFISH
 import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYFISH_REFERENCE";
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a jellyfish swimming bell first. */
 export namespace AutoMovieArchetypeJellyfish {
@@ -72,7 +73,7 @@ export namespace AutoMovieArchetypeJellyfish {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

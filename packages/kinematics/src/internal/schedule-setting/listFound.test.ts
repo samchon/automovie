@@ -23,10 +23,10 @@ describe("The order in which bounds were found", (): void => {
     assert.deepEqual(listFound(third).map(({ bound, found }) => [bound.to, bound.least, found]), [[2, 5, 1], [4, 1, 2], [5, 1, 3]]);
   });
 
-  test("seconds are the same within the tolerance, also those that never come", (): void => {
-    const times = Float64Array.of(0, 4, Number.NaN);
-    assert.equal(isSameSeconds(times, Float64Array.of(0, 4.0005, Number.NaN), 0.001), true);
-    assert.equal(isSameSeconds(times, Float64Array.of(0, 4.002, Number.NaN), 0.001), false);
-    assert.equal(isSameSeconds(times, Float64Array.of(0, 4, 5), 0.001), false);
+  test("seconds are the same only where every moment is within the tolerance, on either side", (): void => {
+    const times = Float64Array.of(0, 4, 5);
+    assert.equal(isSameSeconds(times, Float64Array.of(0, 4.0005, 4.9995), 0.001), true);
+    assert.equal(isSameSeconds(times, Float64Array.of(0, 4.002, 5), 0.001), false);
+    assert.equal(isSameSeconds(times, Float64Array.of(0, 4, 4.998), 0.001), false);
   });
 });

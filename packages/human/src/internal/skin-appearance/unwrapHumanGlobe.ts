@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 
 /**
@@ -23,17 +25,17 @@ export function unwrapHumanGlobe(
   let equator: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
     equator =
-      Math.max(equator, Math.hypot(positions[v + 1]!, positions[v + 2]!));
+      Math.max(equator, AutoMovieGeometryMath.hypot(positions[v + 1]!, positions[v + 2]!));
   if (equator <= 0) throw new RangeError("A globe needs a positive radius.");
   const uvs: Float32Array = new Float32Array(2 * count).fill(0.5);
   const [cos, sin]: readonly [number, number] = [
-    Math.cos(turn),
-    Math.sin(turn),
+    AutoMovieGeometryMath.cos(turn),
+    AutoMovieGeometryMath.sin(turn),
   ];
   for (let v: number = 0; v < count; ++v) {
     const y: number = positions[3 * v + 1]!;
     const z: number = positions[3 * v + 2]!;
-    const rho: number = Math.hypot(y, z);
+    const rho: number = AutoMovieGeometryMath.hypot(y, z);
     if (rho === 0) {
       // The back pole has no direction, so it takes the outer ring's edge.
       if (positions[3 * v]! < 0) uvs[2 * v] = 1;

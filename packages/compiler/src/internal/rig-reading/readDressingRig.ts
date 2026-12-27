@@ -17,7 +17,8 @@ export function readDressingRig(
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   const layers = request.model.product(key, { type: "layers" });
   const { errors, warnings } = queryFindings([layers]);
-  if (layers.value === null) return { success: false, value: null, errors, warnings };
+  if (layers.value === null)
+    return { success: false, value: null, errors, warnings };
   const rig = dressingRig(key.id, layers.value);
   return rigAnswer(
     rig.value,

@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { compressMassColumns } from "../test/compressMassColumns";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import { buildBoundedSystem } from "./buildBoundedSystem";
-import { compressMassColumns } from "./compressMassColumns";
 import { isScalarNormalContact } from "./isScalarNormalContact";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureMassSupport } from "./measureMassSupport";

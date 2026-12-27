@@ -13,11 +13,11 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { RADIO_BUILD } from "./RADIO_BUILD";
+import { RADIO_COLORS } from "./RADIO_COLORS";
 import { RADIO_MODELS } from "./RADIO_MODELS";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-import { RADIO_COLORS } from "./RADIO_COLORS";
 
 /**
  * An upright two-way radio with its `speaker` facing model `+Z`: a slotted front

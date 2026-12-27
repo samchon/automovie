@@ -5,11 +5,12 @@ export function beside<Value, Finding extends IAutoMovieError>(
   thing: IAutoMovieResult<unknown, Finding, unknown>,
   answer: IAutoMovieResult<Value, Finding, Value | null>,
 ): IAutoMovieResult<Value, Finding, Value | null> {
-  if (thing.success) return answer;
+  if (thing.success && !thing.warnings?.length) return answer;
   const warnings: Finding[] = [
     ...(thing.warnings ?? []),
     ...(answer.warnings ?? []),
   ];
+  if (thing.success) return { ...answer, warnings };
   return {
     success: false,
     value: answer.value,

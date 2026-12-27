@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,6 +8,8 @@ import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReac
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import type { ISolvedSteps } from "./ISolvedSteps";
 import { answerPose } from "./answerPose";
@@ -14,6 +17,74 @@ import { readState } from "./readState";
 import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
 import { warmPose } from "./warmPose";
+
+describe("Two links of one body that begin inside the gap between them", (): void => {
+  const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+  /** A trunk with an arm that hangs beside it, and a bin with a flap that hangs before it. */
+  const BODIES = {
+    person: {
+      gap: 0.02, least: -80, shallow: -10, deep: -75, axis: { x: 0, y: 0, z: 1 }, pivot: { x: 0.23, y: 0, z: 0 },
+      own: { kind: "capsule", id: "trunk", material: "any", radius: 0.15, halfLength: 0.3, transform: { rotation: still, position: { x: 0, y: -0.2, z: 0 } } },
+      hung: { kind: "capsule", id: "arm", material: "any", radius: 0.04, halfLength: 0.15, transform: { rotation: still, position: { x: 0, y: -0.15, z: 0 } } },
+      // The lower end of the arm, 0.23 m beside the axis of the trunk at its pivot, comes as near as 0.15 + 0.04 + 0.02 m.
+      room: (turn: number): number => 0.23 + 0.3 * AutoMovieGeometryMath.sin(turn) - 0.21,
+    },
+    machine: {
+      gap: 0.01, least: -80, shallow: -12, deep: -70, axis: { x: -1, y: 0, z: 0 }, pivot: { x: 0, y: 0.22, z: 0.26 },
+      own: { kind: "box", id: "bin", material: "any", halfExtents: { x: 0.2, y: 0.2, z: 0.2 }, transform: { rotation: still, position: { x: 0, y: 0, z: 0 } } },
+      hung: { kind: "box", id: "flap", material: "any", halfExtents: { x: 0.15, y: 0.15, z: 0.01 }, transform: { rotation: still, position: { x: 0, y: -0.15, z: 0 } } },
+      // The inner edge of the flap's lower end comes as near as 0.01 m to the front of the bin at 0.2 m.
+      room: (turn: number): number => 0.26 + 0.3 * AutoMovieGeometryMath.sin(turn) - 0.01 * AutoMovieGeometryMath.cos(turn) - 0.21,
+    },
+  } as const;
+  for (const [name, { gap, least, axis, pivot, own, hung, room, ...begins }] of Object.entries(BODIES))
+    for (const depth of ["shallow", "deep"] as const)
+      test(`a ${name} leaves a ${depth} overlap on the side that its joint allows`, (): void => {
+        const rig: IAutoMovieRig = {
+          type: "rig", id: name, materials: [{ id: "any" }],
+          links: [{ id: "own", mass: null, solids: [own] }, { id: "hung", mass: null, solids: [hung] }],
+          joints: [{
+            id: "hinge", parent: "own", child: "hung", frame: { position: pivot, rotation: still },
+            motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: axis, range: { least, most: 120 }, rest: 0 }] },
+          }],
+        };
+        const stated: stateBodies.IStated = stateBodies({ bodies: [{ rig, fixed: true, values: [{ of: "hinge", value: begins[depth] }] }], statements: [] });
+        const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [stated.staging.bodies[0]!.rig] }).value;
+        const { state } = searchPose(stateProblem(askPose(stated, {
+          habits: Int32Array.of(0), guess: stated.pose,
+          solids: { ...prepared, slack: 0.0005, pairs: [{ pair: { type: "apart", a: 0, b: 1, gap }, statement: null, rank: 200 }] },
+        })));
+        const turn: number = state.pose.bodies[0]!.values[0]!;
+        const left: number = room(turn * Math.PI / 180);
+        assert.ok(room(begins[depth] * Math.PI / 180) < -0.02);
+        assert.ok(left >= -0.001, `${name} stays ${-left} m inside the gap at ${turn} degrees`);
+        // The least change that gives room is the one to take.
+        assert.ok(left <= 0.005, `${name} goes ${left} m beyond the gap, to ${turn} degrees`);
+      });
+});
+
+test("a resting arm finds the same posture whether the carriage under it is stated or rests too", (): void => {
+  const lengths: readonly number[] = [0.28, 0.26, 0.07, 0.03, 0.02, 0.02];
+  const arm: IAutoMovieRig = drawChain("arm", [
+    { length: 0, motion: { type: "axes", axes: [{ id: "across", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] } },
+    ...lengths.map((length) => ({ length })),
+  ]);
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{ rig: arm, fixed: true }],
+    statements: [
+      wishFrame({ id: "carriage", rank: 1, of: onBody("arm", "link-1"), hold: { z: 0 } }),
+      wishFrame({ id: "tip", rank: 2, of: onBody("arm", "tip"), hold: { y: 0.3, z: 0.4 } }),
+      wishFrame({ id: "hand", rank: 3, of: onBody("arm", "link-4"), hold: { y: 0.3, z: 0.26 } }),
+    ],
+  });
+  const all: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 5, 6);
+  const [rests, runs] = [all, all.subarray(1)].map((habits) =>
+    searchPose(stateProblem(askPose(stated, { habits, guess: stated.pose, rounds: 20 }))));
+  const told: string = [rests!, runs!].map(({ rounds, state }) => `${rounds} rounds, ${Array.from(state.pose.bodies[0]!.values).join(" ")}, ${state.misses.map(({ most }) => most).join(" ")}`).join("; ");
+  assert.ok(runs!.state.misses.every(({ most }) => most <= 1), told);
+  runs!.state.pose.bodies[0]!.values.forEach((value, joint) =>
+    assert.ok(Math.abs(value - rests!.state.pose.bodies[0]!.values[joint]!) <= 1, told));
+});
 
 describe("searchPose at a stationary miss", (): void => {
   test("leaves a flat clearance plateau only along a clear sweep", (): void => {
@@ -35,28 +106,41 @@ describe("searchPose at a stationary miss", (): void => {
         }],
       }],
     });
-    const stated = stateBodies({
-      bodies: [
-        { rig: arm, fixed: true },
-        { rig: sphere("target", -0.7, 0.2), fixed: true },
-        { rig: sphere("stop", 0.2, 0.35), fixed: true },
-      ],
-      statements: [{
-        type: "goal", id: "gap", rank: 1,
-        when: { type: "moment", at: { type: "instant", id: "start" } },
-        aim: {
-          type: "measure", tolerance: 0.001, within: { most: 0 },
-          measure: { type: "clearance", a: { bodies: ["arm"] }, b: { bodies: ["target"] } },
-        },
-      }],
-    });
-    const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({
-      rigs: stated.staging.bodies.map(({ rig }) => rig),
-    }).value;
-    const pair = (body: number) => ({
-      type: "apart" as const, a: prepared.first[0]! + 1, b: prepared.first[body]!, gap: 0,
-    });
-    const reach = (blocked: boolean) => {
+    const reach = (blocked: boolean, conflict = false) => {
+      const cart = drawChain("cart", [{
+        length: 0.5,
+        motion: { type: "axes", axes: [{
+          id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: 0,
+        }] },
+      }]);
+      const stated = stateBodies({
+        bodies: [
+          { rig: arm, fixed: true },
+          { rig: sphere("target", -0.7, 0.2), fixed: true },
+          { rig: sphere("stop", 0.2, 0.35), fixed: true },
+          ...(conflict ? [{ rig: cart, fixed: true }] : []),
+        ],
+        statements: [{
+          type: "goal", id: "gap", rank: 1,
+          when: { type: "moment", at: { type: "instant", id: "start" } },
+          aim: {
+            type: "measure", tolerance: 0.001, within: { most: 0 },
+            measure: { type: "clearance", a: { bodies: ["arm"] }, b: { bodies: ["target"] } },
+          },
+        }, ...(conflict ? [{
+          ...goalOnValue({
+            id: "outside", at: { type: "instant", id: "start" },
+            body: "cart", of: "joint-1", axis: "along", value: 1.25, spread: 0,
+          }),
+          rank: 2,
+        }] : [])],
+      });
+      const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({
+        rigs: stated.staging.bodies.map(({ rig }) => rig),
+      }).value;
+      const pair = (body: number) => ({
+        type: "apart" as const, a: prepared.first[0]! + 1, b: prepared.first[body]!, gap: 0,
+      });
       const problem = stateProblem(askPose(stated, {
         habits: Int32Array.of(0), guess: stated.pose, rounds: 20,
         solids: {
@@ -68,8 +152,11 @@ describe("searchPose at a stationary miss", (): void => {
           ],
         },
       }));
-      const { state, settled } = searchPose(problem);
-      const answer = answerPose(problem, state, settled).find(({ pair }) => pair === 0)!;
+      const { state, stopped } = searchPose(problem);
+      const answers = answerPose(problem, state, stopped);
+      if (conflict)
+        assert.equal(answers.find(({ statement }) => statement === stated.numbers.get("outside"))?.outcome.type, "impossible");
+      const answer = answers.find(({ pair }) => pair === 0)!;
       assert.equal(answer.outcome.type, "nearest");
       return { angle: state.pose.bodies[0]!.values[0]!, outcome: answer.outcome };
     };
@@ -77,6 +164,8 @@ describe("searchPose at a stationary miss", (): void => {
     assert.equal(stopped.angle, 0);
     const clear = reach(false);
     assert.ok(clear.outcome.remains.value < stopped.outcome.remains.value);
+    assert.deepEqual(reach(true, true), stopped);
+    assert.deepEqual(reach(false, true), clear);
     assert.deepEqual(clear.outcome.against, [{
       type: "limit", body: "arm", part: "joint-1", field: "range",
       limit: { value: 120, unit: "deg" },

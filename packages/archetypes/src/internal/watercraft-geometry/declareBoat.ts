@@ -14,13 +14,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { BoatOars } from "./BoatOars";
 import type { IBoatForm } from "./IBoatForm";
 import type { IBoatOarStation } from "./IBoatOarStation";
 import { declareBoatOars } from "./declareBoatOars";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The hull's upright sides over a flat bottom of the same outline, its boards
@@ -350,8 +350,10 @@ export function declareBoat({
         { point: [keel, inside] as const, corner: true },
         { point: [top, inside] as const, corner: true },
         { point: [top, outside] as const, corner: true },
-        { point: [up(0.65), across(1.1)] as const },
-        { point: [up(0.25), across(1)] as const },
+        { point: [up(0.8), across(0.95)] as const },
+        // The widest place of the strake.
+        { point: [up(0.55), across(1.1)] as const, corner: true },
+        { point: [up(0.25), across(0.95)] as const },
         { point: [keel, outside] as const, corner: true },
       ];
       return Sketch.section<Dimension>(z, sign === 1 ? outline : outline.reverse());

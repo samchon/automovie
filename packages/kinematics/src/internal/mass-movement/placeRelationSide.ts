@@ -11,12 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
+import { massGroup } from "../frame-reading/massGroup";
 import { firstLaid } from "../least-work/firstLaid";
 import { weighFilled } from "../tree-sweep/weighFilled";
 import type { IMovementSource } from "./IMovementSource";
+import { listCarriers } from "./listCarriers";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { readBodyValues } from "./readBodyValues";
 import { readLinkFrame } from "./readLinkFrame";
@@ -27,7 +29,7 @@ import { refuseMass } from "./refuseMass";
  * have one.
  *
  * A frame that stays from another moment is placed at that moment first, and one with a delay
- * that long before. One on a common mass reads every body that the named ones carry in the phase.
+ * that long before. One on a common mass reads the named bodies and all that they carry in the phase, and no other.
  *
  * @param place The links of a body at that second.
  * @param second That second.
@@ -41,8 +43,16 @@ export function placeRelationSide(
 ): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> {
   const { staging, schedule, pieces } = source;
   const parts: readonly IAutoMovieResolvedFrame[] = listParts(frame);
-  const weighs: boolean = parts.some(
-    (part) => part.type === "derived" && part.rule.type === "mass",
+  const groups: readonly Int32Array[] = parts.flatMap(
+    (part) => (part.type === "derived" && part.rule.type === "mass"
+      ? [part.bodies]
+      : []),
+  );
+  const relations: readonly AutoMovieKinematicsFrameReading.IRelation[] = groups.length > 0
+    ? (source.carriers?.() ?? listCarriers(source))
+    : [];
+  const weighed: ReadonlySet<number> = new Set(
+    groups.flatMap((bodies) => massGroup(relations, bodies)),
   );
   const read: ReadonlySet<number> = new Set(
     parts.flatMap((part) => (part.type === "fixed" && part.body >= 0
@@ -52,14 +62,29 @@ export function placeRelationSide(
 
   const links: (Sweep | null)[] = [];
   for (const [body, { rig }] of staging.bodies.entries()) {
-    const swept: IAutoMovieStagingResult<Sweep> | null = weighs || read.has(body)
+    const swept: IAutoMovieStagingResult<Sweep> | null = weighed.has(body) || read.has(body)
       ? place(body)
       : null;
     if (swept && !swept.success && read.has(body)) return swept;
     links.push(
       swept?.success
-        ? weighs
-          ? { ...swept.value, mass: findCentre(swept.value, weighFilled(rig, readBodyValues(staging, pieces, body, { start: second, end: second }, second))) }
+        ? weighed.has(body)
+          ? {
+              ...swept.value,
+              mass: findCentre(
+                swept.value,
+                weighFilled(
+                  rig,
+                  readBodyValues(
+                    staging,
+                    pieces,
+                    body,
+                    { start: second, end: second },
+                    second,
+                  ),
+                ),
+              ),
+            }
           : swept.value
         : null,
     );
@@ -77,11 +102,15 @@ export function placeRelationSide(
     );
     if (held && phase < 0)
       return refuseMass(producer, "missing", part.moment, "The second of a moment", `A frame stays where it was at moment ${part.moment}, and that moment lies in no phase.`, "Name a moment that comes within the staging.");
+    const from = held
+      ? piecesFromStart(staging, schedule.seconds, pieces, then.second)
+      : { success: true as const, value: pieces };
+    if (!from.success) return from;
     const before: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = placeRelationSide(
       producer,
-      { ...source, phase: Math.max(0, phase) },
+      { staging, schedule, pieces: from.value, phase: Math.max(0, phase) },
       part.of[0]!,
-      prepareBodyPlacing(producer, staging, pieces, { start: then.second, end: then.second }, then.second, !then.stands).now,
+      prepareBodyPlacing(producer, staging, from.value, { start: then.second, end: then.second }, then.second, !then.stands).now,
       then.second,
     );
     if (!before.success) return before;
@@ -96,7 +125,7 @@ export function placeRelationSide(
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place(
     {
       bodies: staging.bodies,
-      relations: weighs ? listCarriers(source) : [],
+      relations,
       loose: [],
       frames: [frame],
       links,
@@ -122,32 +151,6 @@ function listParts(
 /** Whether a frame is where another one was at another second. */
 function isElsewhere({ rule }: IAutoMovieResolvedFrameDerived): boolean {
   return rule.type === "held" || rule.type === "delayed";
-}
-
-/** The relations of a phase that carry a body, each with the side that gives the place. */
-function listCarriers(
-  { staging, schedule, phase }: IMovementSource,
-): readonly AutoMovieKinematicsFrameReading.IRelation[] {
-  const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
-  if (!held.success) return [];
-  const here: readonly AutoMovieKinematicsHolderReading.IHeld[] = held.value.filter(
-    (one) => one.phase === phase,
-  );
-  const names = (frame: IAutoMovieResolvedFrame, body: number): boolean =>
-    (frame.type === "derived"
-      ? frame.of.some((one) => names(one, body)) || frame.bodies.includes(body)
-      : frame.body === body);
-  return Array.from(schedule.phases[phase]!.relations).flatMap((relation) => {
-    const [a, b] = staging.statements[relation]!.frames;
-    const [givesB, givesA]: readonly boolean[] = [b!, a!].map((frame) =>
-      here.some(
-        ({ body, relations }) => relations.includes(relation) && names(frame, body),
-      ),
-    );
-    return givesA || givesB
-      ? [{ a: a!, b: b!, lead: givesA && givesB ? 0.5 : givesB ? 1 : 0 }]
-      : [];
-  });
 }
 
 /** The mass of all links with its centre and its velocity. Links that weigh nothing together count alike. */

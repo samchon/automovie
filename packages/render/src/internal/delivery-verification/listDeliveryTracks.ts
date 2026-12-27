@@ -27,7 +27,10 @@ export function listDeliveryTracks({
       required: true,
       ...(reference?.video === undefined ? {} : { reference: reference.video }),
     },
-    ...Array.from({ length: places }, (_: unknown, place: number): IDeliveryTrack => {
+    ...Array.from({ length: places }, (
+      _: unknown,
+      place: number,
+    ): IDeliveryTrack => {
       const stream: IAutoMovieDeliveryContentAudit.IStream =
         streams.audio[place] ?? { success: false, type: "missing" };
       const ordered: IOrderedSound | undefined = sounds?.[place];

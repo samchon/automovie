@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
@@ -223,7 +224,7 @@ export function observeRecoveryOrderedCuts(
 }
 
 /**
- * Measure a chord between two registered observation points in mm. Math.hypot
+ * Measure a chord between two registered observation points in mm. The scaled norm
  * limits intermediate sum overflow but is not exact arithmetic; extreme finite
  * inputs can still produce Infinity, which this helper does not independently
  * refuse. No approximation or coordinate correction occurs.
@@ -232,5 +233,5 @@ function distance(
   a: Readonly<AutoMovieVector3Tuple>,
   b: Readonly<AutoMovieVector3Tuple>,
 ): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }

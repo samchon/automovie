@@ -14,7 +14,8 @@ export function captureTimeDigits(
   const seconds: number[] = [
     ...new Set(times.map((time: IAutoMovieCaptureTime): number => time.seconds)),
   ];
-  let digits: number = Math.max(0, Math.ceil(Math.log10(fps))) + 1;
+  let digits: number = 1;
+  for (let scale: number = 1; scale < fps; scale *= 10) ++digits;
   while (
     digits < MAX_FIXED_DIGITS &&
     new Set(seconds.map((second: number): string => second.toFixed(digits)))

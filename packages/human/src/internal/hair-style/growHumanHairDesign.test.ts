@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { HUMAN_HAIR_RADIUS } from "../scalp-hair/HUMAN_HAIR_RADIUS";
 import assert from "node:assert/strict";
 import type {
@@ -15,6 +16,9 @@ import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import type { IHumanPickedHairRoots } from "../scalp-hair/IHumanPickedHairRoots";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import { countHumanHairDesignPoints } from "./countHumanHairDesignPoints";
+import { frameHumanHair } from "./frameHumanHair";
+import { holdHumanHair } from "./holdHumanHair";
+import { prepareHumanHairBody } from "./prepareHumanHairBody";
 import { growHumanHairDesign } from "./growHumanHairDesign";
 
 /** A round head of 9 cm with nothing under it. */
@@ -24,7 +28,7 @@ const shell: IHumanHairShell = {
   base: -0.13,
   radius: (): number => RADIUS,
   clear: (points: Float64Array, at: number, margin: number): void => {
-    const far: number = Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!);
+    const far: number = AutoMovieGeometryMath.hypot(points[at]!, points[at + 1]!, points[at + 2]!);
     if (far < RADIUS + margin) for (let axis: number = 0; axis < 3; ++axis) points[at + axis]! *= (RADIUS + margin) / far;
   },
 };
@@ -39,7 +43,7 @@ function plant(count: number, edge: number = 0.02, stand: number = 1): IHumanPic
     const y: number = 1 - 1.1 * share;
     const turn: number = 2 * Math.PI * (i * 0.569840291 % 1);
     const flat: number = Math.sqrt(1 - y * y);
-    normals.set([flat * Math.cos(turn), y, flat * Math.sin(turn)], 3 * i);
+    normals.set([flat * AutoMovieGeometryMath.cos(turn), y, flat * AutoMovieGeometryMath.sin(turn)], 3 * i);
   }
   return {
     count,
@@ -73,7 +77,7 @@ test.each(styles)("%s grows from its follicles and stays outside the head", (_na
     ++grown;
     for (let k: number = 1; k < points; ++k) {
       const at: number = start + 3 * k;
-      const far: number = Math.hypot(...CENTRE.map((middle: number, axis: number): number => positions[at + axis]! - middle));
+      const far: number = Math.sqrt(CENTRE.map((middle: number, axis: number): number => positions[at + axis]! - middle).reduce((sum, value) => sum + value * value, 0));
       assert.ok(far >= RADIUS && far < 2, `hair ${hair} point ${k}: ${far}`);
     }
   }
@@ -87,13 +91,66 @@ test("open straight hair keeps its length", (): void => {
     let length: number = 0;
     for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
-      length += Math.hypot(positions[at]! - positions[at - 3]!, positions[at + 1]! - positions[at - 2]!, positions[at + 2]! - positions[at - 1]!);
+      length += AutoMovieGeometryMath.hypot(positions[at]! - positions[at - 3]!, positions[at + 1]! - positions[at - 2]!, positions[at + 2]! - positions[at - 1]!);
     }
     // The least is a hair of a lock cut 0.04 shorter, that ends 0.08 before it, or 0.23 when loose.
     // Blending neighbours that part ways takes a little more.
     const share: number = 1000 * length / look.length;
     assert.ok(share > 0.7 && share < 1.08, `hair ${hair}: ${share}`);
   }
+});
+
+
+test("a vertical hair at the pole carries unit axes through repeated points", (): void => {
+  const path: Float64Array = new Float64Array([0, 0.09, 0, 0, 0.09, 0, 0, 0.1, 0, 0, 0.1, 0]);
+  const frame: Float64Array = frameHumanHair(path);
+  for (let i: number = 0; i < frame.length; i += 6) {
+    assert.equal(frame[i + 1], 0);
+    assert.equal(Math.abs(frame[i + 4]!), 0);
+    assert.equal(frame[i]! * frame[i + 5]! - frame[i + 2]! * frame[i + 3]!, -1);
+  }
+});
+
+test("a step aimed straight into the scalp turns without shortening", (): void => {
+  const path: Float64Array = new Float64Array([0, RADIUS, 0, 0, RADIUS - 0.01, 0]);
+  holdHumanHair(path, 3, 0.01, shell, body, 0, 0);
+  assert.ok(AutoMovieGeometryMath.hypot(path[3]!, path[4]!, path[5]!) >= RADIUS - 0.00001);
+  assert.ok(Math.abs(AutoMovieGeometryMath.hypot(path[3]!, path[4]! - RADIUS, path[5]!) - 0.01) < 1e-12);
+});
+
+test("shoulder faces crossing the map edges retain their inside samples", (): void => {
+  const shoulder: IHumanHairBody = prepareHumanHairBody({
+    bodyMesh: {
+      positions: [-0.03, 0, 0.22, -0.03, 0, 0.23, -0.03, -0.01, 0.22,
+        0.03, 0, 0.22, 0.03, 0.01, 0.22, 0.03, -0.01, 0.21],
+      indices: [0, 1, 2, 3, 4, 5], normals: null, uvs: null, skin: null,
+    },
+  }, [0, 0, 0], -0.03);
+  for (const side of [-1, 1]) {
+    const point: Float64Array = new Float64Array([0, 0.008, 0.22]);
+    assert.ok(shoulder.clear(point, 0, 0, side));
+    assert.equal(point[0], side * (0.03 + 0.008));
+    assert.equal(shoulder.clear(point, 0, 0, side), false);
+  }
+});
+
+test("the side used to declare twin ties leaves their tails in place", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.pigtails;
+  const ties = look.style.ties.map((tie) => ({
+    ...tie, place: { ...tie.place, bearing: -tie.place.bearing },
+  }));
+  const initial: IHumanHairStrands = grow(look, 32, 0.05);
+  assert.ok(initial.locks!.tied.some((value: number): boolean => value === 1));
+  assert.deepEqual(grow({ ...look, style: { ...look.style, ties } }, 32, 0.05).positions, initial.positions);
+});
+
+test("six partings keep the side of every part", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.longStraight;
+  const parts = Array.from({ length: 6 }, () => look.style.parts[0]!);
+  const single = grow(look, 32).locks!.sides;
+  const many = grow({ ...look, style: { ...look.style, parts } }, 32).locks!.sides;
+  for (let i: number = 0; i < single.length; ++i)
+    assert.equal(many[i], Array(6).fill(single[i]).join("/"));
 });
 
 test("hair falls on its own side of a part", (): void => {
@@ -121,11 +178,11 @@ function missTie({ points, positions }: IHumanHairStrands, hair: number): number
   const { place, off } = AutoMovieHumanHairstyles.highPonytail.style.ties[0]!;
   const elevation: number = place.elevation * Math.PI / 180;
   const far: number = RADIUS + off / 1000;
-  const tie: readonly number[] = [-far * Math.cos(elevation), far * Math.sin(elevation), 0];
+  const tie: readonly number[] = [-far * AutoMovieGeometryMath.cos(elevation), far * AutoMovieGeometryMath.sin(elevation), 0];
   let least: number = Infinity;
   for (let k: number = 0; k < points; ++k)
-    least = Math.min(least, Math.hypot(...tie.map((value: number, axis: number): number =>
-      positions[3 * (points * hair + k) + axis]! - CENTRE[axis]! - value)));
+    least = Math.min(least, Math.sqrt(tie.map((value: number, axis: number): number =>
+      positions[3 * (points * hair + k) + axis]! - CENTRE[axis]! - value).reduce((sum, value) => sum + value * value, 0)));
   return least;
 }
 
@@ -168,7 +225,7 @@ test("many hairs at the hairline of a tail end at its tie and lie on the head", 
   const strands: IHumanHairStrands = grow(AutoMovieHumanHairstyles.highPonytail, 200, 0.005);
   const { count, points, positions, radii }: IHumanHairStrands = strands;
   const far = (at: number): number =>
-    Math.hypot(...CENTRE.map((middle: number, axis: number): number => positions[3 * at + axis]! - middle));
+    Math.sqrt(CENTRE.map((middle: number, axis: number): number => positions[3 * at + axis]! - middle).reduce((sum, value) => sum + value * value, 0));
   let short: number = 0;
   for (let hair: number = 0; hair < count; ++hair) {
     // The tail hangs lower than the tie, and hair that ends there never leaves the head.
@@ -178,7 +235,7 @@ test("many hairs at the hairline of a tail end at its tie and lie on the head", 
     for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
       // The links between them are never seen.
-      if (Math.hypot(...[0, 1, 2].map((axis: number): number => positions[at + axis]! - positions[at - 3 + axis]!)) > 0.03)
+      if (Math.sqrt([0, 1, 2].map((axis: number): number => positions[at + axis]! - positions[at - 3 + axis]!).reduce((sum, value) => sum + value * value, 0)) > 0.03)
         assert.equal(radii[points * hair + k]! * radii[points * hair + k - 1]!, 0);
     }
   }
@@ -218,8 +275,8 @@ test("a short hair that stands for many is laid as several thin ones", (): void 
     assert.ok(own.filter((half: number): boolean => half === 0).length >= 3, `hair ${hair}`);
     assert.ok(Math.max(...own) < HUMAN_HAIR_RADIUS * 12 / 2, `hair ${hair}`);
     for (let k: number = 0; k < points; ++k)
-      assert.ok(Math.hypot(...[0, 1, 2].map((axis: number): number =>
-        positions[3 * (points * hair + k) + axis]! - positions[3 * points * hair + axis]!)) < 0.03, `hair ${hair} point ${k}`);
+      assert.ok(Math.sqrt([0, 1, 2].map((axis: number): number =>
+        positions[3 * (points * hair + k) + axis]! - positions[3 * points * hair + axis]!).reduce((sum, value) => sum + value * value, 0)) < 0.03, `hair ${hair} point ${k}`);
   }
   assert.ok(judged > 5, `${judged}`);
 });
@@ -276,7 +333,7 @@ test("the hair under a level cut is clipped to a few millimetres", (): void => {
       ++under;
       assert.ok(radii[points * hair]! > 0);
       for (let k: number = points * hair; k < points * (hair + 1); ++k)
-        assert.ok(Math.hypot(...CENTRE.map((middle: number, axis: number): number => positions[3 * k + axis]! - middle)) < RADIUS + 0.004);
+        assert.ok(Math.sqrt(CENTRE.map((middle: number, axis: number): number => positions[3 * k + axis]! - middle).reduce((sum, value) => sum + value * value, 0)) < RADIUS + 0.004);
     } else if (height > level + 0.1) assert.ok(radii[points * hair]! > 0);
   }
   assert.ok(under > 100);
@@ -289,11 +346,11 @@ test("the same generator grows a mane on a non-human neck shell", (): void => {
   const ry: number = 0.14;
   const rz: number = 0.07;
   const neckRadius = (x: number, y: number, z: number): number => {
-    const n: number = Math.hypot(x, y, z) || 1;
+    const n: number = AutoMovieGeometryMath.hypot(x, y, z) || 1;
     const ux: number = x / n;
     const uy: number = y / n;
     const uz: number = z / n;
-    return 1 / Math.hypot(ux / rx, uy / ry, uz / rz);
+    return 1 / AutoMovieGeometryMath.hypot(ux / rx, uy / ry, uz / rz);
   };
   const neckShell: IHumanHairShell = {
     base: -0.25,
@@ -302,7 +359,7 @@ test("the same generator grows a mane on a non-human neck shell", (): void => {
       const x: number = points[at]!;
       const y: number = points[at + 1]!;
       const z: number = points[at + 2]!;
-      const far: number = Math.hypot(x, y, z);
+      const far: number = AutoMovieGeometryMath.hypot(x, y, z);
       const min: number = neckRadius(x, y, z) + margin;
       if (far < min && far > 1e-9)
         for (let axis: number = 0; axis < 3; ++axis) points[at + axis]! *= min / far;
@@ -316,10 +373,10 @@ test("the same generator grows a mane on a non-human neck shell", (): void => {
   for (let i: number = 0; i < maneCount; ++i) {
     const t: number = (i + 0.5) / maneCount;
     const bearing: number = Math.PI * (0.15 + 0.7 * t);
-    const ux: number = Math.cos(bearing) * 0.65;
+    const ux: number = AutoMovieGeometryMath.cos(bearing) * 0.65;
     const uy: number = 0.75;
     const uz: number = ((i % 5) - 2) * 0.04;
-    const norm: number = Math.hypot(ux, uy, uz);
+    const norm: number = AutoMovieGeometryMath.hypot(ux, uy, uz);
     const dir: AutoMovieVector3Tuple = [ux / norm, uy / norm, uz / norm];
     const r: number = neckRadius(dir[0], dir[1], dir[2]);
     normals.set(dir, 3 * i);
@@ -372,7 +429,7 @@ test("the same generator grows a mane on a non-human neck shell", (): void => {
       const dx: number = strands.positions[at]! - neckCentre[0];
       const dy: number = strands.positions[at + 1]! - neckCentre[1];
       const dz: number = strands.positions[at + 2]! - neckCentre[2];
-      assert.ok(Math.hypot(dx, dy, dz) >= neckRadius(dx, dy, dz) - 1e-6, `mane ${hair} point ${k} enters neck`);
+      assert.ok(AutoMovieGeometryMath.hypot(dx, dy, dz) >= neckRadius(dx, dy, dz) - 1e-6, `mane ${hair} point ${k} enters neck`);
     }
     const tipZ: number = strands.positions[start + 3 * (pts - 1) + 2]! - neckCentre[2];
     if (tipZ > 0.05) ++fallingToSide;
@@ -409,7 +466,7 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
   const positions: Float64Array = new Float64Array(3 * count);
   const normals: Float64Array = new Float64Array(3 * count);
   dirs.forEach((d: AutoMovieVector3Tuple, i: number): void => {
-    const len: number = Math.hypot(d[0], d[1], d[2]);
+    const len: number = AutoMovieGeometryMath.hypot(d[0], d[1], d[2]);
     const ux: number = d[0] / len;
     const uy: number = d[1] / len;
     const uz: number = d[2] / len;
@@ -464,12 +521,12 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
     const sx: number = roots.positions[3 * i]! - CENTRE[0];
     const sy: number = roots.positions[3 * i + 1]! - CENTRE[1];
     const sz: number = roots.positions[3 * i + 2]! - CENTRE[2];
-    const size: number = Math.hypot(sx, sy, sz);
+    const size: number = AutoMovieGeometryMath.hypot(sx, sy, sz);
     const at: AutoMovieVector3Tuple = [sx / size, sy / size, sz / size];
     aims.push(at);
     const apart: number = (widthMm / 1000) / size;
     if (placed.some((p: AutoMovieVector3Tuple): boolean =>
-      Math.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]) < apart)) continue;
+      AutoMovieGeometryMath.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]) < apart)) continue;
     placed.push(at);
   }
   // Every follicle's nearest lock index `of[i]` must match exact lexicographic (hypot, index) full scan.
@@ -479,7 +536,7 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
     let bestDist: number = Infinity;
     for (let l: number = 0; l < placed.length; ++l) {
       const p: AutoMovieVector3Tuple = placed[l]!;
-      const d: number = Math.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]);
+      const d: number = AutoMovieGeometryMath.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]);
       if (d < bestDist || (d === bestDist && l < bestIndex)) {
         bestDist = d;
         bestIndex = l;
@@ -524,7 +581,7 @@ test("radial lofting and lateral swing never stretch a free 60 mm hair beyond it
       let reach: number = 0;
       for (let k: number = 1; k < points; ++k) {
         const at: number = hair * points + k;
-        const step: number = Math.hypot(
+        const step: number = AutoMovieGeometryMath.hypot(
           positions[3 * at]! - positions[3 * at - 3]!,
           positions[3 * at + 1]! - positions[3 * at - 2]!,
           positions[3 * at + 2]! - positions[3 * at - 1]!,

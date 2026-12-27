@@ -10,8 +10,6 @@ import { CRICKET_BAT_REFERENCE } from "./CRICKET_BAT_REFERENCE";
 import { CRICKET_BAT_UNITS } from "./CRICKET_BAT_UNITS";
 import { declareCricketBat } from "./declareCricketBat";
 
-type Dimension = AutoMovieArchetypeCricketBat.Dimension;
-
 /** Declare a cricket bat. */
 export function createCricketBatArchetype(
   params: AutoMovieArchetypeCricketBat.IParams,
@@ -75,3 +73,5 @@ export function createCricketBatArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeCricketBat.Dimension;

@@ -26,7 +26,12 @@ export function findRestTip(
   for (let at: number = 2; at < support.length; ++at) {
     const a: IRestCorner = support[at - 1]!;
     const b: IRestCorner = support[at]!;
-    area += (a.x - first.x) * (b.z - first.z) - (a.z - first.z) * (b.x - first.x);
+    area +=
+      (a.x -
+      first.x) * (b.z -
+      first.z) - (a.z -
+      first.z) * (b.x -
+      first.x);
   }
   const way: number = area < 0 ? -1 : 1;
 
@@ -35,21 +40,31 @@ export function findRestTip(
   let nearest: number = Infinity;
   let tip: IRestTip | undefined;
   // Two corners have one edge, and more have as many as corners.
-  for (let at: number = support.length === 2 ? 1 : 0; at < support.length; ++at) {
+  for (let at: number = support.length === 2
+    ? 1
+    : 0; at < support.length; ++at) {
     const start: IRestCorner = support[at]!;
     const end: IRestCorner = support[(at + 1) % support.length]!;
     const x: number = end.x - start.x;
     const z: number = end.z - start.z;
     const length: number = Math.sqrt(x * x + z * z);
     if (length <= tolerance) continue;
-    const out: IAutoMovieVector3 = { x: (way * z) / length, y: 0, z: (-way * x) / length };
+    const out: IAutoMovieVector3 = {
+      x: (way * z) / length,
+      y: 0,
+      z: (-way * x) / length,
+    };
     const beyond: number = -(out.x * start.x + out.z * start.z);
     if (beyond > outside) {
       outside = beyond;
       border = { start, end, out };
     }
     const along: number = -(start.x * x + start.z * z) / (length * length);
-    const corner: IRestCorner | null = along <= 0 ? start : along >= 1 ? end : null;
+    const corner: IRestCorner | null = along <= 0
+      ? start
+      : along >= 1
+        ? end
+        : null;
     const distance: number = corner
       ? Math.sqrt(corner.x * corner.x + corner.z * corner.z)
       : Math.abs(beyond);
@@ -66,9 +81,15 @@ export function findRestTip(
   return stays(fall) ? null : fall;
 
   function aboutCorner(corner: IRestCorner): IRestTip | null {
-    const distance: number = Math.sqrt(corner.x * corner.x + corner.z * corner.z);
+    const distance: number = Math.sqrt(
+      corner.x * corner.x + corner.z * corner.z,
+    );
     if (distance > tolerance) return leaning(corner, distance);
-    const fall: IRestTip = { pivot: corner, axis: { x: 0, y: 0, z: -1 }, balanced: true };
+    const fall: IRestTip = {
+      pivot: corner,
+      axis: { x: 0, y: 0, z: -1 },
+      balanced: true,
+    };
     return stays(fall) ? null : fall;
   }
 

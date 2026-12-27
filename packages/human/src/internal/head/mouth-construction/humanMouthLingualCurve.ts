@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
-import { foldHumanArch } from "./foldHumanArch";
 import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /**
@@ -17,13 +16,13 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  * A crown's neck leans in with its inclination, so its cervical lingual points
  * step where the inclination changes. Its occlusal end stands on the arch.
  *
- * @param teeth The teeth.
+ * @param lower The lower teeth folded onto one side, from the midline back.
  * @returns The curve's points by increasing forward place, mm.
  */
 export function humanMouthLingualCurve(
-  teeth: readonly IAutoMovieHumanToothPlacement[],
+  lower: readonly IAutoMovieHumanToothPlacement[],
 ): [number, number][] {
-  const points: [number, number][] = foldHumanArch(teeth, "lower")
+  const points: [number, number][] = lower
     .map((tooth: IAutoMovieHumanToothPlacement): [number, number] => {
       const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
       const { above, outline } = crown.rows.at(-2)!;

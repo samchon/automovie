@@ -48,8 +48,8 @@ export function createHumanSkinTubeMesh(scale: number = 1): Pick<
     const out: AutoMovieVector3Tuple[] = [];
     for (let k: number = 0; k < segments; ++k) {
       const phase: number = (2 * Math.PI * k) / segments;
-      const c: number = Math.cos(phase) * radius;
-      const s: number = Math.sin(phase) * radius;
+      const c: number = AutoMovieGeometryMath.cos(phase) * radius;
+      const s: number = AutoMovieGeometryMath.sin(phase) * radius;
       out.push([
         centre[0] + c * u[0] + s * w[0],
         centre[1] + c * u[1] + s * w[1],

@@ -19,6 +19,7 @@ import { admitManner } from "./admitManner";
 import { drawNumber } from "./drawNumber";
 import { entryFrameNames } from "./entryFrameNames";
 import { findManners } from "./findManners";
+import { readSum } from "./readSum";
 import { resolveBodyFrame } from "./resolveBodyFrame";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { restFrame } from "./restFrame";
@@ -35,6 +36,8 @@ export function plainNumber(
 ): number | null {
   const { report, staging } = reading;
   switch (value.type) {
+    case "sum":
+      return readSum(value);
     case "range": {
       const use: IAutoMovieResolvedCoordinateUse | null = resolveCoordinate(
         reading,
@@ -83,7 +86,7 @@ export function plainNumber(
       );
       if (from === null || to === null) return null;
       if (from.type === "fixed" && to.type === "fixed" && from.body === to.body)
-        return value.share *
+        return readSum(value.share) *
         V.distance(restPlace(from), restPlace(to));
       refuse(
         "unsupported",

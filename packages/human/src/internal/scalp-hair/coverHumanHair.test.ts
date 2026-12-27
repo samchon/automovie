@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -32,9 +33,9 @@ function hang(count: number): IHumanHairStrands & { readonly locks: IHumanHairLo
     const depth: number = 0.11 + 0.002 * (i % 7) / 7;
     for (let k: number = 0; k < POINTS; ++k) {
       const at: number = 3 * (POINTS * i + k);
-      positions[at] = depth * Math.cos(angle);
+      positions[at] = depth * AutoMovieGeometryMath.cos(angle);
       positions[at + 1] = 1.65 - 0.2 * k / (POINTS - 1);
-      positions[at + 2] = depth * Math.sin(angle);
+      positions[at + 2] = depth * AutoMovieGeometryMath.sin(angle);
     }
   }
   return {
@@ -203,7 +204,7 @@ test("hair in locks is covered by strips, strokes and a core, and single hairs s
   }
   assert.equal(new Set(inside.indices!).size, inside.positions.length / 3);
   for (let at: number = 0; at < inside.positions.length; at += 3)
-    assert.ok(Math.abs(Math.hypot(inside.positions[at]!, inside.positions[at + 2]!) - 0.111) < 0.01);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(inside.positions[at]!, inside.positions[at + 2]!) - 0.111) < 0.01);
   // A cut without hair that closes has no core.
   assert.equal(coverHumanHair({ ...strands, locks: { ...strands.locks, massed: new Uint8Array(count) } }, shade, HEAD, null).core, null);
   // Two hairs by themselves are no lock, and a strip would show them as a band.
@@ -219,7 +220,7 @@ test("hair in locks is covered by strips, strokes and a core, and single hairs s
   const stray: IHumanHairCover = coverHumanHair({ ...strands, positions: apart }, shade, HEAD, null);
   const reach = ({ positions: at }: IAutoMovieMesh): number => {
     let most: number = 0;
-    for (let i: number = 0; i < at.length; i += 3) most = Math.max(most, Math.hypot(at[i]!, at[i + 2]!));
+    for (let i: number = 0; i < at.length; i += 3) most = Math.max(most, AutoMovieGeometryMath.hypot(at[i]!, at[i + 2]!));
     return most;
   };
   assert.ok(reach(stray.cards!.mesh) < 0.12 && reach(stray.ribbons) > 0.12);

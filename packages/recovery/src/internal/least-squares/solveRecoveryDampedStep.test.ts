@@ -13,7 +13,7 @@ describe("solveRecoveryDampedStep", (): void => {
       0,
     );
     assert.deepEqual(found.step, [0.75, 10]);
-    assert.equal(found.length, Math.hypot(3, 5));
+    assert.equal(found.length, Math.sqrt(3 * 3 + 5 * 5));
     // The whole cost (36 + 25) / 2 vanishes.
     assert.equal(found.predicted, 30.5);
   });

@@ -153,8 +153,8 @@ describe("comeToRest and settleLoose rest-horizon regression guard A", (): void 
     // regardless of whether settling horizon is 0.5 s or 2.0 s.
     const budgetShort = { left: 1e9 };
     const budgetLong = { left: 1e9 };
-    const settledShort = settleLoose(makePinnedTriangleCase(0.5).one, budgetShort);
-    const settledLong = settleLoose(makePinnedTriangleCase(2.0).one, budgetLong);
+    const { state: settledShort } = settleLoose(makePinnedTriangleCase(0.5).one, budgetShort);
+    const { state: settledLong } = settleLoose(makePinnedTriangleCase(2.0).one, budgetLong);
     assert.equal(1e9 - budgetShort.left, 1e9 - budgetLong.left, "longer settling horizon must add zero work for a still mesh");
     assert.deepEqual(settledShort.places, settledLong.places);
 

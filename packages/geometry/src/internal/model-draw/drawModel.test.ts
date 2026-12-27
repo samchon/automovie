@@ -1,7 +1,8 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelOption } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { drawModel } from "./drawModel";
 import { modelArithmetic } from "./modelArithmetic";
 
@@ -293,6 +294,48 @@ test("constraints on arithmetic results are checked after resolving their inputs
   assert.deepEqual(result.errors[0]!.segments, ["constraints", 0]);
 });
 
+test("a coefficient stated as a formula binds a draw as its number does", (): void => {
+  const source = { type: "estimate", reason: "design" } as const;
+  const body = (
+    share: number | IAutoMovieModelDeclaration.IExpression<never>, rest: Partial<IAutoMovieModelDraw>,
+  ) => drawModel({
+    family: "body", units: { bout: "m", waist: "m" }, unseeded: "midpoint",
+    bands: {
+      bout: { unit: "m", minimum: 0.2, maximum: 0.4, source },
+      waist: { unit: "m", minimum: 0.1, maximum: 0.3, source },
+    },
+    constraints: [{ terms: { bout: share, waist: -0.5 }, minimum: 0, reason: "outline" }],
+    ...rest,
+  });
+  for (const angle of [0, 35, 60, 80]) {
+    const formula = { operator: "/", left: { function: "cos", of: angle }, right: 2 } as const;
+    const share: number = cosBinary64(angle * (Math.PI / 180)) / 2;
+    for (const rest of [
+      {}, { seed: 7 }, { fixed: { bout: 0.4 } }, { fixed: { bout: 0.2, waist: 0.3 } }, { fixed: { bout: 0.4, waist: 0.1 } },
+    ]) assert.deepEqual(body(formula, rest), body(share, rest), `${angle} degrees, ${JSON.stringify(rest)}`);
+  }
+  // At 60 degrees the bout ends at a quarter of its width on each side.
+  const half = { operator: "/", left: { function: "cos", of: 60 }, right: 2 } as const;
+  const wide = body(half, { fixed: { bout: 0.4, waist: 0.25 } });
+  assert.ok(!wide.success);
+  assert.deepEqual(wide.errors.map(({ segments, reason }) => [segments, reason]), [[["constraints", 0], "outline"]]);
+  assert.ok(body(half, { fixed: { bout: 0.4, waist: 0.15 } }).success);
+});
+
+test("a coefficient without a value is told once, and the other rows still bind", (): void => {
+  const result = drawModel({
+    ...box, fixed: { width: 3, height: 3 },
+    constraints: [
+      { terms: { width: { operator: "/", left: 1, right: 0 }, height: 1 }, maximum: 0, reason: "ratio" },
+      { terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" },
+    ],
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments, reason }) => [segments, reason]),
+    [[["constraints", 0, "terms", "width"], "A dimension divisor is zero"], [["constraints", 1], "perimeter"]]);
+  assert.deepEqual(result.value?.dimensions, { height: 3, width: 3, sum: 6 });
+});
+
 test("lesser spans retain units and both operands must be valid", (): void => {
   assert.deepEqual(modelArithmetic({ operator: "min", left: 3, right: { dimension: "depth" } },
     () => ({ value: 2, unit: "m" })), { value: 2, unit: "m" });
@@ -322,7 +365,7 @@ test("independent options never probe a fixed measurement outside their branches
   const result = drawModel(input);
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((e) => e.segments), [["fixed", "width"]]);
-  assert.equal(reads, 2); // Finite input validation and measurement binding.
+  assert.equal(reads, 1); // Only the selected measurement binds the width.
 });
 
 test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {
@@ -347,6 +390,57 @@ test("a stated count is drawn whole, and the sizes that follow from it read the 
   } } } });
   assert.ok(chosen.success);
   assert.deepEqual(chosen.value.provenance.models, { kind: "measured" });
+});
+
+test("a stated size that only an option not chosen has is named and left out", (): void => {
+  const source = { type: "estimate", reason: "maker" } as const;
+  // Each way in which an option can have a size of its own.
+  const ways: readonly IAutoMovieModelOption[] = [
+    { bands: { arm: { unit: "m", minimum: 1, maximum: 3, source } } },
+    { figures: { arm: 2 } },
+    { fixed: { arm: 2 } },
+    { limits: { arm: { unit: "m", minimum: 0, maximum: null, source: "maker" } } },
+    { laws: { arm: { operator: "*", left: 2, right: { dimension: "seat" } } } },
+    { choices: { fit: { value: "long", options: { long: { figures: { arm: 2 } } } } } },
+  ];
+  for (const own of ways) {
+    const chair = (value: "stool" | "armchair") => drawModel({
+      family: "chair", units: { seat: "m", arm: "m", reach: "m" }, fixed: { seat: 1, arm: 2 },
+      laws: { reach: { operator: "*", left: 2, right: { dimension: "arm" } } },
+      choices: { kind: { value, options: { stool: {}, armchair: own } } },
+    });
+    const stool = chair("stool");
+    assert.ok(!stool.success);
+    // The reach that reads the arm has no fault of its own.
+    assert.deepEqual(stool.errors.map(({ segments, reason }) => [segments, reason]),
+      [[["fixed", "arm"], "Only an option that is not chosen has this measurement."]]);
+    assert.deepEqual(stool.value?.dimensions, { seat: 1 });
+    const armchair = chair("armchair");
+    assert.ok(armchair.success);
+    assert.deepEqual(armchair.value.dimensions, { arm: 2, reach: 4, seat: 1 });
+  }
+});
+
+test("seeds spread a size over all of its band, and over all that a row leaves of it", (): void => {
+  const seeds: readonly number[] = Array.from({ length: 64 }, (_, seed) => seed);
+  const drawn = (key: string, rest: Partial<IAutoMovieModelDraw>): number[] => seeds.map((seed) => {
+    const result = drawModel({ ...box, seed, ...rest });
+    assert.ok(result.success && !result.warnings);
+    return result.value.dimensions[key]!;
+  });
+  /** Which quarters of a range hold a value. One that misses a quarter by chance does so once in 10^8 draws. */
+  const quarters = (sizes: readonly number[], low: number, high: number): number[] => {
+    for (const size of sizes) assert.ok(size >= low && size <= high, `${size} lies outside ${low} to ${high}`);
+    return [...new Set(sizes.map((size) => Math.min(3, Math.floor(4 * (size - low) / (high - low)))))].sort();
+  };
+  assert.deepEqual(quarters(drawn("height", {}), 1, 3), [0, 1, 2, 3]);
+  // Beside a width of 2.5 m a sum of 4 m leaves 1 to 1.5 m.
+  const row = { fixed: { width: 2.5 }, constraints: [{ terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" }] };
+  assert.deepEqual(quarters(drawn("height", row), 1, 1.5), [0, 1, 2, 3]);
+  // A count takes both of its ends and every number between them.
+  const count = { family: "rack", units: { slots: "" }, laws: {},
+    bands: { slots: { unit: "", minimum: 2, maximum: 5, whole: true, source: { type: "estimate", reason: "capacity" } } } } as const;
+  assert.deepEqual([...new Set(drawn("slots", count))].sort(), [2, 3, 4, 5]);
 });
 
 test("wearer dimensions remain measured through laws, options and unit checks", (): void => {

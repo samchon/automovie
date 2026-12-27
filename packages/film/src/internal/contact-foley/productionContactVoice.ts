@@ -46,12 +46,12 @@ export function productionContactVoice(
         const hz: number =
           (root * root * row.waveSpeed * thickness) /
           (2 * Math.PI * Math.sqrt(12) * span * span);
-        if (!(hz >= CONTACT_MODES.audibleHz && hz < nyquistHz)) return;
-        modes.push({
-          hz,
-          decaySeconds: 1 / (Math.PI * hz * row.lossFactor),
-          gain: (CONTACT_MODES.beamGains[index]! * span) / (length + width),
-        });
+        if (hz >= CONTACT_MODES.audibleHz && hz < nyquistHz)
+          modes.push({
+            hz,
+            decaySeconds: 1 / (Math.PI * hz * row.lossFactor),
+            gain: (CONTACT_MODES.beamGains[index]! * span) / (length + width),
+          });
       });
   }
   burstSeconds = strike?.seconds ?? burstSeconds;

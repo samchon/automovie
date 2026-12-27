@@ -137,6 +137,61 @@ describe("createInspectorSound", (): void => {
     assert.equal(tries, 2);
   });
 
+  test("drops a mix that arrives after disposal before copying or decoding it", async () => {
+    const gate = AudioRecording.hold();
+    let copies = 0;
+    let decodes = 0;
+    const { device, sound, states } = mount(async () => {
+      await gate.promise;
+      const wav = new Uint8Array(10);
+      Object.defineProperty(wav, "slice", { value: () => {
+        ++copies;
+        return new Uint8Array(10);
+      } });
+      return { wav, sha256: "sha256:one", notice: null };
+    });
+    device.decodeAudioData = async () => {
+      ++decodes;
+      return AudioRecording.buffer(10);
+    };
+    sound.turn(true);
+    sound.dispose();
+    const before = states.slice();
+    gate.release();
+    await settle();
+    assert.deepEqual(states, before);
+    assert.deepEqual([copies, decodes, device.sources.length, device.closed], [0, 0, 0, 1]);
+  });
+
+  test("reuses a mix started before sound was switched off when it is enabled again", async () => {
+    const gate = AudioRecording.hold();
+    let mixes = 0;
+    let decodes = 0;
+    const { device, playhead, sound, states } = mount(async () => {
+      ++mixes;
+      await gate.promise;
+      return { wav: new Uint8Array(10), sha256: "sha256:one", notice: "mixed" };
+    });
+    device.decodeAudioData = async () => {
+      ++decodes;
+      return AudioRecording.buffer(10);
+    };
+    sound.turn(true);
+    sound.turn(false);
+    gate.release();
+    await settle();
+    assert.deepEqual(states.at(-1), { status: "off", message: "mixed" });
+    assert.equal(device.sources.length, 0);
+    sound.turn(true);
+    playhead.play();
+    sound.advance(0);
+    await settle();
+    assert.deepEqual(states.at(-1), { status: "on", message: "mixed" });
+    assert.deepEqual([mixes, decodes, device.sources.length, device.closed], [1, 1, 1, 0]);
+    sound.dispose();
+    assert.equal(device.closed, 1);
+  });
+
   test("silences and closes the device once when it ends", async (): Promise<void> => {
     const { device, playhead, sound } = mount();
     sound.turn(true);
@@ -147,5 +202,36 @@ describe("createInspectorSound", (): void => {
     sound.dispose();
     sound.dispose();
     assert.deepEqual([device.sources[0]!.stopped, device.closed], [1, 1]);
+  });
+
+  test("closes the device although its sound cannot be disconnected", async (): Promise<void> => {
+    const { device, playhead, sound } = mount();
+    sound.turn(true);
+    await settle();
+    playhead.play();
+    sound.advance(0);
+    await settle();
+    const refusal: Error = new Error("no disconnection");
+    Object.assign(device.sources[0]!, { disconnect: (): never => { throw refusal; } });
+    assert.throws((): void => sound.dispose(), (error: unknown): boolean => error === refusal);
+    assert.equal(device.closed, 1);
+  });
+
+  test("leaves no refusal of a closing device unheard", async (): Promise<void> => {
+    const { device, sound } = mount();
+    sound.turn(true);
+    await settle();
+    let heard: number = 0;
+    const closing: Promise<void> = Promise.reject(new Error("already closed"));
+    const listen: Promise<void>["then"] = closing.then.bind(closing);
+    // The test hears it too, so that an unheard one fails here and not in the process.
+    void listen(undefined, (): void => {});
+    closing.then = ((done, refused) => {
+      if (typeof refused === "function") ++heard;
+      return listen(done, refused);
+    }) as Promise<void>["then"];
+    device.close = (): Promise<void> => closing;
+    sound.dispose();
+    assert.equal(heard, 1);
   });
 });

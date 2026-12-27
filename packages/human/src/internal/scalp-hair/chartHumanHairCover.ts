@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairChart } from "./IHumanHairChart";
@@ -22,11 +23,12 @@ export function chartHumanHairCover(
   const field = (): Float32Array => new Float32Array(WIDTH * WIDTH);
 
   function locate(x: number, y: number, z: number): number {
-    const flat: number = Math.hypot(x - centre[0], z - centre[2]);
-    const stretch: number = SCALE * Math.atan2(flat, y - centre[1]) /
+    const [ahead, aside]: [number, number] = [x - centre[0], z - centre[2]];
+    const flat: number = Math.sqrt(ahead * ahead + aside * aside);
+    const stretch: number = SCALE * AutoMovieGeometryMath.atan2(flat, y - centre[1]) /
       Math.max(1e-9, flat);
-    return Math.round(WIDTH / 2 + stretch * (x - centre[0])) +
-      WIDTH * Math.round(WIDTH / 2 + stretch * (z - centre[2]));
+    return Math.round(WIDTH / 2 + stretch * ahead) +
+      WIDTH * Math.round(WIDTH / 2 + stretch * aside);
   }
 
   return {
@@ -43,7 +45,7 @@ export function chartHumanHairCover(
         const dx: number = positions[at]! - x;
         const dy: number = positions[at + 1]! - y;
         const dz: number = positions[at + 2]! - z;
-        const steps: number = Math.max(1, Math.ceil(Math.hypot(dx, dy, dz) / STEP));
+        const steps: number = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / STEP));
         for (let s: number = 0; s < steps; ++s) {
           const t: number = (s + 0.5) / steps;
           const px: number = x + t * dx;
@@ -52,11 +54,14 @@ export function chartHumanHairCover(
           const rx: number = px - centre[0];
           const ry: number = py - centre[1];
           const rz: number = pz - centre[2];
-          const far: number = Math.hypot(rx, ry, rz);
+          const flat: number = Math.sqrt(rx * rx + rz * rz);
+          const far: number = Math.sqrt(flat * flat + ry * ry);
           // The part of the step across the look, over the area of the cell there.
-          const across: number = Math.hypot(ry * dz - rz * dy, rz * dx - rx * dz, rx * dy - ry * dx) / (far * steps);
-          const angle: number = Math.acos(Math.max(-1, Math.min(1, ry / far)));
-          const cell: number = far * far / (SCALE * SCALE) * (angle < 1e-6 ? 1 : Math.sin(angle) / angle);
+          const [cx, cy, cz]: [number, number, number] = [ry * dz - rz * dy, rz * dx - rx * dz, rx * dy - ry * dx];
+          const across: number = Math.sqrt(cx * cx + cy * cy + cz * cz) / (far * steps);
+          const angle: number = AutoMovieGeometryMath.atan2(flat, ry);
+          // The way from the axis over the distance is the sine of the angle from the crown.
+          const cell: number = far * far / (SCALE * SCALE) * (angle < 1e-6 ? 1 : flat / (far * angle));
           visit(locate(px, py, pz), across / Math.max(1e-12, cell), points * hair + k);
         }
       }

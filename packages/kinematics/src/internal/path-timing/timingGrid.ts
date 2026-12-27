@@ -9,8 +9,8 @@ import { trackTurns } from "./trackTurns";
  *
  * Every knot of a track and every place at which one turns back is among them. So one
  * cubic and one direction hold in each cell. Where the parameter runs unevenly along a
- * length, the cells are halved until its slope hardly changes in them. Slopes of 0 were
- * refused before, so the halving ends.
+ * length, the cells are halved until its slope hardly changes in them. When no interior parameter is representable, keep the full cell and its
+ * conservative bounds. A midpoint at the right knot would use the next piece.
  *
  * @reference [TOPP-RA](https://github.com/hungpham2511/toppra): adaptive timing grid refined where path slopes turn.
  */
@@ -21,10 +21,10 @@ export function timingGrid(
 ): readonly number[] {
   const knots: number[] = [
     from,
-    ...tracks.flatMap(trackTurns).filter((knot: number): boolean => knot > from + NEAREST_KNOTS && knot < to - NEAREST_KNOTS),
+    ...tracks.flatMap(trackTurns).filter((knot: number): boolean => knot > from && knot < to),
   ]
     .sort((a: number, b: number): number => a - b)
-    .filter((knot: number, at: number, all: readonly number[]): boolean => at === 0 || knot - all[at - 1] > NEAREST_KNOTS);
+    .filter((knot: number, at: number, all: readonly number[]): boolean => at === 0 || knot > all[at - 1]);
   knots.push(to);
   const lengths: readonly ITimingTrack[] = tracks.filter(
     ({ along }: ITimingTrack): boolean => along,
@@ -32,7 +32,7 @@ export function timingGrid(
   const uneven = (begin: number, end: number): boolean => lengths.some((
     track: ITimingTrack,
   ): boolean => {
-    const piece: number = trackPiece(track.knots, (begin + end) / 2);
+    const piece: number = trackPiece(track.knots, begin);
     const slopes: IPlainRange = trackRanges(track, piece, begin - track.knots[piece], end - track.knots[piece]).first;
     return slopes.greatest - slopes.least > SLOPE_SPREAD * slopes.greatest;
   });
@@ -47,9 +47,11 @@ export function timingGrid(
       while (open.length > 0) {
         const begin: number = places[places.length - 1];
         const end: number = open[open.length - 1];
-        if (uneven(begin, end)) open.push((begin + end) / 2);
+        const middle: number = (begin + end) / 2;
+        if (middle > begin && middle < end && uneven(begin, end))
+          open.push(middle);
         else {
-          places.push(end);
+          if (end > begin) places.push(end);
           open.pop();
         }
       }
@@ -60,9 +62,6 @@ export function timingGrid(
 
 /** Cells into which the whole way is divided at least. */
 const CELLS = 100;
-
-/** Shortest distance of two knots of the grid before collapsing as identical. */
-const NEAREST_KNOTS = 1e-12;
 
 /**
  * Greatest difference of the slopes along a length in one cell, a share of the greatest.

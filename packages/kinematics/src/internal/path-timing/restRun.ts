@@ -14,6 +14,7 @@ import { stretchPieces } from "./stretchPieces";
 export function restRun(run: ITimingRun): ITimingRun {
   return {
     ...run,
+    scales: true,
     draw: (
       duration: number,
     ): IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> => {

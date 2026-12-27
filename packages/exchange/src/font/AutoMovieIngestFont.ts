@@ -10,7 +10,7 @@ import { readTrueTypeTables } from "../internal/truetype/readTrueTypeTables";
 
 /** Decodes a single TrueType-outline font. */
 export namespace AutoMovieIngestFont {
-  /** Languages of names and the script of kerning. */
+  /** Languages of names, the characters to read and the script of kerning. */
   export type IOptions = ITrueTypeOptions;
 
   /** One name of a font with its language. */
@@ -34,7 +34,8 @@ export namespace AutoMovieIngestFont {
    *
    * @param bytes Complete font bytes, borrowed for the decode.
    * @param options Wanted languages of the names. A name without one of them, or without
-   *   a choice, is the first of the file.
+   *   a choice, is the first of the file. With `characters`, only their glyphs and the
+   *   kerning among them are read.
    * @returns Owned font metrics, glyphs, kerning and available names.
    * @throws On another container or outlines of another kind, a required table that is
    *   missing or too short, 0 units per em, no horizontal metric, or no readable Unicode

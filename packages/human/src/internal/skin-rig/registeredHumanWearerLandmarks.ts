@@ -17,7 +17,9 @@ import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 export function registeredHumanWearerLandmarks(
   rig: IRegisteredHumanSkinRig,
 ): Required<Pick<IAutoMovieGarmentWearer, "joints" | "frames">> {
-  const names: Set<string> = new Set(rig.skeleton.bones.map(({ bone }) => bone));
+  const names: Set<string> = new Set(
+    rig.skeleton.bones.map(({ bone }) => bone),
+  );
   for (const name of rig.jointPositions.keys()) names.add(name);
   const joints: Record<string, IAutoMovieVector3> = {};
   const frames: Record<string, IAutoMovieRigidTransform> = {};

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 
 /**
@@ -12,5 +14,5 @@ export function reachHumanHair(
 ): number {
   return helix === null
     ? length
-    : length * helix.pitch / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius);
+    : length * helix.pitch / AutoMovieGeometryMath.hypot(helix.pitch, 2 * Math.PI * helix.radius);
 }

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieProductionReader } from "@automovie/interface";
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 
 import { planPoseKeypointSidecar } from "./planPoseKeypointSidecar";
 
 describe("planPoseKeypointSidecar", (): void => {
   test("labels each output frame with the beats of the shots it shows", (): void => {
-    const production: IAutoMovieProductionReader = createTestProduction([
+    const production: IAutoMovieProductionReader = compileTestProduction([
       { shot: "shot:a", duration: 1 },
       { shot: "shot:b", duration: 1 },
     ], 4);
@@ -21,17 +21,25 @@ describe("planPoseKeypointSidecar", (): void => {
   });
 
   test("samples each pictured frame exactly once across repeated plays", (): void => {
-    const production: IAutoMovieProductionReader = createTestProduction(
+    const production: IAutoMovieProductionReader = compileTestProduction(
       ["shot:a", "shot:b", "shot:a"].map((shot) => ({ shot, duration: 1 })), 4,
     );
-    const sidecar = planPoseKeypointSidecar({ production });
+    const calls: number[] = [];
+    const frame: IAutoMovieProductionReader["frame"] = (index) => {
+      calls.push(index);
+      return production.frame(index);
+    };
+    const sidecar = planPoseKeypointSidecar({
+      production: Object.assign(Object.create(production) as IAutoMovieProductionReader, { frame }),
+    });
+    assert.deepEqual(calls, Array.from({ length: 12 }, (_, index) => index));
     assert.equal(sidecar.frameCount, 12);
     assert.deepEqual(sidecar.frames.map(({ frame, plays }) => [frame, plays[0]!.beat]),
       Array.from({ length: 12 }, (_, index) => [index, index >= 4 && index < 8 ? "b" : "a"]));
   });
 
   test("projects the links of every body that a staged play shows", (): void => {
-    const production: IAutoMovieProductionReader = stageTestProduction(createTestProduction([
+    const production: IAutoMovieProductionReader = stageTestProduction(compileTestProduction([
       { shot: "shot:a", duration: 1 }, { shot: "shot:b", duration: 1 },
     ], 4), { "play-1": { bodies: ["cart", "horse", "dog"], gone: ["horse"] } });
     const { frames } = planPoseKeypointSidecar({ production });
@@ -46,7 +54,7 @@ describe("planPoseKeypointSidecar", (): void => {
 
   test("tells a frame without a picture, and writes the others", (): void => {
     const production: IAutoMovieProductionReader = stageTestProduction(
-      createTestProduction([{ shot: "shot:a", duration: 1 }], 4), { "play-0": { bodies: ["crane"] } },
+      compileTestProduction([{ shot: "shot:a", duration: 1 }], 4), { "play-0": { bodies: ["crane"] } },
     );
     const frame: IAutoMovieProductionReader["frame"] = (index) => index === 3
       ? { success: false, value: null, errors: [
@@ -58,9 +66,5 @@ describe("planPoseKeypointSidecar", (): void => {
     });
     assert.deepEqual(frames.map(({ plays }) => plays.flatMap(({ actors }) => actors.map(({ node }) => node))), [["crane"], ["crane"], ["crane"], []]);
     assert.deepEqual(misses.map(({ node, first, last, reason }) => [node, first, last, reason]), [[null, 3, 3, "No picture."]]);
-  });
-
-  test("refuses a rate that yields no frames", (): void => {
-    assert.throws(() => createTestProduction([{ shot: "shot:a", duration: 1 }], 0), /rate|clock/i);
   });
 });

@@ -9,6 +9,9 @@ export interface ISolidUnit {
   readonly body: number;
   readonly link: number;
 
+  /** This unit covers only part of its link. A distance reported for the link need not be its own. */
+  readonly split?: true;
+
   /** Numbers of the solids in the order of the rig. */
   readonly numbers: readonly number[];
   readonly solids: readonly IAutoMovieRigSolid[];

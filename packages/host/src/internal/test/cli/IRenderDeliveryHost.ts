@@ -63,6 +63,10 @@ interface IRenderDeliveryHostState {
     | undefined;
   /** Whether the decoder's video log lists an audio stream. */
   includeAudio: boolean;
+  /** The first silent sample of every sound track. */
+  soundSamples: number;
+  /** How many soundtracks were decoded as the encoder read them. */
+  sourcesDecoded: number;
   /** Whether the encoder refuses its input. */
   refuseEncode: boolean;
   /** The bytes the encoder writes as the candidate. */

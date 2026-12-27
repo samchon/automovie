@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySeparationOperations as Separation,
   AutoMovieGeometrySurfaceGapOperations,
+  AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
 
 import type { IClearanceSolid } from "./IClearanceSolid";
@@ -23,10 +23,13 @@ export function createClearanceWorkspace(
     ]),
     triangles,
     surfaceTriangles: new Map(),
+    surfaceBalls: new Map(),
     facetAxes: new Float64Array(20),
     surfaceAxes: new Map(),
+    overlaps: new Map(solids.map((solid) => [solid, new Set()])),
     found: Separation.createSeparation(),
     trial: createClearanceReadout(),
+    held: createClearanceReadout(),
     best: createClearanceReadout(),
     spot: new Float64Array(7),
     weights: new Float64Array(3),

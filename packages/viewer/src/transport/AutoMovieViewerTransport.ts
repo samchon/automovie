@@ -276,7 +276,7 @@ export namespace AutoMovieViewerTransport {
      */
     elapsed?(): number;
 
-    /** Release any compiler session or cached audio buffers held by the source. */
+    /** Release the cached audio buffers held by the source. */
     dispose?(): void;
   }
 

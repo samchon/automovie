@@ -1,8 +1,8 @@
 import type { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-import type { ReportDamage } from "./ReportDamage";
 import type { INumberReports } from "./INumberReports";
+import type { ReportDamage } from "./ReportDamage";
 import { numberReports } from "./numberReports";
 import { pointsAt } from "./pointsAt";
 
@@ -20,7 +20,10 @@ export function checkRigTree(
 ): void {
   const { length: links } = rig.links;
   const { length: coordinates } = rig.coordinates;
-  const { point, points, equal, paired }: INumberReports = numberReports(segments, report);
+  const { point, points, equal, paired }: INumberReports = numberReports(
+    segments,
+    report,
+  );
 
   rig.links.forEach((link, number) => {
     const path: readonly (string | number)[] = ["links", number];
@@ -69,8 +72,7 @@ export function checkRigTree(
         times?.forEach((one, slot) =>
           point([...path, "times", slot], one, coordinates, true),
         );
-        if (holds !== undefined)
-          point([...path, "holds"], holds, coordinates);
+        if (holds !== undefined) point([...path, "holds"], holds, coordinates);
         return;
       }
       case "table":

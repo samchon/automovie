@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { DART_BUILD } from "../../../internal/dart/DART_BUILD";
+import{ DART_BUILD } from "../../../internal/dart/DART_BUILD";
 import { DART_COLORS } from "../../../internal/dart/DART_COLORS";
+import { DART_DRESS } from "../../../internal/dart/DART_DRESS";
 import { DART_REFERENCE } from "../../../internal/dart/DART_REFERENCE";
 import { DART_UNITS } from "../../../internal/dart/DART_UNITS";
 import { createDartArchetype } from "../../../internal/dart/createDartArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a dart that is thrown at a dartboard. */
 export namespace AutoMovieArchetypeDart {
@@ -18,6 +21,8 @@ export namespace AutoMovieArchetypeDart {
    * It stands along `+Y` from the end of its flight at the origin to its point:
    * a stem with four vanes, the barrel the fingers hold and the needle that
    * sticks. {@link AutoMovieArchetypeTarget} declares the board.
+   *
+   * Use `detail: "high"` for a barrel with rings for the fingers and a screwed stem.
    *
    * @param params The sizes, build and colors that the author states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
@@ -30,7 +35,8 @@ export namespace AutoMovieArchetypeDart {
     AutoMovieArchetypeDart.Affordance,
     AutoMovieArchetypeDart.Dimension
   > {
-    return createDartArchetype(params, seed);
+    const { detail, ...dart } = params;
+    return dressModel(createDartArchetype(dart, seed), detail, DART_DRESS);
   }
 
   /**
@@ -113,7 +119,10 @@ export namespace AutoMovieArchetypeDart {
   export const COLORS: Readonly<Record<Colored, string>> = DART_COLORS;
 
   /** The parameters, all of which may be left out. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

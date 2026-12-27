@@ -4,8 +4,8 @@ import type { IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieVe
 
 import type { IPlacedModel } from "./IPlacedModel";
 import { assure } from "./assure";
+import { rotatedBy } from "./rotatedBy";
 import { withStageCompiler } from "./withStageCompiler";
-import { turnedBy } from "../../statement/turnedBy";
 
 /**
  * A declared model that stands in a staging under its own id.
@@ -32,7 +32,7 @@ export function placeModel(props: {
     assure(entity.success, () => JSON.stringify(entity));
     // A model without joints has no entity, and its root is its origin.
     root = entity.value?.root.frame ??
-      { position: { x: 0, y: 0, z: 0 }, rotation: turnedBy("y", 0) };
+      { position: { x: 0, y: 0, z: 0 }, rotation: rotatedBy("y", 0) };
   } finally {
     if (owned === undefined) session.close();
   }
@@ -40,7 +40,7 @@ export function placeModel(props: {
     declaration, height: root.position.y,
     body: {
       id, rig: { type: "reference", target: "model", id },
-      start: { in: { type: "world" }, place: AutoMovieGeometryRigidTransform.prepareCompose({ position: at, rotation: turnedBy("y", facing) })(root) },
+      start: { in: { type: "world" }, place: AutoMovieGeometryRigidTransform.prepareCompose({ position: at, rotation: rotatedBy("y", facing) })(root) },
       ...(fixed ? { fixed } : {}),
     },
   };

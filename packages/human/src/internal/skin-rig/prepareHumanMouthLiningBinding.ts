@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
@@ -51,8 +54,14 @@ export function prepareHumanMouthLiningBinding(
   bound: boolean;
 } {
   // The binding has one form for both sides.
-  const upperRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(mouth.teeth, "upper");
-  const lowerRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(mouth.teeth, "lower");
+  const upperRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(
+    mouth.teeth,
+    "upper",
+  );
+  const lowerRow: readonly IAutoMovieHumanToothPlacement[] = foldHumanArch(
+    mouth.teeth,
+    "lower",
+  );
   const upper: Float64Array = lingualLine(upperRow);
   const lower: Float64Array = lingualLine(lowerRow);
   const contact: Float64Array = Float64Array.from(mouth.contact);
@@ -135,7 +144,7 @@ function bedDistance(
       y;
     least = Math.min(
       least,
-      Math.hypot(Math.max(0, along), Math.max(0, out), Math.max(0, down)),
+      AutoMovieGeometryMath.hypot(Math.max(0, along), Math.max(0, out), Math.max(0, down)),
     );
   }
   return least;
@@ -157,7 +166,8 @@ function measureLowerArch(
   const last: IAutoMovieHumanToothPlacement | undefined =
     lower[lower.length - 1];
   if (first === undefined || last === undefined) return null;
-  const front: number = first.neck[0] + first.axis[0] * humanCrownReach(first.crown);
+  const front: number = first.neck[0] +
+    first.axis[0] * humanCrownReach(first.crown);
   const back: number =
     last.neck[0] - (Math.abs(last.along[0]) * last.crown.width) / 2;
   return { front, length: front - back };
@@ -168,7 +178,8 @@ function prepareFloor(arch: IArch | null): (x: number) => number {
   if (arch === null) return (): number => 1;
   const { front, length }: IArch = arch;
   return (x: number): number =>
-    1 - AutoMovieGeometryUnitStepOperations.smootherstepClamped((front - x) / (FLOOR * length));
+    1 -
+      AutoMovieGeometryUnitStepOperations.smootherstepClamped((front - x) / (FLOOR * length));
 }
 
 /**

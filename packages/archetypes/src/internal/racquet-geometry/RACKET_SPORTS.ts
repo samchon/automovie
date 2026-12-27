@@ -36,16 +36,27 @@ export const RACKET_SPORTS: Readonly<
       {
         terms: { headWidth: 1, rimWidth: -2 },
         maximum: 0.292,
-        reason: noted(RACKET_ITF_SOURCE, "the hitting surface at most 29.2 cm wide"),
+        reason: noted(
+          RACKET_ITF_SOURCE,
+          "the hitting surface at most 29.2 cm wide",
+        ),
       },
       {
         terms: { headLength: 1, rimWidth: -2 },
         maximum: 0.394,
-        reason: noted(RACKET_ITF_SOURCE, "the hitting surface at most 39.4 cm long"),
+        reason: noted(
+          RACKET_ITF_SOURCE,
+          "the hitting surface at most 39.4 cm long",
+        ),
       },
     ],
   },
-  badminton: { name: "badminton racket", build: "strung", mains: 22, crosses: 21 },
+  badminton: {
+    name: "badminton racket",
+    build: "strung",
+    mains: 22,
+    crosses: 21,
+  },
   squash: { name: "squash racket", build: "strung", mains: 14, crosses: 18 },
   tableTennis: { name: "table tennis bat", build: "blade" },
   padel: { name: "padel racket", build: "core" },

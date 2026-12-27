@@ -1,7 +1,7 @@
 import type {
   IAutoMovieFormationMotion,
-  IAutoMoviePopulationPlacement,
   IAutoMovieFormationReform,
+  IAutoMoviePopulationPlacement,
   IAutoMovieSampledFormationMotion,
 } from "@automovie/interface";
 

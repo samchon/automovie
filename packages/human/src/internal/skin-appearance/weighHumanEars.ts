@@ -32,13 +32,14 @@ export function weighHumanEars(
   let longest: number = 0;
   for (let v: number = 0; v < ear.length; ++v) {
     if (ear[v] !== 1) continue;
-    let near: number = Infinity;
-    for (const b of border)
-      near = Math.min(near, Math.hypot(
-        positions[3 * v]! - positions[3 * b]!,
-        positions[3 * v + 1]! - positions[3 * b + 1]!,
-        positions[3 * v + 2]! - positions[3 * b + 2]!,
-      ));
+    let square: number = Infinity;
+    for (const b of border) {
+      const x: number = positions[3 * v]! - positions[3 * b]!;
+      const y: number = positions[3 * v + 1]! - positions[3 * b + 1]!;
+      const z: number = positions[3 * v + 2]! - positions[3 * b + 2]!;
+      square = Math.min(square, x * x + y * y + z * z);
+    }
+    const near: number = Math.sqrt(square);
     far[v] = near;
     longest = Math.max(longest, near);
   }

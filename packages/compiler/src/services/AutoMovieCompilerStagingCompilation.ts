@@ -178,10 +178,11 @@ export namespace AutoMovieCompilerStagingCompilation {
    *
    * What cannot be played as declared stops nothing. It is left out or played the
    * nearest way, and a finding names it at its place: a name or a value that is
-   * missing, conditions that contradict each other, a goal or a condition that is
-   * missed although the author made it a demand, and a part that is not calculated
-   * yet. An error among them makes the answer a failure, with the motion and its
-   * report as value. The value is `null` only when no body is left to draw.
+   * missing, conditions that contradict each other, everything but a wish that is
+   * missed, such as a relation, a path, a limit of a rig or a distance, also where
+   * something stronger held it back, and a part that is not calculated yet. An error
+   * among them makes the answer a failure, with the motion and its report as value.
+   * The value is `null` only when no body is left to draw.
    *
    * Each part is a record of its own, so an edit computes what it reaches. The
    * same staging gives the same motion to the last bit, whatever was compiled

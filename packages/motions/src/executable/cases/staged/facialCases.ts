@@ -174,7 +174,7 @@ function onNape(across: number): Omit<handCase.IStroke, "arrives" | "lasts"> {
 
 /** A person who stands wears one face, with the promises for its channels at rest. The eyes are on a place ahead all the while where it looks. */
 function face(name: Named, { spares = [], looks = false }: { readonly spares?: readonly string[]; readonly looks?: boolean } = {}): IStagedCase {
-  return standingCase(`facial-${name}`, BEGIN + expressionHelpers.lasts(EXPRESSIONS[name]) + 0.3, () => [
+  return standingCase(`facial-${name}`, BEGIN + faceLasts(EXPRESSIONS[name]) + 0.3, () => [
     wear(name, 0, "face", looks),
     ...spares.map((channel) =>
       promised(`${channel} stays at rest`, here(), at("face/shown"), { type: "coordinate", coordinate: { body: "a", of: channel } }, { most: 0 }, 0.01)),
@@ -188,7 +188,7 @@ function wear(worn: Named | AutoMovieMotionExpression.IExpression, start: number
   const lag: number = row.follow?.lag ?? 0;
   return AutoMovieMotionExpression.show({
     id, location: here(), from: at(STAGE_START.id, BEGIN + start), body: "a", face: row,
-    intensity: row.intensity, rises, holds: lag + hold + expressionHelpers.blinksLast(row.blinks), falls,
+    intensity: row.intensity, rises, holds: lag + hold + blinking(row.blinks), falls,
     ...(row.blinks === undefined ? {} : { blinks: { at: lag + hold / 2, blinks: row.blinks } }),
     ...(looks ? { toward: worldAt({ x: 0, y: 1.6, z: 2 }) } : {}),
   });
@@ -199,8 +199,19 @@ function lids(blinks: AutoMovieMotionExpression.IBlinks, start: number): IAutoMo
   return AutoMovieMotionExpression.blink({ id: "blinks", location: here(), from: at(STAGE_START.id, BEGIN + start), body: "a", blinks });
 }
 
+/** Seconds of a face with its own times. */
+function faceLasts({ times: [rise, hold, leave], follow, blinks }: AutoMovieMotionExpression.IExpression): number {
+  return rise + (follow?.lag ?? 0) + hold + blinking(blinks) + leave + (follow?.linger ?? 0);
+}
+
+/** Seconds of all blinks. */
+function blinking(blinks: AutoMovieMotionExpression.IBlinks | undefined): number {
+  if (blinks === undefined) return 0;
+  const { count, gap, close, dwell, open } = blinks;
+  return count * (close + dwell + open) + (count - 1) * gap;
+}
+
 type Named = keyof typeof EXPRESSIONS;
-const { blinksLast: blinking } = expressionHelpers;
 const { boredom: BORED, exhaustion: EXHAUSTED } = EXPRESSIONS;
 
 /** The trembling chin at a share of its greatest size. */

@@ -127,9 +127,16 @@ export function drawHumanSkinMarks(
   }
 
   if (field.population.type === "placed") {
-    field.population.marks.forEach(({ triangle, weights: held, diameterMm }: IHumanPlacedSkinMark, j: number): void => {
+    field.population.marks.forEach((
+      { triangle, weights: held, diameterMm }: IHumanPlacedSkinMark,
+      j: number,
+    ): void => {
       for (let axis: number = 0; axis < 3; ++axis)
-        out.centre.push(held.reduce((sum: number, weight: number, k: number): number =>
+        out.centre.push(held.reduce((
+          sum: number,
+          weight: number,
+          k: number,
+        ): number =>
           sum + weight * rest[3 * corners[3 * triangle + k]! + axis]!, 0));
       out.weights.push(...held);
       out.triangle.push(triangle);
@@ -146,7 +153,9 @@ export function drawHumanSkinMarks(
   /** Lay the outline of a mark on its own place of the noise. */
   function shift(own: readonly [number, number, number, number]): void {
     out.outline.push(
-      OUTLINE_SPAN * uniform(own[1]), OUTLINE_SPAN * uniform(own[2]), OUTLINE_SPAN * uniform(own[3]),
+      OUTLINE_SPAN * uniform(own[1]),
+      OUTLINE_SPAN * uniform(own[2]),
+      OUTLINE_SPAN * uniform(own[3]),
     );
   }
 
@@ -189,7 +198,9 @@ export function drawHumanSkinMarks(
   ): void {
     // At the full amount every mark of a density is there, so no arrival is needed. A
     // ranked population sorts by it at every amount.
-    const known: boolean = field.population.type === "density" && field.fade === 0 && field.amount === 1;
+    const known: boolean = field.population.type === "density" &&
+      field.fade === 0 &&
+      field.amount === 1;
     for (let r: number = 0; r < order.length; ++r) {
       const i: number = order[r]!;
       const sum: number = sumOf(i);
@@ -252,7 +263,7 @@ export function drawHumanSkinMarks(
  */
 function countPoisson(mean: number, u: number): number {
   let k: number = 0;
-  let p: number = Math.exp(-mean);
+  let p: number = AutoMovieGeometryMath.exp(-mean);
   let cdf: number = p;
   // The probability underflows long before rounding could stall the sum.
   while (u > cdf && p > 0) {
@@ -268,12 +279,12 @@ function countPoisson(mean: number, u: number): number {
  * `u`: the root of `P(count <= n) = u`, which falls as the share grows.
  */
 function arrivePoisson(mean: number, n: number, u: number): number {
-  if (n === 0) return -Math.log(u) / mean;
+  if (n === 0) return -AutoMovieGeometryMath.log(u) / mean;
   let low: number = 0;
   let high: number = 1;
   for (let step: number = 0; step < BISECTIONS; ++step) {
     const middle: number = 0.5 * (low + high);
-    let p: number = Math.exp(-middle * mean);
+    let p: number = AutoMovieGeometryMath.exp(-middle * mean);
     let cdf: number = p;
     for (let k: number = 1; k <= n; ++k) {
       p *= (middle * mean) / k;
@@ -303,7 +314,8 @@ function place(
   // The Beta(2, 2) quantile solves 3x^2 - 2x^3 = u; with x = 1/2 + cos(phi),
   // 4cos^3(phi) - 3cos(phi) = cos(3 phi) = 1 - 2u, whose root in [0, 1] takes
   // phi = (acos(1 - 2u) + 4 pi) / 3.
-  const raw: number = 0.5 + Math.cos((Math.acos(1 - 2 * u1) + 4 * Math.PI) / 3);
+  const raw: number = 0.5 +
+    AutoMovieGeometryMath.cos((AutoMovieGeometryMath.acos(1 - 2 * u1) + 4 * Math.PI) / 3);
   const x: number = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
   const first: number = (1 - x) * u2;
   const second: number = 1 - x - first;

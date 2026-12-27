@@ -93,7 +93,7 @@ test("a deck carries only where its hinge has laid it down", (): void => {
 test("the latest state that has come holds for a placement", (): void => {
   type Placement = IAutoMovieCompiledEnvironment["placements"][number];
   const placement = (path: Placement["path"], model: Placement["model"]): Placement => ({
-    id: path.join("/"), entryId: path[0], path, iterations: [], frame: environmentFrame(), model, formKey: "", bounds: null,
+    id: path.join("/"), entryId: path[0], path, iterations: [], frame: environmentFrame(), model, bounds: null,
     anchored: true, anchoredParts: [],
   });
   const door: Placement = placement(["house", "door"], { key: "door" } as Placement["model"]);

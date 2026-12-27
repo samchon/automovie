@@ -1,4 +1,5 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { IPassChoice } from "./IPassChoice";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
@@ -21,12 +22,13 @@ export function findEntry(
   { pass, later }: IPassChoice = {},
 ): { readonly entry: IReadingEntry; readonly beyond: "begin" | "end" | null } | null {
   const steps: string[] = name.split("/");
+  let first: number = 0;
   let start: IReadingScope | null = scope;
-  while (steps.length > 1 && steps[0] === "..") {
+  while (first + 1 < steps.length && steps[first] === "..") {
     start = start?.parent ?? null;
-    steps.shift();
+    ++first;
   }
-  const [id, ...inner] = steps as [string, ...string[]];
+  const [id, ...inner] = steps.slice(first) as [string, ...string[]];
   const chain: IReadingScope[] = [];
   for (let at: IReadingScope | null = start; at !== null; at = at.parent)
     chain.push(at);
@@ -43,12 +45,9 @@ export function findEntry(
     return null;
   }
   if (pass !== undefined) {
-    const cycles: readonly IReadingEntry[] = chain.flatMap(
-      ({ entries }): readonly IReadingEntry[] =>
-        Array.from(entries.values()).filter(
-          ({ inside, cycle }): boolean => cycle !== null && (inside[0]?.entries.has(id) ?? false),
-        ),
-    );
+    const cycles: IReadingEntry[] = [];
+    for (const one of chain)
+      for (const entry of childNames(one).get(id) ?? []) cycles.push(entry);
     if (cycles.length > 1) {
       Reading.addFinding(report, {
         kind: "ambiguous",
@@ -88,11 +87,7 @@ export function findEntry(
     entries.has(id),
   );
   if (own === undefined) {
-    const inside: boolean = chain.some(({ entries }): boolean =>
-      Array.from(entries.values()).some(
-        ({ inside: scopes }): boolean => scopes[0]?.entries.has(id) ?? false,
-      ),
-    );
+    const inside = chain.some((one) => childNames(one).has(id));
     return lost(
       inside
         ? "a statement in reach: one of a group stands behind its id and a slash, one of a cycle needs its pass"
@@ -103,7 +98,7 @@ export function findEntry(
   const way: string[] = [];
   let at: IReadingScope = own;
   while (at.cycle === null && at.parent !== null) {
-    way.unshift(at.holder!.node.id);
+    way.push(at.holder!.node.id);
     at = at.parent;
   }
   if (at.cycle === null) {
@@ -120,10 +115,10 @@ export function findEntry(
   if (next === undefined)
     return { entry: at.cycle.entry, beyond: later < 0 ? "begin" : "end" };
   let target: IReadingScope = next;
-  for (const step of way) {
+  for (const step of way.reverse()) {
     const inside: IReadingScope | undefined = target.entries.get(
       step,
-    )!.inside[0];
+    )?.inside[0];
     if (inside === undefined) return chosen(later);
     target = inside;
   }
@@ -188,4 +183,28 @@ export function findEntry(
       remedy: { at: place },
     });
   }
+}
+
+/** The first pass determines which cycles can be named with an explicit pass.
+ * A name inside a group still explains a missing slash, even without a cycle.
+ */
+function childNames(
+  scope: IReadingScope,
+): ReadonlyMap<string, readonly IReadingEntry[]> {
+  if (scope.children) return scope.children;
+  const names = new Map<string, IReadingEntry[]>();
+  for (const entry of scope.entries.values()) {
+    const first = entry.inside[0];
+    if (!first) continue;
+    for (const id of first.entries.keys()) {
+      let cycles = names.get(id);
+      if (!cycles) {
+        cycles = [];
+        names.set(id, cycles);
+      }
+      if (entry.cycle !== null) cycles.push(entry);
+    }
+  }
+  scope.children = names;
+  return names;
 }

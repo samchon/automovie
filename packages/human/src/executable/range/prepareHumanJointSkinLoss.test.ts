@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMeshSkin, IAutoMovieSkinRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -20,7 +21,7 @@ const [ROUND, RINGS] = [12, 5];
 const TUBE: { positions: number[]; indices: number[]; skin: IAutoMovieMeshSkin } = {
   positions: Array.from({ length: ROUND * RINGS }, (_, v) => {
     const angle: number = (2 * Math.PI * (v % ROUND)) / ROUND;
-    return [Math.cos(angle), Math.floor(v / ROUND) - 2, Math.sin(angle)];
+    return [AutoMovieGeometryMath.cos(angle), Math.floor(v / ROUND) - 2, AutoMovieGeometryMath.sin(angle)];
   }).flat(),
   indices: Array.from({ length: ROUND * (RINGS - 1) }, (_, q) => {
     const [ring, k] = [Math.floor(q / ROUND) * ROUND, q % ROUND];

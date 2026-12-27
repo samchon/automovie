@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAMMOCK_BUILD } from "../../../internal/hammock/HAMMOCK_BUILD";
+import { HAMMOCK_COLORS } from "../../../internal/hammock/HAMMOCK_COLORS";
 import { HAMMOCK_REFERENCE } from "../../../internal/hammock/HAMMOCK_REFERENCE";
 import { HAMMOCK_UNITS } from "../../../internal/hammock/HAMMOCK_UNITS";
 import { createHammockArchetype } from "../../../internal/hammock/createHammockArchetype";
-import { HAMMOCK_BUILD } from "../../../internal/hammock/HAMMOCK_BUILD";
-import { HAMMOCK_COLORS } from "../../../internal/hammock/HAMMOCK_COLORS";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a hammock that swings between two posts. */
 export namespace AutoMovieArchetypeHammock {
@@ -32,7 +35,12 @@ export namespace AutoMovieArchetypeHammock {
     AutoMovieArchetypeHammock.Affordance,
     AutoMovieArchetypeHammock.Dimension
   > {
-    return createHammockArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createHammockArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.hammock,
+    );
   }
 
   /**
@@ -98,7 +106,8 @@ export namespace AutoMovieArchetypeHammock {
   export const BUILD: Readonly<IBuild> = HAMMOCK_BUILD;
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Exclude<Dimension, "swing">, number> {
+  export interface IParams
+    extends Record<Exclude<Dimension, "swing">, number>, Detail.IOptions {
     /** The swing to either side, degrees; 60 when left out. */
     swing?: number;
 

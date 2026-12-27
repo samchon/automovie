@@ -15,15 +15,18 @@ import { refitBoxTree } from "./refitBoxTree";
 export function buildBoxTree(boxes: Float64Array): IBoxTree {
   const count: number = boxes.length / 6;
   const order: Int32Array = Int32Array.from({ length: count }, (_, box) => box);
-  const [nexts, firsts, counts]: [number[], number[], number[]] = [[], [], []];
+  const [nexts, firsts, counts, lasts]: [number[], number[], number[], number[]] = [
+    [],
+    [],
+    [],
+    [],
+  ];
   function middleOf(box: number, axis: number): number {
-    const middle: number = (boxes[6 * box +
-      axis] +
-      boxes[6 * box +
-      3 +
-      axis]) /
-      2;
-    return Number.isFinite(middle) ? middle : 0;
+    const low = boxes[6 * box + axis];
+    const high = boxes[6 * box + 3 + axis];
+    if (low === -Infinity || high === Infinity) return 0;
+    // Halve before addition when like signs could overflow.
+    return low < 0 && high > 0 ? (low + high) / 2 : low + (high - low) / 2;
   }
   function split(from: number, to: number): void {
     const node: number = nexts.length;
@@ -31,6 +34,9 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
     nexts.push(node + 1);
     firsts.push(leaf ? from : -1);
     counts.push(leaf ? to - from : 0);
+    lasts.push(
+      order.subarray(from, to).reduce((last, box) => Math.max(last, box), -1),
+    );
     if (leaf) return;
     let [longest, widest]: [number, number] = [0, -1];
     for (let axis: number = 0; axis < 3; ++axis) {
@@ -59,6 +65,7 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
     nexts: Int32Array.from(nexts),
     firsts: Int32Array.from(firsts),
     counts: Int32Array.from(counts),
+    lasts: Int32Array.from(lasts),
   };
   refitBoxTree(tree, boxes);
   return tree;

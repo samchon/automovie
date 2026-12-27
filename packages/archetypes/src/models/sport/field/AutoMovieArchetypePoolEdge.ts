@@ -6,9 +6,12 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
+import{ POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../../../internal/field-and-court/createPoolEdgeArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The edge of a swimming pool: its deck and wall, or a starting block to dive from. */
 export namespace AutoMovieArchetypePoolEdge {
@@ -77,7 +80,9 @@ export namespace AutoMovieArchetypePoolEdge {
    * World Aquatics asks for backstroke grips 0.3 to 0.6 m above the water (FR 2.7).
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>> {
+    extends
+      Partial<Record<Exclude<Dimension, "steepness" | "fall">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -113,6 +118,8 @@ export namespace AutoMovieArchetypePoolEdge {
    * and the horizontal `backstrokeGrip` bar. A separate ladder can be placed at
    * the wall.
    *
+   * Use `detail: "high"` for the ribbed top of the starting platform.
+   *
    * @param params The platform, optional scene ID and fixed dimensions.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -124,7 +131,12 @@ export namespace AutoMovieArchetypePoolEdge {
     AutoMovieArchetypePoolEdge.Affordance,
     AutoMovieArchetypePoolEdge.Dimension
   > {
-    return createPoolEdgeArchetype(params, seed);
+    const { detail, ...edge } = params;
+    return dressModel(
+      createPoolEdgeArchetype(edge, seed),
+      detail,
+      COURT_DRESSES.poolEdge,
+    );
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

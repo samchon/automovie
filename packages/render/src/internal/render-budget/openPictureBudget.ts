@@ -26,7 +26,9 @@ export function openPictureBudget(
   let costs: IAutoMovieRenderCost[] = [];
 
   function start(): () => void {
-    const timer: (() => Promise<number | null>) | null = timed ? startGraphicsTimer(context) : null;
+    const timer: (() => Promise<number | null>) | null = timed
+      ? startGraphicsTimer(context)
+      : null;
     meter.start();
     return (): void => {
       meter.stop();
@@ -40,8 +42,12 @@ export function openPictureBudget(
         return draw();
       } finally {
         stop();
-        // Read now: the next picture may change what the context holds.
-        costs = meter.costs();
+        // Read now: the next picture may change what the context holds. Only a cost
+        // over its limit is told with its owners.
+        costs = meter.costs((name: string, value: number | null): boolean =>
+          value !== null &&
+          limits.some(({ cost, maximum }): boolean => cost === name && value > maximum),
+        );
       }
     },
     prepare: async <Output>(draw: () => Promise<Output>): Promise<Output> => {
@@ -52,7 +58,11 @@ export function openPictureBudget(
         stop();
       }
     },
-    judge: async (packet, scope, time): Promise<IAutoMovieInspectionDiagnostics> => {
+    judge: async (
+      packet,
+      scope,
+      time,
+    ): Promise<IAutoMovieInspectionDiagnostics> => {
       let gpuTime: number | null = timed ? 0 : null;
       for (const seconds of await Promise.all(spans))
         gpuTime = seconds === null || gpuTime === null ? null : gpuTime + seconds;

@@ -72,25 +72,27 @@ export function materializeCompiledPopulation(
 
   const placement: IAutoMoviePopulationPlacement &
     Pick<IAutoMovieCompiledPopulation, "routes"> = {
-    id: design.id,
-    count: design.count,
-    layout: structuredClone(design.layout),
-    ...(design.blocks && { blocks: structuredClone(design.blocks) }),
-    anchor: { x: design.anchor.x, y: design.anchor.y, z: design.anchor.z },
-    facingDeg: design.facingDeg,
-    ...(design.lean !== undefined && { lean: design.lean }),
-    seed: design.seed,
-    routes: structuredClone([...routes]),
-  };
+      id: design.id,
+      count: design.count,
+      layout: structuredClone(design.layout),
+      ...(design.blocks && { blocks: structuredClone(design.blocks) }),
+      anchor: { x: design.anchor.x, y: design.anchor.y, z: design.anchor.z },
+      facingDeg: design.facingDeg,
+      ...(design.lean !== undefined && { lean: design.lean }),
+      seed: design.seed,
+      routes: structuredClone([...routes]),
+    };
   const members: IAutoMoviePopulationMembers &
     Pick<IAutoMovieCompiledPopulation, "routes" | "ground"> = {
-    ...placement,
-    ground: design.grounded
-      ? structuredClone(groundPopulation(placement, props.world?.surfaces ?? []))
-      : [],
-    variation: structuredClone(design.variation),
-    prototypes,
-  };
+      ...placement,
+      ground: design.grounded
+        ? structuredClone(
+            groundPopulation(placement, props.world?.surfaces ?? []),
+          )
+        : [],
+      variation: structuredClone(design.variation),
+      prototypes,
+    };
   const { chunks, summary } = summarizeCompiledSlotChunks(
     design.count,
     AutoMovieGeometryPopulationChunkSize,

@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { COMB_COLORS } from "../../../internal/handheld-accessories/COMB_COLORS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -33,7 +36,12 @@ export namespace AutoMovieArchetypeComb {
     AutoMovieArchetypeComb.Affordance,
     GroomingPropDrawDimension
   > {
-    return createCombArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createCombArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.comb,
+    );
   }
 
   /** Lateral `grip` along the spine and downward `face` along the teeth. */
@@ -60,7 +68,7 @@ export namespace AutoMovieArchetypeComb {
   export const COLORS: Readonly<Record<Colored, string>> = COMB_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;

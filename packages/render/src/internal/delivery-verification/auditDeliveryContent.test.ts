@@ -357,7 +357,16 @@ describe("auditDeliveryContent", (): void => {
           },
         ],
       ]);
-      assert.deepEqual([audit({ integratedLufs: -23.2, truePeakDbtp: -3 }).passed, audit({ integratedLufs: -23.2, truePeakDbtp: -3 }).findings], [true, []]);
+    });
+
+    test("accepts loudness at the tolerance, a peak at the maximum and a stream without a peak", (): void => {
+      for (const loudness of [
+        { integratedLufs: -22.5, truePeakDbtp: -1 },
+        { integratedLufs: -23.5, truePeakDbtp: null },
+      ]) {
+        const result = audit(loudness);
+        assert.deepEqual([result.passed, result.findings], [true, []], `${loudness.integratedLufs} LUFS`);
+      }
     });
 
     test("blocks a true peak over the maximum", (): void => {
@@ -368,7 +377,19 @@ describe("auditDeliveryContent", (): void => {
     });
 
     test("blocks an unmeasured stream only when targets apply", (): void => {
-      assert.deepEqual(audit(undefined).findings.map((finding) => finding.kind), ["loudness"]);
+      for (const loudness of [undefined, { integratedLufs: null, truePeakDbtp: -3 }])
+        assert.deepEqual(audit(loudness).findings, [
+          {
+            kind: "loudness",
+            blocking: true,
+            media: "audio",
+            streamIndex: 1,
+            measuredLufs: null,
+            targetLufs: -23,
+            toleranceLu: 0.5,
+            reason: "The decoded audio has no integrated loudness to compare with the -23 LUFS target",
+          },
+        ]);
       assert.deepEqual([audit(undefined, null).passed, audit(undefined, null).findings], [true, []]);
     });
 

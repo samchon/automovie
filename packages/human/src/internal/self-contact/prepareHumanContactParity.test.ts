@@ -57,6 +57,32 @@ test("contact parity requires every drawn source of every skinned part on each p
   assert.equal(sample([1, 3, 2], 0), "aligned");
   assert.equal(sample([1, 1, 2], 0), "incomplete");
   assert.equal(sample([1, 3, 2], 2e-6), "mismatch");
-  assert.equal(sample([1, 3, 2], NaN), "incomplete");
+  assert.equal(sample([1, 5, 2], 0), "incomplete");
   assert.equal(sample([1, 3, 2], null), "incomplete");
+});
+
+test("nested comparisons cannot supply a missing vertex of the caller", () => {
+  const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  const compare = prepareHumanContactParity({
+    bodyMesh: { positions, indices: [0, 1, 2], normals: null, uvs: null, skin: null },
+    mouthMeshes: [],
+  });
+  function draw(visit: HumanContactPieceVisitor, ...ids: number[]): void {
+    visit("body", Int32Array.from(ids), Float32Array.from(
+      ids.flatMap((v) => positions.slice(3 * v, 3 * v + 3)),
+    ));
+  }
+  const read = (): number[] => positions;
+  const outer = compare("outer", read, (visit) => {
+    draw(visit, 0);
+    assert.equal(compare("inner", read, (next) => draw(next, 1)).code, "incomplete");
+    draw(visit, 0, 2);
+  });
+  assert.equal(outer.code, "incomplete");
+  assert.match(outer.message, /covered 2 of 3/u);
+  assert.throws(() => compare("failed", read, (visit) => {
+    draw(visit, 0, 1);
+    throw new Error("reading failed");
+  }), /reading failed/u);
+  assert.equal(compare("next", read, (visit) => draw(visit, 2, 1, 1, 0)).code, "aligned");
 });

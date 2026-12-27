@@ -5,17 +5,14 @@ import type {
   IAutoMovieResolvedCoordinateUse,
 } from "@automovie/interface";
 
-import { holdsAt } from "../staged-motion/holdsAt";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import { cutBodies } from "./cutBodies";
-import { measureEffort } from "./measureEffort";
-import { prepareBearingMeasure } from "./prepareBearingMeasure";
+import { prepareEfforts } from "./prepareEfforts";
 import { sampleSeen } from "./sampleSeen";
 import { seenSeconds } from "./seenSeconds";
-import { tieStretches } from "./tieStretches";
 
 /**
  * The share of its strength that a coordinate needs, of a turn that several share the
@@ -25,38 +22,44 @@ import { tieStretches } from "./tieStretches";
  * Nothing bounds a load between two readings, so the answer over a time is one by samples. Where a
  * strength is not stated, the greatest load over all of them is told with it, so that one answer
  * holds for the whole time.
+ *
+ * @param efforts Reads the efforts of the body, shared by all questions about it.
+ * @param question The place of these coordinates among those that `efforts` answers.
  */
 export function sourceEffort(
   context: IMeasureContext,
   { body, coordinates }: IAutoMovieResolvedCoordinateUse,
   interval: IAutoMovieMotionInterval,
+  efforts: ReturnType<typeof prepareEfforts> = prepareEfforts(context, body, [
+    [...coordinates],
+  ]),
+  question: number = 0,
 ): IMeasureSource {
-  const { rig } = context.staging.bodies[body]!;
-  const asked: readonly number[] = [...coordinates];
-  const stretches = tieStretches(context, body);
   const cuts: readonly number[] = [
     ...cutBodies(context.motion, [body], interval),
-    ...stretches.slice(1).map((one) => one.interval.start),
+    ...efforts.cuts,
     ...(context.motion.bodies[body]!.opened ?? []).flatMap(({ second }) =>
       (second > interval.start && second < interval.end ? [second] : [])),
   ];
-  const measure = prepareBearingMeasure(context);
-  const { read } = sampleSeen((second, side) => measureEffort(
-    context,
-    body,
-    stretches.find((one) => holdsAt(one.interval, second, side))?.rig ?? rig,
-    asked,
-    second,
-    side,
-    measure,
-  ));
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => efforts.read(question, second, side);
   let greatest: ReadonlyMap<string, IAutoMovieQuantity> | null = null;
   const readGreatest = (): ReadonlyMap<string, IAutoMovieQuantity> => {
     const found: Map<string, IAutoMovieQuantity> = new Map();
     for (const second of seenSeconds(interval, cuts))
-      for (const side of cuts.includes(second) || second === interval.end ? SIDES : SIDES.slice(1)) {
+      for (
+        const side of
+        cuts.includes(second) || second === interval.end ? SIDES : SIDES.slice(1)
+      ) {
         const one: IMeasureRange | IMeasureOpen = read(second, side);
-        if (one.type === "open" && one.needed && (found.get(one.missing)?.value ?? -1) < one.needed.value)
+        if (
+          one.type === "open" &&
+          one.needed &&
+          (found.get(one.missing)?.value ??
+          -1) < one.needed.value
+        )
           found.set(one.missing, one.needed);
       }
     return found;

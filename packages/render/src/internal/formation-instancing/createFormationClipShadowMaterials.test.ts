@@ -12,11 +12,12 @@ import { createFormationClipLiteral } from "../test/render/createFormationClipLi
  *
  * Scenarios, over a palette [a, b, a] of two distinct materials:
  *
- * 1. Before any draw both projections share the key of identity 0,
- *    `automovie-formation-cycle:shadow-palette:0`.
- * 2. A draw for b selects identity 1 and asks the drawn material to update; a draw
- *    for a returns both keys to identity 0, the identity a keeps however often
- *    the palette repeats it.
+ * 1. Before any draw both projections share the key of identity 0.
+ * 2. A draw for b gives the drawn projection identity 1 and asks it to update; the
+ *    other projection, which was not drawn, keeps identity 0.
+ * 3. A draw for a with the state that b had shares the program of b and asks for
+ *    nothing. Only when a brings another alpha test does the projection take the
+ *    identity 0, which a keeps however often the palette repeats it.
  *
  */
 test("creates shadow materials that follow the formation cycle", (): void => {
@@ -33,16 +34,26 @@ test("creates shadow materials that follow the formation cycle", (): void => {
       shadows.distance.customProgramCacheKey(),
     ];
   }
-  const first: string = "automovie-formation-cycle:shadow-palette:0";
+  const [first] = keys();
   assert.deepEqual(keys(), [first, first]);
   const version: number = shadows.depth.version;
   shadows.beforeDraw(shadows.depth, b);
-  const second: string = "automovie-formation-cycle:shadow-palette:1";
+  const [second] = keys();
+  assert.notEqual(second, first);
   assert.deepEqual([...keys(), shadows.depth.version],
-    [second, second, version + 1],
+    [second, first, version + 1],
   );
-  shadows.beforeDraw(shadows.distance, a);
-  assert.deepEqual(keys(), [first, first]);
+  shadows.beforeDraw(shadows.depth, a);
+  assert.deepEqual([...keys(), shadows.depth.version],
+    [second, first, version + 1],
+  );
+  shadows.depth.alphaTest = 0.5;
+  // Three itself raises the version when an alpha test begins.
+  const tested: number = shadows.depth.version;
+  shadows.beforeDraw(shadows.depth, a);
+  assert.deepEqual([...keys(), shadows.depth.version],
+    [first, first, tested + 1],
+  );
   shadows.dispose();
   a.dispose();
   b.dispose();

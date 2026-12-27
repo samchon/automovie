@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
@@ -39,10 +40,10 @@ const burner = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...changes,
   });
 
-const faulty = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
-  create,
-  faults: true,
-});
+const faulty = (
+  create: () => IAutoMovieModelDeclaration,
+  faults: string,
+): IArchetypeCase => ({ create, faults });
 
 /** What a sitter and a hand need of the cushion, mat, stick and burner. */
 export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -87,8 +88,9 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-meditation-cushion-foreign-dimension": faulty(() =>
-    cushion({ thickness: prayerMat.thickness }),
+  "ritual-props-meditation-cushion-foreign-dimension": faulty(
+    () => cushion({ thickness: prayerMat.thickness }),
+    OTHER_KIND_REASON,
   ),
   "ritual-props-prayer-mat-rest": {
     create: () => mat(),
@@ -154,18 +156,21 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-prayer-mat-foreign-dimension": faulty(() =>
-    mat({ diameter: meditationCushion.diameter }),
+  "ritual-props-prayer-mat-foreign-dimension": faulty(
+    () => mat({ diameter: meditationCushion.diameter }),
+    OTHER_KIND_REASON,
   ),
   "ritual-props-prayer-mat-square": {
     create: () => mat({ width: 1.2 }),
     promises: [RESTING_PROMISE, spanPromise("x", "width", ["mat"])],
   },
-  "ritual-props-prayer-mat-knees-off-the-mat": faulty(() =>
-    mat({ kneeDistance: 0.05 }),
+  "ritual-props-prayer-mat-knees-off-the-mat": faulty(
+    () => mat({ kneeDistance: 0.05 }),
+    "The knee zone lies on the mat.",
   ),
-  "ritual-props-prayer-mat-palms-off-the-mat": faulty(() =>
-    mat({ palmDistance: 1.12 }),
+  "ritual-props-prayer-mat-palms-off-the-mat": faulty(
+    () => mat({ palmDistance: 1.12 }),
+    "The palm zone lies on the mat.",
   ),
   "ritual-props-prayer-mat-without-places": {
     create: () =>
@@ -182,10 +187,14 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("top", "y", 0),
     ],
   },
-  "ritual-props-prayer-mat-forehead-off-the-mat": faulty(() =>
-    mat({ foreheadDistance: 1.12 }),
+  "ritual-props-prayer-mat-forehead-off-the-mat": faulty(
+    () => mat({ foreheadDistance: 1.12 }),
+    "The forehead zone lies on the mat.",
   ),
-  "ritual-props-prayer-mat-wide-zones": faulty(() => mat({ zoneWidth: 0.8 })),
+  "ritual-props-prayer-mat-wide-zones": faulty(
+    () => mat({ zoneWidth: 0.8 }),
+    "The zones lie within the mat's width.",
+  ),
   "ritual-props-incense-stick-rest": {
     create: () => stick(),
     promises: [
@@ -217,14 +226,17 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-incense-stick-foreign-dimension": faulty(() =>
-    stick({ ashDepth: incenseBurner.ashDepth }),
+  "ritual-props-incense-stick-foreign-dimension": faulty(
+    () => stick({ ashDepth: incenseBurner.ashDepth }),
+    OTHER_KIND_REASON,
   ),
-  "ritual-props-incense-stick-bare-too-long": faulty(() =>
-    stick({ bareLength: 0.3 }),
+  "ritual-props-incense-stick-bare-too-long": faulty(
+    () => stick({ bareLength: 0.3 }),
+    "The bare end is part of the stick.",
   ),
-  "ritual-props-incense-stick-thin-coating": faulty(() =>
-    stick({ coatedDiameter: 0.001 }),
+  "ritual-props-incense-stick-thin-coating": faulty(
+    () => stick({ coatedDiameter: 0.001 }),
+    "The coating wraps the core.",
   ),
   "ritual-props-incense-burner-rest": {
     create: () => burner(),
@@ -265,16 +277,20 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "ritual-props-incense-burner-foreign-dimension": faulty(() =>
-    burner({ bareLength: incenseStick.bareLength }),
+  "ritual-props-incense-burner-foreign-dimension": faulty(
+    () => burner({ bareLength: incenseStick.bareLength }),
+    OTHER_KIND_REASON,
   ),
-  "ritual-props-incense-burner-solid-wall": faulty(() =>
-    burner({ wallThickness: 0.04 }),
+  "ritual-props-incense-burner-solid-wall": faulty(
+    () => burner({ wallThickness: 0.04 }),
+    "The wall leaves room for ash above the floor.",
   ),
-  "ritual-props-incense-burner-overfilled": faulty(() =>
-    burner({ ashDepth: 0.052 }),
+  "ritual-props-incense-burner-overfilled": faulty(
+    () => burner({ ashDepth: 0.052 }),
+    "The ash stays inside the bowl.",
   ),
-  "ritual-props-incense-burner-wide-feet": faulty(() =>
-    burner({ footDiameter: 0.02 }),
+  "ritual-props-incense-burner-wide-feet": faulty(
+    () => burner({ footDiameter: 0.02 }),
+    "The three feet stand under the floor.",
   ),
 };

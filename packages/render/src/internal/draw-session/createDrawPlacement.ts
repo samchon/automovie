@@ -2,6 +2,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAutoMovieRenderSectionRenderer";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { countDrawSeeks } from "./countDrawSeeks";
+import { preparePlayedTrails } from "./preparePlayedTrails";
 
 /**
  * Open the placement of a draw page's subject, with no inspection applied and no
@@ -24,16 +25,18 @@ export function createDrawPlacement(
   renderer: IAutoMovieRenderSectionRenderer,
   reusesPlacement: boolean = false,
 ): IDrawPlacement {
+  const placed: IAutoMovieRenderDrawScene = reusesPlacement
+    ? countDrawSeeks(scene, (): void => {
+        ++placement.seeks;
+      })
+    : scene;
   const placement: IDrawPlacement = {
     name,
-    scene: reusesPlacement
-      ? countDrawSeeks(scene, (): void => {
-          ++placement.seeks;
-        })
-      : scene,
+    scene: placed,
     renderer,
     applied: null,
     framings: new Map(),
+    trails: preparePlayedTrails(name, placed),
     reusesPlacement,
     seeks: 0,
     settled: null,

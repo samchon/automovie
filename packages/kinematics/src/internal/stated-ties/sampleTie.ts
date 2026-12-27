@@ -1,22 +1,32 @@
-import type { AutoMovieCompilerSide } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { ISampled } from "../least-work/ISampled";
 import type { ISampledRow } from "../least-work/ISampledRow";
-import { poseStatement } from "../least-work/poseStatement";
+import { prepareStatementPose } from "../least-work/prepareStatementPose";
 import { weighRows } from "../least-work/weighRows";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
+import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { measureStatement } from "../statement-measuring/measureStatement";
 import { sweepScene } from "../statement-measuring/sweepScene";
+import type { IFollowedTie } from "./IFollowedTie";
 import type { ITieGround } from "./ITieGround";
+import { bindTie } from "./bindTie";
 import type { followTie } from "./followTie";
 import { groundTieAt } from "./groundTieAt";
 import { measureTie } from "./measureTie";
 import { prepareTieGround } from "./prepareTieGround";
 
-/** Read a stated tie on a movement at one second, or say what is missing. */
+/**
+ * Read a stated tie on a movement at one second, or say what is missing.
+ *
+ * What follows a tie through the movement reads the bodies at that second, so they are not read again for the law.
+ */
 export function sampleTie(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads" | "pieces" | "tracks">,
   number: number,
@@ -24,15 +34,21 @@ export function sampleTie(
   second: number,
   side: AutoMovieCompilerSide,
   prepared?: ITieGround | null,
+  poseAt: ReturnType<typeof prepareStatementPose> = prepareStatementPose(
+    props,
+    number,
+  ),
 ): ISampled | string {
   const { staging, schedule, tracks = [] } = props;
-  const stood = poseStatement(props, number, second, side);
+  const looked: IFollowedTie.ILook | string | null = followed &&
+    followed.look(second, side);
+  if (looked !== null && typeof looked !== "string")
+    return weighTie(staging, number, second, looked.scene, bindTie(followed!.ground, looked.tied), [...looked.findings]);
+  const stood: ReturnType<typeof poseAt> = poseAt(second, side);
   if (typeof stood === "string") return stood;
-  const tied: AutoMovieKinematicsStatementMeasuring.ITied | string | null =
-    followed === null ? null : followed(second, side);
-  if (typeof tied === "string") return tied;
-  const tieGround: ITieGround | null =
-    prepared ?? followed?.ground ?? prepareTieGround(staging, number);
+  if (looked !== null) return looked;
+  const tieGround: ITieGround | null = prepared ??
+    prepareTieGround(staging, number);
   if (tieGround === null) {
     const measured = measureStatement({
       staging,
@@ -43,7 +59,7 @@ export function sampleTie(
       seconds: schedule.seconds,
       ways: [],
       moved: [],
-      tied: tied === null ? [] : [tied],
+      tied: [],
       solids: null,
       bases: null,
       unknowns: [],
@@ -73,17 +89,30 @@ export function sampleTie(
     seconds: schedule.seconds,
     kept: stood.kept,
     tracks,
-    tied,
+    tied: null,
   });
-  const compared: readonly IComparedRow[] = ask === null
+  return weighTie(
+    staging,
+    number,
+    second,
+    ask && sweepScene(ground, stood.pose, []),
+    ask,
+    findings,
+  );
+}
+
+/** Compare the bodies of a scene with the law of a tie. */
+function weighTie(
+  staging: IAutoMovieResolvedStaging,
+  number: number,
+  second: number,
+  scene: IMeasuringScene | null,
+  ask: ReturnType<typeof bindTie> | null,
+  findings: StagedFinding[],
+): ISampled | string {
+  const compared: readonly IComparedRow[] = ask === null || scene === null
     ? []
-    : measureTie(
-        staging,
-        sweepScene(ground, stood.pose, []),
-        ask,
-        number,
-        findings,
-      );
+    : measureTie(staging, scene, ask, number, findings);
   const measured = answerWith(compared, findings);
   const [stands] = measured.success
     ? (measured.warnings ?? [])

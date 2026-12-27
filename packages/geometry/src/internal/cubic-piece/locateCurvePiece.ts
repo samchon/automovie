@@ -2,6 +2,7 @@ import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { ICurveSpot } from "./ICurveSpot";
 import { curveKnotSecond } from "./curveKnotSecond";
+import { locateCurvePass } from "./locateCurvePass";
 
 /**
  * Find the piece of a curve that holds at a second as seen from one side.
@@ -20,6 +21,7 @@ export function locateCurvePiece(
   side: AutoMovieCompilerSide,
   passes: number = 1,
 ): ICurveSpot {
+  const pass = locateCurvePass(times, second, side, passes);
   const last: number = times.length - 1;
   const isLeft: boolean = side === "left";
   const firstTime: number = times[0]!;
@@ -34,27 +36,10 @@ export function locateCurvePiece(
       outside: true,
     };
 
-  let pass: number = 0;
-  if (passes > 1) {
-    const period: number = times[last]! - firstTime;
-    pass = Math.floor((second - firstTime) / period);
-    pass = Math.max(0, Math.min(passes - 1, pass));
-    while (pass < passes - 1) {
-      const nextBegin: number = curveKnotSecond(times, 0, pass + 1);
-      if (isLeft ? nextBegin < second : nextBegin <= second) ++pass;
-      else break;
-    }
-    while (pass > 0) {
-      const curBegin: number = curveKnotSecond(times, 0, pass);
-      if (isLeft ? !(curBegin < second) : !(curBegin <= second)) --pass;
-      else break;
-    }
-  }
-
   let low: number = 0;
   let high: number = last;
   while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
+    const middle: number = low + Math.floor((high - low) / 2);
     const midTime: number = curveKnotSecond(times, middle, pass);
     if (isLeft ? midTime < second : midTime <= second) low = middle;
     else high = middle;

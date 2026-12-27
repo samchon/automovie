@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
@@ -52,7 +52,7 @@ export function prepareHumanJointSkinLoss(
   for (let i = 0; i < indices.length; i += 3) {
     const own: AutoMovieVector3Tuple = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
     if (!own.every((v) => bent[v])) continue;
-    const area: number = Math.hypot(...normalOf(positions, own)) / 2;
+    const area: number = AutoMovieGeometryMath.hypot(...normalOf(positions, own)) / 2;
     if (area === 0) continue;
     const face: IFace = { corners: own, area };
     faces.push(face);
@@ -81,13 +81,13 @@ export function prepareHumanJointSkinLoss(
     );
     let lost: number = 0;
     for (const [{ area }, normal] of normals)
-      if (Math.hypot(...normal) / 2 < SQUEEZED * area) lost += area;
+      if (AutoMovieGeometryMath.hypot(...normal) / 2 < SQUEEZED * area) lost += area;
     let turned: number = 0;
     for (const [a, b] of open)
       if (cosine(normals.get(a)!, normals.get(b)!) < CLOSED) turned += (a.area + b.area) / 3;
     return {
       // A flat patch of skin has no spread to lose.
-      hull: size > 0 ? Math.cbrt(spreadOf(posed, cloud) / size) : 1,
+      hull: size > 0 ? AutoMovieGeometryMath.pow(spreadOf(posed, cloud) / size, 1 / 3) : 1,
       lost: lost / whole,
       turned: turned / whole,
     };

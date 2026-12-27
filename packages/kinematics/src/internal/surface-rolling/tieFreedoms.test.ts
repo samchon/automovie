@@ -46,6 +46,25 @@ describe("The ways in which tied coordinates move", (): void => {
     assert.ok(Math.abs(way![piston]! / way![turn]! + (0.05 * Math.PI) / 180) < 1e-12, `${way}`);
   });
 
+  test("a zero share fixes only its part and keeps the other rates proportional in any order", () => {
+    for (const order of ["abc", "bca", "cab"]) {
+      const parts = Array.from(order, (id) => ({
+        coordinate: hub(id), share: id === "a" ? 0 : id === "b" ? 0.25 : 0.75,
+      }));
+      const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+        rig: { ...drawCart(["a", "b", "c"].map((id) => ({ id, radius: 0.2 }))), shares: [{ id: "axle", parts }] },
+      }));
+      const ways = tieFreedoms(rig, new Float64Array(3), [0, 1, 2]);
+      assert.equal(ways.length, 1);
+      const [zero, small, large] = ways[0]!;
+      assert.ok(zero === 0 && small !== 0 && 3 * small! === large, order);
+      assert.deepEqual(openCoordinates(rig, [0], new Set()), []);
+      assert.deepEqual(openCoordinates(rig, [2], new Set([1])), []);
+      assert.deepEqual(openCoordinates(rig, [1], new Set([2])), []);
+      assert.deepEqual(openCoordinates(rig, [2], new Set([0])), [1, 2]);
+    }
+  });
+
   test("one that is tied to a coordinate at rest does not move", (): void => {
     const rig = read([gear]);
     assert.deepEqual(tieFreedoms(rig, new Float64Array(3), [0, 2]).map((way) => Array.from(way)), [[0, 0, 1]]);

@@ -60,7 +60,9 @@ function open(
       if (rig?.has(joint)) return rig.stand(joint, offset);
       const node: THREE.Object3D | undefined = nodes.get(joint);
       const { x, y, z } = offset ?? { x: 0, y: 0, z: 0 };
-      return node ? new THREE.Vector3(x, y, z).applyMatrix4(node.matrixWorld) : null;
+      return node
+        ? new THREE.Vector3(x, y, z).applyMatrix4(node.matrixWorld)
+        : null;
     },
   };
 }

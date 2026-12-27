@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairGroup } from "./IHumanHairGroup";
@@ -46,7 +47,9 @@ export function groupHumanHair(
     if (members === undefined) seams.set(seam, [hair]);
     else members.push(hair);
   }
-  const nodes: INode[] = [...seams].map(([seam, members]): INode => analyse(members, seam));
+  const nodes: INode[] = [...seams].map(([seam, members]): INode =>
+    analyse(members, seam),
+  );
   const heap: number[] = [];
   const better = (a: number, b: number): boolean => {
     const sa: number = nodes[a]!.score;
@@ -77,7 +80,9 @@ export function groupHumanHair(
         if (leftChild >= n) break;
         const rightChild: number = leftChild + 1;
         const bestChild: number =
-          rightChild < n && better(heap[rightChild]!, heap[leftChild]!) ? rightChild : leftChild;
+          rightChild < n && better(heap[rightChild]!, heap[leftChild]!)
+            ? rightChild
+            : leftChild;
         if (!better(heap[bestChild]!, heap[i]!)) break;
         const swap: number = heap[bestChild]!;
         heap[bestChild] = heap[i]!;
@@ -120,12 +125,23 @@ export function groupHumanHair(
     for (let m: number = 0; m < memberCount; ++m) {
       const hair: number = members[m]!;
       const distance: number = measure(rows.get(hair)!, mean);
-      if (distance < near) { near = distance; leader = hair; }
-      if (distance > far) { far = distance; pole = hair; }
+      if (distance < near) {
+        near = distance;
+        leader = hair;
+      }
+      if (distance > far) {
+        far = distance;
+        pole = hair;
+      }
       error += distance;
     }
     return {
-      members, seam, leader, pole, mean, score: memberCount === 1 ? 0 : error + 4 * far + 0.00025 * memberCount,
+      members,
+      seam,
+      leader,
+      pole,
+      mean,
+      score: memberCount === 1 ? 0 : error + 4 * far + 0.00025 * memberCount,
     };
   }
 
@@ -169,7 +185,10 @@ export function groupHumanHair(
   /** Let every hair but the leaders change to a nearer leader of the same seam. */
   function refine(): IHumanHairGroup[] {
     const nodeCount: number = nodes.length;
-    const next: number[][] = Array.from({ length: nodeCount }, (): number[] => []);
+    const next: number[][] = Array.from(
+      { length: nodeCount },
+      (): number[] => [],
+    );
     const leaders: Float64Array[] = new Array<Float64Array>(nodeCount);
     const leaderLocks: Int32Array = new Int32Array(nodeCount);
     const bySeam: Map<string, number[]> = new Map();
@@ -186,14 +205,29 @@ export function groupHumanHair(
     }
     for (const group of bySeam.values()) {
       const groupLen: number = group.length;
-      const nearAt: number[][] = Array.from({ length: groupLen }, (): number[] => []);
-      const nearDist: number[][] = Array.from({ length: groupLen }, (): number[] => []);
+      const nearAt: number[][] = Array.from(
+        { length: groupLen },
+        (): number[] => [],
+      );
+      const nearDist: number[][] = Array.from(
+        { length: groupLen },
+        (): number[] => [],
+      );
       const insertNear = (slot: number, target: number, dist: number): void => {
         const ats: number[] = nearAt[slot]!;
         const dists: number[] = nearDist[slot]!;
         let pos: number = ats.length;
         if (pos === 12 && dist >= dists[11]!) return;
-        while (pos > 0 && (dist < dists[pos - 1]! || (dist === dists[pos - 1]! && target < ats[pos - 1]!))) --pos;
+        while (
+          pos > 0 &&
+          (dist < dists[pos -
+          1]! ||
+          (dist === dists[pos -
+          1]! &&
+          target < ats[pos -
+          1]!))
+        )
+          --pos;
         if (ats.length < 12) {
           ats.push(target);
           dists.push(dist);
@@ -234,7 +268,8 @@ export function groupHumanHair(
           if (hair !== node.leader) {
             const row: Float64Array = rows.get(hair)!;
             const hairLock: number = locks.of[hair]!;
-            let score: number = measure(row, li) + (lockI === hairLock ? 0 : 0.0002);
+            let score: number = measure(row, li) +
+              (lockI === hairLock ? 0 : 0.0002);
             const limit: number = 4 * score;
             for (let n: number = 0; n < nearLen; ++n) {
               if (dists[n]! > limit) break;
@@ -257,7 +292,10 @@ export function groupHumanHair(
       }
     }
     return next.map((members: number[], i: number): IHumanHairGroup => {
-      const { leader }: INode = analyse(members.sort((p: number, q: number): number => p - q), nodes[i]!.seam);
+      const { leader }: INode = analyse(
+        members.sort((p: number, q: number): number => p - q),
+        nodes[i]!.seam,
+      );
       return { members, leader };
     });
   }
@@ -278,23 +316,32 @@ interface INode extends IHumanHairGroup {
  * Way of a hair past the shoulder: zero for none, one behind and two before it. The
  * approach decides, for a tip can curl back across the body.
  */
-function routeOf({ positions, points }: IHumanHairStrands, hair: number, centre: AutoMovieVector3Tuple): number {
+function routeOf(
+  { positions, points }: IHumanHairStrands,
+  hair: number,
+  centre: AutoMovieVector3Tuple,
+): number {
   for (let k: number = 1; k < points; ++k) {
     const at: number = 3 * (points * hair + k);
     const ahead: number = positions[at]! - centre[0] + 0.01;
-    if (positions[at + 1]! - centre[1] < -0.08 && Math.abs(ahead) > 0.012) return ahead < 0 ? 1 : 2;
+    if (positions[at +
+      1]! - centre[1] < -0.08 && Math.abs(ahead) > 0.012)
+      return ahead < 0 ? 1 : 2;
   }
   return 0;
 }
 
 /** Thirteen places, three bends, the length and five stations of one hair, metres. */
-function describe({ positions, points }: IHumanHairStrands, hair: number): Float64Array {
+function describe(
+  { positions, points }: IHumanHairStrands,
+  hair: number,
+): Float64Array {
   const row: Float64Array = new Float64Array(PLACES + 9 + 1 + 15);
   const start: number = 3 * points * hair;
   const arc: Float64Array = new Float64Array(points);
   for (let k: number = 1; k < points; ++k) {
     const at: number = start + 3 * k;
-    arc[k] = arc[k - 1]! + Math.hypot(
+    arc[k] = arc[k - 1]! + AutoMovieGeometryMath.hypot(
       positions[at]! - positions[at - 3]!, positions[at + 1]! - positions[at - 2]!, positions[at + 2]! - positions[at - 1]!,
     );
   }
@@ -312,14 +359,26 @@ function describe({ positions, points }: IHumanHairStrands, hair: number): Float
   for (let j: number = 0; j < 3; ++j)
     for (let axis: number = 0; axis < 3; ++axis) {
       const at: number = 3 * (5 + 3 * j) + axis;
-      row[PLACES + 3 * j + axis] = 0.65 * (row[at - 3]! - 2 * row[at]! + row[at + 3]!);
+      row[PLACES +
+        3 * j +
+        axis] =
+        0.65 * (row[at -
+        3]! - 2 * row[at]! +
+        row[at +
+        3]!);
     }
   row[PLACES + 9] = 0.45 * length;
   // The source's hairs have 24 stations, of which these are the 4th, 8th and so on.
   for (let j: number = 0; j < 5; ++j) {
     const station: number = Math.round((4 * j + 4) / 23 * (points - 1));
     for (let axis: number = 0; axis < 3; ++axis)
-      row[PLACES + 10 + 3 * j + axis] = 1.5 * positions[start + 3 * station + axis]!;
+      row[PLACES +
+        10 +
+        3 * j +
+        axis] =
+        1.5 * positions[start +
+        3 * station +
+        axis]!;
   }
   return row;
 }
@@ -333,7 +392,11 @@ function measure(a: Float64Array, b: Float64Array): number {
   return sum;
 }
 
-function measureBounded(a: Float64Array, b: Float64Array, limit: number): number {
+function measureBounded(
+  a: Float64Array,
+  b: Float64Array,
+  limit: number,
+): number {
   let sum: number = 0;
   for (let i: number = 0; i < a.length; ++i) {
     const diff: number = a[i]! - b[i]!;

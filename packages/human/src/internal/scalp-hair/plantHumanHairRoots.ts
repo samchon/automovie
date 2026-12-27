@@ -67,14 +67,14 @@ export function plantHumanHairRoots(
     // outside than its own size holds no hair.
     if (
       Math.max(inside[a]!, inside[b]!, inside[c]!) <
-        -REACH - Math.hypot(ux, uy, uz) - Math.hypot(vx, vy, vz)
+        -REACH - Math.sqrt(ux * ux + uy * uy + uz * uz) - Math.sqrt(vx * vx + vy * vy + vz * vz)
     )
       continue;
     const nx: number = uy * vz - uz * vy;
     const ny: number = uz * vx - ux * vz;
     const nz: number = ux * vy - uy * vx;
     faces.push(i);
-    crosses.push(Math.hypot(nx, ny, nz));
+    crosses.push(Math.sqrt(nx * nx + ny * ny + nz * nz));
     for (const vertex of [a, b, c]) {
       normals[3 * vertex]! += nx;
       normals[3 * vertex + 1]! += ny;
@@ -123,7 +123,9 @@ export function plantHumanHairRoots(
             axis]! + s * normals[3 * c +
             axis]!;
       }
-      const size: number = Math.hypot(n[0]!, n[1]!, n[2]!);
+      const size: number = Math.sqrt(
+        n[0]! * n[0]! + n[1]! * n[1]! + n[2]! * n[2]!,
+      );
       outward.push(n[0]! / size, n[1]! / size, n[2]! / size);
       edges.push(edge);
       keys.push(random.key());

@@ -17,12 +17,11 @@ export function settleClipTracks(
   tell: ClipFindingReport,
 ): IAutoMovieClip {
   let { duration } = clip;
-  if (!(duration >= 0 && duration < Infinity)) {
-    duration =
-      clip.tracks.reduce((last, { times }) => times.reduce((
-      most,
-      time,
-    ) => (time < Infinity ? Math.max(most, time) : most), last), 0);
+  if (duration < 0) {
+    duration = clip.tracks.reduce(
+      (last, { times }) => times.reduce((most, time) => Math.max(most, time), last),
+      0,
+    );
     tell({
       kind: "range",
       segments: ["clip", "duration"],
@@ -116,9 +115,6 @@ function settleTrack(
     time,
     row: values.slice(stride * key, stride * (key + 1)),
   }));
-  const lost: number = values.findIndex((value) => !Number.isFinite(value));
-  if (lost >= 0)
-    add("values", { kind: "range", value: lost, expected: "Finite numbers", reason: `Number ${lost} of the values of ${name} is not finite. Its key is taken out.`, fix: "Write the number that was recorded." });
   const turned: number = 4 * (parts === 3 ? 1 : 0);
   const lengthOf = ({ row }: IKey): number => M.hypot(
     row[turned]!,
@@ -126,17 +122,18 @@ function settleTrack(
     row[turned + 2]!,
     row[turned + 3]!,
   );
-  const whole: readonly IKey[] = all.filter(
-    ({ row }) => row.length === stride && row.every(Number.isFinite),
-  );
+  const whole: readonly IKey[] = all.filter(({ row }) => row.length === stride);
+  const hasTurn = (key: IKey): boolean => {
+    const length = lengthOf(key);
+    // The length of four recorded components can overflow binary64.
+    return length !== 0 && length !== Infinity;
+  };
   const none: IKey | undefined = path === "rotation"
-    ? whole.find((key) => lengthOf(key) === 0)
+    ? whole.find((key) => !hasTurn(key))
     : undefined;
   if (none)
     add("values", { kind: "range", value: all.indexOf(none), expected: "Quaternions of length 1", reason: `Key ${all.indexOf(none)} of ${name} is no attitude and is taken out.`, fix: "Write the attitude that was recorded." });
-  let keys: readonly IKey[] = none
-    ? whole.filter((key) => lengthOf(key) > 0)
-    : whole;
+  let keys: readonly IKey[] = none ? whole.filter(hasTurn) : whole;
   // The tangents of a cubic track belong to its numbers as they are, and a reading brings those to unit length.
   const long: IKey | undefined = path === "rotation" && parts === 1
     ? keys.find((key) => Math.abs(lengthOf(key) - 1) > UNIT_TOLERANCE)
@@ -159,15 +156,13 @@ function settleTrack(
     });
   }
 
-  const late: number = times.findIndex(
-    (time) => !(time >= 0 && time <= duration),
-  );
+  const late: number = times.findIndex((time) => time < 0 || time > duration);
   if (late >= 0)
     add("times", { kind: "range", value: times[late]!, expected: `Seconds from 0 to ${duration}`, reason: `Key ${late} of ${name} stands at ${times[late]!} s, where the recording is not played.`, fix: "State the true duration, or take the key out." });
   if (times.some((time, key) => key > 0 && time < times[key - 1]!))
     add("times", { kind: "range", value: null, expected: "Rising seconds", reason: `The keys of ${name} are out of order. They are sorted.`, fix: "Sort the keys." }, "warning");
   // A sort keeps the order of equal seconds, so the first one written stays.
-  const sorted: readonly IKey[] = keys.filter(({ time }) => Number.isFinite(time)).sort(
+  const sorted: readonly IKey[] = [...keys].sort(
     (one, other) => one.time - other.time,
   );
   const twice: IKey | undefined = sorted.find(

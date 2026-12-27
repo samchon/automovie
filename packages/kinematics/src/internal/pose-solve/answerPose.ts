@@ -8,6 +8,7 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { isWished } from "./isWished";
 import { opposeWish } from "./opposeWish";
 import { proveMisses } from "./proveMisses";
 import { rowError } from "./rowError";
@@ -21,29 +22,34 @@ import { rowError } from "./rowError";
  * which a chain bends and the way of a mass inside its support are no wishes and get no
  * answer.
  *
- * @param settled Whether no further step improves any wish.
+ * @param stopped Why the search ended. Only where it settled is a miss the nearest that there is.
  */
 export function answerPose(
   problem: IPoseProblem,
   state: IPoseState,
-  settled: boolean,
+  stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"],
 ): readonly AutoMovieKinematicsPoseSolve.IAnswer[] {
   const { ranks, findings } = problem;
-  const wishes = state.rows.flatMap(
-    (rows: readonly IPoseRow[], rank: number) => {
-      const { phase } = ranks[rank]!;
-      return phase === 1 || phase === 2
+  const asked: readonly (readonly IPoseRow[])[] = state.rows.map((rows) =>
+    rows.filter(({ implied }) => implied !== true),
+  );
+  const wishes = asked.flatMap(
+    (rows: readonly IPoseRow[], rank: number) =>
+      (isWished(ranks[rank]!)
         ? rows.map((row: IPoseRow) => ({
             row,
             rank,
             error: Math.abs(rowError(row)),
           }))
-        : [];
-    },
+        : []),
   );
   const proven = wishes.some(({ error }) => error > 1)
     ? proveMisses(problem, state)
     : [];
+
+  const byRow = new Map(
+    proven.flatMap((proof) => proof.rows.map((row) => [row, proof] as const)),
+  );
 
   /** What one wish is: a statement, a pair of solids or a common mass. */
   const nameOf = ({ statement, pair, limit }: IPoseRow): string => [statement, pair, statement < 0 && pair < 0 ? limit?.body : ""].join(
@@ -57,7 +63,9 @@ export function answerPose(
         (r) => r.phase === 1 && r.rank === one.rank,
       );
       if (rankIndex < 0) continue;
-      let bucket: IPoseState.IPrunedPair[] | undefined = prunedByRank.get(rankIndex);
+      let bucket: IPoseState.IPrunedPair[] | undefined = prunedByRank.get(
+        rankIndex,
+      );
       if (bucket === undefined) {
         bucket = [];
         prunedByRank.set(rankIndex, bucket);
@@ -77,12 +85,11 @@ export function answerPose(
   };
   let wishCursor: number = 0;
   for (let rank: number = 0; rank < state.rows.length; ++rank) {
-    const { phase } = ranks[rank]!;
-    if (phase !== 1 && phase !== 2) continue;
+    if (!isWished(ranks[rank]!)) continue;
     const prunedList: readonly IPoseState.IPrunedPair[] | undefined =
       prunedByRank?.get(rank);
     let prunedCursor: number = 0;
-    const rankCount: number = state.rows[rank]!.length;
+    const rankCount: number = asked[rank]!.length;
     for (let i: number = 0; i < rankCount; ++i) {
       const { row, error } = wishes[wishCursor++]!;
       const { statement, pair, part, tolerance, unit } = row;
@@ -106,17 +113,19 @@ export function answerPose(
       const add = (
         outcome: AutoMovieKinematicsPoseSolve.IAnswer["outcome"],
       ): void => {
-        answers.push({ statement, pair, part, outcome });
+        answers.push({
+          statement,
+          pair,
+          part,
+          outcome,
+          ...(outcome.type === "impossible" && byRow.get(row)!.rows.length > 1 && { together: true as const }),
+        });
       };
       if (error <= 1) {
         add({ type: "met", remains, by: "samples" });
         continue;
       }
-      const proof = pair < 0 && statement >= 0
-        ? proven.find(
-            (one) => one.statement === statement && one.parts.includes(part),
-          )
-        : undefined;
+      const proof = byRow.get(row);
       if (proof !== undefined) {
         add({
           type: "impossible",
@@ -126,12 +135,18 @@ export function answerPose(
         });
         continue;
       }
-      if (!settled) {
-        add({
-          type: "undecided",
-          reason: "The rounds were used up while a further step could still improve a wish.",
-          termination: "exhausted",
-        });
+      if (stopped !== "settled") {
+        add(stopped === "rounds"
+          ? {
+              type: "undecided",
+              reason: "The rounds were used up while a further step could still improve a wish.",
+              termination: "exhausted",
+            }
+          : {
+              type: "undecided",
+              reason: "By the slopes of this pose a wish could still be improved, but no step did it.",
+              termination: "stalled",
+            });
         continue;
       }
       const name: string = `${rank}/${nameOf(row)}`;

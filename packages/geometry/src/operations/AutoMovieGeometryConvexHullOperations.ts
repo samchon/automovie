@@ -9,4 +9,5 @@ export type { IDeformedConvexHullSdfResult } from "../internal/convex-hull/defor
 export { evaluateDeformedConvexHullSdf } from "../internal/convex-hull/deformed-hull/evaluateDeformedConvexHullSdf";
 export { furthestPointSample } from "../internal/convex-hull/deformed-hull/furthestPointSample";
 export { buildPhysicalHullFaces } from "../internal/convex-hull/physical-hull/buildPhysicalHullFaces";
+export { buildPhysicalHullPlanes } from "../internal/convex-hull/physical-hull/buildPhysicalHullPlanes";
 export { readPhysicalShapeHull } from "../internal/convex-hull/physical-hull/readPhysicalShapeHull";

@@ -13,6 +13,7 @@ import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLOR
 import { VESSEL_UNITS } from "../../../internal/container-geometry/VESSEL_UNITS";
 import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
 import { createCookingPotLid } from "../../../internal/container-geometry/createCookingPotLid";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */
 export namespace AutoMovieArchetypeCookingPot {
@@ -21,7 +22,8 @@ export namespace AutoMovieArchetypeCookingPot {
    *
    * The saucepan's grip extends along `+X`. Stockpot grips run along
    * Z on opposite X sides and have two attachments to the wall. Both forms
-   * expose an upward rim and supported inner floor.
+   * expose an upward rim and supported inner floor. Use `detail: "high"` to round the
+   * bottom, roll the rim and shape the handles and the knob.
    *
    * @param params Required saucepan or stockpot kind, its mass, and optional
    *   scene ID, sizes, build and lid. The ID defaults to the kind.
@@ -60,7 +62,7 @@ export namespace AutoMovieArchetypeCookingPot {
   }
 
   /** Parameters of a lid of its own. */
-  export interface ILidParams {
+  export interface ILidParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     readonly location?: IAutoMovieCompilerLocation;
 

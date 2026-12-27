@@ -2,6 +2,7 @@ import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { IDrawFault } from "../draw-faults/IDrawFault";
+import type { IModelAssembly } from "./IModelAssembly";
 import type { IModelPartTemplate } from "./IModelPartTemplate";
 import type { IRigRest } from "./IRigRest";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
@@ -19,6 +20,9 @@ export interface IModelTemplate {
   >;
   /** What is told of rigid parts that lie in each other, for a model with a rig. */
   readonly overlaps: readonly IDrawFault[];
+
+  /** How the parts of a model without a rig stand, once its first copy was mounted. */
+  assembly?: IModelAssembly;
 
   /** Bytes of all sparse morph textures. */
   readonly morphBytes: number;

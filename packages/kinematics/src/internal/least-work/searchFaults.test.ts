@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IFaults } from "./IFaults";
 import { fillCells } from "./fillCells";
+import { heldSlip } from "./heldSlip";
 import { readCells } from "./readCells";
 import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
@@ -30,11 +31,26 @@ describe("Where something that is asked does not hold", (): void => {
     return { found, seconds };
   };
 
+  test("a proof skips only the interior of a moving span and observes the requested side of an instant", () => {
+    const probes: [number, string][] = [];
+    const interval = { start: 0, end: 1, still: false };
+    const at = { start: 1, end: 1, still: false };
+    const found = searchFaults({
+      parts: [interval, at], side: "left",
+      within: () => true,
+      read: (second, side) => {
+        probes.push([second, side]);
+        return weighRows(second, [sizeRow("x", "m", side === "left" ? 2 : 0, [0, 1], 0.1)]);
+      },
+    });
+    assert.deepEqual(probes, [[0, "right"], [1, "left"]]);
+    assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 1, end: 1 }]);
+  });
+
   test("what stands still is read at both ends alone", (): void => {
     const { found, seconds } = ask(() => 2, [[0, 60, true]]);
     assert.deepEqual(seconds, [0, 60]);
     assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 0, end: 60 }]);
-    assert.equal(found.sampled, true);
   });
 
   test("a miss between two knots is found and reaches to the readings that hold", (): void => {
@@ -47,6 +63,61 @@ describe("Where something that is asked does not hold", (): void => {
     assert.ok(miss.interval.end >= 0.6 && miss.interval.end <= 0.6 + AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-9);
     assert.ok(Math.abs(miss.worst - 0.5) < 1e-9 && Math.abs(miss.weight - 3) < 1e-9);
     assert.ok(Math.abs(Math.max(...miss.cells.weights) - miss.weight) < 1e-9);
+  });
+
+  describe("The change of a verdict", (): void => {
+    const TIME: number = 0.001;
+    /** Search one second with and without a tolerance of time, and count what that tolerance costs. */
+    const narrow = (weightOf: (second: number) => number, time: number = TIME) => {
+      const count = (within?: number): { readonly reads: number; readonly found: IFaults } => {
+        let reads: number = 0;
+        const found: IFaults = searchFaults({
+          parts: [{ start: 0, end: 1, still: false }], side: "left", ...(within === undefined ? {} : { time: within }),
+          read: (second) => {
+            ++reads;
+            return weighRows(second, [sizeRow("", "m", 0.1 * weightOf(second), [-Infinity, 0], 0.1)]);
+          },
+        });
+        return { reads, found };
+      };
+      const { reads, found } = count(time);
+      return { spent: reads - count().reads, interval: found.faults[0]!.interval, faults: found.faults.length };
+    };
+
+    test("is enclosed within the tolerance of time by three readings where the weight is smooth", (): void => {
+      // Above 1 from 0.4 to 0.6 s. Halving a picture of 1/60 to 1/30 s takes five readings for each change.
+      const { spent, interval, faults } = narrow((second) => 1.2 - 20 * ((second - 0.5) * (second - 0.5)));
+      assert.equal(faults, 1);
+      assert.ok(interval.start <= 0.4 && interval.start > 0.4 - TIME - 1e-12, `${interval.start} s`);
+      assert.ok(interval.end >= 0.6 && interval.end < 0.6 + TIME + 1e-12, `${interval.end} s`);
+      assert.ok(spent <= 6, `${spent} readings for two changes`);
+    });
+
+    test("costs as many readings for a tolerance four times as great", (): void => {
+      const weightOf = (second: number): number => 1.2 - 20 * ((second - 0.5) * (second - 0.5));
+      assert.equal(narrow(weightOf, 4 * TIME).spent, narrow(weightOf).spent);
+    });
+
+    test("coarsening a smooth crossing changes its bracket without saving a reading", () => {
+      for (const direction of [-1, 1]) {
+        const change = (second: number) => 1 + direction * (second - 0.415);
+        const exact = narrow(change);
+        const coarse = narrow(change, 4 * TIME);
+        assert.equal(exact.spent, 2);
+        assert.equal(coarse.spent, exact.spent);
+        const edge = direction > 0 ? "start" : "end";
+        assert.ok(Math.abs(exact.interval[edge] - 0.415) <= TIME);
+        assert.ok(Math.abs(coarse.interval[edge] - 0.415) > TIME);
+      }
+    });
+
+    test("is enclosed within the tolerance of time where the weight jumps", (): void => {
+      const { spent, interval, faults } = narrow((second) => second > 0.4123 ? 40 : 0.9);
+      assert.equal(faults, 1);
+      assert.ok(interval.start <= 0.4123 && interval.start > 0.4123 - TIME - 1e-12, `${interval.start} s`);
+      // Two aims of up to two readings each and those that halve a span below 1/30 s.
+      assert.ok(spent <= 4 + Math.ceil(Math.log2(AutoMovieGeometryMotionSampling.FRAME_STEP / TIME)), `${spent} readings`);
+    });
   });
 
   test("one second alone is read once, and two misses stay two", (): void => {
@@ -83,6 +154,66 @@ describe("Where something that is asked does not hold", (): void => {
     const peak: number = (sign === 1 ? 1 : 2) * 0.02 / 3;
     assert.ok(Math.abs(found.faults[0]!.worst - peak) < 1e-12);
     assert.ok(seen.includes(0.01));
+  });
+
+  test("a steady offset cannot hide the peaks of a held point in another direction", (): void => {
+    // The signed transverse excursion is zero at the three pictures. Its squared peak
+    // in tolerance units is 4/27, so a steady offset of 0.94 puts both peaks outside.
+    const end: number = 2 * AutoMovieGeometryMotionSampling.FRAME_STEP;
+    for (const [cosine, sine] of [[1, 0], [0, 1], [0.6, 0.8]] as const)
+      for (const reverse of [false, true])
+        for (const offset of [0.5, 0.94]) {
+          const seen: number[] = [];
+          const found = searchFaults({
+            parts: [{ start: 0, end, still: false }], side: "left", held: true,
+            read: (second) => {
+              const u: number = second / end;
+              const y: number = 8 * u * (u - 0.5) * (u - 1);
+              const dy: number = 8 * (3 * u * u - 3 * u + 0.5) / end;
+              seen.push(u);
+              const rows = [
+                { ...sizeRow("x", "m", (cosine * offset - sine * y) * 0.001, [0, 0], 0.001), change: -sine * dy * 0.001 },
+                { ...sizeRow("y", "m", (sine * offset + cosine * y) * 0.001, [0, 0], 0.001), change: cosine * dy * 0.001 },
+              ];
+              return weighRows(second, reverse ? rows.reverse() : rows);
+            },
+          });
+          assert.equal(found.missing, null);
+          if (offset === 0.5) {
+            assert.deepEqual(seen, [0, 0.5, 1]);
+            assert.deepEqual(found.faults, []);
+          } else {
+            assert.equal(seen.length, 5);
+            assert.ok(seen.some((u) => u > 0 && u < 0.5));
+            assert.ok(seen.some((u) => u > 0.5 && u < 1));
+            assert.equal(found.faults.length, 1);
+            assert.ok(found.faults[0]!.weight > 1);
+          }
+        }
+  });
+
+  test("a repeated triangle costs one comparison per distinct pair and keeps the first witness", (): void => {
+    // Circumradius 0.55, sides 0.55 sqrt(3) < 1, but the box diagonal exceeds 1.
+    const height: number = 0.275 * Math.sqrt(3);
+    const triangle = [[0.55, 0], [-0.275, height], [-0.275, -height]] as const;
+    for (const count of [24, 48]) {
+      let reads: number = 0;
+      const samples = Array.from({ length: count }, (_, second) =>
+        weighRows(second, triangle[second % 3]!.map((value, k) => ({
+          ...sizeRow(k === 0 ? "x" : "y", "m", value, [0, 0], 1),
+          get value(): number { ++reads; return value; },
+        }))));
+      reads = 0;
+      assert.equal(heldSlip(samples), null);
+      // Two passes over both coordinates, at most two corner bounds and three distances.
+      assert.ok(reads <= 4 * count + 4 + 3 * 4, `${reads} coordinate reads`);
+    }
+    const positions = [-0.6, -0.6, 0.6, -0.6, 0.6].map((x, second) =>
+      weighRows(second, [{ ...sizeRow("x", "m", x, [0, 0], 1), pair: second === 0 ? 0 : 1 }]));
+    const slip = heldSlip(positions);
+    assert.ok(slip);
+    assert.equal(slip.second, 1);
+    assert.equal(slip.weight, 1.2);
   });
 
   test("a fixed contact can slip between two positions inside its tolerance", (): void => {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkinJaw } from "@automovie/interface";
 
 /**
@@ -18,7 +19,7 @@ export function humanJawFlexion(
   ) / diameter;
   if (!(sine >= 0 && sine <= 1))
     throw new RangeError("Incisal separation is outside the jaw's circle.");
-  const angle: number = phase + 2 * Math.asin(sine);
+  const angle: number = phase + 2 * AutoMovieGeometryMath.asin(sine);
   if (!(angle > 0 && angle < Math.PI))
     throw new RangeError("Incisal separation requires an invalid opening angle.");
   return angle;

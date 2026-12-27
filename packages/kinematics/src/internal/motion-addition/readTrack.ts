@@ -12,15 +12,14 @@ import { unrollPieces } from "./unrollPieces";
 /**
  * One coordinate of a movement as one curve over all seconds of its body. Between two parts of
  * the movement it keeps its value. `null` when no part of it lasts.
+ *
+ * @param pieces The nonempty intervals of one body in time order.
  */
 export function readTrack(
   pieces: readonly IAutoMovieResolvedPieces[],
-  body: number,
   coordinate: number,
 ): IAutoMovieStagedCurve | null {
   const parts: readonly IAutoMovieStagedCurve[] = pieces
-    .filter((one) => one.body === body && one.interval.start < one.interval.end)
-    .sort((a, b) => a.interval.start - b.interval.start)
     .map(({ interval: { start, end }, coordinates, still }) => {
       const curve: IAutoMovieStagedCurve | null = coordinates[coordinate]!;
       return curve ? spanPieces(curve, start, end) : constantPieces(still[coordinate]!, start, end);

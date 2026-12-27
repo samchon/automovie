@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { type Material, Vector3 } from "three";
@@ -159,8 +159,8 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     for (let v = 0; v < 3; ++v) {
       meshA.getVertexPosition(v, ptA);
       meshB.getVertexPosition(v, ptB);
-      assert.ok(Math.hypot(ptA.x - outA[v * 3]!, ptA.y - outA[v * 3 + 1]!, ptA.z - outA[v * 3 + 2]!) < 1e-5);
-      assert.ok(Math.hypot(ptB.x - outB[v * 3]!, ptB.y - outB[v * 3 + 1]!, ptB.z - outB[v * 3 + 2]!) < 1e-5);
+      assert.ok(AutoMovieGeometryMath.hypot(ptA.x - outA[v * 3]!, ptA.y - outA[v * 3 + 1]!, ptA.z - outA[v * 3 + 2]!) < 1e-5);
+      assert.ok(AutoMovieGeometryMath.hypot(ptB.x - outB[v * 3]!, ptB.y - outB[v * 3 + 1]!, ptB.z - outB[v * 3 + 2]!) < 1e-5);
       assert.ok(ptA.distanceTo(ptB) > 0.05);
     }
 
@@ -173,13 +173,58 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     assert.equal(template.liveInstanceCount, 1);
     assert.throws(() => a.applyPose(poseA), /disposed/);
     meshB.getVertexPosition(0, ptB);
-    assert.ok(Math.hypot(ptB.x - outB[0]!, ptB.y - outB[1]!, ptB.z - outB[2]!) < 1e-5);
+    assert.ok(AutoMovieGeometryMath.hypot(ptB.x - outB[0]!, ptB.y - outB[1]!, ptB.z - outB[2]!) < 1e-5);
 
     b.dispose();
     assert.equal(template.liveInstanceCount, 0);
     template.dispose();
     assert.equal(template.disposed, true);
     assert.throws(() => template.instantiate(), /disposed/);
+  });
+
+  test("releases every resource of an instance and of its template although some refuse", (): void => {
+    const template = prepareSceneModel(createMorphRegionTubeModel());
+    const instances = [template.instantiate(), template.instantiate()];
+    const failures: Error[] = [];
+    const released: string[] = [];
+    function refuse(name: string): never {
+      const failure: Error = new Error(name);
+      failures.push(failure);
+      throw failure;
+    }
+    const parts: PosedSkinnedMesh[] = instances.map(
+      ({ model }): PosedSkinnedMesh => model.parts.get("tube") as PosedSkinnedMesh,
+    );
+    parts.forEach(({ skeleton }, k: number): void => {
+      const dispose: () => void = skeleton.dispose.bind(skeleton);
+      skeleton.dispose = (): void => {
+        dispose();
+        released.push(`skeleton ${k}`);
+        refuse(`skeleton ${k}`);
+      };
+    });
+    const pieces: PosedSkinnedMesh[] = [parts[0]!, ...parts[0]!.children.filter(isMorphRegionMesh)];
+    pieces.forEach(({ geometry }, k: number): void =>
+      geometry.addEventListener("dispose", (): void => {
+        released.push(`geometry ${k}`);
+        if (k === 0) refuse("geometry 0");
+      }));
+    (parts[0]!.material as Material).addEventListener("dispose", (): void => void released.push("material"));
+
+    assert.throws((): void => template.dispose(true), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.errors.length, failures.length);
+      failures.forEach((failure: Error, k: number): void => assert.equal(error.errors[k], failure));
+      return true;
+    });
+    assert.deepEqual([...released].sort(), [
+      ...pieces.map((_: PosedSkinnedMesh, k: number): string => `geometry ${k}`),
+      "material", "skeleton 0", "skeleton 1",
+    ]);
+    assert.deepEqual([template.disposed, template.liveInstanceCount, ...instances.map(({ disposed }): boolean => disposed)], [true, 0, true, true]);
+    // A second request releases nothing again.
+    template.dispose(true);
+    assert.equal(released.length, pieces.length + 3);
   });
 
   test("draws a model placed once as one placed many times", (): void => {
@@ -307,7 +352,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
         out4,
       );
       assert.ok(
-        Math.hypot(pt.x - out4[6]!, pt.y - out4[7]!, pt.z - out4[8]!) < 1e-5,
+        AutoMovieGeometryMath.hypot(pt.x - out4[6]!, pt.y - out4[7]!, pt.z - out4[8]!) < 1e-5,
       );
     } finally {
       inst4.dispose();

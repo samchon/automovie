@@ -14,5 +14,9 @@ export function evenPieces(
   ramp: number,
   duration: number,
 ): ITimingPieces {
-  return segmentPieces(stretch.from, stretch.start, evenSegments(stretch, ramp, duration));
+  return segmentPieces(
+    stretch.from,
+    stretch.start,
+    evenSegments(stretch, ramp, duration),
+  );
 }

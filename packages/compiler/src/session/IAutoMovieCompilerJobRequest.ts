@@ -34,7 +34,7 @@ export interface IAutoMovieCompilerJobRequest {
    * Tell why bytes are no such result, or give null when they are.
    *
    * Stored bytes that are refused are made again. A new result that is refused is an
-   * error, and this text is its reason.
+   * error, and this text is its reason. The bytes are a copy of its own.
    */
   readonly verify: (
     bytes: Uint8Array,
@@ -51,6 +51,8 @@ export declare namespace IAutoMovieCompilerJobRequest {
   export interface IResult {
     /** Digest of the inputs that were used. Another one than the request's is refused. */
     readonly identity: string;
+
+    /** The result. The job hands them over and writes into them no more. */
     readonly bytes: Uint8Array;
   }
 

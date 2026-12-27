@@ -127,8 +127,7 @@ export function humanFootSite(
       const middle = V.prepareLerp(ankle, pivot)(0.5);
       const hit = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh, "linear")
         .allHits([middle.x, heel.y, middle.z], [0, 1, 0], Infinity).at(-1);
-      if (!hit || !(hit.distance >
-        0))
+      if (!hit || hit.distance <= 0)
         throw new Error("No dorsal surface above the measured sole.");
       point = V.subtract({ ...middle, y: heel.y + hit.distance }, ankle);
     } else if (toe) {
@@ -172,8 +171,7 @@ export function humanFootSite(
           throw new Error("Missing metatarsal breadth.");
         station = foot.frame.point(survey.ballMiddle);
         const offset = V.dot(V.subtract(station, heel), forward);
-        if (!(offset > 0 &&
-          offset < length))
+        if (offset <= 0 || offset >= length)
           throw new Error("Ball outside the measured sole.");
       } else {
         if (!positive(survey.heelBreadth))

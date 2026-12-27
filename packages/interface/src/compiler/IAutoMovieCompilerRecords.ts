@@ -48,10 +48,14 @@ export namespace IAutoMovieCompilerRecords {
     /**
      * Compute the answer from the input and from what the context reads. It has
      * no other source and no effect.
+     *
+     * `before` is a value that another version of the same identity was answered with, absent when none is
+     * held. It may spare work only: without it the answer has to be the same.
      */
     readonly compute: (
       context: IAutoMovieCompilerQueryContext,
       input: Input,
+      before?: Output | Fallback,
     ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 
     /**
@@ -69,10 +73,10 @@ export namespace IAutoMovieCompilerRecords {
     readonly key?: (input: Input) => unknown;
 
     /**
-     * Freeze plain answers in place and return them directly to outermost callers
-     * without cloning when the entire answer is deeply immutable (contains no
-     * `Map`, `ArrayBuffer`, or `ArrayBufferView`). Answers holding mutable binary
-     * views or maps are still cloned at the outermost boundary.
+     * Freeze plain answers in place and return them to outermost callers without
+     * cloning. A `Map`, `ArrayBuffer` or `ArrayBufferView` in an answer stays mutable,
+     * so it is copied for each such caller together with the objects that lead to it.
+     * Every other part is shared and frozen.
      */
     readonly frozen?: boolean;
 

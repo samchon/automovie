@@ -16,11 +16,15 @@ import { groupRigNumbers } from "../rig-reading/groupRigNumbers";
  */
 export function prepareRigNumbers(
   coordinates: readonly IAutoMovieResolvedCoordinate[],
-  numbers: ReadonlyMap<string, readonly number[]> = groupRigNumbers(coordinates),
+  numbers: ReadonlyMap<string, readonly number[]> = groupRigNumbers(
+    coordinates,
+  ),
 ): (name: IAutoMovieRigCoordinate) => number {
   return ({ of, axis }): number => {
     const own: readonly number[] = numbers.get(of) ?? [];
-    if (axis !== undefined) return own.find((one) => coordinates[one]!.axis === axis) ?? -1;
+    if (axis !== undefined)
+      return own.find((one) => coordinates[one]!.axis === axis) ??
+      -1;
     const [first = -1, next]: readonly number[] = own;
     return next === first + 1 ? -1 : first;
   };

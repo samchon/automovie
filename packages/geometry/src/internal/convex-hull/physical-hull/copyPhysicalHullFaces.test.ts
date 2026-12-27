@@ -47,19 +47,28 @@ describe("copyPhysicalHullFaces", (): void => {
     }
     assert.deepEqual(copy, source);
     assert.notEqual(Reflect.get(copy, PHYSICAL_HULL_COORDS), Reflect.get(source, PHYSICAL_HULL_COORDS));
+    assert.notEqual(copy.flat, source.flat);
+    assert.notEqual(copy.edges, source.edges);
     copy.vertices[0]!.x = 19;
     copy.centre.z = 23;
-    copy.flat!.planes.fill(17);
-    copy.edges!.pop();
     assert.deepEqual(source, buildPhysicalHullFaces(tetrahedron));
     assert.equal(source.vertices[0]!.x, 0);
   });
 
+  test("a frozen hull still has its tables, each computed once", (): void => {
+    const open: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces(tetrahedron);
+    const hull: IAutoMoviePhysicalHullFaces.IHull = Object.freeze(buildPhysicalHullFaces(tetrahedron));
+    for (const key of ["flat", "edges", PHYSICAL_HULL_COORDS]) {
+      assert.deepEqual(Reflect.get(hull, key), Reflect.get(open, key));
+      assert.equal(Reflect.get(hull, key), Reflect.get(hull, key));
+    }
+  });
+
   test("ignores materialized tables and does not merge coincident vertices", (): void => {
     const point: IAutoMovieVector3 = { x: -0, y: 2, z: 3 };
-    const source: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces([]);
-    source.vertices.push(point, { ...point }, point);
-    source.edges = [[point, point]];
+    const source: IAutoMoviePhysicalHullFaces.IHull = {
+      ...buildPhysicalHullFaces([]), vertices: [point, { ...point }, point], edges: [[point, point]],
+    };
     const copy: IAutoMoviePhysicalHullFaces.IHull = copyPhysicalHullFaces(source);
     assert.notEqual(copy.vertices[0], point);
     assert.notEqual(copy.vertices[0], copy.vertices[1]);

@@ -7,12 +7,12 @@ import type {
 
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import { difference } from "../authored-measures/difference";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { stroked } from "../rig-ties/stroked";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
@@ -20,11 +20,11 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
+import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "./AIRCRAFT_BUILD";
 import { AIRCRAFT_COLORS } from "./AIRCRAFT_COLORS";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
-import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareAircraftCabin } from "./declareAircraftCabin";
 import { declareAircraftSurfaces } from "./declareAircraftSurfaces";
 
@@ -172,9 +172,21 @@ export function createAircraft(
     right: { operator: "-", left: roof, right: bottom },
   };
 
-  const chinHalf: Bind<number> = { operator: "*", left: form.cowlHalfWidthRatio, right: half };
-  const tailBottom: Bind<number> = { operator: "*", left: form.tailBottomRatio, right: height };
-  const tailHalf: Bind<number> = { operator: "*", left: form.tailHalfWidthRatio, right: half };
+  const chinHalf: Bind<number> = {
+    operator: "*",
+    left: form.cowlHalfWidthRatio,
+    right: half,
+  };
+  const tailBottom: Bind<number> = {
+    operator: "*",
+    left: form.tailBottomRatio,
+    right: height,
+  };
+  const tailHalf: Bind<number> = {
+    operator: "*",
+    left: form.tailHalfWidthRatio,
+    right: half,
+  };
   const hulls: Bind<IAutoMovieModelElement>[] = [
     {
       // From the firewall to the spinner, narrowing round the axis.
@@ -362,7 +374,10 @@ export function createAircraft(
     tailTop,
     fin,
   });
-  const doors = tieHandledDoors<AutoMovieArchetypeAircraft.Dimension>(["leftDoor", "rightDoor"]);
+  const doors = tieHandledDoors<AutoMovieArchetypeAircraft.Dimension>([
+    "leftDoor",
+    "rightDoor",
+  ]);
   const model: IAutoMovieModelDeclaration<AutoMovieArchetypeAircraft.Affordance, AutoMovieArchetypeAircraft.Dimension> = {
     type: "model",
     id: id ?? "aircraft",
@@ -558,7 +573,13 @@ export function createAircraft(
   model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
   if (detail !== "high") return model;
   // The flat seams at the cabin roll into progressively rounder end frames.
-  const station = (z: Bind<number>, low: Bind<number>, high: Bind<number>, width: Bind<number>, cut: number) => {
+  const station = (
+    z: Bind<number>,
+    low: Bind<number>,
+    high: Bind<number>,
+    width: Bind<number>,
+    cut: number,
+  ) => {
     const roll = scaled(cut, difference(high, low));
     const top = difference(high, roll);
     const base = sum(low, roll);
@@ -593,14 +614,26 @@ export function createAircraft(
   return Detail.apply(model, {
     detail,
     drawings: [
-      { part: "cowling", form: Sketch.loft([
-        station(firewall, bottom, cowl, half, 0.04),
-        station(propeller, chin, cowl, chinHalf, 0.34),
-      ], longitudinal) },
-      { part: "tailcone", form: Sketch.loft([
-        station(tail, tailBottom, tailTop, tailHalf, 0.28),
-        station(trail, bottom, roof, half, 0.04),
-      ], longitudinal) },
+      {
+        part: "cowling",
+        form: Sketch.loft(
+          [
+            station(firewall, bottom, cowl, half, 0.04),
+            station(propeller, chin, cowl, chinHalf, 0.34),
+          ],
+          longitudinal,
+        ),
+      },
+      {
+        part: "tailcone",
+        form: Sketch.loft(
+          [
+            station(tail, tailBottom, tailTop, tailHalf, 0.28),
+            station(trail, bottom, roof, half, 0.04),
+          ],
+          longitudinal,
+        ),
+      },
     ],
   });
 }

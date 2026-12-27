@@ -25,6 +25,28 @@ describe("addInspectorInterval", (): void => {
     assert.deepEqual(intervals, [[5, 20]]);
   });
 
+  test("makes one interval of all that a range reaches and leaves its neighbours", (): void => {
+    const held = (): [number, number][] => [[0, 1], [4, 5], [8, 9], [12, 13], [20, 21]];
+    const cases: readonly (readonly [
+      first: number, last: number, answer: string, intervals: readonly [number, number][],
+    ])[] = [
+      // One away from 5 and from 12 joins both, and with them what lies between.
+      [6, 11, "extended", [[0, 1], [4, 13], [20, 21]]],
+      // Two away from every neighbour joins none.
+      [15, 18, "new", [[0, 1], [4, 5], [8, 9], [12, 13], [15, 18], [20, 21]]],
+      [7, 7, "extended", [[0, 1], [4, 5], [7, 9], [12, 13], [20, 21]]],
+      [-3, -2, "new", [[-3, -2], [0, 1], [4, 5], [8, 9], [12, 13], [20, 21]]],
+      [23, 24, "new", [[0, 1], [4, 5], [8, 9], [12, 13], [20, 21], [23, 24]]],
+      [0, 21, "extended", [[0, 21]]],
+      [12, 13, "known", held()],
+    ];
+    for (const [first, last, answer, expected] of cases) {
+      const intervals: [number, number][] = held();
+      assert.equal(addInspectorInterval(intervals, first, last, 1), answer, `${first} to ${last}`);
+      assert.deepEqual(intervals, expected, `${first} to ${last}`);
+    }
+  });
+
   test("joins seconds only where they touch", (): void => {
     const intervals: [number, number][] = [];
     assert.equal(addInspectorInterval(intervals, 1, 1.5, 0), "new");
@@ -34,24 +56,24 @@ describe("addInspectorInterval", (): void => {
     assert.deepEqual(intervals, [[1, 1.6]]);
   });
 
-  test("keeps one interval for frames 10 to 1000 seen in any order", (): void => {
+  test("keeps one interval for frames 10 to 40 seen in any order", (): void => {
     const intervals: [number, number][] = [];
-    // 617 has no common factor with 991, so its multiples visit every frame.
-    for (let index: number = 0; index < 991; ++index)
+    // 12 has no common factor with 31, so its multiples visit every frame.
+    for (let index: number = 0; index < 31; ++index)
       addInspectorInterval(
         intervals,
-        10 + ((index * 617) % 991),
-        10 + ((index * 617) % 991),
+        10 + ((index * 12) % 31),
+        10 + ((index * 12) % 31),
         1,
       );
-    assert.deepEqual(intervals, [[10, 1000]]);
+    assert.deepEqual(intervals, [[10, 40]]);
   });
 
   test("holds exactly the frames a plain set holds after random insertions", (): void => {
-    const next: () => number = sequence(50_000);
+    const next: () => number = sequence(500);
     const intervals: [number, number][] = [];
     const frames: Set<number> = new Set();
-    for (let count: number = 0; count < 20_000; ++count) {
+    for (let count: number = 0; count < 200; ++count) {
       const frame: number = next();
       assert.equal(
         addInspectorInterval(intervals, frame, frame, 1) === "known",

@@ -18,10 +18,10 @@ export interface IBlow {
   /** Part of the partner that is met, on the side from which the blow comes. */
   readonly on: string;
 
-  /** From the fighter to the partner, as both stand before. */
-  readonly distance: number;
-
-  /** Where a blow at nobody ends, counted from the hips as the fighter stood. */
+  /**
+   * Where a blow at nobody ends, counted from the hips as the fighter stood. The hips of a partner
+   * whom it meets are 0.2 farther ahead.
+   */
   readonly ends: IAutoMovieVector3;
 
   /** Where the end turns, counted from the place it meets. */
@@ -52,7 +52,7 @@ export interface IBlow {
    */
   readonly faces: readonly [winds: number, drives: number];
 
-  /** Degrees by which the hips face to the left as a kicking foot is drawn back. */
+  /** Degrees by which the hips face to the left as a kicking foot is drawn back. Half of those at the contact when absent. */
   readonly draws?: number;
 
   /** By how much the hips go ahead with the blow, and sink before it. */

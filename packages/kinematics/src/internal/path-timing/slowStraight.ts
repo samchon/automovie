@@ -14,20 +14,22 @@ export function slowStraight(
   { gain, braking }: IStraightLimits,
   { from, to, start, end }: ITimingStretch,
 ): ITimingProfile {
+  const startSquared = start * start;
+  const endSquared = end * end;
   const low: number = gain + braking > 0
     ? Math.max(
         0,
-        (gain * start ** 2 + braking * end ** 2 - 2 * gain * braking * (to - from)) / (gain + braking),
+        (gain * startSquared + braking * endSquared - 2 * gain * braking * (to - from)) / (gain + braking),
       )
-    : Math.min(start, end) ** 2;
+    : Math.min(startSquared, endSquared);
   return straightProfile(
     [
       from,
-      from + changeWay(low, start ** 2, braking),
-      to - changeWay(low, end ** 2, gain),
+      from + changeWay(low, startSquared, braking),
+      to - changeWay(low, endSquared, gain),
       to,
     ],
-    [start ** 2, low, low, end ** 2],
+    [startSquared, low, low, endSquared],
     [null, null, null],
   );
 }

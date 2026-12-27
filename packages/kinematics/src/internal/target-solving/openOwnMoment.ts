@@ -10,8 +10,8 @@ import type {
  * Leave out what is kept from the very moment that is solved.
  *
  * A direction that keeps the value it has at this moment asks nothing of the pose here,
- * and every later pose reads it from this one. A frame that stays where it is now is met
- * by any pose, so its statement counts from the next moment on.
+ * and every later pose reads it from this one. A held frame instead reads the place
+ * before this solve. Its other side can be a different body or a different link.
  */
 export function openOwnMoment(props: {
   readonly staging: IAutoMovieResolvedStaging;
@@ -22,14 +22,12 @@ export function openOwnMoment(props: {
 }): IOpened {
   const { staging, reads, seconds, second } = props;
   const changed: Map<number, IAutoMovieResolvedStatement> = new Map();
-  const met: Set<number> = new Set();
   for (const number of props.active) {
     const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
     let hold: AutoMovieResolvedNumbers<IAutoMovieDirections> | null = null;
     for (const { moment, of } of reads.statements[number]!.values) {
       if (seconds[moment] !== second) continue;
-      if (of.type === "frame") met.add(number);
-      else if (resolved.statement.type === "relation")
+      if (of.type === "direction" && resolved.statement.type === "relation")
         hold =
           { ...(hold ?? resolved.statement.hold), [of.direction]: { type: "open" } };
     }
@@ -41,7 +39,7 @@ export function openOwnMoment(props: {
       changed.size === 0
         ? staging
         : { ...staging, statements: staging.statements.map((one, number) => changed.get(number) ?? one) },
-    active: props.active.filter((number) => !met.has(number)),
+    active: props.active,
   };
 }
 

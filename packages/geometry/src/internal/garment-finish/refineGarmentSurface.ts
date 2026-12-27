@@ -1,8 +1,8 @@
+import { cosBinary64 } from "../binary64/binary64Operations";
 import type { IGarmentStencil } from "./IGarmentStencil";
 import type { IGarmentSurface } from "./IGarmentSurface";
 import { garmentLineKey } from "./garmentLineKey";
 import { refineGarmentSites } from "./refineGarmentSites";
-import { cosBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Divide every face of a cloth into four and bend the new points to the curve around them.

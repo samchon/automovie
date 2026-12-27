@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
@@ -190,8 +191,8 @@ export function buildHumanCartoonFace(
         writePupil([aperture, vertical, horizontal], (): void => {
           copyPositions(pupil.geometry, CARTOON_PUPIL_SPHERE_TEMPLATE);
           pupil.position.set(
-            eyeX + Math.sin(THREE.MathUtils.degToRad(horizontal)) * extent.x * 0.085,
-            eyeY + Math.sin(THREE.MathUtils.degToRad(vertical)) * extent.y * 0.055 * aperture,
+            eyeX + AutoMovieGeometryMath.sin(THREE.MathUtils.degToRad(horizontal)) * extent.x * 0.085,
+            eyeY + AutoMovieGeometryMath.sin(THREE.MathUtils.degToRad(vertical)) * extent.y * 0.055 * aperture,
             front + extent.z * 0.028,
           );
           pupil.scale.set(
@@ -222,7 +223,7 @@ export function buildHumanCartoonFace(
                     (0.145 +
                       inner * (1 - u) +
                       outer * u +
-                      0.018 * Math.sin(Math.PI * u)),
+                      0.018 * AutoMovieGeometryMath.sin(Math.PI * u)),
                 front + extent.z * 0.018,
               );
             },

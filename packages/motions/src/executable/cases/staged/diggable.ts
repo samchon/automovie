@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration, IAutoMovieStagingLayer } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -31,7 +32,7 @@ export function diggable({ at, half, depth, by, heap, fills = [] }: diggable.IPl
   };
   const { body, ...model } = placeModel({ declaration, at: { ...at, y: 0 }, fixed: true });
   // The slope of its rim lies below the ground beside the hole.
-  const radius: number = Math.hypot(half.x, half.z) + depth / Math.tan((LAID.earth.repose * Math.PI) / 180);
+  const radius: number = AutoMovieGeometryMath.hypot(half.x, half.z) + depth / AutoMovieGeometryMath.tan((LAID.earth.repose * Math.PI) / 180);
   return {
     ...model, body: {
       ...body, layers: [

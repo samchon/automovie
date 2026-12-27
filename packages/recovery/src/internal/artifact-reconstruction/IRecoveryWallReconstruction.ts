@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieRecoveryReconstruction } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieRecoveryReconstruction,
+} from "@automovie/interface";
 
 /** A reconstruction with the walls of open curves as they are after the joints. */
 export interface IRecoveryWallReconstruction {

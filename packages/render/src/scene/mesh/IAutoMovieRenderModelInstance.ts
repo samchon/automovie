@@ -1,8 +1,5 @@
 import type { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieRigPose,
-  IAutoMovieWind,
-} from "@automovie/interface";
+import type { IAutoMovieRigPose, IAutoMovieWind } from "@automovie/interface";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";

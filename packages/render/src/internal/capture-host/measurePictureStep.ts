@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 
 /**
@@ -17,7 +19,7 @@ export function measurePictureStep(
     for (const [index, [x, y]] of points.entries())
       longest = Math.max(
         longest,
-        Math.hypot(x - before[index]![0], y - before[index]![1]),
+        AutoMovieGeometryMath.hypot(x - before[index]![0], y - before[index]![1]),
       );
   }
   for (const id of from.keys()) if (!to.has(id)) return 1;

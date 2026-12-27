@@ -5,11 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HIGH_JUMP_BANDS } from "../../../internal/track-apparatus/HIGH_JUMP_BANDS";
 import { HIGH_JUMP_REFERENCE } from "../../../internal/track-apparatus/HIGH_JUMP_REFERENCE";
 import { HIGH_JUMP_UNITS } from "../../../internal/track-apparatus/HIGH_JUMP_UNITS";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createHighJumpArchetype } from "../../../internal/track-apparatus/createHighJumpArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The uprights and crossbar of the high jump or the pole vault. */
 export namespace AutoMovieArchetypeHighJump {
@@ -100,7 +103,10 @@ export namespace AutoMovieArchetypeHighJump {
    * An apparatus without a kind is its author's own, such as a school's. The rules do
    * not bound it, and each size without a reference is then required.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -159,6 +165,8 @@ export namespace AutoMovieArchetypeHighJump {
    * `+Y` up out of the box. The landing area is its own archetype
    * (`AutoMovieArchetypeLandingMat`), placed beyond the bar on `+Z`.
    *
+   * Use `detail: "high"` for a banded crossbar, capped uprights and the edges of their feet.
+   *
    * @param params The kind, and any dimension the
    *   author fixes; `height` is the bar's.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -171,7 +179,12 @@ export namespace AutoMovieArchetypeHighJump {
     AutoMovieArchetypeHighJump.Affordance,
     AutoMovieArchetypeHighJump.Dimension
   > {
-    return createHighJumpArchetype(params, seed);
+    const { detail, ...jump } = params;
+    return dressModel(
+      createHighJumpArchetype(jump, seed),
+      detail,
+      TRACK_DRESSES.highJump,
+    );
   }
 
   /** What each size is where its author says nothing, by kind. */

@@ -6,7 +6,15 @@ import {
 } from "@automovie/motions";
 
 import { adult, WOMAN } from "./adult";
-import { beside, facing, frame, moment, rotated, stood } from "./frame";
+import {
+  beside,
+  facing,
+  frame,
+  moment,
+  rotated,
+  stood,
+  turned,
+} from "./frame";
 import { FIRM } from "./grasps";
 import { both, type IWears, lives, looks, passing, shows } from "./shows";
 import { type IStaged, stage, START, UNSTATED } from "./stage";
@@ -172,9 +180,4 @@ export function livingBeat(): IStaged {
 }
 
 /** A screen that stands upright before the reader and leans back by 25 degrees. */
-const UP_AND_BACK = {
-  x: Math.sin((-65 * Math.PI) / 360),
-  y: 0,
-  z: 0,
-  w: Math.cos((-65 * Math.PI) / 360),
-} as const;
+const UP_AND_BACK = turned("x", -65);

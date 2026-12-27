@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -103,7 +104,7 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals:
           (OWN.anchorHeight - OWN.barHeight + OWN.sag - OWN.bedThickness / 2) *
-          Math.sin((OWN.swing * Math.PI) / 180),
+          AutoMovieGeometryMath.sin((OWN.swing * Math.PI) / 180),
         within: 1e-9,
       },
     ],

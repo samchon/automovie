@@ -16,9 +16,11 @@ import type {
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { AutoMovieKinematicsWorkSharing } from "../../services/AutoMovieKinematicsWorkSharing";
 import type { ISpanProblem } from "./ISpanProblem";
+import { coordinatesOnWay } from "./coordinatesOnWay";
 import { linkFrame } from "./linkFrame";
 import { poseBody } from "./poseBody";
 import { standingFrame } from "./standingFrame";
+import { wayToLink } from "./wayToLink";
 
 /**
  * Choose the frame in which a problem is written, or give `null` when it has no place.
@@ -84,6 +86,9 @@ export function chooseProblemFrame(
       start,
       "right",
       new Map(),
+      coordinatesOnWay(staging, pieces, [
+        { body: rooted.body, root: true, coordinates: new Int32Array() },
+      ]),
     );
     return typeof pose === "string" ? null : pose.root;
   }
@@ -100,6 +105,7 @@ export function chooseProblemFrame(
       start,
       "right",
       new Map(),
+      coordinatesOnWay(staging, pieces, [wayToLink(staging, body, link)]),
     );
     if (typeof pose === "string") return null;
     const swept = AutoMovieKinematicsTreeSweep.sweep({

@@ -62,29 +62,7 @@ export function createValve(
     part: "stem",
     align: { y: "max" },
     axes: "model",
-    turn: {},
   } as const;
-  const spokes = Array.from({ length: count }, (_, index) => index).map(
-    (index) =>
-      ({
-        id: `spoke-${index}`,
-        shape: {
-          type: "strut",
-          radius: scaled(0.5, quantity<Dimension>("spokeDiameter")),
-          from: {
-            ...hub,
-            turn: { y: (360 * index) / count },
-            reach: { x: stem },
-          },
-          to: {
-            ...hub,
-            turn: { y: (360 * index) / count },
-            reach: { x: difference(radius, rim) },
-          },
-        },
-        color: colors.wheel,
-      }) as const,
-  );
   return {
     id: id ?? "valve",
     type: "model",
@@ -172,7 +150,7 @@ export function createValve(
       { type: "on", things: ["stem"], of: "bonnet" },
       {
         type: "apart",
-        things: ["rim", ...spokes.map((spoke) => spoke.id)],
+        things: ["rim", "spoke"],
         from: ["bonnet"],
       },
       {
@@ -287,8 +265,18 @@ export function createValve(
           segments: 32,
         },
       },
-      ...spokes,
+      {
+        id: "spoke",
+        color: colors.wheel,
+        shape: {
+          type: "strut",
+          radius: scaled(0.5, quantity<Dimension>("spokeDiameter")),
+          from: { part: null, offset: { x: stem } },
+          to: { part: null, offset: { x: difference(radius, rim) } },
+        },
+      },
     ],
+    repeats: [{ parts: ["spoke"], at: hub, course: { type: "circle" }, count }],
     connections: [
       ...ENDS.flatMap(
         (end) =>
@@ -337,7 +325,7 @@ export function createValve(
       },
       // The spokes' flat ends meet the round stem and torus rim.
       {
-        parts: ["rim", "stem", ...spokes.map((spoke) => spoke.id)],
+        parts: ["rim", "stem", "spoke"],
         depth: scaled(0.5, quantity<Dimension>("spokeDiameter")),
       },
     ],
@@ -349,7 +337,7 @@ export function createValve(
         at: hub,
         radius,
         aperture: rim,
-        carries: ["rim", ...spokes.map((spoke) => spoke.id)],
+        carries: ["rim", "spoke"],
         // As many turns as the screw needs to raise the gate by the bore.
         travel: scaled(360, { operator: "/", left: bore, right: lead }),
         // Closed at rest, it opens one way only.

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IModelForm } from "./IModelForm";
 import { PRISM_TETRAHEDRA } from "./PRISM_TETRAHEDRA";
 import { convexCell } from "./convexCell";
@@ -68,7 +69,9 @@ export function wallPatchForms(
       pick(points, corners),
     );
     const turns: number[] = prisms.flatMap((prism, half: number) =>
-      PRISM_TETRAHEDRA.map((corners) => (half ? -1 : 1) * tetrahedronTurn(pick(prism, corners))),
+      PRISM_TETRAHEDRA.map(
+        (corners) => (half ? -1 : 1) * tetrahedronTurn(pick(prism, corners)),
+      ),
     );
     // Every cell turns one way, or the wall passes through itself.
     const smallest: number = Math.max(Math.min(...turns), -Math.max(...turns));
@@ -78,7 +81,7 @@ export function wallPatchForms(
   }
   // A corner that is off by the hull's rounding turns a cell by that over the patch's square.
   const { radius, tolerance } = whole.cell!.hull;
-  if (least < -tolerance * (2 * radius) ** 2) {
+  if (least < -tolerance * squareOf(2 * radius)) {
     tell(`The wall passes through itself at ${where}`);
     return [];
   }

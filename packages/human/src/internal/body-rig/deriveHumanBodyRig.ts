@@ -65,7 +65,7 @@ export function deriveHumanBodyRig(
       end.worldPosition.y - start.worldPosition.y,
       end.worldPosition.z - start.worldPosition.z,
     ];
-    if (!(Math.hypot(...span) > 0))
+    if (!(V.norm(span) > 0))
       throw new Error(
         `deriveHumanBodyRig: "${bone}" and "${tip}" rest at one place`,
       );
@@ -118,9 +118,7 @@ function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {
     -x[0] * x[2],
   ];
   const y0: AutoMovieVector3Tuple = unit(
-    Math.hypot(...off) > 1e-8
-      ? off
-      : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
+    V.norm(off) > 1e-8 ? off : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
   );
   const z: AutoMovieVector3Tuple = unit(V.cross(x, y0));
   const y: AutoMovieVector3Tuple = unit(V.cross(z, x));
@@ -132,6 +130,6 @@ function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const n: number = Math.hypot(a[0], a[1], a[2]);
+  const n: number = V.norm(a);
   return [a[0] / n, a[1] / n, a[2] / n];
 }

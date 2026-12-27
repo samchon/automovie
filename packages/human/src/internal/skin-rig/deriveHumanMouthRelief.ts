@@ -44,7 +44,9 @@ export function deriveHumanMouthRelief(input: {
   const teeth: readonly IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
     (tooth) => tooth.jaw === jaw,
   );
-  const necks: number = teeth.length === 0 ? mouth.ridge[0] : Math.max(...teeth.map(({ neck }) => neck[0]));
+  const necks: number = teeth.length === 0
+    ? mouth.ridge[0]
+    : Math.max(...teeth.map(({ neck }) => neck[0]));
   const roof: readonly (readonly [x: number, y: number])[] = [
     mouth.ridge,
     ...mouth.cavity.map(({ x, y, up }) => [x, y + up] as const),

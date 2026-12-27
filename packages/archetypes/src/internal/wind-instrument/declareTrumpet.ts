@@ -91,7 +91,11 @@ export function declareTrumpet(
       bore,
       color: colors.body,
     });
-  const tuningSlide = halfTurn("tuningSlide", { x: right, y: upper, z: tuningZ }, 1);
+  const tuningSlide = halfTurn(
+    "tuningSlide",
+    { x: right, y: upper, z: tuningZ },
+    1,
+  );
   const bellBow = halfTurn("bellBow", { x: side, y: upper, z: rearZ }, -1);
   return {
     type: "model",

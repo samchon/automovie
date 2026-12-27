@@ -1,12 +1,9 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineDimension";
 import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -14,8 +11,10 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
+import { keyGrid } from "../device-parts/keyGrid";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import type { MachineDimension } from "./MachineDimension";
 import { PACKET_COLORS } from "./PACKET_COLORS";
 import { VENDING_MACHINE_BUILD } from "./VENDING_MACHINE_BUILD";
 import { VENDING_MACHINE_COLORS } from "./VENDING_MACHINE_COLORS";
@@ -87,30 +86,15 @@ export function createVendingMachineArchetype(
   const column = difference<Dimension>(right, controls / 2);
   // Trays share the height from the window's lower edge to the roof.
   const stack = difference<Dimension>(height, window.bottom + wall);
-  const floorOf = (tray: number) =>
-    sum<Dimension>(window.bottom, scaled((tray - 1) / trays.count, stack));
   const tray = difference<Dimension>(shell, wall + trays.chute);
-  const lane = (at: number) =>
-    sum<Dimension>(start, scaled((at - 0.5) / goods.columns, bay));
-  const packets = counted(trays.count).flatMap((of) =>
-    counted(goods.columns).map((at) => ({
-      id: `packet-${of}-${at}`,
-      of,
-      at,
-      color: packetColors[(of + at) % packetColors.length]!,
-    })),
-  );
-  // The keys count up from the upper left, as a telephone's do.
-  const keys = counted(keypad.columns * keypad.rows).map((k) => ({
-    id: `key${k}` as const,
-    x: sum<Dimension>(
-      column,
-      (((k - 1) % keypad.columns) - (keypad.columns - 1) / 2) * keypad.pitch,
+  // One packet in each lane of a tray, whose colors go one on from lane to lane and
+  // from tray to tray.
+  const packets = Array.from({ length: goods.columns }, (_, lane) => ({
+    id: `packet-${lane + 1}`,
+    x: sum<Dimension>(start, scaled((lane + 0.5) / goods.columns, bay)),
+    colors: packetColors.map(
+      (__, index) => packetColors[(index + lane + 2) % packetColors.length]!,
     ),
-    y:
-      keypad.y +
-      ((keypad.rows - 1) / 2 - Math.floor((k - 1) / keypad.columns)) *
-        keypad.pitch,
   }));
   const board = {
     width: keypad.columns * keypad.pitch,
@@ -234,32 +218,28 @@ export function createVendingMachineArchetype(
         shape: { type: "box", ...board, depth: door - keypad.depth },
         color: colors.trim,
       },
-      ...keys.map(
-        ({ id }): Node<IAutoMovieModelElement> => ({
-          id: `${id}-cap`,
-          shape: {
-            type: "box",
-            width: keypad.cap,
-            height: keypad.cap,
-            depth: keypad.depth,
-          },
-          color: colors.key,
-        }),
-      ),
-      ...counted(trays.count).map(
-        (of): Node<IAutoMovieModelElement> => ({
-          id: `tray-${of}`,
-          shape: {
-            type: "box",
-            width: bay,
-            height: trays.thickness,
-            depth: tray,
-          },
-          color: colors.tray,
-        }),
-      ),
+      {
+        id: "key",
+        shape: {
+          type: "box",
+          width: keypad.cap,
+          height: keypad.cap,
+          depth: keypad.depth,
+        },
+        color: colors.key,
+      },
+      {
+        id: "tray",
+        shape: {
+          type: "box",
+          width: bay,
+          height: trays.thickness,
+          depth: tray,
+        },
+        color: colors.tray,
+      },
       ...packets.map(
-        ({ id, color }): Node<IAutoMovieModelElement> => ({
+        ({ id }): Node<IAutoMovieModelElement> => ({
           id,
           shape: {
             type: "box",
@@ -267,7 +247,7 @@ export function createVendingMachineArchetype(
             height: goods.height,
             depth: goods.depth,
           },
-          color,
+          color: packetColors[0],
           density: goods.density,
         }),
       ),
@@ -297,6 +277,38 @@ export function createVendingMachineArchetype(
         color: colors.trim,
       },
     ]),
+    repeats: [
+      {
+        ...keyGrid<Dimension>(keypad.columns, keypad.rows, keypad.pitch, {
+          part: null,
+          offset: { x: column, y: keypad.y, z: front },
+        }),
+        joints: [
+          {
+            id: "key",
+            kind: "slider",
+            axis: PRESSED,
+            label: "button",
+            at: { part: "key", align: { z: "max" }, facing: { out } },
+            travel: keypad.travel,
+            carries: ["key"],
+            rides: null,
+          },
+        ],
+      },
+      {
+        parts: ["tray", ...packets.map(({ id }) => id)],
+        at: { part: null, offset: { y: window.bottom } },
+        course: { type: "line", along: "y", align: "min" },
+        count: trays.count,
+        spacing: scaled(1 / trays.count, stack),
+        first: 1,
+        colors: Object.fromEntries(packets.map((packet) => [packet.id, packet.colors])),
+        sites: touching([
+          { id: "tray", outline: "face", at: { part: "tray", align: { y: "max" } } },
+        ]),
+      },
+    ],
     connections: [
       placeAt<Dimension>(
         "side-left",
@@ -340,27 +352,18 @@ export function createVendingMachineArchetype(
         { x: column, y: keypad.y, z: inside },
         { z: "min" },
       ),
-      ...keys.map(({ id, x, y }) =>
-        placeAt<Dimension>(`${id}-cap`, { x, y, z: front }, { z: "max" }),
+      placeAt<Dimension>("key", {}, { z: "max" }),
+      placeAt<Dimension>(
+        "tray",
+        { x: bayMiddle, z: sum(back, wall) },
+        { y: "min", z: "min" },
       ),
-      ...counted(trays.count).map((of) =>
+      ...packets.map(({ id, x }) =>
         placeAt<Dimension>(
-          `tray-${of}`,
-          { x: bayMiddle, y: floorOf(of), z: sum(back, wall) },
-          { y: "min", z: "min" },
+          id,
+          { x, y: trays.thickness, z: difference(inside, trays.chute) },
+          { y: "min", z: "max" },
         ),
-      ),
-      ...packets.map(
-        ({ id, of, at }): Node<IAutoMovieModelConnection> =>
-          placeAt<Dimension>(
-            id,
-            {
-              x: lane(at),
-              y: sum(floorOf(of), trays.thickness),
-              z: difference(inside, trays.chute),
-            },
-            { y: "min", z: "max" },
-          ),
       ),
       placeAt<Dimension>(
         "bin-floor",
@@ -392,22 +395,6 @@ export function createVendingMachineArchetype(
         carries: ["flap"],
         rides: null,
       },
-      ...keys.map(
-        ({
-          id,
-        }): Node<
-          IAutoMovieModelJoint<AutoMovieArchetypeVendingMachine.Affordance>
-        > => ({
-          id,
-          kind: "slider",
-          axis: PRESSED,
-          label: "button",
-          at: { part: `${id}-cap`, align: { z: "max" }, facing: { out } },
-          travel: keypad.travel,
-          carries: [`${id}-cap`],
-          rides: null,
-        }),
-      ),
     ],
     sites: touching([
       ...declareServiceSides(),
@@ -426,17 +413,6 @@ export function createVendingMachineArchetype(
         > => ({
           id,
           at: { part: null, offset: { x: column, y, z: front }, facing: { out } },
-        }),
-      ),
-      ...counted(trays.count).map(
-        (
-          of,
-        ): Node<
-          IAutoMovieModelSite<AutoMovieArchetypeVendingMachine.Affordance>
-        > => ({
-          id: `tray${of}`,
-          outline: "face",
-          at: { part: `tray-${of}`, align: { y: "max" } },
         }),
       ),
       {
@@ -460,7 +436,3 @@ export function createVendingMachineArchetype(
     },
   };
 }
-
-/** A list of the numbers from one. */
-const counted = (count: number): readonly number[] =>
-  Array.from({ length: count }, (_, index) => index + 1);

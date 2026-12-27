@@ -14,7 +14,11 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { ICubicEvidence } from "../internal/least-work/ICubicEvidence";
+import type { IPartFaults } from "../internal/least-work/IPartFaults";
+import type { IPreparedCheck } from "../internal/least-work/IPreparedCheck";
 import { checkMovement } from "../internal/least-work/checkMovement";
+import { prepareCheck } from "../internal/least-work/prepareCheck";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
 
@@ -38,7 +42,7 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 
     /** The movements of the common masses that were found. */
-    readonly masses: readonly IAutoMovieResolvedMass[];
+    readonly masses: readonly IMass[];
 
     /**
      * What is known of the distances between the bodies, for every pair that was
@@ -74,6 +78,12 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly loose?: readonly ILoose[];
 
     /**
+     * Impacts that no edge of a relation tells: a goal that brings one thing against another one, and two bodies
+     * that a movement has shown to touch. There a speed may change at once. Absent, none is known.
+     */
+    readonly blows?: readonly IBlow[];
+
+    /**
      * The seconds in which each lock with a condition holds. One without an entry holds in none.
      * Absent, nobody knows them, and every such lock stays untested.
      */
@@ -84,20 +94,52 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /**
      * The last look, or `null` for the first one. What reads nothing that moved since
-     * then keeps its answer, so the result is the same as with `null`. The staging, the
-     * schedule, the reads, what is loose, the seconds of the locks and those that are looked at have to be
-     * those of that look.
+     * then keeps its answer, so the result is the same as with `null`. It may be a look at other
+     * seconds or at statements that say something else. Then only what comes before the first second
+     * that changed can stand, where the statements and bodies that it reads say the same. What reaches
+     * behind the end of this look and had a miss is tested again, because its numbers belong to its whole time.
      */
     readonly last: ILast | null;
+
+    /**
+     * Looks of another play, such as that before an edit, in the order in which they are asked. They spare
+     * what `last` spares, for everything that they saw move alike, and the result has the same bits with
+     * them. Their bodies and statements need the same numbers. Absent, there was none.
+     */
+    readonly beside?: readonly ILast[];
+
+    /**
+     * What `prepare` has made of this staging, its reads and its seconds, for whoever tests several
+     * movements of it. Absent, it is made here. The answer is the same.
+     */
+    readonly prepared?: IPrepared;
   }
+
+  /** What every movement of one staging is asked at one set of seconds. */
+  export type IPrepared = IPreparedCheck;
 
   /** What was handed at a look, with what it found. */
   export interface ILast extends Pick<
     IProps,
-    "pieces" | "masses" | "wanted" | "tracks" | "forces"
+    "staging" | "schedule" | "pieces" | "masses" | "wanted" | "tracks" | "forces" | "loose" | "blows" | "interval"
   > {
     /** Its answer. */
     readonly checked: IChecked;
+
+    /**
+     * The answers of the look from which it began, or `null` for a first one. Another play keeps its balances
+     * only with them. Absent, they are not known.
+     */
+    readonly before?: IAnswers | null;
+  }
+
+  /** The movement of a common mass, with what it decides. */
+  export interface IMass extends IAutoMovieResolvedMass {
+    /**
+     * Whether the roots of its bodies follow it. Where they do not, it only tells how what bears
+     * the bodies shares their weight, and something else decides the roots. Absent, they follow it.
+     */
+    readonly leads?: boolean;
   }
 
   /** What pushes some bodies over one phase. */
@@ -110,6 +152,15 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /** The forces and moments other than weight. An empty list says that nothing pushes. */
     readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
+  }
+
+  /** Two bodies that strike each other. */
+  export interface IBlow {
+    /** The second. */
+    readonly second: number;
+
+    /** Numbers of both bodies, or of the one that strikes the world. */
+    readonly bodies: readonly number[];
   }
 
   /** When a lock with a condition holds. */
@@ -156,13 +207,13 @@ export namespace AutoMovieKinematicsBaseChecking {
 
   /** What was found. */
   export interface IChecked {
+    /** Raw polynomial extrema for a report on these same pieces. Absent without a check. */
+    readonly ranges?: readonly ICubicEvidence[];
+
     /** Everything that is not met, in order of time and then of the statements. */
     readonly violations: readonly IViolation[];
 
-    /** Everything that is met, with how it is known. */
-    readonly holds: readonly IHold[];
-
-    /** Statements and limits that could not be tested. */
+    /** Statements and limits that could not be tested. What is neither here nor violated is met. */
     readonly untested: readonly IUntested[];
 
     /**
@@ -192,11 +243,29 @@ export namespace AutoMovieKinematicsBaseChecking {
     /** Where it is not met. */
     readonly violations: readonly IMiss[];
 
-    /** Where it is met. */
-    readonly holds: readonly IHold[];
-
-    /** Where it could not be tested. */
+    /** Where it could not be tested. Everywhere else in the time that was looked at it is met. */
     readonly untested: readonly IUntested[];
+
+    /** The same over each part between two knots, rising. The next look tests only those that changed. Absent, all of the time counts as one. */
+    readonly parts?: readonly IPartFaults[];
+
+    /** What it answers, by which the next look finds it. Absent where nothing was asked. */
+    readonly asked?: IAsked;
+
+    /** The contacts of which a balance was read. Absent for everything else. */
+    readonly contacts?: readonly AutoMovieKinematicsMassMovement.IContact[];
+  }
+
+  /** What an answer answers. */
+  export interface IAsked {
+    /** Names the statement or limit and what is asked of it. No two answers of a list share one. */
+    readonly name: string;
+
+    /** Seconds in which it is asked, whether a look reaches them or not. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Times whose state every second of the answer reads. */
+    readonly anchors: readonly IAutoMovieMotionInterval[];
   }
 
   /** Something that is not met, with what tells more time from another pose. */
@@ -239,18 +308,6 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly weights: Float64Array;
   }
 
-  /** A requirement that is met over an interval. */
-  export interface IHold {
-    /** The statement or limit. */
-    readonly of: IAutoMovieStagingOpponent;
-
-    /** Seconds in which it holds. */
-    readonly interval: IAutoMovieMotionInterval;
-
-    /** Whether it holds at every second by a bound, or was only read at some. */
-    readonly by: "proof" | "samples";
-  }
-
   /** A requirement that could not be tested. */
   export interface IUntested {
     /** The statement or limit. */
@@ -271,9 +328,8 @@ export namespace AutoMovieKinematicsBaseChecking {
    * speeds that jump where nothing strikes, holds or lets go.
    * What is a cubic of the coordinates, such as a range, is told exactly over all the time.
    * Everything else is read at the knots, in the middle between two and at no two seconds farther
-   * apart than one picture of a film with 30 in a second, and is told as `samples`. What stands
-   * still is read at both ends of its rest alone. What comes and goes between two readings is not
-   * found.
+   * apart than one picture of a film with 30 in a second. What stands still is read
+   * at both ends of its rest alone. What comes and goes between two readings is not found.
    *
    * A span holds the violations of one connected group and every statement that
    * their correction could disturb. Its unknowns are all that the violated statements
@@ -289,13 +345,24 @@ export namespace AutoMovieKinematicsBaseChecking {
    *
    * It moves nothing. The same call on a corrected movement tells whether anything
    * is left, and what a correction has broken is found like anything else. With the last
-   * look it compares the curves itself, and tests over all its time each requirement of
-   * which something moved. The
+   * look it compares the curves itself, and tests each requirement of which something moved in
+   * the parts between two knots in which it did. The
    * choice depends on the joints and on counts of operations, never on a clock or
    * a machine. The cost grows with the pieces of the curves times the statements
    * that read them.
    */
   export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
     return checkMovement(props);
+  }
+
+  /**
+   * List what the rigs of a staging and its statements ask at one set of seconds, whatever moves.
+   *
+   * It holds functions, so it enters no record.
+   */
+  export function prepare(
+    props: Pick<IProps, "staging" | "schedule" | "reads">,
+  ): IPrepared {
+    return prepareCheck(props);
   }
 }

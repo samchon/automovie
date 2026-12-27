@@ -45,15 +45,10 @@ export const GRASS_BANDS: Readonly<
     0.009,
     noted(GO_BOTANY, "leaf blade width 1.5-9 mm"),
   ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    0.102,
-    0.387,
-    {
-      type: "web",
-      title: "Boe (2009), Crop Science",
-      address: "https://doi.org/10.2135/cropsci2008.04.0208",
-      reads: "aboveground biomass 102 to 387 g per plant across 16 little bluestem genotypes",
-    },
-  ),
+  mass: AutoMovieArchetypeBand.of("kg", 0.102, 0.387, {
+    type: "web",
+    title: "Boe (2009), Crop Science",
+    address: "https://doi.org/10.2135/cropsci2008.04.0208",
+    reads: "aboveground biomass 102 to 387 g per plant across 16 little bluestem genotypes",
+  }),
 };

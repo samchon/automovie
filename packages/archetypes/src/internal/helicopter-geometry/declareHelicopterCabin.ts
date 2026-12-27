@@ -1,19 +1,24 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelOutlinePoint,
   IAutoMovieModelPoint,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
+import { outlineForm } from "../detail-forms/outlineForm";
+import { stroked } from "../rig-ties/stroked";
+import { roundedRectangle } from "../vehicle-detail/roundedRectangle";
 import type { HelicopterLength } from "./HelicopterLength";
 import type { IHelicopterPieces } from "./IHelicopterPieces";
-import { sitting } from "../contact-surfaces/sitting";
-import { stroked } from "../rig-ties/stroked";
 
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -26,6 +31,53 @@ interface IRib {
   half: HelicopterLength;
   low: HelicopterLength;
   high: HelicopterLength;
+}
+
+type Drawing = Bind<IAutoMovieModelDrawing>;
+type Ring = Parameters<typeof outlineForm<Dimension>>[0];
+
+/** Radii of a door's and a pane's corners, metres. Design choices. */
+const ROUND = { door: 0.06, pane: 0.03 } as const;
+
+/**
+ * One half of the nose, of metal below the waist or of glass above it, whose edges along the
+ * hull are round.
+ *
+ * @param wall Its thickness, metres.
+ */
+function shell(
+  ribs: readonly IRib[],
+  waistOf: (low: HelicopterLength, high: HelicopterLength) => HelicopterLength,
+  upper: boolean,
+  wall: number,
+): Drawing["form"] {
+  const outward: 1 | -1 = upper ? 1 : -1;
+  return Sketch.loft<Dimension>(
+    ribs.map(({ z, half, low, high }) => {
+      const radius = scaled<Dimension>(0.25, half);
+      const end = upper ? high : low;
+      const turned = sum<Dimension>(end, scaled(-outward, radius));
+      // From the waist up one side and over to the middle, and the same back on the other side.
+      const face = (inset: number) => {
+        const x = difference<Dimension>(half, inset);
+        const y = sum<Dimension>(end, -outward * inset);
+        const diagonal = sum<Dimension>(scaled(1 - Math.SQRT1_2, radius), Math.SQRT1_2 * inset);
+        const right = [
+          { x, y: waistOf(low, high), corner: true },
+          { x, y: turned, corner: true },
+          { x: difference<Dimension>(half, diagonal), y: sum<Dimension>(end, scaled(-outward, diagonal)) },
+          { x: difference<Dimension>(half, radius), y, corner: true },
+        ];
+        return [...right, ...[...right].reverse().map((knot) => ({ ...knot, x: scaled<Dimension>(-1, knot.x) }))];
+      };
+      const ring = [...face(0), ...face(wall).reverse()].map((
+        { x, y, ...knot },
+      ) =>
+        ({ ...knot, point: [y, x] as const }));
+      return Sketch.section<Dimension>(z, upper ? ring : ring.reverse());
+    }),
+    { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+  );
 }
 
 /** The two sides, left at +X, with the edge of a part that meets the skin. */
@@ -182,19 +234,21 @@ export function declareHelicopterCabin(props: {
       brow: difference<Dimension>(rearHinge, seat.rearBehind),
     },
   ] as const;
-  /** A rectangle in side view, moved in from its edges. */
-  const frame = (
+  /** From where to where a rectangle in side view reaches, moved in from its edges. */
+  const within = (
     from: HelicopterLength,
     to: HelicopterLength,
     foot: HelicopterLength,
     head: HelicopterLength,
     by: number,
-  ): Outline => {
-    const [z0, z1] = [sum<Dimension>(from, by), difference<Dimension>(to, by)];
-    const [y0, y1] = [
-      sum<Dimension>(foot, by),
-      difference<Dimension>(head, by),
-    ];
+  ) => [
+    [sum<Dimension>(from, by), difference<Dimension>(to, by)],
+    [sum<Dimension>(foot, by), difference<Dimension>(head, by)],
+  ] as const;
+  const frame = (
+    ...edges: Parameters<typeof within>
+  ): Bind<IAutoMovieVector2>[] => {
+    const [[z0, z1], [y0, y1]] = within(...edges);
     return [
       { x: z0, y: y0 },
       { x: z1, y: y0 },
@@ -353,12 +407,14 @@ export function declareHelicopterCabin(props: {
         { y: "min", z: "max" },
         { color: colors.seats, surface: "fabric" },
       );
-      sites.push(sitting({
-        id: `${side}${row}Seat`,
-        at: { part: chair, align: { y: "max", z: "max" } },
-        width: seat.width,
-        depth: seat.depth,
-      }));
+      sites.push(
+        sitting({
+          id: `${side}${row}Seat`,
+          at: { part: chair, align: { y: "max", z: "max" } },
+          width: seat.width,
+          depth: seat.depth,
+        }),
+      );
     }
 
     // ---- the front seat's collective lever, on its left
@@ -526,8 +582,60 @@ export function declareHelicopterCabin(props: {
     { y: "min", z: "min" },
     { color: colors.controls },
   );
+  /** What both sides show: a wall, its doors and their panes with round corners. */
+  const drawings = (): Drawing[] => {
+    const cut = (
+      depth: number,
+      outer: Ring,
+      ...holes: Ring[]
+    ): Drawing["form"] =>
+      outlineForm<Dimension>(
+        outer,
+        depth,
+        [
+          [0, 1],
+          [1, 1],
+        ],
+        holes,
+      );
+    const wall = cut(
+      skin,
+      frame(back, shoulder, props.floor, roof, 0),
+      ...rows.map(({ end, hinge }) => roundedRectangle(...within(end, hinge, low, high, 0), ROUND.door)),
+    );
+    const doors = rows.map(({ id, end, hinge }) => {
+      const pane = roundedRectangle(
+        ...within(end, hinge, waist, high, door.rail),
+        ROUND.pane,
+      );
+      return {
+        id,
+        door: cut(
+          skin,
+          roundedRectangle(
+            ...within(end, hinge, low, high, door.play),
+            ROUND.door,
+          ),
+          pane,
+        ),
+        pane: cut(glass, pane),
+      };
+    });
+    return [
+      { part: "nose-shell", form: shell(ribs, waistOf, false, skin) },
+      { part: "windshield", form: shell(ribs, waistOf, true, glass) },
+      ...SIDES.flatMap(({ side }): Drawing[] => [
+        { part: `cabin-${side}`, form: wall },
+        ...doors.flatMap(({ id, door: leaf, pane }) => [
+          { part: `${side}-${id}-door`, form: leaf },
+          { part: `${side}-${id}-door-window`, form: pane },
+        ]),
+      ]),
+    ];
+  };
   return {
     parts,
+    drawings,
     fits: [
       {
         parts: ["cyclic", "cyclic-bar", "left-cyclic-grip", "right-cyclic-grip"],

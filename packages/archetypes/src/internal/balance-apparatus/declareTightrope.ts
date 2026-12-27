@@ -41,15 +41,15 @@ export function declareTightrope(
   const give = params.sag === undefined
     ? null
     : saggingBar<AutoMovieArchetypeTightrope.Dimension>({
-        part: "wire", span: scaled(2, axis), sag: { dimension: "sag" }, wire: true,
+        part: "wire",
+        span: scaled(2, axis),
+        sag: { dimension: "sag" },
+        wire: true,
       });
   const wirePoses: readonly (readonly IAutoMovieModelDeclaration.INode<
     IAutoMovieModelRelation.IStand<AutoMovieArchetypeTightrope.Affordance>,
     AutoMovieArchetypeTightrope.Dimension
-  >[])[] = [
-    [],
-    [{ joint: "wireSag", at: [{ dimension: "sag" }] }],
-  ];
+  >[])[] = [[], [{ joint: "wireSag", at: [{ dimension: "sag" }] }]];
   return {
     type: "model", location: params.location, id: params.id ?? "tightrope",
     name: "tightrope",

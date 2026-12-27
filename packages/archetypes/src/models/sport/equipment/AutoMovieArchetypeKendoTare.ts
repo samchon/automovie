@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { KENDO_TARE_REFERENCE } from "../../../internal/sport-implements/KENDO_TARE_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import{ KENDO_TARE_REFERENCE } from "../../../internal/sport-implements/KENDO_TARE_REFERENCE";
 import { KENDO_TARE_UNITS } from "../../../internal/sport-implements/KENDO_TARE_UNITS";
-import { createKendoTare } from "../../../internal/sport-implements/createKendoTare";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createKendoTare } from "../../../internal/sport-implements/createKendoTare";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The tare, the waist guard of kendo armour: a belt with three front flaps and two behind their gaps. */
 export namespace AutoMovieArchetypeKendoTare {
@@ -17,6 +20,8 @@ export namespace AutoMovieArchetypeKendoTare {
    *
    * It stands as worn by a body that faces `+Z`, `+Y` up and the wearer's left toward
    * `+X`. Its sides wrap round the hips and its flaps swing with the thighs.
+   *
+   * Use `detail: "high"` for the quilting of the belt and the flaps.
    *
    * @param params Its outer sizes, its padding and mass, and any lesser size that its
    *   author measured.
@@ -27,7 +32,12 @@ export namespace AutoMovieArchetypeKendoTare {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createKendoTare(params, seed);
+    const { detail, ...armour } = params;
+    return dressModel(
+      createKendoTare(armour, seed),
+      detail,
+      SPORT_DRESSES.kendoTare,
+    );
   }
 
   /**
@@ -102,7 +112,10 @@ export namespace AutoMovieArchetypeKendoTare {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.kendoTare;
 
   /** The parameters. A lesser size follows the outer ones when absent. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

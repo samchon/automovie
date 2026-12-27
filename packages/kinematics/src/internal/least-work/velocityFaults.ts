@@ -12,9 +12,10 @@ import type { IFaults } from "./IFaults";
 import type { IPlaceState } from "./IPlaceState";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
+import type { KeptPart } from "./KeptPart";
 import { movementParts } from "./movementParts";
+import { prepareSight } from "./prepareSight";
 import { searchFaults } from "./searchFaults";
-import { seeFrame } from "./seeFrame";
 import { sizeRow } from "./sizeRow";
 import { weighRows } from "./weighRows";
 
@@ -36,6 +37,7 @@ export function velocityFaults(
   wanted: IAutoMovieVector3,
   tolerance: number,
   interval: IAutoMovieMotionInterval,
+  kept: KeptPart,
 ): IFaults {
   const { staging, reads, masses } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
@@ -55,17 +57,17 @@ export function velocityFaults(
       body: number,
     ): boolean => bodies.includes(body)),
   );
+  const see: ReturnType<typeof prepareSight> = prepareSight(
+    props,
+    number,
+    frames,
+  );
   return searchFaults({
+    kept,
     parts: movementParts(props, one, frames, [], [], interval),
     side: one.from === one.to && !leaves ? "left" : "right",
     read: (second: number, side: AutoMovieCompilerSide): ISampled | string => {
-      const seen: IPlaceState | string = seeFrame(
-        props,
-        number,
-        frames,
-        second,
-        side,
-      );
+      const seen: IPlaceState | string = see(second, side);
       if (typeof seen === "string") return seen;
       const miss: number = AutoMovieGeometryVector3.distance(
         seen.velocity[part],

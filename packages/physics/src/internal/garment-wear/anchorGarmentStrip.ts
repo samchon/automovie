@@ -9,9 +9,15 @@ import { runGarmentOutline } from "./runGarmentOutline";
  *
  * Where the line does not lie behind the outline, it is the place that comes nearest to that.
  */
-export function anchorGarmentStrip(outline: IGarmentOutline, azimuth: number): number {
+export function anchorGarmentStrip(
+  outline: IGarmentOutline,
+  azimuth: number,
+): number {
   const { corners } = outline;
-  const [cos, sin] = [AutoMovieGeometryMath.cos(azimuth), AutoMovieGeometryMath.sin(azimuth)];
+  const [cos, sin] = [
+    AutoMovieGeometryMath.cos(azimuth),
+    AutoMovieGeometryMath.sin(azimuth),
+  ];
   let lane: number | null = null;
   let farthest: number = -Infinity;
   let closest: number = 0;
@@ -22,7 +28,12 @@ export function anchorGarmentStrip(outline: IGarmentOutline, azimuth: number): n
     if (Math.abs(from) < least) [closest, least] = [i, Math.abs(from)];
     if (from >= 0 === to >= 0) continue;
     const t: number = from / (from - to);
-    const out: number = cos * (p[0] + t * (q[0] - p[0])) + sin * (p[1] + t * (q[1] - p[1]));
+    const out: number = cos * (p[0] +
+      t * (q[0] -
+      p[0])) +
+      sin * (p[1] +
+      t * (q[1] -
+      p[1]));
     if (out > farthest) [lane, farthest] = [i + t, out];
   }
   const at: number = lane ?? closest;

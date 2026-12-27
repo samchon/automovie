@@ -5,6 +5,6 @@ export interface ISettledContact {
   /** Its values. */
   readonly place: AutoMovieKinematicsContactPlacing.IPlace;
 
-  /** The turn about `+Y` from `a` to `b` with which it was placed, degrees, or not a number. */
-  readonly heading: number;
+  /** The turn about `+Y` from `a` to `b` with which it was placed, degrees, or `null`. */
+  readonly heading: number | null;
 }

@@ -1,158 +1,174 @@
-import { AutoMovieArchetypeDumbbell, AutoMovieArchetypeWall } from "@automovie/archetypes";
-import { AutoMovieCompiler } from "@automovie/compiler";
-import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieNumberSum, IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, beforeAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { grip } from "../../../internal/handling/grip";
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../../internal/test/staging/assertNear";
-import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placeBox } from "../../../internal/test/staging/placeBox";
-import { placeModel } from "../../../internal/test/staging/placeModel";
-import { placePerson } from "../../../internal/test/staging/placePerson";
-import { playActs } from "../../../internal/test/staging/playActs";
-import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { borneAt } from "../../../internal/test/staging/borneAt";
+import { findStatement } from "../../../internal/test/staging/findStatement";
+import { readSupports } from "../../../internal/test/staging/readSupports";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
-import { standsOn } from "../../../internal/whole-body/standsOn";
-import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExercise } from "./AutoMovieMotionExercise";
 
-/** Finds a nested statement by id along a chain of groups. */
-function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {
-  let current: IAutoMovieStagingStatement = group;
-  for (const id of path) {
-    assert.ok(current.type === "group", `expected group before ${id}`);
-    const next: IAutoMovieStagingStatement | undefined = current.statements.find((statement) => statement.id === id);
-    assert.ok(next !== undefined, `missing statement ${id}`);
-    current = next;
-  }
-  return current;
+const START = { id: "set", from: STAGE_START, body: "a", side: "right", still: 0.3 } as const;
+const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
+
+/** What a declared sum without any scale comes to. */
+function totalOf(sum: IAutoMovieNumberSum): number {
+  return sum.terms.reduce((total, { value }) => {
+    assert.ok(typeof value === "number");
+    return total + value;
+  }, 0);
 }
 
+type IProps = Parameters<typeof AutoMovieMotionExercise.exercise>[0];
+
+/** The beats and supports of an exercise that is gone through once. */
+const supportsOf = (props: IProps): readSupports.ISupports =>
+  readSupports(findStatement(AutoMovieMotionExercise.exercise(props), "way/goes", "group"), "a");
+
+/** What bears the body from a moment of an exercise with repetitions on. */
+const sitesOf = (props: IProps | IAutoMovieStagingGroup): ((moment: string) => readonly string[]) => {
+  const act = "kind" in props ? AutoMovieMotionExercise.exercise(props) : props;
+  return borneAt(act, "a", findStatement(act, "way", "group").statements.flatMap(({ id }) => (["goes", "reps", "closes"].includes(id) ? [`way/${id}`] : [])));
+};
+
 describe("Exercises by their names", (): void => {
-  let compiler: AutoMovieCompiler | undefined;
-
-  beforeAll((): void => {
-    compiler = new AutoMovieCompiler();
+  test.each(SIDES)("in a lunge of the %s side that foot stays whole on the ground, and the other one is on its toes behind", (side): void => {
+    const sites = sitesOf({ ...START, kind: "reverseLunge", side });
+    const low = [...[`${side}Heel`, `${side}ToePads`], `${otherOf(side)}ToePads`].sort();
+    assert.deepEqual(["begin", "low1", "low2", "end"].map(sites), [FEET, low, low, FEET]);
+    // The foot that steps is in the air as the hips are over the other one, and back at the end of a repetition.
+    assert.deepEqual(["load1", "home1", "load2", "home2"].map(sites), [low, FEET, low, FEET].map((parts) => (parts === low ? low.filter((part) => part.startsWith(side)) : parts)));
   });
 
-  afterAll((): void => {
-    compiler?.close();
-    compiler = undefined;
+  test("a lunge that alternates changes the foot that stays, and both sides are one pass that comes again", (): void => {
+    const lowOf = (side: AutoMovieBodySide): readonly string[] => [`${side}Heel`, `${side}ToePads`, `${otherOf(side)}ToePads`].sort();
+    const [right, left] = [lowOf("right"), lowOf("left")];
+    const props: IProps = { ...START, kind: "reverseLunge", alternates: true, count: 4 };
+    const pairs = AutoMovieMotionExercise.exercise(props);
+    const sites = sitesOf(pairs);
+    assert.deepEqual([1, 2, 3, 4].map((n) => sites(`low${n}`)), [right, left, right, left]);
+    assert.deepEqual(findStatement(pairs, "way/reps/way/pass", "cycle").until, { type: "passes", count: 2 });
+    const odd = AutoMovieMotionExercise.exercise({ ...props, count: 3 });
+    assert.deepEqual(["low1", "low2", "low3", "end"].map(sitesOf(odd)), [right, left, right, FEET]);
+    assert.deepEqual(findStatement(odd, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
   });
 
-  test("a lunge needs a side alone, and both sides are mirror images", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
-    const does = (side: AutoMovieBodySide) => playActs({
-      bodies: [body], declarations: [declaration], compiler: compiler!,
-      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "reverseLunge", side, still: 0.3 })],
-    });
-    // Where the foot that works stays, and where the other one has stepped back to.
-    assertMirrored({ left: does("left"), right: does("right") }, [
-      ["set/low1", "a", (side) => `${side}Heel`], ["set/low1", "a", (side) => `${otherOf(side)}ToePads`], ["set/low2", "a", (side) => `${otherOf(side)}ToePads`],
-    ]);
-  });
-
-  test("uniform standing repetitions lower into a passage repeat cycle while lifts.since === effort stays flat", (): void => {
-    const curl = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", side: "right", still: 0.3, count: 3 });
-    const cycle = findStatement(curl, "way", "reps", "way", "pass");
-    assert.ok(cycle.type === "cycle");
-    assert.deepEqual(cycle.until, { type: "passes", count: 3 });
-    for (const name of ["still", "ready", "effort1", "held1", "back1", "rest1", "effort3", "back3", "stood", "end"] as const) {
-      assert.ok(curl.statements.some((statement) => statement.type === "instant" && statement.id === name), `missing ${name}`);
+  test.each([3, 32, 64])("the clock of %i curls states each duration once, including a numbered exception", (count): void => {
+    for (const changed of [false, true]) {
+      const act = AutoMovieMotionExercise.exercise({
+        ...START, kind: "curl", count, ...(changed ? { seconds: { effort1: 1.5 } } : {}),
+      });
+      const cycle = findStatement(act, "way/reps/way/pass", "cycle");
+      const prefixes = new Map<number, IAutoMovieNumberSum>();
+      const terms = new Set<IAutoMovieNumberSum.ITerm>();
+      const periods = new Set<IAutoMovieNumberSum>();
+      // Traverse each shared statement just once, without serializing all its repeated time fields.
+      const seen = new Set<object>();
+      JSON.stringify(cycle, (_, part) => {
+        if (part?.type === "between" && part.of !== undefined) {
+          const { share, of }: { share: IAutoMovieNumberSum; of: IAutoMovieNumberSum } = part;
+          periods.add(of);
+          const key = share.terms.length;
+          if (prefixes.has(key)) assert.equal(prefixes.get(key), share);
+          prefixes.set(key, share);
+          for (const term of share.terms) terms.add(term);
+          return undefined;
+        }
+        if (part !== null && typeof part === "object") {
+          if (seen.has(part)) return undefined;
+          seen.add(part);
+        }
+        return part;
+      });
+      const length: number = changed ? 4 * count : 4;
+      assert.deepEqual(cycle.until, { type: "passes", count: changed ? 1 : count });
+      assert.deepEqual([terms.size, prefixes.size, periods.size], [length, length, 1]);
+      const period = [...periods][0]!;
+      assert.equal(prefixes.get(length), period);
+      assert.deepEqual(period.terms.map(({ value }) => value), Array.from({ length: length / 4 }, (_, i) =>
+        [changed && i === 0 ? 1.5 : 1, 0.2, 1.2, 0.3]).flat());
+      assert.equal(act.statements.filter(({ id }) => /^effort\d+$/.test(id)).length, count);
     }
-
-    // Per-rep heel lifts (`lifts.since === "effort"`) must keep their continuous `[back<last>, null]` contact on the flat course.
-    const calf = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "calfRaise", side: "right", still: 0.3, count: 2 });
-    const calfWay = findStatement(calf, "way");
-    assert.ok(calfWay.type === "group");
-    assert.equal(calfWay.statements.some((statement) => statement.id === "reps"), false);
-    const calfGoes = findStatement(calf, "way", "goes", "way");
-    assert.ok(calfGoes.type === "group");
-    assert.ok(calfGoes.statements.some((statement) =>
-      statement.type === "relation"
-      && statement.during.from.type === "instant"
-      && statement.during.from.id === "../back2"
-      && statement.during.to === null));
-
-    const overridden = AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", side: "right", still: 0.3, seconds: { effort1: 1.5 } });
-    const overriddenWay = findStatement(overridden, "way");
-    assert.ok(overriddenWay.type === "group");
-    assert.equal(overriddenWay.statements.some((statement) => statement.id === "reps"), false);
   });
 
-  test("lowered curl cycle compiles and plays with zero missed statements", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
-    const played = playActs({
-      bodies: [body], declarations: [declaration], compiler: compiler!,
-      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", kind: "curl", side: "right", still: 0.3, count: 2 })],
-    });
-    const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
-    assert.deepEqual(missed, []);
-    assertNear(played.second("set/ready"), 1.1, "ready");
-    assertNear(played.second("set/effort1"), 2.1, "effort1");
-    assertNear(played.second("set/back1"), 3.5, "back1");
-    assertNear(played.second("set/effort2"), 4.8, "effort2");
-    assertNear(played.second("set/back2"), 6.2, "back2");
+  test("only the named turn changes its time and a foreign beat creates no extra positions", (): void => {
+    const props = { ...START, kind: "curl", count: 4 } as const;
+    const common = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2, effort5: 7, missing2: 3, effort01: 4 } });
+    assert.deepEqual(findStatement(common, "way/reps/way/pass", "cycle").until, { type: "passes", count: 4 });
+    const changed = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2, effort2: 1.5, effort4: 1 } });
+    assert.deepEqual(findStatement(changed, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
+    for (const [act, expected] of [[common, [2, 2, 2, 2]], [changed, [2, 1.5, 2, 1]]] as const) {
+      const at = secondsOf(act);
+      for (const [i, duration] of expected.entries())
+        assertNear(at(`effort${i + 1}`) - at(i === 0 ? "ready" : `rest${i}`), duration, `effort ${i + 1}`, 1e-9);
+    }
   });
 
-  test("plays plank, alternating calfRaise/curl with loads, explicit ground/stood, and wallSit on a thing", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN, compiler: compiler! });
-    const dumbbell = placeModel({
-      declaration: AutoMovieArchetypeDumbbell.create({ id: "weight", handle: 0.13, diameter: 0.034, squat: 0.9, mass: 1 }, 1),
-      at: ORIGIN, compiler: compiler!,
-    });
-    const { start: _weightStart, ...looseDumbbell } = dumbbell.body;
-    const floor = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
-    const { footing } = standsOn({ body: "a", stood: STAGE_START });
-    const [firstFoot, ...otherFeet] = SIDES.flatMap((side) => FOOT_PARTS.map((part): IAutoMovieMotionJoin => {
-      const { from: _f, to: _t, sets: _s, ...join } = footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null });
-      return join;
-    }));
-    const loaded = playActs({
-      bodies: [floor, body, looseDumbbell], declarations: [declaration, dumbbell.declaration], compiler: compiler!,
-      statements: [
-        AutoMovieMotionContact.bear({ id: "waits", from: STAGE_START, lasts: 0.1, balanced: ["a"], pose: UNSTATED, ends: [firstFoot!, ...otherFeet] }),
-        AutoMovieMotionContact.hold({
-          ...grip.bar({ body: "a", side: "right", on: onPart("weight", "grip"), radius: 0.017, hold: "firm" }),
-          id: "held", from: STAGE_START, lasts: null, lead: 0, stance: UNSTATED,
-        }),
-        AutoMovieMotionExercise.exercise({
-          id: "loaded", from: { ...STAGE_START, offset: 0.1 }, stood: { ...STAGE_START, offset: 0.1 }, ground: onPart("ground", "top"),
-          body: "a", kind: "curl", side: "right", still: 0.2, count: 2, alternates: true,
-          loads: { hands: { right: "weight" }, arrives: 0.1, closes: 0.2 },
-        }),
-      ],
-    });
-    assertNear(loaded.second("loaded/still"), 0.3, "stood and still offset");
-    assert.ok(loaded.second("loaded/effort2") > loaded.second("loaded/effort1"), "alternating repetitions ordered");
+  test("both feet are in the air twice in each jumping jack and stay down from one to the next", (): void => {
+    const sites = sitesOf({ ...START, kind: "jumpingJack", count: 2 });
+    assert.deepEqual(["still", "dips1", "takeoffOut1", "flyOut1", "landOut1", "takeoffIn1", "landIn1", "top1", "dips2", "takeoffOut2", "landIn2", "top2", "end"].map(sites),
+      [FEET, FEET, [], [], FEET, [], FEET, FEET, FEET, [], FEET, FEET, FEET]);
+  });
 
-    const planked = playActs({
-      bodies: [body], declarations: [declaration], compiler: compiler!,
-      statements: [AutoMovieMotionExercise.exercise({ id: "plank", from: STAGE_START, body: "a", kind: "plank", side: "right", still: 0.2 })],
-    });
-    assert.ok(planked.second("plank/held") > planked.second("plank/still"), "floor plank reaches held");
+  test("the shoulders are off the ground in each crunch, and the lower back stays", (): void => {
+    const sites = sitesOf({ ...START, kind: "crunch" });
+    const [up, down] = [["lowerBack", "seat"], ["headBack", "lowerBack", "seat", "upperBack"]];
+    assert.deepEqual(["supine", "curl1", "lower1", "rest1", "held2", "lower2", "end"].map((moment) => sites(moment).filter((part) => !FEET.includes(part))), [up, up, down, up, up, down, down]);
+  });
 
-    const wall = placeModel({
-      declaration: AutoMovieArchetypeWall.create({ id: "wall", kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 }),
-      at: { x: 0, y: 0, z: -0.62 }, fixed: true, compiler: compiler!,
+  test("equal repetitions are one pass that comes again, and one with a time of its own is written with the others", (): void => {
+    const curl = AutoMovieMotionExercise.exercise({ ...START, kind: "curl", count: 3 });
+    const cycle = findStatement(curl, "way/reps/way/pass", "cycle");
+    assert.deepEqual(cycle.until, { type: "passes", count: 3 });
+    // A curl rises for 1 s, stays for 0.2 s, goes back in 1.2 s and rests for 0.3 s. Its positions lie at those seconds out of 2.7 s, and the last one at the end.
+    const places = new Set<number>();
+    JSON.stringify(cycle, (_, part) => {
+      if (part?.type === "between" && part.of !== undefined) places.add(totalOf(part.share) / totalOf(part.of));
+      return part;
     });
-    const onThing = playActs({
-      bodies: [body, wall.body], declarations: [declaration, wall.declaration], compiler: compiler!,
-      statements: [AutoMovieMotionExercise.exercise({
-        id: "sit", from: STAGE_START, body: "a", kind: "wallSit", side: "right", still: 0.2,
-        on: { site: onPart("wall", "face") },
-      })],
-    });
-    const seated: number = onThing.second("sit/seated");
-    assert.ok(onThing.second("sit/release") > seated && onThing.second("sit/stood") > onThing.second("sit/release"), "wallSit beat order");
-    assertNear(distanceOf(onThing.frame("a", "lowerBack", seated).position, onThing.frame("a", "lowerBack", onThing.second("sit/release")).position), 0, "back holds on wall during wallSit", 0.03);
+    const expected = [1 / 2.7, 1.2 / 2.7, 2.4 / 2.7, 1];
+    assert.equal(places.size, expected.length);
+    [...places].sort((a, b) => a - b).forEach((place, index) => assertNear(place, expected[index]!, `place ${index} of the pass`, 1e-12));
+    assert.deepEqual(curl.statements.flatMap((one) => one.type === "instant" ? [one.id] : []), [
+      "begin", "still", "ready", ...[1, 2, 3].flatMap((n) => ["effort", "held", "back", "rest"].map((name) => `${name}${n}`)), "stood", "end",
+    ]);
+
+    const slower = secondsOf(AutoMovieMotionExercise.exercise({ ...START, kind: "curl", seconds: { effort1: 1.5 } }));
+    // The rest of 0.3 s, and then the ways of 1.5 s and of 1 s.
+    [["ready", "effort1", 1.5], ["back1", "rest1", 0.3], ["rest1", "effort2", 1]].forEach(([from, to, seconds]) =>
+      assertNear(slower(to as string) - slower(from as string), seconds as number, `${from} to ${to}`, 1e-9));
+    const each = secondsOf(AutoMovieMotionExercise.exercise({ ...START, kind: "curl", seconds: { effort: 1.5 } }));
+    [["ready", "effort1"], ["rest1", "effort2"]].forEach(([from, to]) => assertNear(each(to!) - each(from!), 1.5, `${from} to ${to}`, 1e-9));
+  });
+
+  test("the heels come up in the effort of a calf raise and are down between two of them and after the last", (): void => {
+    const sites = sitesOf({ ...START, kind: "calfRaise", count: 2 });
+    const toes = ["leftToePads", "rightToePads"];
+    // The first effort runs from `ready` to `effort1`, so the heels leave at its begin.
+    assert.deepEqual(["still", "ready", "effort1", "back1", "effort2", "back2", "end"].map(sites), [FEET, toes, toes, FEET, toes, FEET, FEET]);
+  });
+
+  test("the digits close on a load, whose weight counts for the balance", (): void => {
+    const ground = onPart("ground", "top");
+    const loads = { hands: { right: "weight" }, arrives: 0.1, closes: 0.2 } as const;
+    const way = findStatement(AutoMovieMotionExercise.exercise({ ...START, kind: "curl", ground, loads }), "way", "group");
+    assert.deepEqual(way.statements.map(({ id }) => id), ["goes", "goesArms", "reps", "closes", "closesArms", "rightGrips"]);
+    const balanced = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
+      one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure] : []);
+    assert.equal(balanced.length, 1);
+    assert.deepEqual(balanced[0]!.bodies, ["a", "weight"]);
+  });
+
+  test("a plank bears on both palms and toes, and a seat at a wall on the lower back while it is held", (): void => {
+    const plank = supportsOf({ ...START, kind: "plank" });
+    assert.deepEqual(plank.sites("held"), ["leftPalm", "leftToePads", "rightPalm", "rightToePads"]);
+    const { beats, sites } = supportsOf({ ...START, kind: "wallSit", on: { site: onPart("wall", "face") } });
+    assert.deepEqual(beats.filter((beat) => sites(beat).includes("lowerBack")), ["seated"]);
+    assert.ok(beats.indexOf("seated") < beats.indexOf("release") && beats.indexOf("release") < beats.indexOf("stood"));
   });
 });

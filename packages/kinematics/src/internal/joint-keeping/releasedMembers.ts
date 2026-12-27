@@ -17,7 +17,10 @@ export function releasedMembers({
 }: Pick<ITimed, "staging" | "schedule">): readonly ILooseRequest.IMember[] {
   const { phases, seconds } = schedule;
   return staging.bodies.flatMap(
-    ({ rig, simulates = [], from: begin, to: end }, body): readonly ILooseRequest.IMember[] => {
+    (
+      { rig, simulates = [], from: begin, to: end },
+      body,
+    ): readonly ILooseRequest.IMember[] => {
       const { joints = [], loose = [] } = rig.rig;
       const own: ReadonlySet<string> = new Set(
         loose.flatMap((one, number) => (one.type === "joints" && simulates.includes(number) ? one.joints : [])),

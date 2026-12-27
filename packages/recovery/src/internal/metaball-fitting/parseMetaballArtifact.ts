@@ -54,7 +54,10 @@ export function parseMetaballArtifact(
       : saved;
   if (!registration(registered) || !fitPolicy(data.policy))
     throw new RangeError("Malformed registration or fit policy.");
-  const policy: Artifact.IPolicy = admitMetaballPolicy(data.policy, diagnostics);
+  const policy: Artifact.IPolicy = admitMetaballPolicy(
+    data.policy,
+    diagnostics,
+  );
   const parts: Artifact.IPart[] = data.parts.map(
     (part: unknown): Artifact.IPart =>
       parseMetaballPart(part, policy.maxIterations),

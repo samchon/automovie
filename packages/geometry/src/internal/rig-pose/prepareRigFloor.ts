@@ -8,7 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
-import { acosBinary64, atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
+import {
+  acosBinary64,
+  atan2Binary64,
+  hypotBinary64,
+} from "../binary64/binary64Operations";
 import { multiplyTurns } from "../rotation-vector/multiplyTurns";
 import { turnOfVector } from "../rotation-vector/turnOfVector";
 import { turnVector } from "../rotation-vector/turnVector";
@@ -23,33 +27,6 @@ import { linkTurn } from "./linkTurn";
 import { placeLinks } from "./placeLinks";
 import { prepareFloorSurface } from "./prepareFloorSurface";
 import { roomInSums } from "./roomInSums";
-
-/** Steps back from the full pose, each 1/16 of the way, that look for an opening. */
-const STEPS: number = 16;
-
-/** Halvings of the last step. They leave 1/4,096 of the way. */
-const HALVINGS: number = 8;
-
-/** Least share of the links of the chain in a point that the ceiling stops. */
-const HELD: number = 0.5;
-
-/** One turn of the chain in numbers. */
-interface IChainLink {
-  readonly link: number;
-  readonly coordinate: number;
-  readonly clearance: number;
-}
-
-/** A point with its place in the frame of each link that carries it. */
-interface IFloorPoint {
-  readonly arms: readonly { readonly link: number; readonly arm: IAutoMovieVector3; readonly weight: number }[];
-
-  /** Part of it that the chain carries. */
-  readonly share: number;
-
-  /** Its height over the floor at rest where that is below it, else 0. */
-  readonly limit: number;
-}
 
 /**
  * Prepare the stop of a chain of links on a floor and under a ceiling.
@@ -90,15 +67,22 @@ export function prepareRigFloor(
   numberOf: (name: IAutoMovieRigCoordinate) => number,
 ): ((posed: IPosedRig, lifts: Float64Array) => void) | null {
   const { links, coordinates } = rig;
-  const turns: readonly number[] = floor.chain.map(({ coordinate }) => numberOf(coordinate));
-  if (turns.some((one) => one < 0 || coordinates[one]!.motion !== "turn")) return null;
+  const turns: readonly number[] = floor.chain.map(({ coordinate }) =>
+    numberOf(coordinate),
+  );
+  if (turns.some((one) => one < 0 || coordinates[one]!.motion !== "turn"))
+    return null;
   const start: number = coordinates[turns[0]!]!.link;
   const { parent: carrier, last } = links[start]!;
-  const linkOf = (id: string): number => links.findIndex((one) => one.id === id);
+  const linkOf = (id: string): number => links.findIndex(
+    (one) => one.id === id,
+  );
   const roof: number = floor.ceiling ? linkOf(floor.ceiling.link) : -1;
   if (floor.ceiling && roof < 0) return null;
   const inChain = (link: number): boolean => link >= start && link <= last;
-  if (floor.points.some((point) => point.links.some((id) => linkOf(id) !== carrier && !inChain(linkOf(id)))))
+  if (
+    floor.points.some((point) => point.links.some((id) => linkOf(id) !== carrier && !inChain(linkOf(id))))
+  )
     return null;
 
   const normal: IAutoMovieVector3 = V.normalize(floor.normal);
@@ -113,15 +97,22 @@ export function prepareRigFloor(
   frames[7 * carrier + 6] = 1;
   const place = (values: ArrayLike<number>, lifts: Float64Array | null): void =>
     placeLinks(rig, values, frames, start, last, lifts);
-  const heightOf = (point: IAutoMovieVector3): number => V.dot(normal, point) - floor.offset;
+  const heightOf = (point: IAutoMovieVector3): number => V.dot(normal, point) -
+    floor.offset;
   const heightAt = (link: number): number => heightOf(linkPlace(frames, link));
 
   place(rest.values, null);
-  const chain: readonly IChainLink[] = floor.chain.map(({ clearance }, index): IChainLink => {
-    const coordinate: number = turns[index]!;
-    const { link } = coordinates[coordinate]!;
-    return { link, coordinate, clearance: Math.min(clearance, heightAt(link)) };
-  });
+  const chain: readonly IChainLink[] = floor.chain.map(
+    ({ clearance }, index): IChainLink => {
+      const coordinate: number = turns[index]!;
+      const { link } = coordinates[coordinate]!;
+      return {
+        link,
+        coordinate,
+        clearance: Math.min(clearance, heightAt(link)),
+      };
+    },
+  );
   const tip: number = chain.at(-1)!.link;
   const tail: IAutoMovieVector3 = placeIn(tip, floor.end.position);
   /** Target point carried by the turn of a member of the chain: the next link origin, or the end. */
@@ -132,8 +123,13 @@ export function prepareRigFloor(
       : V.add(linkPlace(frames, tip), rotateVector(linkTurn(frames, tip), tail));
   };
   /** Height of what the turn of a member of the chain carries: the next one, or the end. */
-  const heightAfter = (index: number): number => heightOf(targetPointAfter(index));
-  const endClearance: number = Math.min(floor.end.clearance, heightAfter(chain.length - 1));
+  const heightAfter = (index: number): number => heightOf(
+    targetPointAfter(index),
+  );
+  const endClearance: number = Math.min(
+    floor.end.clearance,
+    heightAfter(chain.length - 1),
+  );
   const drafts = floor.points.map(({ position, links: ids, weights }) => {
     const arms = ids.map((id, slot) => ({
       link: linkOf(id),
@@ -142,7 +138,10 @@ export function prepareRigFloor(
     }));
     return {
       arms,
-      share: arms.reduce((sum, { link, weight }) => sum + (link === carrier ? 0 : weight), 0),
+      share: arms.reduce(
+        (sum, { link, weight }) => sum + (link === carrier ? 0 : weight),
+        0,
+      ),
     };
   });
   const places: Float64Array = new Float64Array(3 * drafts.length);
@@ -177,7 +176,9 @@ export function prepareRigFloor(
       const share = (part: number): void => {
         laidScratch.set(values);
         for (const one of governed)
-          laidScratch[one] = rest.values[one]! + part * (values[one]! - rest.values[one]!);
+          laidScratch[one] =
+            rest.values[one]! + part * (values[one]! -
+            rest.values[one]!);
         lie(laidScratch, liftsScratch);
       };
       let [blocked, open]: [number, number] = [1, 1];
@@ -202,7 +203,9 @@ export function prepareRigFloor(
       finalLifts = haltedLifts;
     }
     for (const one of governed) values[one] = finalLaid[one]!;
-    for (let slot: number = 3 * start; slot < 3 * last + 3; ++slot) lifts[slot] = finalLifts[slot]!;
+    for (let slot: number = 3 *
+      start; slot < 3 * last + 3; ++slot)
+      lifts[slot] = finalLifts[slot]!;
     placeLinks(rig, values, posed.frames, start, last, lifts);
   };
 
@@ -384,7 +387,8 @@ export function prepareRigFloor(
     skin(points);
     let rise: number = 0;
     points.forEach(({ share, limit }, index): void => {
-      if (share !== 0) rise = Math.max(rise, (limit - under(places, 3 * index)) / share);
+      if (share !== 0)
+        rise = Math.max(rise, (limit - under(places, 3 * index)) / share);
     });
     if (rise > 0) {
       raise(start, rise);
@@ -399,7 +403,10 @@ export function prepareRigFloor(
       let y: number = 0;
       let z: number = 0;
       for (const { link, arm, weight } of arms) {
-        const rotated: IAutoMovieVector3 = rotateVector(linkTurn(frames, link), arm);
+        const rotated: IAutoMovieVector3 = rotateVector(
+          linkTurn(frames, link),
+          arm,
+        );
         const base: number = 7 * link;
         x += (frames[base]! + rotated.x) * weight;
         y += (frames[base + 1]! + rotated.y) * weight;
@@ -416,11 +423,15 @@ export function prepareRigFloor(
     readonly turn: IAutoMovieQuaternion;
     readonly place: IAutoMovieVector3;
   } {
-    if (roof < 0) return { turn: { x: 0, y: 0, z: 0, w: 1 }, place: { x: 0, y: 0, z: 0 } };
+    if (roof < 0)
+      return { turn: { x: 0, y: 0, z: 0, w: 1 }, place: { x: 0, y: 0, z: 0 } };
     const back: IAutoMovieQuaternion = inverse(linkTurn(world, roof));
     return {
       turn: multiply(back, linkTurn(world, carrier)),
-      place: rotateVector(back, V.subtract(linkPlace(world, carrier), linkPlace(world, roof))),
+      place: rotateVector(
+        back,
+        V.subtract(linkPlace(world, carrier), linkPlace(world, roof)),
+      ),
     };
   }
 
@@ -429,9 +440,15 @@ export function prepareRigFloor(
     const now = seatOf(world);
     const back: IAutoMovieQuaternion = inverse(seatAtRest.turn);
     const turn: IAutoMovieQuaternion = multiply(back, now.turn);
-    const shift: IAutoMovieVector3 = rotateVector(back, V.subtract(now.place, seatAtRest.place));
+    const shift: IAutoMovieVector3 = rotateVector(
+      back,
+      V.subtract(now.place, seatAtRest.place),
+    );
     const clear = (from: Float64Array, index: number): number => {
-      const { x, y, z } = V.add(shift, rotateVector(turn, linkPlaceAt(from, index)));
+      const { x, y, z } = V.add(
+        shift,
+        rotateVector(turn, linkPlaceAt(from, index)),
+      );
       ceilingPoint[0] = x;
       ceilingPoint[1] = y;
       ceilingPoint[2] = z;
@@ -445,6 +462,37 @@ export function prepareRigFloor(
   }
 }
 
+/** Steps back from the full pose, each 1/16 of the way, that look for an opening. */
+const STEPS: number = 16;
+
+/** Halvings of the last step. They leave 1/4,096 of the way. */
+const HALVINGS: number = 8;
+
+/** Least share of the links of the chain in a point that the ceiling stops. */
+const HELD: number = 0.5;
+
+/** One turn of the chain in numbers. */
+interface IChainLink {
+  readonly link: number;
+  readonly coordinate: number;
+  readonly clearance: number;
+}
+
+/** A point with its place in the frame of each link that carries it. */
+interface IFloorPoint {
+  readonly arms: readonly { readonly link: number; readonly arm: IAutoMovieVector3; readonly weight: number }[];
+
+  /** Part of it that the chain carries. */
+  readonly share: number;
+
+  /** Its height over the floor at rest where that is below it, else 0. */
+  readonly limit: number;
+}
+
 function linkPlaceAt(places: Float64Array, index: number): IAutoMovieVector3 {
-  return { x: places[3 * index]!, y: places[3 * index + 1]!, z: places[3 * index + 2]! };
+  return {
+    x: places[3 * index]!,
+    y: places[3 * index + 1]!,
+    z: places[3 * index + 2]!,
+  };
 }

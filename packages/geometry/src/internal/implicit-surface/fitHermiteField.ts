@@ -1,5 +1,5 @@
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { powBinary64 } from "../binary64/binary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { solveFlatDenseSystem } from "../dense-linear-algebra/solveFlatDenseSystem";
 import type { IHermiteField } from "./IHermiteField";
 

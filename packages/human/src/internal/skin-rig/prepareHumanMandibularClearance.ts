@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
@@ -98,7 +99,10 @@ export function prepareHumanMandibularClearance(
 
   const nearest: ReturnType<
     typeof AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint
-  > = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(vertices, faces);
+  > = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(
+    vertices,
+    faces,
+  );
   const depthReady: Uint8Array = new Uint8Array(vertexCount);
   const gapCache: Float64Array = new Float64Array(vertexCount);
   const supportCache: Float64Array = new Float64Array(vertexCount);
@@ -121,7 +125,7 @@ export function prepareHumanMandibularClearance(
     const dx: number = carried[0]! - rigid[0]! + soft[i]!;
     const dy: number = carried[1]! - rigid[1]! + soft[i + 1]!;
     const dz: number = carried[2]! - rigid[2]! + soft[i + 2]!;
-    const travel: number = Math.hypot(dx, dy, dz);
+    const travel: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
     if (travel === 0) return;
     const reach: number = 2 * travel;
     let gap: number;
@@ -139,7 +143,8 @@ export function prepareHumanMandibularClearance(
       )
         return;
       gap = nearest([px, y, pz])!.distance;
-      support = AutoMovieGeometryUnitStepOperations.smootherstepClamped((line - y) / height);
+      support =
+        AutoMovieGeometryUnitStepOperations.smootherstepClamped((line - y) / height);
       gapCache[v] = gap;
       supportCache[v] = support;
       depthReady[v] = 1;
@@ -153,7 +158,7 @@ export function prepareHumanMandibularClearance(
     const relief: number =
       support *
       AutoMovieGeometryUnitStepOperations.smootherstepClamped(2 - gap / travel) *
-      (1 - gap / Math.hypot(gap, travel));
+      (1 - gap / AutoMovieGeometryMath.hypot(gap, travel));
     soft[i]! -= relief * dx;
     soft[i + 1]! -= relief * dy;
     soft[i + 2]! -= relief * dz;

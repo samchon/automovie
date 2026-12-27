@@ -45,7 +45,7 @@ export function registerHumanSurface(input: {
   readonly eyeGlobe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
-  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "jointRanges" | "boneEnds" | "gains" | "pieces" | "chains" | "materials" | "branches">;
+  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "jointRanges" | "boneEnds" | "holds" | "gains" | "pieces" | "chains" | "materials" | "branches">;
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
   const accuracy: number = options.accuracy ?? HUMAN_SKIN_ACCURACY;
@@ -76,20 +76,50 @@ export function registerHumanSurface(input: {
     left: humanMalleolarLine(feet?.left, sex),
     right: humanMalleolarLine(feet?.right, sex),
   });
-  const eyePieces: readonly IHumanEyePiece[] = POCKETS.map(({ pocket, name, side }): IHumanEyePiece => {
-    const [x, y, z] = (side === "left" ? leftFrames : frames).get("eye")!.origin;
-    const owner: number = owners.indexOf(pocket);
-    const points: AutoMovieVector3Tuple[] = [];
-    for (let i = 0; i < positions.length; i += 3)
-      if (mesh.coordinates[i] === owner)
-        points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-    return {
-      name,
-      joint: `${side}Eye`,
-      iris: { side, ...(eyeGlobe && { globe: eyeGlobe[side] }) },
-      ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, accuracy, eyeGlobe?.[side], notes),
-    };
-  });
+  const pockets = POCKETS.map(({ pocket }) => ({
+    owner: owners.indexOf(pocket),
+    points: new Array<AutoMovieVector3Tuple>(),
+    faces: new Array<number>(),
+    rows: new Map<number, number>(),
+  }));
+  const byOwner = owners.map((_, i) =>
+    pockets.find(({ owner }) => owner === i),
+  );
+  for (let i = 0; i < positions.length; i += 3) {
+    const patch = byOwner[mesh.coordinates[i]!];
+    if (!patch) continue;
+    patch.rows.set(i / 3, patch.points.length);
+    patch.points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
+  }
+  for (let t = 0; t < indices.length; t += 3) {
+    const a = indices[t]!;
+    const patch = byOwner[mesh.coordinates[3 * a]!];
+    if (!patch) continue;
+    const b = patch.rows.get(indices[t + 1]!);
+    const c = patch.rows.get(indices[t + 2]!);
+    if (b !== undefined && c !== undefined)
+      patch.faces.push(patch.rows.get(a)!, b, c);
+  }
+  const left = eyeGlobe?.left;
+  const right = eyeGlobe?.right;
+  const placeLeft = registerHumanEye(accuracy, left);
+  const placeRight = left === right || (
+    left && right && left.radial === right.radial && left.axialLength === right.axialLength &&
+    left.limbusRadius === right.limbusRadius && left.cornealRadius === right.cornealRadius
+  ) ? placeLeft : registerHumanEye(accuracy, right);
+  const eyePieces: readonly IHumanEyePiece[] = POCKETS.map(
+    ({ name, side }, index): IHumanEyePiece => {
+      const [x, y, z] = (side === "left" ? leftFrames : frames).get("eye")!.origin;
+      const { points, faces } = pockets[index]!;
+      const place = side === "left" ? placeLeft : placeRight;
+      return {
+        name,
+        joint: `${side}Eye`,
+        iris: { side, ...(eyeGlobe && { globe: eyeGlobe[side] }) },
+        ...place([x / 1000, y / 1000, z / 1000], points, notes, faces),
+      };
+    },
+  );
 
   // Preserve the order of findings whether the arches were built here
   // or before binding to clear a passage through the lips.
@@ -112,6 +142,10 @@ export function registerHumanSurface(input: {
 
 /** The globe that each eye pocket holds, left and right. */
 const POCKETS: readonly { readonly pocket: string; readonly name: string; readonly side: "left" | "right" }[] =
-  ([["eye.globe.mirror", "left"], ["eye.globe", "right"]] as const).map(([name, side], i) => ({
-    pocket: HUMAN_SURFACE_PARTS.globe!.owners[i]!, name, side,
-  }));
+  ([["eye.globe.mirror", "left"], ["eye.globe", "right"]] as const).map(
+    ([name, side], i) => ({
+      pocket: HUMAN_SURFACE_PARTS.globe!.owners[i]!,
+      name,
+      side,
+    }),
+  );

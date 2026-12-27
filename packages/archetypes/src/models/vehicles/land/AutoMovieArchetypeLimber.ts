@@ -63,6 +63,6 @@ export namespace AutoMovieArchetypeLimber {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | "colors" | "spokes" | Dimension
+    "detail" | "location" | "id" | "colors" | "spokes" | Dimension
   >;
 }

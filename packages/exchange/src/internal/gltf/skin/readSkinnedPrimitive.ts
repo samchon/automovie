@@ -97,7 +97,7 @@ export function readSkinnedPrimitive(
         if (weight === 0) continue;
         const place: number = joints[at]!;
         const node: number = props.joints[place] ?? -1;
-        if (!(weight > 0)) {
+        if (weight < 0) {
           skipped = true;
           fault(
             "a skin weight that is not positive, which was left out",

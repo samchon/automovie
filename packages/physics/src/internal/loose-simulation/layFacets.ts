@@ -21,6 +21,7 @@ export function layFacets(
   sheet: IAutoMovieRigLooseSheet,
   { mesh: { cells, parents, points, weights }, rest }: Pick<ILooseMatter, "mesh" | "rest">,
 ): readonly ILooseFacet[] {
+  const { triangles } = sheet;
   const flat: Float64Array | null = isLaidFlat(sheet) ? sheet.flat! : null;
   function lay(cell: number, corner: number): AutoMovieVector3Tuple {
     const point: number = cells[3 * cell + corner];
@@ -29,10 +30,11 @@ export function layFacets(
     const parent: number = 3 * parents[cell];
     let [x, y]: [number, number] = [0, 0];
     for (let from: number = 3 * point; from < 3 * point + 3; ++from) {
-      const own: number = sheet.triangles.subarray(parent, parent + 3).indexOf(
-        points[from],
-      );
-      if (weights[from] === 0 || own < 0) continue;
+      if (weights[from] === 0) continue;
+      const source = points[from];
+      let own: number = 0;
+      while (own < 3 && triangles[parent + own] !== source) ++own;
+      if (own === 3) continue;
       x += weights[from] * flat[2 * (parent + own)];
       y += weights[from] * flat[2 * (parent + own) + 1];
     }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieRigJointBall,
 } from "@automovie/interface";
 
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { HALF_TURN } from "./HALF_TURN";
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
@@ -99,7 +100,9 @@ export function checkRigJoints(
       }
       return rest === 0
         ? 0
-        : (rest / (rest < 0 ? (range?.least ?? -HALF_TURN) : (range?.most ?? HALF_TURN))) ** 2;
+        : squareOf(
+            rest / (rest < 0 ? (range?.least ?? -HALF_TURN) : (range?.most ?? HALF_TURN)),
+          );
     });
     const swing: number = parts[0]! + parts[1]!;
     if (ball.border !== undefined)

@@ -127,7 +127,10 @@ export function layStated(
     return {
       ...(solids.length === 0 ? {} : { material: solids[0]!.material }),
       ...site,
-      surface: AutoMovieGeometrySurfaceClearanceOperations.contactFacePatch(on.frame, solids),
+      surface: AutoMovieGeometrySurfaceClearanceOperations.contactFacePatch(
+        on.frame,
+        solids,
+      ),
     };
   }
 

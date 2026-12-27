@@ -44,7 +44,11 @@ export function prepareNearEdges(
       const node: number = open.pop()!;
       if (apart(node)) continue;
       if (leftChild[node]! < 0)
-        for (let at: number = first[node]!; at < first[node]! + span[node]!; ++at)
+        for (
+          let at: number = first[node]!;
+          at < first[node]! + span[node]!;
+          ++at
+        )
           found.push(order[at]!);
       else open.push(rightChild[node]!, leftChild[node]!);
     }

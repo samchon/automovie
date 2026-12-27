@@ -7,6 +7,7 @@ import { touchFile } from "../file/touchFile";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
 import { PAGE_ARCHIVE_HOLDS } from "./PAGE_ARCHIVE_HOLDS";
+import { releasePageArchiveHolds } from "./releasePageArchiveHolds";
 
 /**
  * Tell every process on this production which archives one server uses.
@@ -42,11 +43,7 @@ export function createPageArchiveHolds(root: string): IPageArchiveHolds {
       await touchFile(file);
     },
     async release(): Promise<void> {
-      await Promise.allSettled(held.values());
-      // A picture may have used an archive until now without the disk.
-      await Promise.all([...held.keys()].map(touchFile));
-      held.clear();
-      await rm(record, { force: true });
+      await releasePageArchiveHolds(held, touchFile, () => rm(record, { force: true }));
     },
   };
 }

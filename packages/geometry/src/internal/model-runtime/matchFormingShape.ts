@@ -10,6 +10,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { arcSegments } from "../model-form/arcSegments";
 import { ellipseAxes } from "../model-form/ellipseAxes";
+import { outlineWays } from "../model-form/outlineWays";
 import { roundSegments } from "../model-form/roundSegments";
 import { torusPlan } from "../model-form/torusPlan";
 
@@ -33,16 +34,20 @@ export function matchFormingShape(
       3,
       own.segments ?? roundSegments(radius, around, { from: start, touch: own.radii }),
     );
-    return { ...other, segments, ...(stations === other.stations ? {} : { stations }) };
+    return {
+      ...other,
+      segments,
+      ...(stations === other.stations ? {} : { stations }),
+    };
   }
   if (own.type === "ring" && other.type === "ring") {
-    if (other.segments !== undefined || own.profile.length === 0)
-      return other;
+    if (other.segments !== undefined || own.profile.length === 0) return other;
     const around: number = own.arc ? own.arc.to - own.arc.from : 360;
     const start: number = own.arc?.from ?? 0;
     const radius: number = Math.max(...own.profile.map(({ x }) => x));
     const segments: number =
-      own.segments ?? roundSegments(radius, around, { from: start, touch: own.radii });
+      own.segments ??
+        roundSegments(radius, around, { from: start, touch: own.radii });
     return { ...other, segments };
   }
   if (own.type === "dome" && other.type === "dome") {
@@ -66,8 +71,7 @@ export function matchFormingShape(
     return { ...other, longitudes, latitudes };
   }
   if (own.type === "torus" && other.type === "torus") {
-    if (other.segments !== undefined || other.winds !== undefined)
-      return other;
+    if (other.segments !== undefined || other.winds !== undefined) return other;
     return { ...other, segments: torusPlan(own).count };
   }
   if (own.type === "extrusion" && other.type === "extrusion") {
@@ -95,9 +99,13 @@ function matchTubeRounds(
   own: readonly IAutoMovieModelShapeTube.IStation[],
 ): readonly IAutoMovieModelShapeTube.IStation[] {
   if (target.length !== own.length || target.length < 2) return target;
-  if (!target.some(({ round }) => round !== undefined && round.segments === undefined))
+  if (
+    !target.some(({ round }) => round !== undefined && round.segments === undefined)
+  )
     return target;
-  const orderedOwn: readonly IAutoMovieModelShapeTube.IStation[] = orderTubeStations(own);
+  const orderedOwn: readonly IAutoMovieModelShapeTube.IStation[] = orderTubeStations(
+    own,
+  );
   const last: number = orderedOwn.length - 1;
   let changed: boolean = false;
   const matched: IAutoMovieModelShapeTube.IStation[] = target.map(
@@ -184,8 +192,12 @@ function matchOutlineArcs(
 ): readonly IAutoMovieModelOutlinePoint[] {
   if (target.length !== own.length) return target;
   let changed: boolean = false;
+  let ways: readonly (readonly IAutoMovieVector2[])[] | undefined;
   const matched: IAutoMovieModelOutlinePoint[] = target.map(
-    (item: IAutoMovieModelOutlinePoint, i: number): IAutoMovieModelOutlinePoint => {
+    (
+      item: IAutoMovieModelOutlinePoint,
+      i: number,
+    ): IAutoMovieModelOutlinePoint => {
       const reference: IAutoMovieModelOutlinePoint = own[i]!;
       if (
         "center" in item &&
@@ -197,6 +209,11 @@ function matchOutlineArcs(
           ...item,
           segments: arcSegments(reference, ellipseAxes(reference)),
         };
+      }
+      if ("bow" in item && item.segments === undefined && "bow" in reference) {
+        changed = true;
+        ways ??= outlineWays(own);
+        return { ...item, segments: ways[i]!.length + 1 };
       }
       return item;
     },

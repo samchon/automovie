@@ -14,6 +14,11 @@ export function predictHumanMeasures(
       ...(stature === undefined ? {} : { stature }),
     },
   };
-  const rest: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures({ body: known });
-  return { body: { anatomy: humanBodyAnatomyResolve({ body: known, ...rest }) }, ...rest };
+  const rest: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures({
+    body: known,
+  });
+  return {
+    body: { anatomy: humanBodyAnatomyResolve({ body: known, ...rest }) },
+    ...rest,
+  };
 }

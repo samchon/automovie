@@ -6,11 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { INSTRUMENT_ACCESSORY_BUILD } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_BUILD";
 import { INSTRUMENT_ACCESSORY_COLORS } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_COLORS";
+import { INSTRUMENT_ACCESSORY_DRESS } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_DRESS";
 import { INSTRUMENT_ACCESSORY_REFERENCE } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_REFERENCE";
 import { INSTRUMENT_ACCESSORY_UNITS } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_UNITS";
 import { createInstrumentAccessoryArchetype } from "../../internal/instrument-accessory/createInstrumentAccessoryArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares what a player wears or holds beside an instrument. */
 export namespace AutoMovieArchetypeInstrumentAccessory {
@@ -35,7 +38,15 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     AutoMovieArchetypeInstrumentAccessory.Affordance,
     AutoMovieArchetypeInstrumentAccessory.Dimension
   > {
-    return createInstrumentAccessoryArchetype(params, seed);
+    if (params.kind === "guitarStrap")
+      return createInstrumentAccessoryArchetype(params, seed);
+    const { detail, ...stated } = params;
+    const own = stated as typeof params;
+    return dressModel(
+      createInstrumentAccessoryArchetype(own, seed),
+      detail,
+      INSTRUMENT_ACCESSORY_DRESS,
+    );
   }
 
   /** The strap of a guitar, the neck strap of a saxophone or a plectrum. */
@@ -123,10 +134,10 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
   }
 
   /** Source location, optional scene ID and saxophone strap measurements. */
-  export interface ISaxophoneStrapParams extends Record<
-    SaxophoneStrapDimension,
-    number
-  > {
+  export interface ISaxophoneStrapParams
+    extends
+      Record<SaxophoneStrapDimension, number>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -147,7 +158,10 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
   }
 
   /** Source location, optional scene ID and plectrum measurements. */
-  export interface IPlectrumParams extends Record<PlectrumDimension, number> {
+  export interface IPlectrumParams
+    extends
+      Record<PlectrumDimension, number>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

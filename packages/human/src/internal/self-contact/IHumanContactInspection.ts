@@ -7,8 +7,6 @@ import type { IHumanContactTrace } from "./IHumanContactTrace";
 export interface IHumanContactInspection {
   readonly kind: "placed";
   readonly positions: Float64Array;
-  /** Placement time including position readback, in milliseconds. */
-  readonly placement: number;
   readonly model: IAutoMovieInspectionDiagnostics.IModel;
   readonly measurement: AutoMovieGeometryMeshInspectionOperations.IRegionContactMeasurement;
   /**

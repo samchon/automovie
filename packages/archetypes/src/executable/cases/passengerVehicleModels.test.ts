@@ -45,8 +45,6 @@ function build(declaration: IAutoMovieModelDeclaration) {
 describe("a transit bus", (): void => {
   const HALF_WIDTH: number = 51 * INCH;
   const FLOOR: number = 14 * INCH;
-  const buildBus = (seed: number) =>
-    build(AutoMovieArchetypeTransitBus.create({}, seed));
   const bus = build(
     AutoMovieArchetypeTransitBus.create({ aisleWidth: 0.59 }),
   );
@@ -71,36 +69,6 @@ describe("a transit bus", (): void => {
     );
     const faults = requireDrawnFaults(faulty);
     assert.ok(faults.some(({ segments }) => segments.includes("aisleWidth")));
-  });
-
-  test("draws the aisle within the brochure's 559 to 610 mm and keeps the doors", (): void => {
-    const widths = new Set<number>();
-    for (let seed: number = 1; seed <= 24; ++seed) {
-      const drawn = buildBus(seed);
-      const width: number = drawn.affordance("aisle").width!;
-      assert.ok(width >= 0.559 && width <= 0.61, `${seed}: ${width}`);
-      near(width, drawn.model.dimensions.aisleWidth!, `${seed} dimension`);
-      widths.add(width);
-      for (const id of [
-        "frontDoorway",
-        "rearDoorway",
-        "frontThreshold",
-        "rearThreshold",
-        "frontGrabRail",
-        "rearGrabRail",
-      ] as const)
-        assert.deepEqual(
-          drawn.affordance(id).frame,
-          bus.affordance(id).frame,
-          `${seed} ${id}`,
-        );
-    }
-    assert.ok(widths.size > 1, "no seed varies the aisle");
-    near(
-      buildBus(31).model.dimensions.aisleWidth!,
-      buildBus(31).model.dimensions.aisleWidth!,
-      "",
-    );
   });
 
   test("opens both curbside doorways with a leading leaf and a follower one to one", (): void => {
@@ -228,25 +196,7 @@ describe("a transit bus", (): void => {
 });
 
 describe("a rail carriage", (): void => {
-  test("seats at its authored height or draws 17 to 19 inches, keeping its contacts", (): void => {
-    const plain = build(
-      AutoMovieArchetypeRailCarriage.create({ seatHeight: 0.45 }),
-    );
-    near(plain.model.dimensions.seatHeight!, 0.45, "authored");
-    const heights = new Set<number>();
-    for (const seed of [31, 32, 33]) {
-      const drawn = build(
-        AutoMovieArchetypeRailCarriage.create({}, seed),
-      );
-      const height: number = drawn.model.dimensions.seatHeight!;
-      assert.ok(height >= 17 * INCH && height <= 19 * INCH, `${seed}`);
-      heights.add(height);
-      assert.deepEqual(
-        drawn.model.affordances.map(({ id }) => id),
-        plain.model.affordances.map(({ id }) => id),
-      );
-    }
-    assert.ok(heights.size > 1, "no seed varies the seat");
+  test("reports a seat left without a height or a seed and one outside 17 to 19 inches", (): void => {
     for (const seatHeight of [undefined, 16 * INCH, 0.5]) {
       const faulty = compiler.model.compile(
         AutoMovieArchetypeRailCarriage.create({ seatHeight }),

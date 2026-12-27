@@ -1,5 +1,4 @@
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
-
 import { planDrawPicture } from "./planDrawPicture";
 
 /**

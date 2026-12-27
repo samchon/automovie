@@ -7,4 +7,6 @@ export interface IHumanUnderwearRegion {
   readonly source: Int32Array | undefined;
   /** First copies hold their source row. A later copy holds its bitwise complement. */
   readonly order: Int32Array;
+  /** Local corners at binding, or null when the rows themselves form triangles. */
+  readonly corners: THREE.TypedArray | null;
 }

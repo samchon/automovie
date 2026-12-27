@@ -1,10 +1,14 @@
-import type { IAutoMovieModel, IAutoMovieModelOutput } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelOutput,
+} from "@automovie/interface";
 
 /**
  * Read how deep two parts of a model, by id, may lie in each other, metres.
  *
- * The deepest fit that names both counts, and 0 where none does. A part that nobody
- * sees, being of a clear material or the place of a stream, may lie anywhere: `Infinity`.
+ * The deepest fit that names both counts, and 0 where none does. Two parts that a fit joins
+ * without a depth may lie anywhere: `Infinity`. So may a part that nobody sees, being of a
+ * clear material or the place of a stream.
  */
 export function readModelFits(
   model: Pick<IAutoMovieModel, "parts" | "materials" | "fits" | "outputs">,
@@ -15,14 +19,19 @@ export function readModelFits(
       !outputs.some(({ to }) => to.type === "material" && to.material === id && to.property === "opacity"))
     .map(({ id }) => id));
   const unseen: ReadonlySet<string> = new Set([
-    ...model.parts.filter(({ material }) => material !== null && clear.has(material)).map(({ id }) => id),
+    ...model.parts.filter(({ material }) => material !== null && clear.has(material)).map((
+      { id },
+    ) => id),
     ...outputs.flatMap(({ to }) => (to.type === "stream" ? [to.part] : [])),
   ]);
   return (first, second): number => {
     if (unseen.has(first) || unseen.has(second)) return Infinity;
     let depth: number = 0;
-    for (const fit of model.fits ?? [])
-      if (fit.depth > depth && fit.parts.includes(first) && fit.parts.includes(second)) depth = fit.depth;
+    // A fit says how two parts lie, and nothing of a part alone.
+    if (first === second) return depth;
+    for (const { parts, depth: stated = Infinity } of model.fits ?? [])
+      if (stated > depth && parts.includes(first) && parts.includes(second))
+        depth = stated;
     return depth;
   };
 }

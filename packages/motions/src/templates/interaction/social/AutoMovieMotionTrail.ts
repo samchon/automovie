@@ -1,4 +1,7 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
@@ -70,27 +73,38 @@ export namespace AutoMovieMotionTrail {
    */
   export function trail(props: ITrail): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ chain, delay, factor = 1, ramp = 0, lasts: stays }) => {
-      const { moments, end } = lasts("begin", stays);
-      const [leader, ...followers] = chain;
-      let ahead: IAutoMovieCoordinateReference = leader;
-      return {
-        moments,
-        way: followers.map((entry, index): StatementDraft => {
-          const link: ILink = "coordinate" in entry ? entry : { coordinate: entry };
-          const led: IAutoMovieCoordinateReference = ahead;
-          ahead = link.coordinate;
-          return AutoMovieMotionPosture.layOver({
-            id: `lag${index}`,
-            location,
-            from: at("begin"),
-            lasts: end,
-            ramp,
-            law: { type: "lag", of: led, delay: link.delay ?? delay },
-            on: [{ type: "coordinate", coordinate: link.coordinate, factor: link.factor ?? factor }],
-          });
-        }),
-      };
-    });
+    return act(
+      props,
+      ({ chain, delay, factor = 1, ramp = 0, lasts: stays }) => {
+        const { moments, end } = lasts("begin", stays);
+        const [leader, ...followers] = chain;
+        let ahead: IAutoMovieCoordinateReference = leader;
+        return {
+          moments,
+          way: followers.map((entry, index): StatementDraft => {
+            const link: ILink = "coordinate" in entry
+              ? entry
+              : { coordinate: entry };
+            const led: IAutoMovieCoordinateReference = ahead;
+            ahead = link.coordinate;
+            return AutoMovieMotionPosture.layOver({
+              id: `lag${index}`,
+              location,
+              from: at("begin"),
+              lasts: end,
+              ramp,
+              law: { type: "lag", of: led, delay: link.delay ?? delay },
+              on: [
+                {
+                  type: "coordinate",
+                  coordinate: link.coordinate,
+                  factor: link.factor ?? factor,
+                },
+              ],
+            });
+          }),
+        };
+      },
+    );
   }
 }

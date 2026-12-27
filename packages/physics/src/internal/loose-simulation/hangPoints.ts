@@ -37,7 +37,11 @@ export function hangPoints(
     turnVector(frame, { x: 0, y: -1, z: 0 }, 1),
   );
   function carry(link: number, point: number): readonly number[] {
-    return readPoint(frames[link], 0, { x: base[3 * point], y: base[3 * point + 1], z: base[3 * point + 2] });
+    return readPoint(frames[link], 0, {
+      x: base[3 * point],
+      y: base[3 * point + 1],
+      z: base[3 * point + 2],
+    });
   }
   const carried: Float64Array = places.slice();
   const speeds: Float64Array = new Float64Array(carried.length);
@@ -50,7 +54,14 @@ export function hangPoints(
         speeds[3 * point + axis] += share * goes[axis];
       }
     }
-  const pulls: Float64Array = pullPoints(one, lag, carried, speeds, second, side);
+  const pulls: Float64Array = pullPoints(
+    one,
+    lag,
+    carried,
+    speeds,
+    second,
+    side,
+  );
   const rates: Float64Array = new Float64Array(points.length);
   for (const [number, { point, carriers, way, firm, rate }] of points.entries()) {
     const [x, y, z]: Float64Array = pulls.subarray(3 * point, 3 * point + 3);
@@ -62,13 +73,22 @@ export function hangPoints(
     for (const { link, seat, share } of carriers) {
       const own: readonly number[] = carry(link, point);
       if (seat === point) {
-        for (let axis: number = 0; axis < 3; ++axis) place[axis] += share * own[axis];
+        for (let axis: number = 0; axis < 3; ++axis)
+          place[axis] += share * own[axis];
         continue;
       }
       const from: readonly number[] = carry(link, seat);
-      const line: readonly number[] = own.map((value, axis) => value - from[axis]);
+      const line: readonly number[] = own.map(
+        (value, axis) => value - from[axis],
+      );
       const hung: readonly number[] = swing > 0
-        ? turnVectorBy(partOf(turnBetween(downs[link], [x / pull, y / pull, z / pull]), swing / (swing + firm)), line)
+        ? turnVectorBy(
+            partOf(
+              turnBetween(downs[link], [x / pull, y / pull, z / pull]),
+              swing / (swing + firm),
+            ),
+            line,
+          )
         : line;
       for (let axis: number = 0; axis < 3; ++axis)
         place[axis] += share * (places[3 * seat + axis] + hung[axis]);
@@ -88,7 +108,10 @@ interface IHung {
 }
 
 /** Take a share of a turn about its axis. */
-function partOf([x, y, z, w]: readonly number[], share: number): readonly number[] {
+function partOf(
+  [x, y, z, w]: readonly number[],
+  share: number,
+): readonly number[] {
   const size: number = Math.sqrt(x * x + y * y + z * z);
   if (size === 0) return [0, 0, 0, 1];
   const half: number = share * AutoMovieGeometryMath.atan2(size, w);

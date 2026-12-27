@@ -1,6 +1,7 @@
 import { AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingGoal, IAutoMovieStagingRotation, IAutoMovieVector3 } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { held } from "../../../internal/statement/held";
@@ -35,7 +36,7 @@ export namespace bodyWish {
   }
 
   /** A place before a person who stands on the ground at the begin. */
-  export function spot(person: string, { x, y, z, by }: IPlace, rotation: IAutoMovieQuaternion = turnedBy("y", 0)): IAutoMovieFrameOffset {
+  export function spot(person: string, { x, y, z, by }: IPlace, rotation: IAutoMovieStagingRotation = LEVEL): IAutoMovieFrameOffset {
     const hips = held(onPart(person), STAGE_START);
     return by === "scene" ? shifted(shifted(hips, limbs.metres({ y: -limbs.HIPS }, person)), { x, y, z }, rotation) : shifted(hips, limbs.metres({ x, y: y - limbs.HIPS, z }, person), rotation);
   }

@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanSkinUnwrap } from "./IHumanSkinUnwrap";
 import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
+import { gatherHumanSkinRows } from "./gatherHumanSkinRows";
 
 /**
  * Give a prepared skin the vertices and texture coordinates of its unwrapping.
@@ -16,13 +17,14 @@ import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
  *
  * @param mesh The prepared skin.
  * @param unwrap Its layout, whose first vertices are the prepared ones.
- * @param colors Linear RGB factors per prepared vertex, replacing the mesh's own.
+ * @param colors Linear RGB factors per vertex of the layout, replacing the mesh's own.
  */
 export function splitHumanSkinMesh(
   mesh: IAutoMovieMesh,
-  unwrap: Pick<IHumanSkinUnwrap, "sources" | "indices" | "uvs">,
-  colors: Float32Array,
+  unwrap: Pick<IHumanSkinUnwrap, "sources"> & Pick<IAutoMovieMesh, "indices" | "uvs"> & Partial<Pick<IAutoMovieMesh, "normals">>,
+  colors: IAutoMovieMesh["colors"],
 ): IAutoMovieMesh {
+  const { targets }: IAutoMovieMesh = mesh;
   const { sources }: typeof unwrap = unwrap;
   const positions: number[] | Float32Array = mesh.positions;
   const normals: number[] | Float32Array | null = mesh.normals;
@@ -30,45 +32,11 @@ export function splitHumanSkinMesh(
   const count: number = positions.length / 3;
   const row: Int32Array = new Int32Array(count).fill(-1);
 
-  function gather<T extends number[] | Float32Array | Uint16Array | Int8Array>(
-    values: T,
-    stride: number,
-  ): T {
-    const out: T = (Array.isArray(values)
-      ? new Array<number>(stride * sources.length)
-      : new (values.constructor as new (length: number) => T)(
-          stride * sources.length,
-        )) as T;
-    if (stride === 3) {
-      for (
-        let v: number = 0, dst: number = 0;
-        v < sources.length;
-        ++v, dst += 3
-      ) {
-        const src: number = 3 * sources[v]!;
-        out[dst] = values[src]!;
-        out[dst + 1] = values[src + 1]!;
-        out[dst + 2] = values[src + 2]!;
-      }
-    } else if (stride === 1) {
-      for (let v: number = 0; v < sources.length; ++v)
-        out[v] = values[sources[v]!]!;
-    } else {
-      for (let v: number = 0; v < sources.length; ++v) {
-        const dst: number = stride * v;
-        const src: number = stride * sources[v]!;
-        for (let k: number = 0; k < stride; ++k)
-          out[dst + k] = values[src + k]!;
-      }
-    }
-    return out;
-  }
-
   function target(morph: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget {
     const { indices, positions: deltas, normals: turns }: IAutoMovieMeshMorphTarget = morph;
     if (indices === undefined || indices === null)
       return {
-        ...morph, positions: gather(deltas, 3), normals: turns === null ? null : gather(turns, 3),
+        ...morph, positions: gatherHumanSkinRows(sources, deltas, 3), normals: turns === null ? null : gatherHumanSkinRows(sources, turns, 3),
       };
     for (let i: number = 0; i < indices.length; ++i) row[indices[i]!] = i;
     const extraVertices: number[] = [];
@@ -128,12 +96,13 @@ export function splitHumanSkinMesh(
   }
 
   return {
-    positions: gather(positions, 3),
-    normals: normals === null ? null : gather(normals, 3),
+    positions: gatherHumanSkinRows(sources, positions, 3),
+    normals: unwrap.normals ?? (normals === null ? null : gatherHumanSkinRows(sources, normals, 3)),
     uvs: unwrap.uvs,
-    colors: gather(colors, 3),
+    ...(mesh.moreUvs === undefined ? {} : { moreUvs: mesh.moreUvs.map((set) => gatherHumanSkinRows(sources, set, 2)) }),
+    colors,
     indices: unwrap.indices,
-    ...(relief === undefined ? {} : { reliefWeights: gather(relief, 1) }),
+    ...(relief === undefined ? {} : { reliefWeights: gatherHumanSkinRows(sources, relief, 1) }),
     ...(mesh.physicalVertices === undefined ? {} : {
       physicalVertices: {
         sources: mesh.physicalVertices.sources,
@@ -144,15 +113,15 @@ export function splitHumanSkinMesh(
     }),
     skin: mesh.skin === null ? null : {
       ...mesh.skin,
-      boneIndices: gather(mesh.skin.boneIndices, mesh.skin.influences ?? 4),
-      weights: gather(mesh.skin.weights, mesh.skin.influences ?? 4),
+      boneIndices: gatherHumanSkinRows(sources, mesh.skin.boneIndices, mesh.skin.influences ?? 4),
+      weights: gatherHumanSkinRows(sources, mesh.skin.weights, mesh.skin.influences ?? 4),
       ...(mesh.skin.correctives === undefined ? {} : {
         correctives: carryHumanSkinCorrectives(mesh.skin.correctives, sources),
       }),
     },
-    ...(mesh.targets === undefined ? {} : { targets: mesh.targets.map(target) }),
+    ...(targets === undefined ? {} : { targets: targets.map(target) }),
     ...(mesh.contact === undefined ? {} : {
-      contact: { ...mesh.contact, vertexRegions: gather(mesh.contact.vertexRegions, 1) },
+      contact: { ...mesh.contact, vertexRegions: gatherHumanSkinRows(sources, mesh.contact.vertexRegions, 1) },
     }),
   };
 }

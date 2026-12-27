@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { IPairTable } from "../clearance-measuring/IPairTable";
+import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { existenceEdges } from "../motion-measuring/existenceEdges";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
@@ -13,18 +14,15 @@ import type { ISolidUnit } from "./ISolidUnit";
 import type { ITouch } from "./ITouch";
 import type { ITouchLink } from "./ITouchLink";
 import { boundLinks } from "./boundLinks";
-import { findMeetings } from "./findMeetings";
+import { drawnLinks } from "./drawnLinks";
 import { findPassages } from "./findPassages";
 import { findRigRules } from "./findRigRules";
-import { findTouches } from "./findTouches";
 import { groupBodies } from "./groupBodies";
 import { listedGap } from "./listedGap";
-import { movesLink } from "./movesLink";
 import { pairLaw } from "./pairLaw";
 import { placeUnits } from "./placeUnits";
 import { preparePairRecall } from "./preparePairRecall";
 import { readPairs } from "./readPairs";
-import { splitSolids } from "./splitSolids";
 
 /**
  * Collect raw per-interval pair findings and passage findings prior to `joinPairs`.
@@ -45,21 +43,11 @@ export function collectPairFindings(
   const bodyCount: number = staging.bodies.length;
   const rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] =
     staging.bodies.map(({ rig }) => findRigRules(rig));
-  const meetings: readonly IPairMeeting[] = findMeetings(context);
-  const touches: readonly ITouch[] = findTouches(context);
-
-  const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
-    const sets = meetings
-      .flatMap(({ a, b }) => [...a.parts, ...b.parts])
-      .filter((part) => part.body === body)
-      .map(({ solids }) => [...solids]);
-    const rules = rigs[body]!.flatMap(({ a, b }) => [a.solids, b.solids]);
-    return splitSolids(
-      body,
-      rig,
-      [...sets, ...rules].filter(({ length }) => length > 0),
-    );
-  });
+  const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
+  const { all, meetings, moves, shapes, times, touches }: IPairTable = preparePairTable(
+    context,
+    rigs,
+  );
 
   const unitsByBody: ISolidUnit[][] = Array.from(
     { length: bodyCount },
@@ -87,14 +75,6 @@ export function collectPairFindings(
     }
   }
 
-  const moves: readonly boolean[] = motion.bodies.map(({ rig }, body) =>
-    rig.links.some((_, link) => movesLink(motion, body, link)),
-  );
-  const times: readonly IAutoMovieMotionInterval[] = cutTimes(
-    motion,
-    meetings,
-    touches,
-  );
   const recall = preparePairRecall(measured);
 
   const nameLinksFast = (a: ISolidUnit, b: ISolidUnit): string | null => {
@@ -186,6 +166,7 @@ export function collectPairFindings(
     const rules: Parameters<typeof pairLaw>[0] = {
       staging,
       rigs,
+      drawn,
       second,
       touches: activeTouches,
       meetings: activeMeetings,
@@ -388,9 +369,7 @@ export function collectPairFindings(
               addSame(tc.dirLo, tc.dirHi);
               addSame(tc.revLo, tc.revHi);
             }
-          const sorted: number[] = Array.from(candidates).sort(
-            (x, y) => x - y,
-          );
+          const sorted: number[] = Array.from(candidates).sort((x, y) => x - y);
           for (let c: number = 0; c < sorted.length; ++c) {
             const code: number = sorted[c]!;
             const u: number = Math.floor(code / nA);
@@ -528,8 +507,14 @@ export function collectPairFindings(
       b: remap(b),
       law,
     }));
-    const placed = placeUnits(motion, askedUnits, interval);
-    const read = readPairs(placed, remappedAsked, interval, near, staging.staging.tolerance.time);
+    const placed = placeUnits(motion, askedUnits, interval, shapes);
+    const read = readPairs(
+      placed,
+      remappedAsked,
+      interval,
+      near,
+      staging.staging.tolerance.time,
+    );
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;
       findings.push({
@@ -551,40 +536,6 @@ export function collectPairFindings(
     passages: findPassages(context, meetings),
     lawProbes,
   };
-}
-
-function cutTimes(
-  motion: IMeasureContext["motion"],
-  meetings: readonly IPairMeeting[],
-  touches: readonly ITouch[],
-): readonly IAutoMovieMotionInterval[] {
-  const { start, end } = motion.interval;
-  const ends = (interval: IAutoMovieMotionInterval): readonly number[] => [
-    interval.start,
-    interval.end,
-  ];
-  const cuts: readonly number[] = [
-    ...motion.bodies.flatMap((body) => [
-      ...existenceEdges(body),
-      ...body.placements.flatMap(({ interval }) => ends(interval)),
-    ]),
-    ...meetings.flatMap(({ interval }) => ends(interval)),
-    ...touches.flatMap(({ core, interval }) => [
-      ...ends(interval),
-      ...ends(core),
-    ]),
-    ...(meetings.length > 0
-      ? motion.relations.flatMap(({ interval }) => ends(interval))
-      : []),
-  ];
-  const inside: readonly number[] = [...new Set(cuts)]
-    .filter((cut) => cut > start && cut < end)
-    .sort((a, b) => a - b);
-  const borders: readonly number[] = [start, ...inside, end];
-  return borders.slice(1).map((to, index) => ({
-    start: borders[index]!,
-    end: to,
-  }));
 }
 
 function matchParts(
@@ -673,7 +624,8 @@ function collectCrossCandidates(
   const add = (loList: readonly number[], hiList: readonly number[]): void => {
     for (let x: number = 0; x < loList.length; ++x) {
       const base: number = loList[x]! * nB;
-      for (let y: number = 0; y < hiList.length; ++y) set.add(base + hiList[y]!);
+      for (let y: number = 0; y < hiList.length; ++y)
+        set.add(base + hiList[y]!);
     }
   };
   if (meetings !== undefined)

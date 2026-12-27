@@ -7,6 +7,10 @@ on:
       - "config/**"
       - "scripts/e2e-template.ts"
       - "scripts/sdk.ts"
+      - "website/scripts/checkSkin.ts"
+      - "website/scripts/drawSkin.ts"
+      - "website/src/smoke/launchBrowser.ts"
+      - "website/package.json"
       - "packages/*/src/**/*.ts"
       - "packages/*/src/**/*.tsx"
       - "packages/*/src/**/*.mts"
@@ -63,6 +67,15 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 15
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e-template.ts
+      - id: chromium
+        name: Install the workspace Chromium headless shell
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node website/node_modules/playwright-core/cli.js install chromium-headless-shell
+      - name: Draw dual quaternion and linear skinning in WebGL2
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON website/scripts/checkSkin.ts software
       # ttsc builds its plugins before it checks a type, so a run that fails
       # still saves them; the next push then skips the minutes a plugin build
       # costs.

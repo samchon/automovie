@@ -1,6 +1,5 @@
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
-
 export function registeredBodyMesh(
   mesh: IAutoMovieMesh,
   palette: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices">,

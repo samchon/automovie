@@ -43,13 +43,20 @@ export function bindHumanSkinPiece(
     });
     return undefined;
   }
-  const bends: IHumanSkinChainRig | undefined = chain === undefined ? undefined : chains.get(chain);
+  const bends: IHumanSkinChainRig | undefined = chain === undefined
+    ? undefined
+    : chains.get(chain);
   if (chain !== undefined && !bends) notes.push({
     node: name,
     contract: "a piece bends with a chain of the skin",
     detail: `The skin has no chain ${chain}, so ${name} is rigid on ${joint}.`,
   });
-  return { bone: joint, name, material, mesh: skinnedMesh(piece, slides.get(joint) ?? [], bends) };
+  return {
+    bone: joint,
+    name,
+    material,
+    mesh: skinnedMesh(piece, slides.get(joint) ?? [], bends),
+  };
 }
 
 /**
@@ -68,15 +75,22 @@ function skinnedMesh(
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
   const slides: readonly IHumanSkinSlide[] = chain ? [] : shifts;
-  const joints: string[] = chain ? chain.helpers.map(({ bone }) => bone) : [piece.joint];
+  const joints: string[] = chain
+    ? chain.helpers.map(({ bone }) => bone)
+    : [piece.joint];
   const stride: 4 | 8 = chain ? 8 : 4;
   const boneIndices: number[] = new Array<number>(stride * count).fill(0);
-  const weights: number[] = Array.from({ length: stride * count }, (_: unknown, k: number): number =>
-    k % stride === 0 ? 1 : 0);
+  const weights: number[] = Array.from(
+    { length: stride * count },
+    (_: unknown, k: number): number => k % stride === 0 ? 1 : 0,
+  );
   if (chain) {
     const weigh: ReturnType<IHumanSkinChainRig["weigh"]> = chain.weigh(piece);
     const slotOf: ReadonlyMap<string, number> = new Map(
-      joints.map((joint: string, slot: number): [string, number] => [joint, slot]),
+      joints.map((joint: string, slot: number): [string, number] => [
+        joint,
+        slot,
+      ]),
     );
     const accumulated: Float64Array = new Float64Array(joints.length);
     const used: Int32Array = new Int32Array(joints.length);
@@ -91,8 +105,16 @@ function skinnedMesh(
         used[listed++] = slot;
       }
       packHumanSkinSlotWeights(
-        accumulated, used, listed, stride, largest, slots, shares,
-        boneIndices, weights, stride * v,
+        accumulated,
+        used,
+        listed,
+        stride,
+        largest,
+        slots,
+        shares,
+        boneIndices,
+        weights,
+        stride * v,
       );
     }
   }

@@ -1,0 +1,83 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { ITimed } from "../leg-solving/ITimed";
+import type { IReplay } from "./IReplay";
+import { firstChangedWish } from "./firstChangedWish";
+import { sameInput } from "./sameInput";
+import { samePrefix } from "./samePrefix";
+
+/** Replay one completed solve only when its reads and its incoming pose history still agree. */
+export function repeatSolve<Value>(
+  timed: ITimed,
+  saved: (IReplay.ISolve<Value> | null)[],
+  previous: readonly (IReplay.ISolve<Value> | null)[] | undefined,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  until: number,
+  inputs: unknown,
+  solve: (at: ITimed) => IAutoMovieStagingResult<Value>,
+  renew: (value: Value) => Value,
+): IAutoMovieStagingResult<Value> {
+  const replay: IReplay = timed.replay!;
+  const { poses } = replay;
+  if (!poses) return solve(timed);
+  if (replay.current !== timed) {
+    replay.current = timed;
+    const { staging, schedule, reads, begin, cut, rates, holders, opened, tracks, struck,
+      touches, ways, rigs, rolling, demand } = timed;
+    replay.ground = {
+      staging, schedule, reads, begin, cut, rates, holders, opened, tracks, ways, rolling,
+      ...(struck && { struck }), ...(touches && { touches }), ...(rigs && { rigs }), ...(demand && { demand }),
+    };
+  }
+  const ground: IReplay.IGround = replay.ground!;
+  const prior: IReplay.ISolve<Value> | null | undefined = previous?.[saved.length];
+  if (prior && replay.before) {
+    if (
+      replay.comparison?.was !== prior.ground ||
+      replay.comparison.now !== ground
+    )
+      replay.comparison = {
+        was: prior.ground,
+        now: ground,
+        change: firstChangedWish(prior.ground, ground),
+      };
+    if (until < replay.comparison.change &&
+      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, until) &&
+      poses.restore(prior.changes)) {
+      const value: Value = renew(prior.value);
+      saved.push({ ...prior, ground, inputs, pieces, value });
+      for (const fold of prior.folded) replay.now.folds.push(fold);
+      return { success: true, value };
+    }
+  }
+  const at: number = replay.now.folds.length;
+  let told: boolean = false;
+  poses.begin();
+  const answer: IAutoMovieStagingResult<Value> = solve({
+    ...timed,
+    passes: {
+      ...timed.passes,
+      tell: (...args) => {
+        told = true;
+        timed.passes.tell(...args);
+      },
+    },
+  });
+  const changes: IReplay.ISolve<Value>["changes"] = poses.end();
+  saved.push(
+    answer.success && !told && !answer.warnings?.length
+      ? {
+          ground,
+          inputs,
+          pieces,
+          changes,
+          value: answer.value,
+          folded: replay.now.folds.slice(at),
+        }
+      : null,
+  );
+  return answer;
+}

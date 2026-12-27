@@ -15,11 +15,11 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { locateStatement } from "../finding-placing/locateStatement";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
-import { activeAt } from "../frame-moving/activeAt";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { keptFrames } from "../frame-moving/keptFrames";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
+import { relationsRead } from "../frame-moving/relationsRead";
 import type { IStated } from "../joint-keeping/IStated";
 import { openTied } from "../joint-keeping/openTied";
 import { statedBy } from "../joint-keeping/statedBy";
@@ -70,7 +70,7 @@ export function settleKept(
     );
   const startOf = (statement: number): number => {
     const { from } = staging.statements[statement]!;
-    return from === -1 ? Number.NaN : seconds[from]!;
+    return from === -1 ? Infinity : seconds[from]!;
   };
   const isSolved = ({ statement }: IAutoMovieResolvedStatement): boolean =>
     statement.type === "goal" ||
@@ -82,12 +82,9 @@ export function settleKept(
     staging.statements.flatMap(
       (resolved, number): readonly (readonly [number, readonly Value[]])[] => {
         const start: number = startOf(number);
-        if (!isSolved(resolved) || Number.isNaN(start)) return [];
+        if (!isSolved(resolved) || start === Infinity) return [];
         const values: readonly Value[] = reads.statements[number]!.values.filter(
-          ({ moment }) => {
-            const second: number = seconds[moment]!;
-            return Number.isNaN(second) || (second > start && second > begin);
-          },
+          ({ moment }) => seconds[moment]! > start && seconds[moment]! > begin,
         );
         return values.length === 0 ? [] : [[number, values]];
       },
@@ -118,13 +115,13 @@ export function settleKept(
   const never: Map<number, IFound> = new Map();
   for (const [statement, values] of open) {
     const missing: readonly Value[] = values.filter(({ moment }) =>
-      Number.isNaN(seconds[moment]!),
+      seconds[moment] === Infinity,
     );
     if (missing.length === 0) continue;
     const start: number = startOf(statement);
-    const settled: Float64Array = seconds.map((second) => (Number.isNaN(second)
-      ? start
-      : second));
+    const settled: Float64Array = seconds.map((second) => (second < Infinity
+      ? second
+      : start));
     const found: IAutoMovieStagingResult<IFound> = measure(
       statement,
       missing,
@@ -329,7 +326,7 @@ export function settleKept(
         staging,
         pose: pose.value,
         frames: frames.slice(0, 2),
-        relations: activeAt(staging, at, second),
+        relations: relationsRead(staging, at, frames.slice(0, 2), second),
         kept: placed.value,
       });
       if (!pair.success) return pair;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportDelivery,
@@ -163,7 +164,7 @@ describe("AutoMovieRenderExport.performance", (): void => {
       gltf.scene.updateMatrixWorld(true);
       const close = (object: THREE.Object3D, inside: THREE.Vector3, x: number, y: number, z: number): void => {
         const { x: a, y: b, z: c }: THREE.Vector3 = object.localToWorld(inside.clone());
-        const miss: number = Math.hypot(a - x, b - y, c - z);
+        const miss: number = AutoMovieGeometryMath.hypot(a - x, b - y, c - z);
         assert.ok(miss <= BOUND, `${object.name} is ${miss} m off at ${second} s.`);
       };
       const down: number = Math.min(1, second);
@@ -185,6 +186,34 @@ describe("AutoMovieRenderExport.performance", (): void => {
       }
     }
     mixer.stopAllAction();
+  });
+
+  test("releases a captured generation once when reading its outcomes fails", () => {
+    const primary = new Error("outcomes");
+    const cleanup = new Error("release");
+    const outcomes: IAutoMovieExportOutcome[] = [];
+    Object.defineProperty(outcomes, Symbol.iterator, {
+      value: (): never => { throw primary; },
+    });
+    let releases = 0;
+    const { source, request } = AutoMovieRenderExport.performance({
+      id: "single", motion: PRESS, subjects: [{ body: "body", model: createModel(null) }],
+      read: (second) => ({ bodies: [pressAt(second, 0)] }),
+      format: "glb", recipient: "Three r187",
+      generation: {
+        outcomes,
+        release(): void {
+          ++releases;
+          throw cleanup;
+        },
+      },
+    });
+    assert.throws(() => source.acquire(request), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.deepEqual(error.errors, [primary, cleanup]);
+      return true;
+    });
+    assert.equal(releases, 1);
   });
 
   test("names what it goes on without and reads the motion once for each sample", async (): Promise<void> => {

@@ -1,0 +1,83 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { edgedForm } from "../detail-forms/edgedForm";
+import { turnedForm } from "../detail-forms/turnedForm";
+import type { IFieldGunSizes } from "./IFieldGunSizes";
+import { drawGunTube } from "./drawGunTube";
+
+type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, AutoMovieArchetypeCannon.Dimension>;
+
+/** The knob behind the breech from its end to the base ring. */
+const CASCABEL = turnedForm([
+  [0, 0],
+  [0.3, 0.02],
+  [0.62, 0.12],
+  [0.78, 0.28],
+  [0.8, 0.4],
+  [0.64, 0.56],
+  [0.42, 0.64],
+  [0.44, 0.7],
+  [0.76, 0.76],
+  [0.94, 0.84],
+  [1, 1],
+  [0, 1],
+]);
+
+/** A beam with chamfers that stop short of both of its ends. */
+const STOCK = edgedForm("z", "y", 0.02, [
+  [0, 0],
+  [0.06, 0],
+  [0.08, 0.03],
+  [0.92, 0.03],
+  [0.94, 0],
+  [1, 0],
+]);
+
+/** The tube with its rings and knob and the sloping stock of a field gun, whose wheels draw themselves. */
+export function drawFieldGun(
+  build: AutoMovieArchetypeCannon.IFieldGunBuild,
+  sizes: IFieldGunSizes,
+): readonly Drawing[] {
+  const { tube } = build;
+  const breech: number = 0.5 * tube.breech;
+  const bore: number = 0.5 * sizes.bore;
+  const ring: number = tube.baseRing - tube.trunnionToFace;
+  const trunnions: number = ring / tube.baseRing;
+  const within = (
+    assembly: string,
+    part: string,
+    form: Drawing["form"],
+  ): Drawing =>
+    ({ part: { path: [assembly, part] }, form });
+  return [
+    within(
+      "tube",
+      "breech",
+      drawGunTube({
+        span: [0, trunnions],
+        length: ring,
+        breech,
+        muzzle: breech,
+        bore,
+        bottom: tube.baseRing - tube.boreLength,
+      }),
+    ),
+    within(
+      "tube",
+      "chase",
+      drawGunTube({
+        span: [trunnions, 1],
+        length: tube.trunnionToFace,
+        breech,
+        muzzle: 0.5 * tube.swell,
+        bore,
+      }),
+    ),
+    within("tube", "cascabel", CASCABEL),
+    { part: "stock", form: STOCK },
+  ];
+}

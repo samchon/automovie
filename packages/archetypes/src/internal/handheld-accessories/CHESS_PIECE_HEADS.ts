@@ -15,7 +15,11 @@ export const CHESS_PIECE_HEADS: Readonly<
     type: "turned",
     across: { head: 0.66 },
     rise: { headHeight: 0.2, finial: 0.13 },
-    profile: [[0.7, 0], [1, 0.8], [0.45, 1]],
+    profile: [
+      [0.7, 0],
+      [1, 0.8],
+      [0.45, 1],
+    ],
     finial: {
       type: "cut",
       thickness: 0.3,
@@ -39,7 +43,11 @@ export const CHESS_PIECE_HEADS: Readonly<
     type: "turned",
     across: { head: 0.7 },
     rise: { headHeight: 0.2, finial: 0.07 },
-    profile: [[0.6, 0], [0.75, 0.6], [1, 1]],
+    profile: [
+      [0.6, 0],
+      [0.75, 0.6],
+      [1, 1],
+    ],
     finial: { type: "ball" },
     points: { count: 8, radius: 0.12, out: 0.86 },
   },
@@ -47,7 +55,12 @@ export const CHESS_PIECE_HEADS: Readonly<
     type: "turned",
     across: { head: 0.52 },
     rise: { headHeight: 0.25, finial: 0.06 },
-    profile: [[0.6, 0], [1, 0.35], [0.85, 0.65], [0.2, 1]],
+    profile: [
+      [0.6, 0],
+      [1, 0.35],
+      [0.85, 0.65],
+      [0.2, 1],
+    ],
     finial: { type: "ball" },
   },
   knight: {

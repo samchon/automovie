@@ -60,7 +60,13 @@ export function wallEnds(
       scale(a.normal, other.wall.thickness),
       scale(b.normal, turned * one.wall.thickness),
     );
-    for (const [corner, { along, up, normal }] of [[one, a], [other, b]] as const) {
+    for (
+      const [corner, { along, up, normal }] of
+      [
+        [one, a],
+        [other, b],
+      ] as const
+    ) {
       const slant: number = -dot(plane, along);
       cut(corner, { y: dot(plane, up) / slant, z: dot(plane, normal) / slant });
     }
@@ -90,7 +96,10 @@ function cut({ wall, end }: ICorner, value: IWallEnd): void {
 function axes({ wall: { a, b, length, lean } }: ICorner): IAxes {
   const [x, z]: [number, number] = [(b.x - a.x) / length, (b.z - a.z) / length];
   const angle: number = lean * Math.PI / 180;
-  const [sine, cosine]: [number, number] = [sinBinary64(angle), cosBinary64(angle)];
+  const [sine, cosine]: [number, number] = [
+    sinBinary64(angle),
+    cosBinary64(angle),
+  ];
   return {
     along: { x, y: 0, z },
     up: { x: -z * sine, y: cosine, z: x * sine },
@@ -123,8 +132,10 @@ function straightest(
 
 function crosses(wall: IWallRun): boolean {
   const { bottom, top } = faceRectangle(wall.outline);
-  return [bottom, top].some((y) => [-0.5, 0.5].some((side) => {
-    const [first, last] = wallReach(wall, y, side * wall.thickness);
-    return first >= last;
-  }));
+  return [bottom, top].some((y) =>
+    [-0.5, 0.5].some((side) => {
+      const [first, last] = wallReach(wall, y, side * wall.thickness);
+      return first >= last;
+    }),
+  );
 }

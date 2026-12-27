@@ -21,9 +21,15 @@ export function prepareCartoonStage(
   if (held !== undefined && (held.ink?.image.width ?? 0) === 2 * columns &&
       (held.ink?.image.height ?? 0) === rows) return held;
   if (held !== undefined) disposeCartoonStage(renderer);
-  const ink: THREE.DataTexture | null = slots === 0 ? null : new THREE.DataTexture(
-    new Float32Array(8 * columns * rows), 2 * columns, rows, THREE.RGBAFormat, THREE.FloatType,
-  );
+  const ink: THREE.DataTexture | null = slots === 0
+    ? null
+    : new THREE.DataTexture(
+        new Float32Array(8 * columns * rows),
+        2 * columns,
+        rows,
+        THREE.RGBAFormat,
+        THREE.FloatType,
+      );
   // A half float holds a depth of two metres only to a millimetre.
   const bodies: THREE.WebGLRenderTarget = createTarget(width, height, {
     format: THREE.RGBAFormat,

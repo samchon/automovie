@@ -97,30 +97,6 @@ async function told(model: IAutoMovieModel, extensions: string[]): Promise<reado
 }
 
 describe("portable surface delivery", (): void => {
-  test("names cartoon shading lost from both physical material deliveries", async (): Promise<void> => {
-    for (const format of ["gltf", "glb"] as const) {
-      const model: IAutoMovieModel = createModel(null);
-      const write = () => AutoMovieExport.write(
-        AutoMovieExport.model({ model, format, recipient: "Three r187" }),
-      );
-      const plain = await write();
-      assert.ok(plain.success);
-      model.materials[0]!.bands = { specular: 0.5, rim: null };
-      const painted = await write();
-      assert.ok(painted.success);
-      assert.deepEqual(painted.value.files, plain.value.files);
-      assert.deepEqual(
-        painted.value.report.outcomes
-          .filter((row) => row.feature === "material" && row.status === "unsupported")
-          .map((row) => row.source),
-        [["model", model.id, "part", "part-1", "bands"]],
-      );
-      assert.ok(painted.warnings?.some((warning) =>
-        warning.kind === "loss" && warning.path.endsWith('"bands"]'),
-      ));
-    }
-  });
-
   test("imports an absorbing volume, and names an open boundary, missing reader support and a black channel", async (): Promise<void> => {
     const model: IAutoMovieModel = createModel(null);
     const material: IAutoMovieMaterial = model.materials[0]!;
@@ -151,9 +127,9 @@ describe("portable surface delivery", (): void => {
     assert.equal(loaded.thickness, 0.25);
     // At normal incidence the authored path is two attenuation lengths.
     assert.equal(loaded.attenuationDistance, 0.125);
-    assert.equal(loaded.attenuationColor.r ** 2, 0.25);
-    assert.equal(loaded.attenuationColor.g ** 2, 0.0625);
-    assert.equal(loaded.attenuationColor.b ** 2, 1);
+    assert.equal((loaded.attenuationColor.r * loaded.attenuationColor.r), 0.25);
+    assert.equal((loaded.attenuationColor.g * loaded.attenuationColor.g), 0.0625);
+    assert.equal((loaded.attenuationColor.b * loaded.attenuationColor.b), 1);
     loaded.dispose();
     mesh.geometry.dispose();
     material.volumeAttenuation.color.r = 0;

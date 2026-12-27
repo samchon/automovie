@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
@@ -89,7 +90,7 @@ export function growRecoverySceneLandmarks(
           );
         if (
           projected !== null &&
-          Math.hypot(
+          AutoMovieGeometryMath.hypot(
             projected.pixel[0] - observation.pixel[0],
             projected.pixel[1] - observation.pixel[1],
           ) <= policy.maximumReprojectionErrorPx

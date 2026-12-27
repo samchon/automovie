@@ -27,6 +27,7 @@ export function checkSeconds(
     ): readonly number[] => [from, to, ...cuts, ...named]),
   ]);
   return [...moments.keys()]
+    .filter((moment: number): boolean => seconds[moment] < Infinity)
     .filter((moment: number): boolean =>
       begin - seconds[moment] >= nearest || (seconds[moment] - end >= nearest && (moments[moment].side !== "begin" || used.has(moment))))
     .map((moment: number) => cutFinding({

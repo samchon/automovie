@@ -1,3 +1,4 @@
+import type { IHumanLashMount } from "../eyelashes/IHumanLashMount";
 import type { prepareHumanLashMount } from "../eyelashes/prepareHumanLashMount";
 import type { prepareHumanAppearanceMount } from "../hair/prepareHumanAppearanceMount";
 import type { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
@@ -18,8 +19,8 @@ export interface IHumanDressedMounts {
   /** Scalp hair, and brows reposed on the drawn skin after every placement. */
   readonly appearance: typeof prepareHumanAppearanceMount;
 
-  /** Lashes, reposed on the drawn lids after every placement. */
-  readonly lashes: typeof prepareHumanLashMount;
+  /** Repose lashes on the drawn lids. Only the lash inspection reads extra lid vertices. */
+  readonly lashes: (...args: Parameters<typeof prepareHumanLashMount>) => IHumanLashMount;
 
   /** The opaque sports set, refitted after every placement. */
   readonly garment: typeof prepareHumanUnderwearMount;

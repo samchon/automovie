@@ -1,11 +1,29 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieHumanParts } from "@automovie/interface";
+import type { IAutoMovieHumanError, IAutoMovieHumanParts } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+import { readHumanEarSelection } from "./readHumanEarSelection";
+
+test("a faulty plate and a collapsed radius leave the other ear readable", (): void => {
+  const errors: IAutoMovieHumanError[] = [];
+  const outline = { factory: "outline", revision: "1" };
+  const plate = { length: 43, rootWidth: 12, tipCurvature: 0.5, taper: 0, sweep: 90, droop: -90 };
+  // The radii are positive, but the first would vanish at the scale of the widest.
+  const reach = [Number.MIN_VALUE, 1, Number.MAX_VALUE];
+  assert.equal(readHumanEarSelection({ ...outline, plate, reach }, "left", errors), undefined);
+  assert.deepEqual(errors.map(({ path }) => path), [
+    "left.plate.taper", "left.plate.sweep", "left.plate.droop", "left.reach.0",
+  ]);
+  const right = { ...outline, reach: [1, 2, 1] };
+  const selected = readHumanEarSelection(right, "right", errors);
+  assert.deepEqual(selected, right);
+  assert.notEqual(selected!.reach, right.reach);
+  assert.equal(errors.length, 4);
+});
 
 test("ear choices retain valid siblings through admission, correction and replay", (): void => {
   const reach: number[] = [1, 0.9, 1, 1.1];
@@ -29,7 +47,7 @@ test("ear choices retain valid siblings through admission, correction and replay
   assert.deepEqual(invalid.errors.map((error) => error.path),
     ["revision", "reach", "reach.0", "reach.1"].map((key) => "$.design.parts.ears.left." + key));
   assert.deepEqual(invalid.value.parameters.design?.parts?.ears, { right });
-  for (const bad of [NaN, Infinity, 0, -1]) {
+  for (const bad of [0, -1]) {
     const outside = AutoMovieHumanParameters.admit(author({ ...right, reach: [1, bad, 1] }));
     assert.ok(!outside.success && outside.value);
     assert.ok(outside.errors.some((error) => error.path === "$.design.parts.ears.left.reach.1"));

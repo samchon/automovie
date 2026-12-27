@@ -1,3 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+
+import { stationOnHumanChart } from "../skin-rig/stationOnHumanChart";
 import { HUMAN_LID_OWNERS } from "./HUMAN_LID_OWNERS";
 import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
 
@@ -13,7 +17,8 @@ import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
  *   right. A side is absent where half of a lid or more is.
  */
 export function traceHumanLidRing(
-  mesh: { readonly positions: ArrayLike<number>; readonly coordinates: ArrayLike<number>; readonly owners: readonly string[] },
+  mesh: Pick<IAutoMovieHumanPreparedSkin, "owners" | "stationSpans"> &
+    { readonly positions: ArrayLike<number>; readonly coordinates: ArrayLike<number> },
 ): Map<number, [number[], number[]]> {
   const { coordinates, owners, positions }: typeof mesh = mesh;
   const { stations, front }: typeof HUMAN_LID_RING = HUMAN_LID_RING;
@@ -33,13 +38,13 @@ export function traceHumanLidRing(
       Math.PI *
       front);
     if (across >= 1) continue;
-    const section: number = Math.round(coordinates[3 * v + 1]!);
-    const far: number = Math.hypot(across, coordinates[3 * v + 1]! - section);
+    const station: number = stationOnHumanChart(mesh, v);
+    const section: number = Math.round(station);
+    const far: number = AutoMovieGeometryMath.hypot(across, station - section);
     const ring: Map<number, { vertex: number; far: number }> = found.get(
       positions[3 * v + 2]! < 0 ? -1 : 1,
     )!;
-    if (far < (ring.get(section % stations)?.far ??
-      Infinity))
+    if (far < (ring.get(section % stations)?.far ?? Infinity))
       ring.set(section % stations, { vertex: v, far });
   }
   const edges: Map<number, [number[], number[]]> = new Map();

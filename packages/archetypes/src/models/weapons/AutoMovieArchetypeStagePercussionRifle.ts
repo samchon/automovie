@@ -12,6 +12,7 @@ import { STAGE_PERCUSSION_RIFLE_PROFILE } from "../../internal/stage-prop-geomet
 import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStagePercussionRifleArchetype } from "../../internal/stage-prop-geometry/createStagePercussionRifleArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a rifle whose hammer falls on a percussion cap. */
 export namespace AutoMovieArchetypeStagePercussionRifle {
@@ -110,7 +111,7 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   export const LOCK: Readonly<ILock> = PERCUSSION_LOCK_SIZES;
 
   /** The rifle's sizes, its build, its lock and its cap, each of them optional. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

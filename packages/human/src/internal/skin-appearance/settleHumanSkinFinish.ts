@@ -52,7 +52,8 @@ export function settleHumanSkinFinish(
       },
       findings,
     );
-    const { left, right }: NonNullable<IAutoMovieHumanPigmentation["eyes"]> = input.eyes ?? {};
+    const { left, right }: NonNullable<IAutoMovieHumanPigmentation["eyes"]> = input.eyes ??
+      {};
     return {
       ...drawn,
       iris: settleIris("pigmentation.iris", input.iris),
@@ -69,8 +70,16 @@ export function settleHumanSkinFinish(
     path: string,
     input: IAutoMovieHumanEyeAppearance,
   ): IAutoMovieHumanEyeAppearance {
-    const drawn: IAutoMovieHumanEyeAppearance = settleHumanFields(path, seed(path, input), EYE, findings);
-    return { ...drawn, ...(drawn.iris && { iris: settleIris(`${path}.iris`, drawn.iris) }) };
+    const drawn: IAutoMovieHumanEyeAppearance = settleHumanFields(
+      path,
+      seed(path, input),
+      EYE,
+      findings,
+    );
+    return {
+      ...drawn,
+      ...(drawn.iris && { iris: settleIris(`${path}.iris`, drawn.iris) }),
+    };
   }
 
   function settleIris(
@@ -115,7 +124,10 @@ export function settleHumanSkinFinish(
         .map(([name, mark]): [string, IAutoMovieHumanSkinMark | undefined] =>
           [name, mark && settleMark(`skin.marks.${name}`, mark, {})])) as IAutoMovieHumanSkinMarks,
       ...(own && {
-        own: own.map((mark: IAutoMovieHumanOwnSkinMark, i: number): IAutoMovieHumanOwnSkinMark =>
+        own: own.map((
+          mark: IAutoMovieHumanOwnSkinMark,
+          i: number,
+        ): IAutoMovieHumanOwnSkinMark =>
           settleMark(`skin.marks.own[${i}]`, mark, OWN)),
       }),
     };
@@ -127,7 +139,10 @@ export function settleHumanSkinFinish(
     more: Readonly<Record<string, readonly [number, number]>>,
   ): Mark {
     const drawn: Mark = settleHumanFields(
-      path, seed(path, mark), { amount: SHARE, contrast: SHARE, sizeMm: SIZE, ...more }, findings,
+      path,
+      seed(path, mark),
+      { amount: SHARE, contrast: SHARE, sizeMm: SIZE, ...more },
+      findings,
     );
     return {
       ...drawn,
@@ -139,7 +154,10 @@ export function settleHumanSkinFinish(
         ),
       }),
       ...(drawn.placed && {
-        placed: drawn.placed.map((one: IAutoMovieHumanPlacedSkinMark, i: number): IAutoMovieHumanPlacedSkinMark =>
+        placed: drawn.placed.map((
+          one: IAutoMovieHumanPlacedSkinMark,
+          i: number,
+        ): IAutoMovieHumanPlacedSkinMark =>
           settleHumanFields(`${path}.placed[${i}]`, one, { sizeMm: SIZE }, findings)),
       }),
     };
@@ -184,7 +202,10 @@ const SIZE: readonly [number, number] = [0.5, 200];
 const OWN: Readonly<Record<string, readonly [number, number]>> = {
   perSquareCm: [0, 40],
   melanin: [-HUMAN_PIGMENT_RANGES.melanin[1], HUMAN_PIGMENT_RANGES.melanin[1]],
-  blood: [-HUMAN_PIGMENT_RANGES.haemoglobin[1], HUMAN_PIGMENT_RANGES.haemoglobin[1]],
+  blood: [
+    -HUMAN_PIGMENT_RANGES.haemoglobin[1],
+    HUMAN_PIGMENT_RANGES.haemoglobin[1],
+  ],
   edge: SHARE,
   uneven: [0, 0.9],
   heightMm: [-5, 5],

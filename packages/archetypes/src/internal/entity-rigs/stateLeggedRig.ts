@@ -44,16 +44,26 @@ export function stateLeggedRig<Dimension extends string>({
   readonly hangs: boolean;
   readonly turned?: readonly string[];
 }): IAutoMovieModelDeclaration.INode<IAutoMovieModelRig, Dimension> {
+  const origins = new Map<string, string>();
+  for (const { id, rides } of joints)
+    if (!origins.has(id)) origins.set(id, rides ?? root ?? "root");
+  const supports = new Set(feet);
+  const carriers = new Map<string, string[]>();
   const ends: readonly IAutoMovieModelRig.IEnd[] = contacts
     .filter(({ chain }) => chain.length > 0)
     .map(({ id: site, end: id = site, chain, fold }): IAutoMovieModelRig.IEnd => ({
       id,
-      from: joints.find((joint) => joint.id === chain[0])?.rides ?? root ?? "root",
+      from: origins.get(chain[0]!) ?? root ?? "root",
       site,
-      ...(hangs && feet.includes(id) ? { hangs } : {}),
+      ...(hangs && supports.has(id) ? { hangs } : {}),
       ...(fold === undefined ? {} : { bend: { type: "fold" as const, ...fold } }),
     }));
-  const bearing: readonly IAutoMovieModelRig.IEnd[] = ends.filter(({ id }) => feet.includes(id));
+  for (const { id, from } of ends)
+    if (supports.has(id)) {
+      const names = carriers.get(from);
+      if (names === undefined) carriers.set(from, [id]);
+      else names.push(id);
+    }
   return {
     ...own,
     ...(root === undefined ? {} : { root }),
@@ -66,10 +76,7 @@ export function stateLeggedRig<Dimension extends string>({
       ...(own?.sites ?? []),
     ],
     ends,
-    carriers: [...new Set(bearing.map(({ from }) => from))].map((link) => ({
-      link,
-      ends: bearing.filter(({ from }) => from === link).map(({ id }) => id),
-    })),
+    carriers: Array.from(carriers, ([link, ends]) => ({ link, ends })),
     symmetries: [
       mirrorSides(
         joints,

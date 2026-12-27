@@ -40,7 +40,11 @@ export function thinMeshes(
   /** The deepest overlap of each two parts. */
   const deep: Map<ILooseCross, number> = new Map();
   for (const { points, shares, gap, need, cross } of close) {
-    if (freshMatters && !freshMatters.has(cross.first) && !freshMatters.has(cross.second))
+    if (
+      freshMatters &&
+      !freshMatters.has(cross.first) &&
+      !freshMatters.has(cross.second)
+    )
       continue;
     if (gap >= need) continue;
     const whole: number = points.reduce(
@@ -63,7 +67,11 @@ export function thinMeshes(
   /** At how many places edges go through triangles, for each two parts that may meet. */
   const pierced: Map<ILooseCross, number> = new Map();
   for (const { cross } of listPierced(one, meshes.crosses, places)) {
-    if (freshMatters && !freshMatters.has(cross.first) && !freshMatters.has(cross.second))
+    if (
+      freshMatters &&
+      !freshMatters.has(cross.first) &&
+      !freshMatters.has(cross.second)
+    )
       continue;
     pierced.set(cross, (pierced.get(cross) ?? 0) + 1);
   }

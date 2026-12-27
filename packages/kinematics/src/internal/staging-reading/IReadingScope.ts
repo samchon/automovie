@@ -12,6 +12,9 @@ export interface IReadingScope {
   /** What it declares, by id. */
   readonly entries: Map<string, IReadingEntry>;
 
+  /** Immediate child names and their declaring cycles in text order, built on first use. */
+  children?: ReadonlyMap<string, readonly IReadingEntry[]>;
+
   /** The cycle whose pass it is, or `null`. */
   readonly cycle: IReadingCycle | null;
 

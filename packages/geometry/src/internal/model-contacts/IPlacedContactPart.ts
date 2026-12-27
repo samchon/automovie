@@ -3,6 +3,7 @@ import type {
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
 import type { IMeshGapSurface } from "../mesh-separation/IMeshGapSurface";
 
 /*
@@ -52,8 +53,13 @@ export interface IPlacedContactPart {
    */
   surface: IMeshGapSurface;
 
+  /** One snapshot for both directions of all overlapping pairs. */
+  crossing: () => AutoMovieGeometryMeshCrossingQuery;
+
   /*
    * The part's winding query, built on its first call and then reused.
    */
-  winding: (point: readonly number[]) => IAutoMovieMeshWinding;
+  winding: (
+    point: readonly number[],
+  ) => Pick<IAutoMovieMeshWinding, "inside" | "surface">;
 }

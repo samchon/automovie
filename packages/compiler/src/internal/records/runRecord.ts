@@ -23,6 +23,7 @@ import { workOf } from "./workOf";
  * A run that throws leaves a record as it was, and gives up one that never held an
  * answer.
  *
+ * @param before The answer of another version of the same unit. Absent, the one that the record holds.
  * @reference [Salsa](https://github.com/salsa-rs/salsa): recording active query dependency reads in execution order.
  */
 export function runRecord(
@@ -30,6 +31,7 @@ export function runRecord(
   record: IRecord,
   place: IPlace,
   asked?: IAsked,
+  before: IAnswer | null = record.answer,
 ): IAnswer {
   const { store }: IRequest = request;
   const version: string = asked?.version ?? record.version;
@@ -46,7 +48,9 @@ export function runRecord(
   try {
     saved = restoreAnswer(request, record.query, version, place);
     if (saved) {
-      store.observe?.(workOf(record, "reuse", place.forest.revision, place.entry));
+      store.observe?.(
+        workOf(record, "reuse", place.forest.revision, place.entry),
+      );
       const owned = asked?.own();
       return keepAnswer(request, record, place, {
         ...saved,
@@ -69,7 +73,9 @@ export function runRecord(
     );
     if (shared !== undefined) {
       try {
-        store.observe?.(workOf(record, "reuse", place.forest.revision, place.entry));
+        store.observe?.(
+          workOf(record, "reuse", place.forest.revision, place.entry),
+        );
         const owned = asked?.own();
         return keepAnswer(request, record, place, {
           answer: shared,
@@ -92,6 +98,7 @@ export function runRecord(
     const key: IRecord["key"] = owned?.key ?? record.key;
     const liveKey: IRecord["key"] = asked?.live ?? key;
     const edges: IEdge[] = [];
+    const lent: Set<IRecord> = new Set();
     const answer: IAnswer = observeWork(
       store,
       workOf({ ...record, key }, "execute", place.forest.revision, place.entry),
@@ -104,10 +111,11 @@ export function runRecord(
           inner: [],
           edges,
           called: new Map(),
+          lent,
         };
         request.frame = own;
         request.context = createContext(request, own);
-        return record.query.execute(request.context, liveKey);
+        return record.query.execute(request.context, liveKey, before?.value);
       },
     );
     if (record.query.key !== undefined && edges.length > 0)
@@ -117,6 +125,7 @@ export function runRecord(
     return keepAnswer(request, record, place, {
       answer,
       edges,
+      lent: [...lent],
       ...(owned && { input: { version, ...owned } }),
     });
   } catch (error) {

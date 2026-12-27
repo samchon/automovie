@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -8,20 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanToothCrownSections } from "./humanToothCrownSections";
-
-/** One transverse sketch in the frame of a circular centre line. */
-interface ISection {
-  readonly centre: AutoMovieVector3Tuple;
-  readonly across: AutoMovieVector3Tuple;
-  readonly out: AutoMovieVector3Tuple;
-  readonly scale: number;
-}
-
-interface IArc {
-  readonly root: readonly AutoMovieVector2Tuple[];
-  readonly intervals: number;
-  readonly section: (share: number) => ISection;
-}
 
 /**
  * Turn a crown's cross sections in the plane of its own axis and outward
@@ -55,7 +44,10 @@ export function prepareHumanTusk(
   const bound: number = length * bend + radius * (
     bend * bend + 2 * (2 - taper) * bend + 2 * (1 - taper)
   );
-  const intervals: number = Math.max(1, Math.ceil(Math.sqrt(bound / (8 * accuracy))));
+  const intervals: number = Math.max(
+    1,
+    Math.ceil(Math.sqrt(bound / (8 * accuracy))),
+  );
   // Each ring adds two triangles per edge including the two end fans.
   // Reject meshes that would overflow the index array of the combined row.
   const addressable: boolean = 6 * root.length * intervals <= 0xffff_ffff;
@@ -83,9 +75,26 @@ export function prepareHumanTusk(
           [chord * M.sin(splay + half), v],
         ]),
         across: u,
-        out: V.combine([[M.cos(angle), v], [-M.sin(angle), axis]]),
+        out: V.combine([
+          [M.cos(angle), v],
+          [-M.sin(angle), axis],
+        ]),
         scale: (1 - share) * (1 + (1 - taper) * share),
       };
     },
   };
+}
+
+/** One transverse sketch in the frame of a circular centre line. */
+interface ISection {
+  readonly centre: AutoMovieVector3Tuple;
+  readonly across: AutoMovieVector3Tuple;
+  readonly out: AutoMovieVector3Tuple;
+  readonly scale: number;
+}
+
+interface IArc {
+  readonly root: readonly AutoMovieVector2Tuple[];
+  readonly intervals: number;
+  readonly section: (share: number) => ISection;
 }

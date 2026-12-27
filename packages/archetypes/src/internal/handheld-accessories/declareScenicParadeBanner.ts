@@ -23,7 +23,11 @@ export function declareScenicParadeBanner(
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
 > {
-  const { panel, poles: wood } = { ...SCENIC_PARADE_BANNER_COLORS, poles: undefined, ...params.colors };
+  const { panel, poles: wood } = {
+    ...SCENIC_PARADE_BANNER_COLORS,
+    poles: undefined,
+    ...params.colors,
+  };
   const width = { dimension: "width" } as const;
   const panelHeight = { dimension: "panelHeight" } as const;
   const depth = { dimension: "depth" } as const;
@@ -35,8 +39,20 @@ export function declareScenicParadeBanner(
   const center = { operator: "*", left: 0.5, right: bare } as const;
   const limp = params.sheet !== undefined;
   const poles = [
-    { id: "leftPole", grip: "leftGrip", seam: "leftSeam", side: "min", rides: null },
-    { id: "rightPole", grip: "rightGrip", seam: "rightSeam", side: "max", rides: limp ? "poleGap" : null },
+    {
+      id: "leftPole",
+      grip: "leftGrip",
+      seam: "leftSeam",
+      side: "min",
+      rides: null,
+    },
+    {
+      id: "rightPole",
+      grip: "rightGrip",
+      seam: "rightSeam",
+      side: "max",
+      rides: limp ? "poleGap" : null,
+    },
   ] as const;
   return {
     type: "model", id: params.id ?? "scenicParadeBanner", location: params.location,

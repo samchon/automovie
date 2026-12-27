@@ -18,7 +18,8 @@ import { requireHumanCaptureJoint } from "./requireHumanCaptureJoint";
 /**
  * Prepare the cameras of one person from that person's own measures.
  *
- * The whole figure has one distance for all views, in which every asked pose fits. A
+ * The body has one distance for all views, in which every asked pose fits. The figure
+ * fills the picture in its own pose, with one scale for all level views. A
  * region is shown as large as its skin is, from the distance of the whole figure, so that no
  * nearer limb hides it. The mouth and the tongue are seen from near.
  *
@@ -64,12 +65,13 @@ export function prepareHumanCaptureFraming(
 
   const { mouth }: { mouth: IAutoMovieHumanOralAnatomy } = prepared;
   // The mouth is as wide as half of its picture, whose middle lies halfway down the widest opening.
-  const near: number = 2 * mouth.width / (1000 * AutoMovieGeometryMath.tan(camera.fov * Math.PI / 360));
+  const lens: number = AutoMovieGeometryMath.tan(camera.fov * Math.PI / 360);
+  const near: number = 2 * mouth.width / (1000 * lens);
   const lips: THREE.Vector3 = new THREE.Vector3(
     mouth.front / 1000, (mouth.stomion - AutoMovieHumanJawPose.opening(prepared, prepared.jaw.flexionLimit) / 2) / 1000, 0,
   );
 
-  function regionOf({ bones: own = [], joints = [], fixed }: IHumanCaptureRegion, pose: IAutoMovieRigPose): IHumanCaptureFraming {
+  function regionOf({ bones: own = [], joints = [], fixed, heights }: IHumanCaptureRegion, pose: IAutoMovieRigPose): IHumanCaptureFraming {
     const motions: ReadonlyMap<string, THREE.Matrix4> = motionsOf(pose);
     const shown: { readonly point: THREE.Vector3; readonly radius: number }[] = [
       ...own.flatMap((bone) => find(bones, bone).corners.map((corner) =>
@@ -83,9 +85,37 @@ export function prepareHumanCaptureFraming(
     for (const { point, radius: r } of shown)
       box.union(new THREE.Box3(point.clone().subScalar(r), point.clone().addScalar(r)));
     const aim: THREE.Vector3 = box.getCenter(new THREE.Vector3());
+    if (heights !== undefined) {
+      const [bottom, top]: readonly [number, number] = heights;
+      if (top <= bottom) throw new Error("A picture must end above the height at which it begins.");
+      return {
+        centre: model.object.localToWorld(aim).setY((bottom + top) / 2),
+        distance: (top - bottom) / (2 * lens),
+        overview,
+      };
+    }
     return {
       centre: model.object.localToWorld(aim.clone()),
       distance: humanCaptureSphereDistance(Math.max(...shown.map(({ point, radius: r }) => point.distanceTo(aim) + r))),
+      overview,
+    };
+  }
+
+  /** Fill the picture with the figure. A corner may face the camera in any view, so all views have one scale. */
+  function figureOf(pose: IAutoMovieRigPose): IHumanCaptureFraming {
+    const motions: ReadonlyMap<string, THREE.Matrix4> = motionsOf(pose);
+    const points: THREE.Vector3[] = [...bones].flatMap(([bone, { corners }]) =>
+      corners.map((corner) => corner.clone().applyMatrix4(find(motions, bone))));
+    const aim: THREE.Vector3 = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
+    let tangent: number = 0;
+    for (const point of points) {
+      const { x, y, z }: THREE.Vector3 = point.sub(aim);
+      const reach: number = Math.sqrt(x * x + z * z);
+      tangent = Math.max(tangent, Math.abs(y) / (overview - reach), reach / Math.sqrt(overview * overview - reach * reach));
+    }
+    return {
+      centre: model.object.localToWorld(aim),
+      distance: overview * tangent / ((1 - 2 * MARGIN) * lens),
       overview,
     };
   }
@@ -94,6 +124,7 @@ export function prepareHumanCaptureFraming(
     radius,
     read(region: IHumanCaptureShot["region"], pose: IAutoMovieRigPose): IHumanCaptureFraming {
       if (region === "body") return { centre, distance: overview };
+      if (region === "figure") return figureOf(pose);
       if (region === "mouth")
         return { centre: model.object.localToWorld(lips.clone().applyMatrix4(find(motionsOf(pose), "head"))), distance: near };
       if (region === "tongue")
@@ -102,6 +133,9 @@ export function prepareHumanCaptureFraming(
     },
   };
 }
+
+/** Own: share of the picture that stays free on each side of a figure that fills it. */
+const MARGIN: number = 0.04;
 
 function placeOf({ worldPosition: p, worldRotation: q }: IAutoMovieResolvedBone): THREE.Matrix4 {
   return new THREE.Matrix4().compose(

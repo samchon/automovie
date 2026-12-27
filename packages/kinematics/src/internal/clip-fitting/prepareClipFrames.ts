@@ -34,25 +34,42 @@ export function prepareClipFrames(
   const places: ReadonlyMap<IAutoMovieTrack, number> = new Map(
     tracks.map((track, index) => [track, index]),
   );
-  const begin: number = tracks.reduce((least, { times }) => Math.min(least, times[0]!), 0);
-  const end: number = tracks.reduce((most, { times }) => Math.max(most, times.at(-1)!), clip.duration);
+  const begin: number = tracks.reduce(
+    (least, { times }) => Math.min(least, times[0]!),
+    0,
+  );
+  const end: number = tracks.reduce(
+    (most, { times }) => Math.max(most, times.at(-1)!),
+    clip.duration,
+  );
   const { sample } = AutoMovieGeometryKeyframesOperations.prepareSampleClip({
     ...clip,
     loop: "none",
     duration: end - begin,
     tracks: begin === 0
       ? [...tracks]
-      : tracks.map((track) => ({ ...track, times: track.times.map((time) => time - begin) })),
+      : tracks.map((track) => ({
+          ...track,
+          times: track.times.map((time) => time - begin),
+        })),
   });
   return (time, jumps) => {
     const found = sample(time - begin);
-    const valueOf = (track: IAutoMovieTrack): readonly number[] => found[places.get(track)!]!.value;
-    const vector = (track: IAutoMovieTrack | null, rest: IAutoMovieVector3): IAutoMovieVector3 => {
+    const valueOf = (track: IAutoMovieTrack): readonly number[] => found[places.get(
+      track,
+    )!]!.value;
+    const vector = (
+      track: IAutoMovieTrack | null,
+      rest: IAutoMovieVector3,
+    ): IAutoMovieVector3 => {
       if (!track) return rest;
       const [x, y, z] = valueOf(track);
       return { x: x!, y: y!, z: z! };
     };
-    const turn = (track: IAutoMovieTrack | null, rest: IAutoMovieQuaternion): IAutoMovieQuaternion => {
+    const turn = (
+      track: IAutoMovieTrack | null,
+      rest: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion => {
       if (!track) return rest;
       const [x, y, z, w] = valueOf(track);
       return { x: x!, y: y!, z: z!, w: w! };

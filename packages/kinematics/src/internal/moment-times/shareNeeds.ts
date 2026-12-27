@@ -1,9 +1,6 @@
 import type { IShareNeed } from "./IShareNeed";
 import type { IShareWay } from "./IShareWay";
 
-/** Rounding steps of a double within which two sums of shares are one. */
-const EQUAL_WEIGHTS: number = 8 * Number.EPSILON;
-
 /**
  * What a way between moments at shares asks of the times between the moments around them.
  *
@@ -26,14 +23,16 @@ export function shareNeeds(
   giving: number,
 ): readonly IShareNeed[] {
   const secondOf = (moment: number): number => seconds[moment] as number;
+  // A small share of a long duration can be many seconds. Compare
+  // seconds with room below, never weights with a unitless epsilon.
   const order: number[] = [...weights.keys()]
-    .filter((moment: number): boolean => Math.abs(weights.get(moment) as number) > EQUAL_WEIGHTS)
+    .filter((moment: number): boolean => weights.get(moment) !== 0)
     .sort((a: number, b: number): number => secondOf(a) === secondOf(b) ? a - b : secondOf(a) - secondOf(b));
   let rest: number = 0;
   const times: { from: number; to: number; seconds: number; weight: number }[] = [];
   for (let index: number = 0; index + 1 < order.length; ++index) {
     rest -= weights.get(order[index]) as number;
-    if (Math.abs(rest) <= EQUAL_WEIGHTS) continue;
+    if (rest === 0) continue;
     const [begin, end]: readonly number[] = order.slice(index, index + 2);
     times.push({
       from: begin,
@@ -85,15 +84,17 @@ export function shareNeeds(
   // moments currently lie before the negative-weight (`from`) moments. Shift the crossing
   // intervals so `to` overtakes `from` instead of collapsing internal spans of `from` to `<= 0`.
   if (side < 0 && least >= 0) {
-    const isCrossing = ({ from: begin, to: end }: (typeof times)[number]): boolean =>
-      (weights.get(begin) ?? 0) > EQUAL_WEIGHTS &&
-      (weights.get(end) ?? 0) < -EQUAL_WEIGHTS;
+    const isCrossing = (
+      { from: begin, to: end }: (typeof times)[number],
+    ): boolean =>
+      (weights.get(begin) ?? 0) > 0 &&
+      (weights.get(end) ?? 0) < 0;
     const crossWeight: number = times.reduce(
       (total: number, time): number =>
         isCrossing(time) ? total + Math.abs(time.weight) : total,
       0,
     );
-    if (crossWeight > EQUAL_WEIGHTS) {
+    if (crossWeight > 0) {
       const shift: number = (least + shorter) / crossWeight;
       return times.map((time): IShareNeed =>
         need(

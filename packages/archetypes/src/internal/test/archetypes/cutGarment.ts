@@ -1,4 +1,3 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieGarmentCut,
@@ -9,14 +8,13 @@ import type {
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 
-/** Evaluate a garment cut through the supplied suite compiler or the shared bounded session. */
+/** Evaluate a garment cut in the bounded model session of the suite. */
 export function cutGarment(
   garment: IAutoMovieGarmentDeclaration,
-  compiler: Pick<AutoMovieCompiler, "model"> = archetypeFamilyCompiler,
 ): IAutoMovieResult<
   IAutoMovieGarmentCut,
   IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
   IAutoMovieGarmentCut | null
 > {
-  return compiler.model.product(garment, { type: "cut" });
+  return archetypeFamilyCompiler.model.product(garment, { type: "cut" });
 }

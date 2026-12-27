@@ -16,9 +16,6 @@ import { SPINNING_ROD_BUILD } from "./SPINNING_ROD_BUILD";
 import { SPINNING_ROD_COLORS } from "./SPINNING_ROD_COLORS";
 import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 
-type Dimension = AutoMovieArchetypeSpinningRod.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A spinning rod standing on its butt along `+Y`, with its reel toward `-Z`
  * just above the grip. The blank narrows from the grip to the tip. The reel's
@@ -65,7 +62,9 @@ export function createSpinningRodArchetype(
     difference(length, quantity<Dimension>("reelTop")),
   );
   /** Where the line passes a guide, on the rod and so on the link that carries it. */
-  const passing = (k: number): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
+  const passing = (
+    k: number,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: "rod",
     offset: {
       y: difference(difference(end, scaled(guides - 1 - k, spacing)), grip),
@@ -389,6 +388,9 @@ export function createSpinningRodArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypeSpinningRod.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Authored links of a bent rod, two to four between two guides. */
 const LINKS: number = 16;

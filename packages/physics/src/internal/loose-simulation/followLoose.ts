@@ -1,4 +1,7 @@
-import type { IAutoMovieRigLoose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieRigLoose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseFollowing } from "../../services/AutoMoviePhysicsLooseFollowing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
@@ -83,15 +86,16 @@ export function followLoose(
     );
     // What overlaps before anything has moved was laid so.
     if (number === 0 && !begun.goesOn)
-      state = { ...state, sunk: keepOut(one, pairs, state.places.slice(), start, null).sunk };
+      state =
+        { ...state, marks: keepOut(one, pairs, state.places.slice(), start, null).marks };
     else if (number === 0 && begun.freshMatters.size > 0) {
-      const freshPairs: readonly ILoosePair[] = pairs.filter(({ cord }) => begun.freshMatters.has(cord));
-      if (freshPairs.length > 0) {
-        const kept: Float64Array = keepOut(one, freshPairs, state.places.slice(), start, null).sunk;
-        const sunk: Float64Array = state.sunk.slice();
-        for (const { slot } of freshPairs) sunk[slot] = kept[slot];
-        state = { ...state, sunk };
-      }
+      const freshPairs: readonly ILoosePair[] = pairs.filter(({ cord }) =>
+        begun.freshMatters.has(cord),
+      );
+      // A part that was just laid keeps nothing yet.
+      if (freshPairs.length > 0)
+        state =
+          { ...state, marks: new Map([...state.marks, ...keepOut(one, freshPairs, state.places.slice(), start, null).marks]) };
     }
     const frames: ILooseFrame[] = [];
     if (isStationaryLagSpan(one, span, lag, state, start, end)) {
@@ -120,12 +124,33 @@ export function followLoose(
       const pieceKnots: readonly number[] = listPieceKnots(one, start, end);
       const minStep: number = Math.max(one.time, (end - start) / 4096);
       const tol: number = one.distance;
-      const stepSpan = (a: number, b: number, fromState: ILooseState): ILooseState => {
+      // A refused step hands its halves down, since each is the whole step of the next look at it.
+      const stepSpan = (
+        a: number,
+        b: number,
+        fromState: ILooseState,
+        single: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, b),
+      ): ILooseState => {
         const dt: number = b - a;
-        const single: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, b);
         const mid: number = a + dt * 0.5;
-        const firstHalf: ILooseFrame = lagFrame(one, span, lag, pairs, fromState, a, mid);
-        const secondHalf: ILooseFrame = lagFrame(one, span, lag, pairs, firstHalf.state, mid, b);
+        const firstHalf: ILooseFrame = lagFrame(
+          one,
+          span,
+          lag,
+          pairs,
+          fromState,
+          a,
+          mid,
+        );
+        const secondHalf: ILooseFrame = lagFrame(
+          one,
+          span,
+          lag,
+          pairs,
+          firstHalf.state,
+          mid,
+          b,
+        );
         let maxDiff: number = 0;
         const sPlaces: Float64Array = single.state.places;
         const hPlaces: Float64Array = secondHalf.state.places;
@@ -164,14 +189,27 @@ export function followLoose(
           frames.push(firstHalf, secondHalf);
           return secondHalf.state;
         }
-        const afterFirst: ILooseState = stepSpan(a, mid, fromState);
-        return stepSpan(mid, b, afterFirst);
+        const afterFirst: ILooseState = stepSpan(a, mid, fromState, firstHalf);
+        return stepSpan(
+          mid,
+          b,
+          afterFirst,
+          afterFirst === firstHalf.state ? secondHalf : undefined,
+        );
       };
       for (let i: number = 0; i + 1 < pieceKnots.length; ++i)
         state = stepSpan(pieceKnots[i]!, pieceKnots[i + 1]!, state);
     } else {
       for (const [first, last] of listFrames(start, end)) {
-        const frame: ILooseFrame = lagFrame(one, span, lag, pairs, state, first, last);
+        const frame: ILooseFrame = lagFrame(
+          one,
+          span,
+          lag,
+          pairs,
+          state,
+          first,
+          last,
+        );
         frames.push(frame);
         ({ state } = frame);
       }
@@ -243,7 +281,11 @@ function isStationaryLagSpan(
 }
 
 /** Collect all interior curve and law knots inside `(start, end)` so each sub-interval is a single polynomial piece. */
-function listPieceKnots(one: ILooseCase, start: number, end: number): readonly number[] {
+function listPieceKnots(
+  one: ILooseCase,
+  start: number,
+  end: number,
+): readonly number[] {
   const raw: number[] = [];
   const addCurve = (times: Float64Array | undefined): void => {
     if (!times) return;

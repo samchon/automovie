@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelReader,
 } from "@automovie/interface";
 
+import { humanMassFromBmi } from "../measure-estimate/humanMassFromBmi";
 import { humanFinding } from "./humanFinding";
 
 /**
@@ -26,7 +27,7 @@ export function humanCarrierTotal(
   const guess: number | undefined = prior?.type === "bmi"
     ? stature === undefined
       ? undefined
-      : prior.bmi * stature ** 2
+      : humanMassFromBmi(prior.bmi, stature * 1000)
     : prior?.massKg;
   const estimate: number | null = known(guess) ? guess : null;
   const warn = (reason: string): ReturnType<typeof humanFinding> => ({

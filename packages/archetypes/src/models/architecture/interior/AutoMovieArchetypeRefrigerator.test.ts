@@ -57,3 +57,19 @@ test("swings the fridge door on its +X hinge with its handle, the freezer door s
     "the freezer door stays shut",
   );
 });
+
+test("doubling the density of the insulation doubles the door to handle mass ratio", (): void => {
+  const weighed = (build: Partial<AutoMovieArchetypeRefrigerator.IBuild>) => {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeRefrigerator.create({ build }, 6)),
+    );
+    const door = model.masses["fridgeDoor-leaf"]!;
+    const handle = model.masses["fridgeGrip-bar"]!;
+    assert.ok(door > 0 && handle > 0);
+    return { total: model.properties!.mass, ratio: door / handle };
+  };
+  const original = weighed({});
+  const heavier = weighed({ density: 2 * AutoMovieArchetypeRefrigerator.BUILD.density });
+  assert.ok(Math.abs(original.total - heavier.total) < 1e-9);
+  assert.ok(Math.abs(heavier.ratio / original.ratio - 2) < 1e-9);
+});

@@ -20,16 +20,17 @@ import {
   AutoMovieKinematicsMovementWriting,
   AutoMovieKinematicsStagingOpening,
   AutoMovieKinematicsStagingReading,
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsTimeSetting,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
 import type { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
+import { equalValues } from "../records/equalValues";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { continueStaging } from "./continueStaging";
+import { drawnBodies } from "./drawnBodies";
 import { playStagingMotion } from "./playStagingMotion";
 import { resolveDemand } from "./resolveDemand";
-import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
 
 /**
  * Compile one staging into its playable motion and deferred report basis,
@@ -37,12 +38,16 @@ import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
  *
  * Skips scene-based `rigReading.drawn` materialization when the staging does not
  * inspect drawn-surface clearance offsets.
+ *
+ * @param props.before The answer for another edition of the staging. The bodies that both move in the same way
+ *   keep its movement, and the answer is the same as without it.
  */
 export function compileStagingMotion(props: {
   readonly passes: AutoMovieKinematicsStepPlaying.IPasses;
   readonly staging: IAutoMovieStaging;
   readonly continues: IAutoMovieStagedState | null;
   readonly demand?: IAutoMovieStagingDemand;
+  readonly before?: IPlayedStaging | null;
   readonly rig: (
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
     options?: AutoMovieCompilerRigReading.IOptions,
@@ -58,12 +63,28 @@ export function compileStagingMotion(props: {
   const stagingInput: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
   );
-  const drawn: boolean = stagingNeedsDrawn(stagingInput);
+  const drawn = drawnBodies(stagingInput);
+  // A shared declaration gives every occurrence the same rig, including its offsets.
+  const references = new Set<string>();
+  const key = (
+    { target, id, scope }: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+  ): string =>
+    JSON.stringify([
+      target,
+      id,
+      (scope ?? []).map((one) => [one.type, one.id]),
+    ]);
+  if (drawn && drawn.size)
+    for (const { id, rig } of stagingInput.bodies)
+      if (drawn.has(id) && rig.type !== "rig") references.add(key(rig));
   const declared: ReturnType<typeof AutoMovieKinematicsStagingOpening.read> =
     AutoMovieKinematicsStagingOpening.read({
       ...props,
       staging: stagingInput,
-      rig: (reference) => props.rig(reference, { drawn }),
+      rig: (reference) =>
+        props.rig(reference, {
+          drawn: drawn === null || (references.size > 0 && references.has(key(reference))),
+        }),
     });
   if (declared.value === null)
     return answer(AutoMovieKinematicsFindingPlacing.read(declared), null);
@@ -77,10 +98,17 @@ export function compileStagingMotion(props: {
     continues,
   );
   const { id } = whole.staging;
+  const asked: IPlayedStaging.IAsked = {
+    continues: props.continues,
+    demand: demand ?? null,
+  };
   const played: ReturnType<typeof playStagingMotion> = playStagingMotion(
     passes,
     readLeg,
-    demand,
+    resolvedDemand,
+    props.before?.asked && equalValues(props.before.asked, asked)
+      ? (props.before.legs ?? [])
+      : [],
   );
   if (played.success) {
     const { staging } = played.value.timed ?? { staging: whole };
@@ -101,7 +129,7 @@ export function compileStagingMotion(props: {
         ...played.value.findings,
         ...extra,
       ],
-      played.value,
+      { ...played.value, asked },
     );
   }
   const last: IAutoMovieResolvedStaging = played.value?.staging ?? whole;

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type { IFlowState } from "./IFlowState";
 import type { IFlowTargets } from "./IFlowTargets";
 import { makeFlowMaterial } from "./makeFlowMaterial";
@@ -11,7 +12,7 @@ export function createFlowState(): IFlowState {
     flow: target(false),
     places: new Map(),
     pair: { single: makeFlowMaterial(true), double: makeFlowMaterial(false) },
-    topologies: new WeakMap(),
+    topologies: createFrameReadings<THREE.BufferAttribute, IFlowState.ITopology>(),
   };
 }
 

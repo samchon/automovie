@@ -1,4 +1,5 @@
 import type { ILooseLap } from "./ILooseLap";
+import type { ILooseMark } from "./ILooseMark";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseSwept } from "./ILooseSwept";
 import type { ILooseTies } from "./ILooseTies";
@@ -93,19 +94,11 @@ export interface ILooseState {
   give: number;
 
   /**
-   * For each point and then each piece, against each solid: 0 apart, 1 in touch, 2 let go
-   * and not apart since, 3 stuck, 5 in touch and sliding with a friction of its own.
+   * What points and pieces keep of the solids that they touch or overlap, by the number of the point, or of the
+   * piece behind all points, times the count of all solids plus that of the solid. Most touch nothing, and what
+   * is apart is not listed.
    */
-  marks: Uint8Array;
-
-  /**
-   * Where each point holds to the solid, in the axes of its link, metres. Of a piece it is how far
-   * its matter has drawn the spring of the friction, in the same axes.
-   */
-  anchors: Float64Array;
-
-  /** Metres by which each of them overlapped the solid at the begin and still does. They push nothing. */
-  sunk: Float64Array;
+  marks: Map<number, ILooseMark>;
 
   /** Places at which cords touch each other or themselves. */
   laps: readonly ILooseLap[];

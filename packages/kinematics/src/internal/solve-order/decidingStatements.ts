@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import { orderSolve } from "./orderSolve";
+import type { prepareOrder } from "./prepareOrder";
 import { unknownNumbers } from "./unknownNumbers";
 
 /**
@@ -15,6 +15,7 @@ import { unknownNumbers } from "./unknownNumbers";
  * relation counts as one that is solved. An addition lies over what the others decide, so it stands
  * in no part. It is left when it moves one of the unknowns.
  *
+ * @param order Orders the statements of this staging.
  * @param active Numbers of the statements that hold.
  * @returns Numbers of the statements that are left, rising.
  */
@@ -22,6 +23,7 @@ export function decidingStatements(
   staging: IAutoMovieResolvedStaging,
   roots: Int32Array,
   reads: IAutoMovieResolvedReads,
+  order: ReturnType<typeof prepareOrder>,
   active: readonly number[],
   unknowns: ReadonlySet<number>,
 ): readonly number[] {
@@ -30,9 +32,7 @@ export function decidingStatements(
   const all: Int32Array = Int32Array.from(
     active.filter((one: number): boolean => isAddition(one) === false),
   );
-  const { parts, given }: IAutoMovieResolvedOrder = orderSolve({
-    staging,
-    reads,
+  const { parts, given }: IAutoMovieResolvedOrder = order({
     active: all,
     open: null,
     rows: all,

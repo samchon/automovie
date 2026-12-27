@@ -96,7 +96,12 @@ function declareFrontOpening(
       boxPart<Dimension>("lid-panel", width, height, wall, color),
     ],
     connections: [
-      placeAt<Dimension>("body", { y: middle, z: back }, { y: "min" }, { x: 90 }),
+      placeAt<Dimension>(
+        "body",
+        { y: middle, z: back },
+        { y: "min" },
+        { x: 90 },
+      ),
       placeAt<Dimension>("back", { y: middle, z: back }, { z: "min" }),
       placeAt<Dimension>("lid", { y: middle, z: at }, { y: "min" }, { x: 90 }),
       placeAt<Dimension>("lid-panel", { y: middle, z: front }, { z: "max" }),
@@ -133,7 +138,9 @@ function declareFrontOpening(
         at: {
           part: "back",
           align: { y: "min", z: "min" },
-          offset: { z: { operator: "+", left: behind, right: scaled(0.5, depth) } },
+          offset: {
+            z: { operator: "+", left: behind, right: scaled(0.5, depth) },
+          },
         },
         width,
         depth,

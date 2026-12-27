@@ -1,20 +1,19 @@
 import type {
   IAutoMovieCombinePhysicalMassProperties,
-  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalHullMass,
   IAutoMoviePrimitiveShape,
   IAutoMoviePrincipalTensorFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IModelForm } from "../model-form/IModelForm";
-import { primitiveForm } from "../model-form/primitiveForm";
+import { primitiveMatter } from "../model-form/primitiveMatter";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { physicalPrincipalAxes } from "../physical-mass-properties/physicalPrincipalAxes";
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
 import { addScaled, scale } from "../vectors/vector3";
 import { insetHull } from "./insetHull";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * What a hollow form is made of: the solid less the solid that lies a wall's
@@ -72,24 +71,21 @@ function cavity(form: IModelForm, wall: number, part: string): Matter | null {
   ) {
     const inner = insetPrimitive(form.geometry.shape, wall);
     if (inner === null) return null;
-    const { volume, centroid, unit, inertiaRotation }: IModelForm = primitiveForm(
+    const { volume, centroid, unit }: ReturnType<typeof primitiveMatter> = primitiveMatter(
       inner.shape,
     );
     return {
       volume,
       unit,
-      inertiaRotation,
+      inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
       centroid: { ...centroid, y: centroid.y + inner.rise },
     };
   }
   if (form.solid?.kind !== "hull" || !form.solid.hull)
     throw new RangeError(`The hollow part ${part} is no single convex solid`);
-  const hull: Pick<IAutoMoviePhysicalHullFaces.IHull, "centre" | "faces"> | null = insetHull(
-    form.solid.hull,
-    wall,
-  );
-  if (hull === null) return null;
-  const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
+  const inner: ReturnType<typeof insetHull> = insetHull(form.solid.hull, wall);
+  if (inner === null) return null;
+  const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(inner);
   if (mass === null) return null;
   const { volume, centerOfMass, inertia, inertiaRotation }: IAutoMoviePhysicalHullMass.IResult = mass;
   return { volume, centroid: centerOfMass, unit: inertia, inertiaRotation };

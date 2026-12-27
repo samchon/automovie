@@ -1,7 +1,6 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, onTestFinished, test } from "vitest";
+import { describe, test } from "vitest";
 
 import type {
   IAutoMovieControlRecordCamera,
@@ -16,12 +15,6 @@ import { observedProjection } from "../camera-inspection/observedProjection";
 import { recordControlCamera } from "./recordControlCamera";
 
 describe("recordControlCamera", (): void => {
-  function film(): AutoMovieCompiler["film"] {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    onTestFinished((): void => compiler.close());
-    return compiler.film;
-  }
-
   const raster = { width: 320, height: 180 };
 
   test("places world points where a zoomed and cropped drawing camera puts them", (): void => {
@@ -39,7 +32,7 @@ describe("recordControlCamera", (): void => {
     ];
     const whole: number[][] = points.map((point) => pixel(point, drawn, raster));
     applySceneDeliveryCrop(drawn, { left: 0.25, top: 0.125, right: 0.75, bottom: 0.625 });
-    const record: IAutoMovieControlRecordCamera = recordControlCamera(film(), 7, 0.875, {
+    const record: IAutoMovieControlRecordCamera = recordControlCamera(7, 0.875, {
       shown: source("street", drawn, raster),
       layers: [{ ...source("street", drawn, raster), weight: 1 }],
     });
@@ -49,11 +42,11 @@ describe("recordControlCamera", (): void => {
         const seen: number[] = reproject(camera, point);
         const expected: number[] = pixel(point, drawn, raster);
         assert.ok(
-          Math.hypot(seen[0]! - expected[0]!, seen[1]! - expected[1]!) < 1e-6,
+          AutoMovieGeometryMath.hypot(seen[0]! - expected[0]!, seen[1]! - expected[1]!) < 1e-6,
           `${seen} is not ${expected}`,
         );
         // The crop moved the point, so a record without it would miss.
-        assert.ok(Math.hypot(seen[0]! - whole[index]![0]!, seen[1]! - whole[index]![1]!) > 1);
+        assert.ok(AutoMovieGeometryMath.hypot(seen[0]! - whole[index]![0]!, seen[1]! - whole[index]![1]!) > 1);
       }
   });
 
@@ -64,7 +57,7 @@ describe("recordControlCamera", (): void => {
     const far: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 100);
     far.position.set(0, 0, 8);
     far.updateMatrixWorld(true);
-    const record: IAutoMovieControlRecordCamera = recordControlCamera(film(), 0, 0, {
+    const record: IAutoMovieControlRecordCamera = recordControlCamera(0, 0, {
       shown: source("near", near, raster),
       layers: [
         { ...source("near", near, raster), weight: 0.75 },
@@ -87,7 +80,7 @@ describe("recordControlCamera", (): void => {
 
   test("refuses a frame whose picture reports no camera", (): void => {
     assert.throws(
-      (): unknown => recordControlCamera(film(), 4, 1, undefined),
+      (): unknown => recordControlCamera(4, 1, undefined),
       /^Error: Control frame 4 reports no film camera$/,
     );
   });

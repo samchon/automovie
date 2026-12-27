@@ -13,7 +13,7 @@ export namespace AutoMovieKinematicsNumberWriting {
     readonly scalar: number | IKeyed;
 
     /**
-     * The second of each key, not a number for one that never comes. Empty for a number
+     * The second of each key, `Infinity` for one that never comes. Empty for a number
      * without keys.
      */
     readonly seconds: readonly number[];

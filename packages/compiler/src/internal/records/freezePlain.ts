@@ -2,11 +2,15 @@
  * Recursively freeze plain objects and arrays in place without touching binary
  * views or maps (which throw on `Object.freeze` or remain mutable collections).
  *
- * When `pure` is supplied, every object or array whose entire subtree contains
- * no `Map`, `ArrayBuffer`, or `ArrayBufferView` is added to `pure`, allowing
- * callers to return it directly without cloning.
+ * @param into `pure` takes every object or array whose entire subtree contains no
+ *   `Map`, `ArrayBuffer`, or `ArrayBufferView`, so callers can return it directly without
+ *   cloning. `spine` takes the others, which lead to something mutable.
+ * @returns Whether the whole value is immutable now.
  */
-export function freezePlain(value: unknown, pure?: Set<object>): boolean {
+export function freezePlain(
+  value: unknown,
+  into: { readonly pure?: Set<object>; readonly spine?: Set<object> } = {},
+): boolean {
   const seen: Map<object, boolean> = new Map();
   function walk(item: unknown): boolean {
     if (item === null || typeof item !== "object") return true;
@@ -36,7 +40,7 @@ export function freezePlain(value: unknown, pure?: Set<object>): boolean {
       if (!Object.isFrozen(item)) Object.freeze(item);
     }
     seen.set(item, immutable);
-    if (immutable) pure?.add(item);
+    (immutable ? into.pure : into.spine)?.add(item);
     return immutable;
   }
   return walk(value);

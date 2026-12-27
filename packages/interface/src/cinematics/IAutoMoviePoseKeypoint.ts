@@ -1,4 +1,3 @@
-
 /**
  * One joint of any rig numerically projected into the delivered frame, with a
  * top-left origin after any crop. Inside the frame, `x` and `y` lie in `[0, 1]`;

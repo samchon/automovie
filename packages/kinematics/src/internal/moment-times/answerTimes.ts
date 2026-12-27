@@ -46,7 +46,7 @@ export function answerTimes(
   const left: ReadonlySet<number> = new Set([...late, ...unmet]);
   return {
     seconds: seconds.map((second: number, moment: number): number =>
-      inner.has(moment) && second > seconds[1] + tolerance ? Number.NaN : second,
+      inner.has(moment) && second > seconds[1] + tolerance ? Infinity : second,
     ),
     missed,
     hurried: hurriedRows(

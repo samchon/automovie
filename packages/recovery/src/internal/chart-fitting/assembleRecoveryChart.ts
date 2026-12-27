@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -235,7 +238,7 @@ export function assembleRecoveryChart(
           const old: Readonly<AutoMovieVector3Tuple> = chart.controlsMm[at]!;
           maximumCanonicalRestrictionDifferenceMm = Math.max(
             maximumCanonicalRestrictionDifferenceMm,
-            Math.hypot(old[0] - point[0], old[1] - point[1], old[2] - point[2]),
+            AutoMovieGeometryMath.hypot(old[0] - point[0], old[1] - point[1], old[2] - point[2]),
           );
           const installed: ReturnType<typeof install> = install(
             boundaryPath,

@@ -18,7 +18,10 @@ export function chestChannel(
   return {
     id: "compression",
     unit: "m",
-    range: { least: 0, most: PRESSED * (Math.max(...ahead) - Math.min(...ahead)) },
+    range: {
+      least: 0,
+      most: PRESSED * (Math.max(...ahead) - Math.min(...ahead)),
+    },
     rest: 0,
   };
 }

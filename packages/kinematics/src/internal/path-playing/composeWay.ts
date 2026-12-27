@@ -48,8 +48,8 @@ export function composeWay(
       }, 0),
     );
     let allowance: number = 0;
+    let minimumLength: number = 1;
     const parts = (first: number, last: number): number => {
-      const [low, high] = [at(first), at(last)];
       const speed = cubicRange(
         progress.coefficients,
         4 * pace,
@@ -57,6 +57,17 @@ export function composeWay(
         last - start,
         1,
       );
+      // A turn inside a single piece can reach a greater bend than either endpoint.
+      const range: ReturnType<typeof cubicRange> | null = speed.least < 0 && speed.greatest > 0
+        ? cubicRange(
+            progress.coefficients,
+            4 * pace,
+            first - start,
+            last - start,
+          )
+        : null;
+      const low: number = range ? range.least - base : at(first);
+      const high: number = range ? range.greatest - base : at(last);
       const turning: number = Math.max(
         ...[first, last].map((second) => Math.abs(cubicAcceleration(progress.coefficients, 4 * pace, second - start))),
       );
@@ -80,6 +91,7 @@ export function composeWay(
             components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
             ((high - low) * (high - low) / 8) * bend,
           );
+      minimumLength = length;
       const count: number = length <= 0
         ? Infinity
         : Math.max(
@@ -95,16 +107,19 @@ export function composeWay(
     const count: number = parts(from, to);
     if (count + times.length > MOST_PIECES) return count + times.length;
     const write = (first: number, last: number, bound: number): boolean => {
-      // A part that is shorter than a step of the clock is none.
-      if (begin + last <= begin + first) return true;
       // Write the change in progress as t P(t) from the start of this part. For a way
       // q in this local progress the composition is q0 + q1 p1 t + t² R(t). The Hermite
       // cubic needs only the tangent of R at the end. This avoids subtracting absolute
       // positions and dividing the rounding error by the square of a short duration.
       const h: number = last - first;
       const low: number = at(first);
-      const p1: number = cubicRate(progress.coefficients, 4 * pace, first - start);
-      const p2: number = cubicAcceleration(progress.coefficients, 4 * pace, first - start) / 2;
+      const p1: number = cubicRate(
+        progress.coefficients,
+        4 * pace,
+        first - start,
+      );
+      const p2: number = cubicAcceleration(progress.coefficients, 4 * pace, first - start) /
+        2;
       const p3: number = progress.coefficients[4 * pace + 3]!;
       const p: number = p1 + h * (p2 + h * p3);
       const slope: number = p2 + 2 * h * p3;
@@ -127,17 +142,45 @@ export function composeWay(
           continue;
         }
         const r: number = q1 * (p2 + h * p3) + p * p * (q2 + h * p * q3);
-        const rate: number = q1 * p3 + p * (2 * q2 * slope + q3 * p * (p + 3 * h * slope));
+        const rate: number = q1 * p3 +
+          p * (2 * q2 * slope +
+          q3 * p * (p +
+          3 * h * slope));
         out[4 * c + 1] = q1 * p1;
         out[4 * c + 2] = r - h * rate;
         out[4 * c + 3] = rate;
       }
-      const fit = limits === undefined ? null : fitJointPiece(out, last - first, limits);
-      if (fit !== null && fit.error + bound > tolerance) {
+      // Translating the clock can round a knot or even erase a whole span.
+      // Bound the resulting change in value over both the stated and stored durations.
+      const stored = begin + last - (begin + first);
+      const drift = Math.max(
+        Math.abs(begin + first - begin - first),
+        Math.abs(begin + last - begin - last),
+        Math.abs(stored - h),
+      );
+      let loss = 0;
+      if (drift > 0) {
+        loss = drift * size((c) => {
+          const range = cubicRange(out, 4 * c, 0, Math.max(stored, h), 1);
+          return Math.max(-range.least, range.greatest);
+        }) / minimumLength;
+        if (loss + bound <= tolerance) {
+          if (stored <= 0) {
+            error = Math.max(error, loss + bound);
+            return true;
+          }
+        } else return false;
+      }
+      const fit = limits === undefined
+        ? null
+        : fitJointPiece(out, last - first, limits);
+      if (fit !== null && fit.error + bound + loss > tolerance) {
         // The fourth-derivative bound over this whole span applies to either half.
         const middle: number = first + (last - first) / 2;
-        if (begin + middle <= begin + first || begin + middle >= begin + last) return false;
-        return write(first, middle, bound / 16) && write(middle, last, bound / 16);
+        if (begin + middle <= begin + first || begin + middle >= begin + last)
+          return false;
+        return write(first, middle, bound / 16) &&
+          write(middle, last, bound / 16);
       }
       if (fit === null) {
         times.push(begin + first);
@@ -147,22 +190,28 @@ export function composeWay(
         const origin: number = begin + first;
         for (let i: number = 0; i < fit.times.length; ++i) {
           const time: number = origin + fit.times[i]!;
-          const next: number = i + 1 < fit.times.length ? origin + fit.times[i + 1]! : begin + last;
+          const next: number = i + 1 < fit.times.length
+            ? origin + fit.times[i + 1]!
+            : begin + last;
           if (time >= next) continue;
           times.push(time);
-          for (let j: number = 0; j < 4; ++j) coefficients.push(fit.coefficients[4 * i + j]!);
+          for (let j: number = 0; j < 4; ++j)
+            coefficients.push(fit.coefficients[4 * i + j]!);
         }
       }
       end = begin + last;
-      error = Math.max(error, bound + (fit?.error ?? 0));
+      error = Math.max(error, bound + loss + (fit?.error ?? 0));
       return times.length <= MOST_PIECES;
     };
     for (let part: number = 0; part < count; ++part) {
       const first: number = from + ((to - from) * part) / count;
-      const last: number = part === count - 1 ? to : from + ((to - from) * (part + 1)) / count;
+      const last: number = part === count - 1
+        ? to
+        : from + ((to - from) * (part + 1)) / count;
       if (!write(first, last, allowance)) return MOST_PIECES + 1;
     }
   }
+  if (!times.length) return Infinity;
   times.push(end);
   return {
     curve: {

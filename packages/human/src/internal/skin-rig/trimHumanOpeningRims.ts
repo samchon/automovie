@@ -56,18 +56,27 @@ export function trimHumanOpeningRims(
         rings.get(v)?.set(a, b);
       });
       for (const ring of rings.values()) {
-        const found: number[][] = [];
+        // A tie keeps the run containing the least vertex, in either winding.
+        let best: number[] = [];
+        let least: number = Infinity;
         for (const [a, start] of ring) {
           if (labels[start] === 0 || labels[a] === labels[start]) continue;
           const run: number[] = [];
-          for (let v = start; labels[v] === labels[start]; v = ring.get(v)!)
+          let first: number = start;
+          for (let v = start; labels[v] === labels[start]; v = ring.get(v)!) {
             run.push(v);
-          found.push(run);
+            if (v < first) first = v;
+          }
+          if (
+            run.length > best.length ||
+            (run.length === best.length &&
+            first < least)
+          ) {
+            for (const v of best) dropped.add(v);
+            best = run;
+            least = first;
+          } else for (const v of run) dropped.add(v);
         }
-        found.sort(
-          (a, b) => b.length - a.length || Math.min(...a) - Math.min(...b),
-        );
-        for (const v of found.slice(1).flat()) dropped.add(v);
       }
     }
     for (const v of dropped) labels[v] = 0;

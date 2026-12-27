@@ -28,8 +28,10 @@ export function prepareLooseBlocks(
     if (block.from || cells !== source) {
       if (cells === null || history.length) {
         if (cells) view = cells.subarray();
-        else if (loose.type === "cord") view = Uint32Array.from(cordSegments(loose, loose.rest.length / 3));
-        else view = (loose.type === "sheet" ? loose.triangles : loose.tetrahedra).subarray();
+        else if (loose.type === "cord")
+          view = Uint32Array.from(cordSegments(loose, loose.rest.length / 3));
+        else view =
+          (loose.type === "sheet" ? loose.triangles : loose.tetrahedra).subarray();
       } else view = cells;
       source = cells;
     }
@@ -42,7 +44,11 @@ export function prepareLooseBlocks(
   }
   return {
     ordered,
-    read: (cells: Cells, second: number | undefined, side: AutoMovieCompilerSide): Cells | undefined => {
+    read: (
+      cells: Cells,
+      second: number | undefined,
+      side: AutoMovieCompilerSide,
+    ): Cells | undefined => {
       const history: readonly IUse[] | undefined = uses.get(cells);
       if (!history) return cells;
       if (history.length === 1) return history[0]!.view;
@@ -52,7 +58,8 @@ export function prepareLooseBlocks(
       while (low < high) {
         const mid: number = Math.floor((low + high) / 2);
         const start: number = history[mid]!.start;
-        if (second > start || (second === start && side === "right")) low = mid + 1;
+        if (second > start || (second === start && side === "right"))
+          low = mid + 1;
         else high = mid;
       }
       return history[low - 1]?.view;
@@ -69,5 +76,9 @@ interface IUse {
 
 interface IPrepared {
   readonly ordered: readonly IAutoMovieStagedLoose[];
-  readonly read: (cells: Cells, second: number | undefined, side: AutoMovieCompilerSide) => Cells | undefined;
+  readonly read: (
+    cells: Cells,
+    second: number | undefined,
+    side: AutoMovieCompilerSide,
+  ) => Cells | undefined;
 }

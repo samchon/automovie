@@ -59,7 +59,6 @@ export function reconstructRecoveryModel(
       return terminateRecovery(operator, "cancelled", ["Cancelled before reconstruction"]);
     const value: IAutoMovieRecoveryReconstruction = reconstructRecovery(
       canonical,
-      { observeWork: options.observeWork },
     );
     let cancelled: boolean = pollRecoveryCancellation(cancellation);
     if (!cancelled) {

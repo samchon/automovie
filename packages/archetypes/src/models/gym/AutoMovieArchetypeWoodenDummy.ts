@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import { WOODEN_DUMMY_UNITS } from "../../internal/training-apparatus/WOODEN_DUMMY_UNITS";
 import { createWoodenDummyArchetype } from "../../internal/training-apparatus/createWoodenDummyArchetype";
-import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A wing chun wooden dummy, the armed post of martial arts training. */
 export namespace AutoMovieArchetypeWoodenDummy {
@@ -24,6 +27,8 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * trunk on two slats between two posts; without one, what carries it is the
    * scene's to show.
    *
+   * Use `detail: "high"` for turned arms, a trunk with eased ends and planed slats and posts.
+   *
    * @param params Measurements and source for one apparatus.
    * @param seed Selects any unspecified catalogue or regulation dimensions.
    * @returns A model declaration for the compiler.
@@ -35,7 +40,12 @@ export namespace AutoMovieArchetypeWoodenDummy {
     AutoMovieArchetypeWoodenDummy.Affordance,
     AutoMovieArchetypeWoodenDummy.Dimension
   > {
-    return createWoodenDummyArchetype(params, seed);
+    const { detail, ...dummy } = params;
+    return dressModel(
+      createWoodenDummyArchetype(dummy, seed),
+      detail,
+      TRAINING_DRESSES.woodenDummy,
+    );
   }
 
   /**
@@ -108,7 +118,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
   export interface IParams
     extends Record<
       Exclude<Dimension, "below" | "mountSpan" | "mountUpper" | "mountLower" | "slat" | "slatDepth" | "post" | "give" | "play">, number
-    > {
+    >, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

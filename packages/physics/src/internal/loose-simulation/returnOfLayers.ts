@@ -19,6 +19,9 @@ export function returnOfLayers(layers: readonly ILooseLayer[]): number | null {
     const [first, second] = prepareLayers([layer]).reach(pressure, true);
     return first + second;
   });
-  const lost: number = layers.reduce((sum, { pressed: { keeps } }, k) => sum + (keeps ?? 0) * depths[k], 0);
+  const lost: number = layers.reduce(
+    (sum, { pressed: { keeps } }, k) => sum + (keeps ?? 0) * depths[k],
+    0,
+  );
   return Math.sqrt(1 - lost / depths.reduce((sum, depth) => sum + depth, 0));
 }

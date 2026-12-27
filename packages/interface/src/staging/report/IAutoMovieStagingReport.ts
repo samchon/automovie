@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { AutoMovieStagingReportPart } from "./AutoMovieStagingReportPart";
 import type { IAutoMovieStagingReportComfort } from "./IAutoMovieStagingReportComfort";
 import type { IAutoMovieStagingReportCorrection } from "./IAutoMovieStagingReportCorrection";
@@ -31,6 +32,13 @@ export interface IAutoMovieStagingReport {
    */
   readonly asked: readonly AutoMovieStagingReportPart[];
 
+  /**
+   * Declared loose parts for which the simulation returned a state, in the
+   * order of the runs kept in the motion. Parts that only followed their
+   * carrier are absent. Findings still apply to a partial result.
+   */
+  readonly simulated?: readonly IAutoMovieStagingReport.ISimulated[];
+
   /** One entry for each occurrence of a statement, in the author's order. */
   readonly statements: readonly IAutoMovieStagingReportStatement[];
 
@@ -63,4 +71,17 @@ export interface IAutoMovieStagingReport {
 
   /** Rounds that were used up before the result settled. */
   readonly rounds: readonly IAutoMovieStagingReportRound[];
+}
+export namespace IAutoMovieStagingReport {
+  /** One part of a body over the seconds kept from one simulation. */
+  export interface ISimulated {
+    /** Id of the body in the staging. */
+    readonly body: string;
+
+    /** Id of the loose part in its rig. */
+    readonly part: string;
+
+    /** Seconds in the finished motion. */
+    readonly interval: IAutoMovieMotionInterval;
+  }
 }

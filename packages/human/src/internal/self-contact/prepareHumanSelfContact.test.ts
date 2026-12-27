@@ -51,8 +51,12 @@ test("contact preserves distinct touching rows and explicit cross-part aliases t
       ...template, bodyMesh, coordinates: new Float64Array(9), owners: ["head.mass"],
       eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }], mouthMeshes: [],
     });
-    if (mode === "published") attachRegisteredSkinTopology(prepared);
-    const query: IHumanSelfContact = prepareHumanSelfContact(prepared);
+    const shown: IAutoMovieHumanPreparedSkin = mode === "published" ? attachRegisteredSkinTopology(prepared) : prepared;
+    if (mode === "published") {
+      assert.ok(shown.bodyMesh.physicalVertices);
+      assert.equal(prepared.bodyMesh.physicalVertices, undefined);
+    }
+    const query: IHumanSelfContact = prepareHumanSelfContact(shown);
     const before: number = reads;
     if (mode === "shared" || mode === "separate") assert.ok(before > 0);
     for (const positions of [crossing, [...body, ...eye], crossing]) {

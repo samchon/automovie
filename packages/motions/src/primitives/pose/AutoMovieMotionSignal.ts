@@ -26,7 +26,9 @@ export namespace AutoMovieMotionSignal {
 
   /** What both kinds of signal take. */
   export interface IStart
-    extends IAutoMovieMotionStart, Pick<IAutoMovieStagingKeys, "body" | "rank"> {}
+    extends
+      IAutoMovieMotionStart,
+      Pick<IAutoMovieStagingKeys, "body" | "rank"> {}
 
   /** Named shapes that come at their times. */
   export interface ISpeak<Shape extends string> extends IStart {
@@ -92,13 +94,20 @@ export namespace AutoMovieMotionSignal {
    *
    * @returns The act with the moments `begin` and `end`, at which the last shape has gone.
    */
-  export function speak<Shape extends string>(props: ISpeak<Shape>): IAutoMovieStagingGroup {
+  export function speak<Shape extends string>(
+    props: ISpeak<Shape>,
+  ): IAutoMovieStagingGroup {
     const { shapes, owns, cues, change, ...start } = props;
-    return declareTracks(start, { type: "intervals", shapes, owns, cues, change }, 0);
+    return declareTracks(
+      start,
+      { type: "intervals", shapes, owns, cues, change },
+      0,
+    );
   }
 
   /** Numbers that a signal has at its times. */
-  export interface IMeasure extends IStart, Pick<IAutoMovieStagingAddition, "ramp"> {
+  export interface IMeasure
+    extends IStart, Pick<IAutoMovieStagingAddition, "ramp"> {
     /**
      * The signal, in the order of time.
      *

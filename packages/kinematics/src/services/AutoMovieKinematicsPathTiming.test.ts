@@ -6,6 +6,7 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { AutoMovieKinematicsEasedStep } from "./AutoMovieKinematicsEasedStep";
 import { AutoMovieKinematicsPathTiming } from "./AutoMovieKinematicsPathTiming";
 
 /** Within this two places are one, as at the end of a single chain in metres. It is a tenth of the tolerance of time in seconds. */
@@ -458,6 +459,34 @@ describe("Time along a known way", (): void => {
     assert.ok(Math.abs(endRates(drawn(slow(2.1)))[0] - 1) < NEAR);
   });
 
+  test("matching end speeds can use the speed limit through both ramps", () => {
+    for (const duration of [null, 0.5]) {
+      const result = wholeCourse(acceptStaged(time({
+        along: [track(1, { speed: 2, acceleration: 1 })],
+        pace: { type: "even", ramp: 0.1 }, start: 2, end: 2, duration,
+      })));
+      assert.ok(Math.abs(result.duration - 0.5) <= 1e-4);
+      for (const rate of endRates(result)) assert.ok(Math.abs(rate - 2) < 1e-12);
+      assert.ok(Math.abs(evaluateStagedCurve(result.progress, 0.25)[0]! - 0.5) < 1e-4);
+    }
+  });
+
+  test("short ramps still change speed and coincident switches produce a single knot", () => {
+    const along = [track(1, {})];
+    const step = acceptStaged(AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "share", share: 1 } }));
+    const eased = wholeCourse(acceptStaged(time({
+      along, start: 1, duration: 1, pace: { type: "eased", peak: 0.5, passes: 2 * step.bends[0] },
+    })));
+    assert.deepEqual([...eased.progress.times], [0, 0.5, 1]);
+    const result = wholeCourse(acceptStaged(time({ along, pace: { type: "even", ramp: 1 / 4398046511104 }, duration: 1 })));
+    for (const rate of endRates(result)) assert.ok(Math.abs(rate) < 1e-12);
+    const jerk = wholeCourse(acceptStaged(time({ along: [track(1, { acceleration: 1, jerk: 0x1_00000000_00000000_00000000 })] })));
+    assert.ok(Math.abs(jerk.duration - 2) < 1e-6);
+    assert.equal(refuseStaged(time({ along, pace: { type: "damped", frequency: 1e-40 } }))[0]!.kind, "range");
+    const marks = [{ at: 0, second: 0, rate: 1 }, { at: 0.5, second: 1, rate: null }];
+    assert.equal(refuseStaged(time({ along, pace: { type: "keyed" }, marks, duration: 2 }))[0]!.kind, "conflict");
+  });
+
   test("an even way has one speed between its ramps", (): void => {
     const along = [track(10, { speed: 9, acceleration: 9 })];
     const { progress } = acceptStaged(time({ along, pace: { type: "even", ramp: 1 }, duration: 6 }));
@@ -794,6 +823,27 @@ describe("A number that changes at a stated speed", (): void => {
     close(at(curve, 1), 10);
     close(at(curve, 3), 190);
     close(at(curve, 5, 1), 90);
+  });
+
+  test("an initial value and an even rate give the stated channel through full and clipped ramps", () => {
+    const interval = { start: 0, end: 4 };
+    const rate = { ...even(8), times: Float64Array.of(0, 4) };
+    for (const [ramp, tolerance, knots] of [[0, 0, 2], [1, 0, 4], [1, Number.MIN_VALUE, 4], [1, 0.01, 8]] as const) {
+      const curve = integrate({ interval, rate, ramp, tolerance, value: 7 });
+      assert.equal(curve.times.length, knots);
+      assert.deepEqual(curve.findings.map(({ kind, value }) => [kind, value]),
+        ramp === 0 || tolerance === 0.01 ? [] : [[tolerance === 0 ? "missing" : "missed", tolerance]]);
+      for (const [second, value] of [7, 11, 19, 27, 31].entries()) {
+        assert.equal(at(curve, second), ramp === 0 ? 7 + 8 * second : value);
+        const speed = ramp && (second === 0 || second === 4) ? 0 : 8;
+        close(at(curve, second, 1), speed, ramp ? 8 * Number.EPSILON : 0);
+      }
+    }
+    const short = integrate({ interval, rate, ramp: 3, tolerance: 0, value: 7 });
+    assert.deepEqual(short.findings.map(({ kind, value }) => [kind, value]), [["missed", 3], ["missing", 0]]);
+    assert.deepEqual(short.times, Float64Array.of(0, 2, 4));
+    assert.equal(at(short, 4), 23);
+    assert.equal(at(short, 4, 1), 0);
   });
 
   test("zero allowance keeps exact integrals and reports only quartic errors", (): void => {

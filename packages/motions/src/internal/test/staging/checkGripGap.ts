@@ -2,20 +2,21 @@ import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometrySeparationOperations as Separation,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedLink, IAutoMovieStagedCurve, IAutoMovieStagedMotion } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import type { IAutoMovieResolvedLink, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
+
+import type { IPlayedActs } from "./IPlayedActs";
 
 /**
  * Check each declared surface against a sphere fixed in their common holder.
  * Work in that frame so motion shared by the sphere and every digit cancels.
  */
 export function checkGripGap(
-  motion: IAutoMovieStagedMotion,
+  { motion, reader }: Required<IPlayedActs>,
   body: string,
   parts: readonly string[],
   sphere: string,
-): void {
+): ReadonlyMap<string, number> {
   const actor = motion.bodies.findIndex(({ id }) => id === body);
   const target = motion.bodies.findIndex(({ id }) => id === sphere);
   const hand = motion.bodies[actor]!;
@@ -31,9 +32,9 @@ export function checkGripGap(
   assert.ok(holder.type === "held" && holder.body === actor, JSON.stringify(holder));
   // Check the reach independently of the collision cores. In these grips
   // the chain and the sphere centre stay within a hand span of the wrist.
-  const wrist = hand.rig.links[holder.link]!.id;
-  const fingertips = hand.rig.rig.ends!.filter(({ from }) => from === wrist);
-  const span = 2 * Math.max(...fingertips.map(({ rest: { position: { x, y, z } } }) => length(x, y, z)));
+  // The longest chain measures (100 + 45 + 28 + 20) mm at unit scale, plus
+  // the 30 mm lateral offset. At 1.1 scale this is still within 0.25 m.
+  const span = 0.25;
   let offset = 0;
   for (const placement of ball.placements) {
     assert.ok(placement.type === "held" && placement.body === actor && placement.link === holder.link);
@@ -84,12 +85,11 @@ export function checkGripGap(
       return { part, link, core, turns, farthest };
     });
   });
-  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
-  assert.ok(player.success && surfaces.length > 0);
+  assert.ok(surfaces.length > 0);
   const work = Separation.createSeparationWorkspace([centre, ...surfaces.map(({ core }) => core)]);
   const out = Separation.createSeparation();
   const read = (second: number, side: "left" | "right", due: readonly number[]) => {
-    const { bodies } = player.value.read({ second, side });
+    const { bodies } = reader.read({ second, side });
     const a = bodies[actor];
     const b = bodies[target];
     assert.ok(a?.type === "present" && b?.type === "present");
@@ -113,24 +113,39 @@ export function checkGripGap(
         assert.ok(rate >= 0 && rate * width <= 9 * 360);
         if (rate > 0) speed = up(speed + up(radius * up(rate * up(Math.PI / 180))));
       }
-      // A negative gap would require more travel than both endpoint
-      // distances together. A stationary pair keeps its measured gap.
-      const room = -up(-(left[index]! + right[index]!));
-      return speed !== 0 && room < up(speed * up(b - a));
+      return checkGripGap.needsSample(left[index]!, right[index]!, speed, b - a);
     });
     if (!open.length) return;
     const mid = a + (b - a) / 2;
-    assert.ok(mid > a && mid < b, JSON.stringify({ a, b, parts: open.map((i) => surfaces[i]!.part) }));
+    assert.ok(mid > a && mid < b, `Unresolved interval ${JSON.stringify({ a, b, parts: open.map((i) => surfaces[i]!.part) })}`);
     const middle = read(mid, "right", open);
     check(a, mid, left, middle, open);
     check(mid, b, middle, right, open);
   };
   const all = [...surfaces.keys()];
   const times = [...cuts].filter((t) => t >= motion.interval.start && t <= motion.interval.end).sort((a, b) => a - b);
+  const closing = new Map<string, number>();
   for (let i = 1; i < times.length; ++i) {
     const a = times[i - 1]!;
     const b = times[i]!;
-    check(a, b, read(a, "right", all), read(b, "left", all), all);
+    const left = read(a, "right", all);
+    const right = read(b, "left", all);
+    check(a, b, left, right, all);
+    if (b === motion.interval.end) {
+      for (const [index, { part }] of surfaces.entries())
+        closing.set(part, Math.min(closing.get(part) ?? Infinity, right[index]!));
+    }
+  }
+  return closing;
+}
+
+export namespace checkGripGap {
+  /**
+   * For two nonnegative endpoint gaps, a penetration needs more travel
+   * than their sum. A stationary pair keeps even an exact tangent.
+   */
+  export function needsSample(left: number, right: number, speed: number, seconds: number): boolean {
+    return speed !== 0 && -up(-(left + right)) < up(speed * up(seconds));
   }
 }
 

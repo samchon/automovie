@@ -64,27 +64,51 @@ test("holds timed expressions and gives focused, resting and conversing actors d
   assert.deepEqual(counts.slice(1), [17, 26]);
 });
 
-test("closes a seeded blink in 80 ms and reopens it over 160 ms", (): void => {
-  const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
-    seed: "performer", blink: "rest",
-  });
-  assert(prepared.success);
-  const read: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
-  const closed = (millisecond: number): number =>
-    read(millisecond / 1_000, HEAD).expression.units.find(
-      (row) => row.unit === "eyesClosed" && row.side === "left",
-    )?.intensity ?? 0;
-  const samples: number[] = Array.from({ length: 4_001 }, (_, time) => closed(time));
-  const start: number = samples.findIndex((value) => value > 0);
-  const halfClosed: number = samples.findIndex((value) => value >= 0.5);
-  const peak: number = samples.findIndex((value) => value >= 0.999);
-  const halfOpen: number = samples.findIndex((value, time) => time > peak && value <= 0.5);
-  const end: number = samples.findIndex((value, time) => time > peak && value === 0);
-  assert.ok(start >= 0 && start < halfClosed && halfClosed < peak && peak < halfOpen && halfOpen < end);
-  assert.ok(Math.abs(halfClosed - start - 40) <= 2);
-  assert.ok(Math.abs(end - halfOpen - 80) <= 2);
-  assert.ok(Math.abs(end - start - 240) <= 2);
-  assert.equal(closed(peak), samples[peak]);
+test("blinks once in each mean interval, closing in 80 ms and reopening over 160 ms", (): void => {
+  // A smoothstep 3s² - 2s³ has 5/32, 1/2 and 27/32 at the quarters of its way.
+  const course: readonly (readonly [after: number, closure: number])[] = [
+    [0, 0], [0.02, 5 / 32], [0.04, 1 / 2], [0.06, 27 / 32], [0.08, 1],
+    [0.12, 27 / 32], [0.16, 1 / 2], [0.2, 5 / 32], [0.24, 0],
+  ];
+  for (const [blink, perMinute] of [["focused", 4.5], ["rest", 17], ["conversing", 26]] as const) {
+    const onsets: number[][] = ["performer", "partner"].map((seed: string): number[] => {
+      const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> =
+        AutoMovieRenderHumanCartoon.prepareDriver({ seed, blink });
+      assert(prepared.success);
+      const read: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;
+      const closed = (time: number): number => {
+        const lids: number[] = read(time, HEAD).expression.units
+          .filter((row) => row.unit === "eyesClosed").map((row) => row.intensity);
+        assert.ok(lids.length === 0 || (lids.length === 2 && lids[0] === lids[1]));
+        return lids[0] ?? 0;
+      };
+      assert.equal(closed(-0.1), 0);
+      const period: number = 60 / perMinute;
+      return Array.from({ length: 8 }, (_: unknown, interval: number): number => {
+        const begin: number = interval * period;
+        // A step of 40 ms cannot pass over a closure of 240 ms.
+        let shut: number = begin;
+        while (closed(shut) === 0) {
+          shut += 0.04;
+          assert.ok(shut < begin + period, `${blink} has no blink in interval ${interval}`);
+        }
+        let open: number = Math.max(begin, shut - 0.04);
+        for (let halving: number = 0; halving < 40; ++halving) {
+          const middle: number = (open + shut) / 2;
+          if (closed(middle) === 0) open = middle;
+          else shut = middle;
+        }
+        for (const [after, closure] of course)
+          assert.ok(Math.abs(closed(shut + after) - closure) <= 1e-9, `${blink} ${interval} at ${after}`);
+        assert.ok(shut + 0.24 <= begin + period + 1e-9);
+        for (let time: number = shut + 0.241; time < begin + period; time += 0.04)
+          assert.equal(closed(time), 0);
+        return shut - begin;
+      });
+    });
+    // The seed alone places the blink within its interval.
+    assert.equal(new Set(onsets.flat().map((onset: number): string => onset.toFixed(6))).size, 16);
+  }
 });
 
 test("blends sided expression and signed jaw displacement across two cues", (): void => {

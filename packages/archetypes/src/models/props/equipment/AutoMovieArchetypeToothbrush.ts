@@ -5,11 +5,14 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { TOOTHBRUSH_BUILD } from "../../../internal/handheld-accessories/TOOTHBRUSH_BUILD";
 import { TOOTHBRUSH_COLORS } from "../../../internal/handheld-accessories/TOOTHBRUSH_COLORS";
+import { TOOTHBRUSH_DRESS } from "../../../internal/handheld-accessories/TOOTHBRUSH_DRESS";
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
 export namespace AutoMovieArchetypeToothbrush {
@@ -18,6 +21,9 @@ export namespace AutoMovieArchetypeToothbrush {
    *
    * The measured head sits at the far end with its rows of tufts, whose tips
    * are the working face toward `+Y`.
+   *
+   * Use `detail: "high"` to show the swelled handle, its thin neck and the head's round
+   * corners.
    *
    * @param params Source and specimen measurements in metres, kilograms and degrees.
    * @param seed Optional stream for catalogue choices and tube length.
@@ -30,7 +36,12 @@ export namespace AutoMovieArchetypeToothbrush {
     AutoMovieArchetypeToothbrush.Affordance,
     GroomingPropDrawDimension
   > {
-    return createToothbrushArchetype(params, seed);
+    const { detail, ...brush } = params;
+    return dressModel(
+      createToothbrushArchetype(brush, seed),
+      detail,
+      TOOTHBRUSH_DRESS,
+    );
   }
 
   /** Power `grip` at the handle midpoint and upward `face` on the bristle head. */
@@ -77,7 +88,7 @@ export namespace AutoMovieArchetypeToothbrush {
   export const COLORS: Readonly<Record<Colored, string>> = TOOTHBRUSH_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;

@@ -5,12 +5,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { lippedWall } from "../../../internal/detail-forms/lippedWall";
 import { FRYING_PAN_BANDS } from "../../../internal/frying-pan/FRYING_PAN_BANDS";
 import { FRYING_PAN_BUILD } from "../../../internal/frying-pan/FRYING_PAN_BUILD";
 import { FRYING_PAN_COLORS } from "../../../internal/frying-pan/FRYING_PAN_COLORS";
+import { FRYING_PAN_DRESS } from "../../../internal/frying-pan/FRYING_PAN_DRESS";
 import { FRYING_PAN_REFERENCE } from "../../../internal/frying-pan/FRYING_PAN_REFERENCE";
 import { FRYING_PAN_UNITS } from "../../../internal/frying-pan/FRYING_PAN_UNITS";
 import { createFryingPanArchetype } from "../../../internal/frying-pan/createFryingPanArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sloped skillet with a long handle and an optional helper loop. */
 export namespace AutoMovieArchetypeFryingPan {
@@ -30,13 +34,25 @@ export namespace AutoMovieArchetypeFryingPan {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeFryingPan.IParams,
+    { detail, ...params }: AutoMovieArchetypeFryingPan.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFryingPan.Affordance,
     AutoMovieArchetypeFryingPan.Dimension
   > {
-    return createFryingPanArchetype(params, seed);
+    const model = createFryingPanArchetype(params, seed);
+    // A curved wall under a lip that rolls out.
+    return dressModel(model, detail, FRYING_PAN_DRESS, () =>
+      lippedWall(model, /^wall$/, {
+        rows: [
+          [0, 0],
+          [0.08, 0.2],
+          [0.24, 0.42],
+          [0.6, 0.74],
+        ],
+        bead: 0.5,
+      }),
+    );
   }
 
   /**
@@ -121,7 +137,10 @@ export namespace AutoMovieArchetypeFryingPan {
   }
 
   /** Source location, optional scene ID, authored dimensions and the helper handle. */
-  export interface IParams extends Record<PrimaryDimension, number> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Record<PrimaryDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

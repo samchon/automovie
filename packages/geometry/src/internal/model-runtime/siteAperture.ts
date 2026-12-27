@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { readPhysicalBoxCorner } from "../physical-shape/pair/readPhysicalBoxCorner";
@@ -11,7 +12,6 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { rotateVector } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Radius of the open disc in the site's XZ plane, measured against every rest solid. */
 export function siteAperture(

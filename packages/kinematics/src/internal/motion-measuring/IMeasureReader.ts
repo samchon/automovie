@@ -6,6 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ITrack } from "./ITrack";
+
 /** One measure of a statement with everything that it names already found. */
 export type IMeasureReader =
   | {
@@ -29,6 +31,8 @@ export type IMeasureReader =
       readonly direction: keyof IAutoMovieDirections;
       /** Number of the moment from which surfaces lie on each other, or -1 where the frames meet. */
       readonly surfaces: number;
+      /** Frame pair prepared for the exact interval of this question, shared by its directions. */
+      readonly track?: ITrack;
     }
   | {
       /** How far the speed of the second frame in the axes of the first is from a wanted one. */

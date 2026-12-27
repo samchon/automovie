@@ -99,7 +99,7 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
         along: "z",
       },
       // At 30 degrees off the vertical, with the round leg's own breadth.
-      equals: (BIRD_BUILD.tibiotarsus + BIRD_BUILD.tarsometatarsus) / 2 + 2 * BIRD_BUILD.legRadius * 0.33 * Math.cos(Math.PI / 6),
+      equals: (BIRD_BUILD.tibiotarsus + BIRD_BUILD.tarsometatarsus) / 2 + 2 * BIRD_BUILD.legRadius * 0.33 * AutoMovieGeometryMath.cos(Math.PI / 6),
       within: 2e-4,
     },
   ]),
@@ -171,7 +171,7 @@ const legs: Readonly<Record<string, IArchetypeCase>> = {
         },
         // At 22.5 degrees off the vertical, with the round leg's own breadth.
         equals:
-          0.025 * Math.cos(Math.PI / 8) + 2 * 0.012 * 0.2 * Math.sin(Math.PI / 8),
+          0.025 * AutoMovieGeometryMath.cos(Math.PI / 8) + 2 * 0.012 * 0.2 * AutoMovieGeometryMath.sin(Math.PI / 8),
         within: 1e-4,
       },
     ],

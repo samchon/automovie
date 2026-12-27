@@ -21,6 +21,8 @@ export interface IHumanLidOpening {
   beside(left: number, up: number): number;
   /** From this share of the breadth on the lids go under the skin of the head. */
   readonly lap: number;
+  /** Inside this smaller share the skin of the head goes under the lids. Between both the two are one skin. */
+  readonly under: number;
   /** Way over the eye from the margin of the upper lid to its crease, and how far the skin goes back there. */
   readonly crease: { readonly height: number; readonly depth: number };
   /** Middle of the opening from the eye, and half its length and its height. */

@@ -18,9 +18,18 @@ import { writeImpactShares } from "./writeImpactShares";
 export function pushBodies(
   { bodies, pushes }: AutoMoviePhysicsImpact.IProps,
   prepared: readonly (IImpactBody | null)[],
-  { rows, speeds, scales }: IImpactSystem,
+  systems: readonly IImpactSystem[],
   origin: Vector,
 ): number {
+  if (pushes.length === 0) return 0;
+  // A body can be read by a system even if it answers only in another.
+  const affected = new Map<number, IReading[]>();
+  for (const { on } of pushes)
+    if (on.answers && prepared[on.body]) affected.set(on.body, []);
+  for (const system of systems)
+    for (const [row, shares] of system.rows.entries())
+      for (const { body, read } of shares)
+        affected.get(body)?.push({ system, row, read });
   let work: number = 0;
   for (const { on, point, impulse, moment } of pushes) {
     const turn: Vector = V.add(
@@ -36,18 +45,26 @@ export function pushBodies(
       origin,
     );
     work += pushImpactRow(prepared, sides, 1);
-    for (const { body, moved } of sides)
-      for (const [row, reading] of rows.entries())
-        for (const { body: other, read } of reading)
-          for (
-            let at: number = 0;
-            moved && other === body && at < read.length;
-            ++at
-          ) {
-            const term: number = read[at] * moved[at];
-            speeds[row] += term;
-            scales[row] = Math.max(scales[row], Math.abs(term));
-          }
+    for (const { body, moved } of sides) {
+      if (!moved) continue;
+      for (
+        const { system: { speeds, scales }, row, read } of
+        affected.get(body) ??
+        []
+      )
+        for (let at: number = 0; at < read.length; ++at) {
+          const term: number = read[at] * moved[at];
+          speeds[row] += term;
+          scales[row] = Math.max(scales[row], Math.abs(term));
+        }
+    }
   }
   return work;
+}
+
+/** One occurrence of the pushed body in an impact row, in system and row order. */
+interface IReading {
+  readonly system: IImpactSystem;
+  readonly row: number;
+  readonly read: Float64Array;
 }

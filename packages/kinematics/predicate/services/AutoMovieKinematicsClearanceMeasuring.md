@@ -38,11 +38,11 @@ A scan of their identifiers for action, body-part and object words found only me
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-In `internal/clearance-measuring/samplePlaced.ts`, conservative advancement divides the available gap by a bound on relative speed. Brackets use the declared time resolution and the gap slack at that speed. Steps beyond a one-sided certificate require a two-sided bound or subdivision. Missing speed bounds leave clearance undecided unless a sampled distance witnesses a breach.
+`internal/clearance-measuring/provePlaced.ts` hands every pair to `AutoMoviePhysicsClearanceProof.prove`, which halves a time until the travel or the width of the gap between its two ends proves it, seen from the last link that carries both. The time is cut where a place jumps, and both sides of the cut are read. Begin and end of a breach are told within the declared time tolerance. A time that no proof covers is `untested`.
 
 The call path writes 41 literal tolerance or limit lines with no comment that states origin, unit or scale, such as `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:172`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:198`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:412`, `packages/kinematics/src/internal/mass-movement/prepareBoundedSupportSolver.ts:422`, `packages/kinematics/src/internal/mass-movement/fitContactWay.ts:198`. Repair: derive each from the declared tolerance or state its origin where it is written.
 
-An advance beyond the one-sided certificate stops at the next picture if it comes sooner. Picture observations are independent of the subdivision budget. `round2AuditGuards.test.ts` requires two distinct dips after a plateau. `samplePlaced.test.ts` checks all 19 pictures of a grazing interval with a late breach and allows at most 64 additional placements, the per-pair subdivision budget. The origins of the remaining numerical limits still need review.
+The greatest number of poses of one proof follows from the time and its tolerance (`mostPoses`). A pair that needs more is `untested` over the rest and never called clear. The origins of the numerical limits above still need review.
 
 - satisfied: false
 
@@ -50,9 +50,17 @@ An advance beyond the one-sided certificate stops at the next picture if it come
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-`samplePlaced` selects due pairs from one prepared reader, keeping request order and the original gaps. `placeUnits` prepares each ancestor’s rate and travel only as requested within the current span. The branch, moving-pair and empty-work tests count coordinate and geometry reads separately from the sampled distances.
+All pairs of one slack share the poses of one proof, and what carries both sides of a pair adds none. `commonCarrier.test.ts` counts the placed bodies on a two-legged body, a four-legged one and a machine: as many at 4 m/s as at rest, and fewer than the time has pictures.
 
-The 12-pair approach in `samplePlaced.test.ts` needed 25 placements with the inherited sampling changes. Computing each dyadic grid point from its origin reduced this to 22 under the same limit of 24. Required pictures are retained as observations in uncertified spans. These probes do not establish least work for every speed bound and rig.
+Bodies placed for one call over 2 s at tolerances of 5 mm and 1 ms, with the readings between pictures that this proof replaced and with the proof. "Beside another" has a second body near the way.
+
+| Body | At rest | At 4 m/s | At 4 m/s beside another |
+| --- | --- | --- | --- |
+| Two legs | 1709 to 17 | 2324 to 17 | 4648 to 34 |
+| Four legs | 1671 to 9 | 2277 to 9 | 5066 to 24 |
+| Excavator | 9 to 5 | 36 to 5 | 2246 to 274 |
+
+One to three pairs of each case ended `untested` before, and none does now. No second is placed twice by one proof. In the last case 135 seconds are placed for two bodies, and 127 and 125 of them are read for the two pairs that touch from 0.58 to 1.42 s. Inside a breach the proof halves the time until the travel alone shows that all of it lies below the gap, at 4 m/s down to 0.0078 s. Two sides that stay in touch while they slide past each other are therefore read more often than they need, so least work is not shown there.
 
 - satisfied: false
 

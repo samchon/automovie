@@ -13,9 +13,6 @@ import { measureRegionReserve } from "./measureRegionReserve";
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
 
-/** Dimensionless simplex-barycentric rounding floor when locating an interior point in a fan triangle. */
-const BARYCENTRIC_FLOOR: number = -1e-12;
-
 /**
  * Certify feasibility (`reserve >= 0`) of a load over unrestricted plain upward contacts
  * distributed across multiple heights without solving an LP, by explicitly constructing
@@ -41,20 +38,22 @@ export function certifyMultiLevelSupport(
   about: Vector,
 ): boolean {
   const py: number = push.y;
-  if (!(py > 0)) return false;
+  if (py <= 0) return false;
   const pushLen: number = Math.sqrt(
     push.x * push.x + py * py + push.z * push.z,
   );
-  if (!(pushLen > 0) || !(pushLen < Infinity)) return false;
+  // Squaring a force component can overflow.
+  if (pushLen === 0 || pushLen === Infinity) return false;
 
   const lean: number = AutoMovieGeometryMath.hypot(push.x, push.z);
   const placeX: number = about.x + turn.z / py;
   const placeZ: number = about.z - turn.x / py;
   const twistY: number = turn.y + (turn.x * push.x + turn.z * push.z) / py;
+  // Reconstructing the force or its point of application can overflow.
   if (
-    !(Math.abs(placeX) < Infinity) ||
-    !(Math.abs(placeZ) < Infinity) ||
-    !(Math.abs(twistY) < Infinity)
+    AutoMovieGeometryMath.overflowsBinary64(placeX) ||
+    AutoMovieGeometryMath.overflowsBinary64(placeZ) ||
+    AutoMovieGeometryMath.overflowsBinary64(twistY)
   )
     return false;
 
@@ -75,19 +74,25 @@ export function certifyMultiLevelSupport(
       const { normal, friction } = contact;
       const fn: number =
         push.x * normal.x + py * normal.y + push.z * normal.z;
-      if (!(fn > 0)) continue;
+      if (fn <= 0) continue;
       const tx: number = push.x - fn * normal.x;
       const ty: number = py - fn * normal.y;
       const tz: number = push.z - fn * normal.z;
       const ft: number = Math.sqrt(tx * tx + ty * ty + tz * tz);
-      if (friction === 0 ? ft !== 0 : !(ft <= friction * fn * (1 - ROUNDING)))
-        continue;
+      const fits = friction === 0
+        ? ft === 0
+        : ft <= friction * fn * (1 - ROUNDING);
+      if (!fits) continue;
       for (let k: number = 0; k < contact.corners.length; ++k) {
         const corner: Vector = contact.corners[k]!;
         const rise: number = (about.y - corner.y) / py;
         const qx: number = corner.x + rise * push.x;
         const qz: number = corner.z + rise * push.z;
-        if (!(Math.abs(qx) < Infinity) || !(Math.abs(qz) < Infinity))
+        // Reconstructing the force or its point of application can overflow.
+        if (
+          AutoMovieGeometryMath.overflowsBinary64(qx) ||
+          AutoMovieGeometryMath.overflowsBinary64(qz)
+        )
           return false;
         const cLen: number = V.length(corner);
         const qLen: number = AutoMovieGeometryMath.hypot(qx, qz);
@@ -234,7 +239,7 @@ export function certifyMultiLevelSupport(
     );
     for (let i: number = 0; i < totalCorners; ++i) {
       const a: number = alpha[i]!;
-      if (!(a > 0)) continue;
+      if (a <= 0) continue;
       const c: IProjectedCorner = corners[i]!;
       const lv: number = c.level;
       levelWeight[lv] = levelWeight[lv]! + a;
@@ -246,13 +251,13 @@ export function certifyMultiLevelSupport(
     const levelI: Float64Array = new Float64Array(activeLevels);
     for (let lv: number = 0; lv < activeLevels; ++lv) {
       const w: number = levelWeight[lv]!;
-      if (!(w > 0)) continue;
+      if (w <= 0) continue;
       levelCx[lv] = levelCx[lv]! / w;
       levelCz[lv] = levelCz[lv]! / w;
     }
     for (let i: number = 0; i < totalCorners; ++i) {
       const a: number = alpha[i]!;
-      if (!(a > 0)) continue;
+      if (a <= 0) continue;
       const c: IProjectedCorner = corners[i]!;
       const lv: number = c.level;
       const rx: number = c.corner.x - levelCx[lv]!;
@@ -266,22 +271,22 @@ export function certifyMultiLevelSupport(
     let totalCap: number = 0;
     for (let lv: number = 0; lv < activeLevels; ++lv) {
       const r: number = levelR[lv]!;
-      if (!(r > 0) || !(levelWeight[lv]! > 0)) continue;
+      if (r <= 0 || levelWeight[lv]! <= 0) continue;
       const headroom: number = levelMinMu[lv]! * py - lean;
-      if (!(headroom > 0)) continue;
+      if (headroom <= 0) continue;
       levelHeadroom[lv] = headroom;
       totalCap += (headroom / r) * levelI[lv]!;
     }
-    if (!(totalCap > 0) || Math.abs(twistY) > totalCap) return false;
+    if (totalCap <= 0 || Math.abs(twistY) > totalCap) return false;
     // `(rx, 0, rz) x (-rz, 0, rx) = (0, -(rx^2 + rz^2), 0)`, so `beta = -twistY / totalCap` yields `+twistY`.
     const beta: number = -twistY / totalCap;
     for (let i: number = 0; i < totalCorners; ++i) {
       const a: number = alpha[i]!;
-      if (!(a > 0)) continue;
+      if (a <= 0) continue;
       const c: IProjectedCorner = corners[i]!;
       const lv: number = c.level;
       const headroom: number = levelHeadroom[lv]!;
-      if (!(headroom > 0)) continue;
+      if (headroom <= 0) continue;
       const scale: number = (beta * headroom * a) / levelR[lv]!;
       const rx: number = c.corner.x - levelCx[lv]!;
       const rz: number = c.corner.z - levelCz[lv]!;
@@ -301,20 +306,22 @@ export function certifyMultiLevelSupport(
     const cx: number = fx[i]!;
     const cy: number = fy[i]!;
     const cz: number = fz[i]!;
+    // Reconstructing the force or its point of application can overflow.
     if (
-      !(Math.abs(cx) < Infinity) ||
-      !(Math.abs(cy) < Infinity) ||
-      !(Math.abs(cz) < Infinity)
+      AutoMovieGeometryMath.overflowsBinary64(cx) ||
+      AutoMovieGeometryMath.overflowsBinary64(cy) ||
+      AutoMovieGeometryMath.overflowsBinary64(cz)
     )
       return false;
     const { corner, normal, friction } = corners[i]!;
     const fn: number = cx * normal.x + cy * normal.y + cz * normal.z;
-    if (!(fn >= 0)) return false;
+    if (fn < 0) return false;
     const tx: number = cx - fn * normal.x;
     const ty: number = cy - fn * normal.y;
     const tz: number = cz - fn * normal.z;
     const ft: number = Math.sqrt(tx * tx + ty * ty + tz * tz);
-    if (friction === 0 ? ft !== 0 : !(ft <= friction * fn)) return false;
+    const fits = friction === 0 ? ft === 0 : ft <= friction * fn;
+    if (!fits) return false;
     sumFx += cx;
     sumFy += cy;
     sumFz += cz;
@@ -330,14 +337,14 @@ export function certifyMultiLevelSupport(
   const momentErr: number = V.distance({ x: sumMx, y: sumMy, z: sumMz }, turn);
   const lever: number = Math.max(1, maxArm);
   // Dimensionless binary64 equilibrium verification ceiling (`1e-11`) paired with exact `near` positional bound.
-  if (
-    !(forceErr <= 1e-11 * pushLen) ||
-    !(momentErr <= 1e-11 * pushLen * lever)
-  )
-    return false;
+  const balanced = forceErr <= 1e-11 * pushLen &&
+    momentErr <= 1e-11 * pushLen * lever;
   const posErr: number = (momentErr + forceErr * lever) / py;
-  return posErr >= 0 && posErr <= near;
+  return balanced && posErr >= 0 && posErr <= near;
 }
+
+/** Dimensionless simplex-barycentric rounding floor when locating an interior point in a fan triangle. */
+const BARYCENTRIC_FLOOR: number = -1e-12;
 
 function triangleBarycentric(
   ax: number,
@@ -370,7 +377,7 @@ function triangleBarycentric(
   const cv: number = v > 0 ? v : 0;
   const cw: number = w > 0 ? w : 0;
   const sum: number = cu + cv + cw;
-  if (!(sum > 0)) return null;
+  if (sum <= 0) return null;
   return [cu / sum, cv / sum, cw / sum];
 }
 

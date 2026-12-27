@@ -10,6 +10,9 @@ export interface ITimingLaw {
   /** Greatest seconds that the law itself can have, or `null`. */
   readonly most: number | null;
 
+  /** Duration at which the ramps need no change of speed, if one exists. */
+  readonly steady?: number;
+
   /** Whether another duration is the same course at another scale of time. */
   readonly scales: boolean;
 

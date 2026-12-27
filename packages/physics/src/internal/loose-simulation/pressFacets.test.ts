@@ -387,6 +387,26 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
     return run;
   }
 
+  test("a sweep past a distant sheet reads its indices without per-facet views", (): void => {
+    for (const count of [32, 64]) {
+      const run: ILooseRun = parallel(1, 0, 1);
+      let views: number = 0;
+      class Facets extends Uint32Array {
+        public override subarray(begin?: number, end?: number) {
+          ++views;
+          return super.subarray(begin, end);
+        }
+      }
+      const facets = new Facets(3 * count);
+      for (let i: number = 0; i < facets.length; ++i) facets[i] = i % 3;
+      const one = { ...run.one, meshes: { ...run.one.meshes!, facets } };
+      pressFacets({ ...run, one });
+      assert.deepEqual(run.sweep.places, run.sweep.before);
+      assert.equal(run.touches.size, 0);
+      assert.equal(views, 0, `${views} views for ${count} facets`);
+    }
+  });
+
   test("applies no false push to a parallel triangle at z = 2^-31 in the touch band above a closed unit box", (): void => {
     // Zero facet radius tests that witnessed = +2^-31 > 0 yields depth <= 0 (no fabricated push).
     const run: ILooseRun = parallel(1 / 2_147_483_648, 0, 1);
@@ -395,6 +415,36 @@ describe("pressFacets bridging and grazing closed-surface triangles", (): void =
     assert.equal(run.touches.size, 0, "touch-band parallel triangle with positive gap must not register a contact push");
     for (let i: number = 0; i < places.length; ++i)
       assert.equal(places[i], before[i], `coordinate ${i} must remain untouched`);
+  });
+
+  test("a triangle above a support is told as near only within the stated way, and is not pushed", (): void => {
+    const [gap, radius]: [number, number] = [0.002, 0.0005];
+    for (const within of [0.001, 0.003]) {
+      const run: ILooseRun = parallel(gap, radius, 1);
+      const list: ILooseRun.ILean[] = [];
+      pressFacets({ ...run, leans: { within, list } });
+      // Its middle lacks the gap without its radius to the support.
+      assert.equal(list.length, within > gap - radius ? 1 : 0);
+      assert.deepEqual(run.sweep.places, run.sweep.before);
+      for (const { up, need, shares, gap: lacks } of list) {
+        assert.ok(Math.abs(up[2] - 1) < 1e-9 && Math.abs(need - radius) < 1e-9 && Math.abs(lacks - gap + radius) < 1e-9, JSON.stringify({ up, need, lacks }));
+        assert.ok(Math.abs(shares.reduce((sum, share) => sum + share, 0) - 1) < 1e-9, String(shares));
+      }
+    }
+  });
+
+  test("a place that was kept is told behind the nearest one with the plane that lies below it now", (): void => {
+    const [gap, radius]: [number, number] = [0.002, 0.0005];
+    const run: ILooseRun = parallel(gap, radius, 1);
+    const old: ILooseRun.ILean = {
+      pair: 0, points: [0, 1, 2], shares: [0.25, 0.25, 0.5], up: [1, 0, 0], need: 5, gap: 0, friction: 0, push: 3, pull: Float64Array.of(0, 1, 0),
+    };
+    const list: ILooseRun.ILean[] = [];
+    pressFacets({ ...run, leans: { within: 0.003, list, kept: new Map([[0, [old]], [1, [old]]]) } });
+    assert.equal(list.length, 2);
+    const { up, need, gap: lacks, shares, push, pull }: ILooseRun.ILean = list[1]!;
+    assert.ok(Math.abs(up[2] - 1) < 1e-9 && Math.abs(need - radius) < 1e-9 && Math.abs(lacks - gap + radius) < 1e-9, JSON.stringify({ up, need, lacks }));
+    assert.deepEqual({ shares, push, pull }, { shares: old.shares, push: old.push, pull: old.pull });
   });
 
   test("a second support reads the triangle moved by the first in the same sweep", (): void => {

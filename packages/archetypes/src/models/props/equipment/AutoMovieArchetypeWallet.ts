@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { WALLET_COLORS } from "../../../internal/wallet/WALLET_COLORS";
 import { WALLET_UNITS } from "../../../internal/wallet/WALLET_UNITS";
 import { createWalletArchetype } from "../../../internal/wallet/createWalletArchetype";
-import { WALLET_COLORS } from "../../../internal/wallet/WALLET_COLORS";
 
 /** Declares a bi-fold wallet with a bill and a card slot in each leaf. */
 export namespace AutoMovieArchetypeWallet {

@@ -27,8 +27,6 @@ test("keeps one colour and xyz per dot and sets the width to three strokes", () 
 });
 
 test("reprojects depth-led dots and leaves the x-ray shader untouched", () => {
-  // Half of a dot three strokes wide, in the scene at its depth.
-  const lead = "mvPosition.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( mvPosition.xyz ) ) * 4.500000 * ( 2.0 * ( isOrthographic ? 1.0 : max( 0.0, - mvPosition.z ) ) / ( projectionMatrix[ 1 ][ 1 ] * ( 2.0 * scale ) ) );";
   for (const xray of [false, true]) {
     const dots = createInspectionDotsImplementation(
       new Float32Array([1, 2, 3]), new Float32Array([0, 0, 1]), { stroke: 3, xray },
@@ -42,9 +40,8 @@ test("reprojects depth-led dots and leaves the x-ray shader untouched", () => {
     if (xray) assert.equal(vertexShader, ShaderLib.points.vertexShader);
     else {
       const placed = vertexShader.indexOf("#include <project_vertex>");
-      const shifted = vertexShader.indexOf(lead);
-      const projected = vertexShader.indexOf("gl_Position = projectionMatrix * mvPosition;");
-      assert.ok(placed >= 0 && shifted > placed && projected > shifted);
+      const shifted = vertexShader.indexOf("mvPosition.xyz -=");
+      assert.ok(placed >= 0 && shifted > placed && vertexShader.indexOf("gl_Position =") > shifted);
     }
     dots.geometry.dispose();
     dots.material.dispose();

@@ -30,6 +30,7 @@ export function findRecoveryLevelJunctions(
       closed ? [] : [nodes[0]!, nodes[nodes.length - 1]!],
     ),
   );
-  for (const [node, known] of neighbours) if (known.size !== 2) junctions.add(node);
+  for (const [node, known] of neighbours)
+    if (known.size !== 2) junctions.add(node);
   return junctions;
 }

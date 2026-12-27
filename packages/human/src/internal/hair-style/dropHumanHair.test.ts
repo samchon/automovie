@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -34,7 +35,7 @@ test("hair that lands on a shoulder goes over it without a corner", (): void => 
     const way = (from: number, to: number): number[] =>
       [0, 1, 2].map((axis: number): number => path[3 * to + axis]! - path[3 * from + axis]!);
     for (let k: number = 1; k < count; ++k) {
-      assert.ok(Math.abs(Math.hypot(...way(k - 1, k)) - step) < 1e-9, `${x} keeps its length at ${k}`);
+      assert.ok(Math.abs(Math.sqrt(way(k - 1, k).reduce((sum, value) => sum + value * value, 0)) - step) < 1e-9, `${x} keeps its length at ${k}`);
       const inside: number = Math.min(TOP - path[3 * k + 1]!, EDGE - Math.abs(path[3 * k]!));
       assert.ok(inside < 0, `${x} goes ${inside} into the shoulder at ${k}`);
     }
@@ -42,9 +43,9 @@ test("hair that lands on a shoulder goes over it without a corner", (): void => 
     assert.ok(path[3 * count - 2]! < TOP - 0.05 && side * path[3 * count - 3]! > EDGE, `${x} ends at ${path.slice(-3)}`);
     for (let k: number = 2; k < count - 2; ++k) {
       const [before, after]: number[][] = [way(k - 2, k), way(k, k + 2)];
-      const turn: number = Math.acos(Math.min(1, before!.reduce(
+      const turn: number = AutoMovieGeometryMath.acos(Math.min(1, before!.reduce(
         (sum: number, value: number, axis: number): number => sum + value * after![axis]!, 0,
-      ) / Math.hypot(...before!) / Math.hypot(...after!))) * 180 / Math.PI;
+      ) / AutoMovieGeometryMath.hypot(before![0]!, before![1]!, before![2]!) / AutoMovieGeometryMath.hypot(after![0]!, after![1]!, after![2]!))) * 180 / Math.PI;
       assert.ok(turn < 45, `${x} turns by ${turn} within a centimetre at ${k}`);
     }
   }

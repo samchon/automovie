@@ -14,8 +14,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { BATTLE_ROPE_UNITS } from "./BATTLE_ROPE_UNITS";
-import { declareSwivel } from "./declareSwivel";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
+import { declareSwivel } from "./declareSwivel";
 
 /**
  * One rope round an anchor, its two halves lying on the floor toward `-Z` with a
@@ -157,7 +157,7 @@ export function createBattleRope(
     })),
     sites: touching([
       {
-        id: "anchor", 
+        id: "anchor",
         at: { part: "bight", axes: "model", facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } } },
       },
       ...sides.map(({ name, grip }): Node<IAutoMovieModelSite<Affordance>> => ({

@@ -89,6 +89,28 @@ test("what the skin does not have and the earlier of two values are told", (): v
   assert.ok(warnings.some(({ reason }) => /leftLowerLeg\.flexion.*more than once/u.test(reason)));
 });
 
+/** A face with one channel for both inner brows, which plays half of each side that it lacks. */
+const brows = RigPose.prepareRigPoser({
+  ...hinged,
+  rig: { ...hinged.rig, channels: [{ id: "browInnerUp", unit: "share", range: { least: 0, most: 1 }, rest: 0 }] },
+});
+
+test.each([
+  // The last of two values counts before it is shared out.
+  { stated: [["browInnerUpLeft", 1], ["browInnerUpLeft", 0]], drawn: 0, told: [1] },
+  { stated: [["browInnerUpLeft", 0], ["browInnerUpLeft", 1]], drawn: 0.5, told: [0] },
+  // Both sides are two channels, and each adds its half.
+  { stated: [["browInnerUpLeft", 1], ["browInnerUpRight", 0.5]], drawn: 0.75, told: [] },
+  { stated: [["browInnerUpLeft", 5]], drawn: 0.5, told: [5] },
+  { stated: [["browInnerUp", -3], ["browInnerUpLeft", 1]], drawn: 0.5, told: [-3] },
+  { stated: [["browInnerUpLeft", 7], ["browInnerUpLeft", 5]], drawn: 0.5, told: [7, 5] },
+] as const)("a side of the brow that the face lacks is shared out once and told where it is cut, $stated", ({ stated, drawn, told }): void => {
+  const pose: IAutoMovieRigPose = { root: null, values: stated.map(([of, value]) => ({ coordinate: { of }, value })) };
+  const read = prepareAdmitHumanSkinPose(brows).admit(pose);
+  assert.deepEqual(read.warnings.map(({ value }) => value), told);
+  assert.deepEqual(read.drawn.values.at(-1), { coordinate: { of: "browInnerUp" }, value: drawn });
+});
+
 /** The rig of a small person whose eyes turn this far outward, with one channel that turns the left one. */
 function eyesOf(outer: number): ReturnType<typeof prepareAdmitHumanSkinPose>["admit"] {
   const { skeleton, jointAxes, restFrames } = deriveHumanTubeRig(createHumanTubeConstruction(1, { eyeTurn: { outer } }));

@@ -10,7 +10,7 @@ import { mountSoftPropSource } from "./mountSoftPropSource";
 
 /** Draw surfaces at the levels that the camera of the edit asks for. */
 export function mountSurfaceSource(
-  { scene, camera, height, production }: IAutoMovieRenderDrawnSource.IStage,
+  { scene, camera, height, production, playAt }: IAutoMovieRenderDrawnSource.IStage,
   id: string,
   surfaces: IAutoMovieRenderSurfaces,
 ): IAutoMovieRenderDrawnSource.IMounted {
@@ -22,12 +22,15 @@ export function mountSurfaceSource(
     });
     return { update: (): void => {}, dispose: (): void => {} };
   }
-  const read: ReturnType<typeof prepareFilmSurfaces> = prepareFilmSurfaces({
-    production,
-    surfaces,
-    crop: readSceneDeliveryCrop(camera),
-    height,
-  });
+  const read: ReturnType<typeof prepareFilmSurfaces> = prepareFilmSurfaces(
+    {
+      production,
+      surfaces,
+      crop: readSceneDeliveryCrop(camera),
+      height,
+    },
+    playAt,
+  );
   let told: readonly IDrawFault[] = [];
   return mountSoftPropSource({ scene }, ({ seconds, shot }) => {
     const { frames, faults }: ISurfaceFrames = read(seconds, shot);

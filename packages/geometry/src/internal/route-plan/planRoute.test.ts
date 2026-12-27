@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, it, vi } from "vitest";
 
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { planRoute } from "./planRoute";
@@ -11,6 +11,26 @@ import { prepareRouteBody } from "./prepareRouteBody";
 import { prepareRouteGround } from "./prepareRouteGround";
 import { prepareRouteLegs } from "./prepareRouteLegs";
 import { prepareRouteRoom } from "./prepareRouteRoom";
+
+/** The trials of both searches, by the place and the piece of each. */
+const TRIALS = vi.hoisted(() => ({ strict: new Map<string, boolean>(), open: [] as string[] }));
+vi.mock(import("./prepareRouteLegs"), async (load) => {
+  const { prepareRouteLegs } = await load();
+  return {
+    prepareRouteLegs: (...setting: Parameters<typeof prepareRouteLegs>): ReturnType<typeof prepareRouteLegs> => {
+      const legs = prepareRouteLegs(...setting);
+      return (from, piece, most, swift, floor) => {
+        const leg = legs(from, piece, most, swift, floor);
+        const key: string = [from.pose.x, from.pose.z, from.pose.heading, piece.course, piece.length, piece.turn].join();
+        if (swift !== false) {
+          if (most === undefined) TRIALS.strict.set(key, leg !== null);
+          else TRIALS.open.push(key);
+        }
+        return leg;
+      };
+    },
+  };
+});
 
 type Shape = IAutoMovieEnvironmentCollisionShape;
 type Range = readonly [number, number];
@@ -110,6 +130,14 @@ describe("planRoute", () => {
     near(error.bound, 0.6);
     assert.ok(Math.abs(error.place.position.z) <= 0.05 + 1e-3 && Math.abs(error.place.position.x) < 0.1);
     assert.ok(error.solid === "left" || error.solid === "right");
+  });
+
+  it("asks what a closed door lacks without going again where no limit stopped it", () => {
+    TRIALS.strict.clear();
+    TRIALS.open.length = 0;
+    refused(through(0.55));
+    assert.ok(TRIALS.strict.size > 0 && TRIALS.open.length > 0);
+    assert.equal(TRIALS.open.filter((key) => TRIALS.strict.get(key) === true).length, 0);
   });
 
   it("goes through a door that is open at the second it leaves", () => {

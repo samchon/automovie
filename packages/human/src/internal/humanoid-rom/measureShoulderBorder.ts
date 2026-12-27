@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanJointAxes } from "./IHumanJointAxes";
@@ -30,18 +33,18 @@ const RESOLUTION: number = 0.5 / AutoMovieGeometryMath.pow(2, 20);
  * inward by 3.25, where the arm meets the trunk (p. 69).
  *
  * The rays describe the positive twist axis. The right arm points against it,
- * so a ray reads as the opposite of that arm's direction.
+ * so a ray reads as the opposite of that arm's direction. Its forward and its
+ * downward displacement both reverse against the ray, so each of its rays reads
+ * as that of the left arm half a turn on.
  *
  * https://etd.ohiolink.edu/acprod/odb_etd/etd/r/1501/10?clear=10&p10_accession_num=osu1487266691095932
  *
- * @param axes Its clinical axes.
- * @param side The arm whose local axes describe the humerus.
- * @returns The outer swing angle on each ray from the rest direction.
+ * @param axes The clinical axes that both arms share.
+ * @returns The outer swing angle on each ray from the rest direction, for each arm.
  */
 export function measureShoulderBorder(
   axes: IHumanJointAxes,
-  side: "left" | "right",
-): number[] {
+): Readonly<Record<"left" | "right", number[]>> {
   const means: readonly number[] = [
     1.49896, -0.09266, -0.24693, -0.29213, 0.18903, 0.58438, 0.45450, 0.00604,
     -0.43012, -0.46720,
@@ -74,9 +77,6 @@ export function measureShoulderBorder(
   const { along, from, across } = limbFrame(axes);
   const aside: IAutoMovieVector3 = normalize(axes.abduction);
   const table: number[] = [];
-  // The right arm runs along the negative rig twist axis. Its forward and
-  // downward displacements both reverse relative to the positive-axis ray.
-  const forward: number = side === "left" ? 1 : -1;
   for (let ray: number = 0; ray < RAYS; ++ray) {
     const turn: number = AutoMovieGeometryMath.radians((360 / RAYS) * ray);
     const outward: IAutoMovieVector3 = addScaled(
@@ -84,7 +84,9 @@ export function measureShoulderBorder(
       across,
       AutoMovieGeometryMath.sin(turn),
     );
-    table[ray] = AutoMovieGeometryMath.bracketedBisection((degrees: number): boolean => {
+    table[ray] = AutoMovieGeometryMath.bracketedBisection((
+      degrees: number,
+    ): boolean => {
       const swing: number = AutoMovieGeometryMath.radians(degrees);
       const humerus: IAutoMovieVector3 = addScaled(
         scale(along, AutoMovieGeometryMath.cos(swing)),
@@ -92,13 +94,15 @@ export function measureShoulderBorder(
         AutoMovieGeometryMath.sin(swing),
       );
       const measured: IAutoMovieVector3 = {
-        x: forward * dot(humerus, aside),
+        x: dot(humerus, aside),
         y: dot(humerus, along),
-        z: -forward * dot(humerus, from),
+        z: -dot(humerus, from),
       };
-      const angle: number = AutoMovieGeometryMath.atan2(dot(measured, azimuth), dot(measured, inclination));
-      const cosine: number = AutoMovieGeometryMath.cos(angle);
-      const sine: number = AutoMovieGeometryMath.sin(angle);
+      const [ahead, beside]: [number, number] = [dot(measured, inclination), dot(measured, azimuth)];
+      // At the pole itself, which lies inside, no way round it is defined.
+      const length: number = AutoMovieGeometryMath.hypot(ahead, beside) || 1;
+      const cosine: number = ahead / length;
+      const sine: number = beside / length;
       const cosine2: number = cosine * cosine;
       const sine2: number = sine * sine;
       let mean: number = 0;
@@ -112,5 +116,8 @@ export function measureShoulderBorder(
       return dot(measured, pole) >= AutoMovieGeometryMath.cos(mean + Math.sqrt(variance));
     }, 0, 180, RESOLUTION, "lower");
   }
-  return table;
+  return {
+    left: table,
+    right: [...table.slice(RAYS / 2), ...table.slice(0, RAYS / 2)],
+  };
 }

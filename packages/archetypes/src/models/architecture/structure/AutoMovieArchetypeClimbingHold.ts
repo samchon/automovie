@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CLIMBING_HOLD_COLOR } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_COLOR";
 import { CLIMBING_HOLD_UNITS } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
 import { createClimbingHoldArchetype } from "../../../internal/mounted-fixtures/createClimbingHoldArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a ledge on a wall for the hands and toes of a climber. */
 export namespace AutoMovieArchetypeClimbingHold {
@@ -29,7 +32,12 @@ export namespace AutoMovieArchetypeClimbingHold {
     AutoMovieArchetypeClimbingHold.Affordance,
     AutoMovieArchetypeClimbingHold.Dimension
   > {
-    return createClimbingHoldArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createClimbingHoldArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.climbingHold,
+    );
   }
 
   /**
@@ -52,7 +60,8 @@ export namespace AutoMovieArchetypeClimbingHold {
   export type Dimension = "width" | "rise" | "depth" | "mass";
 
   /** Source location, author-supplied dimensions and optional model id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

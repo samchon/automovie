@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -23,8 +24,8 @@ import { earliestShare } from "./earliestShare";
  * Tell how far each freedom has come when a target is met, and in how many seconds.
  *
  * Where the author states when it sets off, its rate at the target has a bound: it can meet
- * the target no earlier in its movement than its range lets it run on behind it. A freedom
- * that a pace leads from key to key arrives as that pace says and is not listed.
+ * the target no earlier in its movement than its range lets it run on behind it. So has a freedom
+ * that a pace leads from key to key, because its keys state its begin.
  *
  * A way leads what is stated, and the additions lie on it. So both of its ends are taken without
  * them. Only the range counts for the sum.
@@ -43,7 +44,6 @@ export function listArrivals(
   const led: IAutoMovieResolvedPose = lessAdded(added, knot.pose, second);
   const arrivals: IArrival[] = [];
   for (const { body, freedom, start, stands, paced, meets } of plans) {
-    if (paced !== null) continue;
     const place: number = meets.findIndex(({ target }) => target === index);
     if (place === -1) continue;
     const { time, isBeginStated }: IApproachPlan.IMeet = meets[place]!;
@@ -69,7 +69,7 @@ export function listArrivals(
     const to: IAutoMovieResolvedPose.IBody = led.bodies.find(
       (one) => one.body === body,
     )!;
-    const seconds: number = second - time.begin;
+    const seconds: number = second - (paced === null ? time.begin : before);
     if (freedom === "root") {
       const turn: Float64Array = directionsBetween(
         { position: { x: 0, y: 0, z: 0 }, rotation: from.root.rotation },
@@ -90,20 +90,34 @@ export function listArrivals(
         way: Float64Array.of(x, y, z, about.x, about.y, about.z),
         seconds,
         most: null,
+        paced: null,
+        keyed: false,
       });
       continue;
     }
-    const way: number = to.values[freedom]! - from.values[freedom]!;
+    const whole: number = to.values[freedom]! - from.values[freedom]!;
     let most: number | null = null;
+    let least: number | null = null;
     const value: number = knot.pose.bodies.find(
       (one) => one.body === body,
     )!.values[freedom]!;
-    if ((isBeginStated || stands) && way !== 0) {
+    const leaves: number | null = paced === null
+      ? null
+      : (from.rates?.[freedom] ?? 0);
+    const pace = paced === null
+      ? null
+      : (staging.statements[paced.statement]!.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>).pace;
+    // The rate of an eased pace at the key before runs out evenly beside the way. Any other pace takes the rate of its key as it is.
+    const way: number = whole - ((leaves ?? 0) * seconds) / 2;
+    if (
+      (pace === null ? isBeginStated || stands : pace.type === "eased") &&
+      way * whole > 0
+    ) {
       const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> =
-        time.share === null
+        pace !== null || time.share === null
           ? earliestShare(
               passes,
-              time.peak,
+              pace?.type === "eased" ? (pace.peak ?? 0.5) : time.peak,
               Math.abs(way),
               roomOf(
                 staging.bodies[body]!.rig.coordinates[freedom]!,
@@ -115,6 +129,7 @@ export function listArrivals(
                 coordinate: freedom,
                 tolerance: staging.staging.tolerance,
               }),
+              true,
             )
           : passes.shapeStep({
               peak: time.peak,
@@ -122,8 +137,18 @@ export function listArrivals(
             });
       if (!step.success) return step;
       most = (step.value.product * Math.abs(way)) / seconds;
+      if (pace === null && time.share === null) least = step.value.share;
     }
-    arrivals.push({ body, freedom, way: Float64Array.of(way), seconds, most });
+    arrivals.push({
+      body,
+      freedom,
+      way: Float64Array.of(whole),
+      seconds,
+      most,
+      paced: leaves,
+      keyed: pace?.type === "keyed",
+      ...(least === null ? {} : { least }),
+    });
   }
   return { success: true, value: arrivals };
 }

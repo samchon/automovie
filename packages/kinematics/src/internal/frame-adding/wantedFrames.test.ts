@@ -22,6 +22,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { turnBy } from "../test/trial/turnBy";
 import type { IMovedFrame } from "./IMovedFrame";
+import { frameSlots } from "./frameSlots";
 import { layAdded } from "./layAdded";
 import { movedAt } from "./movedAt";
 import { wantedFrames } from "./wantedFrames";
@@ -72,6 +73,28 @@ describe("Where additions want a frame", (): void => {
     near(moved.velocity!.linear.z, 1, 0.01, "It drives on");
   });
 
+  test("frame targets count the earlier frames once even when asked in reverse", (): void => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      const on = Array.from({ length: count }, (_, index) => index % 2 === 0
+        ? { get type(): "coordinate" { ++reads; return "coordinate"; }, coordinate: { body: "mast", of: "low" }, factor: 1 }
+        : { get type(): "frame" { ++reads; return "frame"; }, ...move(onBody("flag"), 0.01) });
+      const slot = frameSlots(on);
+      for (let i = count - 1; i > 0; i -= 2) assert.equal(slot(i), i - 1);
+      assert.equal(reads, count - 1);
+
+      const addition = shake("sum", "one", "two", Array.from({ length: count }, (_, index) =>
+        move(onBody("flag"), 0.001, index % 2 === 0 ? TRIAL_WORLD : onBody("mast"))));
+      const { frames, told } = ask([addition]);
+      assert.deepEqual(told, []);
+      assert.equal(frames.length, 1);
+      assert.deepEqual(frames[0]!.targets.map(({ target }) => target), Array.from(on.keys()));
+      const { position } = movedAt(frames, 1.5, "right")[0]!.at;
+      near(position.x, 1 - 0.001 * count / 2, distance / 8, "the mast turns half the shifts");
+      near(position.y, 0.001 * count / 2, distance / 8, "the other half point up");
+    }
+  });
+
   test("the check gets the place alone where nothing asks for a turn", (): void => {
     const { frames: [frame] } = ask([shake("shakes", "one", "two", [move(onBody("mast"), 0.02)])]);
     assert.deepEqual(frame!.wanted.map(({ statement, target, place, attitude }) => [statement, target, place === frame!.curves.place, attitude]), [[FIRST, 0, true, null]]);
@@ -97,6 +120,78 @@ describe("Where additions want a frame", (): void => {
     }
     // The one that lasts asks for it when the first one is over, and at a common second the first one does.
     assert.deepEqual([1, 2, 3].map((second) => [flagAt(second).statement, flagAt(second).target]), [[FIRST, 0], [FIRST, 0], [FIRST + 1, 1]]);
+  });
+
+  test("two directions on bodies with disjoint lives both move the same target", () => {
+    const flag = onBody("flag");
+    const early = shake("high", "begin", "one", [move(flag, 0.02, onBody("early"))]);
+    const late = shake("low", "two", "end", [move(flag, -0.03, onBody("late"))]);
+    for (const additions of [[early, late], [late, early]]) {
+      const rows = ["flag", "early", "late"].map((id) => placeBody(id, createRowRig(id, ["low"]), {}, true));
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "disjoint", end: atMoment("end"),
+        bodies: [rows[0]!, { ...rows[1]!, exists: spanOf(atMoment("begin"), atMoment("one")) },
+          { ...rows[2]!, exists: spanOf(atMoment("two"), atMoment("end")) }],
+        statements: [momentAt("begin", 0), momentAt("one", 1), momentAt("two", 2), momentAt("end", 4), ...additions],
+      });
+      const pieces = [LIFE, { start: 0, end: 1 }, { start: 2, end: 4 }].map((interval, body) => ({
+        body, interval, holder: -1, coordinates: [null], still: new Float64Array(1),
+        place: standCurve("place", [0, 0, 0], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      }));
+      const frames = wantedFrames(timed, { pieces, added: layAdded(timed, pieces, null) });
+      assert.deepEqual(movedAt(frames, 1.5, "right"), []);
+      for (const [second, y] of [[0.5, 0.02], [3, -0.03]] as const) {
+        const moved = movedAt(frames, second, "right");
+        assert.equal(moved.length, 1);
+        near(moved[0]!.at.position.y, y, distance / 8, "the available direction");
+      }
+    }
+  });
+
+  test("a turn only constrains the part of a shift that asks for it", () => {
+    const flag = onBody("flag");
+    const shift = shake("high", "begin", "two", [move(flag, 0.02)]);
+    const turn = shake("around", "one", "end", [{ frame: flag, in: TRIAL_WORLD, turn: { x: 0, y: 0, z: 20 } }]);
+    for (const additions of [[shift, turn], [turn, shift]]) {
+      const { frames } = ask(additions);
+      for (const [time, side, moves, turns] of [
+        [1, "left", true, false], [1, "right", true, true],
+        [2, "left", true, true], [2, "right", false, true],
+      ] as const)
+        assert.deepEqual(movedAt(frames, time, side).map((one) => [one.shift, one.turn]), [[moves, turns]]);
+    }
+  });
+
+  test("a shorter shift leaves neither its endpoint nor its speed on the other target", () => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "short", end: atMoment("end"),
+      bodies: [placeBody("flag", createRowRig("flag", ["low"]), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 4),
+        shake("base", "begin", "end", [move(onBody("flag"), 0.01)]),
+        shake("brief", "begin", "end", [move(onBody("flag"), 0.03)]),
+      ],
+    });
+    const rest = standCurve("place", [0, 0, 0], LIFE);
+    const pieces = [{
+      body: 0, interval: LIFE, holder: -1, place: rest,
+      attitude: standCurve("attitude", [0, 0, 0, 1], LIFE), coordinates: [null], still: new Float64Array(1),
+    }];
+    const added = layAdded(timed, pieces, null);
+    const brief = lineCurve("place", 1, 2, [0, 0.02, 0], [0, 0.03, 0]);
+    const frames = wantedFrames(timed, {
+      pieces,
+      added: { ...added, frames: added.frames.map((one) => one.addition === 3 ? { ...one, move: brief } : one) },
+    });
+    for (const [at, side, y, speed] of [
+      [1, "left", 0.01, 0], [1, "right", 0.03, 0.01],
+      [2, "left", 0.04, 0.01], [2, "right", 0.01, 0],
+    ] as const) {
+      const [placed] = movedAt(frames, at, side);
+      near(placed!.at.position.y, y, distance / 8, "active shifts");
+      near(placed!.velocity!.linear.y, speed, 1e-10, "one-sided rate");
+    }
   });
 
   test("nothing is asked outside of its seconds", (): void => {

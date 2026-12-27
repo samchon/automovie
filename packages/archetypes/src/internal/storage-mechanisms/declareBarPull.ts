@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBarPullSize } from "./IBarPullSize";
+import { STORAGE_ROUGHNESS } from "./STORAGE_ROUGHNESS";
 
 /**
  * A straight bar on two feet, on the `+Z` face of a door or a drawer's front.
@@ -63,6 +64,7 @@ export function declareBarPull<D extends string>(
     id: part,
     shape: { type: "strut", radius, from, to },
     color,
+    roughness: STORAGE_ROUGHNESS.pulls,
   });
   const inset: Value<D> = scaled<D>(
     0.5,

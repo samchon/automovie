@@ -23,13 +23,18 @@ export function pruneLimbs(
   for (const [index, limb] of wood.entries()) {
     places[index] = -1;
     const parent: number = limb.parent < 0 ? -1 : places[limb.parent]!;
-    if (limb.parent >= 0 && (parent < 0 || limb.at > reaches[limb.parent]!)) continue;
+    if (limb.parent >= 0 && (parent < 0 ||
+      limb.at > reaches[limb.parent]!))
+      continue;
     let rows: readonly IGrownLimb.IRow[] = limb.rows;
     let reach: number = rows.length - 1;
     for (let i: number = 0; i < limb.rows.length - 1; ++i) {
       const a: IGrownLimb.IRow = limb.rows[i]!;
       const b: IGrownLimb.IRow = limb.rows[i + 1]!;
-      const share: number | null = envelope.exit(metres(a.translation), metres(b.translation));
+      const share: number | null = envelope.exit(
+        metres(a.translation),
+        metres(b.translation),
+      );
       if (share === null) continue;
       reach = i + share;
       rows = share === 0

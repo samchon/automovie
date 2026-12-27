@@ -5,9 +5,6 @@ import { blendPoints } from "./blendPoints";
 import { cornersOfSide } from "./cornersOfSide";
 import { joinOrigins } from "./joinOrigins";
 
-/** How many origins a point keeps. */
-const ORIGINS: number = 3;
-
 /**
  * Begin to divide the cells of a mesh.
  *
@@ -155,6 +152,9 @@ export function startDivision(
     },
   };
 }
+
+/** How many origins a point keeps. */
+const ORIGINS: number = 3;
 
 /** The same side between other points. */
 function withCorners(

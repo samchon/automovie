@@ -10,7 +10,10 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
+import { curveRows } from "./curveRows";
 import { linesToward } from "./linesToward";
+import { pullsOfMiss } from "./pullsOfMiss";
+import { rowError } from "./rowError";
 
 /**
  * Ask the ranked program for one step from a pose.
@@ -18,19 +21,32 @@ import { linesToward } from "./linesToward";
  * The first rank is the room around the pose, passed as implicit diagonal bounds plus sparse
  * linear limits (avoiding O(D^2) diagonal materialization). The last rank is the cost of the
  * answer rather than the shortness of the step, so unknowns are counted from where that cost
- * is least.
+ * is least. A rank with a wish that no pose can meet also has the curve of what that wish misses.
  *
  * @param radius Greatest change, as a part of the longest step of each unknown.
- * @param keep Place of the first rank that only keeps what the pose has. Then the shortest
- *   step is taken, which brings the ranks before it back.
+ * @param keep Tells the rows that only keep what the pose has. Then the shortest step is
+ *   taken, which brings the other rows back.
  */
 export function stepRanks(
-  { freedoms, ranks }: IPoseProblem,
-  { rows, ease, box }: IPoseState,
+  problem: IPoseProblem,
+  state: IPoseState,
   radius: number,
-  keep: number | null,
+  keep: ((row: IPoseRow, rank: number) => boolean) | null,
 ): IAutoMovieStagingResult<IRankedStep> {
+  const { freedoms, ranks, beyond } = problem;
+  const { rows, ease, box } = state;
   const size: number = freedoms.length;
+  let curves: readonly (readonly Float64Array[])[] = rows.map((own) =>
+    beyond === undefined
+      ? []
+      : curveRows(
+          problem,
+          state,
+          own.flatMap((row) => (beyond.has(row.statement)
+            ? [[row, row.weight * rowError(row)] as const]
+            : [])),
+        ),
+  );
   const weights: Float64Array =
     keep === null
       ? ease.weights
@@ -47,8 +63,6 @@ export function stepRanks(
     }
     return sum;
   };
-  let totalRows: number = 0;
-  for (let r: number = 0; r < rows.length; ++r) totalRows += rows[r]!.length;
 
   /** Build the implicit-diagonal room rank for one sense without allocating a D x D matrix. */
   const buildRoom = (lines: readonly IPoseBox.ILine[]): IStructuredRank => {
@@ -80,22 +94,32 @@ export function stepRanks(
   };
 
   /** With a direction every slope and side is taken that holds along it. */
+  let slopes: Map<IPoseRow, Float64Array> | undefined;
+  let sides: readonly (Int8Array | undefined)[] | undefined;
   const ask = (
     sense: Float64Array | null,
   ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> => {
     const structuredRanks: IStructuredRank[] = [
       buildRoom(linesToward(box, sense)),
       ...rows.map((own: readonly IPoseRow[], rank: number): IStructuredRank => {
-        const count: number = own.length;
+        const curve: readonly Float64Array[] = curves[rank]!;
+        const count: number = own.length + curve.length;
         const changes: Float64Array[] = new Array<Float64Array>(count);
         const lower: Float64Array = new Float64Array(count);
         const upper: Float64Array = new Float64Array(count);
         const rowWeights: Float64Array = new Float64Array(count);
-        const kept: boolean = keep !== null && rank >= keep;
-        for (let index: number = 0; index < count; ++index) {
+        for (const [index, change] of curve.entries()) {
+          const place: number = own.length + index;
+          changes[place] = change;
+          lower[place] = about(change);
+          upper[place] = lower[place]!;
+          rowWeights[place] = 1;
+        }
+        for (let index: number = 0; index < own.length; ++index) {
           const row: IPoseRow = own[index]!;
+          const kept: boolean = keep !== null && keep(row, rank);
           const change: Float64Array =
-            (sense === null ? null : row.along?.(sense)) ?? row.change;
+            (sense === null ? undefined : slopes?.get(row)) ?? row.change;
           changes[index] = change;
           const shift: number = about(change);
           lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + shift;
@@ -105,6 +129,7 @@ export function stepRanks(
         return {
           kind: "rows",
           rows: changes,
+          ...(sides?.[rank] === undefined ? {} : { sides: sides[rank] }),
           lower,
           upper,
           weights: rowWeights,
@@ -113,7 +138,10 @@ export function stepRanks(
           // with no linear coordinates. Restoration keeps the original ranks.
           ...(keep === null && ranks[rank]!.phase === 3 && count > 1
             ? {
-                damp: (columns: readonly number[] | Int32Array, length: number): boolean =>
+                damp: (
+                  columns: readonly number[] | Int32Array,
+                  length: number,
+                ): boolean =>
                   length > 1 && columns.every((column: number): boolean => {
                     const { kind } = freedoms[column]!;
                     return kind === "turn" || kind === "spin";
@@ -134,9 +162,12 @@ export function stepRanks(
       value: solveStructuredRanks({
         size,
         weights,
-        rounds: Math.max(200, 10 * (size + totalRows)),
-        // Dimensionless scaled-row tolerance (1e-4 of row unit) for one Gauss-Newton linearization step; outer pose loop tightens to declared tolerance.
+        rounds: Math.max(200, 10 * (size + rows.flat().length + curves.flat().length)),
+        // Relative to the unknowns, for one Gauss-Newton linearization step. The outer pose loop goes on from there.
         tolerance: 1e-4,
+        // The solver may take a tenth of what a row may miss and still count as met.
+        miss: MET / 10,
+        pressures: false,
         ranks: structuredRanks,
       }),
     };
@@ -169,23 +200,57 @@ export function stepRanks(
       return value > kept.room + 1e-9;
     },
   );
-  if (
-    dentViolated ||
-    rows.some((own) =>
-      own.some(({ along }) => along !== null && along(sense) !== null),
-    )
-  ) {
+  for (const own of rows)
+    for (const row of own) {
+      if (row.along === null) continue;
+      const change = row.along(sense);
+      if (change !== null) (slopes ??= new Map()).set(row, change);
+    }
+  const turns: boolean = dentViolated || slopes !== undefined;
+  if (turns) {
+    // Dents can reorder the hard room. Only the wish rows keep their
+    // identities. Select the side in the original linearization.
+    const first = answer.value;
+    if (first.stopped === "settled")
+      sides = rows.map((own, rank) => {
+        let edges: Int8Array | undefined;
+        for (const i of first.active[rank + 1]!) {
+          const row = own[i];
+          if (row === undefined || row.lower === row.upper) continue;
+          const kept: boolean = keep !== null && keep(row, rank);
+          const low = kept ? Math.min(row.lower, 0) : row.lower;
+          const high = kept ? Math.max(row.upper, 0) : row.upper;
+          if (low === -Infinity && high === Infinity) continue;
+          const at = row.change.reduce((sum, x, j) => sum + x * sense[j]!, 0);
+          (edges ??= new Int8Array(own.length))[i] = at - low <= high - at ? -1 : 1;
+        }
+        return edges;
+      });
     answer = ask(sense);
     if (!answer.success) return answer;
+  }
+  // What a rank goes on missing pulls against the stronger rows. Only with the curve of these pulls does the step end where they balance.
+  if (beyond === undefined) {
+    const { missed, active } = answer.value;
+    const step: Float64Array = stepOf(answer.value);
+    curves = rows.map((_, rank) =>
+      ranks[rank]!.phase > 2 || missed[rank + 1]!.every((miss) => Math.abs(miss) <= MET)
+        ? []
+        : curveRows(problem, state, pullsOfMiss(problem, state, { step, missed, active }, rank)));
+    if (curves.some(({ length }) => length > 0)) {
+      answer = ask(turns ? sense : null);
+      if (!answer.success) return answer;
+    }
   }
   const program: AutoMovieKinematicsRankedProgram.IStep = answer.value;
   return {
     success: true,
     value: {
       step: stepOf(program),
-      program,
+      missed: program.missed,
       promised: ranks.map((_: IPoseProblem.IRank, rank: number): IPoseMiss => {
-        const missed: Float64Array = program.missed[rank + 1]!;
+        // A curve is no wish, so what is left of it is none.
+        const missed: Float64Array = program.missed[rank + 1]!.subarray(0, rows[rank]!.length);
         const most: number = missed.reduce(
           (greatest: number, miss: number): number =>
             Math.max(greatest, Math.abs(miss)),
@@ -212,9 +277,9 @@ interface IRankedStep {
   /** The step, radians and metres. */
   readonly step: Float64Array;
 
+  /** Predicted row errors, with the room first and any curvature rows last in their rank. */
+  readonly missed: AutoMovieKinematicsRankedProgram.IStep["missed"];
+
   /** What each rank would miss by the slopes of this pose. */
   readonly promised: readonly IPoseMiss[];
-
-  /** The program's own answer. Its ranks are the room first, then those of the pose. */
-  readonly program: AutoMovieKinematicsRankedProgram.IStep;
 }

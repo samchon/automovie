@@ -109,6 +109,10 @@ export interface IAutoMovieModelBend {
    * there, and the last one stays on the line between them and comes nearer, as a rail on two
    * posts does. That needs `by`.
    *
+   * Where the given share falls on a hinge driven by `by`, the two sides
+   * turn equally and oppositely about that point. Hinge `<id>0` takes the
+   * half toward the last end. A wrap keeps its own contour instead.
+   *
    * @default "last"
    */
   held?: "first" | "last" | "both" | number;

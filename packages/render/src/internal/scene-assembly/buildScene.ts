@@ -17,6 +17,7 @@ import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
 import { attachSceneLightPatterns } from "../light-kinds/attachSceneLightPatterns";
 import { createLightPatternStore } from "../light-kinds/createLightPatternStore";
+import { listPatternedLights } from "../light-kinds/listPatternedLights";
 import { syncSceneLightPatterns } from "../light-kinds/syncSceneLightPatterns";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
@@ -102,7 +103,7 @@ export function buildScene(
   }
   // Bind all patterned lights (model-mounted and scene) in one deterministic
   // traversal order so original and cloned scenes admit the exact same slots.
-  syncSceneLightPatterns(root, lightPatternStore);
+  syncSceneLightPatterns(listPatternedLights(root), lightPatternStore);
   nameUndrawnShadows(root, scene.environment?.shadows ?? null);
 
   const space: IAutoMovieSpace | null = scene.space ?? null;
@@ -126,7 +127,9 @@ export function buildScene(
   try {
     softProps.update(softFrame);
   } catch (error) {
-    restoreRenderModeState([softProps.dispose, lightPatterns.dispose], { error });
+    restoreRenderModeState([softProps.dispose, lightPatterns.dispose], {
+      error,
+    });
   }
   return { scene: root, cameras, lights, softProps, lightPatterns };
 }

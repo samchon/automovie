@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { HORSE_COLORS } from "../../../internal/quadruped-anatomy/HORSE_COLORS";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
@@ -10,6 +9,7 @@ import { EQUID_AIMS } from "../../../internal/tack/EQUID_AIMS";
 import { TACK_COLORS } from "../../../internal/tack/TACK_COLORS";
 import { TACK_FITTINGS } from "../../../internal/tack/TACK_FITTINGS";
 import { createEquidArchetype } from "../../../internal/tack/createEquidArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
 
@@ -480,7 +480,6 @@ export namespace AutoMovieArchetypeEquid {
     | "rightGroom"
     | "poll"
     | "headgear"
-    | "saddle"
     | "leftForeHoof"
     | "rightForeHoof"
     | "leftHindHoof"
@@ -495,6 +494,7 @@ export namespace AutoMovieArchetypeEquid {
 
   /** The ids that tack adds to the animal that wears it, each described on `Affordance`. */
   export type TackAffordance =
+    | "saddle"
     | "leftDraft"
     | "rightDraft"
     | "leftBit"

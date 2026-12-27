@@ -38,19 +38,19 @@ export function readPhysicalGeometryContactReceipt(
   const measured: IAutoMoviePhysicalShapePairContact = witness();
   if (measured.distance > prediction) return null;
   return {
-    id: `geometry:${a.body}/${a.bone}/${a.shape.id}:${b.body}/${b.bone}/${b.shape.id}:${t}`,
+    id: `geometry:${a.body}/${a.link}/${a.shape.id}:${b.body}/${b.link}/${b.shape.id}:${t}`,
     source: "geometric",
     start: t,
     end: t,
     a: {
       body: a.body,
-      bone: a.bone,
+      link: a.link,
       shape: a.shape.id,
       material: a.shape.material,
     },
     b: {
       body: b.body,
-      bone: b.bone,
+      link: b.link,
       shape: b.shape.id,
       material: b.shape.material,
     },

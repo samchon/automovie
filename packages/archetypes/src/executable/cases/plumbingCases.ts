@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { SANITARY_BANDS } from "../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { BEER_TAP_BANDS } from "../../internal/plumbing-fixtures/BEER_TAP_BANDS";
@@ -375,7 +376,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         // The stud's top turns 40 degrees about the faucet's body.
-        equals: (97.64 - 42.15) * MM * Math.sin((40 * Math.PI) / 180),
+        equals: (97.64 - 42.15) * MM * AutoMovieGeometryMath.sin((40 * Math.PI) / 180),
         within: 1e-6,
       },
     ],
@@ -800,7 +801,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "flushGrip" },
           along: "y",
         },
-        equals: -0.045 * Math.sin(Math.PI / 6),
+        equals: -0.045 * AutoMovieGeometryMath.sin(Math.PI / 6),
         within: 1e-6,
       },
       {

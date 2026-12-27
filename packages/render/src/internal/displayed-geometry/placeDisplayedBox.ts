@@ -53,7 +53,7 @@ export function placeDisplayedBox(
   }
   return {
     body: id,
-    bone: "root",
+    link: "root",
     pose: { ...IDENTITY_COLLIDER_POSE, position: center },
     shape,
   };

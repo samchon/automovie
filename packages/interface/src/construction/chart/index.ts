@@ -1,10 +1,7 @@
 export type * from "./IAutoMovieConstructionAxis";
 export type * from "./IAutoMovieConstructionAxisKnot";
 export type * from "./IAutoMovieConstructionAxisRoll";
-export type * from "./IAutoMovieConstructionChartPoint";
 export type * from "./IAutoMovieConstructionCurvedAxis";
 export type * from "./IAutoMovieConstructionLevelAxis";
 export type * from "./IAutoMovieConstructionParallelAxis";
-export type * from "./IAutoMovieConstructionStationWidth";
 export type * from "./IAutoMovieConstructionStraightAxis";
-export type * from "./IAutoMovieConstructionView";

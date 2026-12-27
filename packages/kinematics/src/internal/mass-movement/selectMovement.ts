@@ -38,18 +38,29 @@ export function selectMovement(
 ): IMovement {
   const parts: readonly IMovingPart[] = listMovingPieces(staging, pieces, bodies)
     .map((one) => ({ interval: one.interval, curves: listPieceCurves(one) }));
-  const seconds: number[] = [
-    ...others,
-    ...parts.flatMap(({ interval }) => [interval.start, interval.end]),
-    ...more.flatMap(listCurveKnots),
-  ];
-  for (const { curves } of parts)
-    for (const curve of curves)
-      for (const second of listCurveKnots(curve)) seconds.push(second);
   const near: number = ROUNDING * Math.max(1, Math.abs(start), Math.abs(end));
-  const inside: readonly number[] = seconds
-    .filter((second) => second > start + near && second < end - near)
-    .sort((a, b) => a - b);
+  const inside: number[] = [];
+  const take = (second: number): void => {
+    if (second > start + near && second < end - near) inside.push(second);
+  };
+  const takeKnots = (curve: IAutoMovieStagedCurve): void => {
+    const { times, repeats } = curve;
+    // Most curves of a long movement lie wholly before or behind the asked time.
+    if (times[0]! >= end || (!repeats &&
+      times[times.length -
+      1]! <= start))
+      return;
+    for (const second of listCurveKnots(curve, start + near, end - near))
+      take(second);
+  };
+  others.forEach(take);
+  more.forEach(takeKnots);
+  for (const { interval, curves } of parts) {
+    take(interval.start);
+    take(interval.end);
+    curves.forEach(takeKnots);
+  }
+  inside.sort((a, b) => a - b);
   return {
     parts,
     knots: [

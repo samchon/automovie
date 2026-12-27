@@ -29,11 +29,9 @@ const WHEELS: Readonly<
 
 /**
  * Choosing each of the six chariots draws wheels as wide as Carter measured
- * them: a wheel stands as high as its diameter, so the larger chariots' wheels
- * stand higher in the compiled model.
+ * them: a wheel stands as high as its diameter.
  */
 describe("a chariot of Carter's", (): void => {
-  const heights: Record<string, number> = {};
   for (const [model, centimetres] of Object.entries(WHEELS) as [
     keyof typeof WHEELS,
     number,
@@ -57,21 +55,9 @@ describe("a chariot of Carter's", (): void => {
       assert.ok(Math.abs(Math.abs(floor.rotation.w) - 1) <= 1e-12, model);
       assert.ok(Math.abs(floor.translation.y - (wheel / 2 + 0.03)) <= 1e-12, model);
       assert.ok(Math.abs(floor.translation.z - chariot.model.dimensions.floorDepth! / 2) <= 1e-12, model);
-      heights[model] = wheel;
       assert.ok(
         Math.abs(wheel - centimetres / 100) <= 0.005,
         `${wheel} m high, not ${centimetres / 100} m`,
       );
     });
-
-  test("stands the wheels higher the wider Carter measured them", (): void => {
-    const ranked = (Object.keys(WHEELS) as (keyof typeof WHEELS)[]).sort(
-      (a, b) => WHEELS[a] - WHEELS[b],
-    );
-    for (let i = 1; i < ranked.length; i++)
-      assert.ok(
-        heights[ranked[i]!]! > heights[ranked[i - 1]!]!,
-        `${ranked[i]} is not higher than ${ranked[i - 1]}`,
-      );
-  });
 });

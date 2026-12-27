@@ -15,7 +15,8 @@ export function settleClipTurn(
 ): IAutoMovieQuaternion {
   const length: number = M.hypot(turn.x, turn.y, turn.z, turn.w);
   if (Math.abs(length - 1) <= UNIT_TOLERANCE) return turn;
-  const isTurn: boolean = length > 0 && length < Infinity;
+  // The length of four components can overflow binary64.
+  const isTurn: boolean = length !== 0 && length !== Infinity;
   tell(
     {
       kind: "range",

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { Box3, Mesh } from "three";
 
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
@@ -32,9 +33,9 @@ export function selectCameraMeshes(
     const slack: number = isAutoMovieSkinnedMesh(mesh)
       ? mesh.tolerance() *
         Math.max(
-          Math.hypot(e[0]!, e[4]!, e[8]!),
-          Math.hypot(e[1]!, e[5]!, e[9]!),
-          Math.hypot(e[2]!, e[6]!, e[10]!),
+          AutoMovieGeometryMath.hypot(e[0]!, e[4]!, e[8]!),
+          AutoMovieGeometryMath.hypot(e[1]!, e[5]!, e[9]!),
+          AutoMovieGeometryMath.hypot(e[2]!, e[6]!, e[10]!),
         )
       : 0;
     selected.push({ mesh, ranges, slack });

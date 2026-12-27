@@ -6,19 +6,31 @@
  *
  * @param contact Height at a share from the midline, 0, to the corner, 1.
  * @param accuracy Greatest distance from the line, millimetres.
+ * @param missed Reports the remaining midpoint error at the subdivision limit.
  */
 export function sampleHumanMouthContact(
   contact: (share: number) => number,
   accuracy: number,
+  missed: (distance: number) => void,
 ): number[] {
-  for (let count: number = FEWEST; ; count *= 2) {
-    const heights: number[] = Array.from(
-      { length: 2 * count + 1 },
-      (_: unknown, i: number): number => contact(i / (2 * count)),
-    );
-    const even: boolean = heights.every((height, i) => i % 2 === 0 ||
-      Math.abs(height - (heights[i - 1]! + heights[i + 1]!) / 2) <= accuracy);
-    if (even || count >= MOST) return heights.filter((_, i) => i % 2 === 0);
+  let heights = Array.from({ length: FEWEST + 1 }, (_, i) =>
+    contact(i / FEWEST),
+  );
+  for (let count = FEWEST;; count *= 2) {
+    const finer: number[] = [heights[0]!];
+    let error = 0;
+    for (let i = 0; i < count; ++i) {
+      const middle = contact((2 * i + 1) / (2 * count));
+      error =
+        Math.max(error, Math.abs(middle - (heights[i]! + heights[i + 1]!) / 2));
+      finer.push(middle, heights[i + 1]!);
+    }
+    if (error <= accuracy) return heights;
+    if (count === MOST) {
+      missed(error);
+      return heights;
+    }
+    heights = finer;
   }
 }
 

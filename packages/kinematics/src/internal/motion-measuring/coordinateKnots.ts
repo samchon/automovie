@@ -4,7 +4,7 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
-import { curveKnots } from "./curveKnots";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 
 /** The seconds strictly inside an interval at which one of some coordinates changes its cubic. */
 export function coordinateKnots(
@@ -18,7 +18,14 @@ export function coordinateKnots(
     const curve: number = body.coordinates[coordinate]!;
     if (curve >= 0) curves.add(curve);
   }
-  return [...curves].flatMap((curve) =>
-    curveKnots(motion.curves[curve]!, interval),
-  );
+  // Playback changes at the next pass's start. Keep both sides when its
+  // time and the preceding end round to distinct seconds.
+  const cuts: Set<number> = new Set();
+  for (const curve of curves)
+    for (
+      const second of
+      listCurveKnots(motion.curves[curve]!, interval.start, interval.end)
+    )
+      if (interval.start < second && second < interval.end) cuts.add(second);
+  return Array.from(cuts);
 }

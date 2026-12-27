@@ -7,14 +7,60 @@ import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { tellUnknownAxles } from "./tellUnknownAxles";
 import { writeMassRecords } from "./writeMassRecords";
+
+test("a sixth-degree applied moment survives four zero samples and an independent cut", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const up = { ...zero, y: 1 };
+  const curve = (axis: number, terms: readonly number[]) => {
+    const coefficients = new Float64Array(12);
+    coefficients.set(terms, 4 * axis);
+    return { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients } as const;
+  };
+  const at = curve(0, [0, 1 / 3, -4 / 3, 1]);
+  const force = curve(1, [0, 96, -240, 144]);
+  const interval = { start: 0, end: 1 };
+  const source = { phase: 0, interval, mass: 1, contacts: [], applied: [{ statement: 0, at, force, moment: null }], inner: null };
+  const missed: number[] = [];
+  const limited = writeMassRecords(Int32Array.of(0), [{
+    begin: 0, end: 1, joins: [], pushes: [], holders: [], law: "borne", source,
+  }], { seconds: [0, 1], read: () => ({ place: zero, rate: zero }) }, {
+    frame: prepareLevelFrame(up), gravity: { ...zero, y: -10 }, near: 0.125, tolerance: 1e-100,
+    unresolvedMoment: (_from, _to, count) => missed.push(count),
+  }, () => ({ force: zero, moment: zero }));
+  assert.ok(limited[0]!.centre.times.length <= 5);
+  assert.ok(missed.length === 1 && missed[0]! > Number.MAX_SAFE_INTEGER);
+  for (const seconds of [[0, 1], [0, 0.5, 1]]) {
+    const [record] = writeMassRecords(Int32Array.of(0), [{
+      begin: 0, end: 1, joins: [], pushes: [], holders: [], law: "borne", source,
+    }], { seconds, read: () => ({ place: zero, rate: zero }) }, {
+      frame: prepareLevelFrame(up), gravity: { ...zero, y: -10 }, near: 0, tolerance: 1e-6,
+    }, () => ({ force: zero, moment: zero }));
+    assert.ok(record?.load);
+    for (let i = 0; i <= 128; ++i) {
+      const t = i / 128;
+      const wanted = -t * (t - 1 / 3) * (t - 1) * 144 * t * (t - 2 / 3) * (t - 1);
+      assert.ok(Math.abs(evaluateStagedCurve(record.load.moment, t)[2]! - wanted) <= 1e-5);
+    }
+    const contact = {
+      moves: null, passes: { along: curve(0, [1]), least: null, most: null },
+      at: { relation: 0, normal: up, corners: [zero], friction: 1, most: null, share: null, force: null, habit: null, pull: null },
+    };
+    for (const top of [0, 1]) {
+      const load = { ...record.load, force: curve(0, [0, 4 * top, -4 * top]) };
+      const findings = tellUnknownAxles({ phases: [{ ...source, contacts: [contact] }] }, [{ ...record, load }], 10);
+      assert.equal(findings.length, top);
+    }
+  }
+});
 
 test("a free mass record allocates only the time and centre buffers", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const bodies: Int32Array = Int32Array.of(2);
   const world: IMassWorld = {
     frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
-    gravity: { x: 0, y: -8, z: 0 }, fall: 8, tolerance: 1e-6, near: 0, close: 1e-6,
+    gravity: { x: 0, y: -8, z: 0 }, fall: 8, tolerance: 1e-6, near: 0, fine: 0, close: 1e-6,
   };
   const seconds: number[] = Array.from({ length: 257 }, (_, i) => i / 256);
   for (const law of ["borne", "free"] as const) {
@@ -45,6 +91,38 @@ test("a free mass record allocates only the time and centre buffers", (): void =
   }
 });
 
+test.each([[16, 8], [32, 8], [1, 131072]] as const)(
+  "ordered mass stretches visit their knots linearly and keep both rates at a cut (%i by %i)",
+  (count, parts): void => {
+    const zero = { x: 0, y: 0, z: 0 };
+    let visits: number = 0;
+    const seconds: number[] = Array.from({ length: count * parts + 1 }, (_, i) => i / parts);
+    if (count > 1)
+      for (let i: number = 0; i < seconds.length; ++i)
+        Object.defineProperty(seconds, i, { get: () => { ++visits; return i / parts; } });
+    const stretches: IMassStretch[] = Array.from({ length: count }, (_, phase) => ({
+      begin: phase, end: phase + 1, joins: [], pushes: [], holders: [], law: "free",
+      source: { phase, interval: { start: phase, end: phase + 1 }, mass: 1, contacts: [], applied: [], inner: null },
+    }));
+    const records = writeMassRecords(Int32Array.of(0), stretches, {
+      seconds,
+      read: (second, side) => ({
+        place: { ...zero, x: Math.abs(second - 1) },
+        rate: { ...zero, x: second < 1 || (second === 1 && side === "left") ? -1 : 1 },
+      }),
+    }, {
+      frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: zero, tolerance: 1e-6, near: 1e-10,
+    }, () => ({ force: zero, moment: zero }));
+    for (const [index, { centre }] of records.entries()) {
+      assert.equal(centre.times.length, parts + 1);
+      assert.ok(centre.times.every((second, part) => second === index + part / parts));
+      for (const second of [index, index + 1])
+        assert.equal(evaluateStagedCurve(centre, second, 1)[0], index === 0 ? -1 : 1);
+    }
+    assert.ok(visits <= 2 * seconds.length + 2 * count, String(visits));
+  },
+);
+
 test("a short mass record keeps constant velocity without inventing a horizontal force", (): void => {
   const begin = 1;
   const end = begin + 4 * Number.EPSILON;
@@ -65,8 +143,7 @@ test("a short mass record keeps constant velocity without inventing a horizontal
         }),
       },
       {
-        frame: prepareLevelFrame(up), gravity: { x: 0, y: -9.81, z: 0 }, fall: 9.81,
-        tolerance: 1e-6, near: 0, close: 1e-6,
+        frame: prepareLevelFrame(up), gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-6, near: 0,
       },
       () => ({ force: zero, moment: zero }),
     );

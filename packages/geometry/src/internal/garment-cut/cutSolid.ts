@@ -23,22 +23,37 @@ import { turnXYZ } from "../rotation/quaternion/turnXYZ";
  */
 export function cutSolid(
   { id, site, shape, offset, turn, mass, density, material }: IAutoMovieGarmentSolid,
-  tell: (finding: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>) => void,
+  tell: (
+    finding: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+  ) => void,
 ): IAutoMovieGarmentCut.ISolid {
-  const built: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
+  const built: ReturnType<typeof modelForms> = modelForms({
+    shape,
+    physical: true,
+  });
   if (!built.success) built.errors.forEach(tell);
   if (!built.value?.length) throw new RangeError(`Solid ${id} has no shape`);
-  const volume: number = built.value.reduce((sum: number, form): number => sum + form.volume, 0);
+  const volume: number = built.value.reduce(
+    (sum: number, form): number => sum + form.volume,
+    0,
+  );
   const resolvedMass: number = mass !== undefined
-    ? (mass > 0 && mass < Infinity ? mass : 0)
+    ? mass > 0 && mass < Infinity
+      ? mass
+      : 0
     : density !== undefined && density > 0 && density < Infinity
       ? volume * density
       : 0;
-  const placed: IAutoMovieTransform = of({ x: 0, y: 0, z: 0, ...offset }, turnXYZ(turn ?? {}));
-  const forms: IAutoMovieGarmentCut.ISolidForm[] = built.value.map(({ geometry, frame }) => ({
-    geometry,
-    transform: compose(placed, frame),
-  }));
+  const placed: IAutoMovieTransform = of(
+    { x: 0, y: 0, z: 0, ...offset },
+    turnXYZ(turn ?? {}),
+  );
+  const forms: IAutoMovieGarmentCut.ISolidForm[] = built.value.map(
+    ({ geometry, frame }) => ({
+      geometry,
+      transform: compose(placed, frame),
+    }),
+  );
   const { min, max } = restExtent(forms);
   const half = (axis: Axis): number => (max[axis] - min[axis]) / 2;
   const order: Axis[] = [...AXES].sort((a, b) => half(b) - half(a));

@@ -1,5 +1,5 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
+import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import { planAudioPlayback } from "./planAudioPlayback";
@@ -7,7 +7,6 @@ import { planAudioPlayback } from "./planAudioPlayback";
 /** Start the admitted cue plan through the borrowed audio context. */
 export function playAudioCues(
   request: AutoMovieViewerAudio.IPlayCuesRequest,
-  sharedCompiler?: AutoMovieCompiler,
 ): ReturnType<typeof AutoMovieViewerAudio.playCues> {
   const { context, decoded, cues, clock } = request;
   const assets: IAutoMovieCompilerFilm.IAsset[] = Object.entries(decoded).map(
@@ -17,14 +16,11 @@ export function playAudioCues(
       duration: source.buffer.duration,
     }),
   );
-  const plan: ReturnType<typeof planAudioPlayback> = planAudioPlayback(
-    {
-      cues,
-      clock,
-      assets,
-    },
-    sharedCompiler,
-  );
+  const plan: ReturnType<typeof planAudioPlayback> = planAudioPlayback({
+    cues,
+    clock,
+    assets,
+  });
   if (plan.success) return { ...plan, value: startSources(plan.value) };
   const starts: readonly AutoMovieViewerAudio.IStart[] | null = plan.value;
   return { ...plan, value: starts === null ? null : startSources(starts) };
@@ -47,7 +43,11 @@ export function playAudioCues(
           // A source that already ended has nothing to stop.
         }
       }
-      for (const node of nodes) node.disconnect();
+      AutoMovieRenderSceneRenderMode.restoreState(
+        nodes.map(
+          (node: AudioNode): (() => void) => (): void => node.disconnect(),
+        ),
+      );
     }
     try {
       for (const start of starts) {
@@ -67,8 +67,7 @@ export function playAudioCues(
       }
       return stop;
     } catch (error) {
-      stop();
-      throw error;
+      return AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
     }
   }
 }

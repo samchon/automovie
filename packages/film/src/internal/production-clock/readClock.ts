@@ -28,7 +28,7 @@ export function readClock(): IAutoMovieFilmFrameClock {
     const clock: IPreparedFrameClock | null = prepareFrameClock(rate);
     if (clock === null)
       for (const key of ["denominator", "numerator"] as const)
-        if (!(Number.isSafeInteger(rate[key]) && rate[key] > 0))
+        if (!Number.isSafeInteger(rate[key]) || rate[key] <= 0)
           errors.push(filmFinding(
             "film.clock", "clock", [field, key], rate[key], "A positive safe integer",
             "A frame rate requires two exact positive terms.",

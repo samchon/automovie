@@ -23,7 +23,11 @@ import { turnMarks } from "./turnMarks";
 export function findOverlaps(
   given: AutoMoviePhysicsLooseSimulation.IProps,
 ): readonly IFinding[] {
-  const prepared: ILooseCase = prepareLoose(createFindingReport(LOOSE), given, []);
+  const prepared: ILooseCase = prepareLoose(
+    createFindingReport(LOOSE),
+    given,
+    [],
+  );
   const { start, end } = given.interval;
   const report: IFindingReport = prepared.report.open();
   const one: ILooseCase = { ...prepared, report };

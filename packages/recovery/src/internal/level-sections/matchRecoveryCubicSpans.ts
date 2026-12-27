@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieCubicBezierControls3 } from "@automovie/interface";
 
 /**
@@ -18,7 +19,7 @@ export function matchRecoveryCubicSpans(
     if (
       a.every((p, i: number): boolean => {
         const q: AutoMovieCubicBezierControls3[number] = b[direction > 0 ? i : 3 - i]!;
-        return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= rounding;
+        return AutoMovieGeometryMath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= rounding;
       })
     )
       return direction;

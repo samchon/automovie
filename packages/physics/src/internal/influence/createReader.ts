@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
+import type { IFrameShares } from "./IFrameShares";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
 import type { IPreparedInfluence } from "./IPreparedInfluence";
 import type { IPreparedPush } from "./IPreparedPush";
@@ -101,12 +102,12 @@ export function createReader(
             new Float64Array(FRAME),
             new Float64Array(FRAME),
           ];
-          readPlace(at, frames, point);
+          const shares: IFrameShares | null = readPlace(at, frames, point);
           readAxes(at, frames, axes);
           const share: number = readSize(size, at);
           const wrench: Float64Array = new Float64Array(6 * body.links.length);
           load.add(
-            at,
+            shares,
             frames,
             point,
             turnVector(axes, impulse, share),

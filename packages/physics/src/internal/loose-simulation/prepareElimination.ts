@@ -1,4 +1,5 @@
 import type { IElimination } from "./IElimination";
+import { preparePivots } from "./preparePivots";
 
 /**
  * Order the nodes of a sparse system so that few new blocks appear.
@@ -34,36 +35,28 @@ export function prepareElimination(
   const spare: number[] = [];
   /** The groups beside each node. */
   const beside: readonly Set<number>[] = sizes.map(() => new Set<number>());
-  function leaves(node: number): number {
-    return [...beside[node]].reduce(
-      (sum, group) => sum + spare[group],
-      conditions[node] ? -1 : 1,
-    );
-  }
-  const gone: boolean[] = sizes.map(() => false);
+  /** Places that each node leaves for a condition, and its neighbours. Only a neighbour that goes changes them. */
+  const leaves: number[] = conditions.map((condition) => (condition ? -1 : 1));
+  const counts: number[] = near.map((others) => others.size);
+  const pivot = preparePivots(leaves, counts);
+  let changed: readonly number[] = [];
   const order: number[] = [];
   const later: (readonly number[])[] = sizes.map(() => []);
   while (order.length < nodes) {
-    let next: number = -1;
-    let short: number = -1;
-    for (let node: number = 0; node < nodes; ++node) {
-      if (gone[node]) continue;
-      if (leaves(node) >= 0) {
-        if (next < 0 || near[node].size < near[next].size) next = node;
-      } else if (short < 0 || leaves(node) > leaves(short)) short = node;
-    }
-    // Only conditions are left that hold something twice. Without a give they are singular and found so later.
-    if (next < 0) next = short;
+    const next: number = pivot(changed);
     const rest: readonly number[] = [...near[next]].sort((a, b) => a - b);
-    const group: number = spare.push(leaves(next)) - 1;
+    const group: number = spare.push(leaves[next]) - 1;
     const joined: readonly number[] = [...beside[next]];
     for (const a of rest) {
       near[a].delete(next);
-      for (const one of joined) beside[a].delete(one);
+      for (const one of joined)
+        if (beside[a].delete(one)) leaves[a] -= spare[one];
       beside[a].add(group);
+      leaves[a] += spare[group];
       for (const b of rest) if (a !== b) near[a].add(b);
+      counts[a] = near[a].size;
     }
-    gone[next] = true;
+    changed = rest;
     order.push(next);
     later[next] = rest;
   }

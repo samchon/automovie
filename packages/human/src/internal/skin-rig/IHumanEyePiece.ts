@@ -2,7 +2,10 @@ import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
 import type { IHumanSkinPiece } from "./IHumanSkinPiece";
 
 /** A globe that turns with an eye. The lids go round it. */
-export interface IHumanEyePiece extends Pick<IHumanSkinPiece, "name" | "positions" | "indices"> {
+export interface IHumanEyePiece extends Pick<
+  IHumanSkinPiece,
+  "name" | "positions" | "indices"
+> {
   /** The eye that carries the globe. */
   readonly joint: "leftEye" | "rightEye";
 

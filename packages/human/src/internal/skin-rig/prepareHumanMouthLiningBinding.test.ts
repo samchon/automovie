@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -81,7 +82,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanMouthLiningBinding 
     const [x, y, z] = last.neck;
     // The way of the last molar about the jaw's joint as it opens by 37 degrees.
     const way: number =
-      2 * Math.hypot(x - mouth.jaw[0], y - mouth.jaw[1]) * Math.sin((37 / 2) * Math.PI / 180);
+      2 * AutoMovieGeometryMath.hypot(x - mouth.jaw[0], y - mouth.jaw[1]) * AutoMovieGeometryMath.sin((37 / 2) * Math.PI / 180);
     const bed: number = y - 6;
     for (let k: number = 1; k <= 340; ++k) {
       const distance: number = k / 10;

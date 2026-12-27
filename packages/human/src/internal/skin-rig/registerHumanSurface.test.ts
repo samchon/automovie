@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -33,10 +34,10 @@ test("every part of a whole body has an owner", (): void => {
     "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
   ];
   const pairs: string[] = [
-    "ear", "earHollow", "lids", "globe", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
+    "ear", "earHollow", "lids", "globe", "noseWing", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
   ];
   const parts: string[] = [
-    "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
+    "trunk", "head", "nose", "columella", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
   ];
   const owners: string[] = humanSurfaceOwners(parts);
   // A chart is read by its owner's name, so no two parts share one.
@@ -88,18 +89,28 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     // The pockets lie on spheres around the eye joints.
     const [x, y, z] = owners[v] === 1 ? joints.leftEye! : joints.rightEye!;
     const [yaw, pitch] = [column, row];
-    positions[3 * v] = (z + 12.5 * Math.cos(yaw) * Math.cos(pitch)) / 1000;
-    positions[3 * v + 1] = (y + 12.5 * Math.sin(pitch)) / 1000;
-    positions[3 * v + 2] = (-x + 12.5 * Math.sin(yaw) * Math.cos(pitch)) / 1000;
+    positions[3 * v] = (z + 12.5 * AutoMovieGeometryMath.cos(yaw) * AutoMovieGeometryMath.cos(pitch)) / 1000;
+    positions[3 * v + 1] = (y + 12.5 * AutoMovieGeometryMath.sin(pitch)) / 1000;
+    positions[3 * v + 2] = (-x + 12.5 * AutoMovieGeometryMath.sin(yaw) * AutoMovieGeometryMath.cos(pitch)) / 1000;
   }
   const registration: Parameters<typeof registerHumanSurface>[0] = {
     surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25), notes: [] },
-    face: registerHumanSkinFace({ landmarks, right, vermilion }, { ...joints, jaw: joint("jaw") }, "female", 1e-4),
+    face: registerHumanSkinFace(
+      { landmarks, right, vermilion, mouth: { middle: () => landmarks.stomion[1] } },
+      { ...joints, jaw: joint("jaw") }, "female", 1e-4,
+    ),
     skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
   };
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface(registration);
   assert.equal(built.mesh.positions, positions);
+  // The arms hang in the posture of the surface and stand out in the T posture of the skeleton,
+  // so handing on the lines of the skeleton as the bind would lift the wrist by more than 0.3 m.
+  const wristOf = (lines: NonNullable<typeof survey.bind>): number =>
+    lines.flatMap(({ stations }) => stations).find(({ joints: at }) => at.includes("leftHand"))!.position.y;
+  assert.ok(wristOf(built.skeleton.centerlines) - wristOf(built.bind) > 0.3);
+  assert.equal(built.bind, survey.bind);
+  assert.equal(built.skeleton, survey.skeleton);
   const prior = { node: "surface", contract: "surface drawing", detail: "Earlier skin finding" };
   const dental = { node: "mouth.teeth.lower.left.canine", contract: "lip contact", detail: "Dental finding" };
   const prepared = registerHumanSurface({

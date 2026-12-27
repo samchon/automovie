@@ -52,7 +52,9 @@ export function coverWay(
   let metres: number = 0;
   for (const [index, end] of knots.slice(1).entries()) {
     const start: number = knots[index]!;
-    const count: number = Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP);
+    const count: number = Math.ceil(
+      (end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP,
+    );
     let before: number | null = null;
     for (let step: number = 0; step <= count; ++step) {
       const second: number = step === count
@@ -67,11 +69,19 @@ export function coverWay(
       );
       if (!read.success) return read;
       const [of, from] = read.value as readonly [IMoving, IMoving];
-      const [x, y, z] = relativeMotion(from, of).place.rates as unknown as readonly [number, number, number];
+      const [x, y, z] = relativeMotion(
+        from,
+        of,
+      ).place.rates as unknown as readonly [number, number, number];
       const speed: number = Math.sqrt(x * x + y * y + z * z);
       if (before !== null) {
         const since: number = start + ((step - 1) * (end - start)) / count;
-        covered.push({ start: since, end: second, metres, speeds: [before, speed] });
+        covered.push({
+          start: since,
+          end: second,
+          metres,
+          speeds: [before, speed],
+        });
         metres += ((before + speed) / 2) * (second - since);
       }
       before = speed;

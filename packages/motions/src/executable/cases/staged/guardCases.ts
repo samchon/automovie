@@ -16,6 +16,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
+import { fightWay } from "./fightWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
@@ -47,7 +48,7 @@ interface ISteps {
 }
 
 const GUARD_STANCE: AutoMovieMotionFight.IStance = {
-  still: 0.3, loads: 0.3, passes: 0.12, guard: 0.18, length: 0.342, passLift: 0.053, hipsDrop: 0.064, handArrives: 0.4,
+  ...fightWay.STANCE, handArrives: 0.4,
   fist: { arrives: 0.35, out: 0.05, ahead: 0.28 },
 };
 
@@ -94,7 +95,7 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
       AutoMovieMotionPassage.course({
         id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: `lands${steps}`, to: null }],
         beats: [
-          beat("still", 0.3), beat("loads", 0.3, { root: setCase.hipsAt(limbs.metres({ x: 0.06 * out, y: -0.02 })), sets: "still" }), beat("passes", 0.12, { named: [footRaised(lead, limbs.metres({ y: 0.05, z: STANCE / 2 }))] }), beat("guard", 0.18, { root: root(0) }),
+          beat("still", GUARD_STANCE.still), beat("loads", GUARD_STANCE.loads, { root: setCase.hipsAt(limbs.metres({ x: 0.06 * out, y: -0.02 })), sets: "still" }), beat("passes", GUARD_STANCE.passes, { named: [footRaised(lead, limbs.metres({ y: 0.05, z: STANCE / 2 }))] }), beat("guard", GUARD_STANCE.guard, { root: root(0) }),
           ...each.flatMap((n) => [
             beat(`leaves${n}`, n === 1 ? 0.25 : 0.12, { root: root(n - 0.95) }), beat(`over${n}`, 0.12, { named: [between(first, n)] }), beat(`sets${n}`, 0.14, { root: root(n - 0.5) }),
             beat(`follows${n}`, 0.1, { root: root(n - 0.3) }), beat(`closes${n}`, 0.12, { named: [between(second, n)] }), beat(`lands${n}`, 0.14, { root: root(n) }),

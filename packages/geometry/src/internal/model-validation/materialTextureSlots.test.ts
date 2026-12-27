@@ -21,6 +21,7 @@ describe("materialTextureSlots", (): void => {
         id: "m",
         specularIntensityTexture: "shine",
         thicknessTexture: "thick",
+        detailNormalTexture: "pores",
         normalTexture: "normal",
         baseColorTexture: "albedo",
         emissiveTexture: "glow",
@@ -33,6 +34,7 @@ describe("materialTextureSlots", (): void => {
       [
         [".baseColorTexture", "srgb"],
         [".normalTexture", "linear"],
+        [".detailNormalTexture", "linear"],
         [".emissiveTexture", "srgb"],
         [".thicknessTexture", "linear"],
         [".specularIntensityTexture", "linear"],

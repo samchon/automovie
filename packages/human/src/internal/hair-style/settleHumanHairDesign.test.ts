@@ -42,7 +42,7 @@ test("a faulty style is grown at the nearest one that can be, and every fault is
   assert.deepEqual([wide.design.loose, wide.design.hem], [1, { front: 0.01, back: 1 }]);
 
   const rope: ReturnType<typeof settle> = settle({
-    locks: [{ ...style.locks[0]!, rope: { strands: 2.5, thickness: 8, pitch: NaN } }],
+    locks: [{ ...style.locks[0]!, rope: { strands: 2.5, thickness: 8, pitch: 0 } }],
   });
   assert.deepEqual(rope.design.locks[0]!.rope, { strands: 3, thickness: 8, pitch: 10 });
 

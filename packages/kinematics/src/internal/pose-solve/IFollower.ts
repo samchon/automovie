@@ -8,6 +8,9 @@ export interface IFollower {
   /** Name of the coupling or share in the rig. */
   readonly part: string;
 
+  /** Whether the slope at these values can depend on the direction of travel. */
+  readonly corner: boolean;
+
   /**
    * Its change for one unit of each leader.
    *

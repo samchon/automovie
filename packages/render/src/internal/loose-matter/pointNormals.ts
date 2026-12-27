@@ -4,7 +4,7 @@
  */
 export function pointNormals(
   points: Float32Array,
-  triangles: readonly number[],
+  triangles: ArrayLike<number>,
 ): Float32Array {
   const sums: Float64Array = new Float64Array(points.length);
   for (let first: number = 0; first + 2 < triangles.length; first += 3) {

@@ -1,6 +1,7 @@
 import type { IMotionRow } from "./IMotionRow.ts";
 import type { IMotionWorkload } from "./IMotionWorkload.ts";
 import type { compareRows } from "./internal/compareRows.ts";
+import type { groupCases } from "./internal/groupCases.ts";
 import type { summarizeCpuProfile } from "./internal/summarizeCpuProfile.ts";
 
 const assert: typeof import("node:assert/strict") = require(
@@ -10,6 +11,9 @@ const { execFileSync, spawn }: typeof import("node:child_process") = require(
   "node:child_process",
 );
 const fs: typeof import("node:fs") = require("node:fs");
+const { numbersOf }: typeof import("./internal/numbersOf.ts") = require(
+  "./internal/numbersOf.ts",
+);
 const os: typeof import("node:os") = require("node:os");
 const path: typeof import("node:path") = require("node:path");
 const { createInterface }: typeof import("node:readline") = require(
@@ -20,7 +24,9 @@ const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
   "@automovie/config/node-target",
 );
 const { loadSources }: {
-  loadSources(sources: { root: string; benchmarkRoot: string; target: string }): IMotionWorkload.IRead;
+  loadSources(
+    sources: { root: string; benchmarkRoot: string; target: string; tree?: string; overlay?: readonly string[] },
+  ): Promise<{ readonly read: IMotionWorkload.IRead }>;
 } = require("./loadSources.cts");
 
 type VersionName = "base" | "head";
@@ -28,30 +34,34 @@ type VersionName = "base" | "head";
 interface IVersion {
   readonly name: VersionName;
   readonly cwd: string;
+
+  /** The commit or tree that is measured, or the commit checked out in `cwd`. */
   readonly revision: string;
+
+  /** Options by which the runner reads the packages from `revision`. None, it reads them from disk. */
+  readonly options: readonly string[];
 }
 
 /** What one process of the runner printed. */
-interface ITrial {
-  readonly version: VersionName;
-  readonly repeat: number;
-  readonly rows: readonly IMotionRow[];
+interface ITrial extends groupCases.ITrial {
   readonly profile: summarizeCpuProfile.ISummary | undefined;
 
   /** What stopped the process or one of its inputs. */
   readonly errors: readonly string[];
 }
 
-/** One case of a workload with its rows from every trial. */
-interface ICase {
-  readonly workload: string;
-  readonly label: string;
-  readonly base: IMotionRow[];
-  readonly head: IMotionRow[];
+interface ICompared extends groupCases.ICase {
+  readonly verdict: compareRows.IVerdict;
+
+  /** Every number that both versions gave in every trial, by its path in a row. */
+  readonly ratios: Readonly<Record<string, IRatio>>;
 }
 
-interface ICompared extends ICase {
-  readonly verdict: compareRows.IVerdict;
+/** The newer version over the older one, within each pair of trials that ran at the same time. */
+interface IRatio {
+  readonly median: number;
+  readonly least: number;
+  readonly most: number;
 }
 
 interface ISummary {
@@ -61,11 +71,24 @@ interface ISummary {
   readonly profiles: { workload: string; profile: summarizeCpuProfile.ISummary }[];
 }
 
-// Measure the motion workloads of this checkout over an older one:
-//   node test/src/benchmarks/motion/compare.cts --base <checkout> [--workload a,b] [--input name=v1,v2]
-// Both versions run the workloads of this checkout, in turn, `--repeat` times.
+// Measure the motion workloads of this checkout over an older version:
+//   node test/src/benchmarks/motion/compare.cts --base <revision> --head <revision> [--workload a,b] [--input name=v1,v2]
+// A revision is a commit or a tree, and its packages are read from Git. `--base` also takes the
+// folder of another installed checkout. Without `--head` the files on disk are the newer version.
+// `--overlay <file>` lays a changed source from disk over that of `--head`. It can be repeated.
+// `--overlay <folder/>` replaces that source subtree, including deletions.
+// Prefix either path with `<revision>:` to read it from a 7–40 digit commit hash,
+// optionally followed by `^` for its first parent.
+// `--session-differences` limits the console copy of counted session witnesses to sizes and signatures.
+// Judgement still receives the exact contents. `--overlay <revision>:@sessions` selects the movement comparison.
+// Use `@sessions-rig` for the same comparison plus the model rig reader's Geometry and Physics providers.
+// Isolate the loose site changes with `--workload loose --base b0bd230372 --head b0bd230372 --overlay 1624f00ae6:@loose`.
+// The head without some commits is a tree as well, taken back one commit after the other:
+//   git merge-tree --write-tree --merge-base=<commit> <tree> <commit>^
+// Both versions run the workloads of this checkout as a pair at the same time, `--repeat` times,
+// and the one that starts first changes from pair to pair.
 // `--profile` runs once more, apart from the timed trials.
-// `--owner-counts` and `--count <name>` go to both versions, as `run.cts` reads them.
+// `--cast-counts`, `--owner-counts` and `--count <name>` go to both versions, outside `--profile`.
 const runner: string = path.join(__dirname, "run.cts");
 const head: string = path.resolve(__dirname, "../../../..");
 
@@ -73,8 +96,32 @@ function record(fields: object): void {
   process.stdout.write(JSON.stringify(fields) + "\n");
 }
 
-function revision(cwd: string): string {
-  return execFileSync("git", ["rev-parse", "--verify", "HEAD"], { cwd, encoding: "utf8", windowsHide: true }).trim();
+function revision(cwd: string, name: string): string {
+  return execFileSync("git", ["rev-parse", "--verify", name], { cwd, encoding: "utf8", windowsHide: true }).trim();
+}
+
+/** The version that a folder on disk holds. */
+function checkedOut(name: VersionName, cwd: string): IVersion {
+  return { name, cwd, revision: revision(cwd, "HEAD"), options: [] };
+}
+
+/** The version that a commit or tree of this checkout holds. */
+function stored(
+  name: VersionName,
+  given: string,
+  overlay: readonly string[],
+): IVersion {
+  const found: string = revision(head, given);
+  return {
+    name,
+    cwd: head,
+    revision: found,
+    options: [
+      "--tree",
+      found,
+      ...overlay.flatMap((file: string): string[] => ["--overlay", file]),
+    ],
+  };
 }
 
 /** Run one workload in one version, in a process of its own. */
@@ -83,6 +130,7 @@ async function runTrial(
   workload: string,
   options: readonly string[],
   repeat: number,
+  brief?: (row: Readonly<Record<string, unknown>>) => object,
 ): Promise<ITrial> {
   const trial = {
     version: version.name,
@@ -94,7 +142,7 @@ async function runTrial(
   record({ type: "start", ...trial });
   const child = spawn(
     process.execPath,
-    [runner, "--workload", workload, ...options],
+    [runner, "--workload", workload, ...version.options, ...options],
     {
       env: { ...process.env, AUTOMOVIE_BENCHMARK_SOURCE_ROOT: version.cwd },
       stdio: ["ignore", "pipe", "inherit"],
@@ -130,10 +178,14 @@ async function runTrial(
       record({ type: "console", ...trial, line });
       continue;
     }
-    record({ type: "observation", ...trial, result: printed });
+    record({
+      type: "observation",
+      ...trial,
+      result: brief?.(printed) ?? printed,
+    });
     const { stage, ...fields } = printed;
     if (stage === "row") rows.push(fields as unknown as IMotionRow);
-    if (stage === "error") errors.push(String(fields.message));
+    if (stage === "error") errors.push(JSON.stringify(fields));
     if (stage === "cpu-profile")
       profile = fields as unknown as summarizeCpuProfile.ISummary;
   }
@@ -146,39 +198,6 @@ async function runTrial(
   return { version: version.name, repeat, rows, profile, errors };
 }
 
-/** Gather the rows of one case over every trial. */
-function groupCases(workload: string, trials: readonly ITrial[]): ICase[] {
-  const cases: Map<string, ICase> = new Map();
-  for (const { version, rows } of trials)
-    for (const row of rows) {
-      const label: string = [...Object.values(row.input), ...row.case === undefined ? [] : [row.case]].join(
-        " / ",
-      );
-      const key: string = JSON.stringify([row.input, row.case]);
-      const found: ICase = cases.get(key) ??
-        { workload, label, base: [], head: [] };
-      found[version].push(row);
-      cases.set(key, found);
-    }
-  return [...cases.values()];
-}
-
-/** Every number of a row by its path, such as `sample.p95Ms`. */
-function numbersOf(row: IMotionRow): Map<string, number> {
-  const numbers: Map<string, number> = new Map();
-  for (const [name, value] of Object.entries(row))
-    if (typeof value === "number") numbers.set(name, value);
-    else if (
-      typeof value === "object" &&
-      value !== null &&
-      !Array.isArray(value) &&
-      name !== "input"
-    )
-      for (const [inner, number] of Object.entries(value))
-        if (typeof number === "number") numbers.set(`${name}.${inner}`, number);
-  return numbers;
-}
-
 /** The median of each number over a version's trials. */
 function medians(rows: readonly IMotionRow[]): Map<string, number> {
   const all: Map<string, number[]> = new Map();
@@ -186,17 +205,54 @@ function medians(rows: readonly IMotionRow[]): Map<string, number> {
     for (const [name, value] of numbersOf(row))
       all.set(name, [...all.get(name) ?? [], value]);
   return new Map(
-    [...all].map(([name, values]: [string, number[]]): [string, number] => {
-      const sorted: number[] = values.sort(
-        (a: number, b: number): number => a - b,
-      );
-      const middle: number = (sorted.length - 1) / 2;
-      return [
-        name,
-        (sorted[Math.floor(middle)]! + sorted[Math.ceil(middle)]!) / 2,
-      ];
-    }),
+    [...all].map(([name, values]: [string, number[]]): [string, number] => [
+      name,
+      medianOf(values),
+    ]),
   );
+}
+
+function medianOf(values: readonly number[]): number {
+  const sorted: number[] = [...values].sort(
+    (a: number, b: number): number => a - b,
+  );
+  const middle: number = (sorted.length - 1) / 2;
+  return (sorted[Math.floor(middle)]! + sorted[Math.ceil(middle)]!) / 2;
+}
+
+/** Divide the numbers of the trials that ran together, so that a load on the machine falls out. */
+function ratiosOf(
+  { base, head: latest }: groupCases.ICase,
+): Record<string, IRatio> {
+  if (base.length !== latest.length) return {};
+  const pairs = base.map((row: IMotionRow, repeat: number) => ({
+    before: numbersOf(row),
+    after: numbersOf(latest[repeat]!),
+  }));
+  const ratios: Record<string, IRatio> = {};
+  for (const name of pairs[0]?.before.keys() ?? []) {
+    const each: number[] = pairs.flatMap(({ before, after }): number[] => {
+      const from: number | undefined = before.get(name);
+      const to: number | undefined = after.get(name);
+      return from !== undefined && to !== undefined && from > 0
+        ? [to / from]
+        : [];
+    });
+    if (each.length === pairs.length)
+      ratios[name] =
+        { median: medianOf(each), least: Math.min(...each), most: Math.max(...each) };
+  }
+  return ratios;
+}
+
+/** A change in words. One that some pair contradicts is none. */
+function showRatio(ratio: IRatio | undefined): string {
+  if (ratio === undefined) return "-";
+  const percent = (value: number): string => `${((value - 1) * 100).toFixed(1)}%`;
+  const range: string = `${percent(ratio.least)} to ${percent(ratio.most)}`;
+  return ratio.least <= 1 && ratio.most >= 1
+    ? `none (${range})`
+    : `${percent(ratio.median)} (${range})`;
 }
 
 function show(value: number | undefined): string {
@@ -219,11 +275,18 @@ function writeSummary(
     `- **Runtime**: Node \`${process.version}\`, V8 \`${process.versions.v8}\`, \`${os.cpus()[0]?.model}\`, ${os.availableParallelism()} threads`,
     "",
   ];
+  if (
+    cases.some(({ base, head }) => [...base, ...head].some((row) => row.work !== undefined))
+  )
+    lines.push("Compiler work was counted. Times from those runs are excluded.", "");
   if (errors.length !== 0)
     lines.push("### Errors", "", ...errors.map((
     error: string,
   ): string => `- ${error}`), "");
-  for (const { workload, label, verdict, base: former, head: latter } of cases) {
+  for (
+    const { workload, label, verdict, ratios, base: former, head: latter } of
+    cases
+  ) {
     lines.push(
       `### \`${workload}\` ${label}: ${verdict.status}`,
       "",
@@ -236,15 +299,8 @@ function writeSummary(
       "| Number | Base | Head | Change |",
       "| --- | --- | --- | --- |",
     );
-    for (const name of new Set([...before.keys(), ...after.keys()])) {
-      const from: number | undefined = before.get(name);
-      const to: number | undefined = after.get(name);
-      // Two versions are compared only when they gave the same result.
-      const change: string = verdict.status === "equal" && from !== undefined && to !== undefined && from > 0
-        ? `${((to / from - 1) * 100).toFixed(1)}%`
-        : "-";
-      lines.push(`| ${name} | ${show(from)} | ${show(to)} | ${change} |`);
-    }
+    for (const name of new Set([...before.keys(), ...after.keys()]))
+      lines.push(`| ${name} | ${show(before.get(name))} | ${show(after.get(name))} | ${showRatio(ratios[name])} |`);
     lines.push("");
   }
   for (const { workload, profile } of profiles) {
@@ -256,7 +312,25 @@ function writeSummary(
     );
     for (const [member, ms] of Object.entries(profile.members))
       lines.push(`| ${member} | ${show(ms)} |`);
-    lines.push("", "| Function | Place | Self ms |", "| --- | --- | --- |");
+    const { solve, rates, share } = profile.pose;
+    const { total, knots, checks } = profile.corrections;
+    const { clearances } = profile;
+    lines.push(
+      "",
+      "| Path | Samples | Inclusive µs |",
+      "| --- | --- | --- |",
+      `| Pose solve | ${solve.samples} | ${solve.us ?? "-"} |`,
+      `| yieldRates under pose solve | ${rates.samples} | ${rates.us ?? "-"} |`,
+      `| correctSpans | ${total.samples} | ${total.us ?? "-"} |`,
+      `| solveSecond under correctSpans | ${knots.samples} | ${knots.us ?? "-"} |`,
+      `| leg check under correctSpans | ${checks.samples} | ${checks.us ?? "-"} |`,
+      `| measureClearances across all stages | ${clearances.samples} | ${clearances.us ?? "-"} |`,
+      "",
+      `Share of pose solve time in yieldRates is ${share === null ? "unmeasured" : `${(100 * share).toFixed(3)}%`}.`,
+      "",
+      "| Function | Place | Self ms |",
+      "| --- | --- | --- |",
+    );
     for (const { name, file: source, line, selfMs } of profile.functions)
       lines.push(`| \`${name}\` | ${source === "" ? "-" : `\`${source}:${line}\``} | ${show(selfMs)} |`);
     lines.push("");
@@ -268,22 +342,41 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       base: { type: "string" },
+      head: { type: "string" },
+      overlay: { type: "string", multiple: true, default: [] },
       workload: { type: "string" },
       input: { type: "string", multiple: true, default: [] },
       seed: { type: "string", default: "307" },
-      repeat: { type: "string", default: "2" },
+      repeat: { type: "string", default: "5" },
       profile: { type: "boolean", default: false },
       "owner-counts": { type: "boolean", default: false },
+      "cast-counts": { type: "boolean", default: false },
       count: { type: "string", multiple: true, default: [] },
+      "session-differences": { type: "boolean", default: false },
       "summary-file": { type: "string" },
     },
   });
   assert.ok(
     values.base,
-    "Name the installed checkout of the older version with --base",
+    "Name the revision or the installed checkout of the older version with --base",
   );
-  const base: string = path.resolve(values.base);
-  assert.notEqual(base, head, "The two versions need checkouts of their own");
+  assert.ok(
+    values.head !== undefined || values.overlay.length === 0,
+    "--overlay needs the revision of --head",
+  );
+  const versions: readonly [base: IVersion, head: IVersion] = [
+    fs.existsSync(values.base)
+      ? checkedOut("base", path.resolve(values.base))
+      : stored("base", values.base, []),
+    values.head === undefined
+      ? checkedOut("head", head)
+      : stored("head", values.head, values.overlay),
+  ];
+  assert.notDeepEqual(
+    [versions[0].cwd, versions[0].options],
+    [versions[1].cwd, versions[1].options],
+    "Both sides are the same version",
+  );
   const repeats: number = Number(values.repeat);
   assert.ok(
     Number.isInteger(repeats) && repeats > 0,
@@ -291,17 +384,19 @@ async function main(): Promise<void> {
   );
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const { compareRows: judge } = await import("./internal/compareRows.ts");
-  const read: IMotionWorkload.IRead = loadSources({ root: head, benchmarkRoot: head, target: nodeTarget(path.join(head, "test")) });
+  const { groupCases } = await import("./internal/groupCases.ts");
+  const { planInputs } = await import("./internal/planInputs.ts");
+  const { expandOverlay } = await import("./internal/expandOverlay.ts");
+  const extra = new Set(["sessions", "plan", "footing", "loose"]);
+  let comparator: IMotionWorkload.IRead | undefined;
   const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(
     path.join(__dirname, "workloads"),
+    values.workload?.split(",").some((name) => extra.has(name)),
   );
-  const chosen: string[] = values.workload?.split(",") ?? [...workloads.keys()];
+  const chosen: string[] = values.workload?.split(",") ??
+    [...workloads.keys()].filter((name) => !extra.has(name));
   for (const name of chosen)
     assert.ok(workloads.has(name), `Unknown workload ${name}. There are ${[...workloads.keys()].join(", ")}.`);
-  const versions: readonly IVersion[] = [
-    { name: "base", cwd: base, revision: revision(base) },
-    { name: "head", cwd: head, revision: revision(head) },
-  ];
   const summary: ISummary = {
     versions,
     cases: [],
@@ -321,11 +416,31 @@ async function main(): Promise<void> {
     githubRun: process.env.GITHUB_RUN_ID,
     githubAttempt: process.env.GITHUB_RUN_ATTEMPT,
   });
-  const options: string[] = [
+  if (values["cast-counts"])
+    assert.deepEqual(chosen, ["cast"], "--cast-counts needs --workload cast");
+  const { comparisonReader } = await import("./internal/comparisonReader.ts");
+  const { describeWitness } = await import("./internal/describeWitness.ts");
+  const brief = values["session-differences"] ? describeWitness : undefined;
+  if (brief) {
+    assert.deepEqual(
+      chosen,
+      ["sessions"],
+      "--session-differences needs --workload sessions",
+    );
+    assert(
+      values["owner-counts"] && !values.profile,
+      "--session-differences needs a counted trial",
+    );
+  }
+  const inputs: string[] = [
     "--seed",
     values.seed,
     ...values.input.flatMap((text: string): string[] => ["--input", text]),
+  ];
+  const options: string[] = [
+    ...inputs,
     ...(values["owner-counts"] ? ["--owner-counts"] : []),
+    ...(values["cast-counts"] ? ["--cast-counts"] : []),
     ...values.count.flatMap((name: string): string[] => ["--count", name]),
   ];
   const note = (
@@ -340,43 +455,59 @@ async function main(): Promise<void> {
     for (const name of chosen) {
       const trials: ITrial[] = [];
       for (let repeat: number = 1; repeat <= repeats; ++repeat)
-        for (
-          const version of
-          repeat % 2 === 1 ? versions : [...versions].reverse()
-        )
-          trials.push(await runTrial(version, name, options, repeat));
+        trials.push(...await Promise.all(
+          (repeat % 2 === 1 ? versions : [...versions].reverse())
+            .map((version: IVersion): Promise<ITrial> => runTrial(version, name, options, repeat, brief)),
+        ));
       for (const trial of trials) note(name, trial);
-      for (const found of groupCases(name, trials)) {
+      const workload = workloads.get(name)!;
+      const started = performance.now();
+      if (brief) record({ type: "comparison-start", workload: name });
+      const reader = await comparisonReader(workload, comparator, async () =>
+        (await loadSources({
+          root: head, benchmarkRoot: head, target: nodeTarget(path.join(head, "test")),
+          ...(values.head === undefined ? {} : { tree: versions[1].revision, overlay: await expandOverlay(values.overlay) }),
+        })).read);
+      comparator ??= reader;
+      if (brief)
+        record({ type: "comparison-ready", modules: !!reader, elapsedMs: performance.now() - started });
+      for (
+        const found of
+        groupCases(
+          name,
+          planInputs(workload, values.input),
+          trials,
+          repeats,
+          values.count,
+        )
+      ) {
         const verdict: compareRows.IVerdict = judge(
           workloads.get(name)!,
           found.base,
           found.head,
-          read,
+          reader ?? (() => assert.fail("No comparison module requested")),
         );
-        // A trial that lost a case has printed fewer rows than the others.
-        const lost: VersionName[] = (["base", "head"] as const).filter((
-          version: VersionName,
-        ): boolean =>
-          found[version].length !== 0 && found[version].length !== repeats);
-        const faults: string[] = [
-          ...verdict.faults,
-          ...lost.map((version: VersionName): string => `a trial of ${version} lost the case`),
-        ];
+        const faults: string[] = [...verdict.faults, ...found.faults];
         const compared: ICompared = {
           ...found,
           verdict: {
             status: faults.length === 0 ? verdict.status : "fault",
             faults,
           },
+          ratios: faults.length ? {} : ratiosOf(found),
         };
         summary.cases.push(compared);
-        record({ type: "comparison", ...compared });
+        record({ type: "comparison", ...compared, ...(brief && {
+          base: compared.base.map(brief), head: compared.head.map(brief),
+        }) });
       }
+      if (brief)
+        record({ type: "comparison-end", elapsedMs: performance.now() - started });
       if (values.profile) {
         const trial: ITrial = await runTrial(
-          versions[1]!,
+          versions[1],
           name,
-          [...options, "--profile"],
+          [...inputs, "--profile"],
           0,
         );
         note(name, trial);

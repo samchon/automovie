@@ -1,6 +1,7 @@
 import { readSize } from "../influence/readSize";
 import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILoosePush } from "./ILoosePush";
 import { SAME } from "./SAME";
 import { gripEnd } from "./gripEnd";
@@ -37,7 +38,7 @@ export function pushPoints(
   };
   const out: Float64Array = new Float64Array(3 * one.masses.length);
   for (const { law, at, axes } of acting) {
-    const { place } = readEnd(one, at, places, states, second);
+    const known: ILooseEndReading = readEnd(one, at, places, states, second);
     const frame: Float64Array = readEnd(
       one,
       axes,
@@ -46,7 +47,17 @@ export function pushPoints(
       second,
     ).frame!;
     const size: number = readSize(law.size, second);
-    const { grips } = gripEnd(one, nodes, at, 1, place, places, states, second);
+    const { grips } = gripEnd(
+      one,
+      nodes,
+      at,
+      1,
+      known.place,
+      places,
+      states,
+      second,
+      known,
+    );
     const way: readonly number[] = [
       ...turnVector(frame, law.type === "force" ? law.force : law.impulse, size),
       ...(law.moment ? turnVector(frame, law.moment, size) : [0, 0, 0]),

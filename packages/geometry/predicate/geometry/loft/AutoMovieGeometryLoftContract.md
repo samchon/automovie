@@ -2,21 +2,21 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`jet`, `jet`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `jet` (src/geometry/loft/AutoMovieGeometryLoftContract.ts:56) is decided by its arguments, the record it is called on and the stated constants.
+The producer supplies the derivative entries and the magnitude bound in matching units. Its name labels a rejected entry. No part of the check interprets the coordinate system that supplied those numbers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`jet`, `jet`) was read in full. Method: admission by the stated condition; a failed condition throws with the producer's name. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The [admission loop](../../../src/internal/loft/engineLoftContract/jet.ts) implements the public componentwise bound directly. Every entry must be finite and its absolute value at most the supplied bound. An empty jet passes vacuously. The first offending index throws with the producer and bound. A successful check returns the original row.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts`, admitting bounded finite jets and refusing out-of-bound, `NaN`, and infinite entries.
+The [public jet test](../../../src/geometry/loft/AutoMovieGeometryLoftContract.test.ts) checks the bounds at −10 and 10 and rejects 10.1 and positive infinity. It leaves rejection of a NaN entry unverified.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.ring
 
@@ -34,7 +34,7 @@ The [ring contract](https://github.com/samchon/automovie/blob/17f190b845e61e249a
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-The [public ring case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#L36-L58) varies the horizontal radius of one square over 0.01, 1 and 500 mm. It checks collinear points, a pair of points and a triangle with nonzero projected area but a NaN y coordinate. Exercise an unrelated polygon in reverse order and after a translation large enough to obscure its area in rounded products.
+The [public ring tests](../../../src/geometry/loft/AutoMovieGeometryLoftContract.test.ts) admit squares of radii 0.01, 1 and 500 mm, then a six-vertex concave outline in either order. Removing a 3 by 2 notch from a 5 by 3 rectangle gives twice-area magnitude 18. Translating both axes by either sign of 2⁴⁰ mm makes the rounded shoelace sum zero. The original points still pass by identity. The tests reject a collinear slope at each translation and a separate two-point input. Rejection of a nonfinite height remains unverified.
 
 - satisfied: false
 
@@ -42,13 +42,13 @@ The [public ring case](https://github.com/samchon/automovie/blob/17f190b845e61e2
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`splineGap`, `splineGap`, `SPLINE_GAP_SHARE`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `splineGap` (src/geometry/loft/AutoMovieGeometryLoftContract.ts:106) is decided by its arguments, the record it is called on and the stated constants.
+Only the first and last supplied stations set the span. Changing interior samples, a layer name or a frame cannot change this spacing recommendation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`splineGap`, `splineGap`, `SPLINE_GAP_SHARE`) was read in full. Method: relative knot-spacing floor `SPLINE_GAP_SHARE * |s_last - s_0|` with `SPLINE_GAP_SHARE = 1e-6` (dimensionless ratio bounding the natural-spline span condition ratio to `<= 1e6` across finite spans `1e-100` to `1e100`, documented in `src/internal/loft/engineLoftContract/SPLINE_GAP_SHARE.ts`).
+The [spline spacing policy](../../../src/internal/loft/engineLoftContract/SPLINE_GAP_SHARE.ts) uses one millionth of the absolute span in millimetres. A gap satisfying this floor limits span divided by gap to one million. This bounds a spacing ratio only. The documented span range 1e−100 through 1e100 keeps even the squared lower gap in the normal binary64 range. The caller checks the actual rises separately.
 
 - satisfied: true
 
@@ -62,18 +62,18 @@ Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftC
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`stations`, `stations`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `stations` (src/geometry/loft/AutoMovieGeometryLoftContract.ts:38) is decided by its arguments, the record it is called on and the stated constants.
+The declaration orders the stations and supplies a least rise in millimetres. The producer and layer index occur in failure messages only.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`stations`, `stations`) was read in full. Method: a comparison of each rise with the caller's least step; a failed condition throws. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The [station check](../../../src/internal/loft/engineLoftContract/stations.ts) needs two samples to define an interval. A finite positive minimum and finite stations are required. Each successive difference must meet that minimum, including equality. A violation throws at the first bad entry or premise. Otherwise the list is returned unchanged.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts` across scales (`1e-3`, `1`, `1e3`), admitting strictly increasing spans and refusing short, closely spaced, and `NaN` station lists.
+The [public station test](../../../src/geometry/loft/AutoMovieGeometryLoftContract.test.ts) checks increasing spans at scales 0.001, 1 and 1000. It rejects a single station and a gap below the specified minimum. Rejection of a NaN station remains unverified.
 
-- satisfied: true
+- satisfied: false

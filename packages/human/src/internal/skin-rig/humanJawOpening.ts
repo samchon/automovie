@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkinJaw } from "@automovie/interface";
 
 /**
@@ -10,5 +11,5 @@ export function humanJawOpening(
   flexion: number,
 ): number {
   if (flexion === jaw.flexionLimit) return jaw.travel;
-  return 2 * jaw.reach * Math.sin((flexion * Math.PI) / 360);
+  return 2 * jaw.reach * AutoMovieGeometryMath.sin((flexion * Math.PI) / 360);
 }

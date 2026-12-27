@@ -36,7 +36,11 @@ export const HUMAN_PARAMETER_SKIN_MARK: IHumanParameterGroup & {
     },
     placed: {
       type: "record", optional: true,
-      read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+      read: (
+        input: unknown,
+        path: string,
+        errors: IAutoMovieHumanError[],
+      ): unknown =>
         copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.placed, path, errors),
     },
   },

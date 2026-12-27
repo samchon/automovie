@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanError,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
+  IAutoMovieHumanParts,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -19,12 +20,13 @@ import { humanParameterError } from "../parameter-resolution/humanParameterError
 import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
 import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
 import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
+import { humanFeatureFactory } from "../profile-loft/face/humanFeatureFactory";
 import { humanSectionFactory } from "../profile-loft/limb/humanSectionFactory";
-import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
 import { humanBoneObservations } from "./humanBoneObservations";
 import { humanFinding } from "./humanFinding";
+import { humanMeasureLaws } from "./humanMeasureLaws";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
@@ -65,15 +67,19 @@ export function installHumanParameters(
     IAdmitInput, IParameters, IAutoMovieModelReader.Finding
   >({
     name: "human.admittedParameters",
-    execute: (_context, { input: { body: bodyInput, anatomy, head, extremities, design, fixed } }) => {
+    execute: (
+      _context,
+      { input: { body: bodyInput, anatomy, head, extremities, design, fixed } },
+    ) => {
       // The age, the posture and the ranges of the joints stay as they were stated.
       const known: IParameters["body"] = {
         ...bodyInput,
         anatomy: humanSkinMeasurements(withoutEstimatedLimbs(anatomy, extremities)),
       };
+      const observations: IAutoMovieHumanError[] = [];
       const stated: IParameters = {
         body: known,
-        ...completeHumanMeasures({ body: known, head, extremities }),
+        ...completeHumanMeasures({ body: known, head, extremities }, observations),
         ...(design && { design }),
       };
       const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
@@ -88,20 +94,22 @@ export function installHumanParameters(
         read.value !== null && (read.success || unread.length) ? read.value.parameters : stated;
       const { measures, findings } = settleHumanMeasures(
         settledInput,
-        HUMAN_MEASURE_LAWS, predictHumanMeasures,
+        humanMeasureLaws(), predictHumanMeasures,
       );
       const admitted =
         findings.length === 0 && measures === settledInput && read.value !== null && (read.success || unread.length === 0)
           ? read
           : admitHumanParameters(measures, false, undefined, factories);
       if (admitted.value === null)
-        return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
+        return humanResult("human.skinPreparation", {
+          success: false, value: null, errors: admitted.success ? [] : admitted.errors, warnings: observations,
+        });
       const issues: IAutoMovieHumanError[] = [];
       const neutral = admitted.value.parameters;
-      const parameters = neutral.design ? resolveHumanDesign(neutral, issues, fixed).parameters : neutral;
+      const parameters: IAutoMovieHumanParameters = neutral.design ? resolveHumanDesign(neutral, issues, fixed, factories).parameters : neutral;
       return humanResult("human.skinPreparation", {
         success: true, value: parameters,
-        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(neutral), ...(admitted.success ? [] : admitted.errors), ...issues]
+        warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(neutral), ...(admitted.success ? [] : admitted.errors), ...issues, ...observations]
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       });
     },
@@ -139,11 +147,12 @@ export function installHumanParameters(
     },
     admit(context, member) {
       const parameters = member.child("parameters");
-      if (!parameters?.child("body"))
+      const inputBody = parameters?.child("body");
+      if (!parameters || !inputBody)
         return { success: false, value: null, errors: [humanFinding("human.skinPreparation", "unsupported",
           ["parameters"], "body parameters", "This product needs surface measurements.")] };
       const anatomy = body(context, { input: {
-        anatomy: parameters.child("body")!.child("anatomy")!.value,
+        anatomy: inputBody.child("anatomy")!.value,
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
@@ -153,6 +162,10 @@ export function installHumanParameters(
       const ears = design?.parts?.ears;
       const sections = design?.parts?.sections?.map(({ factory }) =>
         humanSectionFactory(factory, factories)?.revision ?? null);
+      const features: IAdmitInput["features"] = design?.parts?.features?.map((
+        { region, factory }: IAutoMovieHumanParts.IFeature,
+      ): string | null =>
+        humanFeatureFactory(region, factory, factories)?.revision ?? null);
       const installed = ears && (["left", "right"] as const).flatMap((side) => {
         const selection = ears[side];
         if (!selection) return [];
@@ -163,7 +176,8 @@ export function installHumanParameters(
         ...(design && { design, fixed: Boolean(member.child("bones") || member.child("observations")?.child(0)) }),
         ...(installed?.length && { installed }),
         ...(sections?.length && { sections }),
-        body: parameters.child("body")!.value,
+        ...(features?.length && { features }),
+        body: inputBody.value,
         anatomy: anatomy.value,
         head: parameters.child("head")?.value,
         extremities: parameters.child("extremities")?.value,
@@ -202,6 +216,7 @@ interface IBody {
 }
 
 interface IAdmitInput {
+  readonly features?: readonly (string | null)[];
   readonly sections?: readonly (string | null)[];
   readonly installed?: readonly (readonly [string, boolean] | null)[];
   readonly design?: IAutoMovieHumanParameters["design"];

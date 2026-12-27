@@ -25,6 +25,7 @@ import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
 import { joined } from "../../../internal/statement/joined";
+import { keptFrom } from "../../../internal/statement/keptFrom";
 import { lasts } from "../../../internal/statement/lasts";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
@@ -348,7 +349,7 @@ export namespace AutoMovieMotionHandling {
     /** Where that frame lies until it is taken. `null`, a statement of the author holds it, at least until `takes`. */
     readonly rest: IAutoMovieFrameReference | null;
 
-    /** Where it is left. Its way is stated in the axes of this frame. */
+    /** The frame in whose axes it travels and keeps the place reached at `home`. */
     readonly into: IAutoMovieFrameReference;
 
     /** The member that moves it: a joint, such as a slide, a bolt or a wheel, or a direction of a relation. */
@@ -397,7 +398,9 @@ export namespace AutoMovieMotionHandling {
    *   thing stays there.
    */
   export function feed(props: IFeed): IAutoMovieStagingGroup {
-    return act(props, ({ thing, rest, into, by, way, takes, arrives, lasts: stays }) => {
+    return act(props, (
+      { thing, rest, into, by, way, takes, arrives, lasts: stays },
+    ) => {
       const { moments, end } = lasts("home", stays);
       const moves = DIRECTIONS.map((direction) => ({
         direction,
@@ -417,9 +420,11 @@ export namespace AutoMovieMotionHandling {
         way: [
           ...(rest === null ? [] : [joined("waits", during(at("begin"), at("takes")), rest, thing, { lead: 1 })]),
           joined("rides", during(at("takes"), at("home")), into, thing, { hold, lead: 1 }),
-          ...moves.filter(({ rows }) => rows.length > 1).map(({ direction, rows }): StatementDraft =>
+          ...moves.filter(({ rows }) => rows.length > 1).map((
+            { direction, rows },
+          ): StatementDraft =>
             followed(`by ${direction}`, during(at("takes"), at("home")), { relation: "rides", direction }, by, rows)),
-          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { lead: 1 })]),
+          ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: keptFrom(at("home")), lead: 1 })]),
         ],
       };
     });
@@ -649,9 +654,10 @@ export namespace AutoMovieMotionHandling {
       id,
       during: interval,
       tie: {
-        type: "sum",
-        terms: [{ coordinate: { type: "direction", ...follower }, factor: 1 }, { coordinate: by, factor: -1, table: { rows } }],
-        range: { least: 0, most: 0 },
+        type: "table",
+        leader: by,
+        follower: { type: "direction", ...follower },
+        rows: rows.map(({ at, value }) => ({ leader: at, follower: value })),
       },
     };
   }
@@ -669,16 +675,29 @@ export namespace AutoMovieMotionHandling {
     { guide: { a, b, ...guide }, along }: IRam.IPushed,
     held: IAutoMovieDirection,
   ): StatementDraft {
-    return joined(id, interval, a, b, { ...guide, hold: { ...guide.hold, [along]: held }, lead: 1 });
+    return joined(id, interval, a, b, {
+      ...guide,
+      hold: { ...guide.hold, [along]: held },
+      lead: 1,
+    });
   }
 
   /** Both depths of the tool with those of the thing, the lower one of the tool first. */
   function risen({ meets, left }: IRam.IPushed): readonly IFollowed[] {
-    return (meets.tool < left.tool ? [meets, left] : [left, meets]).map(({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }));
+    return (meets.tool < left.tool ? [meets, left] : [left, meets]).map(
+      ({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }),
+    );
   }
 
   /** The directions between two frames. */
-  const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = ["x", "y", "z", "turnX", "turnY", "turnZ"];
+  const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = [
+    "x",
+    "y",
+    "z",
+    "turnX",
+    "turnY",
+    "turnZ",
+  ];
 
   /** The place that a thing leaves. */
   function leaving({ clear, b, ...bears }: IRest): IAutoMovieMotionJoin {

@@ -115,7 +115,10 @@ export namespace AutoMovieArchetypePaper {
   /** The published size of a folded map. The author states every size of a sheet. */
   export const BANDS: Readonly<
     Record<Format, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
-  > = { sheet: STATIONERY_DRAW_BANDS.paper, foldedMap: STATIONERY_DRAW_BANDS.map };
+  > = {
+    sheet: STATIONERY_DRAW_BANDS.paper,
+    foldedMap: STATIONERY_DRAW_BANDS.map,
+  };
 
   /**
    * Reference specimen measurements for each paper format, for display and for

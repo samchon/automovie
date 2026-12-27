@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieResolvedCamera, IAutoMovieSurfaceDetail } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ const projection = { left: -1, right: 3, bottom: -1, top: 2, near: 1, far: 50 };
 
 test("states a shifted aperture and its delivery window in the smallest centred gate", (): void => {
   const whole: IAutoMovieSurfaceDetail.ICamera = readDetailCamera({ camera, projection }, undefined, 720);
-  assert.ok(nclose(Math.tan((whole.fovY * Math.PI) / 360), 2, 1e-12));
+  assert.ok(nclose(AutoMovieGeometryMath.tan((whole.fovY * Math.PI) / 360), 2, 1e-12));
   assert.deepEqual(
     [whole.camera, whole.aspect, whole.near, whole.far, whole.height],
     [camera, 1.5, 1, 50, 720],

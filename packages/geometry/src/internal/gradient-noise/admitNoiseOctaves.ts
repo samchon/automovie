@@ -10,7 +10,7 @@ export function admitNoiseOctaves(octaves: number, roughness: number): void {
     throw new Error(
       `Fractal noise octaves must be a positive integer: ${octaves}`,
     );
-  if (!Number.isFinite(roughness) || roughness <= 0 || roughness >= 1)
+  if (roughness <= 0 || roughness >= 1)
     throw new Error(
       `Fractal noise roughness must lie strictly between 0 and 1: ${roughness}`,
     );

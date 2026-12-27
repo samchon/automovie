@@ -13,7 +13,7 @@ import type { INameUses } from "./INameUses";
  */
 export function selectUnusedNames(
   names: readonly string[],
-  { words, whole, members }: INameUses,
+  { words, whole, members }: INameUses<Pick<Set<string>, "has">>,
 ): string[] {
   return names.filter((name: string): boolean => {
     const path: string[] = name.split(".");

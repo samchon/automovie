@@ -1,11 +1,11 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarRounding } from "../planar-area/planarRounding";
 import { planarSide } from "../planar-outline/planarSide";
 import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Name a ring's first defect: too few corners, a repeated corner, no area, a

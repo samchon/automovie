@@ -67,7 +67,10 @@ export function registeredHumanSkinRig(
   }
   // The transfer and face solvers use axes parallel to the neutral mesh.
   // Project the same native stations onto the motion carriers without a fit.
-  const projection: IHumanHumanoid = humanHumanoid({ ...skeleton, centerlines: bind });
+  const projection: IHumanHumanoid = humanHumanoid({
+    ...skeleton,
+    centerlines: bind,
+  });
   // A carrier that is no joint of the anatomy stands where the first joint that it moves does.
   for (const { bone, carrier } of projection.joints) {
     if (bindings.has(carrier)) continue;
@@ -113,7 +116,9 @@ function pivotsOf(
   joints: IHumanHumanoid["joints"],
   chart: (point: IAutoMovieVector3) => IAutoMovieVector3,
 ): readonly IHumanSkinPivot[] {
-  const place = ([x, y, z]: Readonly<AutoMovieVector3Tuple>): IAutoMovieVector3 => chart({ x, y, z });
+  const place = (
+    [x, y, z]: Readonly<AutoMovieVector3Tuple>,
+  ): IAutoMovieVector3 => chart({ x, y, z });
   const carriers: ReadonlyMap<string, string> = new Map(
     joints.map(({ bone, carrier }): [string, string] => [bone, carrier]),
   );
@@ -130,7 +135,9 @@ function pivotsOf(
     branch.path.push(place(position), ...tip === null ? [] : [place(tip)]);
   }
   const all: readonly IHumanSkinPivot[] = [...new Set(branches.values())];
-  return all.filter(({ carrier }) => all.filter((other) => other.carrier === carrier).length > 1);
+  return all.filter(
+    ({ carrier }) => all.filter((other) => other.carrier === carrier).length > 1,
+  );
 }
 
 /** A pivot whose way still grows. */

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
-import { massGroup } from "../frame-reading/massGroup";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { prepareGround } from "../statement-measuring/prepareGround";
@@ -18,6 +17,7 @@ import { chooseBends } from "./chooseBends";
 import { findJoints } from "./findJoints";
 import { keepLinks } from "./keepLinks";
 import { listFreedoms } from "./listFreedoms";
+import { prepareLimbs } from "./prepareLimbs";
 import { readFrames } from "./readFrames";
 import { settleQuestion } from "./settleQuestion";
 
@@ -107,6 +107,15 @@ export function stateProblem(
     asks.set(number - 1, [readFrames(site, from)]);
   }
   next -= 2 * bends.length;
+  const limbs: IPoseProblem["limbs"] = prepareLimbs(
+    bodies,
+    [...joints.map(({ number }) => number), ...statements, ...additions].flatMap(
+      (number) => asks.get(number)!,
+    ),
+  );
+  // The sweep of a pose for everything else tells how their first joints move too.
+  for (const { from, placed } of limbs.values())
+    asks.set(next--, [readFrames(from, placed.b)]);
   const wished: readonly IPoseProblem.ISpeed[] = askSpeeds(
     props,
     statements,
@@ -129,6 +138,7 @@ export function stateProblem(
     ...(ties.length > 0 ? [{ phase: 0, rank: 1 }] : []),
     ...declared.map((rank: number): IPoseProblem.IRank => ({ phase: 1, rank })),
     ...(additions.length > 0 ? [{ phase: 2, rank: 0 }] : []),
+    ...(moved.some(({ keeps }) => keeps === true) ? [{ phase: 2, rank: 1 }] : []),
     ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
     ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
   ];
@@ -137,7 +147,7 @@ export function stateProblem(
     ground.masses ?? [],
   );
   for (const { bodies: group } of masses) {
-    for (const body of massGroup(ground.placing.relations, group)) {
+    for (const body of group) {
       if (!massMap.has(body)) {
         const weighed = weighLinks(staging.bodies[body]!.rig);
         massMap.set(body, weighed.masses);
@@ -147,7 +157,14 @@ export function stateProblem(
   }
   return {
     props,
-    ground: { ...ground, asks, masses: massMap, sweepPlan: prepareSweepPlan(ground, asks) },
+    ground: {
+      ...ground,
+      asks,
+      masses: massMap,
+      sweepPlan: prepareSweepPlan(ground, asks),
+      paths: { unknowns: part.unknowns, bodies: new Map() },
+      ...(ground.kept.size === 0 ? {} : { heldValues: new Map() }),
+    },
     statements,
     ties,
     additions,
@@ -157,6 +174,8 @@ export function stateProblem(
     ranks,
     joints,
     bends,
+    limbs,
+    lengths: new Map(),
     masses: centres,
     speeds,
     findings,

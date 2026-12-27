@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
@@ -62,9 +63,9 @@ export function createMetricOrthographicCamera(
     camera.near = input.nearMeters;
     camera.far = input.farMeters;
     camera.position.set(
-      -Math.sin(input.azimuthRadians) * input.distanceMeters,
+      -AutoMovieGeometryMath.sin(input.azimuthRadians) * input.distanceMeters,
       0,
-      Math.cos(input.azimuthRadians) * input.distanceMeters,
+      AutoMovieGeometryMath.cos(input.azimuthRadians) * input.distanceMeters,
     );
     camera.up.set(0, 1, 0);
     camera.rotation.y = -input.azimuthRadians;

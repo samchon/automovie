@@ -2,7 +2,6 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import type { IBedInputs } from "./IBedInputs";
 
-
 /**
  * A loose mattress's sizes by the UK bed size it fits, metres.
  *

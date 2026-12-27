@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineDimension";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import type { MachineDimension } from "./MachineDimension";
 
 /**
  * The surfaces a person leans on or pushes: the cabinet's front and its `+X`

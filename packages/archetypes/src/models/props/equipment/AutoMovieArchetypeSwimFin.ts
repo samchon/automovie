@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { SWIM_FIN_COLORS } from "../../../internal/wearable-geometry/SWIM_FIN_COLORS";
 import { SWIM_FIN_REFERENCE } from "../../../internal/wearable-geometry/SWIM_FIN_REFERENCE";
 import { SWIM_FIN_UNITS } from "../../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../../internal/wearable-geometry/createSwimFinArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a rubber swimming fin that holds the whole foot. */
 export namespace AutoMovieArchetypeSwimFin {
@@ -39,7 +42,12 @@ export namespace AutoMovieArchetypeSwimFin {
     AutoMovieArchetypeSwimFin.Affordance,
     AutoMovieArchetypeSwimFin.Dimension
   > {
-    return createSwimFinArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createSwimFinArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.swimFin,
+    );
   }
 
   /* The swim fin's dimensions and socket. */
@@ -112,7 +120,8 @@ export namespace AutoMovieArchetypeSwimFin {
   export interface IParams
     extends
       Record<BladeDimension, number>,
-      Partial<Record<ShapeDimension, number>> {
+      Partial<Record<ShapeDimension, number>>,
+      Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

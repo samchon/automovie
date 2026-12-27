@@ -10,7 +10,9 @@ The result is decided by the phases, contacts, masses and wishes that the declar
 
 `mass-movement/solveMassLean.ts` solves the same inverted pendulum equation on each supported interval. For frequency w and duration T with wT at most one, it integrates the quadratic load with zero initial response. The first omitted terms of the two dimensionless series are bounded by 1/19! and 2/20!, and subsequent terms shrink by at least a factor of 420. Longer intervals use decaying exponentials measured from opposite ends. Both forms propagate the boundary condition through the original knots, including changes of carried mass.
 
-Plans common-mass support, lean, and flight trajectories using closed-form exponential/cubic laws and certified wrench support regions. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`mass-movement/{solveMassLean,fitContactWay}.ts` in `904118e9b1`, `mass-movement/{buildBoundedSystem,findBoundedFeasiblePlace,prepareBoundedSupportSolver,probeUnboxedDirection,solveActiveProjection}.ts` and `mass-leading/reachHeights.ts` in Wave 5, and `packages/geometry/src/internal/quadratic-program/{quadraticProgram/solveQuadraticInterior,equilibrateQuadraticCoefficients,prepareKktFactor}.ts` in `a89d772a9c`).
+Plans common-mass support, lean, and flight trajectories using closed-form exponential/cubic laws and certified wrench support regions. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`mass-movement/{solveMassLean,fitContactWay}.ts` in `904118e9b1`, `mass-movement/{buildBoundedSystem,findBoundedFeasiblePlace,prepareBoundedSupportSolver,probeUnboxedDirection,solveActiveProjection}.ts` in Wave 5, and `packages/geometry/src/internal/quadratic-program/{quadraticProgram/solveQuadraticInterior,equilibrateQuadraticCoefficients,prepareKktFactor}.ts` in `a89d772a9c`).
+
+The height that a chain to a contact allows has a closed form. With the reach s of the chain and the level distance d from its middle, `mass-movement/reachedHeights.ts` leaves the heights within the root of s² - d². It holds no tolerance and no step of its own.
 
 - satisfied: true
 

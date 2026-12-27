@@ -45,6 +45,17 @@ describe("A rate that several coordinates share without stated parts", (): void 
     nearAll(ratesOf(-20, [square(1, 1), square(1, 3)]), [-10, -10], SLACK, "backward");
   });
 
+  test("a reversal reaches its farthest place between the two keys", (): void => {
+    for (const sign of [-1, 1]) {
+      // The integral of 40 - 20t reaches 40 at 2 s and returns to 0 at 4 s.
+      const keys = [
+        { at: atMoment("begin"), value: sign * 40, rate: -sign * 20 },
+        { at: atMoment("end"), value: -sign * 40, rate: -sign * 20 },
+      ];
+      nearAll(ratesOf({ keys }, [null, null], 10), [sign * 10, sign * 30], SLACK, "interior turn");
+    }
+  });
+
   test("what the range of one cannot take is run by the other", (): void => {
     // The whole way is 80 degrees in 4 seconds, and the first hinge can take 20 of them.
     nearAll(ratesOf(20, [square(1, 1), square(1, 1)], 20), [5, 15], SLACK, "a hinge that ends early");

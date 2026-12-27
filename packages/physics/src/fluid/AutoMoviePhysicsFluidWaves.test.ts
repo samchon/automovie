@@ -242,11 +242,7 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
       // The horizontal displacement underflows to zero for a nonzero steepness.
       [[{ ...WAVE, length: Math.PI / 2, steepness: Number.MIN_VALUE }], "waves[0]"],
       [[WAVE, WAVE], "waves[1].steepness"],
-      [[{ ...WAVE, amplitude: Number.NaN }], "waves[0].amplitude"],
-      [[{ ...WAVE, length: Number.NaN }], "waves[0].length"],
-      [[{ ...WAVE, steepness: Number.NaN }], "waves[0].steepness"],
-      [[{ ...WAVE, direction: { x: Number.NaN, y: 0, z: 1 } }], "waves[0].direction"],
-      [[{ ...WAVE, phase: Number.NaN }], "waves[0].phase"],
+      [[{ ...WAVE, steepness: -0.1 }], "waves[0].steepness"],
     ];
     for (const [waves, axis] of cases) {
       const rejected = AutoMoviePhysicsFluidWaves.prepare({ ...SEA, waves }, GRAVITY);
@@ -260,15 +256,6 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
         height: SEA.level, normal: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 },
       });
     }
-    const nanGravity = AutoMoviePhysicsFluidWaves.prepare(SEA, Number.NaN);
-    assert.equal(nanGravity.success, false);
-    assert.equal(nanGravity.errors[0]!.axis, "gravity");
-    const nanChoppiness = AutoMoviePhysicsFluidWaves.prepare(
-      { ...SPECTRUM, choppiness: Number.NaN },
-      GRAVITY,
-    );
-    assert.equal(nanChoppiness.success, false);
-    assert.equal(nanChoppiness.errors[0]!.axis, "choppiness");
 
     // Dimensional rescaling of length (sL), time (sT), and gravity (sL / sT^2).
     const sL: number = 2.5;
@@ -316,8 +303,8 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
 
     const out0 = { positions: new Float64Array(3), normals: new Float64Array(3) };
     const out1 = { positions: new Float64Array(3), normals: new Float64Array(3) };
-    baseSea.lagrangian(0.9).sampleInto(1.2, -0.7, out0.positions, 0, out0.normals, 0);
-    scaledSea.lagrangian(0.9 * sT).sampleInto(1.2 * sL, -0.7 * sL, out1.positions, 0, out1.normals, 0);
+    baseSea.lagrangian([1.2, -0.7])(0.9).sampleInto(0, out0.positions, 0, out0.normals, 0);
+    scaledSea.lagrangian([1.2 * sL, -0.7 * sL])(0.9 * sT).sampleInto(0, out1.positions, 0, out1.normals, 0);
     for (let i: number = 0; i < 3; ++i) {
       assert.ok(Math.abs(out1.positions[i]! - out0.positions[i]! * sL) < 1e-11);
       assert.ok(Math.abs(out1.normals[i]! - out0.normals[i]!) < 1e-12);

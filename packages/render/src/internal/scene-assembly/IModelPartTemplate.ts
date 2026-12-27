@@ -18,7 +18,7 @@ import type { IPartSkinBinding } from "./IPartSkinBinding";
 export interface IModelPartTemplate {
   readonly joints: ISkinPoseTemplate | undefined;
 
-  /** Where the drawn geometries have each vertex, for a skin whose surface changes with the pose. */
+  /** Where the drawn geometries have each vertex, for a skin over the links of the rig. */
   readonly copies: (() => ISkinCopies) | undefined;
 
   readonly part: IAutoMovieModelPart;
@@ -34,7 +34,7 @@ export interface IModelPartTemplate {
   /** Whether a drawn vertex has influences beyond the four attributes. */
   readonly skinRest: boolean;
 
-  /** Whether the weights change along the surface, or folds or strain add to its normals. */
+  /** Whether the weights change along the surface, or a solved surface can add to its normals. */
   readonly skinSlopes: boolean;
 
   /** Where the slopes of the weights lie, for a part whose weights change. */

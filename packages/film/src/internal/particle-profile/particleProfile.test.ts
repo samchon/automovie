@@ -40,7 +40,7 @@ describe("the profile of a particle", (): void => {
   test("names the step that cannot be drawn", (): void => {
     assert.match(findParticleProfileFault([])!, /no step/u);
     assert.match(findParticleProfileFault([{ radius: 0.6, cover: 1 }])!, /0\.6/u);
-    assert.match(findParticleProfileFault([{ radius: 0.1, cover: Number.NaN }])!, /NaN/u);
+    assert.match(findParticleProfileFault([{ radius: 0.1, cover: 1.5 }])!, /1\.5/u);
     assert.match(findParticleProfileFault([{ radius: 0.2, cover: 1 }, { radius: 0.2, cover: 0 }])!, /Step 1/u);
   });
 });

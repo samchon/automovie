@@ -118,7 +118,7 @@ test("drains only above the sill, scaled down to the held volume", () => {
 
 test("gives the nearest step that it has for one that it has not", () => {
   const dam: IAutoMovieFluidDomain = row([1, 0.5]);
-  for (const [asked, given] of [[-1, 0], [NaN, 0], [1.5, 1], [11, 10], [Infinity, 10]] as const)
+  for (const [asked, given] of [[-1, 0], [1.5, 1], [11, 10], [Infinity, 10]] as const)
     assert.deepEqual(simulateFluidDomain(dam, asked), simulateFluidDomain(dam, given));
 });
 

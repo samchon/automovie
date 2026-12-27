@@ -8,6 +8,9 @@ export interface ITouch {
   /** Number of the relation that holds both together from then on, or -1 when nothing does. */
   readonly relation: number;
 
+  /** Number of the goal that keeps both solid sides apart from then on. Absent when nothing does. */
+  readonly outside?: number;
+
   /** The second at which it was found. That of a relation is the second of its begin. */
   readonly second: number;
 

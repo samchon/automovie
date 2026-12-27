@@ -5,7 +5,8 @@ import { highFrequencyPole } from "./highFrequencyPole";
 
 /**
  * Take from a sound what its medium absorbs on the way, by the law that its
- * propagation was derived with. A law of bands lets the sound ring on a little.
+ * propagation was derived with. A law of bands lets the sound ring on a little. A
+ * medium that takes nothing gives the samples back as they are.
  */
 export function absorbSound(
   samples: Float64Array,
@@ -14,8 +15,9 @@ export function absorbSound(
 ): Float64Array {
   if (propagation?.bandGains)
     return filterBands(samples, propagation.bandGains, sampleRate);
-  const pass: number = 1 -
-    highFrequencyPole(propagation?.highFrequencyGain ?? 1, sampleRate);
+  const gain: number = propagation?.highFrequencyGain ?? 1;
+  if (gain >= 1) return samples;
+  const pass: number = 1 - highFrequencyPole(gain, sampleRate);
   let filtered: number = 0;
   return samples.map((dry): number => {
     filtered += pass * (dry - filtered);

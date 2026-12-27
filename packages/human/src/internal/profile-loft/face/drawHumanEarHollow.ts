@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector as V,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -11,20 +11,6 @@ import type { traceHumanEar } from "./traceHumanEar";
 /** Finest cell as a share of the plate breadth (1.9 mm on the reference ear), bounded for small and large ears. */
 const DETAIL_SHARE: number = 1.9 / 34.6;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [1.2, 2.0];
-/**
- * The hollow lies this far under the floor of the concha and outside its wall, so
- * the two skins do not pass into each other. Where the head's skin runs over this
- * way under the floor, nothing is taken from it. These ways are shares of the
- * breadth of the ear's plate.
- */
-const UNDER: number = 0.1734;
-const CLEAR: number = 0.0867;
-const ASIDE: number = 0.159;
-/** Minimum clearance inside the ear's traced back shell as a share of the plate breadth. */
-const MARGIN_SHARE: number = 0.045;
-/** It is open this far over the rim of the concha, as a share of that breadth. */
-const OPEN: number = 0.3468;
-
 /**
  * Draw the hollow that the left ear leaves in the head, for the concha lies
  * deeper than the skin of the head would run there. Its outer wall is derived
@@ -37,7 +23,10 @@ export function drawHumanEarHollow(
   traced: readonly ReturnType<typeof traceHumanEar>[],
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { middle, wide } = ear;
-  const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * wide));
+  const detail: number = Math.max(
+    DETAIL_BOUNDS[0],
+    Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * wide),
+  );
   const aside: number = ASIDE * wide;
   const margin: number = Math.max(0.5 * detail, MARGIN_SHARE * wide);
   const open: number = OPEN * wide;
@@ -47,20 +36,23 @@ export function drawHumanEarHollow(
     const far = (point: AutoMovieVector3Tuple): number => V.dot(outward, V.sub(point, middle));
 
     // Exact back-shell polyline of the traced ear section from outermost radial extent down to the buried bottom.
-    const rz: readonly (readonly [r: number, z: number])[] = section.map((point) => [far(point), point[2]] as const);
+    const rz: readonly (readonly [r: number, z: number])[] = section.map((
+      point,
+    ) => [far(point), point[2]] as const);
     let maxRi: number = 0;
-    for (let k: number = 1; k < rz.length; ++k) if (rz[k]![0] > rz[maxRi]![0]) maxRi = k;
+    for (let k: number = 1; k < rz.length; ++k)
+      if (rz[k]![0] > rz[maxRi]![0]) maxRi = k;
     const back: readonly (readonly [r: number, z: number])[] = rz.slice(maxRi);
     const backRadiusAt = (z: number): number => {
-      if (z >= back[0]![1]) return back[0]![0];
-      if (z <= earLow) return back.at(-1)![0];
+      if (z > back[0]![1]) return back[0]![0];
+      if (z < earLow) return back.at(-1)![0];
       let least: number = Infinity;
       for (let s: number = 0; s < back.length - 1; ++s) {
         const [r0, z0] = back[s]!;
         const [r1, z1] = back[s + 1]!;
         if ((z0 >= z && z >= z1) || (z1 >= z && z >= z0)) {
-          const t: number = Math.abs(z1 - z0) < 1e-9 ? 0.5 : (z - z0) / (z1 - z0);
-          least = Math.min(least, r0 + t * (r1 - r0));
+          if (z0 === z1) least = Math.min(least, r0, r1);
+          else least = Math.min(least, r0 + (z - z0) / (z1 - z0) * (r1 - r0));
         }
       }
       return least === Infinity ? back.at(-1)![0] : least;
@@ -89,11 +81,31 @@ export function drawHumanEarHollow(
     ];
   });
   const mean = (k: number): AutoMovieVector3Tuple =>
-    ear.place([middle[0], middle[1], columns.reduce((sum, column) => sum + column[k]![2], 0) / columns.length]);
+    ear.place([
+      middle[0],
+      middle[1],
+      columns.reduce((sum, column) => sum + column[k]![2], 0) / columns.length,
+    ]);
   return {
     detail,
-    rows: columns[0]!.map((_, k) => columns.map((column) => ear.place(column[k]!))),
+    rows: columns[0]!.map((_, k) =>
+      columns.map((column) => ear.place(column[k]!)),
+    ),
     start: mean(0),
     end: mean(5),
   };
 }
+/**
+ * The hollow lies this far under the floor of the concha and outside its wall, so
+ * the two skins do not pass into each other. Where the head's skin runs over this
+ * way under the floor, nothing is taken from it. These ways are shares of the
+ * breadth of the ear's plate.
+ */
+const UNDER: number = 0.1734;
+const CLEAR: number = 0.0867;
+const ASIDE: number = 0.159;
+/** Minimum clearance inside the ear's traced back shell as a share of the plate breadth. */
+const MARGIN_SHARE: number = 0.045;
+
+/** It is open this far over the rim of the concha, as a share of that breadth. */
+const OPEN: number = 0.3468;

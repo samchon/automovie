@@ -41,4 +41,15 @@ export interface IMeasureSource {
     end: number,
     cubic: Float64Array,
   ) => readonly [number, number];
+
+  /**
+   * The seconds inside a span between two neighbouring cuts at which its difference to such a
+   * cubic is a number. Present where the measure is a cubic itself.
+   */
+  readonly passes?: (
+    start: number,
+    end: number,
+    cubic: Float64Array,
+    difference: number,
+  ) => readonly number[];
 }

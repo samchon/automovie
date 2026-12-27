@@ -8,8 +8,8 @@ import type {
 
 import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
-import { createRhythmicBallArchetype } from "../../internal/training-apparatus/createRhythmicBallArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { createRhythmicBallArchetype } from "../../internal/training-apparatus/createRhythmicBallArchetype";
 
 /** The rubber ball of rhythmic gymnastics. */
 export namespace AutoMovieArchetypeRhythmicBall {

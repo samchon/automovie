@@ -6,5 +6,9 @@ export interface IStandingBody {
   readonly reach: number;
 
   /** How deep it stands in the other body, metres; 0 where they are apart. */
-  depth(at: IAutoMovieRigidTransform, other: IStandingBody, stands: IAutoMovieRigidTransform): number;
+  depth(
+    at: IAutoMovieRigidTransform,
+    other: IStandingBody,
+    stands: IAutoMovieRigidTransform,
+  ): number;
 }

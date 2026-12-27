@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";
 import { declareSeesaw } from "../../../internal/mounted-fixtures/declareSeesaw";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a playground seesaw with a seat at each end. */
 export namespace AutoMovieArchetypeSeesaw {
@@ -25,7 +28,8 @@ export namespace AutoMovieArchetypeSeesaw {
     AutoMovieArchetypeSeesaw.Affordance,
     AutoMovieArchetypeSeesaw.Dimension
   > {
-    return declareSeesaw(params);
+    const { detail, ...physical } = params;
+    return dressModel(declareSeesaw(physical), detail, FITTING_DETAILS.seesaw);
   }
 
   /**
@@ -79,7 +83,8 @@ export namespace AutoMovieArchetypeSeesaw {
     | "beamMass";
 
   /** Every size of the seesaw, metres, and its masses, kilograms. */
-  export interface IParams extends Readonly<Record<Dimension, number>> {
+  export interface IParams
+    extends Readonly<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** The scene's model identifier, `seesaw` when omitted. */

@@ -19,7 +19,9 @@ const UNSIZED_COMPONENTS: Readonly<Record<string, number>> = {
  * Read the formats of one context: the sized ones by their table, the unsized
  * ones of whole bytes by their components, the compressed ones by whole blocks.
  */
-export function readGraphicsFormats(gl: WebGL2RenderingContext): IGraphicsFormats {
+export function readGraphicsFormats(
+  gl: WebGL2RenderingContext,
+): IGraphicsFormats {
   const codes: Record<string, unknown> = gl as unknown as Record<string, unknown>;
   const names: Map<number, string> = new Map();
   const texels: Map<number, number> = new Map();

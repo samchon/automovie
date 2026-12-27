@@ -15,7 +15,7 @@ function pocket(radius: number): AutoMovieVector3Tuple[] {
 }
 
 test("the globe is closed, faces outward and bulges at the cornea along the gaze", (): void => {
-  const { positions, indices } = registerHumanEye(CENTRE, pocket(0.0125), HUMAN_SKIN_ACCURACY);
+  const { positions, indices } = registerHumanEye(HUMAN_SKIN_ACCURACY)(CENTRE, pocket(0.0125));
   const edges: Set<string> = new Set();
   let volume: number = 0;
   for (let t = 0; t < indices.length; t += 3) {
@@ -38,8 +38,8 @@ test("a globe a tenth as large is divided alike for a tenth of the error", (): v
     radial: globe.radial / 10, axialLength: globe.axialLength / 10, cornealRadius: globe.cornealRadius / 10,
     limbusRadius: globe.limbusRadius / 10, pupilRadius: globe.pupilRadius / 10,
   };
-  const whole = registerHumanEye([0, 0, 0], [], HUMAN_SKIN_ACCURACY, globe);
-  const tenth = registerHumanEye([0, 0, 0], [], HUMAN_SKIN_ACCURACY / 10, small);
+  const whole = registerHumanEye(HUMAN_SKIN_ACCURACY, globe)([0, 0, 0], []);
+  const tenth = registerHumanEye(HUMAN_SKIN_ACCURACY / 10, small)([0, 0, 0], []);
   assert.deepEqual(tenth.indices, whole.indices);
   tenth.positions.forEach((value, k): void => assert.ok(Math.abs(10 * value - whole.positions[k]!) < 1e-12));
 });
@@ -47,9 +47,29 @@ test("a globe a tenth as large is divided alike for a tenth of the error", (): v
 test("the globe keeps the person's size, and one too large for its pocket is named", (): void => {
   for (const [diameter, wall, named] of [[24, 0.015, false], [30, 0.019, false], [30, 0.0125, true], [20, 0.005, true]] as const) {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
-    const { positions } = registerHumanEye(CENTRE, pocket(wall), HUMAN_SKIN_ACCURACY, resolveHumanEyeGlobe({ diameter }), notes);
+    const { positions } = registerHumanEye(HUMAN_SKIN_ACCURACY, resolveHumanEyeGlobe({ diameter }))(CENTRE, pocket(wall), notes);
     const aside: number = Math.max(...positions.filter((_, i) => i % 3 === 1).map((y) => y - CENTRE[1]));
     assert.ok(Math.abs(aside - diameter / 2000) < 5e-5);
     assert.deepEqual(notes.map(({ contract }) => contract), named ? ["the eyeball lies inside its pocket"] : []);
   }
+});
+
+test("a pocket face crosses the globe between clear corners", () => {
+  const place = registerHumanEye(HUMAN_SKIN_ACCURACY);
+  const centre: AutoMovieVector3Tuple = [0, 0, 0];
+  const points: AutoMovieVector3Tuple[] = [
+    [0.005, -0.02, -0.02], [0.005, 0.02, -0.02], [0.005, 0, 0.02],
+  ];
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const first = place(centre, points, notes);
+  assert.equal(notes.length, 0);
+  const second = place(centre, points, notes, [0, 1, 2]);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0]!.detail, /mm through/);
+  assert.deepEqual(first, second);
+  assert.notEqual(first.positions, second.positions);
+  assert.notEqual(first.indices, second.indices);
+  place(centre, [centre, ...points], notes);
+  assert.equal(notes.length, 2);
+  assert.match(notes[1]!.detail, /centre/);
 });

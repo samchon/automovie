@@ -10,6 +10,7 @@ import { findBoxes } from "./findBoxes";
 import { findCross } from "./findCross";
 import { readFoot } from "./readFoot";
 import { recallLap } from "./recallLap";
+import { squared } from "./squared";
 
 /**
  * Longest step in which something moves, seconds. A longer one only asks whether everything rests, and what
@@ -46,13 +47,13 @@ export function listNearLaps(
   const fast: readonly number[] = Array.from(masses, (_, point) =>
     Math.sqrt(
       [0, 1, 2].reduce(
-        (sum, axis) => sum + (speeds[3 * point + axis] - mean[axis]) ** 2,
+        (sum, axis) => sum + squared(speeds[3 * point + axis] - mean[axis]),
         0,
       ),
     ),
   );
   const time: number = Math.min(length, LONGEST);
-  const falls: number = time * time * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) +
+  const falls: number = time * time * Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z) +
     distance / 2;
   const groups: readonly (readonly number[])[] = Array.from(
     { length: count },
@@ -62,11 +63,15 @@ export function listNearLaps(
     ([a, b]) => 2 * time * Math.max(fast[a], fast[b]) + falls,
   );
   /** How much farther than the cord what lies on the ends of each piece keeps others away. */
-  const loaded: readonly number[] = groups.map(([a, b]) => Math.max(radii[a], radii[b]) - cords[owners[a]].radius);
+  const loaded: readonly number[] = groups.map(
+    ([a, b]) => Math.max(radii[a], radii[b]) - cords[owners[a]].radius,
+  );
   const boxes: Float64Array = boundPoints(
     [places],
     groups,
-    groups.map(([a], piece) => cords[owners[a]].radius + loaded[piece] + goes[piece]),
+    groups.map(
+      ([a], piece) => cords[owners[a]].radius + loaded[piece] + goes[piece],
+    ),
   );
   const tree: IBoxTree = buildBoxTree(boxes);
   const fixed: ReadonlySet<number> = new Set(ties.map(({ point }) => point));

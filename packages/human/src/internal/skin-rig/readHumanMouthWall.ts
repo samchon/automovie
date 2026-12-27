@@ -89,7 +89,7 @@ export function readHumanMouthWall(
     if (x <= seam) return contact;
     return low +
       (contact -
-      low) * Math.sqrt(1 - ((x - seam) / (front - seam)) ** 2);
+      low) * Math.sqrt(1 - ((x - seam) / (front - seam)) * ((x - seam) / (front - seam)));
   }
 
   return (x: number, z: number): number | null => {

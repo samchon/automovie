@@ -1,13 +1,13 @@
 import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_HAIRLINE_SOFTNESS as EDGE } from "./HUMAN_HAIRLINE_SOFTNESS";
+import { HUMAN_HAIR_FULL_COVER as FULL } from "./HUMAN_HAIR_FULL_COVER";
 import type { IHumanHairChart } from "./IHumanHairChart";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanPickedHairRoots } from "./IHumanPickedHairRoots";
-import { HUMAN_HAIRLINE_SOFTNESS as EDGE } from "./HUMAN_HAIRLINE_SOFTNESS";
-import { HUMAN_HAIR_FULL_COVER as FULL } from "./HUMAN_HAIR_FULL_COVER";
 import { blurHumanHairField } from "./blurHumanHairField";
 import { chartHumanHairCover } from "./chartHumanHairCover";
 import { createHumanHairRandom } from "./createHumanHairRandom";
@@ -47,7 +47,10 @@ export function fillHumanHair(
   shown: (root: number) => number,
   centre: AutoMovieVector3Tuple,
   part: number,
-  grow: (roots: IHumanPickedHairRoots, prior?: IHumanHairStrands) => IHumanHairStrands,
+  grow: (
+    roots: IHumanPickedHairRoots,
+    prior?: IHumanHairStrands,
+  ) => IHumanHairStrands,
 ): IHumanHairStrands {
   const surfaced: number = Math.ceil(SURFACE * count);
   const main: number = Math.min(roots.count, surfaced);
@@ -62,25 +65,37 @@ export function fillHumanHair(
   const starts: Uint32Array = new Uint32Array(main + 1);
   for (let hair: number = 0; hair < main; ++hair) {
     const stand: number = first.stands[hair]!;
-    chart.walk(positions, points, hair, (cell: number, across: number, point: number): void => {
-      const share: number = 2 * across * radii[point]! / stand;
-      cells.push(cell);
-      shares.push(share);
-      cover[cell]! += stand * share / part;
-    });
+    chart.walk(
+      positions,
+      points,
+      hair,
+      (cell: number, across: number, point: number): void => {
+        const share: number = 2 * across * radii[point]! / stand;
+        cells.push(cell);
+        shares.push(share);
+        cover[cell]! += stand * share / part;
+      },
+    );
     starts[hair + 1] = cells.length;
   }
 
   // Scalp inside the hairline, and whatever the sheet covers beside it.
   const scalp: Float32Array = chart.field();
   for (let i: number = 0; i < roots.count; ++i) {
-    const at: number = chart.locate(roots.positions[3 * i]!, roots.positions[3 * i + 1]!, roots.positions[3 * i + 2]!);
-    scalp[at] = Math.max(scalp[at]!, U.smoothstepBetween(0, EDGE, roots.edges[i]!));
+    const at: number = chart.locate(
+      roots.positions[3 * i]!,
+      roots.positions[3 * i + 1]!,
+      roots.positions[3 * i + 2]!,
+    );
+    scalp[at] =
+      Math.max(scalp[at]!, U.smoothstepBetween(0, EDGE, roots.edges[i]!));
   }
   const inside: Float32Array = blurHumanHairField(scalp, chart.width, 2);
   const wide: Float32Array = blurHumanHairField(cover, chart.width, 10);
-  const demand: Float32Array = inside.map((share: number, cell: number): number =>
-    Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]!)));
+  const demand: Float32Array = inside.map(
+    (share: number, cell: number): number =>
+      Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]!)),
+  );
 
   const random: IHumanHairRandom = createHumanHairRandom(FILL);
   const extra: number = Math.round(part * (count - surfaced));
@@ -91,7 +106,8 @@ export function fillHumanHair(
   for (let round: number = 1; round <= ROUNDS; ++round) {
     const smooth: Float32Array = blurHumanHairField(cover, chart.width, 1);
     let missing: number = 0;
-    for (let cell: number = 0; cell < demand.length; ++cell) missing += Math.max(0, demand[cell]! - smooth[cell]!);
+    for (let cell: number = 0; cell < demand.length; ++cell)
+      missing += Math.max(0, demand[cell]! - smooth[cell]!);
     let total: number = 0;
     let filled: number = 0;
     for (let hair: number = 0; hair < main; ++hair) {
@@ -99,7 +115,10 @@ export function fillHumanHair(
       let gain: number = 0;
       let useful: number = 0;
       for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) {
-        const open: number = Math.max(0, demand[cells[i]!]! - smooth[cells[i]!]!);
+        const open: number = Math.max(
+          0,
+          demand[cells[i]!]! - smooth[cells[i]!]!,
+        );
         gain += shares[i]! * open;
         useful += shares[i]! * Math.min(1, open);
       }
@@ -110,16 +129,26 @@ export function fillHumanHair(
     // A cut that is full already needs no more hairs.
     if (total === 0) break;
     // The hairs still to come are as wide as closes what is left, if all fill as much as these.
-    const weight: number = Math.min(WIDEST, Math.max(1, part * missing * total / (filled * (extra - at))));
-    for (const end: number = Math.round(extra * round / ROUNDS); at < end; ++at) {
+    const weight: number = Math.min(
+      WIDEST,
+      Math.max(1, part * missing * total / (filled * (extra - at))),
+    );
+    for (const end: number = Math.round(
+      extra * round / ROUNDS,
+    ); at < end; ++at) {
       const hair: number = find(ladder, total * random.next());
       chosen[at] = hair;
       weights[at] = weight;
-      for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) cover[cells[i]!]! += weight * shares[i]! / part;
+      for (let i: number = starts[hair]!; i < starts[hair +
+        1]!; ++i)
+        cover[cells[i]!]! += weight * shares[i]! / part;
     }
   }
   if (at === 0) return surface;
-  return grow(join(first, chosen.subarray(0, at), weights.subarray(0, at), random), surface);
+  return grow(
+    join(first, chosen.subarray(0, at), weights.subarray(0, at), random),
+    surface,
+  );
 }
 
 /** Index of the first rung over a value. */

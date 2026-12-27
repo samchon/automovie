@@ -40,7 +40,7 @@ export function declareReins(
       out,
       hand: {
         // Short of the plane of the shoulder joints.
-        ...placeTackBack(d.saddleBehind, {
+        ...placeTackBack({
           x: sign * apart,
           y: rise,
           z: d.saddleBehind - short,
@@ -49,7 +49,9 @@ export function declareReins(
       },
     };
   });
-  const hanging: Readonly<Record<string, number>> = length === undefined ? {} : { length };
+  const hanging: Readonly<Record<string, number>> = length === undefined
+    ? {}
+    : { length };
   const forms: ITackForm[] = sides.map(({ side, sign, bit, out, hand }) =>
     cord === undefined
       ? {

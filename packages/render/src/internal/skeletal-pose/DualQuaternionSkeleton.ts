@@ -3,15 +3,19 @@ import * as THREE from "three";
 import type { IBoneTurn } from "./IBoneTurn";
 import { listBoneTurns } from "./listBoneTurns";
 import { readRigidTurn } from "./readRigidTurn";
+import { readSignedScale } from "./readSignedScale";
 
 /**
  * A skeleton laid out for the dual quaternion shader: each joint's rigid
- * transform and its rotation as a quaternion.
+ * transform as a matrix and as a finished dual quaternion.
  *
- * With `N` bones the texture holds `N` rigid matrices, as Three's skeleton does,
- * and then `N` quaternions of one texel each. Row 3 of a rigid matrix is free:
- * its column 1 holds the texel of the quaternion, so the shader reads a plain
- * Three skeleton, which has a zero there, from the matrix alone.
+ * With `N` bones the texture begins with `N` rigid matrices, as Three's skeleton
+ * does, and ends with the joints for the blend. Its last texel holds the signed
+ * scale `s` that all joints share and the number 2, which stands in no last
+ * texel of a plain Three skeleton. Counted back from there, joint `j` has its
+ * rotation at `2 j + 1` and its dual part at `2 j + 2`, so that a point `p` goes
+ * to `s (R p + t)`. The shader then makes no quaternion from a matrix, for which
+ * every vertex would read all four columns of each of its joints.
  *
  * A quaternion and its negative are the same rotation, but a blend of two
  * rotations goes the short or the long way round by their signs. Each bone
@@ -53,7 +57,13 @@ export class DualQuaternionSkeleton extends THREE.Skeleton {
     boneInverses?: THREE.Matrix4[],
   ) {
     super(bones, boneInverses);
-    this.boneMatrices = new Float32Array(bones.length * 20);
+    // Three updates a skeleton before it asks for the first texture of it, so the
+    // room has the size of the texture from the start.
+    const size: number = Math.max(
+      Math.ceil(Math.sqrt(bones.length * 6 + 1) / 4) * 4,
+      4,
+    );
+    this.boneMatrices = new Float32Array(size * size * 4);
     this.turns = listBoneTurns(
       this.bones,
       this.boneInverses,
@@ -127,35 +137,47 @@ export class DualQuaternionSkeleton extends THREE.Skeleton {
     }
   }
 
-  /** Room for the rigid matrices and the quaternions. */
+  /** The texture over the numbers that {@link update} writes. */
   public override computeBoneTexture(): this {
-    let size: number = Math.sqrt(this.bones.length * 5);
-    size = Math.max(Math.ceil(size / 4) * 4, 4);
-    const matrices: Float32Array = new Float32Array(size * size * 4);
-    matrices.set(this.boneMatrices!);
+    const size: number = Math.sqrt(this.boneMatrices!.length / 4);
     const texture: THREE.DataTexture = new THREE.DataTexture(
-      matrices,
+      this.boneMatrices as Float32Array<ArrayBuffer>,
       size,
       size,
       THREE.RGBAFormat,
       THREE.FloatType,
     );
     texture.needsUpdate = true;
-    this.boneMatrices = matrices;
     this.boneTexture = texture;
     return this;
   }
 
-  /** The rigid matrices, then each slot's quaternion. */
+  /** The rigid matrices, then each slot's dual quaternion from the end on. */
   public override update(): void {
     super.update();
     this.turnBones();
-    const matrices: Float32Array = this.boneMatrices!;
+    const numbers: Float32Array = this.boneMatrices!;
+    const last: number = numbers.length - 4;
     const n: number = this.bones.length;
+    if (n === 0) return;
+    const scale: number = readSignedScale(numbers);
+    numbers[last] = scale;
+    numbers[last + 3] = 2;
     for (let j: number = 0; j < n; ++j) {
-      const texel: number = 4 * n + j;
-      this.turns[this.places[j]!]!.turn.toArray(matrices, texel * 4);
-      matrices[j * 16 + 7] = texel;
+      const { x, y, z, w }: THREE.Quaternion = this.turns[this.places[j]!]!.turn;
+      const at: number = last - 8 * j - 4;
+      numbers[at] = x;
+      numbers[at + 1] = y;
+      numbers[at + 2] = z;
+      numbers[at + 3] = w;
+      // Half the product of the way of the joint, over the scale, and its rotation.
+      const a: number = numbers[16 * j + 12]! / (2 * scale);
+      const b: number = numbers[16 * j + 13]! / (2 * scale);
+      const c: number = numbers[16 * j + 14]! / (2 * scale);
+      numbers[at - 4] = w * a + b * z - c * y;
+      numbers[at - 3] = w * b + c * x - a * z;
+      numbers[at - 2] = w * c + a * y - b * x;
+      numbers[at - 1] = -(a * x + b * y + c * z);
     }
   }
 

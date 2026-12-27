@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -66,7 +67,7 @@ export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
         // The nearest post stands at most half a spacing beside a turn's far point.
         name: "the oval is as long as its lap leaves it, over its posts",
         read: { type: "extent", along: "z" },
-        least: 804.672 / 2 - 70 * Math.PI + 140 * Math.cos(3 / 70) + 0.09,
+        least: 804.672 / 2 - 70 * Math.PI + 140 * AutoMovieGeometryMath.cos(3 / 70) + 0.09,
         most: 804.672 / 2 - 70 * Math.PI + 140 + 0.09 + 1e-6,
       },
     ],

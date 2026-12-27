@@ -157,6 +157,27 @@ test("two shoulder designs size the same layered stand and preserve its coverage
   }
 });
 
+test("what the clothes cover is found once for every product that draws them", (): void => {
+  const found: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute" && event.name === "human.covered") found.push(event.name);
+    },
+  });
+  try {
+    const layers = [panel("lining", 1 / 128, 5 / 8), panel("shell", 1 / 64, 5 / 8)];
+    const dressed = compiler.model.product(stack(stand(1 / 2), layers), { type: "dressed" });
+    const scene = compiler.model.product(stack(stand(1 / 2), layers), { type: "scene" });
+    assert.ok(dressed.success && scene.success);
+    assert.equal(found.length, 1);
+    // A narrower stand is another wearer.
+    assert.ok(compiler.model.product(stack(stand(1 / 4), layers), { type: "dressed" }).success);
+    assert.equal(found.length, 2);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("a rigid turn carries broad panels spanning multiple skin faces without a new binding", (): void => {
   const compiler = new AutoMovieCompiler();
   try {

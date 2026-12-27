@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -10,9 +11,9 @@ function direction(yaw: number, pitch: number): THREE.Vector3 {
   const turn: number = THREE.MathUtils.degToRad(yaw);
   const lift: number = THREE.MathUtils.degToRad(pitch);
   return new THREE.Vector3(
-    Math.cos(lift) * Math.sin(turn),
-    Math.sin(lift),
-    Math.cos(lift) * Math.cos(turn),
+    AutoMovieGeometryMath.cos(lift) * AutoMovieGeometryMath.sin(turn),
+    AutoMovieGeometryMath.sin(lift),
+    AutoMovieGeometryMath.cos(lift) * AutoMovieGeometryMath.cos(turn),
   );
 }
 

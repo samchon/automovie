@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionView,
   IAutoMovieVector3,
@@ -88,7 +89,7 @@ export function resolveInspectionView(
       (view.type === "fixed" ? view.metresPerPixel : null) ??
       (lens.type === "orthographic" ? lens.height / props.height : null);
     if (metresPerPixel !== null || lens.type === "orthographic") {
-      const distance: number = Math.hypot(
+      const distance: number = AutoMovieGeometryMath.hypot(
         placed.target.x - placed.position.x,
         placed.target.y - placed.position.y,
         placed.target.z - placed.position.z,

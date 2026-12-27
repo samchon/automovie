@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -57,7 +58,10 @@ export function declareClamshell<Id extends string>(
   const inner = difference<Dimension>(radius, scaled(2, chamfer));
   const insideRadius = difference<Dimension>(radius, scaled(3, chamfer));
   const insideWidth = scaled(2, insideRadius);
-  const axisZ = scaled(-1, sum<Dimension>(radius, scaled(knuckle.behind, chamfer)));
+  const axisZ = scaled(
+    -1,
+    sum<Dimension>(radius, scaled(knuckle.behind, chamfer)),
+  );
   const leafFront = scaled(knuckle.leaf - 1, radius);
   const tabWidth = scaled(build.tab, diameter);
   const knuckles: readonly {
@@ -109,6 +113,7 @@ export function declareClamshell<Id extends string>(
         ],
       },
       color: colors.case,
+      roughness: SURFACE_ROUGHNESS.lacquer,
       surface: "plastic",
     },
     {
@@ -121,6 +126,7 @@ export function declareClamshell<Id extends string>(
         ],
       },
       color: colors.case,
+      roughness: SURFACE_ROUGHNESS.lacquer,
       surface: "plastic",
     },
     {
@@ -131,6 +137,7 @@ export function declareClamshell<Id extends string>(
         height: scaled(build.pan, thickness),
       },
       color: colors.pan,
+      roughness: SURFACE_ROUGHNESS.bareCard,
       surface: "plastic",
     },
     ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
@@ -142,6 +149,7 @@ export function declareClamshell<Id extends string>(
         to: { part: null, offset: { x: to, y: half, z: axisZ } },
       },
       color: colors.case,
+      roughness: SURFACE_ROUGHNESS.lacquer,
       surface: "plastic",
     })),
     ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
@@ -153,6 +161,7 @@ export function declareClamshell<Id extends string>(
         depth: difference(leafFront, axisZ),
       },
       color: colors.case,
+      roughness: SURFACE_ROUGHNESS.lacquer,
       surface: "plastic",
     })),
     {
@@ -165,6 +174,7 @@ export function declareClamshell<Id extends string>(
         ],
       },
       color: colors.case,
+      roughness: SURFACE_ROUGHNESS.lacquer,
       surface: "plastic",
     },
     {
@@ -178,6 +188,7 @@ export function declareClamshell<Id extends string>(
         ],
       },
       color: colors.case,
+      roughness: SURFACE_ROUGHNESS.lacquer,
       surface: "plastic",
     },
     {
@@ -201,6 +212,7 @@ export function declareClamshell<Id extends string>(
         depth: scaled(build.tabDepth, thickness),
       },
       color: colors.case,
+      roughness: SURFACE_ROUGHNESS.lacquer,
       surface: "plastic",
     },
   ];

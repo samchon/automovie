@@ -1,4 +1,7 @@
-import type { IAutoMovieModelPlace, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelPlace,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
@@ -21,12 +24,18 @@ export function layGround(
 ): IEnvironmentState.IPatch | null {
   let laid: IAutoMovieRigidTransform = frame;
   if (site !== undefined) {
-    const found: IAutoMovieModelPlace | undefined = sites.find(({ id }) => id === site);
+    const found: IAutoMovieModelPlace | undefined = sites.find(
+      ({ id }) => id === site,
+    );
     const area = found ? supportArea(found) : null;
     if (area === null) return null;
     laid = prepareCompose(frame)(area.frame);
     // The rounding of the turns alone can leave the normal of an upright site a little rise.
-    if (rotateVector(laid.rotation, { x: 0, y: 1, z: 0 }).y <= weldDistance(1)) return null;
+    if (rotateVector(laid.rotation, { x: 0, y: 1, z: 0 }).y <= weldDistance(1))
+      return null;
   }
-  return { ...environmentPatch(entryId, spaceId, surface, laid, walkable), ...(depth === undefined ? {} : { depth }) };
+  return {
+    ...environmentPatch(entryId, spaceId, surface, laid, walkable),
+    ...(depth === undefined ? {} : { depth }),
+  };
 }

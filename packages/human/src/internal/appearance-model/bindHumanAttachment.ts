@@ -1,6 +1,4 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
@@ -11,6 +9,8 @@ import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPart } from "./IHumanAttachmentPart";
 import type { IHumanAttachmentPose } from "./IHumanAttachmentPose";
 import { poseHumanAttachment } from "./poseHumanAttachment";
+import { readHumanAttachmentFrame } from "./readHumanAttachmentFrame";
+import { undoHumanAttachment } from "./undoHumanAttachment";
 
 /**
  * Bind hair geometry to the body's own joints and shapes.
@@ -46,9 +46,15 @@ export function bindHumanAttachment(
 ): IHumanAttachmentPart {
   const skin: IAutoMovieMeshSkin | null = body.skin;
   if (skin === null) throw new Error("Hair needs a skinned body.");
-  const current: Float64Array = Float64Array.from(
-    body.positions,
-  );
+  // Keep body indices for the sampler, but read only its declared vertices.
+  const owned = new Set(Array.from(attachment.vertices));
+  const current: { length: number; [index: number]: number } = {
+    length: body.positions.length,
+  };
+  for (const vertex of owned)
+    for (let k = 3 *
+      vertex; k < 3 * vertex + 3; ++k)
+      current[k] = body.positions[k]!;
   const { draw }: IHumanAttachment = attachment;
   attachment.write(current);
   const positions: Float32Array = draw.positions.slice();
@@ -95,16 +101,14 @@ export function bindHumanAttachment(
     weights,
     ...(skin.method === undefined ? {} : { method: skin.method }),
   };
-  const lost: string[] = [];
+  const lost: string[] = [...keys?.lost ?? []];
   const poses: ReturnType<typeof poseHumanAttachment> = keys === undefined
     ? new Map()
     : poseHumanAttachment(
-        keys,
+        { ...keys, vertices: attachment.vertices },
         probeOf(attachment.roots, positions, bound, stride),
-        lost,
       );
   const shapes: Map<string, IShape> = new Map();
-  const owned: Set<number> = new Set(Array.from(attachment.vertices));
   const sources: readonly IAutoMovieMeshMorphTarget[] = body.targets ?? [];
   for (const target of sources) {
     if (poses.has(target.name)) continue;
@@ -203,86 +207,14 @@ export function bindHumanAttachment(
       const weight: number = active.get(other) ?? 0;
       if (weight !== 0) prior.push([shape, weight]);
     }
-    const shift: Float32Array = new Float32Array(3 * vertices);
-    const turn: Float32Array = new Float32Array(3 * vertices);
-    const drawnPositions: Float32Array = draw.positions;
-    const drawnNormals: Float32Array = draw.normals;
-    const priorCount: number = prior.length;
-    let vertex: number = 0;
-    for (let index: number = 0; index < attachment.roots.length; ++index) {
-      const root: IHumanAttachment["roots"][number] = attachment.roots[index]!;
-      const p0: number = 12 * index;
-      const ox: number = probe[p0]!;
-      const oy: number = probe[p0 + 1]!;
-      const oz: number = probe[p0 + 2]!;
-      const a3: number = 3 * vertex;
-      const ax: number = positions[a3]!;
-      const ay: number = positions[a3 + 1]!;
-      const az: number = positions[a3 + 2]!;
-      const x: AutoMovieVector3Tuple = [
-        probe[p0 + 3]! - ox,
-        probe[p0 + 4]! - oy,
-        probe[p0 + 5]! - oz,
-      ];
-      const y: AutoMovieVector3Tuple = [
-        probe[p0 + 6]! - ox,
-        probe[p0 + 7]! - oy,
-        probe[p0 + 8]! - oz,
-      ];
-      const z: AutoMovieVector3Tuple = [
-        probe[p0 + 9]! - ox,
-        probe[p0 + 10]! - oy,
-        probe[p0 + 11]! - oz,
-      ];
-      for (const end: number = vertex + root.count; vertex < end; ++vertex) {
-        const v3: number = 3 * vertex;
-        const place: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x,
-          y,
-          z,
-          [
-            drawnPositions[v3]! - ox,
-            drawnPositions[v3 + 1]! - oy,
-            drawnPositions[v3 + 2]! - oz,
-          ],
-        );
-        const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x,
-          y,
-          z,
-          [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
-        );
-        // Skin without a thickness has no way back to rest, so the hair adds nothing there.
-        if (place === null || normal === null) {
-          if (!lost.includes(name)) lost.push(name);
-          continue;
-        }
-        const invSize: number = 1 / Math.hypot(normal[0], normal[1], normal[2]);
-        let h0: number = ax + place[0] - positions[v3]!;
-        let h1: number = ay + place[1] - positions[v3 + 1]!;
-        let h2: number = az + place[2] - positions[v3 + 2]!;
-        let f0: number = normal[0] * invSize - normals[v3]!;
-        let f1: number = normal[1] * invSize - normals[v3 + 1]!;
-        let f2: number = normal[2] * invSize - normals[v3 + 2]!;
-        for (let p: number = 0; p < priorCount; ++p) {
-          const entry: [IShape, number] = prior[p]!;
-          const pShape: IShape = entry[0];
-          const w: number = entry[1];
-          h0 -= w * pShape.shift[v3]!;
-          h1 -= w * pShape.shift[v3 + 1]!;
-          h2 -= w * pShape.shift[v3 + 2]!;
-          f0 -= w * pShape.turn[v3]!;
-          f1 -= w * pShape.turn[v3 + 1]!;
-          f2 -= w * pShape.turn[v3 + 2]!;
-        }
-        shift[v3] = h0;
-        shift[v3 + 1] = h1;
-        shift[v3 + 2] = h2;
-        turn[v3] = f0;
-        turn[v3 + 1] = f1;
-        turn[v3 + 2] = f2;
-      }
-    }
+    const { shift, turn, lost: collapsed } = undoHumanAttachment(
+      attachment.roots,
+      { positions, normals },
+      draw,
+      prior,
+      (index: number) => readHumanAttachmentFrame(probe, index),
+    );
+    if (collapsed && !lost.includes(name)) lost.push(name);
     return { shift, turn };
   }
 }

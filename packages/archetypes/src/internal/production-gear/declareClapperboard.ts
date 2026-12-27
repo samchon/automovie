@@ -34,11 +34,6 @@ export function declareClapperboard(
   const lowerTop = sum(height, stickHeight);
   const bevel = scaled(edge.slate, thickness);
   const stick = { x: width, y: stickHeight, z: thickness };
-  /** Middle of each pale stripe, as a share of the stick from its middle. */
-  const stripes: readonly number[] = Array.from(
-    { length: sticks.stripes },
-    (_, index) => (2 * index - sticks.stripes + 1) * sticks.stripe,
-  );
   /** A stripe leaning one way on the lower stick and the other on the upper. */
   const stripe = (id: string, lean: 1 | -1) =>
     extrudedPart<Dimension>(
@@ -69,8 +64,8 @@ export function declareClapperboard(
       ),
       bevelledBlock("lowerStick", stick, bevel, painted.board),
       bevelledBlock("clapStick", stick, bevel, painted.board),
-      ...stripes.map((_, index) => stripe(`lowerStripe${index}`, 1)),
-      ...stripes.map((_, index) => stripe(`clapStripe${index}`, -1)),
+      stripe("lowerStripe", 1),
+      stripe("clapStripe", -1),
       roundPart(
         "hingeBolt",
         scaled(sticks.bolt / 2, stickHeight),
@@ -78,20 +73,22 @@ export function declareClapperboard(
         painted.bolt,
       ),
     ],
+    // Pale stripes along both sticks, the dark ones between them as wide.
+    repeats: [
+      {
+        parts: ["lowerStripe", "clapStripe"],
+        course: { type: "line", along: "x", align: "center" },
+        count: sticks.stripes,
+        spacing: scaled(2 * sticks.stripe, width),
+        separator: "",
+      },
+    ],
     connections: [
       placeAt("slate", {}, { y: "min" }),
       placeAt("lowerStick", { y: height }, { y: "min" }),
       placeAt("clapStick", { y: lowerTop }, { y: "min" }),
-      ...stripes.flatMap((share, index) => [
-        placeAt<Dimension>(`lowerStripe${index}`, {
-          x: scaled(share, width),
-          y: sum(height, scaled(0.5, stickHeight)),
-        }),
-        placeAt<Dimension>(`clapStripe${index}`, {
-          x: scaled(share, width),
-          y: sum(lowerTop, scaled(0.5, stickHeight)),
-        }),
-      ]),
+      placeAt<Dimension>("lowerStripe", { y: sum(height, scaled(0.5, stickHeight)) }),
+      placeAt<Dimension>("clapStripe", { y: sum(lowerTop, scaled(0.5, stickHeight)) }),
       placeAt(
         "hingeBolt",
         { x: scaled(-0.5, width), y: lowerTop },
@@ -101,11 +98,11 @@ export function declareClapperboard(
     ],
     fits: [
       {
-        parts: ["lowerStick", ...stripes.map((_, index) => `lowerStripe${index}`)],
+        parts: ["lowerStick", "lowerStripe"],
         depth: scaled(0.5, thickness),
       },
       {
-        parts: ["clapStick", ...stripes.map((_, index) => `clapStripe${index}`)],
+        parts: ["clapStick", "clapStripe"],
         depth: scaled(0.5, thickness),
       },
       {
@@ -123,10 +120,7 @@ export function declareClapperboard(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         travel: quantity<Dimension>("clapTravel"),
-        carries: [
-          "clapStick",
-          ...stripes.map((_, index) => `clapStripe${index}`),
-        ],
+        carries: ["clapStick", "clapStripe"],
         rides: null,
       },
     ],

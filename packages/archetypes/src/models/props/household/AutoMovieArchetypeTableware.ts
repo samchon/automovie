@@ -7,11 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { TABLEWARE_FORMS } from "../../../internal/tableware-geometry/TABLEWARE_FORMS";
 import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "../../../internal/tableware-geometry/TABLEWARE_REFERENCE";
 import { TABLEWARE_UNITS } from "../../../internal/tableware-geometry/TABLEWARE_UNITS";
 import { createTablewareArchetype } from "../../../internal/tableware-geometry/createTablewareArchetype";
+import { detailTableware } from "../../../internal/tableware-geometry/detailTableware";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs plates, platters, saucers and other flat pieces with stacking and
@@ -50,13 +53,16 @@ export namespace AutoMovieArchetypeTableware {
    * @returns The tableware model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeTableware.IParams,
+    { detail, ...params }: AutoMovieArchetypeTableware.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTableware.Affordance,
     AutoMovieArchetypeTableware.Dimension
   > {
-    return createTablewareArchetype(params, seed);
+    const { outline } = params.form ?? FORMS[params.kind];
+    return dressModel(createTablewareArchetype(params, seed), detail, [], () =>
+      detailTableware(outline),
+    );
   }
 
   /**
@@ -145,11 +151,12 @@ export namespace AutoMovieArchetypeTableware {
    * Source location, a kind or a form of the piece's own and optional scene ID,
    * model and applicable finite fixed measurements.
    */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | {
         [K in Kind]: IKindParams<K>;
       }[Kind]
-    | IFormedParams;
+    | IFormedParams
+  );
 
   /**
    * A piece by its own form, such as a slate board or a tin plate. Its author

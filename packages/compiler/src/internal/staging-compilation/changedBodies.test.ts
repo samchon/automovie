@@ -1,13 +1,9 @@
 import type {
   IAutoMovieFrameReference,
-  IAutoMovieResolvedPieces,
   IAutoMovieStagingGoal,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
-import {
-  AutoMovieKinematicsMovementJoining,
-  AutoMovieKinematicsStepPlaying,
-} from "@automovie/kinematics";
+import type { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -42,6 +38,51 @@ const changed = (before: AutoMovieKinematicsStepPlaying.ITimed, after: AutoMovie
   [...changedBodies({ before, after, second, tracked })].sort();
 
 describe("The bodies that a decision concerns", (): void => {
+  test("a kept body must cover its exact lifetime in either direction", () => {
+    const plan = play([]);
+    const at = (end: number) => {
+      const seconds = new Float64Array([...plan.schedule.seconds, end]);
+      return {
+        ...plan,
+        schedule: { ...plan.schedule, seconds },
+        staging: {
+          ...plan.staging,
+          bodies: plan.staging.bodies.map((body) =>
+            body.id === "box" ? { ...body, to: seconds.length - 1 } : body),
+        },
+      };
+    };
+    const shorter = at(1.4);
+    const longer = at(1.4000000000000004);
+    assert.deepEqual(changed(shorter, longer, 1), ["box"]);
+    assert.deepEqual(changed(longer, shorter, 1), ["box"]);
+    assert.deepEqual(changed(shorter, at(1.4), 1), []);
+    assert.deepEqual(changed(shorter, longer, 2), []);
+  });
+
+  test("the exact lifetime of fixed ground follows the last second of a short horizon", () => {
+    const drive = createDrive([]);
+    const plan = timeStaging({
+      ...drive,
+      bodies: [{ ...drive.bodies[2]!, id: "ground" }],
+      statements: [momentAt("begin", 0), momentAt("end", 4)],
+    });
+    const ground = plan.staging.bodies[0]!;
+    assert.ok(ground.fixed);
+    const at = (last: number) => {
+      const seconds = plan.schedule.seconds.slice();
+      seconds[1] = last;
+      seconds[ground.to] = last;
+      return { ...plan, schedule: { ...plan.schedule, seconds } };
+    };
+    for (const [end, beyond] of [[1.4, 1.4000000000000004], [2.1, 2.1000000000000014]] as const) {
+      assert.deepEqual(changed(at(beyond), at(end), 1), ["ground"]);
+      assert.deepEqual(changed(at(end), at(beyond), 1), ["ground"]);
+      assert.deepEqual(changed(at(end), at(end), 1), []);
+      assert.deepEqual(changed(at(beyond), at(end), beyond), []);
+    }
+  });
+
   test("one whose wish is another one begins anew, and the others go on", (): void => {
     assert.deepEqual(changed(play([reaches(1)]), play([reaches(2)]), 1), ["box"]);
   });
@@ -182,6 +223,27 @@ describe("The bodies that a decision concerns", (): void => {
     }
   });
 
+  test("things that move by themselves begin anew with what leads them, and what reads them does with them", (): void => {
+    const plan = play([reaches(1)]);
+    const [cart, crate, box] = ["cart", "crate", "box"].map((id) => plan.staging.bodies.findIndex((one) => one.id === id));
+    const stretch = plan.steps.flatMap(({ stretches }) => stretches)[0]!;
+    const stepOf = (body: number, after: Int32Array) => ({ stretches: [{ ...stretch, body }], runs: [], after });
+    // The crate is run behind the cart, and the box reads the run.
+    const steps = [
+      stepOf(cart!, new Int32Array(0)),
+      { stretches: [], runs: [{ request: 0, from: 0, to: 1 }], after: Int32Array.of(0) },
+      stepOf(box!, Int32Array.of(1)),
+    ];
+    const requests = [{ from: 0, to: 1, leaders: Int32Array.of(cart!), readers: Int32Array.of(box!), members: [{ part: { body: crate!, link: null, loose: null }, from: 0, to: 1 }] }];
+    const begins = (id: string): readonly string[] =>
+      [...changedBodies({ before: plan, after: { ...plan, steps, requests }, second: 1, tracked: [], begun: [id] })].sort();
+    assert.deepEqual([begins("cart"), begins("crate"), begins("box")], [["box", "cart", "crate"], ["box", "crate"], ["box"]]);
+    // A run of the plan before has read others too.
+    const led = [{ bodies: ["crate"], leaders: ["box"] }];
+    const again = (id: string): readonly string[] => [...changedBodies({ before: plan, after: plan, second: 1, tracked: [], begun: [id], led })].sort();
+    assert.deepEqual([again("box"), again("crate")], [["box", "crate"], ["crate"]]);
+  });
+
   test("one that begins anew for another reason takes along what is worked out together with it", (): void => {
     const plan = play([reaches(1)]);
     const begins = (together: readonly (readonly string[])[], begun: readonly string[] = ["box"]): readonly string[] =>
@@ -189,38 +251,5 @@ describe("The bodies that a decision concerns", (): void => {
     assert.deepEqual([begins([]), begins([["box", "crate"]]), begins([["box", "crate"]], [])], [["box"], ["box", "crate"], []]);
     // A group reaches as far as the groups of its members.
     assert.deepEqual(begins([["cart", "crate"], ["box", "crate"]]), ["box", "cart", "crate"]);
-  });
-});
-
-describe("The movement that is finished at a second", (): void => {
-  /** One coordinate that rises by a metre each second. */
-  const pieces = (body: number, start: number, end: number): IAutoMovieResolvedPieces => ({
-    body, interval: { start, end }, holder: -1, place: null, attitude: null, still: Float64Array.of(start),
-    coordinates: [{ kind: "scalar", width: 1, times: Float64Array.of(start, end), coefficients: Float64Array.of(start, 1, 0, 0) }],
-  });
-  const all: readonly IAutoMovieResolvedPieces[] = [pieces(0, 0, 1), pieces(0, 1, 3), pieces(0, 3, 4), pieces(1, 0, 4)];
-  const mass = { phase: 0, mass: 1, centre: { kind: "place", width: 3, times: Float64Array.of(0, 4), coefficients: new Float64Array(12) }, load: null } as const;
-  const movement: AutoMovieKinematicsStepPlaying.IMovement = {
-    stated: all, corrections: all, raised: all, moved: [], pieces: all, led: [{ body: 0, interval: { start: 0, end: 4 } }, { body: 1, interval: { start: 0, end: 4 } }],
-    masses: [{ ...mass, bodies: Int32Array.of(0, 1), interval: { start: 1, end: 4 } }, { ...mass, bodies: Int32Array.of(1), interval: { start: 0, end: 4 } }],
-    added: { statements: [], seconds: new Float64Array(0), below: [], follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] },
-    taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [], runs: [], outside: AutoMovieKinematicsMovementJoining.EMPTY_OUTSIDE,
-  };
-
-  test("each layer of the bodies ends there without another value, and the others go on", (): void => {
-    const finished = AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 2);
-    for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces]) {
-      assert.deepEqual(layer.map(({ body, interval }) => [body, interval.start, interval.end]), [[0, 0, 1], [0, 1, 2], [1, 0, 4]]);
-      assert.deepEqual([layer[0], layer[2]], [all[0], all[3]]);
-      assert.deepEqual(layer[1]!.coordinates[0]!.coefficients, Float64Array.of(1, 1, 0, 0));
-    }
-    assert.deepEqual(finished.led.map(({ interval }) => interval.end), [2, 4]);
-    assert.deepEqual(finished.masses.map(({ interval }) => interval.end), [2, 4]);
-    assert.deepEqual(finished.taken, [movement.taken[0], movement.taken[2]]);
-    assert.equal(finished.added, movement.added);
-  });
-
-  test("a leg without length keeps nothing of them", (): void => {
-    assert.deepEqual(AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 0).pieces, [all[3]]);
   });
 });

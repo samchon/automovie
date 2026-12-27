@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SWING_UNITS } from "../../../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../../../internal/mounted-fixtures/createSwingArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a playground swing on two chains. */
 export namespace AutoMovieArchetypeSwing {
@@ -26,7 +29,12 @@ export namespace AutoMovieArchetypeSwing {
     AutoMovieArchetypeSwing.Affordance,
     AutoMovieArchetypeSwing.Dimension
   > {
-    return createSwingArchetype(params);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createSwingArchetype(physical),
+      detail,
+      FITTING_DETAILS.swing,
+    );
   }
 
   /**
@@ -69,7 +77,8 @@ export namespace AutoMovieArchetypeSwing {
     | "seatMass";
 
   /** Every size of the swing, metres, and its masses, kilograms. */
-  export interface IParams extends Readonly<Record<Dimension, number>> {
+  export interface IParams
+    extends Readonly<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** The scene's model identifier, `swing` when omitted. */

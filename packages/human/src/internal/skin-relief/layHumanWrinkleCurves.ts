@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCurveMath64,
+  AutoMovieGeometryMath,
   AutoMovieGeometryRandom,
   AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
@@ -95,7 +96,10 @@ export function layHumanWrinkleCurves(
         const offset: number = own.range(-1.2, 1.2);
         const half: IPoint[] = [];
         for (let s: number = side < 0 ? 0 : 2; s <= outer; s += 2) {
-          const g: number = Math.exp(-(((s - face.browPeak[0]) / 19) ** 2));
+          const offsetFromBrow: number = (s - face.browPeak[0]) / 19;
+          const g: number = AutoMovieGeometryMath.exp(
+            -offsetFromBrow * offsetFromBrow,
+          );
           half.push([
             s * side,
             y + middle + (offset - middle) * U.smoothstepBetween(3, 16, s) + arch * g -
@@ -117,11 +121,13 @@ export function layHumanWrinkleCurves(
         const from: number = own.range(4, 16);
         const to: number = own.range(36, 56);
         const rise: number = own.range(3.8, 5.2);
-        for (let s: number = from; s <= to; s += 2)
+        for (let s: number = from; s <= to; s += 2) {
+          const offsetFromBrow: number = (s - face.browPeak[0]) / 21;
           fine.push([
             s * side,
-            y + offset + rise + (arch - 0.4) * Math.exp(-(((s - face.browPeak[0]) / 21) ** 2)),
+            y + offset + rise + (arch - 0.4) * AutoMovieGeometryMath.exp(-offsetFromBrow * offsetFromBrow),
           ]);
+        }
         if (side < 0) fine.reverse();
         if (y + rise < top)
           add(
@@ -333,7 +339,7 @@ export function layHumanWrinkleCurves(
     for (let tries: number = 0; tries < 400 && dimples.length < 34; ++tries) {
       const dx: number = r.range(-14, 14);
       const dy: number = r.range(-9, 9);
-      if (Math.hypot(dx / 14, dy / 9) > 1) continue;
+      if (AutoMovieGeometryMath.hypot(dx / 14, dy / 9) > 1) continue;
       const p: IPoint = [face.chin[0] + dx, face.chin[1] + dy];
       if (dimples.some((q: IPoint): boolean => distance(p, q) < 2.6)) continue;
       dimples.push(p);
@@ -380,8 +386,8 @@ export function layHumanWrinkleCurves(
       const a: number = angle + r.range(-5, 5);
       const r0: number = r.range(2.5, 6);
       const r1: number = r.range(18, 26) - Math.abs(a) * 0.08;
-      const ux: number = Math.cos(a * DEGREE);
-      const uy: number = Math.sin(a * DEGREE);
+      const ux: number = AutoMovieGeometryMath.cos(a * DEGREE);
+      const uy: number = AutoMovieGeometryMath.sin(a * DEGREE);
       const bend: number = -r.range(0.5, 2.5) - Math.max(0, -a) * 0.03;
       const p0: IPoint = [cx + ux * r0, cy + uy * r0];
       const p2: IPoint = [cx + ux * r1, cy + uy * r1 + bend];
@@ -427,7 +433,10 @@ export function layHumanWrinkleCurves(
             r,
             [
               mirror(px, py),
-              mirror(px + Math.cos(turn) * run, py + Math.sin(turn) * run),
+              mirror(
+                px + AutoMovieGeometryMath.cos(turn) * run,
+                py + AutoMovieGeometryMath.sin(turn) * run,
+              ),
             ],
             0.25,
             3,
@@ -452,8 +461,14 @@ export function layHumanWrinkleCurves(
         wobble(
           r,
           [
-            mirror(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0),
-            mirror(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 - 0.8),
+            mirror(
+              cx + AutoMovieGeometryMath.cos(a) * r0,
+              cy + AutoMovieGeometryMath.sin(a) * r0,
+            ),
+            mirror(
+              cx + AutoMovieGeometryMath.cos(a) * r1,
+              cy + AutoMovieGeometryMath.sin(a) * r1 - 0.8,
+            ),
           ],
           0.25,
           3,
@@ -478,8 +493,8 @@ export function layHumanWrinkleCurves(
       const points: IPoint[] = [];
       for (let a: number = from; a <= to; a += 6)
         points.push(mirror(
-          face.eye[0] + rx * Math.cos(a * DEGREE) + 1.5,
-          face.eye[1] + ry * Math.sin(a * DEGREE),
+          face.eye[0] + rx * AutoMovieGeometryMath.cos(a * DEGREE) + 1.5,
+          face.eye[1] + ry * AutoMovieGeometryMath.sin(a * DEGREE),
         ));
       if (side < 0) points.reverse();
       add(wobble(r, points, 0.3, 4), crow, {
@@ -494,7 +509,7 @@ export function layHumanWrinkleCurves(
     }
 
     // Oblique creases run down the side of the nose bridge.
-    const slant: number = Math.hypot(0.83, 0.55);
+    const slant: number = AutoMovieGeometryMath.hypot(0.83, 0.55);
     for (let k: number = 0; k < 4; ++k) {
       const step: number = (k * r.range(2, 2.5)) / slant;
       const p0: IPoint = [
@@ -667,7 +682,7 @@ function stream(seed: number): IStream {
 }
 
 function distance(a: IPoint, b: IPoint): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1]);
 }
 
 /** Resample to one millimetre steps and let the line wander sideways. */

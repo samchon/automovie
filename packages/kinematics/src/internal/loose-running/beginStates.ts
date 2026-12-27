@@ -10,13 +10,13 @@ import {
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { findingsOf } from "../finding-placing/findingsOf";
-import { placeFinding } from "../finding-placing/placeFinding";
 import { tellAt } from "../finding-placing/tellAt";
 import { readPose } from "../frame-moving/readPose";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { handedState } from "../staging-opening/handedState";
 import type { IStrike } from "../strike-resolving/IStrike";
+import { placeImpact } from "../strike-resolving/placeImpact";
 import { strikesAt } from "../strike-resolving/strikesAt";
 import { writeImpact } from "../strike-resolving/writeImpact";
 import type { ILooseRequest } from "./ILooseRequest";
@@ -67,9 +67,12 @@ export function beginStates(props: {
         },
       ];
     }
-    const handed: IState | null = handedState(timed, part, second);
-    if (handed !== null) return [handed];
     const tell: IPasses["tell"] = tellAt(props, ["bodies", part.body]);
+    const handed: ReturnType<typeof handedState> = handedState(timed, part, second);
+    if (handed !== null) {
+      findingsOf(handed).forEach(tell);
+      return [handed.value];
+    }
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = poseBegun(timed, pieces, part.body, second);
     if (!pose.success) pose.errors.forEach(tell);
     // The simulation lays what comes without a state, and tells it.
@@ -216,7 +219,14 @@ function resolvePartingVelocities({
   if (!written.success) return new Map();
   const impact = AutoMoviePhysicsImpact.resolve(written.value.request);
   findingsOf(impact).forEach((finding) =>
-    tell(placeFinding(staging, parting[0]!.statement, { ...finding, segments: [] })),
+    tell(
+      placeImpact(
+        staging,
+        written.value.request,
+        parting[0]!.statement,
+        finding,
+      ),
+    ),
   );
   if (!impact.value) return new Map();
   const velocities: Map<number, NonNullable<IAutoMovieResolvedPose.IBody["velocity"]>> = new Map();

@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMovieResolvedStaging, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,6 +7,11 @@ import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { createDrive } from "../internal/test/trial/createDrive";
+import { goalOnPlace } from "../internal/test/trial/goalOnPlace";
+import { onBody } from "../internal/test/trial/onBody";
+import { timeStaging } from "../internal/test/trial/timeStaging";
 import { AutoMovieKinematicsStagingNaming } from "./AutoMovieKinematicsStagingNaming";
 
 describe("AutoMovieKinematicsStagingNaming", (): void => {
@@ -66,6 +71,13 @@ describe("AutoMovieKinematicsStagingNaming", (): void => {
       period: { prefers: 1 },
       members: [{ phase: 0, statements: [{ type: "instant", id: "step" }] }],
     };
+    const second = { ...cycleStmt, until: { type: "passes" as const, count: 3 } };
+    const choice: IAutoMovieStagingStatement = {
+      type: "choice", id: "choose", at: { type: "instant", id: "start" },
+      groups: [{ id: "left", statements: [cycleStmt] }, { id: "right", statements: [second] }],
+    };
+    for (const [side, expected] of [["left", cycleStmt], ["right", second], ["missing", null]] as const)
+      assert.equal(AutoMovieKinematicsStagingNaming.cycleAt([choice], { path: ["choose", side, "gait"], passes: [] }), expected);
     const grouped: readonly IAutoMovieStagingStatement[] = [
       { type: "instant", id: "start", at: { type: "second", second: 0 } },
       { type: "group", id: "outer", statements: [cycleStmt] },
@@ -76,5 +88,30 @@ describe("AutoMovieKinematicsStagingNaming", (): void => {
     assert.equal(found?.id, "gait");
     assert.equal(AutoMovieKinematicsStagingNaming.cycleAt(grouped, { path: ["start"], passes: [] }), null);
     assert.equal(AutoMovieKinematicsStagingNaming.cycleAt(grouped, { path: ["outer", "missing"], passes: [] }), null);
+  });
+});
+
+/** The box goes to places, each at its own moment. */
+const goes = (...at: readonly (readonly [string, IAutoMovieInstantReference])[]) =>
+  timeStaging(createDrive(at.map(([id, moment]) => goalOnPlace(id, moment, onBody("box"), { x: 1, y: 0, z: 1 }))));
+
+const shared: IAutoMovieInstantReference = { type: "between", from: atMoment("half"), to: atMoment("end"), share: 0.5 };
+const numberOf = ({ statements }: IAutoMovieResolvedStaging, id: string): number => statements.find(({ address }) => address.path[0] === id)!.from;
+
+describe("The names of moments and durations", (): void => {
+  const few = goes(["last", atMoment("half", 0.5)], ["shared", shared]).staging;
+  const more = goes(["first", atMoment("half", 0.25)], ["last", atMoment("half", 0.5)], ["shared", shared]).staging;
+
+  test("each has one of its own, also at an offset and at a share", (): void => {
+    for (const staging of [few, more]) {
+      const keys = AutoMovieKinematicsStagingNaming.nameMoments(staging);
+      assert.equal(new Set(keys).size, staging.moments.length);
+      assert.equal(new Set(AutoMovieKinematicsStagingNaming.nameDurations(staging, keys)).size, staging.durations.length);
+    }
+  });
+
+  test("another reading has the same name for the same moment", (): void => {
+    assert.notEqual(numberOf(few, "last"), numberOf(more, "last"));
+    for (const id of ["last", "shared"]) assert.equal(AutoMovieKinematicsStagingNaming.nameMoments(few)[numberOf(few, id)], AutoMovieKinematicsStagingNaming.nameMoments(more)[numberOf(more, id)]);
   });
 });

@@ -115,4 +115,25 @@ describe("Loose things that belong to one request", (): void => {
       [[[0], [0, 1]], [[1], [2]]],
     );
   });
+
+  test("three holds that do not all meet leave the same room in each order", (): void => {
+    // Member 0 reaches from -1.5 to 1.5, from 0.5 to 3.5 and from 2.5 to 5.5. The middle one meets both others,
+    // and no place is in all three, so it can be anywhere from -1.5 to 5.5, where member 1 is.
+    const holds = [hangs(0, 0, 0), hangs(0, 1, 2), hangs(0, 2, 4)];
+    const other = hangs(1, 3, 0);
+    const leaders = [leader(0, 0), leader(1, 2), leader(2, 4), leader(3, 0)];
+    for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]])
+      assert.deepEqual(ask({ members: [cord(0), cord(1)], leaders, joins: [...order.map((k) => holds[k]!), other] }), [[[0, 1], [0, 1, 2, 3]]]);
+  });
+
+  test("what has no reach of its own shares the room of all that hold it", (): void => {
+    // Members 0 and 1 are at 0 and at 1.5, each within a metre. Member 2 is a point on both, so it lies
+    // from 0 to 1.5 and never reaches member 3 at -1.4, which member 0 alone would.
+    const members = [cord(0), cord(1), cord(2, 0), cord(3, 0.2)];
+    const leaders = [leader(0, 0), leader(1, 1.5), leader(3, -1.4)];
+    const on = (member: number): IProps["joins"][number] => ({ member: 2, to: { type: "member", member }, during });
+    const contacts = [passes(0, 3), passes(0, 1), passes(1, 3)];
+    for (const joins of [[on(0), on(1)], [on(1), on(0)]])
+      assert.deepEqual(ask({ members, leaders, joins: [hangs(0, 0, 0), hangs(1, 1, 1.5), hangs(3, 2, -1.4), ...joins], contacts }).map(([own]) => own), [[0, 1, 2], [3]]);
+  });
 });

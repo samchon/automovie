@@ -34,6 +34,12 @@ async function checkMask(page: Page, root: URL, timeout: number, texture: boolea
   await page.getByLabel("Front photos").setInputFiles({
     name, mimeType: "image/png", buffer: Buffer.from(png, "base64"),
   });
+  if (!texture) {
+    // A length without its pixel count invalidates the scale but leaves the mask and color available.
+    await page.locator(".am-photo-actions strong").filter({ hasText: name }).waitFor({ timeout });
+    await page.getByText("Scale reference", { exact: true }).click({ timeout });
+    await page.getByLabel("Length (mm)", { exact: true }).fill("30");
+  }
   await page.getByRole("combobox", { name: "Front view", exact: true }).selectOption({ label: name });
   await page.getByRole("checkbox", { name: /Edit hair and include/ }).check();
   const start = performance.now();
@@ -44,7 +50,13 @@ async function checkMask(page: Page, root: URL, timeout: number, texture: boolea
     finished,
     page.getByRole("button", { name: "Find hair and estimate color" }).click({ timeout }),
   ]);
-  await page.getByText("Check the cyan region.", { exact: false }).waitFor({ timeout });
+  const reading = page.getByText("Check the cyan region.", { exact: false });
+  await reading.waitFor({ timeout });
+  if (!texture) {
+    const message = await reading.innerText();
+    assert.match(message, /Check the photo scale/);
+    assert.doesNotMatch(message, /\d\s*(?:px|mm)\b/);
+  }
   const digest: string = await page.locator("img[alt='Front photo for hair sampling'] + canvas")
     .evaluate(async (canvas: HTMLCanvasElement): Promise<string> => {
       const pixels: Uint8ClampedArray = canvas.getContext("2d")!.getImageData(0, 0, 512, 512).data;

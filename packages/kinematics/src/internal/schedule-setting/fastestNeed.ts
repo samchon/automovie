@@ -16,7 +16,8 @@ export function fastestNeed(
   const a: number = acceleration.limit.value;
   if (speed !== null) {
     const v: number = speed.limit.value;
-    if (distance / v > v / a) return { seconds: distance / v + v / a, limit: speed };
+    if (distance / v > v / a)
+      return { seconds: distance / v + v / a, limit: speed };
   }
   return { seconds: 2 * Math.sqrt(distance / a), limit: acceleration };
 }

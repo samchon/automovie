@@ -14,10 +14,6 @@ import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { SPORT_COLORS } from "./SPORT_COLORS";
 
-type Dimension = AutoMovieArchetypeLacrosseCrosse.Dimension;
-type Affordance = AutoMovieArchetypeLacrosseCrosse.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A round shaft on an oval rim. The pocket hangs behind the rim: strings that run
  * from it to the pocket's middle or, with a measured mesh, one limp bag laced to
@@ -128,7 +124,9 @@ export function declareLacrosseCrosse(
       ...(params.mesh === undefined ? strings : [bag]),
     ],
     // The mesh is tied round the rim.
-    fits: [{ parts: ["rim", ...(params.mesh === undefined ? strings : [bag]).map(({ id }) => id)], depth: rim }],
+    fits: [{ parts: ["rim", ...(params.mesh === undefined ? strings : [bag]).map((
+      { id },
+    ) => id)], depth: rim }],
     connections:
       params.mesh === undefined
         ? []
@@ -211,3 +209,7 @@ export function declareLacrosseCrosse(
     },
   };
 }
+type Dimension = AutoMovieArchetypeLacrosseCrosse.Dimension;
+type Affordance = AutoMovieArchetypeLacrosseCrosse.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

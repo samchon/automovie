@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsApproachLaying } from "../../services/AutoMovieKinematicsApproachLaying";
 import type { IKeyedRun } from "../joint-keeping/IKeyedRun";
+import type { IHung } from "./IHung";
 
 /** Targets that one freedom of a body meets one after the other without a hold between. */
 export interface IApproachPlan {
@@ -20,6 +21,12 @@ export interface IApproachPlan {
 
   /** Whether it stands at `start`, because a statement keeps it from there on. */
   readonly stands: boolean;
+
+  /**
+   * The link in whose axes the way of a root is laid, because the body hangs on it from before `start` until behind
+   * `until`, with the number of the target at which it hung there last before the way. Absent, the way lies in the world.
+   */
+  readonly hangs?: { readonly on: IHung["on"]; readonly from: number };
 
   /** The keys whose pace leads it through its targets, or `null` when each has an approach. */
   readonly paced: IKeyedRun | null;

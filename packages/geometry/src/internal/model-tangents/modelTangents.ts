@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { familyFinding } from "../family/familyFinding";
 import { cross, dot, length, scale, subtract } from "../vectors/vector3";
-import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Tangents of a mapped mesh by the method that tools bake normal maps with, one

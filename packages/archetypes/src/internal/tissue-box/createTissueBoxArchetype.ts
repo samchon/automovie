@@ -114,7 +114,11 @@ export function createTissueBoxArchetype(
     [stackTop, fanned, 0],
     [difference(height, wall), gathered, 0],
     [height, gathered, 0],
-    [sum(height, quantity<Dimension>("fanHeight")), fanned, quantity<Dimension>("fanSway")],
+    [
+      sum(height, quantity<Dimension>("fanHeight")),
+      fanned,
+      quantity<Dimension>("fanSway"),
+    ],
     [tip, quantity<Dimension>("tipWidth"), tipSway],
   ] as const satisfies readonly (readonly [Bind, Bind, Bind])[];
   /** The next tissue flat on the stack, its later sections toward the front. */

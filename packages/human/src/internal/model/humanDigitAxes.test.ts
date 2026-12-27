@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -86,7 +87,7 @@ describe("humanDigitAxes", (): void => {
     const [x, y, z] = way;
     const along: IAutoMovieVector3 = V.normalize({ x, y, z });
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const rotation = Q.prepareAxisAngle(V.normalize(V.cross(up, along)))(Math.acos(along.y) * 180 / Math.PI);
+    const rotation = Q.prepareAxisAngle(V.normalize(V.cross(up, along)))(AutoMovieGeometryMath.acos(along.y) * 180 / Math.PI);
     const alone = humanDigitAxes([{ ...bone!, anatomicalToRest: { rotation } }]).get(bone!.bone)!;
     const among = humanDigitAxes(whole).get(bone!.bone)!;
     for (const axis of ["flexion", "abduction", "twist"] as const) near(alone[axis], among[axis]);

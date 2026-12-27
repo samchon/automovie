@@ -7,5 +7,5 @@
  * @param sky Share of the sky's light that reaches it, from zero to one.
  */
 export function dimHumanHair(sky: number): number {
-  return (0.036 + 0.176 * sky ** 2) / (0.036 + 0.176);
+  return (0.036 + 0.176 * (sky * sky)) / (0.036 + 0.176);
 }

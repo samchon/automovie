@@ -12,10 +12,10 @@ describe("closest", () => {
   });
 
   test("clamps a projection beyond either end to that endpoint", () => {
-    assert.deepEqual(closest([5, 1, 0], [0, 0, 0], [2, 0, 0]), {
+    assert.deepEqual(closest([5, 4, 0], [0, 0, 0], [2, 0, 0]), {
       p: [2, 0, 0],
       t: 1,
-      distance: Math.hypot(3, 1),
+      distance: 5,
     });
     assert.equal(closest([-1, 0, 0], [0, 0, 0], [2, 0, 0]).t, 0);
   });

@@ -11,12 +11,12 @@ import { modelSolidCore } from "../model-runtime/modelSolidCore";
 import { circleDirections } from "../primitive-meshing/circleDirections";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { axis } from "../rigid-transforms/transform/axis";
+import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { prepareSeparationFace } from "../shape-separation/prepareSeparationFace";
 import type { IRelationBody } from "./IRelationBody";
 import type { IRelationThing } from "./IRelationThing";
 import { partSolids } from "./partSolids";
 import { relationEnd } from "./relationEnd";
-import { solidCore } from "./solidCore";
 
 /**
  * Prepare an indexed resolver for a model's parts, ends and sites at rest.
@@ -123,7 +123,7 @@ export function prepareRelationThings(
             joints,
             points,
             radius,
-            core: () => solidCore(shape),
+            core: () => prepareSeparationCore(shape),
           });
         }
       }

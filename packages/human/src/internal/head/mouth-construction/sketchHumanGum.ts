@@ -42,10 +42,14 @@ export function sketchHumanGum(
       V.combine([
         [1, origin],
         [outward * half, out],
-        [rise * (rise > 0 ? crest : Math.max(HUMAN_MOUTH_PRIOR_GINGIVA - bare, MARGIN)) - bare, axis],
+        [
+          rise * (rise > 0 ? crest : Math.max(HUMAN_MOUTH_PRIOR_GINGIVA - bare, MARGIN)) - bare,
+          axis,
+        ],
       ]),
   );
-  const bareOf = ({ crown }: IAutoMovieHumanToothPlacement): number => crown.recession ?? 0;
+  const bareOf = ({ crown }: IAutoMovieHumanToothPlacement): number => crown.recession ??
+    0;
   const side = (
     tooth: IAutoMovieHumanToothPlacement,
     sign: 1 | -1,
@@ -76,27 +80,51 @@ export function sketchHumanGum(
     (tooth, i): AutoMovieVector3Tuple[][] => {
       const next: IAutoMovieHumanToothPlacement | undefined = one[i + 1];
       return [
-        row(tooth.neck, tooth.out, tooth.axis, half(tooth), MARGIN, bareOf(tooth), BESIDE),
+        row(
+          tooth.neck,
+          tooth.out,
+          tooth.axis,
+          half(tooth),
+          MARGIN,
+          bareOf(tooth),
+          BESIDE,
+        ),
         next
           ? contact(tooth, next, 1)
-          : row(side(tooth, 1), tooth.out, tooth.axis, LAST * half(tooth), MARGIN, bareOf(tooth), BESIDE),
+          : row(
+              side(tooth, 1),
+              tooth.out,
+              tooth.axis,
+              LAST * half(tooth),
+              MARGIN,
+              bareOf(tooth),
+              BESIDE,
+            ),
       ];
     },
   );
-  const close = (last: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple => V.combine([
-    [1, side(last, 1)],
-    [BEHIND, last.along],
-    [-HUMAN_MOUTH_PRIOR_GINGIVA / 2, last.axis],
-  ]);
-  const [left, right] = (["left", "right"] as const).map((name): IAutoMovieHumanToothPlacement[] =>
-    teeth.filter((tooth) => tooth.side === name)) as [
+  const close = (last: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple => V.combine(
+    [
+      [1, side(last, 1)],
+      [BEHIND, last.along],
+      [-HUMAN_MOUTH_PRIOR_GINGIVA / 2, last.axis],
+    ],
+  );
+  const [left, right] = (["left", "right"] as const).map(
+    (name): IAutoMovieHumanToothPlacement[] =>
+      teeth.filter((tooth) => tooth.side === name),
+  ) as [
       IAutoMovieHumanToothPlacement[], IAutoMovieHumanToothPlacement[],
     ];
   return {
     detail: humanMouthCell(ROUNDEST * Math.min(...teeth.map(half)), accuracy),
     start: close(left.at(-1)!),
     end: close(right.at(-1)!),
-    rows: [...run(left).reverse(), contact(right[0]!, left[0]!, -1), ...run(right)],
+    rows: [
+      ...run(left).reverse(),
+      contact(right[0]!, left[0]!, -1),
+      ...run(right),
+    ],
   };
 }
 

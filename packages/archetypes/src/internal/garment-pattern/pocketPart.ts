@@ -16,7 +16,11 @@ export function pocketPart(
 ): Required<Pick<IGarmentPart, "pieces" | "seams" | "overlays" | "finishes" | "sites">> {
   const { grain, mirror, points, placement } = panel;
   const bag: string = `${id}.bag`;
-  const sides = [to, ...corners].map((corner, i) => ({ id: `edge.${i}`, from: corner, allowance }));
+  const sides = [to, ...corners].map((corner, i) => ({
+    id: `edge.${i}`,
+    from: corner,
+    allowance,
+  }));
   return {
     pieces: [
       {

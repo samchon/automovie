@@ -235,7 +235,9 @@ export function prepareWay(props: {
 const GL4_NODES: readonly number[] = GAUSS_LEGENDRE_4.map(([node]) => node);
 
 /** Four Gauss-Legendre weights on [-1, 1]. */
-const GL4_WEIGHTS: readonly number[] = GAUSS_LEGENDRE_4.map(([, weight]) => weight);
+const GL4_WEIGHTS: readonly number[] = GAUSS_LEGENDRE_4.map(
+  ([, weight]) => weight,
+);
 
 /** Evaluate Legendre polynomial `P_k(x)` for `k` in `0..3`. */
 function legendre(k: number, x: number): number {

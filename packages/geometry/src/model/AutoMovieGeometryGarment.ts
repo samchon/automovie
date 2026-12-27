@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
+import { collectSectionNames } from "../internal/garment-cut/collectSectionNames";
 import { heldGarmentParticles } from "../internal/garment-cut/heldGarmentParticles";
 import { installCut } from "../internal/garment-cut/installCut";
 import { measureGarmentThickness } from "../internal/garment-cut/measureGarmentThickness";
@@ -24,6 +25,9 @@ import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */
 export namespace AutoMovieGeometryGarment {
+  /** The measured sections to request, in order of first use in the figures. */
+  export const sectionNames = collectSectionNames;
+
   /**
    * Measure each draw triangle's full thickness in metres, including its own
    * material and plies. The maximum over an empty cut is the base thickness.
@@ -37,11 +41,15 @@ export namespace AutoMovieGeometryGarment {
     return measureGarmentThickness(topology, pattern, base);
   }
 
-  /** Held particles and their flat distance in metres below the held opening. */
+  /** Held particles, the hold of each and their flat distance in metres below its opening. */
   export function heldParticles(
     cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,
     topology: IAutoMovieGarmentTopology,
-  ): readonly { readonly particle: number; readonly below: number }[] {
+  ): readonly {
+    readonly particle: number;
+    readonly below: number;
+    readonly hold: IAutoMovieGarmentCut.IHold;
+  }[] {
     return heldGarmentParticles(cut, topology);
   }
 
@@ -128,13 +136,18 @@ export namespace AutoMovieGeometryGarment {
    * @param solid Id of the solid. Absent: the cloth of the layer.
    * @param form Which of the solid's forms, by its place in the cut.
    */
-  export function namePart(layer: string, solid?: string, form?: number): string {
+  export function namePart(
+    layer: string,
+    solid?: string,
+    form?: number,
+  ): string {
     return nameGarmentPart(layer, solid, form);
   }
 
   /**
    * Put the solids of a cut garment on its cloth, as parts of a model with their materials. A
-   * solid whose site is folded to nothing is left out.
+   * solid whose site is folded to nothing is left out. `carriers` is, for each part, the point of
+   * the cloth that carries it.
    *
    * @param positions Where each draw vertex of the cloth lies, as `XYZ` triples.
    * @param fastened Ids of closures that are shut, moving any solid whose site lists stops for them.

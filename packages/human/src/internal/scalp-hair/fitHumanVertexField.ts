@@ -47,12 +47,12 @@ export function fitHumanVertexField(
     ];
     const u: [number, number, number] = edge(corners[0]!, corners[1]!);
     const v: [number, number, number] = edge(corners[0]!, corners[2]!);
-    const area: number = 0.5 * Math.hypot(...V.cross(u, v));
+    const area: number = 0.5 * V.norm(V.cross(u, v));
     areas[t] = area;
     const longest: number = Math.max(
-      Math.hypot(...u),
-      Math.hypot(...v),
-      Math.hypot(...edge(corners[1]!, corners[2]!)),
+      V.norm(u),
+      V.norm(v),
+      V.norm(edge(corners[1]!, corners[2]!)),
     );
     const n: number = Math.max(1, Math.ceil(longest / spacing));
     // The samples stand inside, so the corners complete the field's range.

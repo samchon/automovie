@@ -1,10 +1,55 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { measureArchetypeJoin } from "../../internal/test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeTree as Tree } from "./AutoMovieArchetypeTree";
+
+for (const detail of ["low", "high"] as const)
+  test(`the ${detail} trunk reaches both branch surfaces at their stated heights`, () => {
+    for (const dbh of [0.6, 1]) {
+      const tree = prepareArchetype(Tree.create({
+        kind: "whiteOak", source: "specimen", height: 24, dbh, crownBase: 0.5, moisture: 0.7,
+        branches: 2, branchHeight: 2, branchGap: 0.75, branchLength: 2,
+        branchDiameter: 0.14, divergence: 137.5, seatOut: 0.45, rupture: 57e6, detail,
+      }, 5), { tables: ["pose", "gap", "mesh"] });
+      const measure = measureArchetypeJoin(tree.publication);
+      const pose = requireArchetypeFixture(tree.reader.read({ type: "pose", state: {} }));
+      const { mesh } = requireArchetypeFixture(tree.reader.read({
+        type: "mesh", part: "trunk", state: {},
+      }));
+      assert.ok(mesh.indices);
+      const nearest = AutoMovieGeometryMeshInspectionOperations.prepareNearestSurfacePoint(
+        mesh.positions, mesh.indices,
+      );
+      const diagonal = Math.SQRT1_2 * dbh / 2;
+      // A primitive cylinder has cardinal vertices but need not have a
+      // vertex at 45 degrees. Use its actual facet at breast height there.
+      const reference = nearest([diagonal, Tree.BREAST_HEIGHT, diagonal]);
+      assert.ok(reference);
+      if (detail === "high") assert.ok(reference.distance <= 1e-10);
+      for (const y of [0.6, 1.8]) {
+        const face = nearest([0, y, dbh / 2]);
+        assert.ok(face && face.distance <= 1e-10);
+        const hit = nearest([reference.point[0], y, reference.point[2]]);
+        assert.ok(hit && hit.distance <= 1e-10, `bole at ${y} m: ${hit?.distance} m`);
+      }
+      for (const k of [0, 1] as const) {
+        const branch = `branch${k}` as const;
+        const join = measure(pose, "trunk", branch);
+        assert.ok(join.gap <= 1e-10, `${branch} misses the trunk by ${join.gap} m`);
+        assert.ok(join.otherInside > 0 && join.otherInside < 1, branch);
+        assert.ok(Math.abs(tree.site(branch).y - (2 + k * 0.75)) <= 1e-10);
+        const gap = requireArchetypeFixture(tree.reader.read({
+          type: "gap", from: ["trunk"], to: [branch], state: {},
+        }));
+        assert.equal(gap.metres, 0);
+      }
+    }
+  });
 
 for (const kind of Tree.KINDS)
   test(`the ${kind} buttress ends below the usable bole and branch contacts`, () => {

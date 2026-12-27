@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieFilmLighting } from "@automovie/film";
 import type { IAutoMovieFog } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -26,11 +27,9 @@ test("draws a medium by the law of film, along the ray", (): void => {
   assert.ok(scene.fog instanceof THREE.Fog);
   assert.deepEqual(scene.fog.color.toArray(), [0.5, 0.25, 0.75]);
   // The shader passes exp(near * length), with the length of (3, 0, 4).
-  assert.equal(Math.exp(scene.fog.near * 5), AutoMovieFilmLighting.transmittance(fog, 4, 5));
-  const { fog_vertex, fog_fragment, fog_pars_vertex, fog_pars_fragment } = THREE.ShaderChunk;
-  assert.equal(fog_fragment.split("exp( fogNear * length( vFogView ) )").length, 2);
-  assert.equal(fog_vertex.split("vFogView = mvPosition.xyz;").length, 2);
-  for (const pars of [fog_pars_vertex, fog_pars_fragment]) assert.equal(pars.split("varying vec3 vFogView;").length, 2);
+  assert.equal(AutoMovieGeometryMath.exp(scene.fog.near * 5), AutoMovieFilmLighting.transmittance(fog, 4, 5));
+  const { fog_pars_vertex, fog_pars_fragment } = THREE.ShaderChunk;
+  for (const pars of [fog_pars_vertex, fog_pars_fragment]) assert.equal(pars.split("vFogView;").length, 2);
 
   applySceneFog(scene, { ...fog, medium: { absorption: 0, scattering: 0 } });
   assert.equal(scene.fog, null);

@@ -1,0 +1,108 @@
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
+import type { ITimed } from "../leg-solving/ITimed";
+import { standPieces } from "../piece-joining/standPieces";
+import { atMoment } from "../test/trial/atMoment";
+import { createDrive } from "../test/trial/createDrive";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { withTimed } from "../test/trial/withTimed";
+import type { IReplay } from "./IReplay";
+import { firstChangedWish } from "./firstChangedWish";
+import { repeatSolve } from "./repeatSolve";
+import { samePrefix } from "./samePrefix";
+
+const empty = (): IReplay.IHistory => ({ targets: [], spans: [], folds: [] });
+
+test("forward reads propagate edits back across several moments regardless of declaration order", () => {
+  for (const order of [[1, 2, 3], [3, 2, 1]]) {
+    const goal = (at: number, x: number) =>
+      goalOnPlace("g" + at, atMoment("t" + at), onBody("crate"), { x, y: 0, z: 0 });
+    const drive = createDrive([momentAt("t1", 1), momentAt("t2", 2), momentAt("t3", 3),
+      ...order.map((at) => goal(at, at))]);
+    withTimed(drive, (timed) => {
+      const { staging, reads, schedule, begin, cut, rates, holders, opened, tracks, ways, rolling } = timed;
+      const number = (at: number) => staging.statements.findIndex(({ statement }) => statement.id === "g" + at);
+      const from = (at: number) => staging.statements[number(at)]!.from;
+      const was: IReplay.IGround = {
+        staging, schedule, begin, cut, rates, holders, opened, tracks, ways, rolling,
+        reads: { ...reads, statements: reads.statements.map((read, index) => {
+          const source = [1, 2, 3].find((at) => number(at) === index);
+          return source === undefined ? read : {
+            ...read, values: [{ moment: from(source === 3 ? 1 : source + 1), of: { type: "frame" as const, frame: 0 } }],
+          };
+        }) },
+      };
+      const changed = { ...staging, statements: staging.statements.map((one, index) =>
+        index === number(3) ? { ...one, statement: { ...one.statement, rank: 5 } } : one) };
+      assert.equal(firstChangedWish(was, { ...was }), Infinity);
+      assert.equal(firstChangedWish(was, { ...was, staging: changed }), 1);
+      assert.equal(firstChangedWish(was, { ...was, cut: from(2) }), -Infinity);
+    });
+  }
+});
+
+test("both sides of a seam belong to the solved prefix, later pieces do not", () => {
+  withTimed(createDrive([]), (timed) => {
+    const [body] = standPieces(timed.passes, timed.staging, timed.schedule.seconds);
+    const curve: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1,
+      times: Float64Array.of(0, 1, 2, 3),
+      coefficients: Float64Array.of(0, 1, 0, 0, 1, 1, 0, 0, 2, 1, 0, 0),
+    };
+    const one = { ...body!, coordinates: [curve] };
+    for (const [slot, expected] of [[2, false], [6, false], [10, true]] as const) {
+      const coefficients = curve.coefficients.slice();
+      coefficients[slot] = -0;
+      const changed = { ...curve, coefficients };
+      assert.equal(samePrefix([one], [{ ...one, coordinates: [changed] }], 1), expected);
+    }
+    assert.equal(samePrefix([one], [{ ...one, holder: 1 }], 1), false);
+    const repeated = { ...curve, repeats: { count: 2, rise: Float64Array.of(1) } };
+    assert.equal(samePrefix([one], [{ ...one, coordinates: [repeated] }], 1), false);
+  });
+});
+
+test("a clean solve restores once, a changed question, refusal or finding executes again", () => {
+  withTimed(createDrive([]), (timed) => {
+    const warning = AutoMovieKinematicsFindingPlacing.write({
+      kind: "missing", severity: "warning", value: null, segments: ["bodies", 0],
+      expected: "A known speed", reason: "The speed was left out.", fix: "State the speed.",
+    });
+    let solves = 0;
+    let restores = 0;
+    const ask = (before?: IReplay.IHistory, input = 0, mode = "clean") => {
+      const now = empty();
+      const replay: IReplay = { before, now, poses: {
+        begin() {}, end: () => [],
+        restore: () => { ++restores; return mode !== "refused"; },
+      } };
+      const next: ITimed = { ...timed, replay, passes: { ...timed.passes, tell: () => undefined } };
+      const answer = repeatSolve(next, now.targets, before?.targets, [], 1, input, (at) => {
+        ++solves;
+        if (mode === "told") at.passes.tell(warning);
+        if (mode === "failure") return { success: false, value: null, errors: [{ ...warning, severity: "error" }] };
+        return { success: true, value: null, ...(mode === "warning" && { warnings: [warning] }) };
+      }, (value) => value);
+      assert.equal(answer.success, mode !== "failure");
+      if (mode === "warning") assert.deepEqual(answer.warnings, [warning]);
+      return now;
+    };
+    const cold = ask();
+    const warm = ask(cold);
+    assert.deepEqual([solves, restores], [1, 1]);
+    ask(warm, -0);
+    assert.deepEqual([solves, restores], [2, 1]);
+    ask(warm, 0, "refused");
+    assert.deepEqual([solves, restores], [3, 2]);
+    for (const mode of ["failure", "told", "warning"]) {
+      const count = solves;
+      ask(ask(undefined, 0, mode));
+      assert.equal(solves, count + 2);
+    }
+  });
+});

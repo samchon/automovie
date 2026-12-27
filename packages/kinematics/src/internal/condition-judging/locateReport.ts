@@ -1,11 +1,13 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
+  IAutoMovieStagingBindings,
+  IAutoMovieStagingIntervalTracks,
   IAutoMovieStagingReport,
   IAutoMovieStagingReportStatement,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
-  IAutoMovieStagingIntervalTracks,
+  IAutoMovieStagingTracks,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReportLocating } from "../../services/AutoMovieKinematicsReportLocating";
@@ -36,13 +38,16 @@ export function locateReport(
     }));
 
   const statements: IAutoMovieStagingReportStatement[] = [];
+  const declaredAt = findDeclared(staging.statements, generates);
   let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
   for (const [index, entry] of report.statements.entries()) {
     const { path } = entry.statement;
-    const declared: IAutoMovieStagingStatement | null = findDeclared(staging.statements, path, generates);
+    const declared: IAutoMovieStagingStatement | null = declaredAt(path);
     if (declared !== null) {
       const { location: _former, ...told } = entry;
-      const location: IAutoMovieStagingStatement["location"] = props.locationOf === undefined ? declared.location : props.locationOf(declared);
+      const location: IAutoMovieStagingStatement["location"] = props.locationOf === undefined
+        ? declared.location
+        : props.locationOf(declared);
       statements.push(location === undefined ? told : { ...told, location });
     } else {
       statements.push(entry);
@@ -59,20 +64,43 @@ export function locateReport(
   }
   return answerWith({ ...report, statements }, errors);
 
-  function generates(statement: IAutoMovieStagingStatement, rest: readonly string[]): boolean {
+  function generates(
+    statement: IAutoMovieStagingStatement,
+    rest: readonly string[],
+  ): boolean {
     const id: string = rest.at(-1)!;
-    if (statement.type === "meeting" && statement.law.type === "stick" && rest.length === 1) {
+    if (
+      statement.type === "meeting" &&
+      (statement.law.type === "stick" ||
+      statement.law.type === "solid") &&
+      rest.length === 1
+    ) {
       const suffix: string = id.slice(id.lastIndexOf("-") + 1);
       return /^[0-9]+$/u.test(suffix) && touchName(Number(suffix)) === id;
     }
-    if (statement.type !== "group" || statement.tracks === undefined) return false;
-    const { end, into, prefix, source } = statement.tracks;
+    if (statement.type !== "group") return false;
+    if (rest.length === 1 && statement.bindings !== undefined) {
+      const { prefix, couplings }: IAutoMovieStagingBindings = statement.bindings;
+      const suffix: string = id.slice(prefix.length);
+      if (
+        /^(0|[1-9][0-9]*)$/u.test(suffix) &&
+        id.startsWith(prefix) &&
+        Number(suffix) < couplings.length
+      )
+        return true;
+    }
+    if (statement.tracks === undefined) return false;
+    const { end, into, prefix, source }: IAutoMovieStagingTracks = statement.tracks;
     if (rest.length === 1)
-      return id === end && statement.statements.some((one) => one.type === "group" && one.id === into);
-    if (rest.length !== 2 || rest[0] !== into || !id.startsWith(prefix)) return false;
+      return id === end &&
+        statement.statements.some((
+        one: IAutoMovieStagingStatement,
+      ): boolean => one.type === "group" && one.id === into);
+    if (rest.length !== 2 || rest[0] !== into || !id.startsWith(prefix))
+      return false;
     const ordinal: number = Number(id.slice(prefix.length));
     return Number.isSafeInteger(ordinal) && ordinal >= 0 && prefix + ordinal === id &&
-      statement.statements.some((one) => one.type === "group" && one.id === into) &&
+      statement.statements.some((one: IAutoMovieStagingStatement): boolean => one.type === "group" && one.id === into) &&
       ordinal < (source.type === "samples" ? source.reads.length : count(source));
   }
 

@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
@@ -8,6 +12,7 @@ import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 import { humanHeadMidlineOf } from "./humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "./humanHeadNasionDepth";
+import { humanNasalBridgeLength } from "./humanNasalBridgeLength";
 
 /**
  * Place a person's face landmarks from their own head measures.
@@ -32,7 +37,10 @@ export function humanHeadLandmarksOf(
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
 
   const vertex: number = measures.stature;
-  const { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
+  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(
+    measures,
+    head,
+  );
   if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
     throw new Error("The sagittal profile requires ordered facial stations");
   const face: number = head.faceHeight;
@@ -40,23 +48,27 @@ export function humanHeadLandmarksOf(
   const protrusion: number = head.face.nose.protrusion;
 
   // The pronasale closes the nasal triangle ahead of the nose's height.
-  const bridge: number = head.nasalBridgeLength ??
-    shareHumanHeadMean(measures.sex, "nasalBridgeLength", "noseHeight") * nose;
+  const bridge: number = humanNasalBridgeLength(measures.sex, head);
   if (bridge <= Math.abs(nose - protrusion) || bridge >= nose + protrusion)
     throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   // Rounding may carry the cosine of a nearly flat triangle past one.
-  const direction: number = Math.atan2(noseRise, -snx) - Math.acos(
-    Math.max(-1, Math.min(1,
-      (nose * nose + protrusion * protrusion - bridge * bridge) /
-        (2 * nose * protrusion))),
+  const cosine: number = Math.max(
+    -1,
+    Math.min(
+      1,
+      (nose * nose + protrusion * protrusion - bridge * bridge) / (2 * nose * protrusion),
+    ),
   );
+  const sine: number = Math.sqrt((1 - cosine) * (1 + cosine));
+  // Turn the subnasale-to-nasion chord towards the front, then scale it to the protrusion.
+  const ratio: number = protrusion / nose;
   const prn: P2 = [
-    snx + protrusion * Math.cos(direction),
-    sn + protrusion * Math.sin(direction),
+    snx + ratio * (noseRise * sine - snx * cosine),
+    sn + ratio * (noseRise * cosine + snx * sine),
   ];
 
   // Signed distances ahead of the line from subnasale to pogonion.
-  const span: number = Math.hypot(snx - pgx, sn - pg);
+  const span: number = AutoMovieGeometryMath.hypot(snx - pgx, sn - pg);
   const tangent: P2 = [(snx - pgx) / span, (sn - pg) / span];
   const upperLip: number = head.face.mouth.upperVermilionHeight;
   const lowerLip: number = head.face.mouth.lowerVermilionHeight;
@@ -79,7 +91,8 @@ export function humanHeadLandmarksOf(
     const normal: number = observed - stoOffset;
     if (Math.abs(normal) >= height)
       throw new Error("Lip protrusion cannot span the vermilion chord");
-    const along: number = sign * Math.sqrt((height - normal) * (height + normal));
+    const along: number = sign *
+      Math.sqrt((height - normal) * (height + normal));
     return [
       stomion[0] + along * tangent[0] + normal * tangent[1],
       sto + along * tangent[1] - normal * tangent[0],
@@ -103,9 +116,19 @@ export function humanHeadLandmarksOf(
   }
 
   const mentonPoint: P2 = placed([pgx - turn, menton]);
+  /** A place beside the forehead, ahead between tragion and glabella and up between sellion and glabella. */
+  function beside(place: "frontotemporale" | "zygofrontale"): P2 {
+    return [
+      tragionX + shareHumanHeadboard(mean, place, "tragion", "glabella", 0) * (depth + gx),
+      root + shareHumanHeadboard(mean, place, "sellion", "glabella", 1) * (g - root),
+    ];
+  }
   return {
     glabella: placed([gx, g]),
+    frontotemporale: beside("frontotemporale"),
+    zygofrontale: beside("zygofrontale"),
     nasion: [nx, n],
+    sellion: placed([rx, root]),
     pronasale: placed(prn),
     subnasale: placed([snx, sn]),
     stomion: placed(stomion),
@@ -115,7 +138,7 @@ export function humanHeadLandmarksOf(
     menton: mentonPoint,
     tragion: [tragionX, tragionY],
     zygion: [
-      tragionX + shareHumanHeadboard(mean, "zygion", "tragion", "sellion", 0) * depth,
+      tragionX + shareHumanHeadboard(mean, "zygion", "tragion", "sellion", 0) * (depth + rx),
       tragionY - shareHumanHeadboard(mean, "zygion", "tragion", "menton", 1) * (tragionY - menton),
     ],
     gonion: [

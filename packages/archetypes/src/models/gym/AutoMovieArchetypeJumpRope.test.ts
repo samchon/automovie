@@ -9,22 +9,18 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
 const INCH = AutoMovieArchetypeUnits.INCH;
-/** The maker's cables, 10 and 11 ft, and handles, inches. */
-const CABLES = { "10ft": 120, "11ft": 132 } as const;
-const HANDLES = { "SR-1": 6.75, "SR-1S": 5.25, "SR-1L": 7.5 } as const;
 /** An author's own child's rope: short, thick and beaded, on no maker's parts. */
 const beaded = { cable: "specimen", handle: "specimen", stock: 2.1, handleLength: 0.12, gripDiameter: 0.028, cord: 0.009, mass: 0.2 } as const;
 
 describe("AutoMovieArchetypeJumpRope", (): void => {
-  test("lies straight on the floor at the size of every cable and handle and of an author's own", (): void => {
-    const named = (["10ft", "11ft"] as const).flatMap((cable) => (["SR-1", "SR-1S", "SR-1L"] as const).map((handle) => ({
-      params: { cable, handle, mass: 0.15 },
-      stock: CABLES[cable] * INCH,
-      handleLength: HANDLES[handle] * INCH,
-      cord: (3 / 32) * INCH, grip: 0.022225, mass: 0.15,
-    })));
+  test("lies straight on the floor at the size of a maker's cable and handle and of an author's own", (): void => {
+    // The maker states a cable of 10 ft and 3/32 in, and a handle of 6.75 in by 7/8 in.
+    const named = {
+      params: { cable: "10ft", handle: "SR-1", mass: 0.15 },
+      stock: 120 * INCH, handleLength: 6.75 * INCH, cord: (3 / 32) * INCH, grip: 0.022225, mass: 0.15,
+    } as const;
     for (const { params, stock, handleLength, cord, grip, mass } of [
-      ...named, { params: beaded, ...beaded, grip: beaded.gripDiameter },
+      named, { params: beaded, ...beaded, grip: beaded.gripDiameter },
     ]) {
       const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeJumpRope.create({ ...params }));
       assertNear(archetypeExtent(reader, "x").size, stock + 2 * handleLength, "end to end");

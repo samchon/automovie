@@ -90,7 +90,10 @@ describe("Load of the contacts of a body that stands still on several feet", ():
   });
 
   test("both sides of a body that is its own mirror image bear the same", (): void => {
-    const up: readonly number[] = stand(FOUR_LEGGED_RIG, 4).map((load) => (load?.type === "loaded" ? load.force.y : Number.NaN));
+    const up: readonly number[] = stand(FOUR_LEGGED_RIG, 4).map((load) => {
+      assert.ok(load?.type === "loaded");
+      return load.force.y;
+    });
     assert.ok(Math.abs(up[0]! - up[1]!) < 1e-6 * up[0]!);
     assert.ok(Math.abs(up[2]! - up[3]!) < 1e-6 * up[2]!);
   });

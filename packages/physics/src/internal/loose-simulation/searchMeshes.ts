@@ -12,7 +12,8 @@ import { refitBoxTree } from "./refitBoxTree";
 /**
  * Search what of sheets, volumes and cords may meet while no point goes farther than some metres.
  *
- * Two cords are met elsewhere, and parts with a common point never. Boxes find what may be near, and its distance
+ * Two cords are met elsewhere, and parts with a common point never. Points that a hold joins are one, so what lies
+ * around them meets itself no more before the hold has closed than after it. Boxes find what may be near, and its distance
  * tells whether it is, so that each step reads only that.
  *
  * @param slack Those metres.
@@ -27,14 +28,8 @@ export function searchMeshes(
   places: Float64Array,
   slack: number,
   firstClose?: ICloseCollector,
-  ops?: {
-    readonly nearestOnFacet?: typeof nearestOnFacet;
-    readonly nearestShares?: typeof nearestShares;
-  },
 ): Omit<ILooseWatch, "room"> {
-  const readFacet = ops?.nearestOnFacet ?? nearestOnFacet;
-  const readShares = ops?.nearestShares ?? nearestShares;
-  const { facets, edges, points } = meshes!;
+  const { facets, edges, points, joins } = meshes!;
   const found: Omit<ILooseWatch, "room"> = {
     places: places.slice(),
     slack,
@@ -54,6 +49,15 @@ export function searchMeshes(
     const second: number = oa < ob ? ob : oa;
     return second >= cordCount && crosses.has(first * matterCount + second);
   }
+  /** Whether each matter may meet any other one or itself. What meets nothing asks for nothing. */
+  const asks: boolean[] = matters.map((_, own) =>
+    matters.some(
+      (_other, other) => Math.max(own, other) >= cordCount && crosses.has(Math.min(own, other) * matterCount + Math.max(own, other)),
+    ),
+  );
+  function isOne(a: number, b: number): boolean {
+    return a === b || (joins !== null && joins[a] === joins[b]);
+  }
   const shares: Float64Array = new Float64Array(3);
   const wide: Float64Array = new Float64Array(facetCount);
   const around: Float64Array =
@@ -71,11 +75,19 @@ export function searchMeshes(
     const i2: number = 3 * p2;
     const b: number = 6 * f;
     around[b] = Math.min(places[i0]!, places[i1]!, places[i2]!) - w;
-    around[b + 1] = Math.min(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) - w;
-    around[b + 2] = Math.min(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) - w;
+    around[b +
+      1] =
+      Math.min(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) - w;
+    around[b +
+      2] =
+      Math.min(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) - w;
     around[b + 3] = Math.max(places[i0]!, places[i1]!, places[i2]!) + w;
-    around[b + 4] = Math.max(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) + w;
-    around[b + 5] = Math.max(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) + w;
+    around[b +
+      4] =
+      Math.max(places[i0 + 1]!, places[i1 + 1]!, places[i2 + 1]!) + w;
+    around[b +
+      5] =
+      Math.max(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!) + w;
   }
   const spots: Float64Array =
     searchCache && searchCache.pointBoxes.length === 6 * pointCount
@@ -106,21 +118,29 @@ export function searchMeshes(
   const corners: number[] = [];
   for (let at: number = 0; at < pointCount; ++at) {
     const point: number = points[at]!;
+    if (!asks[owners[point]!]) continue;
     const pointReachBase: number = radii[point]! + slack;
     for (const facet of findBoxes(tree, around, spots, at)) {
       const f0: number = facets[3 * facet]!;
       if (
-        f0 === point ||
-        facets[3 * facet + 1] === point ||
-        facets[3 * facet + 2] === point ||
+        isOne(f0, point) ||
+        isOne(facets[3 * facet + 1]!, point) ||
+        isOne(facets[3 * facet + 2]!, point) ||
         !meets(point, f0)
       )
         continue;
       const reach: number = pointReachBase + wide[facet]!;
-      const distSq: number = readFacet(places, point, facets, facet, shares);
+      const distSq: number = nearestOnFacet(
+        places,
+        point,
+        facets,
+        facet,
+        shares,
+      );
       if (distSq <= reach * reach) {
         corners.push(point, facet);
-        if (firstClose !== undefined) firstClose.addCorner(point, facet, distSq, shares);
+        if (firstClose !== undefined)
+          firstClose.addCorner(point, facet, distSq, shares);
       }
     }
   }
@@ -138,7 +158,9 @@ export function searchMeshes(
     const folded: boolean = places[ia] === places[ib] &&
       places[ia + 1] === places[ib + 1] &&
       places[ia + 2] === places[ib + 2];
-    const w: number = folded ? Infinity : Math.max(radii[a]!, radii[bPt]!) + slack;
+    const w: number = folded
+      ? Infinity
+      : Math.max(radii[a]!, radii[bPt]!) + slack;
     long[e] = w;
     const boxAt: number = 6 * e;
     along[boxAt] = Math.min(places[ia]!, places[ib]!) - w;
@@ -159,24 +181,33 @@ export function searchMeshes(
   const pairs: number[] = [];
   for (let edge: number = 0; edge < edgeCount; ++edge) {
     const a: number = edges[2 * edge]!;
+    if (!asks[owners[a]!]) continue;
     const bPt: number = edges[2 * edge + 1]!;
     const longEdge: number = long[edge]!;
     for (const other of findBoxes(rows, along, along, edge, edge + 1)) {
       const c: number = edges[2 * other]!;
       const d: number = edges[2 * other + 1]!;
-      if (a === c || a === d || bPt === c || bPt === d || !meets(a, c)) continue;
+      if (
+        isOne(a, c) ||
+        isOne(a, d) ||
+        isOne(bPt, c) ||
+        isOne(bPt, d) ||
+        !meets(a, c)
+      )
+        continue;
       const reach: number = longEdge + long[other]!;
       if (reach === Infinity) {
         pairs.push(edge, other);
         if (firstClose !== undefined) {
-          const distSq: number = readShares(places, a, bPt, c, d, shares);
+          const distSq: number = nearestShares(places, a, bPt, c, d, shares);
           firstClose.addEdge(edge, other, distSq, shares);
         }
       } else {
-        const distSq: number = readShares(places, a, bPt, c, d, shares);
+        const distSq: number = nearestShares(places, a, bPt, c, d, shares);
         if (distSq <= reach * reach) {
           pairs.push(edge, other);
-          if (firstClose !== undefined) firstClose.addEdge(edge, other, distSq, shares);
+          if (firstClose !== undefined)
+            firstClose.addEdge(edge, other, distSq, shares);
         }
       }
     }

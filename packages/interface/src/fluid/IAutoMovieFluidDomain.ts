@@ -1,9 +1,9 @@
 import type { IAutoMovieFluidBoundaries } from "./IAutoMovieFluidBoundaries";
 import type { IAutoMovieFluidDrain } from "./IAutoMovieFluidDrain";
+import type { IAutoMovieFluidEmitter } from "./IAutoMovieFluidEmitter";
 import type { IAutoMovieFluidGrid } from "./IAutoMovieFluidGrid";
 import type { IAutoMovieFluidSolver } from "./IAutoMovieFluidSolver";
 import type { IAutoMovieFluidSource } from "./IAutoMovieFluidSource";
-import type { IAutoMovieFluidEmitter } from "./IAutoMovieFluidEmitter";
 
 /**
  * One independent deterministic fluid computation domain.

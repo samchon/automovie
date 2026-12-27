@@ -118,6 +118,46 @@ describe("addFilmSample", (): void => {
     );
   });
 
+  test("leaves the scene as it was placed through two samples of one second", (): void => {
+    const sum: IFilmSampleSum = createFilmSampleSum();
+    const { scene: root, overlay } = scene();
+    const { renderer, draws } = stage(sum, overlay);
+    const glass: THREE.Mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5 }),
+    );
+    glass.position.set(1, 2, 3);
+    root.add(glass);
+    root.background = new THREE.Color(0x336699);
+    root.updateMatrixWorld(true);
+    function state(): unknown {
+      return [
+        root.background,
+        root.environment,
+        root.overrideMaterial,
+        ...root.children.map((child) => {
+          const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+          const { material } = mesh;
+          const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+            mesh.geometry.getAttribute("position");
+          return [
+            mesh.uuid, mesh.visible, mesh.layers.mask, mesh.renderOrder, mesh.matrixWorld.toArray(),
+            material.uuid, material.version, material.visible, material.transparent, material.opacity,
+            position instanceof THREE.BufferAttribute ? position.version : position.data.version,
+          ];
+        }),
+      ];
+    }
+    const placed: unknown = structuredClone(state());
+    const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 2);
+    for (const index of [0, 1]) {
+      addFilmSample(sum, { renderer, scene: root, camera: new THREE.PerspectiveCamera(), linear, index, count: 2 });
+      assert.deepEqual(structuredClone(state()), placed);
+    }
+    // Each sample drew this scene, so the second one stood on the first one's placing.
+    assert.equal(draws.filter((drawn): boolean => drawn.scene === root).length, 2);
+  });
+
   test("restores the renderer and every overlay's layer mask when a draw throws", (): void => {
     const sum: IFilmSampleSum = createFilmSampleSum();
     const { scene: root, overlay } = scene();

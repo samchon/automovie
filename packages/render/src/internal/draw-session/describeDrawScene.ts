@@ -144,7 +144,15 @@ export function describeDrawScene(
     : {
         ...subject,
         labelFont: drawLabelFont(scene.labelFont, [
-          JSON.stringify({ name, views, drawables, marks, instants, playedCues, buildup }),
+          JSON.stringify({
+            name,
+            views,
+            drawables,
+            marks,
+            instants,
+            playedCues,
+            buildup,
+          }),
         ]),
       };
 }

@@ -81,5 +81,9 @@ const ROWING: Readonly<Record<IBoatForm["rowing"], Reference>> = {
  * from names a source.
  */
 export function referBoat({ stern, rowing }: IBoatForm): Reference {
-  return { ...HULL, ...(stern === "transom" ? TRANSOM : {}), ...ROWING[rowing] };
+  return {
+    ...HULL,
+    ...(stern === "transom" ? TRANSOM : {}),
+    ...ROWING[rowing],
+  };
 }

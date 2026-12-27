@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -22,7 +23,7 @@ describe("bindHumanBodySkin", (): void => {
       for (let r: number = 0; r < RINGS; ++r)
         for (let k: number = 0; k < AROUND; ++k) {
           const angle: number = (2 * Math.PI * k) / AROUND;
-          positions.push(r / (RINGS - 1), beside + 0.05 * Math.cos(angle), 0.05 * Math.sin(angle));
+          positions.push(r / (RINGS - 1), beside + 0.05 * AutoMovieGeometryMath.cos(angle), 0.05 * AutoMovieGeometryMath.sin(angle));
           if (r === 0) continue;
           const [a, b]: [number, number] = [base + AROUND * r + k, base + AROUND * r + ((k + 1) % AROUND)];
           indices.push(a - AROUND, b - AROUND, a, a, b - AROUND, b);

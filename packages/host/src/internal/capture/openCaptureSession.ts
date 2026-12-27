@@ -10,6 +10,7 @@ import { reportMotionFindings } from "../doctor/reportMotionFindings";
 import { PROGRESS_INTERVAL_MS } from "../page/PROGRESS_INTERVAL_MS";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
+import { closeAfterCaptureFailure } from "./closeAfterCaptureFailure";
 
 /** Open one subject on a new page, closing the page on admission failure. */
 export async function openCaptureSession(
@@ -25,8 +26,6 @@ export async function openCaptureSession(
     host.observe,
     "browser-new-page",
   );
-  const page: IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics =
-    await host.browser.newPage();
   const observe: IAutoMovieHostCaptureSessionInput["observe"] =
     props.observe ?? host.observe;
 
@@ -73,42 +72,48 @@ export async function openCaptureSession(
 
   // A module can fail before installing the draw port, leaving only a timeout.
   // Forward its original browser error while the failed page is still alive.
-  const failed: Promise<never> = new Promise((_resolve, reject): void => {
+  const page: IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics =
+    await host.browser.newPage();
+  try {
+    let failPage!: (error: Error) => void;
+    const failed: Promise<never> = new Promise((_resolve, reject): void => {
+      failPage = reject;
+    });
     page.on?.("crash", (): void => {
       const error: Error = new Error(
         `The draw page at ${host.page.url} crashed`,
       );
       console.error(error.message);
-      reject(error);
+      failPage(error);
     });
     page.on?.("pageerror", (error: Error): void => {
       console.error("Draw page error:", error.stack ?? error.message);
-      reject(
+      failPage(
         new Error(
           `The draw page at ${host.page.url} failed during initialization`,
           { cause: error },
         ),
       );
     });
-  });
-  page.on?.(
-    "console",
-    (message: { type(): string; text(): string }): void => {
-      if (message.type() === "error")
-        console.error("Draw page console:", message.text());
-      // Text is passed on as it is. Work that reports its progress sends a
-      // stage through the function below.
-      else if (message.type() === "info") report(message.text());
-    },
-  );
-  try {
+    page.on?.(
+      "console",
+      (message: { type(): string; text(): string }): void => {
+        if (message.type() === "error")
+          console.error("Draw page console:", message.text());
+        // Text is passed on as it is. Work that reports its progress sends a
+        // stage through the function below.
+        else if (message.type() === "info") report(message.text());
+      },
+    );
     openedPage?.();
     if (page.exposeFunction !== undefined)
       await Promise.race([failed, page.exposeFunction(
         "__automovieMotionProgress",
         (event: IAutoMoviePreparationHost.IEvent): void => {
           if (event.type === "stage") reportStage(event);
-          else if (event.type === "statement" && event.milliseconds === undefined)
+          else if (
+            event.type === "statement" && event.milliseconds === undefined
+          )
             reportStage({ type: "stage", producer: "staging", subject: event.staging, stage: event.part });
           else {
             hear();
@@ -143,7 +148,6 @@ export async function openCaptureSession(
     console.error(
       `The draw page at ${host.page.url} last reported ${reported.text}, ${((performance.now() - reported.at) / 1000).toFixed(1)} s before it failed. It may be silent for ${host.timeout / 1000} s; --timeout-ms sets another budget.`,
     );
-    await page.close();
-    throw error;
+    return closeAfterCaptureFailure(error, page);
   }
 }

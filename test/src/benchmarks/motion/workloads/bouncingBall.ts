@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type * as Physics from "@automovie/physics";
 
 import type { IMotionEvent } from "../IMotionEvent.ts";
@@ -58,44 +62,73 @@ function fall(rebound: number): IProps {
     body: {
       body: 0,
       mass: MASS,
-      shape: [{ second: 0, centre: ORIGIN, inertia: Float64Array.of(moment, moment, moment, 0, 0, 0), inner: ORIGIN }],
-      solids: [{
-        kind: "sphere", id: "ball", material: "rubber", radius: RADIUS,
-        transform: { position: ORIGIN, rotation: UPRIGHT },
-      }],
+      shape: [
+        {
+          second: 0,
+          centre: ORIGIN,
+          inertia: Float64Array.of(moment, moment, moment, 0, 0, 0),
+          inner: ORIGIN,
+        },
+      ],
+      solids: [
+        {
+          kind: "sphere",
+          id: "ball",
+          material: "rubber",
+          radius: RADIUS,
+          transform: { position: ORIGIN, rotation: UPRIGHT },
+        },
+      ],
     },
     gravity: { x: 0, y: -9.81, z: 0 },
     tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
     interval: { start: 0, end: SECONDS },
     start: {
-      place: { x: 0, y: HEIGHT, z: 0 }, attitude: UPRIGHT,
-      velocity: { x: DRIFT, y: 0, z: 0 }, turning: ORIGIN,
+      place: { x: 0, y: HEIGHT, z: 0 },
+      attitude: UPRIGHT,
+      velocity: { x: DRIFT, y: 0, z: 0 },
+      turning: ORIGIN,
     },
     wishes: [],
     outside: null,
-    solids: [{
-      body: 1,
-      link: 0,
-      solid: {
-        kind: "box", id: "floor", material: "stone", halfExtents: { x: 30, y: 0.5, z: 30 },
-        transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: UPRIGHT },
+    solids: [
+      {
+        body: 1,
+        link: 0,
+        solid: {
+          kind: "box",
+          id: "floor",
+          material: "stone",
+          halfExtents: { x: 30, y: 0.5, z: 30 },
+          transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: UPRIGHT },
+        },
+        place: still("place", [0, 0, 0]),
+        attitude: still("attitude", [0, 0, 0, 1]),
+        keeps: true,
+        response: {
+          friction: 0,
+          restitution: rebound,
+          stated: true,
+          compliance: null,
+        },
+        resists: null,
+        rolling: 0,
       },
-      place: still("place", [0, 0, 0]),
-      attitude: still("attitude", [0, 0, 0, 1]),
-      keeps: true,
-      response: { friction: 0, restitution: rebound, stated: true, compliance: null },
-      resists: null,
-      rolling: 0,
-    }],
+    ],
   };
 }
 
 /** A curve that keeps its values. */
-function still(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
+function still(
+  kind: IAutoMovieStagedCurve["kind"],
+  values: readonly number[],
+): IAutoMovieStagedCurve {
   return {
     kind,
     width: values.length as IAutoMovieStagedCurve["width"],
     times: Float64Array.of(0, SECONDS),
-    coefficients: Float64Array.from(values.flatMap((value: number): number[] => [value, 0, 0, 0])),
+    coefficients: Float64Array.from(
+      values.flatMap((value: number): number[] => [value, 0, 0, 0]),
+    ),
   };
 }

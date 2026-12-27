@@ -1,6 +1,6 @@
 /**
  * Write the declarations of a bend that sums `gusts` harmonics, at least one:
- * the wind's numbers from `AutoMoviePhysicsWind.leaves`,
+ * the wind's numbers from `AutoMoviePhysicsWind.plates`,
  * each leaf's base and tip, and the turn about the base in world space.
  *
  * The turn is `atan(slope * p)` about `d × across`, `d` the unit way from base to

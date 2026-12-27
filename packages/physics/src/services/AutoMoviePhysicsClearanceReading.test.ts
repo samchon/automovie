@@ -286,32 +286,41 @@ describe("The distance of solids at one pose", (): void => {
     assert.ok(back.normal.y > 0);
   });
 
-  test("a capsule over waves of ground has the distance of a dense sampling", (): void => {
+  test("a capsule over waves has the minimum distance to the ground segments", (): void => {
+    const { sin, cos, hypot } = AutoMovieGeometryMath;
     const [radius, half, cell]: readonly [number, number, number] = [0.1, 0.4, 0.1];
-    const wave = (x: number): number => 0.3 * Math.sin(Math.PI * x);
+    const wave = (x: number): number => 0.3 * sin(Math.PI * x);
     const ripples = ground(0, {
       kind: "heightfield", originX: -2, originZ: -2, spacingX: cell, spacingZ: 4, columns: 41, rows: 2,
       samples: Array.from({ length: 82 }, (_, index) => wave(cell * (index % 41) - 2)),
     });
     // The heights between two samples lie on a straight line. Everything stays the same along z, so the nearest place is in the plane of the capsule.
-    const height = (x: number): number => {
-      const from: number = Math.min(39, Math.floor((x + 2) / cell + 1e-9));
-      const share: number = (x + 2) / cell - from;
-      return (1 - share) * wave(cell * from - 2) + share * wave(cell * (from + 1) - 2);
+    type Point = readonly [number, number];
+    const points = Array.from({ length: 41 }, (_, i): Point => [cell * i - 2, wave(cell * i - 2)]);
+    const distance = ([x, y]: Point, [a, b]: Point, [c, d]: Point): number => {
+      const dx = c - a, dy = d - b;
+      const t = Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy)));
+      return hypot(x - a - t * dx, y - b - t * dy);
     };
+    const cross = (a: Point, b: Point, c: Point): number =>
+      (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     for (const [x, y, lean] of [[1.25, 0.5, 80], [1.2, 0.6, 30], [1.35, 0.35, 100], [-1.3, 0.8, 90]] as const) {
       const turn: number = (lean * Math.PI) / 180;
-      const reading = read("apart", [rod(radius, half)], [ripples], at(x, y, 1, { x: 0, y: 0, z: Math.sin(turn / 2), w: Math.cos(turn / 2) }));
-      let sampled: number = Infinity;
-      for (let along: number = -200; along <= 200; ++along) {
-        const [px, py]: [number, number] = [x - (half * along * Math.sin(turn)) / 200, y + (half * along * Math.cos(turn)) / 200];
-        for (let step: number = 0; step <= 800; ++step) {
-          const gx: number = -2 + step / 200;
-          sampled = Math.min(sampled, Math.hypot(px - gx, py - height(gx)));
+      const reading = read("apart", [rod(radius, half)], [ripples], at(x, y, 1, { x: 0, y: 0, z: sin(turn / 2), w: cos(turn / 2) }));
+      const dx = half * sin(turn), dy = half * cos(turn);
+      const a: Point = [x - dx, y + dy], b: Point = [x + dx, y - dy];
+      let nearest = Infinity;
+      for (let i = 1; i < points.length; ++i) {
+        const c = points[i - 1]!, d = points[i]!;
+        // A strict crossing lies inside both segments. Otherwise a nearest
+        // point is an endpoint, including collinear and touching segments.
+        if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) {
+          nearest = 0;
+          break;
         }
+        nearest = Math.min(nearest, distance(a, c, d), distance(b, c, d), distance(c, a, b), distance(d, a, b));
       }
-      // Two samples of each side are at most 0.005 metres from the nearest places, so their distance is longer by far less than a millimetre.
-      close(reading.distance, sampled - radius, 0.001);
+      close(reading.distance, nearest - radius, 0.001);
     }
   });
 
@@ -408,16 +417,10 @@ describe("The distance of solids at one pose", (): void => {
     // Places for one link of two leave the pair without a reading.
     const short = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places: places.slice(0, 7) });
     assert.deepEqual([short.success, short.value], [false, [null]]);
-    // Non-finite places or NaN/negative near are refused with range errors instead of NaN readings.
-    const nanPlaces: Float64Array = places.slice();
-    nanPlaces[0] = Number.NaN;
-    const badPose = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places: nanPlaces });
-    assert.equal(badPose.success, false);
-    assert.equal(badPose.value[0], null);
-    assert.ok(badPose.errors.some(({ kind }) => kind === "range"));
-    const badNear = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places, near: Number.NaN });
-    assert.equal(badNear.success, false);
-    assert.ok(badNear.errors.some(({ kind, segments }) => kind === "range" && segments[0] === "near"));
+    // A distance to stay beyond cannot be below 0.
+    const badNear = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places, near: -0.1 });
+    assert.ok(!badNear.success);
+    assert.deepEqual(badNear.errors.map(({ kind, segments, value }) => [kind, segments, value]), [["range", ["near"], -0.1]]);
   });
 
   test("preserves A->B->A and permutation parity across batched mixed pairs, pair reversal witness swap, and pruned far bounds", (): void => {

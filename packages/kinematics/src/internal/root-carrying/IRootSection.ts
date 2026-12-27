@@ -25,4 +25,7 @@ export interface IRootSection {
    * - `rest`: nothing does, so it stays where it was last, on what bears it.
    */
   readonly by: IPlayedWay | "base" | number | "rest";
+
+  /** Set where the places of a `base` lie in the axes of what bears the body already. Absent, they lie in the world. */
+  readonly in?: "bearer";
 }

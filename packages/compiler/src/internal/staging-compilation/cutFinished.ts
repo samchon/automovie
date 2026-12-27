@@ -3,10 +3,10 @@ import type {
   IAutoMovieStagingOpponent,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementJoining,
   AutoMovieKinematicsStagingNaming,
   AutoMovieKinematicsStepPlaying,
+  type AutoMovieKinematicsLooseStopping,
 } from "@automovie/kinematics";
 
 import type { IFinished } from "./IFinished";
@@ -54,9 +54,9 @@ export function cutFinished(
     if (!isCut || end <= second) return [one];
     return start < second ? [{ ...one, interval: { start, end: second } }] : [];
   };
-  const isBegun = (course: AutoMovieKinematicsLooseStopping.ILooseCourse): boolean => course.bodies.some(
-    (body) => bodies.has(body),
-  );
+  const isBegun = (
+    course: AutoMovieKinematicsLooseStopping.ILooseCourse,
+  ): boolean => course.bodies.some((body) => bodies.has(body));
   // What moves by itself is played up to the second as the run has it that ends there.
   const pieces: AutoMovieKinematicsStepPlaying.IMovement["pieces"] = AutoMovieKinematicsMovementJoining.layRuns(
     finished.movement.pieces,

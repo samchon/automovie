@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMatrix4,
-  AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
@@ -30,23 +29,15 @@ import type { IAccessorComponent } from "../../gltf/accessor/IAccessorComponent"
 import { readAccessor } from "../../gltf/accessor/readAccessor";
 import { readAccessorFloat32 } from "../../gltf/accessor/readAccessorFloat32";
 import { readAccessorUint32 } from "../../gltf/accessor/readAccessorUint32";
-import { decodeDataUri } from "../../gltf/container/decodeDataUri";
-import { readGltfContainer } from "../../gltf/container/readGltfContainer";
-import { readJointMappings } from "../../gltf/mapping/readJointMappings";
 import { object } from "../../gltf/properties/object";
-import { readGltfStructure } from "../../gltf/readGltfStructure";
-import { readGltfNodes } from "../../gltf/scene/readGltfNodes";
 import { splitNodeMatrix } from "../../gltf/scene/splitNodeMatrix";
-import { turnVrm0Model } from "../../gltf/scene/turnVrm0Model";
 import { admitSkinSets } from "../../gltf/skin/admitSkinSets";
-import { readGltfSkins } from "../../gltf/skin/readGltfSkins";
 import type { IExportAppearance } from "../admission/IExportAppearance";
 import { exportError } from "../admission/exportError";
+import type { IExternalAsset } from "./IExternalAsset";
 import { invertMatrix4 } from "./invertMatrix4";
 
-const IDENTITY: number[] = [
-  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-];
+const IDENTITY: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -61,62 +52,31 @@ const STILL: IAutoMovieRigidTransform = {
  * Returns `null` when the bytes cannot be parsed as glTF 2.0 or yield no
  * drawable geometry, leaving the caller to report the missing appearance
  * without substituting the measurement proxy.
+ *
+ * @param asset The file as `readExternalAsset` read it, for every model that shows it.
  */
 export function decodeExternalAppearance(
   model: IAutoMovieModel,
   assetId: string,
-  bytes: Uint8Array<ArrayBuffer>,
-  resolveCompanion: (uri: string) => Uint8Array<ArrayBuffer> | null,
+  asset: IExternalAsset | string,
   errors: IAutoMovieExportError[],
   modelPath: string,
 ): IExportAppearance | null {
-  const findings: IAutoMovieGltfInspection.IFinding[] = [];
-  let structure: IGltfStructure;
-  try {
-    structure = readGltfStructure(
-      readGltfContainer(bytes, findings),
-      findings,
-      resolveCompanion,
-    );
-  } catch (cause) {
+  if (typeof asset === "string") {
     errors.push(
       exportError(
         "resource",
         modelPath,
         assetId,
         "A readable glTF 2.0 asset",
-        cause instanceof Error
-          ? cause.message
-          : "The external appearance bytes could not be decoded.",
+        asset,
         "Supply a valid glTF or GLB asset.",
       ),
     );
     return null;
   }
-
-  const declared: IAutoMovieGltfInspection.INode[] = readGltfNodes(
-    structure.nodes,
-    structure.parentByIndex,
-    findings,
-  );
-  const skins: IAutoMovieGltfInspection.ISkin[] = readGltfSkins(
-    structure,
-    findings,
-  );
-  const mappings: IAutoMovieGltfInspection.IMapping[] = readJointMappings(
-    structure,
-    findings,
-  );
-  const { nodes } = turnVrm0Model(
-    structure.document,
-    { nodes: declared, takes: [] },
-    findings,
-  );
-
-  const imageBytes: Map<
-    string,
-    { readonly mimeType: string; readonly bytes: Uint8Array<ArrayBuffer> }
-  > = decodeImages(structure, resolveCompanion, findings);
+  const { structure, nodes, skins, mappings, images: imageBytes }: IExternalAsset = asset;
+  const findings: IAutoMovieGltfInspection.IFinding[] = [...asset.findings];
   const { materials, bakedUvTransforms } = decodeMaterials(structure);
 
   // Compute model-space world matrices for all reachable nodes.
@@ -128,7 +88,11 @@ export function decodeExternalAppearance(
   const activeRoots: number[] = selectSceneRoots(structure);
   const activeNodes: Set<number> = new Set();
   const worldMatrices: Map<number, number[]> = new Map();
-  function walk(nodeIndex: number, parentMatrix: number[], active: boolean): void {
+  function walk(
+    nodeIndex: number,
+    parentMatrix: number[],
+    active: boolean,
+  ): void {
     if (active) activeNodes.add(nodeIndex);
     if (worldMatrices.has(nodeIndex)) return;
     const node: IAutoMovieGltfInspection.INode | undefined = nodes[nodeIndex];
@@ -750,7 +714,8 @@ function decodePrimitiveSkin(
     : null;
   const needsNormals: boolean =
     outNormals !== null ||
-    (targets !== undefined && targets.some((target) => target.normals !== null));
+    (targets !== undefined &&
+      targets.some((target) => target.normals !== null));
   const outTargets:
     | {
         readonly name: string;
@@ -870,7 +835,8 @@ function decodePrimitiveSkin(
         const c01: number = m2 * m9 - m1 * m10;
         const c02: number = m1 * m6 - m2 * m5;
         const det: number = m0 * c00 + m4 * c01 + m8 * c02;
-        if (Math.abs(det) > 0 && Number.isFinite(det)) {
+        // The determinant of a large blend can overflow.
+        if (Math.abs(det) > 0 && Math.abs(det) < Infinity) {
           const invDet: number = 1 / det;
           hasNm = true;
           nm0 = c00 * invDet;
@@ -1138,7 +1104,8 @@ function bakeMatrix(
     m[8]! * (m[1]! * m[6]! - m[2]! * m[5]!);
   const needsNormals: boolean =
     normals !== null ||
-    (targets !== undefined && targets.some((target) => target.normals !== null));
+    (targets !== undefined &&
+      targets.some((target) => target.normals !== null));
   const normalMatrix: readonly number[] | null = needsNormals
     ? inverseTranspose3x3(
         m[0]!,
@@ -1292,7 +1259,9 @@ function inverseTranspose3x3(
   const c21: number = m1 * m8 - m0 * m9;
   const c22: number = m0 * m5 - m1 * m4;
   const det: number = m0 * c00 + m4 * c01 + m8 * c02;
-  if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return null;
+  // The determinant of a large transform can overflow.
+  const invertible: boolean = Math.abs(det) > 0 && Math.abs(det) < Infinity;
+  if (!invertible) return null;
   const inv: number = 1 / det;
   return [
     c00 * inv,
@@ -1530,7 +1499,10 @@ function tryReadSparseVec3(
     const srcOffset: number = entry * elemBytes;
     const dstOffset: number = entry * 3;
     for (let c: number = 0; c < 3; ++c) {
-      const raw: number = component.read(stored, srcOffset + c * component.bytes);
+      const raw: number = component.read(
+        stored,
+        srcOffset + c * component.bytes,
+      );
       values[dstOffset + c] =
         maximum === null ? raw : Math.max(raw / maximum, -1);
     }
@@ -1773,69 +1745,6 @@ function readMorphTargets(
   return targets.length > 0 ? targets : undefined;
 }
 
-function decodeImages(
-  structure: IGltfStructure,
-  resolveCompanion: (uri: string) => Uint8Array<ArrayBuffer> | null,
-  findings: IAutoMovieGltfInspection.IFinding[],
-): Map<
-  string,
-  { readonly mimeType: string; readonly bytes: Uint8Array<ArrayBuffer> }
-> {
-  const result: Map<
-    string,
-    { readonly mimeType: string; readonly bytes: Uint8Array<ArrayBuffer> }
-  > = new Map();
-  const images: unknown = structure.document.images;
-  if (!Array.isArray(images)) return result;
-  for (let i: number = 0; i < images.length; ++i) {
-    const entry: unknown = images[i];
-    if (typeof entry !== "object" || entry === null) continue;
-    const image: Record<string, unknown> = entry as Record<string, unknown>;
-    let raw: Uint8Array | null = null;
-    if (typeof image.bufferView === "number") {
-      const view: Record<string, unknown> | null | undefined =
-        structure.source.bufferViews[image.bufferView] as
-          | Record<string, unknown>
-          | null
-          | undefined;
-      if (view && typeof view.buffer === "number") {
-        const payload: Uint8Array | null | undefined =
-          structure.source.payloads[view.buffer];
-        if (payload) {
-          const offset: number =
-            typeof view.byteOffset === "number" ? view.byteOffset : 0;
-          const length: number =
-            typeof view.byteLength === "number"
-              ? view.byteLength
-              : payload.byteLength - offset;
-          raw = payload.subarray(offset, offset + length);
-        }
-      }
-    } else if (typeof image.uri === "string") {
-      const uri: string = image.uri;
-      raw = uri.startsWith("data:")
-        ? takePart(
-            findings,
-            (): Uint8Array => decodeDataUri(uri, `images[${i}].uri`, findings),
-            null,
-            "The image was left out.",
-          )
-        : resolveCompanion(uri);
-    }
-    if (!raw || raw.byteLength === 0) continue;
-    const owned: Uint8Array<ArrayBuffer> = new Uint8Array(raw);
-    const facts =
-      AutoMovieGeometryModelValidationOperations.readImageFacts(owned);
-    const mimeType: string =
-      facts?.mediaType ??
-      (typeof image.mimeType === "string"
-        ? image.mimeType
-        : "application/octet-stream");
-    result.set(`__ext_img_${i}`, { mimeType, bytes: owned });
-  }
-  return result;
-}
-
 interface IBakedUvTransform {
   readonly sourceTexCoord: number;
   readonly offsetX: number;
@@ -1853,7 +1762,8 @@ function decodeMaterials(structure: IGltfStructure): {
   const bakedUvTransforms: Map<string, Map<string, IBakedUvTransform>> =
     new Map();
   const materials: unknown = structure.document.materials;
-  if (!Array.isArray(materials)) return { materials: result, bakedUvTransforms };
+  if (!Array.isArray(materials))
+    return { materials: result, bakedUvTransforms };
   const textures: readonly Record<string, unknown>[] = Array.isArray(
     structure.document.textures,
   )
@@ -2081,7 +1991,10 @@ function decodeMaterials(structure: IGltfStructure): {
       | Record<string, unknown>
       | undefined;
     if (volume) {
-      if (typeof volume.thicknessFactor === "number" && volume.thicknessFactor >= 0)
+      if (
+        typeof volume.thicknessFactor === "number" &&
+        volume.thicknessFactor >= 0
+      )
         material.thickness = volume.thicknessFactor;
       if (volume.thicknessTexture !== undefined)
         material.thicknessTexture = bindTexture(
@@ -2090,10 +2003,11 @@ function decodeMaterials(structure: IGltfStructure): {
           volume.thicknessTexture,
           "linear",
         );
+      // An infinite distance is the default of the format and attenuates nothing.
       if (
         typeof volume.attenuationDistance === "number" &&
         volume.attenuationDistance > 0 &&
-        Number.isFinite(volume.attenuationDistance)
+        volume.attenuationDistance < Infinity
       ) {
         const ac = Array.isArray(volume.attenuationColor)
           ? (volume.attenuationColor as number[])
@@ -2294,5 +2208,5 @@ function minFilterMode(
 }
 
 function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
+  return Math.min(1, Math.max(0, value));
 }

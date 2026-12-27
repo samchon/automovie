@@ -2,9 +2,10 @@ import type { IAutoMovieStagingGoal, IAutoMovieStagingScalar } from "@automovie/
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { orderSeconds } from "../schedule-setting/orderSeconds";
+import { clockSeconds } from "../test/clockSeconds";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -13,6 +14,7 @@ import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
+import { bindPoses } from "./bindPoses";
 import { narrowPose } from "./narrowPose";
 
 type IProps = AutoMovieKinematicsPoseSolve.IProps;
@@ -37,18 +39,35 @@ const createBend = (
 };
 
 /** What the pose of the goal is asked with. */
-const ask = ({ staging, schedule: { seconds } }: ITimed): IProps =>
+const ask = ({ staging, schedule: { seconds } }: ITimed, masses: IProps["masses"] = []): IProps =>
   narrowPose({
     staging, seconds, second: seconds[staging.statements[3]!.from]!, side: "right",
     part: { statements: Int32Array.of(3), unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], after: new Int32Array(0) },
     near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null }] },
-    guess: null, costs: Float64Array.of(1), habits: new Int32Array(0), kept: [], ways: [], moved: [], solids: null, bases: null, masses: [],
+    guess: null, costs: Float64Array.of(1), habits: new Int32Array(0), kept: [], ways: [], moved: [], solids: null, bases: null, masses,
     reach: null, rates: null, rounds: 1,
   }).props;
 
 describe("The question about one pose", (): void => {
   test("another tempo of the same movement asks the same", (): void => {
     assert.deepEqual(ask(createBend(1, 2, 20)), ask(createBend(1.7, 5.3, 20)));
+  });
+
+  test("a common mass leaves out the contacts between its bodies and others", (): void => {
+    const bend = createBend(1, 2, 20);
+    const { staging } = bend.staging;
+    const held = timeStaging({
+      ...staging,
+      bodies: [...staging.bodies, placeBody("load", createRowRig("load", []))],
+      statements: [...staging.statements, {
+        type: "relation", id: "holds", meet: "frames", a: { type: "body", body: "row" }, b: { type: "body", body: "load" },
+        during: { type: "interval", from: atMoment("begin"), to: null }, hold: {},
+      }],
+    });
+    const masses: IProps["masses"] = [{
+      bodies: Int32Array.of(0), centre: [null, null, null], velocity: null, edges: [{ normal: { x: 1, y: 0, z: 0 }, most: 0.1 }], rank: 1,
+    }];
+    assert.deepEqual(ask(held, masses).staging.statements.map(({ statement }) => statement.type), ["goal"]);
   });
 
   test("another angle asks something else", (): void => {
@@ -90,12 +109,41 @@ describe("The question about one pose", (): void => {
 
 describe("Seconds by their order alone", (): void => {
   test("the asked one is 0, equal ones stay equal, and one that never comes stays so", (): void => {
-    const { second, seconds } = orderSeconds({ second: 1.5, seconds: Float64Array.of(4, 0, 1.5, 0.25, 4, NaN) });
+    const { second, seconds } = orderSeconds({ second: 1.5, seconds: Float64Array.from(clockSeconds(0, 4, 1.5, 0.25, 4, null)) });
     assert.equal(second, 0);
-    assert.deepEqual([...seconds], [1, -2, 0, -1, 1, NaN]);
+    assert.deepEqual([...seconds], [-2, 1, 0, -1, 1, Infinity]);
   });
 
   test("a second at which no moment lies stands between its neighbours", (): void => {
     assert.deepEqual([...orderSeconds({ second: 1, seconds: Float64Array.of(0, 2, 3) }).seconds], [-1, 1, 2]);
   });
+});
+
+test("only an identical coordinate question in another pass takes a settled answer", () => {
+  const props = ask(createBend(1, 2, 0));
+  const pass = (index: number): IProps => ({
+    ...props, staging: { ...props.staging, statements: props.staging.statements.map((one) => ({
+      ...one, address: { ...one.address, passes: [index] },
+    })) },
+  });
+  let solves = 0;
+  const { solvePose } = bindPoses({
+    prepareClearance: () => assert.fail("no solids"),
+    solvePose: (_, asked) => {
+      ++solves;
+      return AutoMovieKinematicsPoseSolve.solve(asked);
+    },
+  });
+  const first = solvePose("first", pass(0));
+  assert.ok(first.success && first.value.stopped === "settled");
+  assert.equal(first.value.answers.length, 1);
+  for (let index = 1; index < 32; ++index) assert.deepEqual(solvePose("again", pass(index)), first);
+  assert.equal(solves, 1);
+  solvePose("changed", { ...pass(32), costs: Float64Array.of(2) });
+  assert.equal(solves, 2);
+  solvePose("undo", pass(33));
+  assert.equal(solves, 3);
+  solvePose("left", { ...pass(34), side: "left" });
+  solvePose("start", { ...pass(35), former: props.near });
+  assert.equal(solves, 5);
 });

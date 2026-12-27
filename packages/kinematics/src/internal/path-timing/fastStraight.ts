@@ -43,13 +43,16 @@ export function fastStraight(
     return refuseEndSpeed(along, limits, { from, to, start, end });
   const length: number = to - from;
   // Without a gain and a loss of speed only the speed that is there goes on.
+  const startSquared = start * start;
+  const endSquared = end * end;
   const meets: number = gain + braking > 0
-    ? (2 * gain * braking * length + braking * start ** 2 + gain * end ** 2) / (gain + braking)
-    : Math.min(start, end) ** 2;
-  const peak: number = Math.min(speed ** 2, meets);
-  if (peak < (greatest * (1 - DURATION_CLOSENESS)) ** 2) {
+    ? (2 * gain * braking * length + braking * startSquared + gain * endSquared) / (gain + braking)
+    : Math.min(startSquared, endSquared);
+  const peak: number = Math.min((speed * speed), meets);
+  const least = greatest * (1 - DURATION_CLOSENESS);
+  if (peak < least * least) {
     const slows: boolean = start > end;
-    const needed: number = Math.abs(start ** 2 - end ** 2) /
+    const needed: number = Math.abs(startSquared - endSquared) /
       (2 *
       (slows ? braking : gain));
     return refuseShortWay(
@@ -71,20 +74,20 @@ export function fastStraight(
       `${sayLimit(along, track, by)} is 0 and holds the way where it is.`,
     );
   }
-  const top: number = Math.max(peak, greatest ** 2);
+  const top: number = Math.max(peak, (greatest * greatest));
   return {
     success: true,
     value: straightProfile(
       [
         from,
-        from + changeWay(start ** 2, top, gain),
-        to - changeWay(end ** 2, top, braking),
+        from + changeWay(startSquared, top, gain),
+        to - changeWay(endSquared, top, braking),
         to,
       ],
-      [start ** 2, top, top, end ** 2],
+      [startSquared, top, top, endSquared],
       [
         { track: gainTrack, by: "acceleration" },
-        speedTrack >= 0 && speed ** 2 <= top
+        speedTrack >= 0 && (speed * speed) <= top
           ? { track: speedTrack, by: "speed" }
           : null,
         { track: brakingTrack, by: "braking" },

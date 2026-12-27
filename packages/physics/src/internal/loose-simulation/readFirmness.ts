@@ -1,4 +1,5 @@
 import type { ILooseMatter } from "./ILooseMatter";
+import { isLooseSheet } from "./isLooseSheet";
 import { readFabric } from "./readFabric";
 
 /**
@@ -11,16 +12,22 @@ import { readFabric } from "./readFabric";
  * @returns The square of a rate for each point, per second squared.
  */
 export function readFirmness(
-  { declared, count, mesh: { cells, parents } }: Pick<ILooseMatter, "declared" | "count" | "mesh">,
+  matter: ILooseMatter,
   distances: ArrayLike<number>,
 ): Float64Array {
+  const { declared, count, mesh: { cells, parents } } = matter;
   const stiff: Float64Array = new Float64Array(count);
-  if (declared.type === "sheet")
-    for (const [at, point] of cells.entries()) {
-      const { bend, density } = readFabric(declared, parents[Math.floor(at / 3)]);
-      stiff[point] = Math.max(stiff[point], bend / density);
+  if (declared.type === "sheet") {
+    const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
+    for (let cell: number = 0; cell < parents.length; ++cell) {
+      const { bend, density } = fabrics?.[cell] ??
+        readFabric(declared, parents[cell]);
+      for (let at: number = 3 * cell; at < 3 * cell + 3; ++at) {
+        const point = cells[at];
+        stiff[point] = Math.max(stiff[point], bend / density);
+      }
     }
-  else stiff.fill((declared.type === "cord" ? declared.bend : declared.stiffness) / declared.density);
+  } else stiff.fill((declared.type === "cord" ? declared.bend : declared.stiffness) / declared.density);
   return stiff.map((value, point) => {
     const square: number = distances[point] * distances[point];
     return value / (declared.type === "volume" ? square : square * square);

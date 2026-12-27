@@ -1,4 +1,7 @@
-import type { IAutoMovieRigLoose, IAutoMovieRigSite } from "@automovie/interface";
+import type {
+  IAutoMovieRigLoose,
+  IAutoMovieRigSite,
+} from "@automovie/interface";
 
 /** The limp parts of a model and the sites that follow them. */
 export interface ILimpParts<Loose extends IAutoMovieRigLoose> {

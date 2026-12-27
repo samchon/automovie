@@ -17,7 +17,8 @@ import { prepareSolids } from "./prepareSolids";
  * found yet waits for the step that finds it, so each pair is looked at when both ways are known.
  *
  * @param step Number of the step, or `null` for all bodies over their whole time.
- * @param last An earlier look at the same staging and seconds, or `null`.
+ * @param last An earlier look at the same staging, or `null`. One at this very movement and these bodies
+ *   is the answer.
  */
 export function measureClearance(
   timed: ITimed,
@@ -26,6 +27,11 @@ export function measureClearance(
   last: AutoMovieKinematicsClearanceMeasuring.ILast | null,
 ): IAutoMovieStagingResult<AutoMovieKinematicsClearanceMeasuring.ILast, AutoMovieKinematicsClearanceMeasuring.ILast> {
   const { passes, staging, schedule } = timed;
+  const measure: boolean = needsSolids(staging, "measure");
+  // With several steps only the final look can publish the moving spans.
+  // No pair reads a step's spans when the staging asks for no distances.
+  if (!measure && step !== null && timed.steps.length > 1)
+    return { success: true, value: { schedule, pieces, moving: [], later: [], measured: [] } };
   const moving: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] =
     step === null
       ? staging.bodies.map(({ from, to }, body) => ({
@@ -36,11 +42,19 @@ export function measureClearance(
           },
         }))
       : stretchesOf(timed, step);
+  if (!measure)
+    return { success: true, value: { schedule, pieces, moving, later: [], measured: [] } };
   const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null
     ? []
     : laterStretches(timed, step);
-  if (!needsSolids(staging))
-    return { success: true, value: { pieces, moving, later, measured: [] } };
+  if (
+    last !== null &&
+    last.schedule === schedule &&
+    last.pieces === pieces &&
+    isSame(last.moving, moving) &&
+    isSame(last.later, later)
+  )
+    return last.findings ? answerWith(last, last.findings) : { success: true, value: last };
   const measured = passes.measureClearances(staging.staging.id, {
     staging,
     schedule,
@@ -48,10 +62,34 @@ export function measureClearance(
     prepared: prepareSolids(timed).prepared,
     moving,
     later,
-    last,
+    // A finding belongs to the whole look. A different look must establish
+    // its own answer before using any part of an incomplete measurement.
+    last: last?.findings ? null : last,
   });
+  const findings = findingsOf(measured);
   return answerWith(
-    { pieces, moving, later, measured: measured.value ?? [] },
-    findingsOf(measured),
+    {
+      schedule,
+      pieces,
+      moving,
+      later,
+      measured: measured.value ?? [],
+      ...(findings.length && { findings }),
+    },
+    findings,
   );
+}
+
+/** Whether two looks ask for the same bodies over the same times. */
+function isSame(
+  before: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
+  now: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
+): boolean {
+  return before.length === now.length && before.every((
+    { body, interval },
+    index,
+  ) => {
+    const other: AutoMovieKinematicsClearanceMeasuring.ISpan = now[index]!;
+    return body === other.body && interval.start === other.interval.start && interval.end === other.interval.end;
+  });
 }

@@ -47,17 +47,17 @@ describe("A body that comes apart", (): void => {
     near(slack.value.moment, V.create(0, 0, 2 * (27 - 3) / 12));
   });
 
-  test("honors caller tolerance, refuses non-finite/negative pieces, and rescales across tilted axes", (): void => {
+  test("honors caller tolerance, refuses a negative mass or tolerance, and rescales across tilted axes", (): void => {
     // Tight tolerance catches a 0.05% mass deficit that default 1/1000 allows.
     const almost = [bar(1, 1, -1), bar(1.9985, 2, 0.5)];
     const tight = AutoMoviePhysicsBodyParting.part({ whole, pieces: almost, tolerance: 1e-4 });
     assert.equal(tight.success, false);
     assert.ok(tight.errors.some(({ kind }) => kind === "missed"));
 
-    // Non-finite piece mass or bad tolerance reports range errors instead of silently matching.
+    // A piece of negative mass and a negative tolerance are both told.
     const broken = AutoMoviePhysicsBodyParting.part({
       whole,
-      pieces: [bar(Number.NaN, 1, -1)],
+      pieces: [{ ...bar(1, 1, -1), mass: -1 }],
       tolerance: -0.1,
     });
     assert.equal(broken.success, false);

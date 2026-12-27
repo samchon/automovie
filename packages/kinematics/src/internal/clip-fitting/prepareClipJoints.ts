@@ -19,7 +19,6 @@ import type { IClipJoint } from "./IClipJoint";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTip } from "./IClipTip";
 import { clipFinding } from "./clipFinding";
-import { findClipLink } from "./findClipLink";
 import { listClipChain } from "./listClipChain";
 import { prepareTipFinder } from "./prepareTipFinder";
 import { shareClipLengths } from "./shareClipLengths";
@@ -54,9 +53,9 @@ export function prepareClipJoints(
     frames,
     7 * link + 3,
   );
-  const named = (id: string): number => rig.links.findIndex(
-    (link) => link.id === id,
-  );
+  const targetIndex = new Map(rig.links.map(({ id }, index) => [id, index]));
+  const sourceIndex = new Map(links.map(({ id }, index) => [id, index]));
+  const named = (id: string): number => targetIndex.get(id)!;
 
   const entries = [
     ...map.pairs.map(({ from, to, align }, index) => ({ from: [from, from], to: [to, to], align, segments: ["map", "pairs", index] })),
@@ -65,8 +64,8 @@ export function prepareClipJoints(
   for (const { from, to, align, segments } of entries) {
     const sources: readonly number[] = listClipChain(
       (link) => links[link]!.parent,
-      findClipLink(links, from[0]!),
-      findClipLink(links, from[1]!),
+      sourceIndex.get(from[0]!)!,
+      sourceIndex.get(from[1]!)!,
     )!;
     const targets: readonly number[] = listClipChain(
       (link) => rig.links[link]!.parent,
@@ -133,7 +132,7 @@ export function prepareClipJoints(
   if (!joints.some(({ link }) => link === 0)) {
     const carrier: number = map.carrier === undefined
       ? 0
-      : findClipLink(links, map.carrier);
+      : sourceIndex.get(map.carrier)!;
     joints.push({
       link: 0,
       share: 1,

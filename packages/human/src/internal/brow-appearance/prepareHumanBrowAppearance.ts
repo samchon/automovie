@@ -7,7 +7,8 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
-import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
+import { prepareHumanLidBoundaries } from "../eye-rig/prepareHumanLidBoundaries";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import type { IHumanBrowHairs } from "./IHumanBrowHairs";
@@ -29,6 +30,8 @@ import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
  *
  * @param skin Immutable prepared skin.
  * @param profile Counters to raise as work is done.
+ * @param edges Reader of that skin's lid edges, to share with what else reads them.
+ * @param ranges Search over the skin shared by both eyes.
  * @returns A reader of authored pairs, left first. Zero density leaves a side
  *   out, and so does a head without the corners of that eye or a forehead over
  *   it. The reader adds what it changed or could not draw to its second argument,
@@ -37,6 +40,10 @@ import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
 export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
   profile?: IHumanBrowProfile,
+  edges: () => IHumanLidBoundaries = prepareHumanLidBoundaries(skin),
+  ranges: ReturnType<typeof prepareHumanEyeRanges> = prepareHumanEyeRanges(
+    skin.bodyMesh,
+  ),
 ): (
   pair?: Partial<IAutoMovieHumanAppearance["browPair"]>,
   findings?: IHumanAppearanceFinding[],
@@ -73,6 +80,7 @@ export function prepareHumanBrowAppearance(
     return {
       positions,
       indices,
+      ranges,
       coordinates: skin.coordinates,
       owners: skin.owners,
     };
@@ -97,14 +105,23 @@ export function prepareHumanBrowAppearance(
       const { thickness = 1, density = 0.85, lengthMm, gapMm }: IAutoMovieHumanBrowAppearance = settleHumanFields(
         path,
         appearance,
-        { thickness: [0.3, 2], density: [0, 1], lengthMm: [1, 30], gapMm: [0, 40] },
+        {
+          thickness: [0.3, 2],
+          density: [0, 1],
+          lengthMm: [1, 30],
+          gapMm: [0, 40],
+        },
         findings,
       );
       if (density === 0) return undefined;
-      const color: IHumanBrowSet["color"] = settleHumanHairColor(`${path}.color`, appearance.color, findings);
+      const color: IHumanBrowSet["color"] = settleHumanHairColor(
+        `${path}.color`,
+        appearance.color,
+        findings,
+      );
       surface ??= read();
       if (boundaries === undefined) {
-        boundaries = deriveHumanLidMargins(surface);
+        boundaries = edges();
         if (profile) ++profile.margins;
       }
       if (line === undefined) {

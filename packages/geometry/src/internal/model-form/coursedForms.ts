@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { dot, length, subtract } from "../vectors/vector3";
 import type { ICoursedSections } from "./ICoursedSections";
 import type { IModelForm } from "./IModelForm";
@@ -36,12 +37,17 @@ export function coursedForms(
     const after: ICoursedSections.ISection = sections[i]!;
     if (after.begins) continue;
     const fits: number = fittingScale(before, after);
-    if (fits <= 1 && !(tight && tight.fits <= fits)) tight = { way: before.way, fits };
+    if (fits <= 1 && !(tight &&
+      tight.fits <= fits))
+      tight = { way: before.way, fits };
     if (faces.length > 1) {
       forms.push(...stretchForms(before.points, after.points, faces).forms);
       continue;
     }
-    const cell: IModelForm | null = convexCell([...before.points, ...after.points]);
+    const cell: IModelForm | null = convexCell([
+      ...before.points,
+      ...after.points,
+    ]);
     if (cell !== null) forms.push({ ...cell, sections: [before, after] });
   }
   for (const { end, turnsBack } of line.pieces)
@@ -51,7 +57,8 @@ export function coursedForms(
     tell("course", `The outline passes through itself ${tight.way} m along its course, which turns more tightly than the outline reaches. An outline less than ${tight.fits} times as large fits`);
   if (!forms.length)
     throw new RangeError("An outline along a course needs an area and a length");
-  forms[0] = { ...forms[0]!, track: { length: line.length, along: course.along } };
+  forms[0] =
+    { ...forms[0]!, track: { length: line.length, along: course.along } };
   return forms;
 }
 
@@ -64,7 +71,7 @@ function fittingScale(
   after: ICoursedSections.ISection,
 ): number {
   const way: IAutoMovieVector3 = subtract(after.centre, before.centre);
-  const middle: number = length(way) ** 2;
+  const middle: number = squareOf(length(way));
   let least: number = Infinity;
   for (const [i, point] of before.points.entries()) {
     const back: number = middle - dot(subtract(after.points[i]!, point), way);

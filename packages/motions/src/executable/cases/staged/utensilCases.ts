@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeChopsticks, AutoMovieArchetypeFork, AutoMovieArchetypeScissors, AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeWheelService } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -12,6 +13,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
@@ -203,7 +205,7 @@ function cranksJack(): IStagedCase {
   return companyCase("utensil-crank-jack", {
     seconds: 2.9, tables: [tableAt(place)], things: () => [inHand.lying(AutoMovieArchetypeWheelService.createJack({ location: here(), id: "jack", mass: 4.8 }), { at: place, facing: 180, fixed: true, values: [{ of: "turn", value: 0 }] })],
     does: () => [
-      jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", FINGERS.gripped, 0.7, at("cranks/end")),
+      jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", barGrip.closed(REFERENCE.crankGripRadius), 0.7, at("cranks/end")),
       propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "grip"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),
       propAct.home(at("cranks/end"), "right", 0.6), jointKept("jack", "turn", turned, { from: at("cranks/end") }),
       seen.moved(onPart("jack", "mount"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, AXES.up),
@@ -249,10 +251,10 @@ function drills(): IStagedCase {
 
 /** A drill with an upright grip, a barrel along `+Z` and a trigger that slides back by two millimetres. Its origin is below the grip. */
 function drillBody(): IAutoMovieStagingBody {
-  const level = turnedBy("y", 0);
-  const ahead = turnedBy("x", 90);
+  const level = LEVEL;
+  const ahead = rotatedBy("x", 90);
   const mass = (kilograms: number, centre: IAutoMovieVector3, radius: number) => {
-    const moment: number = kilograms * radius ** 2;
+    const moment: number = kilograms * radius * radius;
     return { mass: kilograms, centre, products: ORIGIN, moments: { x: moment, y: moment, z: moment } };
   };
   return {

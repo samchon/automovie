@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
@@ -61,7 +62,7 @@ test("reads an undisplaced wave in closed form", () => {
 
 test("follows an undisplaced particle straight up and down", () => {
   const surface = prepareWaveSum(0.5, 1, 0, 1, [flat]);
-  closeVector(surface.particle(3, -2, 0), { x: 3, y: 0.5 + Math.cos(3), z: -2 }, 1e-15);
+  closeVector(surface.particle(3, -2, 0), { x: 3, y: 0.5 + AutoMovieGeometryMath.cos(3), z: -2 }, 1e-15);
 });
 
 /** A trochoid with steepness 0.5, k = 1, a = 0.25 along +X, ω = 1. */
@@ -83,7 +84,7 @@ test("inverts the displacement to read the surface above a moved particle", () =
   closeVector(particle, { x: Math.PI / 3 - Math.sqrt(3) / 4, y: 0.125, z: 0 }, 1e-15);
   // Tangent (1 - s cos θ, -a sin θ) gives slope -(√3/8) / 0.75 there.
   const slope: number = -(Math.sqrt(3) / 8) / 0.75;
-  const norm: number = Math.hypot(slope, 1);
+  const norm: number = AutoMovieGeometryMath.hypot(slope, 1);
   // The inverse resolves rest x to 0.5 * 0.001 m, so a·k·5e-4 bounds the height.
   const sample = surface.at(particle.x, 0, 0);
   close(sample.height, 0.125, 1.25e-4);
@@ -117,15 +118,34 @@ test("throws on an unrepresentable phase, particle, normal or inverse", () => {
   });
 });
 
-test("lagrangian(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
+test("writes a point that its buffer can hold and nothing of any other", () => {
+  // 1e40 metres lie within binary64 and beyond the 3.4e38 of binary32, along either plan axis and in height.
+  const constant = wave({ amplitude: 1 });
+  const cases: [number, number, number][] = [[1e40, 0, 0], [0, 1e40, 0], [0, 0, 1e40]];
+  for (const [x, level, z] of cases) {
+    const { sampleInto } = prepareWaveSum(level, 1, 0, 1, [constant]).lagrangian([x, z])(0);
+    for (const normals of [false, true]) {
+      const wide = new Float64Array(3);
+      sampleInto(0, wide, 0, normals ? new Float64Array(3) : null);
+      assert.deepEqual([...wide], [x, level + 1, z]);
+      const narrow = new Float32Array(3).fill(7);
+      const normal = new Float32Array(3).fill(7);
+      assert.throws(() => sampleInto(0, narrow, 0, normals ? normal : null), {
+        message: "The fluid particle position is unrepresentable.",
+      });
+      assert.deepEqual([...narrow, ...normal], [7, 7, 7, 7, 7, 7]);
+    }
+  }
+});
+
+test("lagrangian(plan)(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
   const surface = prepareWaveSum(0, 0.25, 0.5, 1, [trochoid], 0.5);
   assert.equal(surface.reach, 0.5);
   const pos = new Float64Array(6);
   const norm = new Float64Array(6);
-  const frame = surface.lagrangian(0.4);
   const x0: number = Math.PI / 3;
   const z0: number = -0.7;
-  frame.sampleInto(x0, z0, pos, 3, norm, 3);
+  surface.lagrangian([2, 5, x0, z0])(0.4).sampleInto(1, pos, 3, norm, 3);
   const expectedPt = surface.particle(x0, z0, 0.4);
   close(pos[3]!, expectedPt.x, 1e-15);
   close(pos[4]!, expectedPt.y, 1e-15);
@@ -150,10 +170,55 @@ test("lagrangian(t).sampleInto matches particle position, analytical surface nor
   assert.ok(sea.value.reach > 0 && sea.value.crest > 0);
   const seaPos = new Float32Array(3);
   const seaNorm = new Float32Array(3);
-  sea.value.lagrangian(1.25).sampleInto(1.5, -2.0, seaPos, 0, seaNorm, 0);
+  sea.value.lagrangian([1.5, -2.0])(1.25).sampleInto(0, seaPos, 0, seaNorm, 0);
   const seaPt = sea.value.particle(1.5, -2.0, 1.25);
   close(seaPos[0]!, seaPt.x, 1e-5);
   close(seaPos[1]!, seaPt.y, 1e-5);
   close(seaPos[2]!, seaPt.z, 1e-5);
-  assert.ok(seaNorm[1]! > 0 && Math.abs(Math.hypot(seaNorm[0]!, seaNorm[1]!, seaNorm[2]!) - 1) < 1e-5);
+  assert.ok(seaNorm[1]! > 0 && Math.abs(AutoMovieGeometryMath.hypot(seaNorm[0]!, seaNorm[1]!, seaNorm[2]!) - 1) < 1e-5);
+});
+
+test("turns the angle of a wave at a rest place once, however many seconds are drawn", () => {
+  let phases = 0;
+  let frequencies = 0;
+  const waves = [flat, trochoid, wave({ amplitude: 0.1, kz: 2, frequency: 3, slopeZ: 0.2 })].map((one) => ({
+    ...one,
+    get phase() { ++phases; return one.phase; },
+    get frequency() { ++frequencies; return one.frequency; },
+  }));
+  const plan = Array.from({ length: 40 }, (_, i): number => 0.3 * i);
+  const surface = prepareWaveSum(0, 1.35, 0.5, 2, waves);
+  const at = surface.lagrangian(plan);
+  assert.deepEqual([phases, frequencies], [60, 0]);
+  const position = new Float64Array(3);
+  const normal = new Float64Array(3);
+  const { sin, cos, hypot } = AutoMovieGeometryMath;
+  for (const second of [1.5, 0, 1, 0.5]) {
+    const frame = at(second);
+    for (let place = 0; place < 20; ++place) {
+      const x = plan[2 * place]!;
+      const z = plan[2 * place + 1]!;
+      const a = x - 2 * second;
+      const b = x - second;
+      const c = 2 * z - 3 * second;
+      frame.sampleInto(place, position, 0, normal, 0);
+      close(position[0]!, x - 0.5 * sin(b), 2e-15);
+      close(position[1]!, cos(a) + 0.25 * cos(b) + 0.1 * cos(c), 2e-15);
+      close(position[2]!, z, 0);
+      // The trochoid compresses X by dX/dx. Z remains a world coordinate.
+      const nx = (sin(a) + 0.25 * sin(b)) / (1 - 0.5 * cos(b));
+      const nz = 0.2 * sin(c);
+      const length = hypot(nx, 1, nz);
+      closeVector({ x: normal[0]!, y: normal[1]!, z: normal[2]! },
+        { x: nx / length, y: 1 / length, z: nz / length }, 2e-15);
+    }
+  }
+  // Three spatial phases per rest point and three frequencies per clock reading.
+  assert.deepEqual([phases, frequencies], [60, 12]);
+  plan[0] = Math.PI / 2;
+  surface.lagrangian(plan)(0).sampleInto(0, position);
+  close(position[0]!, Math.PI / 2 - 0.5, 1e-15);
+  at(0).sampleInto(0, position);
+  assert.equal(position[0], 0);
+  assert.deepEqual([phases, frequencies], [120, 18]);
 });

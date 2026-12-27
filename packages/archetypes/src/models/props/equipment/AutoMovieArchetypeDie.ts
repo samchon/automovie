@@ -3,9 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DIE_COLORS } from "../../../internal/handheld-accessories/DIE_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createDieArchetype } from "../../../internal/handheld-accessories/createDieArchetype";
+import { drawDie } from "../../../internal/handheld-accessories/drawDie";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a plastic die with its pips, an upper pinch and stacking sockets. */
 export namespace AutoMovieArchetypeDie {
@@ -17,6 +20,8 @@ export namespace AutoMovieArchetypeDie {
    * one is up, the two faces `+Z` and the three `+X`; opposite faces add to
    * seven.
    *
+   * Use `detail: "high"` to show its edges and corners round instead of cut.
+   *
    * @param params Location, mass, optional scene ID and sizes.
    * @returns The die with its pips, its upper pinch and two stacking sockets.
    */
@@ -26,7 +31,8 @@ export namespace AutoMovieArchetypeDie {
     AutoMovieArchetypeDie.Affordance,
     AutoMovieArchetypeDie.Dimension
   > {
-    return createDieArchetype(params);
+    const { detail, ...die } = params;
+    return dressModel(createDieArchetype(die), detail, [], drawDie);
   }
 
   /**
@@ -56,7 +62,7 @@ export namespace AutoMovieArchetypeDie {
   export const COLORS: Readonly<Record<Colored, string>> = DIE_COLORS;
 
   /** Mass and sizes of the die. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** Mass of this die in kilograms. */
     readonly mass: number;

@@ -11,6 +11,7 @@ import { DINGHY_COLORS } from "../../../internal/watercraft-geometry/DINGHY_COLO
 import { DINGHY_REFERENCE } from "../../../internal/watercraft-geometry/DINGHY_REFERENCE";
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../../../internal/watercraft-geometry/createDinghyArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sailing dinghy for two people. */
 export namespace AutoMovieArchetypeDinghy {
@@ -172,7 +173,9 @@ export namespace AutoMovieArchetypeDinghy {
 
   /** Source location, required rigged mass, optional scene ID, sizes and jib. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "luff" | "mass">, number>> {
+    extends
+      Partial<Record<Exclude<Dimension, "luff" | "mass">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

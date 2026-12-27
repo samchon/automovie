@@ -1,19 +1,18 @@
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieRig,
+  IAutoMovieStagedLoad,
   IAutoMovieStaging,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 import { createStorage } from "./internal/test/createStorage";
-import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
-import { AutoMovieCompilerStagingCompilation } from "./services/AutoMovieCompilerStagingCompilation";
-import { createDatabase } from "./internal/records/createDatabase";
-import { read } from "./internal/test/read";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: still };
@@ -91,6 +90,19 @@ function carryStaging(id: string, aboveRigId: string): IAutoMovieStaging {
   };
 }
 
+type Declaration = IAutoMovieRig | IAutoMovieStaging | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel;
+
+/** Ask a new session that has seen no edit. */
+function askNew<Value>(declarations: readonly Declaration[], ask: (compiler: AutoMovieCompiler) => Value): Value {
+  const compiler = new AutoMovieCompiler();
+  try {
+    assert.ok(compiler.replace(declarations).success);
+    return ask(compiler);
+  } finally {
+    compiler.close();
+  }
+}
+
 describe("Stagings of a session", (): void => {
   test("a declared staging and the same one used in place have one motion", (): void => {
     const staging = new AutoMovieCompilerStaging();
@@ -102,7 +114,7 @@ describe("Stagings of a session", (): void => {
     assert.equal(declared.value.motion.digest, local.value.motion.digest);
   });
 
-  test("a continued body starts with the state that it had", (): void => {
+  test("a continued body starts with the place and the speed that it had", (): void => {
     const staging = new AutoMovieCompilerStaging();
     assert.ok(staging.replace([ball]).success);
     const first = staging.compile({ staging: falls("falls") });
@@ -115,7 +127,50 @@ describe("Stagings of a session", (): void => {
     });
     staging.close();
     assert.ok(second.success);
-    assert.equal(second.value.motion.interval.start, 0);
+    const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: second.value.motion });
+    assert.ok(player.success);
+    const [read] = player.value.read({ second: 0, side: "right", rates: true }).bodies;
+    assert.ok(read?.type === "present" && read.velocities !== null);
+    // Half a second of free fall from 5 m: g / 8 metres down, at g / 2.
+    assert.ok(Math.abs(read.frames[1]! - (5 - 9.81 / 8)) <= rest.tolerance.distance, `${read.frames[1]} m`);
+    assert.ok(Math.abs(read.velocities[1]! + 9.81 / 2) <= 0.001 * (9.81 / 2), `${read.velocities[1]} m/s`);
+  });
+
+  test("every question that goes on from one second of a motion reads its join once, and tells the same of it", async (): Promise<void> => {
+    let joins: number = 0;
+    const compiler = new AutoMovieCompiler({
+      identity: () => ({ productionDigest: "p", compilerDigest: "c", runtime: "r", platform: "p", architecture: "a" }),
+      observe: ({ type, name }) => { if (type === "execute" && name === "stagingCompilation.join") ++joins; },
+    });
+    try {
+      assert.ok(compiler.replace([ball, falls("falls")]).success);
+      const motion = compiler.staging.motion({ staging: "falls" }).value!;
+      const { start: _start, ...continued } = falls("on").bodies[0]!;
+      const staging: IAutoMovieStaging = { ...falls("on"), bodies: [continued] };
+      const ask = (second: number, from = motion) => {
+        const props = { staging, continues: { motion: from, second } };
+        return [
+          compiler.staging.motion(props), compiler.staging.compile(props), compiler.staging.report(props),
+          compiler.staging.prepareLoads(props), compiler.staging.loads({ ...props, second: 0.5, side: "left" }),
+        ].map((answer) => [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])]
+          .filter(({ segments }) => segments[0] === "continues").map(({ kind }) => kind));
+      };
+      assert.deepEqual([ask(0.5), joins], [[[], [], [], [], []], 1]);
+      assert.deepEqual([ask(0.5, structuredClone(motion)), joins], [[[], [], [], [], []], 1]);
+      // The motion ends after one second. What is wrong with the join is told by every answer, kept or not.
+      for (let round: number = 0; round < 2; ++round)
+        assert.deepEqual([ask(5), joins], [Array.from({ length: 5 }, () => ["range"]), 2]);
+
+      // A motion that is another one, but alike at the join, leaves the stored result right.
+      const storage = createStorage();
+      for (const [digest, type] of [[motion.digest, "rebuilt"], ["another behind the join", "restored"]] as const) {
+        const kept = await compiler.staging.keep({ staging, continues: { motion: { ...motion, digest }, second: 0.5 } }, storage);
+        assert.deepEqual([kept.success, kept.value?.type], [true, type]);
+      }
+      assert.equal(joins, 3);
+    } finally {
+      compiler.close();
+    }
   });
 
   test("a name that is not declared is refused with those that are", (): void => {
@@ -129,27 +184,117 @@ describe("Stagings of a session", (): void => {
     assert.deepEqual(error?.feasible, { kind: "alternatives", values: ["falls"] });
   });
 
-  test("public replace() sequence handles named staging, scoped inline rig, model/supplied-model swap, removal, missing->restored, reordering, location-only moves, and mixed rejection with cold parity (Item 13)", (): void => {
+  test("after each edit every staging answers as in a new session", (): void => {
+    const inline: IAutoMovieStaging = {
+      ...falls("inline", 20),
+      bodies: [{
+        id: "ball",
+        rig: { ...ball, id: "scoped-ball", location: { file: "inline.ts", line: 20, column: 1 } },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 3, z: 0 }, rotation: still } },
+      }],
+    };
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const stagings of [
+        [falls("one", 10), inline],
+        [falls("one", 10), falls("two", 30)],
+        [falls("two", 30), falls("one", 99)],
+      ]) {
+        const declarations: readonly Declaration[] = [ball, ...stagings];
+        assert.ok(compiler.replace(declarations).success);
+        for (const { id } of stagings)
+          assert.deepEqual(compiler.staging.compile({ staging: id }), askNew(declarations, (fresh) => fresh.staging.compile({ staging: id })));
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a removed staging is refused with those that are left, in their order", (): void => {
+    const staging = new AutoMovieCompilerStaging();
+    try {
+      assert.ok(staging.replace([ball, falls("gone"), falls("one"), falls("two")]).success);
+      assert.ok(staging.compile({ staging: "gone" }).success);
+      for (const order of [["one", "two"], ["two", "one"]]) {
+        assert.ok(staging.replace([ball, ...order.map((id) => falls(id))]).success);
+        const missing = staging.compile({ staging: "gone" });
+        assert.ok(!missing.success);
+        assert.equal(missing.errors[0]?.kind, "reference");
+        assert.deepEqual(missing.errors[0]?.feasible, { kind: "alternatives", values: order });
+      }
+    } finally {
+      staging.close();
+    }
+  });
+
+  test("a staging that only moved in its file is told at its new line and not solved again", (): void => {
     const executed: string[] = [];
     const compiler = new AutoMovieCompiler({
       observe(event) {
         if (event.type === "execute") executed.push(event.name);
       },
     });
-    const coldFor = (decls: readonly (IAutoMovieRig | IAutoMovieStaging | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel)[]) => {
-      const fresh = new AutoMovieCompiler({ capacity: 0 });
-      assert.ok(fresh.replace(decls).success);
-      return fresh;
-    };
-    const inlineStaging = (id: string, line: number): IAutoMovieStaging => ({
-      ...falls(id, line),
-      bodies: [{
-        id: "ball",
-        rig: { ...ball, id: "scoped-ball", location: { file: "inline.ts", line, column: 1 } },
-        start: { in: { type: "world" }, place: { position: { x: 0, y: 3, z: 0 }, rotation: still } },
-      }],
-    });
-    const propModel = (width: number): IAutoMovieModelDeclaration => ({
+    try {
+      assert.ok(compiler.replace([ball, falls("falls", 10)]).success);
+      const before = compiler.staging.compile({ staging: "falls" });
+      assert.ok(before.success);
+      assert.equal(before.value.report.statements[0]?.location?.line, 11);
+      assert.ok(executed.includes("stagingCompilation.played"));
+
+      executed.splice(0);
+      assert.ok(compiler.replace([ball, falls("falls", 99)]).success);
+      const moved = compiler.staging.compile({ staging: "falls" });
+      assert.ok(moved.success);
+      assert.equal(moved.value.report.statements[0]?.location?.line, 100);
+      assert.deepEqual(executed.filter((name) => ["played", "motion", "pose"].some((part) => name === `stagingCompilation.${part}`)), []);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a staging whose rig went away compiles again when the rig returns", (): void => {
+    const staging = new AutoMovieCompilerStaging();
+    try {
+      assert.ok(staging.replace([ball, falls("falls")]).success);
+      const before = staging.compile({ staging: "falls" });
+      assert.ok(before.success);
+      assert.ok(staging.replace([falls("falls")]).success);
+      const missing = staging.compile({ staging: "falls" });
+      assert.ok(!missing.success);
+      assert.ok(missing.errors.some(({ kind }) => kind === "reference"));
+      assert.ok(staging.replace([ball, falls("falls")]).success);
+      assert.deepEqual(staging.compile({ staging: "falls" }), before);
+    } finally {
+      staging.close();
+    }
+  });
+
+  test("a refused declaration keeps its accepted version, beside the siblings that came and went", (): void => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.replace([ball, falls("goes")]).success);
+      const refused = {
+        ...ball,
+        location: { file: "bad.ts", line: 7, column: 2 },
+        extra: (): void => {},
+      } as unknown as IAutoMovieRig;
+      const mixed = compiler.replace([refused, falls("comes")]);
+      assert.ok(!mixed.success);
+      assert.equal(mixed.errors[0]?.kind, "function");
+      assert.deepEqual(mixed.errors[0]?.segments, [0, "extra"]);
+      assert.deepEqual(mixed.errors[0]?.sources, [{ file: "bad.ts", line: 7, column: 2 }]);
+      assert.ok(!compiler.staging.compile({ staging: "goes" }).success);
+      assert.deepEqual(
+        compiler.staging.compile({ staging: "comes" }),
+        askNew([ball, falls("comes")], (fresh) => fresh.staging.compile({ staging: "comes" })),
+      );
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a declared and a supplied model of one id replace each other", (): void => {
+    const prop = (width: number): IAutoMovieModelDeclaration => ({
       type: "model",
       id: "prop",
       name: "Prop",
@@ -157,357 +302,529 @@ describe("Stagings of a session", (): void => {
       physics: null,
       parts: [{ id: "body", shape: { type: "box", width, height: 1, depth: 1 } }],
     });
+    const compiler = new AutoMovieCompiler();
     try {
-      // 1. Named staging + scoped inline rig + model declaration.
-      const decl1 = [ball, falls("falls-a", 10), inlineStaging("inline-s", 20), propModel(2)] as const;
-      assert.ok(compiler.replace(decl1).success);
-      const c1 = coldFor(decl1);
-      try {
-        assert.deepEqual(compiler.staging.compile({ staging: "falls-a" }), c1.staging.compile({ staging: "falls-a" }));
-        assert.deepEqual(compiler.staging.compile({ staging: "inline-s" }), c1.staging.compile({ staging: "inline-s" }));
-        assert.deepEqual(compiler.model.product("prop", { type: "restExtent" }), c1.model.product("prop", { type: "restExtent" }));
-      } finally {
-        c1.close();
-      }
-
-      // 2. Same-id `model` -> `supplied-model` swap (shares the model id space).
-      const propScene = compiler.model.product("prop", { type: "scene" });
-      assert.ok(propScene.success);
-      const { id: _id, ...sceneRest } = propScene.value;
-      const suppliedProp: IAutoMovieSuppliedModel = {
-        type: "supplied-model",
-        id: "prop",
-        source: { type: "asset", model: sceneRest },
-      };
-      const decl2 = [ball, falls("falls-a", 10), inlineStaging("inline-s", 20), suppliedProp] as const;
-      assert.ok(compiler.replace(decl2).success);
-      const c2 = coldFor(decl2);
-      try {
-        assert.deepEqual(
-          compiler.model.product({ target: "supplied-model", id: "prop" }, { type: "restExtent" }),
-          c2.model.product({ target: "supplied-model", id: "prop" }, { type: "restExtent" }),
-        );
-        // Back to declared model of wider size.
-        const decl2b = [ball, falls("falls-a", 10), inlineStaging("inline-s", 20), propModel(5)] as const;
-        assert.ok(compiler.replace(decl2b).success);
-        const c2b = coldFor(decl2b);
-        try {
-          assert.deepEqual(compiler.model.product("prop", { type: "restExtent" }), c2b.model.product("prop", { type: "restExtent" }));
-        } finally {
-          c2b.close();
-        }
-      } finally {
-        c2.close();
-      }
-
-      // 3. Removal: omitting `inline-s` removes it and updates feasible alternatives in index/by-id lookup.
-      const decl3 = [ball, falls("falls-a", 10), falls("falls-b", 30)] as const;
-      assert.ok(compiler.replace(decl3).success);
-      const removedRes = compiler.staging.compile({ staging: "inline-s" });
-      assert.ok(!removedRes.success);
-      assert.equal(removedRes.errors[0]?.kind, "reference");
-      assert.deepEqual(removedRes.errors[0]?.feasible, { kind: "alternatives", values: ["falls-a", "falls-b"] });
-
-      // 4. Reordered roots preserve exact answers and update index order.
-      const decl4 = [falls("falls-b", 30), falls("falls-a", 10), ball] as const;
-      assert.ok(compiler.replace(decl4).success);
-      const missingAfterReorder = compiler.staging.compile({ staging: "absent" });
-      assert.ok(!missingAfterReorder.success);
-      assert.deepEqual(missingAfterReorder.errors[0]?.feasible, { kind: "alternatives", values: ["falls-b", "falls-a"] });
-
-      // 5. Location-only edit: zero solver re-executions, updated report source lines matching fresh cold session.
-      assert.ok(compiler.staging.compile({ staging: "falls-a" }).success);
-      executed.splice(0);
-      const decl5 = [falls("falls-b", 30), falls("falls-a", 99), ball] as const;
-      assert.ok(compiler.replace(decl5).success);
-      const moved = compiler.staging.compile({ staging: "falls-a" });
-      assert.ok(moved.success);
-      assert.equal(moved.value.report.statements[0]?.location?.line, 100);
-      assert.equal(executed.filter((n) => n === "stagingCompilation.played" || n === "stagingCompilation.motion" || n === "stagingCompilation.pose").length, 0);
-      const c5 = coldFor(decl5);
-      try {
-        assert.deepEqual(moved, c5.staging.compile({ staging: "falls-a" }));
-      } finally {
-        c5.close();
-      }
-
-      // 6. Missing rig -> restored rig: failing reference recovers cleanly.
-      assert.ok(compiler.replace([falls("falls-a", 99)]).success);
-      const missingRig = compiler.staging.compile({ staging: "falls-a" });
-      assert.ok(!missingRig.success);
-      assert.ok(missingRig.errors.some((e) => e.kind === "reference"));
-      assert.ok(compiler.replace([ball, falls("falls-a", 99)]).success);
-      const restored = compiler.staging.compile({ staging: "falls-a" });
-      assert.ok(restored.success);
-      assert.equal(restored.value.motion.digest, moved.value.motion.digest);
-
-      // 7. Mixed rejected replacement alongside a valid sibling: old valid `ball` is retained, valid sibling updates, omitted root disappears.
-      const badBall = {
-        ...ball,
-        location: { file: "bad.ts", line: 7, column: 2 },
-        extra: (): void => {},
-      } as unknown as IAutoMovieRig;
-      const mixedRes = compiler.replace([badBall, falls("falls-c", 50)]);
-      assert.ok(!mixedRes.success);
-      assert.equal(mixedRes.errors[0]?.kind, "function");
-      assert.deepEqual(mixedRes.errors[0]?.segments, [0, "extra"]);
-      assert.deepEqual(mixedRes.errors[0]?.sources, [{ file: "bad.ts", line: 7, column: 2 }]);
-      // Retained `ball` lets valid sibling `falls-c` compile while omitted `falls-a` disappeared.
-      const siblingCompiled = compiler.staging.compile({ staging: "falls-c" });
-      assert.ok(siblingCompiled.success);
-      assert.ok(!compiler.staging.compile({ staging: "falls-a" }).success);
-      const c7 = coldFor([ball, falls("falls-c", 50)]);
-      try {
-        assert.deepEqual(siblingCompiled, c7.staging.compile({ staging: "falls-c" }));
-      } finally {
-        c7.close();
-      }
+      assert.ok(compiler.replace([prop(2)]).success);
+      const scene = compiler.model.product("prop", { type: "scene" });
+      assert.ok(scene.success);
+      const { id: _id, ...model } = scene.value;
+      const supplied: IAutoMovieSuppliedModel = { type: "supplied-model", id: "prop", source: { type: "asset", model } };
+      const target = { target: "supplied-model", id: "prop" } as const;
+      assert.ok(compiler.replace([supplied]).success);
+      const extent = compiler.model.product(target, { type: "restExtent" });
+      assert.ok(extent.success);
+      assert.deepEqual(extent, askNew([supplied], (fresh) => fresh.model.product(target, { type: "restExtent" })));
+      assert.ok(compiler.replace([prop(5)]).success);
+      const wide = compiler.model.product("prop", { type: "restExtent" });
+      assert.ok(wide.success);
+      assert.deepEqual(wide, askNew([prop(5)], (fresh) => fresh.model.product("prop", { type: "restExtent" })));
     } finally {
       compiler.close();
     }
   });
 
-  test("prepared load reader and pinned snapshot survive mass edits and eviction while live loads reflect the edit on both sides of a boundary (Item 13)", (): void => {
+  const released = (rig: IAutoMovieRig, axes: "open" | "aligned" | "opposed"): IAutoMovieStaging => {
+    const base = carryStaging("transit", rig.id);
+    return {
+      ...base,
+      statements: base.statements.map((one) => one.type === "relation" ? {
+        ...one,
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "mid" } },
+        hold: axes === "open" ? one.hold : {},
+        b: axes === "aligned"
+          ? { type: "offset", from: one.b, by: { position: origin.position, rotation: { x: 1, y: 0, z: 0, w: 0 } } }
+          : one.b,
+      } : one),
+    };
+  };
+
+  test("opposing site normals need a half turn when all axes are held", (): void => {
+    for (const axes of ["open", "aligned", "opposed"] as const) {
+      const size = 0.1;
+      const rig = blockRig("cargo", size, 2);
+      const stage = released(rig, axes);
+      const compiler = new AutoMovieCompiler();
+      try {
+        assert.ok(compiler.replace([rig, stage]).success);
+        const motion = compiler.staging.motion({ staging: stage.id });
+        const loads = compiler.staging.prepareLoads({ staging: stage.id });
+        assert.ok(motion.value && loads.value);
+        if (axes === "opposed") {
+          assert.ok(!motion.success && !loads.success);
+          assert.deepEqual(motion.errors, loads.errors);
+          assert.equal(motion.errors.length, 1);
+          const [error] = motion.errors;
+          assert.equal(error!.kind, "conflict");
+          assert.deepEqual(error!.segments, ["bodies", 1]);
+          const overlap = error!.value;
+          assert.ok(Array.isArray(overlap) && overlap[0] === 1);
+          assert.ok(Math.abs(overlap[1] - 2 * size) < stage.tolerance.distance);
+        } else assert.ok(motion.success && loads.success);
+
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+        assert.ok(player.success);
+        const sample = player.value.read({ second: 1, side: "left" });
+        const body = sample.bodies[1]!;
+        assert.ok(body.type === "present");
+        // The box extends along its local +Y from the site at its lower face.
+        const up = 1 - 2 * (body.frames[3]! * body.frames[3]! + body.frames[5]! * body.frames[5]!);
+        assert.equal(up, axes === "opposed" ? -1 : 1);
+        assert.deepEqual(loads.value.read({ second: 1, side: "right" }), [null]);
+      } finally {
+        compiler.close();
+      }
+    }
+  });
+
+  test("zero angular rate at release is local to the boundary of the free motion", (): void => {
+    const rig = blockRig("cargo", 0.1, 2);
+    const stage = released(rig, "open");
+    const compiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.replace([rig, stage]).success);
+      const motion = compiler.staging.motion({ staging: stage.id });
+      assert.ok(motion.success);
+      const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+      assert.ok(player.success);
+      const free = motion.value.bodies[1]!.placements.find((one) => one.interval.start === 1);
+      assert.ok(free?.type === "free");
+      const attitude = motion.value.curves[free.attitude]!;
+      const at = (second: number, side: "left" | "right") => {
+        const body = player.value.read({ second, side, rates: true }).bodies[1]!;
+        assert.ok(body.type === "present" && body.velocities);
+        return { frame: body.frames, turn: body.velocities.subarray(3) };
+      };
+      const before = at(1, "left");
+      const after = at(1, "right");
+      assert.deepEqual(before.frame, after.frame);
+      assert.ok(before.turn.every((value) => value === 0) && after.turn.every((value) => value === 0));
+      const rate = new Float64Array(4);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, 1, "right", new Float64Array(4), rate);
+      assert.ok(rate.every((value) => value === 0));
+      // A subsequent impact may turn the load. Seeking past it cannot change the release.
+      const later = at(1.5, "right");
+      assert.ok(later.frame[0]! > after.frame[0]!);
+      assert.deepEqual(at(1, "right"), after);
+      assert.deepEqual(at(1, "left"), before);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a load keeps the speed of its carrier, whether it is released there or held on", (): void => {
+    const mass = 2;
+    for (const [release, direction] of [[true, 1], [false, -1]] as const) {
+      const rig = blockRig("cargo", 0.1, mass);
+      const base = release ? released(rig, "open") : carryStaging("transit", rig.id);
+      const stage: IAutoMovieStaging = {
+        ...base,
+        statements: base.statements.map((one) => one.type === "path" && one.course.type === "points"
+          ? { ...one, course: { ...one.course, points: [{ place: { x: direction, y: 0, z: 0 } }] } }
+          : one),
+      };
+      const compiler = new AutoMovieCompiler();
+      try {
+        assert.ok(compiler.replace([stage, rig]).success);
+        const motion = compiler.staging.motion({ staging: stage.id });
+        const loads = compiler.staging.prepareLoads({ staging: stage.id });
+        assert.ok(motion.success && loads.success);
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+        assert.ok(player.success);
+        const [left, right] = (["left", "right"] as const).map((side) => {
+          const label = `${release ? "released" : "held"}, ${side}`;
+          const { bodies: [carrier, cargo], relations } = player.value.read({ second: 1, side, rates: true });
+          assert.ok(carrier?.type === "present" && cargo?.type === "present" && carrier.velocities && cargo.velocities);
+          assert.ok(Math.abs(cargo.frames[0]! - direction / 2) <= stage.tolerance.distance, `${label}: ${cargo.frames[0]} m along the way`);
+          assert.ok(Math.abs(cargo.frames[1]! - 1) <= stage.tolerance.distance, `${label}: ${cargo.frames[1]} m high`);
+          assert.ok(cargo.velocities.subarray(3).every((rate) => rate === 0), `${label}: turns`);
+          // One metre in two seconds, eased in three cubic pieces: 1.829 times the mean speed in the middle.
+          assert.ok(Math.abs(carrier.velocities[0]! - direction * 1.829 * 0.5) <= 0.001, `${label}: ${carrier.velocities[0]} m/s`);
+
+          const isBorne = !release || side === "left";
+          assert.equal(relations.length, isBorne ? 1 : 0, label);
+          const [load] = loads.value.read({ second: 1, side });
+          if (isBorne) {
+            assert.ok(load?.type === "loaded", label);
+            assert.ok(Math.abs(load.force.y - mass * 9.81) < 0.02 && Math.abs(load.force.x) < 0.02, `${label}: ${JSON.stringify(load.force)}`);
+            assert.ok(Math.abs(load.point.y - 1) < 0.001, label);
+          } else assert.equal(load, null, label);
+          return { carrier: carrier.velocities[0]!, cargo: cargo.velocities[0]! };
+        });
+        // Across the clock tolerance, a 0.02 N force residual contributes at most this impulse.
+        const impulse = 0.02 * stage.tolerance.time;
+        for (const speed of [left!.carrier, right!.carrier, right!.cargo])
+          assert.ok(mass * Math.abs(speed - left!.cargo) <= impulse, JSON.stringify({ release, left, right }));
+      } finally {
+        compiler.close();
+      }
+    }
+  });
+
+  test("a box that is released on its slowing carrier rides on without turning", (): void => {
+    // The box is not free, it rests on the carrier, which slows by less than 2 m/s^2. Friction of 0.5
+    // holds it up to 0.5 x 9.81 = 4.9 m/s^2. It would tip only at 9.81 m/s^2, because its mass lies as
+    // high above the carrier as its edge lies beside it. So it rides on upright.
+    const rig = blockRig("cargo", 0.1, 2);
+    const stage = released(rig, "open");
+    const motion = askNew([stage, rig], (compiler) => compiler.staging.motion({ staging: stage.id }));
+    assert.ok(motion.success);
+    const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+    assert.ok(player.success);
+    const at = (second: number): { readonly attitude: Float64Array; readonly rate: Float64Array } => {
+      const cargo = player.value.read({ second, side: "right", rates: true }).bodies[1]!;
+      assert.ok(cargo.type === "present" && cargo.velocities);
+      return { attitude: cargo.frames.subarray(3, 7), rate: cargo.velocities.subarray(3) };
+    };
+    const start = at(1).attitude;
+    for (const second of [1.1, 1.3, 1.6]) {
+      const { attitude, rate } = at(second);
+      const cosine = Math.abs(attitude.reduce((sum, value, index) => sum + value * start[index]!, 0));
+      const degrees = (2 * AutoMovieGeometryMath.acos(Math.min(1, cosine)) * 180) / Math.PI;
+      assert.ok(degrees <= stage.tolerance.angle, `turned by ${degrees} degrees at ${second} s, at ${Array.from(rate).join(", ")} rad/s`);
+    }
+  });
+
+  test("a point bears an accelerated mass only when the force line passes through its centre", (): void => {
+    const original = blockRig("cargo", 0.1, 2);
+    const link = original.links[0]!;
+    assert.ok(link.mass);
+    const { mass } = link.mass;
+    const centred: IAutoMovieRig = { ...original, links: [{ ...link, mass: { ...link.mass, centre: origin.position } }] };
+    for (const [label, rig, isMoved] of [
+      ["at rest", original, false], ["beside the centre", original, true], ["through the centre", centred, true],
+    ] as const) {
+      const base = released(rig, "open");
+      const stage: IAutoMovieStaging = { ...base, statements: base.statements.filter((one) => isMoved || one.type !== "path") };
+      const compiler = new AutoMovieCompiler();
+      try {
+        assert.ok(compiler.replace([stage, rig]).success);
+        const motion = compiler.staging.motion({ staging: stage.id });
+        const loads = compiler.staging.prepareLoads({ staging: stage.id });
+        assert.ok(motion.success && loads.success);
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+        assert.ok(player.success);
+        const speed = (second: number): number => {
+          const cargo = player.value.read({ second, side: "left", rates: true }).bodies[1]!;
+          assert.ok(cargo.type === "present" && cargo.velocities);
+          // No angular acceleration can absorb a moment.
+          assert.ok(cargo.velocities.subarray(3).every((rate) => rate === 0));
+          return cargo.velocities[0]!;
+        };
+        for (const [second, side] of [[0, "right"], [0.5, "right"], [23 / 24, "right"], [59 / 60, "left"], [1, "left"]] as const) {
+          const at = `${label} at ${second} s`;
+          // The way begins and is fastest without acceleration. Between, the speed is quadratic, so its middle difference is exact.
+          const isAccelerated = isMoved && second > 0 && second < 1;
+          const acceleration = isAccelerated ? (speed(second + 0.01) - speed(second - 0.01)) / 0.02 : 0;
+          if (isAccelerated) assert.ok(mass * acceleration > 0.02, `${at}: ${acceleration} m/s^2`);
+          const read = loads.value.read({ second, side });
+          // The moment h m a of a mass that lies h above its point has nothing to bear it.
+          if (isAccelerated && rig === original)
+            assert.deepEqual(read, [{ type: "unknown", missing: "contacts that can bear what relation stands holds" }], at);
+          else {
+            const [load] = read;
+            assert.ok(read.length === 1 && load?.type === "loaded", at);
+            assert.ok(Math.abs(load.force.y - mass * 9.81) < 0.02 && Math.abs(load.force.x - mass * acceleration) < 0.02, `${at}: ${JSON.stringify(load.force)}`);
+            assert.ok(Math.abs(load.point.y - 1) < 0.001, at);
+          }
+        }
+        assert.deepEqual(loads.value.read({ second: 1, side: "right" }), [null], label);
+      } finally {
+        compiler.close();
+      }
+    }
+  });
+
+  test("the load plan follows its rig across a release, whatever the order of the reads and the report", (): void => {
+    const initial = blockRig("cargo", 0.1, 2);
+    const stage = released(initial, "open");
+    const request = { staging: stage.id };
+    const events: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        events.push(`${type} ${name}`);
+      },
+    });
+    const work = (name: string, type = "execute"): number =>
+      events.filter((event) => event === `${type} stagingCompilation.${name}`).length;
+    const preparations = (): number[] => [work("played"), work("loadReader"), work("report")];
+    const times = [
+      [2, "left"], [1 + 1 / 60, "left"], [1, "right"], [1, "left"],
+      [23 / 24, "right"], [0, "right"], [1, "left"], [1 + 1 / 24, "right"],
+      [59 / 60, "left"], [1, "right"], [0.5, "right"], [0, "left"],
+      [2, "right"], [-1, "right"], [3, "left"],
+    ] as const;
+    // One reader of a new session, read in the opposite order.
+    const reference = (rig: IAutoMovieRig) => askNew(structuredClone([stage, rig]), (fresh) => {
+      const reader = fresh.staging.prepareLoads(request);
+      assert.ok(reader.success);
+      const read = [...times].reverse().map(([second, side]) => reader.value.read({ second, side })).reverse();
+      return read.map((value) => ({ ...reader, value }));
+    });
+    try {
+      assert.ok(compiler.replace([initial, stage]).success);
+      assert.deepEqual(preparations(), [0, 0, 0]);
+      const first = compiler.staging.prepareLoads(request);
+      assert.ok(first.success);
+      assert.deepEqual(preparations(), [1, 1, 0]);
+      const before = reference(initial);
+      assert.deepEqual(first.warnings, before[0]!.warnings);
+      assert.ok(compiler.replace([structuredClone(stage), structuredClone(initial), ball]).success);
+      const clone = compiler.staging.prepareLoads(structuredClone(request));
+      assert.ok(clone.success);
+      assert.ok(compiler.update({ ...stage, report: ["corrections"] }).success);
+      const reviewed = compiler.staging.prepareLoads({ ...request, demand: { report: true } });
+      assert.ok(reviewed.success);
+      assert.deepEqual(preparations(), [1, 1, 0]);
+      assert.equal(work("loadReader", "reuse"), 2);
+
+      const edited = blockRig(initial.id, 0.2, 7);
+      assert.ok(compiler.update(edited).success);
+      assert.deepEqual(preparations(), [1, 1, 0]);
+      const next = compiler.staging.prepareLoads(request);
+      assert.ok(next.success);
+      assert.deepEqual(preparations(), [2, 2, 0]);
+      const after = reference(edited);
+      assert.deepEqual(next.warnings, after[0]!.warnings);
+      const sample = (): void => {
+        const start = events.length;
+        for (const [i, [second, side]] of times.entries()) {
+          const time = { second, side };
+          assert.deepEqual(first.value.read(time), before[i]!.value);
+          assert.deepEqual(next.value.read(time), after[i]!.value);
+          assert.deepEqual(clone.value.read(time), before[i]!.value);
+          assert.deepEqual(reviewed.value.read(time), before[i]!.value);
+        }
+        assert.equal(events.length, start);
+      };
+      sample();
+      const misses: string[] = [];
+      for (const [i, [second, side]] of times.entries()) {
+        const direct = compiler.staging.loads({ ...request, second, side });
+        assert.deepEqual(direct, after[i]);
+        for (const [result, mass] of [[before[i]!, 2], [after[i]!, 7]] as const) {
+          if (second > 0 && second < 1) {
+            // The mass lies h above its point, which cannot take the moment h m a of the acceleration.
+            const [load] = result.value;
+            if (result.value.length === 1 && load?.type === "unknown" &&
+              load.missing === "contacts that can bear what relation stands holds") continue;
+          } else if ((second === 0 && side === "right") || (second === 1 && side === "left")) {
+            const [load] = result.value;
+            if (load?.type === "loaded" && Math.abs(load.force.y - mass * 9.81) < 0.02 && Math.abs(load.point.y - 1) < 0.001)
+              continue;
+          } else if (result.value.length === 1 && result.value[0] === null) continue;
+          misses.push(JSON.stringify({ second, side, mass, loads: result.value }));
+        }
+      }
+      assert.equal(work("loadReader", "reuse"), 2 + times.length);
+      assert.deepEqual(preparations(), [2, 2, 0]);
+      assert.ok(compiler.update(structuredClone(initial)).success);
+      for (const [i, [second, side]] of times.entries())
+        assert.deepEqual(compiler.staging.loads({ ...request, second, side }), before[i]);
+      assert.deepEqual(preparations(), [3, 3, 0]);
+      compiler.close();
+      sample();
+      assert.deepEqual(misses, []);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a load reader and a pin keep the old mass after an edit and an eviction, while live loads follow it", (): void => {
+    // Nothing is held between two requests, so each one begins from the declarations.
     const compiler = new AutoMovieCompiler({ capacity: 1 });
     try {
       const stage = carryStaging("carry-stage", "above-rig");
+      const request = { staging: stage.id };
+      const sides = ["left", "right"] as const;
+      const weighs = (load: IAutoMovieStagedLoad | null | undefined, mass: number, label: string): void => {
+        assert.ok(load?.type === "loaded", label);
+        assert.ok(Math.abs(load.force.y - mass * 9.81) < 0.02, `${label}: ${load.force.y} N`);
+        assert.ok(Math.abs(load.point.y - 1) < 0.001, `${label}: ${load.point.y} m`);
+      };
       assert.ok(compiler.replace([blockRig("above-rig", 0.1, 2), stage]).success);
-      const compiled = compiler.staging.compile({ staging: stage.id });
-      assert.ok(compiled.value);
-      const kept = structuredClone(compiled);
-
-      const reader = compiler.staging.prepareLoads({ staging: "carry-stage" });
+      const reader = compiler.staging.prepareLoads(request);
       assert.ok(reader.success);
-      const pinned = compiler.pin();
-      const oldLeft = reader.value.read({ second: 1, side: "left" });
-      const oldRight = reader.value.read({ second: 1, side: "right" });
-      const pinnedBefore = pinned.staging.loads({ staging: "carry-stage", second: 1, side: "right" });
-      assert.ok(pinnedBefore.success);
-      const oldLoad = oldRight[0];
-      assert.ok(oldLoad?.type === "loaded");
-      const oldForce: number = Math.abs(oldLoad.force.y);
-      assert.ok(oldForce > 10);
-      assert.ok(Math.abs(oldLoad.force.y - 2 * 9.81) < 0.02);
-      assert.ok(Math.abs(oldLoad.point.y - 1) < 0.001);
+      const pin = compiler.pin();
+      const old = sides.map((side) => reader.value.read({ second: 1, side }));
+      const pinned = pin.staging.loads({ ...request, second: 1, side: "right" });
+      assert.ok(pinned.success);
+      old.forEach(([load], index) => weighs(load, 2, `before the edit, ${sides[index]}`));
 
-      // Update mass from 2 kg -> 20 kg; capacity: 1 forces eviction after every request.
       assert.ok(compiler.replace([blockRig("above-rig", 0.1, 20), stage]).success);
-      const liveLeft = compiler.staging.loads({ staging: "carry-stage", second: 1, side: "left" });
-      const liveRight = compiler.staging.loads({ staging: "carry-stage", second: 1, side: "right" });
-      assert.ok(liveLeft.success && liveRight.success);
-      const newLeftLoad = liveLeft.value[0];
-      const newRightLoad = liveRight.value[0];
-      assert.ok(newLeftLoad?.type === "loaded" && newRightLoad?.type === "loaded");
-      const newLeftForce: number = Math.abs(newLeftLoad.force.y);
-      const newRightForce: number = Math.abs(newRightLoad.force.y);
-      assert.ok(newLeftForce > oldForce * 5, `expected ~10x force on left, got ${newLeftForce} vs ${oldForce}`);
-      assert.ok(newRightForce > oldForce * 5, `expected ~10x force on right, got ${newRightForce} vs ${oldForce}`);
-
-      // Prepared load reader and pinned snapshot remain unchanged after edit + eviction.
-      assert.deepEqual(reader.value.read({ second: 1, side: "left" }), oldLeft);
-      assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
-      assert.deepEqual(pinned.staging.loads({ staging: "carry-stage", second: 1, side: "right" }), pinnedBefore);
-
-      // Releasing pin makes subsequent pinned reads stale without affecting the detached prepared reader.
-      pinned.release();
-      const staleRead = pinned.staging.loads({ staging: "carry-stage", second: 1, side: "right" });
-      assert.ok(!staleRead.success);
-      assert.equal(staleRead.errors[0]?.kind, "stale");
-      assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
-      compiler.close();
-      assert.deepEqual(reader.value.read({ second: 1, side: "left" }), oldLeft);
-      assert.deepEqual(reader.value.read({ second: 1, side: "right" }), oldRight);
-      assert.deepEqual(kept, compiled);
-      assert.ok(kept.value);
-      const { motion } = kept.value;
-      assert.deepEqual(motion.interval, { start: 0, end: 2 });
-      assert.deepEqual(motion.instants.map(({ statement, second }) =>
-        [statement.path, statement.passes, second]), [
-        [["start"], [], 0], [["mid"], [], 1], [["stop"], [], 2],
-      ]);
-      let previous: number = motion.interval.start;
-      for (const event of motion.events) {
-        assert.ok(event.second >= previous && event.second <= motion.interval.end);
-        assert.ok(event.bodies instanceof Int32Array);
-        previous = event.second;
+      for (const side of sides) {
+        const live = compiler.staging.loads({ ...request, second: 1, side });
+        assert.ok(live.success);
+        weighs(live.value[0], 20, `after the edit, ${side}`);
       }
-      const index = motion.events.findIndex(({ kind, statement }) =>
-        kind === "begin" && statement.path.join("/") === "stands");
-      const begin = motion.events[index];
-      assert.ok(begin);
-      assert.deepEqual([begin.statement.passes, begin.second, begin.relation], [[], 0, 0]);
-      assert.deepEqual([...begin.bodies], [0, 1]);
-      begin.bodies.fill(-1);
-      assert.deepEqual([...compiled.value.motion.events[index]!.bodies], [0, 1]);
+      const kept = (): void => assert.deepEqual(sides.map((side) => reader.value.read({ second: 1, side })), old);
+      kept();
+      assert.deepEqual(pin.staging.loads({ ...request, second: 1, side: "right" }), pinned);
+
+      pin.release();
+      const stale = pin.staging.loads({ ...request, second: 1, side: "right" });
+      assert.ok(!stale.success);
+      assert.equal(stale.errors[0]?.kind, "stale");
+      kept();
+      compiler.close();
+      kept();
     } finally {
       compiler.close();
     }
   });
 
-  test("preserves authored staging.report across public update/inline/keep/untested without re-running motion solving (Round 2 P0 #2)", async (): Promise<void> => {
-    const at = (id: string): { readonly type: "instant"; readonly id: string } => ({ type: "instant", id });
-    const hingedRig: IAutoMovieRig = {
-      type: "rig",
-      id: "hinged-report",
-      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
-      links: [
-        { id: "base", mass: null, solids: [] },
-        {
-          id: "arm",
-          mass: { mass: 2, centre: { x: 0.3, y: 0, z: 0 }, moments: { x: 0.01, y: 0.05, z: 0.05 }, products: { x: 0, y: 0, z: 0 } },
-          solids: [{ kind: "box", id: "bar", material: "steel", halfExtents: { x: 0.3, y: 0.04, z: 0.04 }, transform: { position: { x: 0.3, y: 0, z: 0 }, rotation: still } }],
-        },
-      ],
-      joints: [{
-        id: "hinge",
-        parent: "base",
-        child: "arm",
-        frame: origin,
-        motion: {
-          type: "axes",
-          axes: [{ id: "lift", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
-        },
-      }],
-    };
-    const makeStage = (report?: readonly ("corrections" | "comfort" | "removed")[]): IAutoMovieStaging => ({
-      type: "staging",
-      id: "report-stage",
-      ...(report === undefined ? {} : { report }),
-      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-      gravity: { x: 0, y: -9.81, z: 0 },
-      clearance: null,
-      end: at("stop"),
-      bodies: [{ id: "arm", rig: hingedRig, fixed: true, start: { in: { type: "world" }, place: origin } }],
-      statements: [
-        { type: "instant", id: "start", at: { type: "second", second: 0 } },
-        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
-        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
-        {
-          type: "base",
-          id: "flat",
-          body: "arm",
-          during: { type: "interval", from: at("start"), to: at("stop") },
-          pace: { type: "eased" },
-          keys: [
-            { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
-            { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
-          ],
-        },
-        {
-          type: "goal",
-          id: "lift",
-          when: { type: "moment", at: at("mid") },
-          aim: {
-            type: "measure",
-            measure: { type: "coordinate", coordinate: { body: "arm", of: "hinge", axis: "lift" } },
-            within: { least: 40, most: 40 },
-          },
-        },
-      ],
-    });
+  test("a compiled motion names its instants and its events in the order of time", (): void => {
+    const stage = carryStaging("carry-stage", "above-rig");
+    const { value } = askNew([blockRig("above-rig", 0.1, 2), stage], (compiler) => compiler.staging.compile({ staging: stage.id }));
+    assert.ok(value);
+    const { interval, instants, events } = value.motion;
+    assert.deepEqual(interval, { start: 0, end: 2 });
+    assert.deepEqual(instants.map(({ statement, second }) => [statement.path, statement.passes, second]), [
+      [["start"], [], 0], [["mid"], [], 1], [["stop"], [], 2],
+    ]);
+    const seconds = events.map(({ second }) => second);
+    assert.deepEqual(seconds, [...seconds].sort((one, two) => one - two));
+    assert.ok(seconds.every((second) => second >= interval.start && second <= interval.end));
+    const begin = events.find(({ kind, statement }) => kind === "begin" && statement.path.join("/") === "stands");
+    assert.ok(begin);
+    assert.deepEqual([begin.statement.passes, begin.second, begin.relation, [...begin.bodies]], [[], 0, 0, [0, 1]]);
+  });
+});
 
-    const oracle = (stage: IAutoMovieStaging) => {
-      const db = createDatabase();
-      try {
-        const direct = AutoMovieCompilerStagingCompilation.install({
-          records: AutoMovieCompilerRecording.create({ registry: db }),
-          rig: () => assert.fail("inline rig"),
-        });
-        const res = read(db, (context) => direct(context, { staging: stage }));
-        assert.ok(res.success);
-        // Normalize absent `location: undefined` on unlocated statements to match public `locateCompilation`.
-        return {
-          ...res.value,
-          report: {
-            ...res.value.report,
-            statements: res.value.report.statements.map(({ location, ...rest }) =>
-              location === undefined ? rest : { ...rest, location },
-            ),
-          },
-        };
-      } finally {
-        db.close();
-      }
-    };
+describe("What a staging wants to have reported", (): void => {
+  const at = (id: string): { readonly type: "instant"; readonly id: string } => ({ type: "instant", id });
+  const hinged: IAutoMovieRig = {
+    type: "rig",
+    id: "hinged-report",
+    materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+    links: [
+      { id: "base", mass: null, solids: [] },
+      {
+        id: "arm",
+        mass: { mass: 2, centre: { x: 0.3, y: 0, z: 0 }, moments: { x: 0.01, y: 0.05, z: 0.05 }, products: { x: 0, y: 0, z: 0 } },
+        solids: [{ kind: "box", id: "bar", material: "steel", halfExtents: { x: 0.3, y: 0.04, z: 0.04 }, transform: { position: { x: 0.3, y: 0, z: 0 }, rotation: still } }],
+      },
+    ],
+    joints: [{
+      id: "hinge",
+      parent: "base",
+      child: "arm",
+      frame: origin,
+      motion: {
+        type: "axes",
+        axes: [{ id: "lift", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+      },
+    }],
+  };
+  const lifts = (report?: IAutoMovieStaging["report"]): IAutoMovieStaging => ({
+    type: "staging",
+    id: "lifts",
+    ...(report === undefined ? {} : { report }),
+    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    gravity: { x: 0, y: -9.81, z: 0 },
+    clearance: null,
+    end: at("stop"),
+    bodies: [{ id: "arm", rig: hinged, fixed: true, start: { in: { type: "world" }, place: origin } }],
+    statements: [
+      { type: "instant", id: "start", at: { type: "second", second: 0 } },
+      { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+      { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+      {
+        type: "base",
+        id: "flat",
+        body: "arm",
+        during: { type: "interval", from: at("start"), to: at("stop") },
+        pace: { type: "eased" },
+        keys: [
+          { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+          { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+        ],
+      },
+      {
+        type: "goal",
+        id: "lift",
+        when: { type: "moment", at: at("mid") },
+        aim: {
+          type: "measure",
+          measure: { type: "coordinate", coordinate: { body: "arm", of: "hinge", axis: "lift" } },
+          within: { least: 40, most: 40 },
+        },
+      },
+    ],
+  });
+  const wished = lifts(["corrections", "comfort"]);
 
+  test("is answered from the movement that is there, as a new session answers it", (): void => {
     const executed: string[] = [];
     const compiler = new AutoMovieCompiler({
-      identity: () => ({
-        productionDigest: "p",
-        compilerDigest: "r2-p0-2",
-        runtime: "r",
-        platform: "p",
-        architecture: "a",
-      }),
       observe(event) {
         if (event.type === "execute") executed.push(event.name);
       },
     });
+    const count = (part: string): number => executed.filter((name) => name === `stagingCompilation.${part}`).length;
+    try {
+      assert.ok(compiler.replace([lifts()]).success);
+      const plain = compiler.staging.compile({ staging: "lifts" });
+      assert.ok(plain.success);
+      assert.deepEqual(plain.value.report.asked, []);
+      assert.equal(plain.value.report.corrections, null);
+      assert.equal(plain.value.report.comfort, null);
+
+      executed.splice(0);
+      assert.ok(compiler.update(wished).success);
+      const asked = compiler.staging.compile({ staging: "lifts" });
+      assert.ok(asked.success);
+      assert.deepEqual(asked.value.report.asked, ["corrections", "comfort"]);
+      // The goal lifts the arm off its flat base, so something was corrected.
+      assert.ok(asked.value.report.corrections !== null && asked.value.report.corrections.length > 0);
+      assert.ok(asked.value.report.comfort !== null);
+      assert.deepEqual(asked, askNew([wished], (fresh) => fresh.staging.compile({ staging: "lifts" })));
+      assert.equal(asked.value.motion.digest, plain.value.motion.digest);
+      assert.deepEqual(["played", "pose", "approach", "motion", "report"].map(count), [0, 0, 0, 0, 1]);
+
+      assert.ok(compiler.update(lifts()).success);
+      assert.deepEqual(compiler.staging.compile({ staging: "lifts" }), plain);
+      assert.equal(count("played"), 0);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("is named in an untested and an inline compilation, and leaves an older pin as it was", (): void => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.replace([lifts()]).success);
+      const pin = compiler.pin();
+      assert.ok(compiler.update(wished).success);
+      const untested = compiler.staging.compile({ staging: "lifts", demand: { report: false } });
+      const inline = compiler.staging.compile({ staging: wished });
+      const pinned = pin.staging.compile({ staging: "lifts" });
+      pin.release();
+      assert.ok(untested.success && inline.success && pinned.success);
+      assert.deepEqual(untested.value.report.asked, ["corrections", "comfort"]);
+      assert.deepEqual(inline.value.report.asked, ["corrections", "comfort"]);
+      assert.ok(inline.value.report.corrections !== null);
+      assert.deepEqual(pinned.value.report.asked, []);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("is stored with the compilation, which is built again when the wish changes", async (): Promise<void> => {
+    const compiler = new AutoMovieCompiler({
+      identity: () => ({ productionDigest: "p", compilerDigest: "c", runtime: "r", platform: "p", architecture: "a" }),
+    });
     const storage = createStorage();
     try {
-      // 1. Absent report -> `asked: []`, `corrections: null`, `comfort: null`.
-      assert.ok(compiler.replace([makeStage()]).success);
-      const pinAbsent = compiler.pin();
-      const absent = compiler.staging.compile({ staging: "report-stage" });
-      assert.ok(absent.success);
-      assert.deepEqual(absent.value.report.asked, []);
-      assert.equal(absent.value.report.corrections, null);
-      assert.equal(absent.value.report.comfort, null);
-      assert.deepEqual(absent.value, oracle(makeStage()));
-      const motionDigest0: string = absent.value.motion.digest;
-
-      // 2. Update to `report: ["corrections", "comfort"]`: ZERO extra played/pose/approach/motion solves, 1 report compute, matches oracle!
-      executed.splice(0);
-      assert.ok(compiler.update(makeStage(["corrections", "comfort"])).success);
-      const requested = compiler.staging.compile({ staging: "report-stage" });
-      assert.ok(requested.success);
-      assert.equal(requested.value.motion.digest, motionDigest0);
-      assert.deepEqual(requested.value.report.asked, ["corrections", "comfort"]);
-      assert.ok(requested.value.report.corrections !== null && requested.value.report.corrections.length > 0);
-      assert.ok(requested.value.report.comfort !== null);
-      assert.deepEqual(requested.value, oracle(makeStage(["corrections", "comfort"])));
-      assert.equal(executed.filter((n) => n === "stagingCompilation.played").length, 0);
-      assert.equal(executed.filter((n) => n === "stagingCompilation.pose").length, 0);
-      assert.equal(executed.filter((n) => n === "stagingCompilation.approach").length, 0);
-      assert.equal(executed.filter((n) => n === "stagingCompilation.motion").length, 0);
-      assert.equal(executed.filter((n) => n === "stagingCompilation.report").length, 1);
-
-      // Untested (`demand: { report: false }`) also reflects authored `report.asked`.
-      const untestedRes = compiler.staging.compile({ staging: "report-stage", demand: { report: false } });
-      assert.ok(untestedRes.success);
-      assert.deepEqual(untestedRes.value.report.asked, ["corrections", "comfort"]);
-
-      // Old pin still reports absent `asked: []`.
-      const pinnedRes = pinAbsent.staging.compile({ staging: "report-stage" });
-      assert.ok(pinnedRes.success);
-      assert.deepEqual(pinnedRes.value.report.asked, []);
-      pinAbsent.release();
-
-      // Inline staging with `report: ["corrections", "comfort"]` matches oracle too.
-      const inlineReq = compiler.staging.compile({ staging: makeStage(["corrections", "comfort"]) });
-      assert.ok(inlineReq.success);
-      assert.deepEqual(inlineReq.value.report.asked, ["corrections", "comfort"]);
-      assert.ok(inlineReq.value.report.corrections !== null);
-
-      // 3. Persistent `keep`: stores requested report, restores on identical input, rebuilds when report returns to absent.
-      const k1 = await compiler.staging.keep({ staging: "report-stage" }, storage);
-      assert.ok(k1.success && k1.value.type === "rebuilt");
-      assert.deepEqual(k1.value.compilation.report.asked, ["corrections", "comfort"]);
-      const k2 = await compiler.staging.keep({ staging: "report-stage" }, storage);
-      assert.ok(k2.success && k2.value.type === "restored");
-      assert.deepEqual(k2.value.compilation.report.asked, ["corrections", "comfort"]);
-
-      executed.splice(0);
-      assert.ok(compiler.update(makeStage()).success);
-      const backAbsent = compiler.staging.compile({ staging: "report-stage" });
-      assert.ok(backAbsent.success);
-      assert.deepEqual(backAbsent.value.report.asked, []);
-      assert.equal(backAbsent.value.report.corrections, null);
-      assert.equal(backAbsent.value.motion.digest, motionDigest0);
-      assert.equal(executed.filter((n) => n === "stagingCompilation.played").length, 0);
-      const k3 = await compiler.staging.keep({ staging: "report-stage" }, storage);
-      assert.ok(k3.success && k3.value.type === "rebuilt");
-      assert.deepEqual(k3.value.compilation.report.asked, []);
+      const kept: unknown[] = [];
+      for (const stage of [wished, wished, lifts()]) {
+        assert.ok(compiler.replace([stage]).success);
+        const one = await compiler.staging.keep({ staging: "lifts" }, storage);
+        assert.ok(one.success);
+        kept.push([one.value.type, one.value.compilation.report.asked]);
+      }
+      assert.deepEqual(kept, [
+        ["rebuilt", ["corrections", "comfort"]], ["restored", ["corrections", "comfort"]], ["rebuilt", []],
+      ]);
     } finally {
       compiler.close();
     }

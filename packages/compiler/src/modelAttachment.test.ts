@@ -1,6 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
+  IAutoMovieHumanBranch,
   IAutoMovieModelDeclaration, IAutoMovieModelPlace, IAutoMovieRigidTransform, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,6 +18,7 @@ import { meetAt } from "./internal/test/trial/meetAt";
 import { momentAt } from "./internal/test/trial/momentAt";
 import { onBody } from "./internal/test/trial/onBody";
 import { spanOf } from "./internal/test/trial/spanOf";
+import { TRIAL_ORIGIN } from "./internal/test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./internal/test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "./internal/test/trial/TRIAL_WORLD";
 
@@ -205,6 +207,45 @@ test("a cap comes down on the head of a person, however high it is held", (): vo
     // The joint lies between the chin and the crown, which are 239 mm apart.
     const crown: number = rests - 0.05 - joint;
     assert.ok(crown > 0.1 && crown < 0.239, `${crown}`);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a cap keeps the warnings of its wearer through edits, failed mounts and undo", () => {
+  const compiler = new AutoMovieCompiler();
+  const adult = createAdult("adult");
+  const branches: IAutoMovieHumanBranch[] = ["missing", "gone"].map((anchor, i) => ({
+    id: `crest${i}`, anchor, frame: TRIAL_ORIGIN,
+    sections: [0, 0.1].map((at) => ({ at, outline: [
+      { x: 0, y: 0.01 }, { x: -0.01, y: 0 }, { x: 0.01, y: 0 },
+    ] })),
+  }));
+  const cap = (id: string) => compiler.model.compile({
+    ...box(), id: "cap",
+    attachment: {
+      wearer: { type: "reference", target: "human", id: adult.id }, target: "joint", id, frame: frame(),
+    },
+  });
+  try {
+    assert.ok(compiler.replace([adult]).success);
+    const clean = cap("head");
+    assert.ok(clean.success);
+    assert.ok(compiler.replace([{ ...adult, branches }]).success);
+    const direct = compiler.model.product({ target: "human", id: adult.id }, { type: "humanoid" });
+    assert.ok(direct.success);
+    const told = direct.warnings?.filter(({ segments }) => segments.includes("branches"));
+    assert.deepEqual(told?.map(({ producer, segments, severity }) => [producer, segments.slice(-3), severity]),
+      [0, 1].map((index) => ["human.polygon", ["branches", index, "anchor"], "warning"]));
+    for (const id of ["head", "missingJoint", "head"]) {
+      const mounted = cap(id);
+      assert.equal(mounted.success, id === "head");
+      if (mounted.success) assert.deepEqual(mounted.value, clean.value);
+      else assert.ok(mounted.errors.some(({ producer }) => producer === "model.attachment"));
+      assert.deepEqual(mounted.warnings?.filter(({ segments }) => segments.includes("branches")), told);
+    }
+    assert.ok(compiler.replace([adult]).success);
+    assert.deepEqual(cap("head"), clean);
   } finally {
     compiler.close();
   }

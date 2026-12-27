@@ -34,7 +34,9 @@ export namespace AutoMoviePhysicsContentsWeighing {
    *
    * @returns `masses` itself where no link holds anything.
    */
-  export function weigh({ rig, masses, read }: IProps): readonly IAutoMovieRigMass[] {
+  export function weigh(
+    { rig, masses, read }: IProps,
+  ): readonly IAutoMovieRigMass[] {
     if (!rig.rig.links.some(({ contents }) => contents?.length)) return masses;
     const byId = new Map(rig.rig.links.map((link) => [link.id, link] as const));
     return masses.map((whole, number) => {

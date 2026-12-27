@@ -1,6 +1,7 @@
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import type { IHumanSkinSurface } from "./IHumanSkinSurface";
 import { blanchHumanKnuckles } from "./blanchHumanKnuckles";
+import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
 import { mottleHumanSkin } from "./mottleHumanSkin";
 import { weighHumanEars } from "./weighHumanEars";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
@@ -26,15 +27,17 @@ export function weighHumanSkinFlush(
   const free: Float32Array = weighHumanEars(
     positions,
     indices,
-    Uint8Array.from(
-      { length: count },
-      (_: unknown, v: number): number =>
-        Number(HUMAN_EAR_OWNERS.has(skin.owners[skin.coordinates[3 * v]!]!)),
+    Uint8Array.from({ length: count }, (_: unknown, v: number): number =>
+      Number(HUMAN_EAR_OWNERS.has(skin.owners[skin.coordinates[3 * v]!]!)),
     ),
   );
   const lids: Float32Array = weighHumanLidMargins(skin);
   const joints: Float32Array = weighHumanSkinNear(surface, FINGERS, KNUCKLE);
-  const pale: Float32Array = blanchHumanKnuckles(skin.restBones, positions, normals);
+  const pale: Float32Array = blanchHumanKnuckles(
+    locateHumanFingerJoints(skin.restBones),
+    positions,
+    normals,
+  );
   const plates: readonly number[] = Array.from(
     parts.nail.vertices,
     (v: number): number => 3 * v,
@@ -55,11 +58,12 @@ export function weighHumanSkinFlush(
     // The last joint of a finger lies within three of its reaches from the nail.
     if (joints[v]! > 1e-4) {
       let square: number = Infinity;
-      for (const at of plates)
-        square = Math.min(
-          square,
-          (x - positions[at]!) ** 2 + (y - positions[at + 1]!) ** 2 + (z - positions[at + 2]!) ** 2,
-        );
+      for (const at of plates) {
+        const dx: number = x - positions[at]!;
+        const dy: number = y - positions[at + 1]!;
+        const dz: number = z - positions[at + 2]!;
+        square = Math.min(square, dx * dx + dy * dy + dz * dz);
+      }
       fold = weighHumanNailFold(Math.sqrt(square));
     }
     const red: number = Math.max(

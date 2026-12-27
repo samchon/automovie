@@ -46,13 +46,14 @@ export async function trimPageArchives(
   return {
     dropped,
     inUse,
+    kept: sumBytes(archives) - sumBytes(dropped),
     leftovers: leftovers.length,
-    freed: [...dropped, ...leftovers].reduce(
-      (sum: number, { bytes }: { readonly bytes: number }): number =>
-        sum + bytes,
-      0,
-    ),
+    freed: sumBytes([...dropped, ...leftovers]),
   };
+}
+
+function sumBytes(files: readonly { readonly bytes: number }[]): number {
+  return files.reduce((sum, { bytes }): number => sum + bytes, 0);
 }
 
 /** Remove an archive unless it was used or replaced since it was listed. */

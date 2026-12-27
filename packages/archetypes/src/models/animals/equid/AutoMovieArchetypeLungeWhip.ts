@@ -7,6 +7,7 @@ import type {
 import { LUNGE_WHIP_BUILD } from "../../../internal/tack/LUNGE_WHIP_BUILD";
 import { LUNGE_WHIP_COLORS } from "../../../internal/tack/LUNGE_WHIP_COLORS";
 import { declareLungeWhip } from "../../../internal/tack/declareLungeWhip";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The whip a handler points at a lunged equid's quarters. */
 export namespace AutoMovieArchetypeLungeWhip {
@@ -18,7 +19,8 @@ export namespace AutoMovieArchetypeLungeWhip {
    * where the whip hand closes. At rest the lash is gathered: it lies folded
    * back beside the stock's end. With a measured `matter` it is a cord that falls
    * and swings from the tip. Otherwise `lash`, `lashEnd` and `popper` open its
-   * folds, and at the end of all three it runs straight on from the tip.
+   * folds, and at the end of all three it runs straight on from the tip. High `detail`
+   * binds the handle, tapers the stock and a stiff lash, and knots the popper.
    *
    * @param params The model's id and its own sizes.
    * @returns The shaft and grip declaration.
@@ -72,7 +74,7 @@ export namespace AutoMovieArchetypeLungeWhip {
   export const COLORS: Readonly<Record<Colored, string>> = LUNGE_WHIP_COLORS;
 
   /** The model's scene id and its own sizes. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `lungeWhip` when absent. */
     id?: string;

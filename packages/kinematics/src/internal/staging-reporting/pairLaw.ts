@@ -1,5 +1,3 @@
-import type { IAutoMovieResolvedStaging } from "@automovie/interface";
-
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPairLaw } from "./IPairLaw";
 import type { IPairRules } from "./IPairRules";
@@ -21,6 +19,9 @@ import { containsUnit } from "./containsUnit";
  * The shared clearance speaks of the drawn surfaces where both links state how far these stand out.
  * It does not count between the links of one body, which overlap as their rig was built.
  *
+ * A distance counts as kept until it is missed by the whole tolerance that is declared for it. A solve and a
+ * way around aim half of it further out, so that what lies between two solved seconds still counts.
+ *
  * Another way is looked for where a distance is to be kept, and around a touch, which itself stays.
  * What is stated to be solid, to stick or to be passed through is led nowhere.
  *
@@ -28,12 +29,14 @@ import { containsUnit } from "./containsUnit";
  * what it keeps.
  */
 export function pairLaw(
-  { meetings, rigs, second, staging, touches }: IPairRules,
+  { drawn, meetings, rigs, second, staging, touches }: IPairRules,
   a: ISolidUnit,
   b: ISolidUnit,
 ): IPairLaw | string | null {
   const { clearance, tolerance } = staging.staging;
-  const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
+  const allowed: number = clearance?.tolerance ?? tolerance.distance;
+  // Solids that may touch share the tolerance: one half is the depth of the touch, and the other one is the miss.
+  const slack: number = allowed / 2;
   const isFirst = (
     rule: AutoMovieKinematicsClearanceMeasuring.IRule,
   ): boolean => holds(rule.a, a) && holds(rule.b, b);
@@ -73,8 +76,8 @@ export function pairLaw(
   ): IPairLaw => ({
     type: "clear",
     isFirstInside: false,
-    gap: margin + drawnOut(staging, a, b),
-    slack,
+    gap: margin + drawnOut(drawn, a, b),
+    slack: allowed,
     statement,
     away: true,
     yields,
@@ -141,7 +144,7 @@ export function pairLaw(
       type: rule.type === "apart" ? "clear" : "inside",
       isFirstInside: isFirst(rule),
       gap: rule.gap,
-      slack: rule.tolerance / 2,
+      slack: rule.tolerance,
       statement: -1,
       away: true,
       yields: null,
@@ -157,25 +160,13 @@ function leadsAway({ by, core }: ITouch, second: number): boolean {
 
 /** How far the drawn surfaces of both links stand out of their solids together, or 0 where one does not state it. */
 function drawnOut(
-  { bodies }: IAutoMovieResolvedStaging,
+  drawn: IPairRules["drawn"],
   a: ISolidUnit,
   b: ISolidUnit,
 ): number {
-  const one: number | undefined = drawnOf(bodies, a);
-  if (one === undefined) return 0;
-  const other: number | undefined = drawnOf(bodies, b);
-  return other === undefined ? 0 : one + other;
-}
-
-function drawnOf(
-  bodies: IAutoMovieResolvedStaging["bodies"],
-  { body, link }: ISolidUnit,
-): number | undefined {
-  const { links, rig } = bodies[body]!.rig;
-  const id: string = links[link]!.id;
-  for (let i: number = 0; i < rig.links.length; ++i)
-    if (rig.links[i]!.id === id) return rig.links[i]!.drawn;
-  return undefined;
+  const one: number | undefined = drawn[a.body]![a.link];
+  const other: number | undefined = drawn[b.body]![b.link];
+  return one === undefined || other === undefined ? 0 : one + other;
 }
 
 function holds(

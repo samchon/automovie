@@ -53,12 +53,35 @@ export function declareTrampoline(
     { name: "leg-3", x: "max", z: "min", out: { x: 1, z: -1 } },
     { name: "leg-4", x: "min", z: "min", out: { x: -1, z: -1 } },
   ] as const;
-  const half = { x: { operator: "*", left: 0.5, right: width }, z: { operator: "*", left: 0.5, right: length } } as const;
+  const half = {
+    x: { operator: "*", left: 0.5, right: width },
+    z: { operator: "*", left: 0.5, right: length },
+  } as const;
   const edges = [
-    { id: "leftHemEdge", side: { x: 1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
-    { id: "rightHemEdge", side: { x: -1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
-    { id: "frontHemEdge", side: { x: 0, z: 1 }, along: { x: 1, y: 0, z: 0 }, run: width },
-    { id: "backHemEdge", side: { x: 0, z: -1 }, along: { x: 1, y: 0, z: 0 }, run: width },
+    {
+      id: "leftHemEdge",
+      side: { x: 1, z: 0 },
+      along: { x: 0, y: 0, z: 1 },
+      run: length,
+    },
+    {
+      id: "rightHemEdge",
+      side: { x: -1, z: 0 },
+      along: { x: 0, y: 0, z: 1 },
+      run: length,
+    },
+    {
+      id: "frontHemEdge",
+      side: { x: 0, z: 1 },
+      along: { x: 1, y: 0, z: 0 },
+      run: width,
+    },
+    {
+      id: "backHemEdge",
+      side: { x: 0, z: -1 },
+      along: { x: 1, y: 0, z: 0 },
+      run: width,
+    },
   ] as const;
   const { cloth } = params;
   const { radius } = params.springs;

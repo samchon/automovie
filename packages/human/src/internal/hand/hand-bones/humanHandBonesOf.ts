@@ -1,5 +1,9 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type { AutoMovieHumanSex, AutoMovieVector3Tuple, IAutoMovieHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanPosture,
+} from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import type { IHumanHandMeasures } from "../../body-anatomy/IHumanHandMeasures";
@@ -54,11 +58,14 @@ export function humanHandBonesOf(
   // The knuckles lie side by side as the middle joints of the fingers would, with one
   // gap between any two. ESTIMATE: the breadth of a finger goes with that of the hand.
   const k: 0 | 1 = sex === "female" ? 0 : 1;
-  const scale: number = given.breadth / HUMAN_MEASURE_TABLE[sex].handBreadth[0]!;
+  const scale: number = given.breadth /
+    HUMAN_MEASURE_TABLE[sex].handBreadth[0]!;
   const widths: number[] = HAND_DIGIT_JOINTS[k].slice(1)
     .map(([, middle]): number => scale * middle.breadth);
   const gap: number =
-    (given.breadth - widths.reduce((total: number, width: number): number => total + width, 0)) / 3;
+    (given.breadth -
+      widths.reduce((total: number, width: number): number => total + width, 0)) /
+      3;
   const centres: number[] = [];
   let edge: number = given.breadth / 2;
   for (const width of widths) {
@@ -100,22 +107,28 @@ export function humanHandBonesOf(
     given.little,
   ];
   for (let index: number = 0; index < NAMES.length; index++) {
-    const length: number = taken[index] ?? external * HUMAN_HAND_PROPORTIONS.external[index]!;
+    const length: number = taken[index] ??
+      external * HUMAN_HAND_PROPORTIONS.external[index]!;
     const web: number = WEB[index]! * length;
-    const first: number = web + HUMAN_HAND_PROPORTIONS.joints[index]![0] * length;
-    const second: number = web + HUMAN_HAND_PROPORTIONS.joints[index]![1] * length;
+    const first: number = web +
+      HUMAN_HAND_PROPORTIONS.joints[index]![0] * length;
+    const second: number = web +
+      HUMAN_HAND_PROPORTIONS.joints[index]![1] * length;
     const { spread, flexion, pip: middleBend, dip: distalBend }: IAutoMovieHumanPosture.IFinger =
       posture.fingers[KEYS[index]!];
-    const proximal: AutoMovieVector3Tuple = humanHandJointsToward(frame, spread, flexion);
+    // Keep the plane of the spread ray. Projecting the palm again after
+    // each joint reverses the bend once the finger passes the palm normal.
+    const ray = humanHandJointsToward(frame, spread, 0);
+    const proximal = turnHumanDigitTowardPalm(ray, frame.palmar, flexion);
     const middle: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
-      proximal,
+      ray,
       frame.palmar,
-      middleBend,
+      flexion + middleBend,
     );
     const distal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
-      middle,
+      ray,
       frame.palmar,
-      distalBend,
+      flexion + middleBend + distalBend,
     );
     const mcp: AutoMovieVector3Tuple = mcps[index]!;
     const pip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
@@ -194,7 +207,12 @@ const NAMES: readonly IHumanHandBones.Finger[] = [
 ];
 
 /** The same fingers in the posture. */
-const KEYS: readonly (keyof IHumanPosture["fingers"])[] = ["index", "middle", "ring", "little"];
+const KEYS: readonly (keyof IHumanPosture["fingers"])[] = [
+  "index",
+  "middle",
+  "ring",
+  "little",
+];
 
 /**
  * Reddy 2024 total metacarpal lengths over the third, thumb first.

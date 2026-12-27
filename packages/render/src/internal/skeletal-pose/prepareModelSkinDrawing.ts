@@ -18,7 +18,7 @@ import { prepareSkinWriter } from "./prepareSkinWriter";
 import { readSkinTrack } from "./readSkinTrack";
 
 /**
- * Prepare the drawing of the skins of one copy of a model that solve contacts, folds or strain.
+ * Prepare the drawing of the skins of one copy of a model.
  *
  * All copies of a model share what its skins are solved by, until an edit gives a copy a shape
  * of its own. The solving waits for the first pose, so a copy that only plays tracks never
@@ -38,29 +38,38 @@ export function prepareModelSkinDrawing(
   let shape: IAutoMovieModel = model;
   let solved: AutoMovieGeometrySkinKeys.IModel | null = null;
   const skins: ReadonlyMap<string, ISkin> = new Map(
-    [...drawn].map(([id, skin]) => [id, {
-      mesh: skin.pieces[0]!.mesh,
-      weigh: prepareWeights(skin),
-      write: prepareSkinWriter(skin, owned),
-      rest: skin.mesh.positions,
-      kept: [],
-    }]),
+    [...drawn].map(([id, skin]) => [
+      id,
+      {
+        mesh: skin.pieces[0]!.mesh,
+        weigh: solvesSkin(skin) ? prepareWeights(skin) : null,
+        write: prepareSkinWriter(skin, owned),
+        rest: skin.mesh.positions,
+        laid: null,
+      },
+    ]),
+  );
+  const solves: boolean = [...skins.values()].some(
+    ({ weigh }): boolean => weigh !== null,
   );
   let lastTracks: readonly IAutoMovieSkinTrack[] | null = null;
   let tracksByPart: Map<string, IAutoMovieSkinTrack> | null = null;
   return {
+    solves,
     pose: (posed, onContact): void => {
+      for (const { weigh, write, rest } of skins.values())
+        if (!weigh) write(rest, NO_VERTICES, []);
+      if (!solves) return;
       for (const { part, reach, draw } of solversOf().skins) {
         const skin: ISkin | undefined = skins.get(part);
-        if (!skin) continue;
+        if (!skin?.weigh) continue;
         const start: number = onContact ? performance.now() : 0;
         const weights: readonly number[] = skin.weigh();
-        let surface: AutoMovieGeometrySkinKeys.ISurface | undefined = recall(skin.kept, posed.frames, weights);
-        if (!surface) {
-          surface = draw(posed, weights);
-          skin.kept.unshift({ frames: posed.frames.slice(), weights, surface });
-          skin.kept.length = Math.min(skin.kept.length, KEPT_POSES);
-        }
+        if (
+          !skin.laid || !same(skin.laid.frames, posed.frames) || !same(skin.laid.weights, weights)
+        )
+          skin.laid = { frames: posed.frames.slice(), weights, surface: draw(posed, weights) };
+        const { surface } = skin.laid;
         skin.write(skin.rest, reach, [{ surface, weight: 1 }]);
         nameSkinMiss(skin.mesh, surface.missed);
         onContact?.(performance.now() - start, surface.regions, surface.vertices.length);
@@ -99,7 +108,8 @@ export function prepareModelSkinDrawing(
 
   function solversOf(): AutoMovieGeometrySkinKeys.IModel {
     if (solved) return solved;
-    solved = shape === model ? shared() : AutoMovieGeometrySkinKeys.prepareModel(shape, shared());
+    solved =
+      shape === model ? shared() : AutoMovieGeometrySkinKeys.prepareModel(shape, shared());
     for (const part of solved.lost) {
       const mesh: THREE.Mesh | undefined = skins.get(part)?.mesh;
       if (mesh) setDrawFault(mesh, {
@@ -115,7 +125,12 @@ export function prepareModelSkinDrawing(
     renew({
       ...shape,
       parts: shape.parts.map((one): IAutoMovieModelPart =>
-        one.id === part ? { ...one, geometry: { type: "mesh", mesh: { ...meshOf(one), ...by } } } : one,
+        one.id === part
+          ? {
+              ...one,
+              geometry: { type: "mesh", mesh: { ...meshOf(one), ...by } },
+            }
+          : one,
       ),
     });
   }
@@ -123,12 +138,9 @@ export function prepareModelSkinDrawing(
   function renew(next: IAutoMovieModel): void {
     shape = next;
     solved = null;
-    for (const { kept } of skins.values()) kept.length = 0;
+    for (const skin of skins.values()) skin.laid = null;
   }
 }
-
-/** Poses whose surfaces stay. A film frame draws one pose, measures the motion from another, and draws the first again. */
-const KEPT_POSES: number = 2;
 
 const NO_VERTICES: Int32Array = new Int32Array(0);
 
@@ -137,39 +149,33 @@ interface ISkin {
   /** The mesh that carries what is wrong with the skin. */
   readonly mesh: THREE.Mesh;
 
-  /** Read the weights of all targets as they are drawn. */
-  readonly weigh: () => readonly number[];
+  /** Read the weights of all targets as they are drawn, or null for a skin that solves nothing by itself. */
+  readonly weigh: (() => readonly number[]) | null;
 
   readonly write: ISkinWriter;
 
   /** The rest positions of the shape, metres. */
   rest: ArrayLike<number>;
 
-  /** The latest surfaces, the newest first. */
-  readonly kept: IKept[];
+  /** The surface of the pose that was laid last, or null for a shape without one. */
+  laid: ILaid | null;
 }
 
-interface IKept {
+interface ILaid {
   readonly frames: Float64Array;
   readonly weights: readonly number[];
   readonly surface: AutoMovieGeometrySkinKeys.ISurface;
 }
 
-/** Find the surface of the same pose, and make it the newest. */
-function recall(
-  kept: IKept[],
-  frames: Float64Array,
-  weights: readonly number[],
-): AutoMovieGeometrySkinKeys.ISurface | undefined {
-  const at: number = kept.findIndex(
-    (one) =>
-      one.frames.every((value, i) => value === frames[i]) &&
-      one.weights.every((value, i) => value === weights[i]),
-  );
-  if (at < 0) return undefined;
-  const [found] = kept.splice(at, 1);
-  kept.unshift(found!);
-  return found!.surface;
+/** Whether a pose of the joints alone gives a skin contacts, folds or strain. */
+function solvesSkin({ mesh: { contact, skin } }: IDrawnSkin): boolean {
+  return Boolean(contact || skin?.strain || skin?.correctives);
+}
+
+/** Whether two rows of one length hold equal numbers. */
+function same(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /**
@@ -178,7 +184,9 @@ function recall(
  * Each piece has its own list of influences, and every copy of a target has the same weight, so
  * one occurrence of each is read. A target that no piece draws has no weight.
  */
-function prepareWeights({ mesh: { targets = [] }, pieces }: IDrawnSkin): () => readonly number[] {
+function prepareWeights(
+  { mesh: { targets = [] }, pieces }: IDrawnSkin,
+): () => readonly number[] {
   const places: ({ readonly mesh: THREE.Mesh; readonly index: number } | undefined)[] =
     targets.map(() => undefined);
   for (const { mesh } of pieces) {
@@ -188,7 +196,9 @@ function prepareWeights({ mesh: { targets = [] }, pieces }: IDrawnSkin): () => r
       places[sources?.[index] ?? index] ??= { mesh, index };
   }
   return () => places.map((place) =>
-    place === undefined ? 0 : (place.mesh.morphTargetInfluences?.[place.index] ?? 0),
+    place === undefined
+      ? 0
+      : (place.mesh.morphTargetInfluences?.[place.index] ?? 0),
   );
 }
 
@@ -202,7 +212,9 @@ function retarget(
   target: IAutoMovieMeshMorphTarget,
   deltas: readonly IAutoMovieRenderShapeMorphDelta[],
 ): IAutoMovieMeshMorphTarget {
-  const delta: IAutoMovieRenderShapeMorphDelta | undefined = deltas.find(({ name }) => name === target.name);
+  const delta: IAutoMovieRenderShapeMorphDelta | undefined = deltas.find(
+    ({ name }) => name === target.name,
+  );
   return delta
     ? {
         ...target,

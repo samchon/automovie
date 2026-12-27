@@ -13,6 +13,7 @@ import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import type { IViteConfigLoader } from "./IViteConfigLoader";
+import { createBundleInputPlugin } from "./createBundleInputPlugin";
 import { createFrameTransport } from "./createFrameTransport";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { createPageArchiveMemory } from "./createPageArchiveMemory";
@@ -40,7 +41,7 @@ import { writeProductionModulePage } from "./writeProductionModulePage";
  * dependency bundles (`settleProductionPageDependencies`).
  *
  * A production that links a package to its sources gets its whole page as one
- * bundle built for this run (`writeLinkedDrawProgram`).
+ * bundle, built again after an edit (`writeLinkedDrawProgram`).
  */
 export async function serveProductionDrawPage(
   props: AutoMovieHostPage.IServeDrawPageInput,
@@ -51,13 +52,13 @@ export async function serveProductionDrawPage(
     vite,
     props.root,
   );
-  // Host-owned archive and bundle reuse: created with the server,
-  // released by the returned handle's close or startup failure, never shared
-  // beyond this invocation.
+  // Host-owned archive reuse: created with the server, released by the
+  // returned handle's close or startup failure, never shared beyond this
+  // invocation.
   const archives: IPageArchiveMemory | undefined =
     props.reuseArchives === true ? createPageArchiveMemory() : undefined;
-  const bundleCache: Map<string, string> = new Map();
   let linked: ILinkedDrawProgram | undefined;
+  let bundled: readonly string[] | undefined;
   let page: AutoMovieHostProductionPage.IWrittenPage | undefined;
   let archivePlugin: IPageArchivePlugin | undefined;
   let server: IViteDevServer | undefined;
@@ -75,7 +76,6 @@ export async function serveProductionDrawPage(
     await run((): void => transport?.clear());
     await run((): Promise<void> | undefined => archivePlugin?.close());
     await run((): void => archives?.clear());
-    await run((): void => bundleCache.clear());
     await run((): Promise<void> | undefined => server?.close());
     await run((): void => page?.remove());
     await run((): void => linked?.remove());
@@ -113,7 +113,6 @@ export async function serveProductionDrawPage(
     transport = frames;
     archivePlugin = createPageArchivePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
-      bundleCache,
       ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
       ...(archives === undefined ? {} : { archives }),
     });
@@ -131,6 +130,9 @@ export async function serveProductionDrawPage(
               esbuildOptions: {
                 plugins: [
                   createPositionBundlePlugin(createSourcePositions(props.root)),
+                  createBundleInputPlugin((files): void => {
+                    bundled = files;
+                  }),
                 ],
               },
             },
@@ -166,6 +168,8 @@ export async function serveProductionDrawPage(
       );
     await server.listen();
     await settleProductionPageDependencies(client, `/${page.entryScript}`);
+    // Vite tells nothing where it took the bundle of an earlier run.
+    if (bundled !== undefined) linked?.keep(bundled);
     served?.();
     return {
       url: `http://127.0.0.1:${port}/${page.entry}`,

@@ -1,4 +1,7 @@
-import type { IAutoMovieCompiledModel, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILineSection } from "./ILineSection";
 
@@ -6,5 +9,7 @@ import type { ILineSection } from "./ILineSection";
 export function lineSection(
   { radius, section }: IAutoMovieCompiledModel.ILine, across: IAutoMovieVector3 | null,
 ): ILineSection {
-  return section ? { width: section.width, thickness: section.thickness, across: across! } : radius!;
+  return section
+    ? { width: section.width, thickness: section.thickness, across: across! }
+    : radius!;
 }

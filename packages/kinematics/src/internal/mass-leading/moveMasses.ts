@@ -12,19 +12,26 @@ import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { tellAt } from "../finding-placing/tellAt";
 import type { IMovement } from "../leg-solving/IMovement";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import type { IOutside } from "../outside-influence/IOutside";
 import { rootUnderMass } from "../root-carrying/rootUnderMass";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
+import { lookUntil } from "../span-correcting/lookUntil";
+import { applyJointImpacts } from "../strike-resolving/applyJointImpacts";
 import { meetOutside } from "../strike-resolving/meetOutside";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { IMassAsked } from "./IMassAsked";
+import type { IMassFound } from "./IMassFound";
 import type { IMassGroup } from "./IMassGroup";
 import { askLed } from "./askLed";
 import { beginMass } from "./beginMass";
+import { countSeen } from "./countSeen";
 import { endMass } from "./endMass";
 import { findMassGroups } from "./findMassGroups";
+import { leadInWorld } from "./leadInWorld";
+import { prepareMassReaders } from "./prepareMassReaders";
 import { wayOfMass } from "./wayOfMass";
 import { weighPhase } from "./weighPhase";
 import { wishMass } from "./wishMass";
@@ -33,9 +40,11 @@ import { wishMass } from "./wishMass";
  * Move the common masses that one step works on over their contacts and through the air, and
  * place the roots that only a mass carries.
  *
- * One call covers all phases to the end of a time, because what comes later decides how a mass sets off.
+ * What comes later decides how a mass sets off, so one call covers all later phases that still move it by more
+ * than a part of the tolerance, or all to the end of its time where masses hold each other.
  * What lies behind the seconds that this step finishes is found again by a later one. So only the way up to
- * there is laid, and only what stands against that one is told.
+ * there is laid, and only what stands against that one is told. A way that is called off at a known cut is laid
+ * no farther than it is looked at (`lookUntil`).
  *
  * Masses that hold each other are moved by one call, and any other one by its own. The joints
  * stay as they are in `pieces`. So the call can be repeated with the joints as they were
@@ -48,6 +57,7 @@ import { wishMass } from "./wishMass";
  * @param tipped Bodies on a known way that their contacts do not bear.
  * @param part What the names of the answers end with. Each call of one step has its own.
  * @param corrections Corrections already present in the pieces of the preceding round.
+ * @param known Groups that the caller found. They count as long as nothing changes what they were found from.
  */
 export function moveMasses(
   timed: ITimed,
@@ -58,30 +68,62 @@ export function moveMasses(
   tipped: readonly IMassAsked[],
   part: string,
   corrections?: readonly IAutoMovieResolvedPieces[],
+  known?: IMassFound,
 ): IAutoMovieStagingResult<IMassed> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
+  // Before the poses are known nobody can tell how far behind a cut the way still counts.
+  const looked: number = targets.length === 0
+    ? Infinity
+    : lookUntil(timed, targets);
+  const planned: readonly IMassAsked[] = askLed(timed, step);
   const asked: readonly IMassAsked[] = [
-    ...askLed(timed, step),
+    ...(looked === Infinity ? planned : planned.flatMap((
+      one,
+    ): readonly IMassAsked[] => {
+      if (one.interval.start >= looked) return [];
+      return [(one.until ?? Infinity) <= looked ? one : { ...one, until: looked }];
+    })),
     ...tipped.filter(({ interval: { start, end } }) => start < end),
   ];
   // What the declared impacts give follows from the speeds of now, so each call finds it anew. What is
   // wrong with one is told also where no mass moves.
-  const outside: IOutside = meetOutside(timed, pieces, movement.outside, step);
+  const outside: IOutside = meetOutside(timed, pieces, movement.outside, step, (
+    second: number,
+    changed: ReadonlyMap<number, ReadonlyMap<number, number>>,
+  ): readonly IAutoMovieResolvedPieces[] => {
+    const applied: IAutoMovieStagingResult<IMovement> = applyJointImpacts(timed, movement, targets, step, second, changed);
+    if (!applied.success)
+      applied.errors.forEach((
+      finding: IPasses.IFinding,
+    ): void => passes.tell(finding, second));
+    else if (applied.value !== movement) {
+      movement = applied.value;
+      pieces = movement.pieces;
+    }
+    return pieces;
+  });
   if (asked.length === 0)
     return { success: true, value: { movement, held: [] } };
-  const found: ReturnType<typeof findMassGroups> = findMassGroups(
-    timed,
-    pieces,
-    step,
-    asked,
-    outside,
-  );
+  const isKnown: boolean =
+    known !== undefined &&
+    known.pieces === pieces &&
+    known.outside === outside &&
+    known.asked.length === asked.length &&
+    known.asked.every((one, index) => isSameAsked(one, asked[index]!));
+  const found: ReturnType<typeof findMassGroups> = isKnown
+    ? { success: true, value: known! }
+    : findMassGroups(timed, pieces, step, asked, outside);
   if (!found.success) return found;
   const { groups, holds } = found.value;
+  // Every group reads the same movement, and what one of its answers changes is laid on another one.
+  const massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  );
 
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
-  const led: IMovement.ILed[] = [...movement.led];
+  let { led } = movement;
   let masses: IMovement.IMass[] = [...movement.masses];
   const held: IAutoMovieStagingHeld[] = [];
   for (const members of joinGroups(groups.length, holds)) {
@@ -131,6 +173,7 @@ export function moveMasses(
         told,
         groups[index]!,
         (second) => isHeld(index, second),
+        members.length === 1,
       );
       if (!input.success) return blame(input, groups[index]!.body);
       inputs.push(input.value);
@@ -171,14 +214,21 @@ export function moveMasses(
           const { bodies, contacts } = phaseDuring(group, record.interval);
           const bearing: number[] = contacts.map(({ at }) => at.relation);
           for (const { a, b, interval, relation } of holds)
-            if ((a === index || b === index) && overlapInTime(interval, record.interval))
+            if (
+              (a === index || b === index) && overlapInTime(interval, record.interval)
+            )
               bearing.push(relation);
-          return { ...record, bodies: Int32Array.from(bodies), bearing: Int32Array.from(bearing) };
+          return { ...record, bodies: Int32Array.from(bodies), bearing: Int32Array.from(bearing), leads: group.isLed };
         });
       // Without a movement of its mass a body stays on its first way.
       const root: IAutoMovieStagingResult<IRootCurves | null> = group.isLed && own.length > 0
-        ? rootUnderMass(told, pieces, groups[index]!, own, (second) =>
-            isHeld(index, second),
+        ? rootUnderMass(
+            told,
+            pieces,
+            groups[index]!,
+            own,
+            (second) => isHeld(index, second),
+            massOf,
           )
         : { success: true, value: null };
       if (!root.success) return blame(root, group.body);
@@ -215,27 +265,34 @@ export function moveMasses(
     );
   }
 
+  /** @param isAlone Whether nothing joins it to another mass, so it needs no more of its phases than it sees. */
   function prepare(
     told: ITimed,
     group: IMassGroup,
     isHeldAt: (second: number) => boolean,
+    isAlone: boolean,
   ): IAutoMovieStagingResult<IGroup> {
     const phases: AutoMovieKinematicsMassMovement.IPhase[] = [];
     const silent: ITimed = {
       ...told,
       passes: { ...passes, tell: () => undefined },
     };
-    for (const [index, { interval }] of group.phases.entries()) {
+    const weigh = (
+      index: number,
+    ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> => {
       const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(
-        interval.start < group.until ? told : silent,
+        group.phases[index]!.interval.start < group.until ? told : silent,
         pieces,
         group,
         index,
         outside,
+        massOf,
       );
-      if (!phase.success) return phase;
-      phases.push(phase.value);
-    }
+      if (phase.success) phases.push(phase.value);
+      return phase;
+    };
+    const first: ReturnType<typeof weigh> = weigh(0);
+    if (!first.success) return first;
     const start: ReturnType<typeof beginMass> = beginMass(
       told,
       pieces,
@@ -244,6 +301,7 @@ export function moveMasses(
         isHeldAtStart: isHeldAt(group.phases[0]!.interval.start),
         hasStartPush: (phases[0]!.pushes?.length ?? 0) > 0,
       },
+      massOf,
     );
     if (!start.success) return start;
     const end: ReturnType<typeof endMass> = endMass(
@@ -251,18 +309,39 @@ export function moveMasses(
       pieces,
       group,
       isHeldAt(group.phases.at(-1)!.interval.end),
+      massOf,
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets, start.value, corrections)
+      ? wishMass(told, pieces, group, targets, start.value, corrections, groups)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
+    const wanted: readonly AutoMovieKinematicsMassMovement.IWish[] = [
+      ...wishes.value,
+      ...end.value.wishes,
+    ];
+    const seen: number = isAlone && group.isLed
+      ? countSeen(
+          group,
+          start.value,
+          end.value.state,
+          wanted,
+          gravity,
+          tolerance.distance,
+        )
+      : group.phases.length;
+    for (let index: number = 1; index < seen; ++index) {
+      const phase: ReturnType<typeof weigh> = weigh(index);
+      if (!phase.success) return phase;
+    }
+    const last: number = group.phases[seen - 1]!.interval.end;
     let base: IAutoMovieStagedCurve | null = null;
     if (!group.isLed) {
       const way: IAutoMovieStagingResult<IAutoMovieStagedCurve> = wayOfMass(
         told,
         pieces,
         group,
+        massOf,
       );
       if (!way.success) return way;
       base = way.value;
@@ -270,11 +349,13 @@ export function moveMasses(
     return {
       success: true,
       value: {
-        bodies: Int32Array.from(new Set(group.phases.flatMap(({ bodies }) => bodies))).sort(),
+        bodies: Int32Array.from(new Set(group.phases.slice(0, seen).flatMap((
+          { bodies },
+        ) => bodies))).sort(),
         phases,
         start: start.value,
         end: end.value.state,
-        wishes: [...wishes.value, ...end.value.wishes],
+        wishes: wanted.filter(({ second }) => second <= last),
         ...(base === null ? {} : { base }),
       },
     };
@@ -304,10 +385,7 @@ export function moveMasses(
       });
     stated[index] =
       { ...entry, place: write("place"), attitude: write("attitude") };
-    if (
-      !led.some((one) => one.body === body && one.interval.start <= time.start && time.end <= one.interval.end)
-    )
-      led.push({ body, interval: time });
+    led = leadInWorld(led, body, time);
   }
 
   /** A finding that names no body gets the one that it is about. */
@@ -346,6 +424,17 @@ interface IMassed {
 
   /** What stood against a place that was wanted of a mass. */
   readonly held: readonly IAutoMovieStagingHeld[];
+}
+
+/** Whether the mass of the same body is asked for the same time. */
+function isSameAsked(one: IMassAsked, other: IMassAsked): boolean {
+  return (
+    one.body === other.body &&
+    one.isLed === other.isLed &&
+    one.until === other.until &&
+    one.interval.start === other.interval.start &&
+    one.interval.end === other.interval.end
+  );
 }
 
 /** A group with the phases alone that this step finishes. */

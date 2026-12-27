@@ -10,7 +10,9 @@ export function addReadableVertexPatch(
   patch: IAutoMovieRenderMaterialShaderPatch,
 ): void {
   if (!READABLE_VERTEX_PATCHES.has(patch)) {
-    const marked: IAutoMovieRenderMaterialShaderPatch = Object.isExtensible(patch)
+    const marked: IAutoMovieRenderMaterialShaderPatch = Object.isExtensible(
+      patch,
+    )
       ? patch
       : { ...patch };
     READABLE_VERTEX_PATCHES.add(marked);

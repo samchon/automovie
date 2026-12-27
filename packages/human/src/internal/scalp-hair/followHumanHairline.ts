@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanScalpPoint,
@@ -22,7 +25,9 @@ export function followHumanHairline(
   centre: AutoMovieVector3Tuple,
   raised: number = 0,
 ): (point: AutoMovieVector3Tuple) => number {
-  const both: readonly IAutoMovieHumanScalpPoint[] = places.some(({ bearing }): boolean => bearing < 0)
+  const both: readonly IAutoMovieHumanScalpPoint[] = places.some((
+    { bearing },
+  ): boolean => bearing < 0)
     ? places
     : [...places, ...places.filter(({ bearing }): boolean => bearing > 0 && bearing < 180)
         .map(({ bearing, elevation }): IAutoMovieHumanScalpPoint => ({ bearing: -bearing, elevation }))];
@@ -37,7 +42,8 @@ export function followHumanHairline(
   /** A knot by its place in the endless row that the closed curve unrolls to. */
   function knot(i: number): readonly [number, number] {
     const turn: number = Math.floor(i / count);
-    const [bearing, elevation]: readonly [number, number] = knots[i - turn * count]!;
+    const [bearing, elevation]: readonly [number, number] = knots[i -
+      turn * count]!;
     return [bearing + 2 * Math.PI * turn, elevation];
   }
 
@@ -45,7 +51,14 @@ export function followHumanHairline(
     const [from, low]: readonly [number, number] = knot(i - 1);
     const [at, middle]: readonly [number, number] = knot(i);
     const [to, high]: readonly [number, number] = knot(i + 1);
-    return ((to - at) * (middle - low) / (at - from) + (at - from) * (high - middle) / (to - at)) /
+    return ((to -
+      at) * (middle -
+      low) / (at -
+      from) +
+      (at -
+      from) * (high -
+      middle) / (to -
+      at)) /
       (to - from);
   }
 
@@ -66,9 +79,10 @@ export function followHumanHairline(
     const x: number = point[0] - centre[0];
     const y: number = point[1] - centre[1];
     const z: number = point[2] - centre[2];
-    const level: number = Math.hypot(x, z);
-    const bearing: number = Math.atan2(z, x);
-    return Math.hypot(level, y) * (Math.atan2(y, level) - read(bearing < 0 ? bearing + 2 * Math.PI : bearing)) -
-      raised * Math.max(0, Math.cos(bearing));
+    const level: number = Math.sqrt(x * x + z * z);
+    const bearing: number = AutoMovieGeometryMath.atan2(z, x);
+    return Math.sqrt(x * x + y * y + z * z) * (AutoMovieGeometryMath.atan2(y, level) -
+      read(bearing < 0 ? bearing + 2 * Math.PI : bearing)) -
+      raised * (level === 0 ? 1 : Math.max(0, x / level));
   };
 }

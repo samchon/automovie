@@ -4,8 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { axis } from "../rigid-transforms/transform";
-import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
 import {
   acosBinary64,
   atan2Binary64,
@@ -13,6 +11,8 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import { axis } from "../rigid-transforms/transform";
+import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
 
 /** Project Rodrigues' rotation on the plane normal. Only roots, extrema and interval ends can win. */
 export function turnToPlane(
@@ -64,7 +64,9 @@ export function turnToPlane(
   ) {
     if (angle < min || angle > max) continue;
     const radians = angle * (Math.PI / 180);
-    const gap = Math.abs(a * cosBinary64(radians) + b * sinBinary64(radians) - c);
+    const gap = Math.abs(
+      a * cosBinary64(radians) + b * sinBinary64(radians) - c,
+    );
     if (
       gap < distance ||
       (gap === distance &&

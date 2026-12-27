@@ -5,14 +5,20 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { SHUTTLECOCK_BANDS } from "../../../internal/racquet-geometry/SHUTTLECOCK_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { RACQUET_DRESSES } from "../../../internal/racquet-geometry/RACQUET_DRESSES";
+import{ SHUTTLECOCK_BANDS } from "../../../internal/racquet-geometry/SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_UNITS } from "../../../internal/racquet-geometry/SHUTTLECOCK_UNITS";
 import { createShuttlecockArchetype } from "../../../internal/racquet-geometry/createShuttlecockArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a feathered shuttlecock of badminton. */
 export namespace AutoMovieArchetypeShuttlecock {
   /** The scene subject and optional fixed values for the drawn dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */
@@ -83,6 +89,8 @@ export namespace AutoMovieArchetypeShuttlecock {
    * flat top, each feather a bare quill below and a vane above. The cork
    * supplies both a sized grip and the normal of its leading strike surface.
    *
+   * Use `detail: "high"` for the rounded nose of the cork and the tape round it.
+   *
    * @param params The scene subject and optional fixed rule dimensions.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -94,7 +102,12 @@ export namespace AutoMovieArchetypeShuttlecock {
     AutoMovieArchetypeShuttlecock.Affordance,
     AutoMovieArchetypeShuttlecock.Dimension
   > {
-    return createShuttlecockArchetype(params, seed);
+    const { detail, ...cock } = params;
+    return dressModel(
+      createShuttlecockArchetype(cock, seed),
+      detail,
+      RACQUET_DRESSES.shuttlecock,
+    );
   }
 
   /** Reference feather vane measurements in metres. */

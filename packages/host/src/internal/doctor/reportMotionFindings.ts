@@ -15,7 +15,9 @@ export function reportMotionFindings(
 ): boolean {
   const statements: Map<string, IAutoMovieMotionError[]> = new Map();
   for (const error of errors) {
-    const found: IAutoMovieMotionError[] | undefined = statements.get(error.path);
+    const found: IAutoMovieMotionError[] | undefined = statements.get(
+      error.path,
+    );
     if (found === undefined) statements.set(error.path, [error]);
     else found.push(error);
   }

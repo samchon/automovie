@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
-import type { SanitaryDimension } from "./SanitaryDimension";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -9,11 +8,10 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BASIN_MIXER } from "./BASIN_MIXER";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { basinSection } from "./basinSection";
 import { declareBasinMixer } from "./declareBasinMixer";
 import { drawSanitary } from "./drawSanitary";
-
-type Dimension = SanitaryDimension;
 
 /** A worktop on a cabinet with a bowl hung in it and a mixer behind the bowl. */
 export function createKitchenSinkArchetype(
@@ -138,3 +136,5 @@ export function createKitchenSinkArchetype(
     },
   };
 }
+
+type Dimension = SanitaryDimension;

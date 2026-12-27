@@ -15,8 +15,10 @@ export interface IAutoMovieHumanBodyParameters {
 
   /**
    * Age in completed years. It bears on the mass that a share of fat stands for
-   * where neither waist nor hip is stated, and on the strength of the joints.
-   * There the age of a survey prior counts first. Omitted, each law takes the
+   * where neither waist nor hip is stated, on the strength of the joints and,
+   * below 18, on each measure that is not stated, which is then the usual one of
+   * a growing person of that stature. For the strength the age of a survey prior
+   * counts first. Omitted, each law takes the
    * age that its own documentation states.
    *
    * @type int64

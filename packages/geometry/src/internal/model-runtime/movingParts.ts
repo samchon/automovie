@@ -22,15 +22,22 @@ export function movingParts(
     const link = links.get(root);
     const clear = shape.type === "strut" ? shape.clear : link?.clear;
     if (!clear) continue;
-    const at = link ? [...linkPath(link), "clear"] : [...path(root), "shape", "clear"];
-    const members = issues.attempt("model.assembly", at, () => gather(root, clear));
+    const at = link
+      ? [...linkPath(link), "clear"]
+      : [...path(root), "shape", "clear"];
+    const members = issues.attempt("model.assembly", at, () =>
+      gather(root, clear),
+    );
     if (!members) continue;
     for (const id of members) owner.set(id, root);
     groups.set(root, [...members].slice(1));
   }
   return { owner, groups };
 
-  function gather(root: string, clear: IAutoMovieModelConnection.IClear): Set<string> {
+  function gather(
+    root: string,
+    clear: IAutoMovieModelConnection.IClear,
+  ): Set<string> {
     const members = new Set([root]);
     for (const id of clear.with ?? []) {
       if (!elements.has(id) || members.has(id))

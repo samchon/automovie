@@ -78,6 +78,12 @@ describe("The rates on both sides of a second", (): void => {
   const speed: number = 180 / Math.PI / HEIGHT;
   const exact: number = 1e-3 * speed;
 
+  test("two pieces that differ by rounding have one rate, and a jump has two", (): void => {
+    const through: IAutoMovieStagingStatement = holds("through", "begin", "end", OPEN);
+    assert.equal(solve([through], [1e-12, 0]).before, undefined);
+    assert.notEqual(solve([through], [1, 0]).before, undefined);
+  });
+
   test.each([1, -1])("a translating holder releases an aligned load at %d m/s with or without free turns", (speed) => {
     const half = { x: 0.1, y: 0.2, z: 0.3 };
     const load = createBlockRig({ id: "load", half, mass: 2, sites: [] });
@@ -282,6 +288,55 @@ describe("The rates on both sides of a second", (): void => {
     const [before, after] = ratesOf(solve([], [20, -10]));
     near(before![0]!, 20, 1e-9, "the rate before the blow");
     near(after![0]!, -10, 1e-9, "the rate behind it");
+  });
+
+  test("a jump of the movement below breaks no hold, and behind one that ends it is there in full", (): void => {
+    const ended: ISolvedKnot = solve([GOES], [20, -10]);
+    const [before, after] = ratesOf(ended);
+    near(before![0]!, speed, exact, "the held side of the first hinge");
+    near(before![1]!, 0, exact, "the held side of the second hinge");
+    near(after![0]!, speed - 30, exact, "the first hinge behind the hold");
+    const through: ISolvedKnot = solve([holds("through", "begin", "end", { type: "held", value: { keys: [key("begin", -HALF, 1), key("end", HALF, 1)] } })], [20, -10]);
+    for (const [first, second] of ratesOf(through)) {
+      near(first!, speed, exact, "the first hinge in the hold");
+      near(second!, 0, exact, "the second hinge in the hold");
+    }
+  });
+
+  test("a thing that is let go where its bearer stops at once leaves with the speed that both had", (): void => {
+    const rate: number = 60;
+    const box = createBlockRig({ id: "load", half: { x: 0.1, y: 0.2, z: 0.3 }, mass: 1, sites: [] });
+    withTimed({
+      ...TRIAL_SETTING, id: "throws", end: atMoment("end"),
+      bodies: [placeBody("carrier", createReachRig("link", ["x"], 1, 0), {}, true), placeBody("item", box)],
+      statements: [
+        momentAt("begin", 0), momentAt("release", HALF), momentAt("end", 1),
+        { type: "relation", id: "ride", meet: "frames", during: spanOf(atMoment("begin"), atMoment("release")), a: onBody("carrier", "tip"), b: onBody("item") },
+      ],
+    }, (timed) => {
+      const holder = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation");
+      const item = (start: number, end: number, by: number): IAutoMovieResolvedPieces => ({
+        body: 1, holder: by, interval: { start, end }, place: standCurve("place", [0, 0, 1], { start, end }),
+        attitude: standCurve("attitude", [0, 0, 0, 1], { start, end }), coordinates: [], still: new Float64Array(0),
+      });
+      const pieces: readonly IAutoMovieResolvedPieces[] = [{
+        body: 0, holder: -1, interval: LIFE, place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+        coordinates: [{ kind: "scalar", width: 1, times: Float64Array.of(0, HALF, 1), coefficients: Float64Array.of(-HALF * rate, rate, 0, 0, 0, 0, 0, 0) }],
+        still: Float64Array.of(0),
+      }, item(0, HALF, holder), item(HALF, 1, -1)];
+      const asked = {
+        unit: "throws/release", pieces, solved: [],
+        open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }, { body: 1, root: true, coordinates: new Int32Array(0) }],
+      };
+      const knot: ISolvedKnot = valueOf(rateSides(timed, asked, valueOf(solveSecond(timed, { ...asked, second: HALF, stated: () => true }))));
+      const [arm, load] = knot.before!.bodies;
+      near(arm!.rates![0]!, rate, 1e-6, "the bearer comes as it did");
+      near(knot.pose.bodies[0]!.rates![0]!, 0, 1e-6, "the bearer stands behind the release");
+      const goes: number = -rate * Math.PI / 180;
+      near(load!.velocity!.linear.y, goes, 1e-6, "the thing comes with its bearer");
+      near(load!.velocity!.angular.x, rate, 1e-6, "the thing turns with its bearer");
+      near(knot.pose.bodies[1]!.velocity!.linear.y, goes, 1e-6, "the thing leaves with that speed");
+    });
   });
 
   const base: IAutoMovieStagingStatement = {

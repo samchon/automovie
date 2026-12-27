@@ -14,7 +14,6 @@ import { cutBodies } from "./cutBodies";
 import { hasStandingLoads } from "./hasStandingLoads";
 import { nameStatement } from "./nameStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
-import { sameAddress } from "./sameAddress";
 import { seenSeconds } from "./seenSeconds";
 
 /**
@@ -33,18 +32,20 @@ export function findLoadOver(
   const start: number = Math.max(props.interval.start, relation.interval.start);
   const end: number = Math.min(props.interval.end, relation.interval.end);
   if (!(start < end)) return { second: null, missing: null };
-  const statement: number = staging.statements.findIndex(({ address }) =>
-    sameAddress(address, relation.statement),
-  );
+  const context: IMeasureContext = createContext(props, null);
+  const statement: number = context.statementAt(relation.statement);
   const resolved = staging.statements[statement];
   if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
     return { second: null, missing: `staging relation ${nameStatement(relation.statement)}` };
 
   // Precompute the non-fixed body sets of both frames once outside the scan & bisection loops.
-  const context: IMeasureContext = createContext(props, null);
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
-    frameBodies(resolved.frames[0]!).filter((body) => !staging.bodies[body]!.fixed),
-    frameBodies(resolved.frames[1]!).filter((body) => !staging.bodies[body]!.fixed),
+    frameBodies(resolved.frames[0]!).filter(
+      (body) => !staging.bodies[body]!.fixed,
+    ),
+    frameBodies(resolved.frames[1]!).filter(
+      (body) => !staging.bodies[body]!.fixed,
+    ),
   ];
   const distance: number = staging.staging.tolerance.distance;
   const measure = prepareBearingMeasure(context);
@@ -52,7 +53,10 @@ export function findLoadOver(
     [bBodies, aBodies],
     [aBodies, bBodies],
   ];
-  const sizeAt = (second: number, side: AutoMovieCompilerSide): number | string => {
+  const sizeAt = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): number | string => {
     let missing: string | null = null;
     for (const [own, other] of sides) {
       if (own.length === 0) continue;
@@ -61,7 +65,6 @@ export function findLoadOver(
         second,
         side,
         distance,
-        true,
       );
       if ("type" in found) {
         missing ??= found.missing;
@@ -74,19 +77,24 @@ export function findLoadOver(
         if (!other.some((body) => found.bodies.includes(body))) return 0;
         continue;
       }
-      if (!found.support.loads)
+      if (!found.loads)
         return `contacts that can bear what relation ${nameStatement(resolved.address)} holds`;
-      return AutoMovieGeometryVector3.length(
-        found.support.loads[contactIndex]!.force,
-      );
+      return AutoMovieGeometryVector3.length(found.loads[contactIndex]!.force);
     }
     return missing ?? `force of relation ${nameStatement(resolved.address)}`;
   };
   const cuts: ReadonlySet<number> = new Set(
-    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }),
+    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), {
+      start,
+      end,
+    }),
   );
-  const fixed: number | string | null = hasStandingLoads(context, { start, end })
-    ? sizeAt(start, "right") : null;
+  const fixed: number | string | null = hasStandingLoads(context, {
+    start,
+    end,
+  })
+    ? sizeAt(start, "right")
+    : null;
   let below: number = start;
   const check = (
     second: number,
@@ -103,7 +111,8 @@ export function findLoadOver(
       const middle: number = below + (above - below) / 2;
       if (!(below < middle && middle < above)) break;
       const between: number | string = sizeAt(middle, "right");
-      if (typeof between === "string") return { second: null, missing: between };
+      if (typeof between === "string")
+        return { second: null, missing: between };
       if (between > most) above = middle;
       else below = middle;
     }

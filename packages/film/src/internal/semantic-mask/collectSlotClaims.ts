@@ -8,7 +8,9 @@ import type { IClaim } from "./IClaim";
  * whose colour it has.
  */
 export function collectSlotClaims(subject: IAutoMovieRenderContent): IClaim[] {
-  return (subject.populations ?? []).flatMap(({ id, count, heroes }): IClaim[] => {
+  return (subject.populations ?? []).flatMap((
+    { id, count, heroes },
+  ): IClaim[] => {
     const nodes: ReadonlySet<number> = new Set(
       heroes.map(({ slot }): number => slot),
     );

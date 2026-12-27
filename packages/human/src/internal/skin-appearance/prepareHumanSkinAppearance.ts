@@ -22,6 +22,7 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 import type { IHumanSkinRegion } from "./IHumanSkinRegion";
+import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { deriveHumanSeed } from "./deriveHumanSeed";
 import { paintHumanIris } from "./paintHumanIris";
@@ -74,6 +75,7 @@ export function prepareHumanSkinAppearance(
   imaged: boolean = false,
   globe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>,
   table: readonly IHumanSkinRegion[] = HUMAN_SKIN_REGIONS,
+  parts?: IHumanSkinRegions,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
   appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
@@ -102,7 +104,9 @@ export function prepareHumanSkinAppearance(
       throw new Error("Stale skin appearance generation");
     if (pigmentation === undefined && appearance === undefined)
       return undefined;
-    const oil: number | null = appearance === undefined ? null : appearance.oiliness;
+    const oil: number | null = appearance === undefined
+      ? null
+      : appearance.oiliness;
     if (pigmentation === undefined) {
       if (last?.base === null && last.specularIntensity === oil) return last;
       last = {
@@ -140,10 +144,14 @@ export function prepareHumanSkinAppearance(
       rows = undefined;
       tone = undefined;
     }
-    const scales: readonly number[] = table.map(({ control }: IHumanSkinRegion): number =>
-      control === undefined ? 1 : { flush: redness, eyeShade: darkness }[control] / USUAL);
+    const scales: readonly number[] = table.map(
+      ({ control }: IHumanSkinRegion): number =>
+        control === undefined
+          ? 1
+          : { flush: redness, eyeShade: darkness }[control] / USUAL,
+    );
     if (change !== undefined) {
-      rows ??= prepareRows(skin, profile, imaged, pattern, table);
+      rows ??= prepareRows(skin, profile, imaged, pattern, table, parts);
       seed = pattern;
       const covered: IHumanSkinTone = evaluate(input, change);
       return {
@@ -163,7 +171,7 @@ export function prepareHumanSkinAppearance(
           pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin ||
         pigment.epidermisMm !== epidermisMm || pigment.oxygenation !== oxygenation ||
         flush !== redness || shade !== darkness) {
-      rows ??= prepareRows(skin, profile, imaged, pattern, table);
+      rows ??= prepareRows(skin, profile, imaged, pattern, table, parts);
       const next: IHumanSkinTone = evaluate(input);
       factors = paintRows(rows, next, scales);
       seed = pattern;
@@ -205,7 +213,9 @@ export function prepareHumanSkinAppearance(
 function clip(tone: IHumanSkinTone): number {
   return Math.max(
     tone.skin.clipped,
-    ...Object.values(tone.regions).map(({ clipped }: IHumanSkinReflectance): number => clipped),
+    ...Object.values(tone.regions).map((
+      { clipped }: IHumanSkinReflectance,
+    ): number => clipped),
   );
 }
 
@@ -242,7 +252,11 @@ function finish(
 ): Pick<IHumanSkinPaint, "roughness" | "specularIntensity" | "ior"> {
   return oil === null
     ? { roughness: null, specularIntensity: null, ior: null }
-    : { roughness: ROUGHNESS, specularIntensity: oil, ior: HUMAN_SKIN_SURFACE.index };
+    : {
+        roughness: ROUGHNESS,
+        specularIntensity: oil,
+        ior: HUMAN_SKIN_SURFACE.index,
+      };
 }
 
 const EMPTY_VERTICES: Uint32Array = new Uint32Array(0);
@@ -255,9 +269,10 @@ function prepareRows(
   imaged: boolean,
   seed: number,
   table: readonly IHumanSkinRegion[],
+  regions?: IHumanSkinRegions,
 ): IRows {
   const { parts, weights: dense, missing }: ReturnType<typeof weighHumanSkinRegions> =
-    weighHumanSkinRegions(skin, table, seed, imaged);
+    weighHumanSkinRegions(skin, table, seed, imaged, regions);
   if (profile) ++profile.regions;
   const { r, g, b }: IAutoMovieColor = [...skin.model.materials, ...HUMAN_MOUTH_MATERIALS]
     .find(({ id }): boolean => id === "human.mucosa")!.baseColor;
@@ -293,7 +308,9 @@ function prepareRows(
     const v: number = vertices[row]!;
     rows.isLining[row] = inLining[v]!;
     for (let c: number = 0; c < 3; ++c)
-      rows.prepared[3 * row + c] = prepared === undefined ? 1 : prepared[3 * v + c]!;
+      rows.prepared[3 * row +
+        c] =
+        prepared === undefined ? 1 : prepared[3 * v + c]!;
   }
   return rows;
 }
@@ -320,7 +337,7 @@ function paintRows(
   // What the wet lip shows behind the rim. An image draws it itself.
   const lip: readonly [number, number, number] = rows.imaged
     ? skin
-    : tone.regions.lip?.rgb ?? skin;
+    : (tone.regions.lip?.rgb ?? skin);
   const prepared: Float32Array = rows.prepared;
   const lining: readonly [number, number, number] = rows.lining;
   const isLining: Uint8Array = rows.isLining;

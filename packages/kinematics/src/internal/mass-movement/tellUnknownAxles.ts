@@ -3,11 +3,10 @@ import type { IAutoMovieResolvedMass } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import { readVectorCurve } from "./readVectorCurve";
+import { cutVectorTerms } from "./cutVectorTerms";
+import { listCurveKnots } from "./listCurveKnots";
+import { peakMagnitude } from "./peakMagnitude";
 import { tellMass } from "./tellMass";
-
-/** Part of the weight below which a force asks nothing of an axle, as its bounds are written. */
-const ASKED: number = 1e-3;
 
 /**
  * Name the axles of unknown strength that a movement asks for a force.
@@ -24,19 +23,28 @@ export function tellUnknownAxles(
   fall: number,
 ): readonly StagedFinding[] {
   return phases.flatMap(({ phase, mass, contacts }, index) => {
-    if (contacts.some(({ passes }) => !passes || passes.least || passes.most)) return [];
-    return contacts.flatMap(({ at: { relation }, passes }): readonly StagedFinding[] => {
+    if (contacts.some(({ passes }) => !passes || passes.least || passes.most))
+      return [];
+    return contacts.flatMap((
+      { at: { relation }, passes },
+    ): readonly StagedFinding[] => {
       const { along } = passes!;
       let greatest: number = 0;
       for (const record of masses) {
         if (record.phase !== phase || !record.load) continue;
         const { force } = record.load;
-        for (const [piece, second] of force.times.entries()) {
-          const side = piece ? "left" : "right";
-          greatest = Math.max(
-            greatest,
-            Math.abs(V.dot(readVectorCurve(force, second, side), readVectorCurve(along, second, side))) / contacts.length,
-          );
+        const { start, end } = record.interval;
+        const cuts = [...new Set([start, end, ...listCurveKnots(force, start, end),
+          ...listCurveKnots(along, start, end)])].sort((a, b) => a - b);
+        for (let i = 1; i < cuts.length; ++i) {
+          const span = { begin: cuts[i - 1]!, end: cuts[i]! };
+          const push = cutVectorTerms(force, span);
+          const axis = cutVectorTerms(along, span);
+          const terms = new Array<number>(7).fill(0);
+          for (const [a, one] of push.entries())
+            for (const [b, two] of axis.entries())
+              terms[a + b]! += V.dot(one, two);
+          greatest = Math.max(greatest, peakMagnitude(terms.map((x) => ({ x, y: 0, z: 0 }))) / contacts.length);
         }
       }
       if (!(greatest > ASKED * mass * fall)) return [];
@@ -50,3 +58,6 @@ export function tellUnknownAxles(
     });
   });
 }
+
+/** Part of the weight below which a force asks nothing of an axle, as its bounds are written. */
+const ASKED: number = 1e-3;

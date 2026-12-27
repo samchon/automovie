@@ -1,3 +1,5 @@
+import type { IFrameShares } from "./IFrameShares";
+
 /** A tie at one second. */
 export interface ITieWay {
   /** Its pull, newtons. */
@@ -11,4 +13,7 @@ export interface ITieWay {
 
   /** Its points, one frame each. */
   readonly points: readonly Float64Array[];
+
+  /** What carries each of them. */
+  readonly shares: readonly (IFrameShares | null)[];
 }

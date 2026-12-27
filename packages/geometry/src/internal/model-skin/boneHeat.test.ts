@@ -28,6 +28,44 @@ function tetrahedron(shiftX: number = 0): {
 }
 
 describe("boneHeat", () => {
+  test.each([false, true])("a new hold warms a blind piece without another search, with an earlier hold %s", (pinned): void => {
+    const vertices: IAutoMovieVector3[] = [0, 4].flatMap((x) => [
+      { x, y: 0, z: 0 }, { x: x + 1, y: 0, z: 0 }, { x, y: 1, z: 0 },
+    ]);
+    const triangles: number[] = [0, 1, 2, 3, 4, 5];
+    const bones = [-1, 1].map((z) => {
+      const end: IAutoMovieVector3 = { x: 0, y: 0, z };
+      return [[end, end]] as const;
+    });
+    const held = new Map<number, ReadonlyMap<number, number>>();
+    if (pinned) held.set(0, new Map([[0, 1]]));
+    const more = new Map([[3, new Map([[1, 1]])]]);
+    if (pinned) more.set(0, new Map([[1, 1]]));
+    const rays: number[] = [];
+    const input = {
+      vertices, triangles, bones, held, tolerance: 1e-9,
+      sees: (v: number): boolean => {
+        rays.push(v);
+        return v < 3;
+      },
+    };
+    const before = boneHeat(input);
+    const after = boneHeat({ ...input, held: new Map([...more, ...held]) });
+    assert.deepEqual(before.blind, [3]);
+    assert.deepEqual(after.blind, []);
+    assert.equal(rays.length, pinned ? 18 : 22);
+    rays.length = 0;
+    const result = boneHeat({
+      ...input,
+      holdMore: (open) => {
+        assert.deepEqual(open, before);
+        return more;
+      },
+    });
+    assert.deepEqual(result, after);
+    assert.deepEqual(rays, triangles.slice(pinned ? 1 : 0).flatMap((i) => [i, i]));
+  });
+
   test("rechecks the blocker for each ray and keeps visible ties and blind pieces", (): void => {
     // A free point below a triangle sees past its two sides at equal distances.
     const mesh = {
@@ -370,7 +408,7 @@ describe("boneHeat", () => {
     for (let v: number = 0; v < sliverVerts.length; ++v) {
       const w0: number = result.weights[0]![v]!;
       const w1: number = result.weights[1]![v]!;
-      assert.ok(Number.isFinite(w0) && Number.isFinite(w1));
+      assert.ok(0 <= w0 && w0 <= 1 && 0 <= w1 && w1 <= 1);
       assert.ok(Math.abs(w0 + w1 - 1) <= 1e-12);
     }
   });

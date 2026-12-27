@@ -76,7 +76,9 @@ export function bakeFilmLightProbes(
     message: `The bounced light is measured every ${grid.spacing.toFixed(3)} m instead of ${probes.spacing} m, because this renderer stores at most ${renderer.capabilities?.maxTextureSize} probes.`,
     category: "warning",
   });
-  const [strip] = AutoMovieGeometryFilmPassOperations.planFilmProbeTargets(grid.positions.length);
+  const [strip] = AutoMovieGeometryFilmPassOperations.planFilmProbeTargets(
+    grid.positions.length,
+  );
   const side: number = strip.height;
   const probeCount: number = grid.positions.length;
   const maxTextureSize: number = renderer.capabilities?.maxTextureSize ?? 4096;
@@ -107,7 +109,9 @@ export function bakeFilmLightProbes(
     background: scene.background,
     override: scene.overrideMaterial,
   };
-  const radiance: Float32Array = new Float32Array(6 * side * batchSize * side * 4);
+  const radiance: Float32Array = new Float32Array(
+    6 * side * batchSize * side * 4,
+  );
   const back: Float32Array = new Float32Array(6 * side * batchSize * side * 4);
   const probesBaked: IAutoMovieIrradianceProbe[] = [];
   try {

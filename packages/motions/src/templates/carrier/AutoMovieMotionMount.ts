@@ -1,4 +1,10 @@
-import type { AutoMovieBodySide, IAutoMovieBodySet, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieBodySet,
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
@@ -6,14 +12,15 @@ import { at } from "../../internal/statement/at";
 import { bodyOf } from "../../internal/statement/bodyOf";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
+import { sum } from "../../internal/statement/sum";
 import { FOOT_PARTS } from "../../internal/whole-body/FOOT_PARTS";
-import { spreadsOf } from "../../internal/whole-body/spreadsOf";
 import { beat } from "../../internal/whole-body/beat";
 import { bendsOf } from "../../internal/whole-body/bendsOf";
 import { limbsBent } from "../../internal/whole-body/limbsBent";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
 import { otherOf } from "../../internal/whole-body/otherOf";
 import { outOf } from "../../internal/whole-body/outOf";
+import { spreadsOf } from "../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
@@ -53,6 +60,9 @@ export namespace AutoMovieMotionMount {
     /** Where the other foot rests while the body sits, as the place and the part of the foot. */
     readonly rests: IAutoMovieMotionJoin;
 
+    /** Where the sole of the free foot is at `behind` and at `over`. Both have to be over what is mounted there, since the shorter way goes through it. */
+    readonly passes: Readonly<Record<"behind" | "over", IPassed>>;
+
     /**
      * Metres by which the free leg stays clear of what is mounted while passing over it.
      *
@@ -65,6 +75,13 @@ export namespace AutoMovieMotionMount {
 
     /** What the seat contact holds on the saddle or seat. */
     readonly seatHold: IAutoMovieDirections;
+  }
+
+  /** A place beside the seat in legs of the body: out to the side on which it stands, up, and ahead. */
+  export interface IPassed {
+    readonly out: number;
+    readonly up: number;
+    readonly ahead: number;
   }
 
   /** Beat durations of a mount, in seconds. */
@@ -93,35 +110,91 @@ export namespace AutoMovieMotionMount {
    */
   export function mount(props: IMount): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, on, side, holds, step, rests, clears, mount: mounted, seatHold, times }) => {
-      const { footing } = standsOn({ body, stood: at("begin") });
-      const other: AutoMovieBodySide = otherOf(side);
-      const stands = (which: AutoMovieBodySide, to: string | null): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${which}${part}`, {}, { from: "begin", to, sets: null }));
-      const names: readonly string[] = ["holds", ...(step === null ? [] : ["steps", "rises"]), "behind", "over", "planted", "seated"];
-      return {
-        moments: [...names.map((name) => after(name, at(`way/goes/${name}`), 0)), after("end", at("way/goes/end"), 0)],
-        way: [
-          AutoMovieMotionPassage.course({
-            id: "goes", location, from: at("begin"), balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: step === null ? null : "holds" }],
-            beats: [
-              beat("holds", times.holds),
-              ...(step === null ? [] : [beat("steps", times.steps!), beat("rises", times.rises!, { ...raisedOf(body, on, step, side), sets: "steps" })]),
-              beat("behind", times.behind), beat("over", times.over),
-              beat("planted", times.planted), beat("seated", times.seated),
-            ],
-            contacts: [
-              ...holds.map((hold): IContact => ({ ...hold, from: "holds", to: null, sets: "begin" })),
-              ...stands(side, step === null ? null : "holds"), ...stands(other, step === null ? "holds" : "steps"),
-              ...(step === null ? [] : [{ ...step, from: "steps", to: null, sets: "holds" }]),
-              { ...rests, from: "planted", to: null, sets: null }, { a: on, b: onPart(body, "seat"), hold: seatHold, from: "seated", to: null, sets: "planted" },
-            ],
-          }),
-          AutoMovieMotionReach.apart({
-            id: "clears", location, from: at(step === null ? "goes/holds" : "goes/rises"), a: legSet(body, other), b: { bodies: [mounted] }, margin: clears, yields: "a", lasts: at("goes/planted"),
-          }),
-        ],
-      };
-    });
+    return act(
+      props,
+      (
+        { body, on, side, holds, step, rests, passes, clears, mount: mounted, seatHold, times },
+      ) => {
+        const { footing } = standsOn({ body, stood: at("begin") });
+        const other: AutoMovieBodySide = otherOf(side);
+        const stands = (
+          which: AutoMovieBodySide,
+          to: string | null,
+        ): readonly IContact[] =>
+          FOOT_PARTS.map((part) =>
+            footing(`${which}${part}`, {}, { from: "begin", to, sets: null }),
+          );
+        const names: readonly string[] = [
+          "holds",
+          ...(step === null ? [] : ["steps", "rises"]),
+          "behind",
+          "over",
+          "planted",
+          "seated",
+        ];
+        return {
+          moments: [
+            ...names.map((name) => after(name, at(`way/goes/${name}`), 0)),
+            after("end", at("way/goes/end"), 0),
+          ],
+          way: [
+            AutoMovieMotionPassage.course({
+              id: "goes",
+              location,
+              from: at("begin"),
+              balanced: [
+                {
+                  bodies: [bodyOf.id(body)],
+                  from: "begin",
+                  to: step === null ? null : "holds",
+                },
+              ],
+              beats: [
+                beat("holds", times.holds),
+                ...(step === null ? [] : [beat("steps", times.steps!), beat("rises", times.rises!, { ...raisedOf(body, on, step, side), sets: "steps" })]),
+                beat(
+                  "behind",
+                  times.behind,
+                  freeFootAt(body, on, side, passes.behind),
+                ),
+                beat(
+                  "over",
+                  times.over,
+                  freeFootAt(body, on, side, passes.over),
+                ),
+                beat("planted", times.planted),
+                beat("seated", times.seated),
+              ],
+              contacts: [
+                ...holds.map((hold): IContact => ({ ...hold, from: "holds", to: null, sets: "begin" })),
+                ...stands(side, step === null ? null : "holds"),
+                ...stands(other, step === null ? "holds" : "steps"),
+                ...(step === null ? [] : [{ ...step, from: "steps", to: null, sets: "holds" }]),
+                { ...rests, from: "planted", to: null, sets: null },
+                {
+                  a: on,
+                  b: onPart(body, "seat"),
+                  hold: seatHold,
+                  from: "seated",
+                  to: null,
+                  sets: "planted",
+                },
+              ],
+            }),
+            AutoMovieMotionReach.apart({
+              id: "clears",
+              location,
+              from: at(step === null ? "goes/holds" : "goes/rises"),
+              a: legSet(body, other),
+              b: { bodies: [mounted] },
+              margin: clears,
+              yields: "a",
+              lasts: at("goes/planted"),
+            }),
+          ],
+        };
+      },
+    );
   }
 
   /** Beat durations of a dismount, in seconds. */
@@ -175,13 +248,20 @@ export namespace AutoMovieMotionMount {
    */
   export function dismount(props: IDismount): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, on, side, holds, step, rests, clears, mount: mounted, seatHold, footHold, onto, times, landing }) => {
+    return act(props, (
+      { body, on, side, holds, step, rests, passes, clears, mount: mounted, seatHold, footHold, onto, times, landing },
+    ) => {
       const { footing } = standsOn({ body, stood: at("begin") });
       const { leg } = limbsOf(body);
       const other: AutoMovieBodySide = otherOf(side);
       /** The ground beside the seat, so many legs out and ahead of its middle. */
-      const beside = (out: number, ahead: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(on, { x: leg(outOf(side) * out), z: leg(ahead) }), onto });
-      const lands = (which: AutoMovieBodySide, ahead: number, from: string, sets: string | null): IContact => ({ a: beside(landing.out, ahead), b: onPart(body, `${which}Sole`), hold: footHold, from, to: null, sets });
+      const beside = (out: number, ahead: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(on, { x: leg(sum({ value: out, factor: outOf(side) })), z: leg(ahead) }), onto });
+      const lands = (
+        which: AutoMovieBodySide,
+        ahead: number,
+        from: string,
+        sets: string | null,
+      ): IContact => ({ a: beside(landing.out, ahead), b: onPart(body, `${which}Sole`), hold: footHold, from, to: null, sets });
       const last: string = step === null ? "down" : "lands";
       const names: readonly string[] = ["rises", "over", "behind", "down", ...(step === null ? [] : ["lands"]), "stands"];
       return {
@@ -190,7 +270,7 @@ export namespace AutoMovieMotionMount {
           AutoMovieMotionPassage.course({
             id: "goes", location, from: at("begin"), balanced: [{ bodies: [bodyOf.id(body)], from: last, to: null }],
             beats: [
-              beat("rises", times.rises, step === null ? {} : { ...raisedOf(body, on, step, side), sets: "begin" }), beat("over", times.over), beat("behind", times.behind),
+              beat("rises", times.rises, step === null ? {} : { ...raisedOf(body, on, step, side), sets: "begin" }), beat("over", times.over, freeFootAt(body, on, side, passes.over)), beat("behind", times.behind, freeFootAt(body, on, side, passes.behind)),
               beat("down", times.down), ...(step === null ? [] : [beat("lands", times.lands!)]),
               beat("stands", times.stands, {
                 root: { frame: onPart(body), in: beside(landing.out, landing.hipsAhead), place: { x: 0, z: 0 }, spread: spreadsOf(body).over },
@@ -214,15 +294,58 @@ export namespace AutoMovieMotionMount {
 }
 
 /** The hips stand over the step, as high as the straight leg lifts them. */
-function raisedOf(body: IAutoMovieMotionBody, on: IAutoMovieFrameReference, step: IAutoMovieMotionJoin, side: AutoMovieBodySide): Pick<AutoMovieMotionPassage.ICourse.IBeat, "root" | "bends"> {
+function raisedOf(
+  body: IAutoMovieMotionBody,
+  on: IAutoMovieFrameReference,
+  step: IAutoMovieMotionJoin,
+  side: AutoMovieBodySide,
+): Pick<AutoMovieMotionPassage.ICourse.IBeat, "root" | "bends"> {
   return {
-    root: { frame: onPart(body), in: { type: "aligned", place: step.a, attitude: on }, place: { x: 0, z: 0 }, spread: spreadsOf(body).over },
+    root: {
+      frame: onPart(body),
+      in: { type: "aligned", place: step.a, attitude: on },
+      place: { x: 0, z: 0 },
+      spread: spreadsOf(body).over,
+    },
     bends: bendsOf(body, limbsBent({ knee: 0 }, [side])),
   };
 }
 
+/** The sole of the foot that goes over, at a place beside the seat. */
+function freeFootAt(
+  body: IAutoMovieMotionBody,
+  on: IAutoMovieFrameReference,
+  side: AutoMovieBodySide,
+  { out, up, ahead }: AutoMovieMotionMount.IPassed,
+): Pick<AutoMovieMotionPassage.ICourse.IBeat, "named"> {
+  const place = limbsOf(body).legs({
+    x: sum({ value: out, factor: outOf(side) }),
+    y: up,
+    z: ahead,
+  });
+  return {
+    named: [
+      {
+        frame: onPart(body, `${otherOf(side)}Sole`),
+        in: on,
+        place,
+        spread: spreadsOf(body).swinging,
+      },
+    ],
+  };
+}
+
 /** The links of the leg that passes over the mount. */
-function legSet(body: IAutoMovieMotionBody, side: AutoMovieBodySide): IAutoMovieBodySet {
+function legSet(
+  body: IAutoMovieMotionBody,
+  side: AutoMovieBodySide,
+): IAutoMovieBodySet {
   const id: string = bodyOf.id(body);
-  return { bodies: [id], only: ["UpperLeg", "LowerLeg", "Foot"].map((part) => ({ body: id, part: bodyOf.part(body, `${side}${part}`) })) };
+  return {
+    bodies: [id],
+    only: ["UpperLeg", "LowerLeg", "Foot"].map((part) => ({
+      body: id,
+      part: bodyOf.part(body, `${side}${part}`),
+    })),
+  };
 }

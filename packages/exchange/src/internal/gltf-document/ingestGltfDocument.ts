@@ -4,6 +4,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 import type {
+  Accessor,
   Animation,
   AnimationChannel,
   Camera,
@@ -56,7 +57,7 @@ export function ingestGltfDocument(
   const skinIds: Map<Skin, string> = indexIds(root.listSkins());
 
   const nodes: IAutoMovieNode[] = gltfNodes.map(
-    (node: Node, nodeIndex: number): IAutoMovieNode => {
+    (node: Node): IAutoMovieNode => {
       const parent: Node | undefined = parentByNode.get(node);
       const mesh: Mesh | null = node.getMesh();
       const camera: Camera | null = node.getCamera();
@@ -65,7 +66,7 @@ export function ingestGltfDocument(
         id: idByNode.get(node)!,
         name: node.getName() === "" ? null : node.getName(),
         parent: parent !== undefined ? idByNode.get(parent)! : null,
-        transform: readGltfNodeTransform(node, `nodes[${nodeIndex}]`, findings),
+        transform: readGltfNodeTransform(node),
         mesh: mesh !== null ? meshIds.get(mesh)! : null,
         camera: camera !== null ? cameraIds.get(camera)! : null,
         light: null,
@@ -77,6 +78,7 @@ export function ingestGltfDocument(
   const clips: IAutoMovieClip[] = root
     .listAnimations()
     .map((anim: Animation, i: number): IAutoMovieClip => {
+      const clocks: Map<Accessor, number[]> = new Map();
       const tracks: IAutoMovieTrack[] = anim
         .listChannels()
         .flatMap((
@@ -89,6 +91,7 @@ export function ingestGltfDocument(
               toTrack(
                 channel,
                 idByNode,
+                clocks,
                 `animations[${i}].channels[${place}]`,
                 findings,
               ),

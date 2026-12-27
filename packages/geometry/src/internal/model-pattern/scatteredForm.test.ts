@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { convexForm } from "../model-form/convexForm";
+import { drawnForm } from "../model-form/drawnForm";
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
 import { oneSidedArea } from "./oneSidedArea";
@@ -25,6 +26,23 @@ function scatter(shape: IAutoMovieModelShape, rule: IAutoMovieModelShapePattern.
 }
 
 const petal: IAutoMovieModelShape = { type: "sheet", outline: [{ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.5 }] };
+
+test("a horizontal triangle keeps its normals and refuses a bend without height", () => {
+  const triangle = drawnForm({
+    positions: [0, 0, 0, 0, 0, 1, 1, 0, 0], indices: [0, 1, 2],
+    normals: [0, 1, 0, 0, 1, 0, 0, 1, 0], uvs: null, skin: null,
+  });
+  const make = (bend: number) => scatteredForm("flat", {
+    type: "scatter", seed: 3, vary: { bend }, place: {
+      type: "rosette", at: { part: null }, count: 1,
+      divergence: 0, radius: { inner: 0, outer: 0 }, pitch: { inner: 0, outer: 0 },
+    },
+  }, [triangle], () => { throw new Error("No supporting part"); }, identity);
+  const { geometry } = make(0);
+  assert.ok(geometry.type === "mesh");
+  assert.deepEqual(geometry.mesh.normals, [0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  assert.throws(() => make(1e-13), /height/);
+});
 
 test("any element stands round an axis at the divergence, distance and pitch of the rosette", (): void => {
   const { positions } = scatter(petal, { type: "scatter", seed: 3, place: { type: "rosette", at: { part: null }, count: 4,
@@ -89,13 +107,22 @@ test("a copy bends further along its own height and takes the light of what stan
     divergence: 0, radius: { inner: 0, outer: 0 }, pitch: { inner: 0, outer: 0 } };
   const strip: IAutoMovieModelShape = { type: "sheet",
     outline: [{ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0.1, y: 1 }, { x: -0.1, y: 1 }] };
-  const bent = scatter(strip, { type: "scatter", seed: 3, place, vary: { bend: 40 } }).positions;
+  const profile = scatter(strip, { type: "scatter", seed: 3, place, vary: { bend: 40 } });
+  const bent = profile.positions;
   const tips = [0, 1, 2, 3].map((k) => ({ y: bent[3 * k + 1]!, z: bent[3 * k + 2]! })).filter(({ y }) => y > 0.1);
   assert.equal(tips.length, 2);
   // The chord of an arc of length 1 that turns by a is 2 sin(a / 2) / a, and leans by a / 2.
   const { y, z } = tips[0]!;
   const turn: number = 2 * Math.atan2(-z, y);
   assert.ok(Math.abs(turn) <= 40 * Math.PI / 180);
+  const normals = profile.normals;
+  assert.ok(normals);
+  for (let i = 0; i < bent.length; i += 3) {
+    const at = bent[i + 1]! > 0.1 ? turn : 0;
+    // Bent normals are perpendicular to the local tangent, including at the foot.
+    assert.ok(Math.abs(normals[i + 1]! * Math.cos(at) - normals[i + 2]! * Math.sin(at)) < 1e-12);
+    assert.ok(Math.abs(Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!) - 1) < 1e-12);
+  }
   assert.ok(Math.abs(Math.hypot(y, z) - 2 * Math.sin(turn / 2) / turn) < 1e-12);
   // Two level sheets of 0.2 m² at one place: neither shades the other in a column of 1 m².
   const flat: IAutoMovieModelShapePattern.IScatter = { type: "scatter", seed: 3, shade: { cell: 1 },

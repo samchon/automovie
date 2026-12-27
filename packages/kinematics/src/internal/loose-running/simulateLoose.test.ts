@@ -15,6 +15,7 @@ import { standCurve } from "../curve-writing/standCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { ITimed } from "../leg-solving/ITimed";
+import { layBase } from "../root-carrying/layBase";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -30,6 +31,7 @@ import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
 import { beginStates } from "./beginStates";
 import { looseKey } from "./looseKey";
+import { playRuns } from "./playRuns";
 import { simulateLoose } from "./simulateLoose";
 
 const G: number = -TRIAL_SETTING.gravity.y;
@@ -74,12 +76,85 @@ describe("Loose things over a time", (): void => {
   test("a cord that hangs stays where it hangs, whether it is simulated or only follows", (): void => {
     for (const simulates of [["line"], []]) {
       const cord = run({ ...placeBody("post", HANGER, {}, true), simulates }, (timed, pieces, request) => valueOf(simulateLoose(timed, { pieces }, request, 1, null)));
+      assert.deepEqual(cord.simulated, simulates.length
+        ? [{ body: 0, part: "line", interval: LIFE }]
+        : undefined);
       assert.deepEqual([cord.interval, cord.pieces.length, cord.loose.length, cord.events.length], [LIFE, 0, 1, 0]);
       for (const { places, points } of cord.loose[0]!.parts)
         for (let at: number = 0; at < places.length; at += 3 * points)
           [0, -0.1, 0, 0, -0.6, 0, 0, -1.1, 0].forEach((expected, number) => near(places[at + number]!, expected, distance, `number ${number}`));
       if (simulates.length === 0) assert.deepEqual(cord.loads, []);
     }
+  });
+
+  test("a step continues the last matching cord at the cut and reads no earlier membership", (): void => {
+    run({ ...placeBody("post", HANGER, {}, true), simulates: ["line"] }, (timed, pieces, request) => {
+      const first = valueOf(simulateLoose(timed, { pieces }, request, 0.5, null));
+      const key = looseKey(timed.staging, request);
+      const from = timed.schedule.seconds.indexOf(0.5);
+      assert.ok(from > 0);
+      const second: ITimed = {
+        ...timed, requests: [request],
+        steps: [{ after: new Int32Array(0), stretches: [], runs: [{ request: 0, from, to: request.to }] }],
+      };
+      const base = layBase(second);
+      assert.ok(base.success);
+      for (const length of [32, 64]) {
+        const visited: number[] = [];
+        const continued: number[] = [];
+        const runs = Array.from({ length }, (_, index) => ({
+          get members(): string {
+            visited.push(index);
+            return index === length - 1 ? "another cord" : key;
+          },
+          run: {
+            ...first,
+            interval: index === length - 2 ? { start: 0, end: 0.5 - Number.EPSILON } : first.interval,
+            get fits(): string {
+              continued.push(index);
+              return first.fits;
+            },
+          },
+        }));
+        const played = playRuns(second, {
+          ...base.value, led: [], corrections: [], masses: [], runs,
+        }, 0, null);
+        assert.deepEqual(visited, [length - 1, length - 2, length - 3]);
+        assert.deepEqual(continued, [length - 3]);
+        assert.equal(played.runs.length, length + 1);
+        const last = played.runs[length]!.run;
+        assert.equal(last.findings, undefined);
+        assert.deepEqual(last.simulated, [{ body: 0, part: "line", interval: { start: 0.5, end: 1 } }]);
+        near(last.loose[0]!.parts[0]!.places[7]!, -1.1, distance, "hanging tip at the join");
+      }
+    });
+  });
+
+  test("only returned simulation states count, even on a warning or partial result", (): void => {
+    run({ ...placeBody("post", HANGER, {}, true), simulates: ["line"] }, (timed, pieces, request) => {
+      const interval = { start: 0, end: 0.5 };
+      const error = stagingFinding({
+        kind: "undecided", segments: [], value: 1, expected: "A decision", reason: "No decision", fix: "Resolve it.",
+      });
+      for (const outcome of ["warning", "partial", "empty"]) {
+        const counted: ITimed = { ...timed, passes: {
+          ...timed.passes,
+          followLoose: () => assert.fail("The cord was selected for simulation."),
+          simulateLoose: (unit, props) => {
+            const result = timed.passes.simulateLoose(unit, props);
+            assert.ok(result.success);
+            if (outcome === "warning")
+              return { ...result, warnings: [{ ...error, severity: "warning", kind: "missing" }] };
+            const value = outcome === "partial" ? result.value : { ...result.value, end: [], loose: [] };
+            return { success: false, value, errors: [error] };
+          },
+        } };
+        const answer = simulateLoose(counted, { pieces }, request, interval.end, null);
+        assert.equal(answer.success, outcome === "warning");
+        assert.deepEqual(answer.value.simulated, outcome === "empty" ? undefined : [{ body: 0, part: "line", interval }]);
+        assert.deepEqual(findingsOf(answer).map(({ severity }) => severity), [outcome === "warning" ? "warning" : "error"]);
+      }
+    });
   });
 
   test("a simulated part begins as its rig lays it, and comes to rest first only where its body asks", (): void => {
@@ -96,6 +171,7 @@ describe("Loose things over a time", (): void => {
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));
       const first = valueOf(simulateLoose(timed, { pieces }, request, 0.5, null));
       const second = valueOf(simulateLoose(timed, { pieces }, request, 1, first));
+      assert.equal(whole.simulated, undefined);
       assert.deepEqual([first.interval, second.interval], [{ start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
       for (const [one, seconds] of [[whole, 0.5], [first, 0.5], [whole, 1], [second, 1]] as const)
         near(heightAt(one, seconds), 5 - (G * seconds * seconds) / 2, distance, `the height at ${seconds} s`);
@@ -125,7 +201,7 @@ describe("Loose things over a time", (): void => {
       // An unrelated decision at 0.5 s leaves the original course intact.
       // Cutting that course later still needs all its motion from 0 s.
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));
-      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), runs: [whole], stopped: [] };
+      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), leaders: request.leaders, runs: [whole], stopped: [] };
       const later = AutoMovieKinematicsLooseStopping.stop(resumed, { pieces }, [course], [request], 0.75, null);
       const kept = later[0]!.stopped[0]!;
       assert.deepEqual(kept.interval, { start: 0, end: 0.75 });
@@ -133,10 +209,33 @@ describe("Loose things over a time", (): void => {
     });
   });
 
-  test("a cut keeps the direct simulation's first error, warning and fallback motion", (): void => {
+  test("a cut in the second release uses its own request in either order", () => {
+    run(placeBody("post", HANGER, {}, true), (timed, pieces, request) => {
+      const middle = timed.schedule.seconds.indexOf(0.5);
+      assert.ok(middle >= 0);
+      const part = request.members[0]!.part;
+      const span = (from: number, to: number): ILooseRequest =>
+        ({ ...request, from, to, members: [{ part, from, to }] });
+      const first = span(request.from, middle);
+      const last = span(middle, request.to);
+      const whole = valueOf(simulateLoose(timed, { pieces }, last, 1, null));
+      const direct = valueOf(simulateLoose(timed, { pieces }, last, 0.75, null));
+      assert.deepEqual(direct.interval, { start: 0.5, end: 0.75 });
+      const course = {
+        before: null, members: looseKey(timed.staging, last), bodies: Int32Array.of(0),
+        leaders: last.leaders, runs: [whole], stopped: [],
+      };
+      for (const requests of [[first, last], [last, first]]) {
+        const [cut] = AutoMovieKinematicsLooseStopping.stop(timed, { pieces }, [course], requests, 0.75, null);
+        assert.deepEqual(cut!.stopped, [direct]);
+      }
+    });
+  });
+
+  test("a cut keeps the direct simulation's distinct errors, warning and fallback motion", (): void => {
     run(placeBody("stone", BLOCK), (timed, pieces, request) => {
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));
-      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), runs: [whole], stopped: [] };
+      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), leaders: request.leaders, runs: [whole], stopped: [] };
       const calls: IAutoMovieMotionInterval[] = [];
       const counted: ITimed = { ...timed, passes: {
         ...timed.passes,
@@ -147,16 +246,19 @@ describe("Loose things over a time", (): void => {
           const error = stagingFinding({
             kind: "undecided", segments: [], value: 1, expected: "A decision", reason: "No decision", fix: "Resolve it.",
           });
+          // The same body and reason can have two measured values. Only the copy repeats.
           return {
-            success: false, value: result.value, errors: [error, { ...error, value: 2 }],
+            success: false, value: result.value, errors: [error, { ...error, value: 2 }, { ...error }],
             warnings: [{ ...error, severity: "warning", kind: "missing" }],
           };
         },
       } };
       const direct = simulateLoose(counted, { pieces }, request, 0.5, null);
+      assert.equal(direct.success, false);
       const found = findingsOf(direct);
       assert.deepEqual(found.map(({ kind, severity, segments, value }) => [kind, severity, segments, value]), [
         ["undecided", "error", ["bodies", 0], 1],
+        ["undecided", "error", ["bodies", 0], 2],
         ["missing", "warning", ["bodies", 0], 1],
       ]);
       const [cut] = AutoMovieKinematicsLooseStopping.stop(counted, { pieces }, [course], [request], 0.5, null);
@@ -192,7 +294,7 @@ describe("Loose things over a time", (): void => {
           members: [{ from, to, part: { body, link: null, loose: body === 0 ? 0 : null } }],
         }));
         const courses = requests.map((request, body) => ({
-          members: looseKey(timed.staging, request), bodies: Int32Array.of(body), before: null, stopped: [],
+          members: looseKey(timed.staging, request), bodies: Int32Array.of(body), leaders: request.leaders, before: null, stopped: [],
           runs: [valueOf(simulateLoose(timed, { pieces }, request, 1, null))],
         }));
         const stiff = AutoMovieKinematicsLooseStopping.stiffen(timed.staging, timed.schedule);

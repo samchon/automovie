@@ -11,12 +11,15 @@ import { activeAt } from "../frame-moving/activeAt";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
+import { followTies } from "../joint-keeping/followTies";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { restNear } from "../joint-keeping/restNear";
 import { statementInterval as activeInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { placeMasses } from "../mass-leading/placeMasses";
+import { sameValue } from "../motion-measuring/sameValue";
 import { isSamePose } from "../piece-joining/isSamePose";
 import { fitsMasses } from "../schedule-setting/fitsMasses";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -26,80 +29,128 @@ import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { rateSides } from "../target-solving/rateSides";
 import { solidsAt } from "../target-solving/solidsAt";
 import { solveSecond } from "../target-solving/solveSecond";
+import type { IHeldSource } from "./IHeldSource";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
+import { bendStretched } from "./bendStretched";
+import { carryDifference } from "./carryDifference";
 import { easeInteriorNear } from "./easeInteriorNear";
+import { findHeldSources } from "./findHeldSources";
 import { groupLockedSeconds } from "./groupLockedSeconds";
 import { joinSpan } from "./joinSpan";
 import { matchesContactRate } from "./matchesContactRate";
+import { prepareJointReach } from "./prepareJointReach";
+import { readSpanReach } from "./readSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
+import { sideToRate } from "./sideToRate";
+import { solvedPrefix } from "./solvedPrefix";
 import { withContactRates } from "./withContactRates";
 
 /**
  * Solve the seconds of one span and join them to its correction.
  *
  * The targets come first, each near the movement that is there without this span, so no
- * target depends on another one. A second between them begins at the movement with the
+ * target depends on another one. A second that a hold ties to one of them goes on with the
+ * difference that was solved there, because the hold does not state where two bodies that both may
+ * move stay together. A second between them begins at the movement with the
  * correction that the targets give. From the bare movement it would fall back there and
  * squeeze the correction to nothing. Under uninterrupted holds a repaired joint limit or a
  * fixed contact point needs the last correction to guide further splits. The targets alone
  * could take the joint past its limit or lead a limb back to another fold of the same contact.
  * While the movement below is the same only new seconds are
- * solved, each independently of the others in the same round.
+ * solved. At a joint with limited speed each new interior pose also has to be within reach
+ * of its neighbours. An unreachable pair reopens both ends together once.
  *
  * A pose that a wish has already got is no second question. Where the movement goes through it and
  * the masses that were moved behind it are borne in it and at their places, its solved joint
- * values are used again if what it reads at other moments also stayed the same.
- * Otherwise it is asked again. That solve begins at the pose, but its departure counts from where
- * that of the first solve did. From the pose itself each solve would add a departure of its own.
+ * values are used again if what it reads at other moments and its roots also stayed the same. Under a
+ * root that was laid elsewhere since, they hold the contact beside the place that its rates and the next
+ * solves belong to.
+ * Otherwise it is asked again. That solve begins at the pose with every freedom, also with those that are
+ * stated, or it would go all the way from the posture before once more and could end on it. But its departure
+ * counts from where that of the first solve did. From the pose itself each solve would add a departure of its
+ * own. A pose on which the first solve did not settle lies anywhere on its way and is only a guess.
  *
- * What is met or let go at a second may change the rates there at once. Then the second has a rate for
- * each side.
+ * The rates of a pose that is used again belong to the way of its roots, so they alone are asked again where a
+ * body goes otherwise than in the solve of that pose. What is met or let go at a second may change the rates
+ * there at once. Then the second has a rate for each side. A stretched chain gets its rate from the second
+ * beside it once all are solved.
  *
  * A second inside of a lock comes behind those up to its begin, because the span itself may lead the
  * coordinate to the value at which it stands. So there is one more laying for each begin of a lock at most.
  *
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
+ * @param reachOf What the span can read, where a caller has it already.
  */
 export function solveSpan(
   timed: ITimed,
   below: IMovement,
   work: ISpanWork,
   targets: readonly IPosedTarget[],
+  reachOf: () => ISpanReach = () => readSpanReach(timed, work.span, below),
 ): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
   const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
   const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
-    timed,
-    span,
-    work.between,
     below.corrections,
-    below.gaps ?? [],
-    below,
+    work.between,
+    reachOf,
   );
   const isSame: boolean =
     work.under !== null &&
     work.under.length === relevantUnder.length &&
     work.under.every((one, index) => one === relevantUnder[index]);
-  const knownBySecond: ReadonlyMap<number, ISolvedKnot> = isSame
-    ? new Map(work.knots.map((knot) => [knot.second, knot]))
-    : new Map();
+  const knownBySecond = new Map<number, ISolvedKnot>();
+  // A target can give a position without the rates needed to join a
+  // span. Let the ordinary solve supply both sides of such a knot.
+  if (isSame && !work.copied)
+    for (const knot of work.knots)
+      if (hasRates(knot)) knownBySecond.set(knot.second, knot);
+  const travel = prepareJointReach(timed, span);
+  const reopen = new Map<number, readonly [ISolvedKnot | undefined, ISolvedKnot | undefined]>();
+  const revised = new Map<number, ISolvedKnot>();
+  const targetAt = new Map<number, IPosedTarget>();
+  for (const target of targets)
+    if (!targetAt.has(target.second)) targetAt.set(target.second, target);
+  const sources: ReadonlyMap<number, IHeldSource> = findHeldSources(
+    timed,
+    span,
+    new Set(targetAt.keys()),
+  );
   const solve = (
     seconds: readonly number[],
     movement: IMovement,
     firsts: readonly ISolvedKnot[] | null,
-    before: readonly ISolvedKnot[] = [],
+    done: ISolvedKnot[] = [],
+    prefix = solvedPrefix(firsts ?? done),
   ): IAutoMovieStagingResult<readonly ISolvedKnot[]> => {
     const { pieces } = movement;
-    const movementLocks: readonly ILocked[] = movement.locks ?? holdLocks(timed, pieces);
+    const movementLocks: readonly ILocked[] = movement.locks ??
+      holdLocks(timed, pieces);
+    const ties: ReturnType<typeof followTies> = followTies(
+      timed,
+      pieces,
+      seconds.reduce((last, second) => Math.max(last, second), -Infinity),
+    );
     const solids: ReturnType<typeof solidsAt> = solidsAt(
       timed,
       pieces,
       below.gaps ?? [],
     );
     const knots: ISolvedKnot[] = [];
+    const record = (knot: ISolvedKnot): void => {
+      knots.push(knot);
+      if (firsts === null) done.push(knot);
+    };
+    // Interior seconds come in order. Index the fixed neighbours once and take the last
+    // newly solved knot when it lies nearer on the left.
+    const fixed = firsts === null || travel === null ? [] : [
+      ...firsts, ...seconds.flatMap((second) => knownBySecond.get(second) ?? []),
+    ].sort((a, b) => a.second - b.second);
+    let next = 0;
     const add = (
       unit: string,
       knot: ISolvedKnot,
@@ -112,17 +163,27 @@ export function solveSpan(
           pieces,
           open: span.unknowns,
           ...(replay === undefined ? {} : { replay }),
-          solved: firsts ?? [...before, ...knots],
+          ...prefix,
+          locks: movementLocks,
+          ties,
+          // The rates of a side hear no earlier gap.
+          ...(below.gaps?.length ? {} : { solids }),
         },
         knot,
       );
-      if (rated.success) knots.push(rated.value);
+      if (rated.success) {
+        record(rated.value);
+        if (reopen.size) revised.set(knot.second, rated.value);
+      }
       return rated;
     };
+    const latest = (one: ISolvedKnot | undefined): ISolvedKnot | undefined =>
+      one === undefined ? undefined : (revised.get(one.second) ?? one);
     for (const second of seconds) {
+      const again = reopen.get(second);
       const stands: ISolvedKnot | undefined = knownBySecond.get(second);
       if (stands !== undefined) {
-        knots.push(stands);
+        record(stands);
         continue;
       }
       const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}`;
@@ -132,11 +193,13 @@ export function solveSpan(
         second,
       );
       if (!masses.success) return masses;
-      const target: IPosedTarget | undefined = targets.find(
-        (one) => one.second === second,
-      );
+      const target: IPosedTarget | undefined = targetAt.get(second);
       let near: IAutoMovieResolvedPose | null = null;
       let guess: IAutoMovieResolvedPose | undefined;
+      // A different opening invalidates the old solution as a starting
+      // guess. It could meet the endpoint without clearing the new path.
+      // So does a start that the movement gave with the old opening.
+      let origin = target;
       if (target !== undefined) {
         const side: AutoMovieCompilerSide = second === schedule.seconds[1]
           ? "left"
@@ -152,6 +215,12 @@ export function solveSpan(
           },
         );
         if (!there.success) return there;
+        const isSameOpening = sameSources(target.knot) && target.knot.pose.bodies.every(
+          ({ body, parted }) => sameValue(parted, there.value.bodies.find((
+            one,
+          ) => one.body === body)?.parted),
+        );
+        if (!isSameOpening) origin = fromRest(staging, target);
         const isHeard: boolean =
           masses.value.every(({ edges }) => edges.length === 0) ||
           target.knot.parts.some(({ answers }) => answers.some(isEdge));
@@ -168,11 +237,10 @@ export function solveSpan(
                 ),
               )),
         );
-        // A different opening invalidates the old solution as a starting
-        // guess too. It could meet the endpoint without clearing the new path.
-        if (sameSources(target.knot)) guess = target.knot.pose;
+        if (isSameOpening && hasIncomingRates(target.knot))
+          guess = target.knot.pose;
         const replay: IAutoMovieResolvedPose | null =
-          isHeard && isAnswered &&
+          again === undefined && isHeard && isAnswered &&
           guess !== undefined && isSamePose(staging, guess, there.value)
             ? takeJoints(target.knot, there.value, span, movementLocks)
             : null;
@@ -182,36 +250,68 @@ export function solveSpan(
         if (!fits.success) return fits;
         if (replay !== null && fits.value) {
           let knot: ISolvedKnot = { ...target.knot, pose: replay };
-          let contact: AutoMovieCompilerSide | null = unratedContact(target.knot, replay);
+          let contact: AutoMovieCompilerSide | "both" | null = sideToRate(
+            timed,
+            span,
+            target.knot,
+            replay,
+          );
           const active: readonly number[] | null = contact === null
             ? null
             : Array.from(activeAt(staging, schedule.seconds, second));
-          const plain: boolean = masses.value.length === 0 && !below.gaps?.length;
-          if (active?.length === 1 && plain && movementLocks.length === 0 && staging.staging.clearance === null) {
-            const matched: IAutoMovieStagingResult<boolean> = matchesContactRate(timed, replay, active[0]!);
+          const plain: boolean = masses.value.length === 0 &&
+            !below.gaps?.length;
+          if (
+            active?.length === 1 &&
+            plain &&
+            movementLocks.length === 0 &&
+            staging.staging.clearance === null
+          ) {
+            const matched: IAutoMovieStagingResult<boolean> = matchesContactRate(
+              timed,
+              replay,
+              active[0]!,
+            );
             if (!matched.success) return matched;
             if (matched.value) contact = null;
           }
           if (contact !== null) {
-            // The pose is known. Only the rates on the held side have to
-            // follow the root motion that was laid after the target solve.
-            const rated: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
-              unit, second, pieces, plan, open: span.unknowns, near: replay,
-              stated: () => true, solved: firsts ?? [...before, ...knots],
-              masses: masses.value, solids, locks: movementLocks, rated: contact,
-            });
+            // The pose is known. Only the rates have to follow the root
+            // motion that was laid after the target solve.
+            const rated: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(
+              timed,
+              {
+                unit,
+                second,
+                pieces,
+                plan,
+                open: span.unknowns,
+                near: replay,
+                stated: () => true,
+                ...prefix,
+                masses: masses.value,
+                solids,
+                locks: movementLocks,
+                ties,
+                rated: contact,
+              },
+            );
             if (!rated.success) return rated;
             knot = withContactRates(target.knot, rated.value);
           }
           // The separate side solves have neither mass places nor earlier
           // gaps, so a solve carrying those cannot stand in for one.
           const taken: IAutoMovieStagingResult<ISolvedKnot> = add(
-            unit, knot, active === null ? undefined : { active, rated: plain ? contact : null },
+            unit,
+            knot,
+            active === null
+              ? undefined
+              : { active, rated: plain && contact !== "both" ? contact : null },
           );
           if (!taken.success) return taken;
           continue;
         }
-        near = nearAgain(target, there.value);
+        near = nearAgain(origin!, there.value);
       }
       const openAtSecond = (at: number): typeof span.unknowns => {
         if (at >= span.violated.start && at <= span.violated.end)
@@ -219,7 +319,8 @@ export function solveSpan(
         return span.unknowns.flatMap((u) => {
           if (!u.root) return [u];
           const placedByMass: boolean = movement.masses.some(
-            ({ bodies, interval: mIv }) =>
+            ({ bodies, interval: mIv, leads }) =>
+              leads !== false &&
               bodies.includes(u.body) &&
               ((at < span.violated.start &&
                 mIv.end <= span.violated.start &&
@@ -242,20 +343,42 @@ export function solveSpan(
         const eased = easeInteriorNear(timed, pieces, openNow, second);
         if (!eased.success) return eased;
         interiorNear = eased.value;
+      } else if (target === undefined) {
+        const carried: IAutoMovieStagingResult<IAutoMovieResolvedPose | null> = carryHeld(
+          second,
+          prefix.solvedAt,
+        );
+        if (!carried.success) return carried;
+        interiorNear = carried.value;
       }
+      while (next < fixed.length && fixed[next]!.second <= second) ++next;
+      const prior = fixed[next - 1];
+      const recent = knots.at(-1);
+      const left = recent && (!prior || recent.second > prior.second)
+        ? recent
+        : prior;
+      const reach = firsts !== null
+        ? travel?.between(second, left, fixed[next])
+        : again === undefined
+          ? undefined
+          : travel?.between(second, latest(again[0]), latest(again[1]));
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
         unit,
         second,
         pieces,
         plan,
         open: openNow,
-        stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
-        solved: firsts ?? [...before, ...knots],
+        ...(reach === undefined ? {} : { reach }),
+        stated: (body, freedom) => origin === undefined || !isLaid(origin, body, freedom) || origin.starts(body, freedom) !== "rest",
+        ...prefix,
         masses: masses.value,
         solids,
         locks: movementLocks,
+        ties,
         ...(near !== null
-          ? { ...(guess === undefined ? {} : { guess }), near }
+          ? { ...(guess === undefined ? {} : { guess, isAnswer: target!.knot.parts.every((
+            { stopped },
+          ) => stopped === "settled") }), near }
           : interiorNear !== null
             ? { near: interiorNear }
             : {}),
@@ -266,74 +389,93 @@ export function solveSpan(
     }
     return { success: true, value: knots };
 
-    /** A target without rates cannot certify a moving joint chain at a contact edge. */
-    function unratedContact(knot: ISolvedKnot, pose: IAutoMovieResolvedPose): AutoMovieCompilerSide | null {
-      let side: AutoMovieCompilerSide | null = null;
-      for (const index of span.statements) {
-        const { statement, frames } = staging.statements[index]!;
-        if (statement.type !== "relation" || statement.meet !== "frames") continue;
-        const { start, end } = statementInterval(staging, schedule.seconds, index);
-        if (start === end || (start !== knot.second && end !== knot.second)) continue;
-        const moves = frames.slice(0, 2).some((frame) => {
-          if (frame.type !== "fixed" || frame.body < 0) return false;
-          const open = span.unknowns.find(({ body }) => body === frame.body);
-          if (!open?.coordinates.length) return false;
-          const source = knot.pose.bodies.find(({ body }) => body === frame.body);
-          if (source?.rates !== null && source?.velocity !== null) return false;
-          const current = pose.bodies.find(({ body }) => body === frame.body)!;
-          const { velocity, rates } = current;
-          return rates?.some((rate) => rate !== 0) ||
-            (velocity !== null && [velocity.linear, velocity.angular].some(({ x, y, z }) => x !== 0 || y !== 0 || z !== 0));
-        });
-        if (!moves) continue;
-        const held: AutoMovieCompilerSide = start === knot.second ? "right" : "left";
-        if (side !== null && side !== held) return null;
-        side = held;
-      }
-      return side;
-    }
-
     /** Use the same opening as solveSecond, preferring an already solved knot. */
     function sameSources(target: ISolvedKnot): boolean {
-      if (target.kept === undefined && target.openings === undefined) return true;
-      const earlier = (moment: number): ISolvedKnot | undefined => {
-        const at: number = schedule.seconds[moment]!;
-        const atMoment = (one: ISolvedKnot): boolean => one.second === at;
-        return firsts === null
-          ? before.find(atMoment) ?? knots.find(atMoment)
-          : firsts.find(atMoment);
-      };
+      if (target.kept === undefined && target.openings === undefined)
+        return true;
       // A clearance restart only reads a solved opening. Having a sample
       // at the same posture does not make the same restart available.
       for (const { moment, solved } of target.openings ?? [])
-        if ((earlier(moment) !== undefined) !== solved) return false;
+        if (
+          (prefix.solvedAt(schedule.seconds[moment]!) !==
+          undefined) !==
+          solved
+        )
+          return false;
       for (const { moment, pose } of target.kept ?? []) {
         const at: number = schedule.seconds[moment]!;
-        const known: ISolvedKnot | undefined = earlier(moment);
+        const known: ISolvedKnot | undefined = prefix.solvedAt(at);
         if (known !== undefined) {
           if (!samePlaces(pose, known.pose)) return false;
           continue;
         }
-        const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-          passes,
-          staging,
-          pieces,
-          bodies: pose.bodies.map(({ body }) => body),
-          second: at,
-          side: "left",
-        });
+        const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose(
+          {
+            passes,
+            staging,
+            pieces,
+            bodies: pose.bodies.map(({ body }) => body),
+            second: at,
+            side: "left",
+          },
+        );
         if (!placed.success || !samePlaces(pose, placed.value)) return false;
       }
       return true;
     }
   };
-  const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(
-    timed,
-    span,
-    below.pieces,
-    all,
-    below,
-  );
+  /** Where a second of a hold begins that goes on from another one, or `null` for the movement itself. */
+  function carryHeld(
+    second: number,
+    solvedAt: ReturnType<typeof solvedPrefix>["solvedAt"],
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose | null> {
+    const source: IHeldSource | undefined = sources.get(second);
+    const from: ISolvedKnot | undefined = source === undefined
+      ? undefined
+      : solvedAt(source.from);
+    if (source === undefined || from === undefined)
+      return { success: true, value: null };
+    const poseAt = (
+      at: number,
+    ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => readPose({
+      passes,
+      staging,
+      pieces: below.pieces,
+      bodies: staging.bodies.keys(),
+      second: at,
+      side: at === schedule.seconds[1] ? "left" : "right",
+    });
+    const [there, here] = [poseAt(source.from), poseAt(second)];
+    if (!there.success) return there;
+    if (!here.success) return here;
+    return {
+      success: true,
+      value: carryDifference(
+        staging,
+        source.unknowns,
+        there.value,
+        from.pose,
+        here.value,
+      ),
+    };
+  }
+
+  const join = (
+    all: readonly ISolvedKnot[],
+  ): IAutoMovieStagingResult<ReturnType<typeof joinSpan>> => {
+    const bent: ReturnType<typeof bendStretched> = bendStretched(
+      timed,
+      below,
+      span,
+      all,
+    );
+    return bent.success
+      ? {
+          success: true,
+          value: joinSpan(timed, span, below.pieces, bent.value, below),
+        }
+      : bent;
+  };
 
   const grow = (
     all: ReturnType<typeof joinSpan>,
@@ -342,51 +484,107 @@ export function solveSpan(
       ...below,
       corrections: [...below.corrections, ...all.corrections],
     });
-  const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
-  if (!first.success) return first;
-  let knots: readonly ISolvedKnot[] = first.value;
-  const keep: boolean =
-    isSame &&
-    !work.copied &&
-    work.between.length > 0 &&
-    work.corrections.length > 0 &&
-    ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots());
-  let joined: ReturnType<typeof joinSpan> = keep ? work : join(knots);
-  if (work.between.length > 0) {
-    const grown: IAutoMovieStagingResult<IMovement> = grow(joined);
-    if (!grown.success) return grown;
-    const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
-      work.between,
-      grown.value,
-      first.value,
-    );
-    if (!others.success) return others;
-    knots =
-      [...first.value, ...others.value].sort((a, b) => a.second - b.second);
-    joined = join(knots);
+  const result = fit();
+  if (!result.success || !result.value.unreachable?.length) return result;
+
+  // No subdivision can bridge a gap wider than a joint can travel. Reopen both
+  // neighbours once, without consuming another division or reusing either answer.
+  const { knots, unreachable } = result.value;
+  const endpoints = new Set(
+    unreachable.flatMap(({ start, end }) => [start, end]),
+  );
+  for (const [i, knot] of knots.entries()) {
+    if (endpoints.has(knot.second))
+      reopen.set(knot.second, [knots[i - 1], knots[i + 1]]);
   }
-  return {
-    success: true,
-    value: { ...work, ...joined, knots, under: relevantUnder },
-  };
+  knownBySecond.clear();
+  // In the first group the movement below is unchanged. An independent
+  // answer there cannot read a reopened neighbour. Later groups may read
+  // a changed lock and interior solves read the new joined movement.
+  const first = groupLockedSeconds(
+    span,
+    below.locks ?? holdLocks(timed, below.pieces),
+  )[0];
+  if (first !== undefined) {
+    const independent = new Set(first);
+    for (const knot of knots) {
+      if (independent.has(knot.second) && !reopen.has(knot.second) && hasRates(knot) &&
+        !sources.has(knot.second) && !knot.kept?.length && !knot.openings?.length)
+        knownBySecond.set(knot.second, knot);
+    }
+  }
+  return fit();
+
+  function fit(): IAutoMovieStagingResult<ISpanWork> {
+    const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
+    if (!first.success) return first;
+    let knots: readonly ISolvedKnot[] = first.value;
+    const keep: boolean =
+      isSame && reopen.size === 0 &&
+      !work.copied &&
+      work.between.length > 0 &&
+      work.corrections.length > 0 &&
+      knots.every((knot) => knownBySecond.get(knot.second) === knot) &&
+      ((work.jointLimited === true && sameHolds()) || fixedBetweenKnots());
+    let joined: ReturnType<typeof join> = keep
+      ? { success: true, value: work }
+      : join(knots);
+    if (!joined.success) return joined;
+    if (work.between.length > 0) {
+      const grown: IAutoMovieStagingResult<IMovement> = grow(joined.value);
+      if (!grown.success) return grown;
+      const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
+        work.between,
+        grown.value,
+        first.value,
+      );
+      if (!others.success) return others;
+      knots =
+        [...first.value, ...others.value].sort((a, b) => a.second - b.second);
+      joined = join(knots);
+      if (!joined.success) return joined;
+    }
+    return {
+      success: true,
+      value: {
+        ...work,
+        ...joined.value,
+        knots,
+        under: relevantUnder,
+        unreachable: travel?.unreachable(knots) ?? [],
+      },
+    };
+  }
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
-    const groups = groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces));
-    if (groups.length === 1) return solve(groups[0]!, below, null);
+    // What goes on from another second of its hold comes behind that one.
+    const order: readonly number[] = [...sources.keys()];
+    const groups = groupLockedSeconds(span, below.locks ?? holdLocks(timed, below.pieces)).map(
+      (seconds) => [
+        ...seconds.filter((second) => !sources.has(second)),
+        ...order.filter((second) => seconds.includes(second)),
+      ],
+    );
     const done: ISolvedKnot[] = [];
+    const prefix = solvedPrefix(done);
     for (const seconds of groups) {
-      const there: IAutoMovieStagingResult<IMovement> =
-        done.length === 0 ? { success: true, value: below } : grow(join(done));
+      const led: ReturnType<typeof join> | null = done.length === 0
+        ? null
+        : join(done);
+      if (led?.success === false) return led;
+      const there: IAutoMovieStagingResult<IMovement> = led === null
+        ? { success: true, value: below }
+        : grow(led.value);
       if (!there.success) return there;
       const own: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
         seconds,
         there.value,
         null,
         done,
+        prefix,
       );
       if (!own.success) return own;
-      done.push(...own.value);
     }
     return { success: true, value: done.sort((a, b) => a.second - b.second) };
   }
@@ -396,7 +594,11 @@ export function solveSpan(
     let held: boolean = false;
     for (const number of span.statements) {
       if (staging.statements[number]!.statement.type !== "relation") continue;
-      const { start, end } = statementInterval(staging, schedule.seconds, number);
+      const { start, end } = statementInterval(
+        staging,
+        schedule.seconds,
+        number,
+      );
       if (start > span.interval.start || end < span.interval.end) return false;
       held = true;
     }
@@ -426,7 +628,8 @@ export function solveSpan(
       for (const axis of ["x", "y", "z"] as const) {
         const direction = hold[axis];
         if (direction === undefined || direction.type === "kept") continue;
-        if (direction.type !== "held" || typeof direction.value !== "number") return false;
+        if (direction.type !== "held" || typeof direction.value !== "number")
+          return false;
       }
       const from: number = Math.max(start, held.start);
       reaches.set(from, Math.max(reaches.get(from) ?? from, held.end));
@@ -454,10 +657,13 @@ export function solveSpan(
  * obstacle. Match the exact places of the bodies read, ignoring unrelated
  * bodies and rates that never enter the opening geometry.
  */
-function samePlaces(source: IAutoMovieResolvedPose, current: IAutoMovieResolvedPose): boolean {
+function samePlaces(
+  source: IAutoMovieResolvedPose,
+  current: IAutoMovieResolvedPose,
+): boolean {
   return source.bodies.every(({ body, root, values, parted }) => {
     const found = current.bodies.find((other) => other.body === body);
-    if (found === undefined || found.parted !== parted) return false;
+    if (found === undefined || !sameValue(found.parted, parted)) return false;
     const { position, rotation } = found.root;
     return root.position.x === position.x && root.position.y === position.y && root.position.z === position.z &&
       root.rotation.x === rotation.x && root.rotation.y === rotation.y &&
@@ -466,10 +672,26 @@ function samePlaces(source: IAutoMovieResolvedPose, current: IAutoMovieResolvedP
   });
 }
 
+/** A separate incoming pose must describe the same bodies with their own rates. */
+function hasIncomingRates({ pose, before }: ISolvedKnot): boolean {
+  return before === undefined || pose.bodies.every(({ body }, index) => {
+    const left = before.bodies[index]?.body === body
+      ? before.bodies[index]
+      : before.bodies.find((one) => one.body === body);
+    return left !== undefined && left.velocity !== null && left.rates !== null;
+  });
+}
+
+/** Whether a knot can supply both tangents to a join without another solve. */
+function hasRates(knot: ISolvedKnot): boolean {
+  return knot.pose.bodies.every(({ rates, velocity }) => rates !== null && velocity !== null) &&
+    hasIncomingRates(knot);
+}
+
 /**
  * Keep the current roots and rates, but use the joint values that met the target.
  * Small turns within each joint's tolerance can add up to a large miss at the tip.
- * If a changed coordinate cannot be written by both solves, ask again.
+ * If a changed coordinate cannot be written by both solves, or a root has moved, ask again.
  */
 function takeJoints(
   { second, pose, asked }: ISolvedKnot,
@@ -482,7 +704,19 @@ function takeJoints(
     const { body } = current;
     const solved = pose.bodies.find((one) => one.body === body);
     if (solved === undefined) return null;
-    if (solved.values.every((value, i) => value === current.values[i])) continue;
+    // No angular tolerance bounds the displacement of an arbitrarily long
+    // link. Opposite quaternion signs still give exactly the same rotation.
+    const { position: a, rotation: r } = solved.root;
+    const { position: b, rotation: s } = current.root;
+    if (a.x !== b.x || a.y !== b.y || a.z !== b.z) return null;
+    const sameRotation = (r.x === s.x &&
+      r.y === s.y &&
+      r.z === s.z &&
+      r.w === s.w) ||
+      (r.x === -s.x && r.y === -s.y && r.z === -s.z && r.w === -s.w);
+    if (!sameRotation) return null;
+    if (solved.values.every((value, i) => value === current.values[i]))
+      continue;
     const open = span.unknowns.find((one) => one.body === body);
     if (open === undefined) return null;
     for (const [i, value] of solved.values.entries()) {
@@ -497,6 +731,32 @@ function takeJoints(
     bodies[index] = { ...current, values: solved.values };
   }
   return bodies === undefined ? there : { bodies };
+}
+
+/** The target with every coordinate at its rest that began where the movement stood. */
+function fromRest(
+  staging: ITimed["staging"],
+  target: IPosedTarget,
+): IPosedTarget {
+  const { near, starts } = target;
+  return {
+    ...target,
+    starts: (body, freedom) => (starts(body, freedom) === "given"
+      ? "given"
+      : "rest"),
+    near: {
+      bodies: near.bodies.map(
+        (one): IAutoMovieResolvedPose.IBody => ({
+          ...one,
+          values: one.values.map((value, coordinate) =>
+            starts(one.body, coordinate) === "movement"
+              ? restNear(staging.bodies[one.body]!.rig, coordinate, value)
+              : value,
+          ),
+        }),
+      ),
+    },
+  };
 }
 
 /** The movement with what the target gave a value put back to where that solve counted from. */

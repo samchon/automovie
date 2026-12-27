@@ -1,10 +1,10 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IPlanarMesh } from "../planar-triangulation/IPlanarMesh";
 import { createPlanarMesh } from "../planar-triangulation/createPlanarMesh";
 import { planarEdgeEnds } from "../planar-triangulation/planarEdgeEnds";
 import { planarEdgeKey } from "../planar-triangulation/planarEdgeKey";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Fill a constrained Delaunay triangulation with a triangular lattice, so that
@@ -39,11 +39,13 @@ export function refinePlanarMesh(
   if (!(spacing > 0)) throw new RangeError("Expected a positive spacing.");
   const mesh: IPlanarMesh = createPlanarMesh(points);
   for (const [a, b, c] of triangles) mesh.put(a, b, c);
-  for (const [a, b] of held) mesh.fixed.add(planarEdgeKey(a, b)).add(planarEdgeKey(b, a));
+  for (const [a, b] of held)
+    mesh.fixed.add(planarEdgeKey(a, b)).add(planarEdgeKey(b, a));
   const outline: [AutoMovieVector2Tuple, AutoMovieVector2Tuple][] = [];
   for (const edge of mesh.across.keys()) {
     const [a, b] = planarEdgeEnds(edge);
-    if (!mesh.across.has(planarEdgeKey(b, a))) outline.push([points[a]!, points[b]!]);
+    if (!mesh.across.has(planarEdgeKey(b, a)))
+      outline.push([points[a]!, points[b]!]);
   }
   const lines: [AutoMovieVector2Tuple, AutoMovieVector2Tuple][] = [
     ...outline,

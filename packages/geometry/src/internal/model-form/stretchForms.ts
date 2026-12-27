@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IModelForm } from "./IModelForm";
 import { PRISM_TETRAHEDRA } from "./PRISM_TETRAHEDRA";
 import { convexCell } from "./convexCell";
@@ -33,16 +34,25 @@ export function stretchForms(
     const prisms = stretchPrisms(before, after, face);
     // A corner that is off by the hull's rounding turns a cell by that over its square.
     const { radius, tolerance } = whole.cell!.hull;
-    const least: number = tolerance * (2 * radius) ** 2;
+    const least: number = tolerance * squareOf(2 * radius);
     for (const { points: prism, turned } of prisms)
       for (const corners of PRISM_TETRAHEDRA) {
-        const turn: number = (turned ? -1 : 1) * tetrahedronTurn(corners.map((k) => prism[k]!));
+        const turn: number = (turned ? -1 : 1) *
+          tetrahedronTurn(corners.map((
+          k,
+        ) => prism[k]!));
         ahead ||= turn > least;
         behind ||= turn < -least;
       }
-    const sides: number[][] = face.map((_, k) => [k, (k + 1) % count, count + (k + 1) % count, count + k]);
+    const sides: number[][] = face.map((_, k) => [
+      k,
+      (k + 1) % count,
+      count + (k + 1) % count,
+      count + k,
+    ]);
     if (flatSided(whole, points, sides)) forms.push(whole);
-    else for (const { points: prism } of prisms) forms.push(...prismForms(prism));
+    else for (const { points: prism } of prisms)
+      forms.push(...prismForms(prism));
   }
   return { forms, crossed: ahead && behind };
 }

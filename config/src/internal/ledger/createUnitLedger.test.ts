@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { test, type RunnerTask, type TestError } from "vitest";
+import { test, type TestError } from "vitest";
 import type {
   Reporter,
   TestCase,
@@ -20,7 +20,6 @@ import { createTestRow } from "./createTestRow";
 import { createUnitLedger } from "./createUnitLedger";
 import { readHeapUse } from "./readHeapUse";
 import { readJsonLines } from "./readJsonLines";
-import { readTaskOutcome } from "./readTaskOutcome";
 
 const MIB: number = 1024 * 1024;
 
@@ -57,9 +56,15 @@ function reported(
 ): TestModule {
   const project: IReportedCase["project"] = { config: { root: "/package" } };
   const module: IReportedCase["module"] = {};
-  const examples: IExample[] = Array.isArray(tests) ? tests : Object.entries(tests).map(
-    ([fullName, own], index: number): IExample => ({ id: String(index), fullName, state: own }),
-  );
+  const examples: IExample[] = Array.isArray(tests)
+    ? tests
+    : Object.entries(tests).map(
+        ([fullName, own], index: number): IExample => ({
+          id: String(index),
+          fullName,
+          state: own,
+        }),
+      );
   const cases: IReportedCase[] = examples.map(
     ({ id, fullName, state: own, errors }: IExample): IReportedCase => ({
       project,
@@ -89,27 +94,6 @@ function reported(
   }) as unknown as TestModule;
 }
 
-test("integration coverage compares collected IDs with streamed and recovered verdicts", async (): Promise<void> => {
-  const folder: string = fs.mkdtempSync(path.join(os.tmpdir(), "integration-ledger-"));
-  try {
-    const log: string[] = [];
-    const ledger: Reporter = createUnitLedger(folder, ["src/effect.integration.test.ts"]);
-    ledger.onInit?.({ logger: { log: (line: string): number => log.push(line) } } as unknown as Vitest);
-    const file: TestModule = reported("effect.integration.test.ts", "passed", {
-      recovered: "passed", skipped: "skipped",
-    });
-    await ledger.onTestRunStart?.([file as unknown as TestSpecification]);
-    await ledger.onTestModuleCollected?.(file);
-    await ledger.onTestModuleEnd?.(file);
-    await assert.rejects(async (): Promise<void> => {
-      await ledger.onTestRunEnd?.([file], [], "passed");
-    }, /skipped/u);
-    assert.ok(log.includes("Integration: 1 files, 1 of 2 collected tests passed."));
-  } finally {
-    fs.rmSync(folder, { recursive: true });
-  }
-});
-
 test("lists what passed, failed and never ran after a worker died, and what filled its heap", async (): Promise<void> => {
   const folder: string = fs.mkdtempSync(path.join(os.tmpdir(), "unit-ledger-"));
   try {
@@ -131,6 +115,7 @@ test("lists what passed, failed and never ran after a worker died, and what fill
       javascriptHeap: { usedMemory: 90 * MIB, heapSpaces: { new_space: { used: 0 }, code_space: { used: 10 * MIB }, old_space: { used: 80 * MIB } } },
     }));
     await ledger.onTestRunEnd?.(modules, [], "failed");
+    assert.match(log.shift()!, /^Processor: .+, \d+ cores, \d+\.\d\d ms for the fixed calculation\.$/u);
     assert.deepEqual(log, [
       "Test files: 0 passed, 1 failed, 0 not finished, 0 skipped, 2 not run.",
       "Tests: 2 passed, 1 failed, 0 not finished, 0 skipped, 2 not run. A file that never loaded has no test names.",
@@ -203,7 +188,7 @@ test("recovers missing results by file and ID without replacing a streamed verdi
       ...Array.from({ length: 15 }, (_, index: number): string[] => [String(index + 2), "not run"]),
     ]);
     assert.equal(tests.find((row: IUnitRow): boolean => row.file === stop.file && row.id === "1")?.reason, "miss");
-    assert.deepEqual(log.slice(0, 5), [
+    assert.deepEqual(log.slice(1, 6), [
       "Test files: 0 passed, 0 failed, 1 not finished, 0 skipped, 2 not run.",
       "Tests: 2 passed, 2 failed, 0 not finished, 1 skipped, 15 not run. A file that never loaded has no test names.",
       "not finished: src/first.test.ts, 1 of 17 tests passed, heap unknown",
@@ -240,24 +225,17 @@ test("classifies reported and runner failures by the errors before elapsed time"
       project, module, fullName, id, options: { timeout: limit },
       meta: () => meta, diagnostic: () => ({ duration }), result: () => ({ state: "failed", errors }),
     } as unknown as TestCase);
-    const task: RunnerTask = {
-      type: "test", meta, timeout: limit, result: { state: "fail", duration, errors },
-    } as unknown as RunnerTask;
-    const outcome: Omit<IUnitRow, "file"> = {
-      state, ms: duration, heap: meta.heap,
+    expected.push({
+      file: "src/slow.test.ts", id, test: fullName, state, ms: duration, heap: meta.heap,
       ...(errors.length > 0 ? { reason: errors.map((error: TestError): string => error.stack ?? error.message).join("\n") } : {}),
-    };
-    expected.push({ file: "src/slow.test.ts", id, test: fullName, ...outcome }, outcome);
-    results.push(row, readTaskOutcome(task));
+    });
+    results.push(row);
   }
   assert.deepEqual(results, expected);
   const [retried]: Iterable<TestCase> = reported("retried.test.ts", "passed", [
     { id: "0", fullName: "tries", state: "passed", errors: [assertion] },
   ], LIMIT + 1).children.allTests();
   assert.equal(createTestRow(retried!).state, "passed");
-  assert.equal(readTaskOutcome({
-    type: "test", meta, timeout: LIMIT, result: { state: "pass", duration: LIMIT + 1, errors: [assertion] },
-  } as unknown as RunnerTask).state, "passed");
 });
 
 test("reads the peak before a collection and the rest after the last one", (): void => {

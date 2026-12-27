@@ -11,7 +11,10 @@ export function sourceText(source: string | IAutoMovieModelSource): string {
     case "estimate":
       return `an estimate: ${source.reason}`;
     case "several":
-      return withReading(source.sources.map(sourceText).join("; "), source.reads);
+      return withReading(
+        source.sources.map(sourceText).join("; "),
+        source.reads,
+      );
   }
 }
 

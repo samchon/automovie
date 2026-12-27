@@ -2,7 +2,6 @@ import { appendMeshTopology } from "../../internal/shape-validation/appendMeshTo
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import * as AutoMovieGeometryBicubicAtlasOperations from "../../operations/AutoMovieGeometryBicubicAtlasOperations";
 import * as AutoMovieGeometryMeshBuildingOperations from "../../operations/AutoMovieGeometryMeshBuildingOperations";
-import * as AutoMovieGeometryMeshDeformationOperations from "../../operations/AutoMovieGeometryMeshDeformationOperations";
 import * as AutoMovieGeometryMeshInspectionOperations from "../../operations/AutoMovieGeometryMeshInspectionOperations";
 import * as AutoMovieGeometryMeshQueryHierarchyOperations from "../../operations/AutoMovieGeometryMeshQueryHierarchyOperations";
 import * as AutoMovieGeometryMeshRayQueryOperations from "../../operations/AutoMovieGeometryMeshRayQueryOperations";
@@ -367,18 +366,6 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
     assert.deepEqual(AutoMovieGeometryMeshBuildingOperations.mergeMeshes([coloured, coloured]).colors, [...rgb, ...rgb]);
     assert.equal(AutoMovieGeometryMeshBuildingOperations.mergeMeshes([]).colors, undefined);
     assert.equal(AutoMovieGeometryMeshBuildingOperations.mergeMeshes([bare]).colors, undefined);
-
-    // Displacement moves geometry only.
-    const deformed: IAutoMovieMesh = AutoMovieGeometryMeshDeformationOperations.createMeshDeformer([
-      {
-        center: { x: 0, y: 0, z: 0 },
-        radius: { x: 2, y: 2, z: 2 },
-        displacement: { x: 0, y: 0, z: 0.1 },
-        stretch: { x: 0, y: 0, z: 0 },
-      },
-    ])(coloured).value!;
-    assert.ok(deformed.positions[2]! > 0);
-    assert.deepEqual(deformed.colors, rgb);
   });
 
   test("extrudes any simple outline into its closed centred prism and refuses other outlines", (): void => {
@@ -1016,14 +1003,10 @@ describe("AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster", (): void
   });
 });
 
-describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): void => {
+describe("AutoMovieGeometryMeshBuildingOperations.transformMesh", (): void => {
   /**
-   * Placement (`transformMesh`) and deformation (`createMeshDeformer`) keep each
-   * vertex's physical source. Placement refuses to separate declared aliases;
-   * deformation tells it and gives a mesh without the correspondence.
-   *
    * Fixture: the unit right triangle plus a fourth vertex at the origin aliasing
-   * vertex 0 (sources 0, 1, 2, 0); a field lifting z by 0.1 within radius 2.
+   * vertex 0 (sources 0, 1, 2, 0).
    *
    * Scenarios:
    *
@@ -1032,16 +1015,9 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
    * 2. Two aliases 0.49 pm apart on a mesh of one metre share a vertex, since it
    *    welds 1 pm; scaling x by 10 would split them
    *    and is refused ("physicalVertices", "aliases stand at different points").
-   * 3. The common field keeps the aliases (0, 1, 2, 0) and the partition
-   *    (`createMeshPhysicalPartitionMatcher`); its lineage is a copy; a
-   *    per-vertex influence zero at the alias would split it, which is told.
-   * 4. Beside a copy without sources, an influence zero at its vertex 7 keeps
-   *    its entries null, recomputes them to 0, 1, 2, 0, 3, 4, 5, 6 and no longer
-   *    matches the partition.
-   * 5. Both name a reference -1; the deformer names a zero-area triangle despite
-   *    its sources ("nonzero source and output area without overflow").
+   * 3. A reference -1 is named.
    */
-  test("placement (`transformMesh`) and deformation (`createMeshDeformer`) keep each vertex's physical source and refuse to separate declared aliases", (): void => {
+  test("keeps each vertex's physical source and refuses to separate declared aliases", (): void => {
     const mesh: IAutoMovieMesh = createPhysicalMesh(
       [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
       [0, 1, 2],
@@ -1050,39 +1026,6 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
     function vertices(m: IAutoMovieMesh): number[] {
       return AutoMovieGeometryMath.resolveMeshPhysicalVertices(m).vertices;
     }
-    const deformer = AutoMovieGeometryMeshDeformationOperations.createMeshDeformer([
-      {
-        center: { x: 0, y: 0, z: 0 },
-        radius: { x: 2, y: 2, z: 2 },
-        displacement: { x: 0, y: 0, z: 0.1 },
-        stretch: { x: 0, y: 0, z: 0 },
-      },
-    ]);
-    /** The deformed mesh; what is told of it is thrown. */
-    function deform(
-      input: IAutoMovieMesh,
-      weights?: Parameters<typeof deformer>[1],
-    ): IAutoMovieMesh {
-      const result = deformer(input, weights);
-      if (!result.success)
-        throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
-      return result.value;
-    }
-    function influence(
-      n: number,
-      zero: number,
-    ): { weight: number; gradient: IAutoMovieVector3 }[] {
-      return Array.from({ length: n }, (_: unknown, i: number) => ({
-        weight: i === zero ? 0 : 1,
-        gradient: { x: 0, y: 0, z: 0 },
-      }));
-    }
-    function owned(label: string, out: IAutoMovieMesh): void {
-      out.physicalVertices!.sources[0]!.id = 99;
-      out.physicalVertices!.vertices[0] = null;
-      assert.equal(mesh.physicalVertices!.sources[0]!.id, 0, `${label} sources kept`);
-      assert.equal(mesh.physicalVertices!.vertices[0], 0, `${label} vertices kept`);
-    }
 
     // 1.
     const placed: IAutoMovieMesh = AutoMovieGeometryMeshBuildingOperations.transformMesh(mesh, {
@@ -1090,7 +1033,10 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
     });
     assert.deepEqual(placed.physicalVertices, mesh.physicalVertices, "mirror lineage");
     assert.deepEqual(placed.indices, [0, 2, 1], "mirror winding");
-    owned("placement", placed);
+    placed.physicalVertices!.sources[0]!.id = 99;
+    placed.physicalVertices!.vertices[0] = null;
+    assert.equal(mesh.physicalVertices!.sources[0]!.id, 0, "sources kept");
+    assert.equal(mesh.physicalVertices!.vertices[0], 0, "vertices kept");
 
     // 2.
     const near: IAutoMovieMesh = createPhysicalMesh(
@@ -1108,26 +1054,6 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
       ), "scale splits");
 
     // 3.
-    const deformed: IAutoMovieMesh = deform(mesh);
-    assert.deepEqual(vertices(deformed), [0, 1, 2, 0], "common field");
-    assert.equal(AutoMovieGeometryMath.createMeshPhysicalPartitionMatcher(mesh)(deformed), true, "partition kept");
-    owned("deformation", deformed);
-    assert.ok(throwsError(
-        (): unknown => deform(mesh, influence(4, 3)),
-        ["physicalVertices", "aliases stand at different points"],
-      ), "influence splits");
-
-    // 4.
-    const mixed: IAutoMovieMesh = AutoMovieGeometryMeshBuildingOperations.mergeMeshes([
-      mesh,
-      createPhysicalMesh(mesh.positions, [0, 1, 2]),
-    ]);
-    const changed: IAutoMovieMesh = deform(mixed, influence(8, 7));
-    assert.deepEqual(changed.physicalVertices!.vertices.slice(4), [null, null, null, null], "null without a source");
-    assert.deepEqual(vertices(changed), [0, 1, 2, 0, 3, 4, 5, 6], "recomputed without a source");
-    assert.equal(AutoMovieGeometryMath.createMeshPhysicalPartitionMatcher(mixed)(changed), false, "partition changed");
-
-    // 5.
     const invalid: IAutoMovieMesh = createPhysicalMesh(
       mesh.positions,
       mesh.indices,
@@ -1138,14 +1064,6 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
         (): unknown => AutoMovieGeometryMeshBuildingOperations.transformMesh(invalid, {}),
         "physicalVertices",
       ), "placement refuses");
-    assert.ok(throwsError((): unknown => deform(invalid), "physicalVertices"), "deformer refuses");
-    assert.ok(throwsError(
-        (): unknown =>
-          deform(
-            createPhysicalMesh([0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 1, 2], [0, 1, 2]),
-          ),
-        "nonzero source and output area without overflow",
-      ), "zero area");
   });
 });
 

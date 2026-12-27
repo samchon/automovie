@@ -35,20 +35,30 @@ export function joinDialogueVisemes(
   if (props.sourceSampleRate <= 0 || props.fps <= 0)
     throw new Error(`Dialogue line "${props.line.id}" needs positive rates.`);
   const warnings: IAutoMovieConstraintError[] = [];
-  function warn(path: string, value: unknown, expected: string, reason: string, fix: string): void {
+  function warn(
+    path: string,
+    value: unknown,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
     warnings.push({
       ...productionSoundFinding("temporal", path, value, expected, `Dialogue line "${props.line.id}" ${reason}`, fix),
       severity: "warning",
     });
   }
-  const spans: boolean = props.line.startFrame >= 0 && props.line.endFrame > props.line.startFrame;
+  const spans: boolean = props.line.startFrame >= 0 &&
+    props.line.endFrame > props.line.startFrame;
   if (!spans)
     warn("$input.line", [props.line.startFrame, props.line.endFrame], "A start at or after frame 0 and an end after it",
       "has no span, so its mouth does not move.", "Correct the frames of the line.");
   else if (props.visemes.length === 0)
     warn("$input.visemes", [], "The timed sounds of the line",
       "has no viseme timing, so its mouth does not move.", "Give the phonemes of the line with their samples.");
-  const last: number = ((props.line.endFrame - props.line.startFrame) * props.sourceSampleRate) / props.fps;
+  const last: number = ((props.line.endFrame -
+    props.line.startFrame) *
+    props.sourceSampleRate) /
+    props.fps;
 
   function frame(sample: number): number {
     return (
@@ -60,7 +70,11 @@ export function joinDialogueVisemes(
   for (const [index, viseme] of spans ? props.visemes.entries() : []) {
     const start: number = Math.max(viseme.startSample, cursor ?? 0);
     const end: number = Math.min(viseme.endSample, last);
-    if (start !== viseme.startSample || end !== viseme.endSample || end <= start)
+    if (
+      start !== viseme.startSample ||
+      end !== viseme.endSample ||
+      end <= start
+    )
       warn(`$input.visemes[${index}]`, [viseme.startSample, viseme.endSample], `Samples from ${cursor ?? 0} to ${last}, the end after the start`,
         `viseme[${index}] is outside or overlaps its emission range, so ${end > start ? "only its free part is" : "it is not"} shown.`,
         "Correct the samples of the viseme or the span of the line.");

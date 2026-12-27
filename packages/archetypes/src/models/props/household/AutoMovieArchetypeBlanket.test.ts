@@ -1,39 +1,22 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeBlanket } from "./AutoMovieArchetypeBlanket";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
+import { AutoMovieArchetypeBlanket } from "./AutoMovieArchetypeBlanket";
 
-describe("AutoMovieArchetypeBlanket", (): void => {
-  test("builds every kind as the one panel a textile law drapes", (): void => {
-    for (const kind of AutoMovieArchetypeBlanket.KINDS) {
-      const built = compiler.model.compile(
-        AutoMovieArchetypeBlanket.create({
-          kind,
-          ...AutoMovieArchetypeBlanket.REFERENCE[kind],
-        }),
-      );
-      assert.ok(built.success, JSON.stringify(built));
-      assert.deepEqual(
-        built.value.model.parts.map(({ id }) => id),
-        ["panel"],
-      );
-    }
-  });
+test("builds every kind as the one panel a textile law drapes", () => {
+  const { KINDS, REFERENCE, create } = AutoMovieArchetypeBlanket;
+  for (const kind of KINDS) {
+    const { model } = prepareArchetype(create({ kind, ...REFERENCE[kind] }));
+    assert.deepEqual(model.parts.map(({ id }) => id), ["panel"], kind);
+  }
+});
 
-  test("reports a blanket thicker than half its width", (): void => {
-    const built = compiler.model.compile(
-      AutoMovieArchetypeBlanket.create({
-        kind: "throw",
-        ...AutoMovieArchetypeBlanket.REFERENCE.throw,
-        thickness: 0.8,
-      }),
-    );
-    const faults = requireDrawnFaults(built);
-    assert.ok(
-      faults.some(({ reason }) => /lies flat between its two sides/.test(reason)),
-      JSON.stringify(built),
-    );
-  });
+test("reports a blanket thicker than half its width", () => {
+  const { REFERENCE, create } = AutoMovieArchetypeBlanket;
+  const blanket = create({ kind: "throw", ...REFERENCE.throw, thickness: 0.8 });
+  const faults = requireDrawnFaults(compiler.model.compile(blanket));
+  assert.ok(faults.some(({ reason }) => reason.includes("lies flat between its two sides")), JSON.stringify(faults));
 });

@@ -44,7 +44,9 @@ export function cubicArcLength3(
     const dy: number = y1 + u * (y2 + u * y3);
     const dz: number = z1 + u * (z2 + u * z3);
     const d2: number = dx * dx + dy * dy + dz * dz;
-    return d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : hypotBinary64(dx, dy, dz);
+    return d2 > 1e-200 && d2 < 1e200
+      ? Math.sqrt(d2)
+      : hypotBinary64(dx, dy, dz);
   };
 
   return (

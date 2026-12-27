@@ -20,9 +20,7 @@ export function figureLinks(
     (segments ?? []).map((segment) => [segment.bone, segment]),
   );
   return solids.map(({ carrier, shapes }): IAutoMovieRigLink => {
-    const segment: IHumanSegment | undefined = weighed.get(
-      carrier.bone,
-    );
+    const segment: IHumanSegment | undefined = weighed.get(carrier.bone);
     return {
       id: carrier.bone,
       mass: segment === undefined ? null : massOf(segment),

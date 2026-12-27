@@ -28,7 +28,9 @@ describe("isTrailChannels", (): void => {
             values: [{ position: point, rotation: { ...point, w: 1 } }, null, null],
           },
           { ...angle, id: "state", type: "text", unit: "", values: ["shut", "ajar", null] },
-          { ...angle, id: "gap", resolution: 0.001, values: [null, null, null], invalid: [0.5] },
+          { ...angle, id: "gap", resolution: 0.001, values: [null, null, null] },
+          // A row stored before the mark was dropped still carries it.
+          { ...angle, id: "marked", values: [null, 45, null], invalid: [0] },
         ],
         times,
       ),
@@ -54,7 +56,6 @@ describe("isTrailChannels", (): void => {
       isTrailChannels([{ ...angle, type: "vector", values: [null, null, null] }], times),
       false,
     );
-    assert.equal(isTrailChannels([{ ...angle, invalid: [0.25] }], times), false);
     assert.equal(isTrailChannels([{ ...angle, resolution: 0 }], times), false);
   });
 });

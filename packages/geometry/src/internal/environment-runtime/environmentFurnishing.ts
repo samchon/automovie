@@ -13,7 +13,6 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { partSolids } from "../model-relation/partSolids";
-import { solidCore } from "../model-relation/solidCore";
 import { restExtent } from "../model-runtime/restExtent";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import {
@@ -23,6 +22,7 @@ import {
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
+import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -254,12 +254,17 @@ export function environmentFurnishing(
   }
 
   /** The solids of a model at rest. A model that declares none has the hulls of its parts. */
-  function solidsOf(model: IEnvironmentInput.IModel): readonly ISeparationCore[] {
+  function solidsOf(
+    model: IEnvironmentInput.IModel,
+  ): readonly ISeparationCore[] {
     let known = cores.get(model);
     if (known) return known;
     const { scene: { parts }, solids } = model;
-    const built = parts.filter(({ id }) => Object.hasOwn(solids, id) && solids[id]!.length);
-    known = (built.length ? built : parts).flatMap((part) => partSolids(part, solids).map(solidCore));
+    const built = parts.filter(
+      ({ id }) => Object.hasOwn(solids, id) && solids[id]!.length,
+    );
+    known =
+      (built.length ? built : parts).flatMap((part) => partSolids(part, solids).map(prepareSeparationCore));
     cores.set(model, known);
     return known;
   }
@@ -494,13 +499,21 @@ export function environmentFurnishing(
             (s) => s.id === rel.site,
           );
           const area = site && supportArea(site);
-          if (!site || !area) throw new RangeError("Name a site with an area on " + rel.piece);
+          if (!site || !area)
+            throw new RangeError("Name a site with an area on " + rel.piece);
           const offset = environmentFrame(
             { x: rel.at?.x ?? 0, z: rel.at?.z ?? 0, y: -box.min.y },
             rel.heading,
           );
-          const foot = rectangle(box.min.x, box.min.z, box.max.x - box.min.x, box.max.z - box.min.z, offset);
-          if (!foot.every(prepareSurfaceContainsPoint(area.outline))) note("Outside support " + rel.site);
+          const foot = rectangle(
+            box.min.x,
+            box.min.z,
+            box.max.x - box.min.x,
+            box.max.z - box.min.z,
+            offset,
+          );
+          if (!foot.every(prepareSurfaceContainsPoint(area.outline)))
+            note("Outside support " + rel.site);
           pose = prepareCompose(at(area.frame))(offset);
           exempt = rel.piece;
         } else {

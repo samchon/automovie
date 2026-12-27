@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
   IAutoMovieStagingPace,
 } from "@automovie/interface";
@@ -39,6 +40,7 @@ const UNMOVED: IAutoMovieRigidTransform = {
  * over. A key whose moment never comes is no key. A value of a share goes to its parts, and so do the limits of its pace.
  * What cannot be read as it is stated is told, and all else counts.
  *
+ * @param stated Numbers of the statements that give the body a base, rising.
  * @param axes Those in which the root of the body is laid.
  * @param findings What is told is added here.
  */
@@ -46,21 +48,21 @@ export function readBases(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
   body: number,
+  stated: readonly number[],
   axes: IRootAxes,
   findings: StagedFinding[],
 ): IBodyBases {
   const tell = (finding: Parameters<typeof stagedFinding>[1]): void => {
-    findings.push(
-      stagedFinding("AutoMovieKinematicsBaseLaying.lay", finding),
-    );
+    findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", finding));
   };
   const { rig } = staging.bodies[body]!;
   const coordinates: IBaseUse[][] = rig.coordinates.map((): IBaseUse[] => []);
   const place: IBaseUse[] = [];
   const attitude: IBaseUse[] = [];
-  for (const [order, one] of staging.statements.entries()) {
+  for (const order of stated) {
+    const one: IAutoMovieResolvedStatement = staging.statements[order]!;
     const { statement } = one;
-    if (statement.type !== "base" || one.bodies[0] !== body) continue;
+    if (statement.type !== "base") continue;
     const interval: IAutoMovieMotionInterval | null = statementInterval(
       one,
       schedule,
@@ -107,7 +109,7 @@ export function readBases(
 
     const seconds: readonly number[] = Array.from(one.moments, (
       moment: number,
-    ): number => schedule.seconds[moment] ?? Number.NaN).slice(
+    ): number => schedule.seconds[moment] ?? Infinity).slice(
       2,
     );
     // Keys of each coordinate and its part of the values that are stated for it.
@@ -116,7 +118,7 @@ export function readBases(
     for (const [index, key] of statement.keys.entries())
       for (const { value, rate } of key.values) {
         const use = one.coordinates[next++]!;
-        if (Number.isNaN(seconds[index]!)) continue;
+        if (seconds[index] === Infinity) continue;
         const parted = divideValue(rig, use, value, rate ?? null);
         if (typeof parted === "string")
           tell({
@@ -168,7 +170,7 @@ export function readBases(
     const places: IBaseKey[] = [];
     for (const [index, key] of statement.root.keys.entries()) {
       const second: number = seconds[statement.keys.length + index]!;
-      if (Number.isNaN(second)) continue;
+      if (second === Infinity) continue;
       const { position, rotation } = inAxes(key.place);
       places.push({
         second,

@@ -3,10 +3,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
+import { VESSEL_LID_DRESS } from "./VESSEL_LID_DRESS";
 import { VESSEL_UNITS } from "./VESSEL_UNITS";
 import { declareVesselLid } from "./declareVesselLid";
+import { detailVesselLid } from "./detailVesselLid";
 
 /**
  * The lid of a pot as a thing of its own, standing on its lip, which a hand puts on
@@ -18,14 +21,18 @@ export function createCookingPotLid(
   AutoMovieArchetypeCookingPot.Affordance,
   AutoMovieArchetypeCookingPot.Dimension
 > {
-  const { location, id, wall, build, colors, ...fixed } = params;
+  const { detail, location, id, wall = VESSEL_BUILDS.saucepan.wall, build, colors, ...fixed } = params;
+  const made = { ...VESSEL_BUILDS.saucepan.lid, ...build };
   const lid = declareVesselLid(
-    { ...VESSEL_BUILDS.saucepan.lid, ...build },
-    wall ?? VESSEL_BUILDS.saucepan.wall,
+    made,
+    wall,
     { ...VESSEL_COLORS.saucepan, ...colors },
     0,
   );
-  return {
+  const model: IAutoMovieModelDeclaration<
+    AutoMovieArchetypeCookingPot.Affordance,
+    AutoMovieArchetypeCookingPot.Dimension
+  > = {
     type: "model",
     location,
     id: id ?? "lid",
@@ -56,4 +63,7 @@ export function createCookingPotLid(
     ]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
+  return dressModel(model, detail, VESSEL_LID_DRESS, () =>
+    detailVesselLid(made, wall),
+  );
 }

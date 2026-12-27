@@ -16,6 +16,7 @@ import { HANDGUN_SIGHTS } from "../../internal/stage-mechanisms/HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "../../internal/stage-mechanisms/HANDGUN_UNITS";
 import type { IFirearmFlintlock } from "../../internal/stage-mechanisms/IFirearmFlintlock";
 import { createHandgunArchetype } from "../../internal/stage-mechanisms/createHandgunArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Self-loading pistols, revolvers and flintlock pistols. */
 export namespace AutoMovieArchetypeHandgun {
@@ -391,7 +392,7 @@ export namespace AutoMovieArchetypeHandgun {
   /** One frame's parameters, offering only the models that frame reads. */
   export interface IKindParams<K extends Frame> extends Partial<
     Record<Dimension, number>
-  > {
+  >, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

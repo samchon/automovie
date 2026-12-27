@@ -6,14 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { MATCH_HEAD } from "./MATCH_HEAD";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
-
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
 /**
  * One match lying along `+Z`, its axis at the height `y` over its `place` on the
@@ -50,6 +47,7 @@ export function declareMatch(
           depth: difference(stickLength, headLength),
         },
         color: painted.stick,
+        roughness: SURFACE_ROUGHNESS.sawnWood,
       },
       {
         id: head,
@@ -61,6 +59,7 @@ export function declareMatch(
           })),
         },
         color: painted.head,
+        roughness: SURFACE_ROUGHNESS.strikingSurface,
       },
     ],
     connections: [
@@ -80,3 +79,7 @@ export function declareMatch(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

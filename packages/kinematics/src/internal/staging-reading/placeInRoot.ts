@@ -18,11 +18,24 @@ export function placeInRoot(
   { link, transform }: IAutoMovieResolvedRig.IFixed,
 ): IAutoMovieRigidTransform {
   const answer: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
-    { rig, pose: { body, root: Reading.IDENTITY, values, velocity: null, rates: null }, want: {} },
+    {
+      rig,
+      pose: {
+        body,
+        root: Reading.IDENTITY,
+        values,
+        velocity: null,
+        rates: null,
+      },
+      want: { links: Int32Array.of(link) },
+    },
   );
   if (!answer.success)
     throw new Error("The frames of an admitted rig need nothing that it may leave out.");
-  const [x, y, z, qx, qy, qz, qw] = answer.value.frames.subarray(7 * link, 7 * link + 7) as unknown as readonly [number, number, number, number, number, number, number];
+  const [x, y, z, qx, qy, qz, qw] = answer.value.frames.subarray(
+    7 * link,
+    7 * link + 7,
+  ) as unknown as readonly [number, number, number, number, number, number, number];
   return Rigid.prepareCompose({
     position: { x, y, z },
     rotation: { x: qx, y: qy, z: qz, w: qw },

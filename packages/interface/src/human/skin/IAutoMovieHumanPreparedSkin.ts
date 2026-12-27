@@ -57,6 +57,12 @@ export interface IAutoMovieHumanPreparedSkin {
    */
   readonly coordinates: Float64Array;
 
+  /**
+   * The stations of the realization that lie at 0 and at 1 of each owner's `coordinates`, two for each
+   * of `owners` in turn. Both are zero for an owner without a vertex.
+   */
+  readonly stationSpans: Float64Array;
+
   /** Surface owner names by owner index, as the realization emits them. */
   readonly owners: readonly string[];
 

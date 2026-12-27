@@ -6,7 +6,8 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { orderSolve } from "../internal/solve-order/orderSolve";
+import { prepareOrder } from "../internal/solve-order/prepareOrder";
+import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 
 /** Decide what is solved together and what comes first. */
 export namespace AutoMovieKinematicsSolveOrder {
@@ -38,6 +39,14 @@ export namespace AutoMovieKinematicsSolveOrder {
      * asks again with one here when it has to share what is missing.
      */
     readonly rows: Int32Array;
+
+    /**
+     * What is read of the movement, in the numbers of this staging. Absent, everything is.
+     *
+     * A goal on which nothing read depends, that is not required and that lets only bodies
+     * move of which nothing is read is not solved. It counts as if it were not active.
+     */
+    readonly demand?: AutoMovieKinematicsMotionDemand.IDemand;
   }
 
   /**
@@ -65,6 +74,9 @@ export namespace AutoMovieKinematicsSolveOrder {
   export function order(
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieResolvedOrder> {
-    return { success: true, value: orderSolve(props) };
+    return {
+      success: true,
+      value: prepareOrder(props.staging, props.reads)(props),
+    };
   }
 }

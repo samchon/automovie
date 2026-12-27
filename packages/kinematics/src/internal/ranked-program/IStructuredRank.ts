@@ -18,8 +18,13 @@ export type IStructuredRank =
     }
   | {
       readonly kind: "rows";
+      /** Active lower (-1) and upper (+1) sides of the previous linearization. */
+      readonly sides?: Int8Array;
       /** Whether to damp this component's preference step about the stronger solution. */
-      readonly damp?: (columns: readonly number[] | Int32Array, count: number) => boolean;
+      readonly damp?: (
+        columns: readonly number[] | Int32Array,
+        count: number,
+      ) => boolean;
       readonly rows: readonly Float64Array[];
       readonly lower: Float64Array;
       readonly upper: Float64Array;

@@ -6,16 +6,12 @@ import type {
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
 import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { scaled } from "../authored-measures/scaled";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_BUILDS } from "./RITUAL_PROPS_BUILDS";
 import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
-import { sitting } from "../contact-surfaces/sitting";
-
-type Affordance = AutoMovieArchetypeRitualProps.Affordance;
-type Dimension = AutoMovieArchetypeRitualProps.Dimension;
-type Station = AutoMovieArchetypeRitualProps.IRing;
 
 /**
  * A round zafu: one filled body of two panels and the side that bulges between them,
@@ -108,3 +104,7 @@ export function createMeditationCushion(
     physics: { mass, material: "fabric" },
   };
 }
+type Affordance = AutoMovieArchetypeRitualProps.Affordance;
+type Dimension = AutoMovieArchetypeRitualProps.Dimension;
+
+type Station = AutoMovieArchetypeRitualProps.IRing;

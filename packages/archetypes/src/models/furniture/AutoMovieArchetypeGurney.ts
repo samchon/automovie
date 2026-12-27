@@ -86,6 +86,7 @@ export namespace AutoMovieArchetypeGurney {
     IBedInputs,
     | "location"
     | "id"
+    | "detail"
     | "width"
     | "length"
     | "overallLength"

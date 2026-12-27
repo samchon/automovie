@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieScore } from "@automovie/interface";
 
+import { finiteNumber } from "../musicxml/finiteNumber";
 import type { IScoreDraft } from "./IScoreDraft";
 import { listScoreVoices } from "./listScoreVoices";
 import { planScoreOrnament } from "./planScoreOrnament";
@@ -37,7 +38,7 @@ export function playOrnaments(
       const other: IScoreDraft[] = kind === "start"
         ? voice.filter(({ onset }): boolean => Math.abs(onset - end) < 0.5)
         : [];
-      const strokes: number = Number(mark.text);
+      const strokes: number = finiteNumber(mark.text) ?? 0;
       const measured: boolean = kind !== "unmeasured" && strokes >= 1;
       if (!measured)
         tell(note, "an unmeasured tremolo is played as one of three marks, in thirty-second notes");
@@ -51,7 +52,8 @@ export function playOrnaments(
         while (base > length) base /= 2;
         const stroke: number =
           base / AutoMovieGeometryMath.pow(2, measured ? strokes : UNMEASURED);
-        count = Math.max(1 + Math.sign(other.length), Math.round(length / stroke));
+        count =
+          Math.max(1 + Math.sign(other.length), Math.round(length / stroke));
       }
       for (const [side, members] of [chord, other].entries())
         for (const member of members) {

@@ -8,9 +8,6 @@ import {
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ISwungAxis } from "./ISwungAxis";
 
-/** Radians below which a quotient is taken from its series, whose next term is below 3e-15 here. */
-const SMALL: number = 0.1;
-
 /**
  * Turn the twist axis of a ball by a swing.
  *
@@ -71,3 +68,6 @@ export function swingAxis(
     },
   };
 }
+
+/** Radians below which a quotient is taken from its series, whose next term is below 3e-15 here. */
+const SMALL: number = 0.1;

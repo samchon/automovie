@@ -5,11 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressSpacecraft } from "../../../internal/vehicle-detail/dressSpacecraft";
 import { SPACECRAFT_BANDS } from "../../../internal/vehicle-structures/SPACECRAFT_BANDS";
 import { SPACECRAFT_BUILD } from "../../../internal/vehicle-structures/SPACECRAFT_BUILD";
 import { SPACECRAFT_COLORS } from "../../../internal/vehicle-structures/SPACECRAFT_COLORS";
 import { SPACECRAFT_UNITS } from "../../../internal/vehicle-structures/SPACECRAFT_UNITS";
 import { createSpacecraftArchetype } from "../../../internal/vehicle-structures/createSpacecraftArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a fictional spacecraft with a cabin to stand in and a hatch. */
 export namespace AutoMovieArchetypeSpacecraft {
@@ -25,13 +27,20 @@ export namespace AutoMovieArchetypeSpacecraft {
    * @returns The model declaration with its joints and contact frames.
    */
   export function create(
-    params: AutoMovieArchetypeSpacecraft.IParams,
+    { detail, ...params }: AutoMovieArchetypeSpacecraft.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSpacecraft.Affordance,
     AutoMovieArchetypeSpacecraft.Dimension
   > {
-    return createSpacecraftArchetype(params, seed);
+    const engine = params.engines === true
+      ? (params.build?.engine ?? SPACECRAFT_BUILD.engine)
+      : undefined;
+    return dressSpacecraft(
+      createSpacecraftArchetype(params, seed),
+      detail,
+      engine,
+    );
   }
 
   /* The spacecraft's typed contacts, dimensions and fictional staging bands. */
@@ -100,7 +109,10 @@ export namespace AutoMovieArchetypeSpacecraft {
    * Optional fixed dimensions in metres. Omitted fields are drawn from their
    * bands.
    */
-  export interface IParams extends Partial<Record<DrawnDimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<DrawnDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

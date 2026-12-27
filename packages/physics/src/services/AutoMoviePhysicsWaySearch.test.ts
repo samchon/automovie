@@ -11,6 +11,9 @@ describe("A way past an obstacle", (): void => {
     parent: -1, line: null,
     solids: [{ kind: "sphere", id: "ball", material: "stone", radius, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
   });
+  /** Keep each departure between two bounds of its own. */
+  const within = (...bounds: readonly (readonly [least: number, most: number])[]): AutoMoviePhysicsWaySearch.Hold => (_second, departures) =>
+    bounds.forEach(([least, most], k) => (departures[k] = Math.min(Math.max(departures[k]!, least), most)));
   /** The frames of a picture from the second 0 on. */
   const frames = (end: number): readonly number[] => Array.from({ length: 120 * end + 1 }, (_, k) => k / 120);
   /** A ball of 0.1 goes 4 metres along x in 2 seconds. One of 0.2 stands at `x`. */
@@ -25,7 +28,7 @@ describe("A way past an obstacle", (): void => {
         return true;
       },
       lean: (_second, _departures, link, _point, out) => out.set([0, link === 0 ? 1 : 0, 0]),
-      room: (_second, out) => out.set([-most, most]),
+      hold: within([-most, most]),
     });
     assert.ok(found.success);
     return found.value;
@@ -93,7 +96,7 @@ describe("A way past an obstacle", (): void => {
         return true;
       },
       lean: (_second, _departures, link, _point, out) => out.set(axes.flatMap(({ axis, link: owner }) => owner === link ? axis : [0, 0, 0])),
-      room: (_second, out) => out.set(axes.flatMap(() => [-1, 1])), ...more,
+      hold: within(...axes.map(() => [-1, 1] as const)), ...more,
     });
     assert.ok(found.success);
     return found.value;
@@ -112,9 +115,20 @@ describe("A way past an obstacle", (): void => {
   });
 
   test("where the nearer side is closed it takes the other one", (): void => {
-    const beside = (room: number): number => read(curves(drift([ball(0.1), ball(0.2)], [line, () => [0, -0.05, 0]], [[{ axis: Y, cost: 1 }]], { room: (_second, out) => out.set([-1, room]) })), 1)[0] ?? 0;
+    const beside = (room: number): number => read(curves(drift([ball(0.1), ball(0.2)], [line, () => [0, -0.05, 0]], [[{ axis: Y, cost: 1 }]], { hold: within([-1, room]) })), 1)[0] ?? 0;
     assert.ok(Math.abs(beside(1) - 0.25) < 0.05);
     assert.ok(Math.abs(beside(0.1) + 0.35) < 0.05);
+  });
+
+  test("two freedoms that share one border go together no further than it lets them", (): void => {
+    // Each may go 0.4 m alone, and both together only within a circle of that radius. The obstacle asks for 0.35 m along both.
+    const circle: AutoMoviePhysicsWaySearch.Hold = (_second, departures) => {
+      const share: number = Math.min(1, 0.4 / Math.hypot(...departures));
+      departures.forEach((one, k) => (departures[k] = share * one));
+    };
+    const { departures } = drift([ball(0.25), ball(0.25)], [line, () => [0, -0.01, -0.01]], [[{ axis: Y, cost: 1 }, { axis: Z, cost: 1 }]], { hold: circle });
+    const farthest: number = Math.max(...frames(2).map((second) => Math.hypot(...read(departures, second))));
+    assert.ok(departures.length === 2 && Math.abs(farthest - 0.4) < 1e-9, `${farthest} m`);
   });
 
   test("a thing that crosses the way is passed where it is at each second", (): void => {
@@ -156,7 +170,7 @@ describe("A way past an obstacle", (): void => {
     const cup: IAutoMovieRigSolid = { ...solid, kind: "cylinder", radius: 0.04 * scale, halfLength: 0.05 * scale };
     const table: IAutoMovieRigSolid = { ...solid, kind: "box", halfExtents: { x: scale, y: 0.02 * scale, z: scale } };
     const found = drift([at(finger), at(cup), at(table)], [base, () => [0, 0.05 * scale, 0], () => [0, -0.02 * scale, 0]], [[X, Y, Z].map((axis) => ({ axis, cost: 1 }))], {
-      slack: 0.002 * scale, room: (_second, out) => out.set([-scale, scale, -scale, scale, -scale, scale]),
+      slack: 0.002 * scale, hold: within([-scale, scale], [-scale, scale], [-scale, scale]),
       // The prism of a cylinder stands out a little, so the touch is a hair within it.
       stages: [{ until: 2, pairs: [{ type: "apart", a: 0, b: 1, gap: -0.0001 * scale }, { type: "apart", a: 0, b: 2, gap: 0 }] }],
     });
@@ -193,7 +207,7 @@ describe("A way past an obstacle", (): void => {
       const { departures, left } = drift(
         [ball(0.1 * scale), ...walls.map(([, , x, y]) => at({ ...solid, kind: "box", halfExtents: { x, y, z: 0.1 * scale } }))],
         [base, ...walls.map(([x, y]) => (): Point => [x, y, 0])], [[{ axis: X, cost: 1 }, { axis: Y, cost: 1 }]],
-        { slack: 0.002 * scale, room: (_second, out) => out.set([-scale, scale, -scale, scale]) },
+        { slack: 0.002 * scale, hold: within([-scale, scale], [-scale, scale]) },
       );
       assert.ok(left !== null);
       // What is told is what the way that is given misses at that second.
@@ -222,7 +236,7 @@ describe("A way past an obstacle", (): void => {
         const [x, y] = hip(second, departures);
         out.set(link === 0 ? [1, 0, 0, 0, 1, 0, y - point.y, point.x - x, 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0]);
       },
-      room: (_second, out) => out.set([-0.5, 0.5, -0.5, 0.5, -1, 1]),
+      hold: within([-0.5, 0.5], [-0.5, 0.5], [-1, 1]),
     });
     assert.ok(found.success);
     const way = curves(found.value);
@@ -263,7 +277,7 @@ describe("A way past an obstacle", (): void => {
           out.set([0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1]);
           return true;
         },
-        lean: () => {}, room: () => {}, ...more,
+        lean: () => {}, hold: () => {}, ...more,
       });
       assert.ok(!found.success);
       assert.deepEqual(found.errors.map(({ segments: [first] }) => first), [segment]);

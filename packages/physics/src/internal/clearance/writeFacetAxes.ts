@@ -1,5 +1,8 @@
 /** Project a facet on its normal and the three in-plane edge normals. Each interval follows its axis. */
-export function writeFacetAxes(corners: Float64Array, axes: Float64Array): void {
+export function writeFacetAxes(
+  corners: Float64Array,
+  axes: Float64Array,
+): void {
   const ux: number = corners[3]! - corners[0]!;
   const uy: number = corners[4]! - corners[1]!;
   const uz: number = corners[5]! - corners[2]!;

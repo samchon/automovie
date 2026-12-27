@@ -14,9 +14,12 @@ import { openMoments } from "./openMoments";
 export function passedTimes(
   staging: IAutoMovieResolvedStaging,
   { by, second, passed, curved }: Pick<ILeg, "by" | "second" | "passed" | "curved">,
+  keys: readonly string[] = momentKeys(staging),
+  pending: readonly AutoMovieKinematicsMomentTimes.IEvent[] = openMoments(
+    staging,
+  ).events,
 ): Pick<AutoMovieKinematicsMomentTimes.IProps, "events" | "past"> {
-  const keys: readonly string[] = momentKeys(staging);
-  const events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = openMoments(staging).events.map(
+  const events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = pending.map(
     ({ moment }) => ({
       moment,
       second: passed.get(keys[moment]!) ?? null,
@@ -27,7 +30,7 @@ export function passedTimes(
     events,
     past: {
       second,
-      seconds: Float64Array.from(keys, (key) => passed.get(key) ?? Number.NaN),
+      seconds: Float64Array.from(keys, (key) => passed.get(key) ?? Infinity),
       curved: durationKeys(staging, keys).flatMap((key, duration) => {
         const seconds: number | undefined = curved.get(key);
         return seconds === undefined ? [] : [{ duration, seconds }];

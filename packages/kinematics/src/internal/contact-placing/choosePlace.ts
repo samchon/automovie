@@ -15,6 +15,7 @@ import type { IReachSpot } from "./IReachSpot";
 import type { ITakenPlace } from "./ITakenPlace";
 import { borderShapes } from "./borderShapes";
 import { excessOver } from "./excessOver";
+import { leastMissing } from "./leastMissing";
 import { nearestPlace } from "./nearestPlace";
 import { reachShapes } from "./reachShapes";
 import { readOutline } from "./readOutline";
@@ -92,10 +93,11 @@ export function choosePlace(
     side: keyof IBorder,
     more: readonly IPlaceShape[],
     beside: typeof areas = [],
+    to: IPlanePoint = wanted,
   ): INearestPlace | null =>
     borders.reduce<INearestPlace | null>((best, border) => {
       const found: INearestPlace | null = nearestPlace(
-        wanted,
+        to,
         [...more, ...border[side]],
         aside,
         beside,
@@ -164,10 +166,11 @@ export function choosePlace(
   }
 
   // Where the greatest reach did not count. Grown so far that it holds this place, it does not count either.
-  const near: INearestPlace | null = find("origin", [
+  const allowed: readonly IPlaceShape[] = [
     ...reachShapes(spots.map((spot) => ({ ...spot, far: false })), reach, 0, id, ""),
     ...limits,
-  ]);
+  ];
+  const near: INearestPlace | null = find("origin", allowed);
   if (!near) {
     tell({
       kind: "conflict",
@@ -181,18 +184,20 @@ export function choosePlace(
       { ...wanted, moved: 0, by: null };
   }
   const longest: number = spots.reduce(
-    (most, { x, z, height }) => Math.max(most, Math.sqrt((near.x - x) ** 2 + (near.z - z) ** 2 + height ** 2)), 0,
+    (most, { x, z, height }) => Math.max(most, AutoMovieGeometryMath.hypot(near.x - x, near.z - z, height)), 0,
   ) - reach.most;
-  const missing: number = AutoMovieGeometryMath.bracketedBisection(
-    (grown) => find("origin", reached(grown)) === null,
-    0,
-    longest,
-    TOLD * longest,
-  );
+  const missing: number = leastMissing({
+    spots,
+    most: reach.most,
+    told: TOLD * longest,
+    by,
+    nearest: (to, on) => find("origin", [...allowed, ...on], [], to),
+    serves: (grown) => find("origin", reached(grown)) !== null,
+  });
   tell({
     kind: "missed",
     value: missing,
-    expected: `A place that the chain reaches at the begin and at the end, at most ${reach.most} m from its first joint`,
+    expected: `A place that the chain, which spans at most ${reach.most} m, reaches at the begin and at the end`,
     reason: `The chain of ${name} is ${missing} m too short to hold one place for the whole contact. The place that it misses the least is taken.`,
     fix: "Shorten the contact, slow the carrier down, or bring it nearer to the ground.",
   });

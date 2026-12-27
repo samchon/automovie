@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilm,
-  AutoMovieRenderInspection,
   AutoMovieRenderInspectionEffect,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderFilmProduction,
+  type IAutoMovieRenderPass,
 } from "@automovie/render";
 import {
   AutoMovieViewerInspectorPlayhead,
@@ -364,12 +364,12 @@ describe("scene mount samples of a paused picture", () => {
 
 describe("scene mount of several pictures", () => {
   /** Mount two quads on a page and keep what is told of their pictures. */
-  async function mountSheet(address: string) {
+  async function mountSheet(address: string, passes: readonly IAutoMovieRenderPass[] = []) {
     const { host, clock, opened, placed }: createPageRecording.IRecording =
       createPageRecording();
-    const instance = new InspectorMountRecording.Instance(
-      4,
-      new InspectorMountRecording.Subject(4),
+    const instance = Object.assign(
+      new InspectorMountRecording.Instance(4, new InspectorMountRecording.Subject(4)),
+      { passes },
     );
     const told: IAutoMovieViewerInspectorScene.IPictures[] = [];
     const picked: [IAutoMovieInspectionPick[], readonly string[]][] = [];
@@ -499,67 +499,80 @@ describe("scene mount of several pictures", () => {
     }
   });
 
-  test("does not run pass-shade swap over added inspection overlays such as marks", async (): Promise<void> => {
-    const spy = vi.spyOn(AutoMovieRenderInspection, "applyShade");
+  /** A pass of the subject that writes down when it is put on its scene and taken off. */
+  function ownPass(id: string, apply: (scene: THREE.Scene) => void, restore: () => void = (): void => {}): IAutoMovieRenderPass {
+    return {
+      id,
+      label: id,
+      description: `Draws the scene ${id}.`,
+      parameters: [],
+      apply: (scene: THREE.Scene) => {
+        apply(scene);
+        return { mode: id, effects: AutoMovieRenderInspectionEffect.MATERIAL, semantic: null, restore };
+      },
+    };
+  }
+
+  test("never gives a pass the marks to draw, and leaves them over the picture", async (): Promise<void> => {
+    const given: string[] = [];
+    const passes: IAutoMovieRenderPass[] = ["warm", "cold"].map((id: string) =>
+      ownPass(id, (scene): void => {
+        given.push(`${id} gets ${scene.children.map(({ name }) => name || "marks").join(" and ")}`);
+      }),
+    );
     const { mounted, clock, placed, instance, report } = await mountSheet(
-      "at=1&views=front&passes=normal,depth&marks=contact",
+      "at=1&views=front&passes=warm,cold&marks=contact", passes,
     );
     try {
       await clock.run(16);
       assert.deepEqual(report.errors, []);
       assert.equal(placed.length, 2);
-      assert.equal(spy.mock.calls.length, 0);
-      assert.ok(
-        instance.scene.children.some(
-          (child: THREE.Object3D): boolean =>
-            child.name !== "hero" && child.name !== "prop" && child.visible,
-        ),
-        "inspection overlay group stays attached and visible",
+      assert.deepEqual([...new Set(given)].sort(), ["cold gets hero and prop", "warm gets hero and prop"]);
+      assert.deepEqual(
+        instance.scene.children.map(({ name, visible }) => [name === "hero" || name === "prop", visible]),
+        [[true, true], [true, true], [false, true]],
       );
     } finally {
-      spy.mockRestore();
       mounted.dispose();
     }
   });
 
-  test("re-applies the previous pass on the next frame after a pass-swap applyShade failure", async (): Promise<void> => {
-    const original = AutoMovieRenderInspection.applyShade;
-    const shades: string[] = [];
-    let failDepth: boolean = true;
-    const spy = vi
-      .spyOn(AutoMovieRenderInspection, "applyShade")
-      .mockImplementation((props) => {
-        shades.push(props.shade);
-        if (props.shade === "depth" && failDepth) {
-          failDepth = false;
-          throw new Error("depth shade failed");
+  test("takes each pass off before the next one, and puts all of them on again after one failed", async (): Promise<void> => {
+    const journal: string[] = [];
+    let fails: boolean = true;
+    const passes: IAutoMovieRenderPass[] = ["warm", "cold"].map((id: string) =>
+      ownPass(id, (): void => {
+        if (id === "cold" && fails) {
+          fails = false;
+          throw new Error("the cold pass failed");
         }
-        return original(props);
-      });
+        journal.push(`${id} on`);
+      }, (): void => void journal.push(`${id} off`)),
+    );
     const { mounted, clock, placed, told, playhead, report } = await mountSheet(
-      "at=1&views=front&passes=beauty,normal,depth",
+      "at=1&views=front&passes=beauty,warm,cold", passes,
     );
     try {
       await clock.run(16);
       assert.deepEqual(report.errors, []);
       assert.equal(placed.length, 2);
-      assert.match(told.at(-1)!.pictures[2]!.error ?? "", /depth shade failed/u);
-      assert.deepEqual(shades, ["normal", "depth"]);
+      assert.deepEqual(
+        told.at(-1)!.pictures.map(({ pass, error }) => [pass, error]),
+        [["beauty", null], ["warm", null], ["cold", "the cold pass failed"]],
+      );
+      assert.deepEqual(journal, ["warm on", "warm off"]);
 
-      // On the next frame, normal must not be skipped as if still active on the scene.
+      // The warm pass is no longer on the scene, so the next frame puts it on again.
       playhead.seek(1.5);
       await clock.run(32);
       assert.deepEqual(report.errors, []);
       assert.equal(placed.length, 5);
-      assert.deepEqual(shades, ["normal", "depth", "normal", "depth"]);
-      assert.deepEqual(
-        told.at(-1)!.pictures.map(({ error }) => error),
-        [null, null, null],
-      );
+      assert.deepEqual(told.at(-1)!.pictures.map(({ error }) => error), [null, null, null]);
+      assert.deepEqual(journal, ["warm on", "warm off", "warm on", "warm off", "cold on"]);
     } finally {
-      spy.mockRestore();
       mounted.dispose();
     }
+    assert.equal(journal.at(-1), "cold off");
   });
 });
 
@@ -818,7 +831,7 @@ describe("scene mount motion trails", () => {
     let hold: Promise<void> | undefined;
     subject.seek = async (seconds: number): Promise<void> => {
       await seek(seconds);
-      if (seconds === 1.5) await hold;
+      if (seconds === 1) await hold;
     };
     let release: () => void = (): void => {};
     const held: Promise<void> = new Promise<void>((resolve: () => void): void => {
@@ -888,14 +901,14 @@ describe("scene mount motion trails", () => {
       assert.deepEqual(legend, []);
       frame!(16);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1.5], [2], [2.5], [2]], ulps(4, 4)), "sampled origins");
+      assert.ok(nrows(positions(), [[2], [1.5], [2.5], [2]], ulps(4, 4)), "sampled origins");
       assert.equal(playhead.getSnapshot().seconds, 2);
       assert.equal(paints, 2);
       assert.deepEqual(legend.map(({ label, count }) => [label, count]), [
         ["trail", 2],
         ["trail at the drawn second", 1],
       ]);
-      assert.ok(nrows([reads], [[1.5, 2, 2.5]], ulps(4, 4)), "source reads");
+      assert.ok(nrows([reads], [[2, 1.5, 2.5]], ulps(4, 4)), "source reads");
       assert.equal(reports.length, 1);
       assert.equal(reports[0]!.seconds, 2);
       assert.equal(reports[0]!.paints, 2);
@@ -937,7 +950,8 @@ describe("scene mount motion trails", () => {
       mounted.apply(readInspectorAddress("at=2&trail=hero&reach=1&ticks=2&marks=trail,trail/now"));
       frame!(100);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1], [1.5]], ulps(4, 4)), "late origins");
+      // The wider window keeps 1.5, 2 and 2.5 and starts with its own first second.
+      assert.ok(nrows(positions(), [[2], [1]], ulps(4, 4)), "late origins");
       mounted.apply(readInspectorAddress("at=3"));
       release();
       await settle();
@@ -957,7 +971,7 @@ describe("scene mount motion trails", () => {
       assert.equal(paints, 4);
       assert.ok(nrows(positions(), [[3.25]], ulps(4, 4)), "played origin");
       assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 2 }]);
-      assert.ok(nrows([reads], [[1.5, 2, 2.5, 1]], ulps(4, 4)), "all source reads");
+      assert.ok(nrows([reads], [[2, 1.5, 2.5, 2]], ulps(4, 4)), "all source reads");
       assert.deepEqual(errors, []);
     } finally {
       release();
@@ -1707,6 +1721,25 @@ describe("scene mount film collision", () => {
         packet.coverage.some((row) => !row.success && row.code === "time-limit"));
       assert.deepEqual([limited, checked], [true, false]);
       assert.ok(film.pictures.slice(first - 1).every(({ sliderX }): boolean => nclose(sliderX, CENTRES[1]!, ulps(1000, 16))));
+    });
+  });
+
+  test("draws a paused picture once while its checks go on and find nothing", async (): Promise<void> => {
+    let time: number = 0;
+    let slow: boolean = true;
+    await atClock((): number => (slow ? (time += 100) : time), async (): Promise<void> => {
+      const film: ICollisionRecording = await record(true, async ({ clock, playhead }): Promise<void> => {
+        await clock.run(8);
+        // The boxes stand apart.
+        playhead.seek(3 / FPS);
+        await clock.run(16);
+        slow = false;
+        for (let at: number = 32; at < 112; at += 16) await clock.run(at);
+      });
+      const ended = film.packets.map((packet): boolean =>
+        packet.coverage.every((row) => row.success || row.code !== "time-limit"));
+      assert.deepEqual([ended[1], ended.at(-1)], [false, true]);
+      assert.equal(film.pictures.length, 2);
     });
   });
 

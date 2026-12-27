@@ -8,27 +8,27 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IKeptGap } from "../edge-passing/IKeptGap";
+import type { ILedAround } from "../edge-passing/ILedAround";
 import { leadAround } from "../edge-passing/leadAround";
 import { listPairs } from "../edge-passing/listPairs";
 import { raiseFrames } from "../frame-adding/raiseFrames";
 import { bodiesOfStep } from "../frame-owners/bodiesOfStep";
 import type { IMassAsked } from "../mass-leading/IMassAsked";
 import { findTipped } from "../mass-leading/findTipped";
-import { moveMasses } from "../mass-leading/moveMasses";
-import { measureOutside } from "../outside-influence/measureOutside";
 import { SPAN_GROWTHS } from "../span-correcting/SPAN_GROWTHS";
 import { correctSpans } from "../span-correcting/correctSpans";
 import { isTooNear } from "../span-correcting/isTooNear";
+import { isUnborne } from "../span-correcting/isUnborne";
 import { uniteSpans } from "../span-correcting/uniteSpans";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ICorrected } from "./ICorrected";
-import type { ILook } from "./ILook";
+import type { ILooked } from "./ILooked";
 import type { IMovement } from "./IMovement";
 import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { IRound } from "./IRound";
 import type { ITimed } from "./ITimed";
-import { holdFindings } from "./holdFindings";
+import { moveRound } from "./moveRound";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { valueOrBefore } from "./valueOrBefore";
@@ -55,8 +55,12 @@ import { valueOrBefore } from "./valueOrBefore";
  *
  * @param start The movement through the targets of the step.
  * @param led The same movement with the ways around what comes too near.
- * @param stretch Asks for the time that the step still lacks.
- * @param previous The preceding step's last check and the times it checked.
+ * @param stretch Asks for the time that the step still lacks, behind its corrections or, where none of them would
+ *   save it, before them.
+ * @param previous The last look before this step, also one at other seconds. What still stands of it is
+ *   not tested again.
+ * @param distances What was measured on the way to `led`.
+ * @param first The masses as they are moved over `led`, where a caller has moved them already.
  */
 export function settleStep(
   declared: ITimed,
@@ -66,8 +70,18 @@ export function settleStep(
   targets: readonly IPosedTarget[],
   stretch: (
     violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
+    when?: "before" | "behind",
   ) => IRetiming,
-  previous: { readonly timed: ITimed; readonly look: ILook } | null = null,
+  previous: ILooked | null = null,
+  distances: ILedAround["distances"] = null,
+  first: ReturnType<typeof moveRound> = moveRound(
+    declared,
+    start,
+    led,
+    step,
+    targets,
+    "/0",
+  ),
 ): IAutoMovieStagingResult<ISettled | IRetimed> {
   let played: number = 0;
   const settled: IAutoMovieStagingResult<
@@ -100,44 +114,36 @@ export function settleStep(
     best: IStepRound | null,
   ): IAutoMovieStagingResult<IStepRound | IRetimed> {
     const lists: ILists = best?.lists ??
-      { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0 };
-    const read: IMovement = best?.corrected.movement ?? led;
-    const { timed, release } = holdFindings(declared);
-    // An influence is measured along the way that the bodies have now, so each round measures it again.
-    const outside: IMovement["outside"] = measureOutside(
-      timed,
-      read,
-      bodiesOfStep(timed, step),
-      start.outside,
-    );
-    const begin: IMovement = outside === start.outside
-      ? start
-      : { ...start, outside };
-    const place = ["bodies", bodiesOfStep(timed, step)[0]!] as const;
-    // Without masses their roots stay on the first way, and without a detour the bodies on their own.
-    const moved = valueOrBefore(
-      timed.passes,
-      place,
-      moveMasses(
-        timed,
-        begin,
-        read.pieces,
-        step,
-        targets,
-        lists.masses,
-        `/${played++}`,
-        best?.corrected.movement.corrections,
-      ),
-      { movement: begin, held: [] },
-    );
-    const around: IMovement =
-      best === null && moved.movement === begin
-        ? { ...led, outside }
+      { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0, isLedAnew: false };
+    // What was corrected under a root that goals led does not fit the way of its mass.
+    const known: IMovement | null = best === null || lists.isLedAnew
+      ? null
+      : best.corrected.movement;
+    const read: IMovement = known ?? led;
+    const moved: ReturnType<typeof moveRound> = best === null
+      ? first
+      : moveRound(
+          declared,
+          start,
+          read,
+          step,
+          targets,
+          `/${++played}`,
+          lists.masses,
+          known?.corrections,
+        );
+    const { timed, release } = moved;
+    const near: ILedAround["distances"] = best?.corrected.look.distances ??
+      distances;
+    // Without a detour the bodies stay on their own ways.
+    const { movement: around, distances: measured }: ILedAround =
+      best === null && !moved.isMoved
+        ? { movement: { ...led, outside: moved.outside }, distances }
         : valueOrBefore(
             timed.passes,
-            place,
-            leadAround(timed, moved.movement, step, lists.gaps),
-            moved.movement,
+            ["bodies", bodiesOfStep(timed, step)[0]!],
+            leadAround(timed, moved.movement, step, lists.gaps, near),
+            { movement: moved.movement, distances: near },
           );
     const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(
       timed,
@@ -147,23 +153,20 @@ export function settleStep(
       {
         growths: SPAN_GROWTHS - lists.grown,
         known: lists.spans,
-        // Start from the preceding check only while its clocks, reads and
-        // opened locks stand. Loose motion and loads can change between steps.
-        previous: best === null && previous?.timed === declared &&
-          declared.requests.length === 0 &&
-          previous.look.runs.length === 0 && around.runs.length === 0 &&
-          !previous.look.forces?.length && around.outside.bodies.length === 0 &&
-          around.outside.loads.length === 0 &&
-          samePartition(previous.look.pieces, around.pieces)
-          ? previous.look
+        distances: measured,
+        previous: best === null ? (previous?.look ?? null) : best.corrected.look,
+        stretch: best === null
+          ? (violations) => stretch(violations, "before")
           : null,
       },
     );
     if (!corrected.success) return corrected;
-    const { movement, look: { checked, distances, timing }, larger, grown } = corrected.value;
+    const { movement, look: { checked, distances: heard, timing }, larger, grown, next } = corrected.value;
+    if (next !== undefined)
+      return { success: true, value: { ...next, look: corrected.value.look } };
     const stretched: IRetiming = stretch(timing.violations);
     if (stretched.next !== null)
-      return { success: true, value: stretched.next };
+      return { success: true, value: { ...stretched.next, look: corrected.value.look } };
     timing.findings.forEach((finding) => timed.passes.tell(finding));
 
     const tipped: ReturnType<typeof findTipped> = findTipped(
@@ -171,6 +174,9 @@ export function settleStep(
       step,
       checked,
       lists.masses,
+    );
+    const isLedAnew: boolean = tipped.asked.some(
+      (one) => one.isLed && !lists.masses.includes(one),
     );
     const isMoved: boolean = tipped.violations.some(({ bodies }) =>
       movement.masses.some((mass) =>
@@ -183,9 +189,8 @@ export function settleStep(
     );
     const pairs: ReturnType<typeof listPairs> = listPairs(
       timed,
-      step,
       around.gaps ?? lists.gaps,
-      distances.measured,
+      heard,
       true,
     );
     return {
@@ -195,15 +200,21 @@ export function settleStep(
         lists: {
           masses: tipped.asked,
           gaps: pairs.gaps,
-          spans: larger.length === 0
-            ? lists.spans
-            : uniteSpans([...larger, ...lists.spans]),
-          grown: lists.grown + grown,
+          spans: isLedAnew
+            ? []
+            : larger.length === 0
+              ? lists.spans
+              : uniteSpans([...larger, ...lists.spans]),
+          grown: isLedAnew ? 0 : lists.grown + grown,
+          isLedAnew,
         },
         open: [
-          ...(isMoved || isAsked ? ["momentum" as const] : []),
-          ...(pairs.grown ? ["clearance" as const] : []),
+          ...(isMoved || isAsked ? [{ kind: "momentum", misses: scoreMovement(timed.staging, checked, isUnborne) } as const] : []),
+          ...(pairs.grown ? [{ kind: "clearance", misses: scoreMovement(timed.staging, checked, (
+            miss,
+          ) => isTooNear(timed.staging, miss)) } as const] : []),
         ],
+        isRenewed: isLedAnew,
         corrected: corrected.value,
         held: moved.held,
         tipped: tipped.violations,
@@ -212,17 +223,6 @@ export function settleStep(
       },
     };
   }
-}
-
-// Even an unrelated piece boundary cuts the sampling intervals of a statement.
-// Detached links have their own curves outside the body curve comparison.
-function samePartition(before: IMovement["pieces"], now: IMovement["pieces"]): boolean {
-  return before.length === now.length && before.every((one, index) => {
-    const other = now[index]!;
-    return !one.parted?.length && !other.parted?.length &&
-      one.body === other.body && one.holder === other.holder &&
-      one.interval.start === other.interval.start && one.interval.end === other.interval.end;
-  });
 }
 
 /** What the rounds of a step have found. Each list only grows. */
@@ -238,6 +238,12 @@ interface ILists {
 
   /** How often spans have grown in all rounds together. */
   readonly grown: number;
+
+  /**
+   * Whether the mass of a body leads its root from the next round on, instead of the goals that settled its
+   * way. That round begins as the first one does.
+   */
+  readonly isLedAnew: boolean;
 }
 
 /** One round with its movement. */

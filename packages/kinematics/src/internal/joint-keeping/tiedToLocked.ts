@@ -28,38 +28,41 @@ export function tiedToLocked(
     size = all.size;
     for (const coupling of rig.couplings)
       for (const follower of followersOf(coupling)) {
-        /** Whether one leader alone moves the follower somewhere between two values. */
-        const moves = (leader: number, from: number, to: number): boolean => {
-        const [low, high]: readonly [number[], number[]] = [
-          Array.from(values),
-          Array.from(values),
-        ];
+        const leaders = leadersOf(coupling, follower).filter(
+          (leader) => !all.has(leader),
+        );
+        // Vary the open factors together. At x = y = 0 neither one alone moves x*y.
+        const low = Array.from(values);
+        const high = Array.from(values);
+        for (const leader of leaders) {
+          low[leader] = rig.coordinates[leader]!.least;
+          high[leader] = rig.coordinates[leader]!.most;
+        }
+        const room = boundsOf(rig, coupling, follower, low, high)!;
+        const open = leaders.filter((leader) =>
+          room.leaders.some((one) => one.leader === leader && one.way > 0),
+        );
+        if (open.length === 0) all.add(follower);
+        if (open.length !== 1 || !all.has(follower)) continue;
+        const leader = open[0]!;
+        const { unit, least, most } = rig.coordinates[leader]!;
+        const step: number = unit === "deg"
+          ? tolerance.angle
+          : tolerance.distance;
+        const at: number = values[leader]!;
+        const moves = (from: number, to: number): boolean => {
         low[leader] = from;
         high[leader] = to;
         return boundsOf(rig, coupling, follower, low, high)!.leaders.some(
           (one) => one.leader === leader && one.way > 0,
         );
       };
-        const open: readonly number[] = leadersOf(coupling, follower).filter(
-          (leader) => {
-            const { least, most } = rig.coordinates[leader]!;
-            return !all.has(leader) && moves(leader, least, most);
-          },
-        );
-        if (open.length === 0) all.add(follower);
-        if (open.length !== 1 || !all.has(follower)) continue;
-        const [leader] = open as readonly [number];
-        const { unit, least, most } = rig.coordinates[leader]!;
-        const step: number = unit === "deg"
-          ? tolerance.angle
-          : tolerance.distance;
-        const at: number = values[leader]!;
         // At an end of its range a coordinate has no way on that side.
         if (
           (at <= least ||
-          moves(leader, at - step, at)) &&
+          moves(Math.max(least, at - step), at)) &&
           (at >= most ||
-          moves(leader, at, at + step))
+          moves(at, Math.min(most, at + step)))
         )
           all.add(leader);
       }

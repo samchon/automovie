@@ -39,7 +39,8 @@ export function listMeets(
         other.rigid < 0)
       )
         continue;
-      const joined: boolean = (other.part.body === rigids[rigid].body && roots[rigid] === (other.rigid < 0 ? -1 : roots[other.rigid])) || joints.some((
+      const joined: boolean = (other.part.body === rigids[rigid].body &&
+        roots[rigid] === (other.rigid < 0 ? -1 : roots[other.rigid])) || joints.some((
         { child, parent, mover, off },
       ) => off === null && (other.rigid < 0
         ? child === rigid && parent < 0 && mover === carriers[b]

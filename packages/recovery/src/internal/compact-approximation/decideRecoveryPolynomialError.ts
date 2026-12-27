@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieRegisteredPlanarCurvePiecePolynomial } from "@automovie/interface";
 
@@ -31,7 +32,7 @@ export function decideRecoveryPolynomialError(
     residual: number,
   ): IPolynomialErrorCell {
     const lengths: number[] = x.map((value: number, i: number): number =>
-      Math.hypot(value, y[i]!),
+      AutoMovieGeometryMath.hypot(value, y[i]!),
     );
     return {
       start,

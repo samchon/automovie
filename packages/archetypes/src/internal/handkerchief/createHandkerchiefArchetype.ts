@@ -32,13 +32,69 @@ const LAYERS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
  * about `+X` or `-X` at the back.
  */
 const FOLDS = [
-  { id: "quarterFold", step: 0, edge: "right", at: 4, turns: 1, layers: [7], rides: null },
-  { id: "quarterFoldOver", step: 0, edge: "right", at: 4, turns: 1, layers: [4], rides: "halfFold" },
-  { id: "halfFold", step: 1, edge: "left", at: 2, turns: -1, layers: [3], rides: null },
-  { id: "lengthFold1", step: 2, edge: "back", at: 1, turns: -1, layers: [1], rides: null },
-  { id: "lengthFold2", step: 2, edge: "back", at: 3, turns: 1, layers: [2], rides: "halfFold" },
-  { id: "lengthFold3", step: 2, edge: "back", at: 5, turns: -1, layers: [5], rides: "quarterFoldOver" },
-  { id: "lengthFold4", step: 2, edge: "back", at: 7, turns: 1, layers: [6], rides: "quarterFold" },
+  {
+    id: "quarterFold",
+    step: 0,
+    edge: "right",
+    at: 4,
+    turns: 1,
+    layers: [7],
+    rides: null,
+  },
+  {
+    id: "quarterFoldOver",
+    step: 0,
+    edge: "right",
+    at: 4,
+    turns: 1,
+    layers: [4],
+    rides: "halfFold",
+  },
+  {
+    id: "halfFold",
+    step: 1,
+    edge: "left",
+    at: 2,
+    turns: -1,
+    layers: [3],
+    rides: null,
+  },
+  {
+    id: "lengthFold1",
+    step: 2,
+    edge: "back",
+    at: 1,
+    turns: -1,
+    layers: [1],
+    rides: null,
+  },
+  {
+    id: "lengthFold2",
+    step: 2,
+    edge: "back",
+    at: 3,
+    turns: 1,
+    layers: [2],
+    rides: "halfFold",
+  },
+  {
+    id: "lengthFold3",
+    step: 2,
+    edge: "back",
+    at: 5,
+    turns: -1,
+    layers: [5],
+    rides: "quarterFoldOver",
+  },
+  {
+    id: "lengthFold4",
+    step: 2,
+    edge: "back",
+    at: 7,
+    turns: 1,
+    layers: [6],
+    rides: "quarterFold",
+  },
 ] as const;
 
 /**
@@ -62,7 +118,9 @@ export function createHandkerchiefArchetype(
   const deep = folded ? scaled(0.5, length) : length;
   const stack = folded ? scaled(LAYERS.length, thickness) : thickness;
   const middle = scaled(0.5, stack);
-  const cloth = sheet === undefined ? declareFolds(color) : declarePanel(color, sheet);
+  const cloth = sheet === undefined
+    ? declareFolds(color)
+    : declarePanel(color, sheet);
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "centerDab",
@@ -226,7 +284,9 @@ function declareUnfolding(
   const steps: number = 1 + Math.max(...FOLDS.map(({ step }) => step));
   return {
     joints: FOLDS.map(
-      ({ id, edge, at, turns, layers, rides }): Node<IAutoMovieModelJoint<Affordance>> => ({
+      (
+        { id, edge, at, turns, layers, rides },
+      ): Node<IAutoMovieModelJoint<Affordance>> => ({
         id,
         kind: "hinge",
         at: {

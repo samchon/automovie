@@ -59,15 +59,13 @@ describe("AutoMovieArchetypeStillRings", (): void => {
   });
 
   test("lets a ring swing and sway as far as its author states", (): void => {
-    const { joints } = AutoMovieArchetypeStillRings.create({ ...low, swing: 60, sway: 25 });
-    const { model } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...low, swing: 60, sway: 25 }));
-    const size = model.dimensions as Record<string, number>;
-    assertNear(size.swing!, 60, "swing");
-    assertNear(size.sway!, 25, "sway");
+    const { reader } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...low, swing: 60, sway: 25 }));
+    const reaches = (joint: string, degrees: number): boolean =>
+      reader.read({ type: "pose", state: { [joint]: [degrees] } }).success;
     for (const side of ["left", "right"])
-      for (const [id, dimension] of [["Pivot", "swing"], ["Sway", "sway"]]) {
-        const joint = joints!.find((one) => one.id === `${side}${id}`)!;
-        assert.deepEqual("travel" in joint && joint.travel, { dimension }, joint.id);
+      for (const [id, limit] of [["Pivot", 60], ["Sway", 25]] as const) {
+        const joint = `${side}${id}`;
+        assert.deepEqual([reaches(joint, limit), reaches(joint, limit + 1)], [true, false], joint);
       }
     assertArchetypeFault(
       AutoMovieArchetypeStillRings.create({ ...low, swing: 120 }),

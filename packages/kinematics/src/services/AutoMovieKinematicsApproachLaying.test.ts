@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { AutoMovieKinematicsApproachLaying } from "./AutoMovieKinematicsApproachLaying";
+import { AutoMovieKinematicsEasedStep } from "./AutoMovieKinematicsEasedStep";
 
 describe("The way to a target", (): void => {
   const pose = (value: number, rate: number | null): IAutoMovieResolvedPose => ({
@@ -28,7 +29,7 @@ describe("The way to a target", (): void => {
       targets: targets.map((target) => ({ through: [], own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null }, ...target })),
     });
   const read = (laid: AutoMovieKinematicsApproachLaying.ILaid, second: number, order: 0 | 1 | 2): number =>
-    evaluateStagedCurve(laid.pieces[0]?.coordinates[0], second, order)[0] ?? Number.NaN;
+    evaluateStagedCurve(laid.pieces[0]?.coordinates[0], second, order)[0]!;
 
   test("from rest to rest it is half way in half the time and rests at both ends", (): void => {
     const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, null) }]));
@@ -123,6 +124,113 @@ describe("The way to a target", (): void => {
     assert.ok(Math.abs(read(pieces, 1.9, 0) + 20) < 1e-9);
     assert.ok(Math.abs(read(pieces, 2.5, 0) - 5) < 1e-6);
   });
+
+  test("what is asked to be somewhere without any time is told only when it is not there yet", (): void => {
+    const at = (value: number) => lay([{ second: 2, pose: pose(30, null) }, { second: 3, pose: pose(value, null), time: { begin: 3, peak: 0.5, share: 1, stop: null } }]);
+    const there = acceptStaged(at(30));
+    assert.ok(Math.abs(read(there, 2.5, 0) - 30) < 1e-9 && Math.abs(read(there, 3, 0) - 30) < 1e-9);
+    const elsewhere = at(10);
+    assert.deepEqual(elsewhere.success ? [] : elsewhere.errors.map(({ kind }) => kind), ["conflict"]);
+  });
+
+  // A step is a cube of the time at first and grows slower later, so after a third of the time it has done at least 1/27 of its way.
+  test.each([
+    { name: "a hinge", way: 30, seconds: 2, product: 2.613 }, { name: "a slide back", way: -0.3, seconds: 0.15, product: 2.9 },
+  ])("$name whose room is known gains its speed at the target by one step from its begin on", ({ way, seconds, product }): void => {
+    const least: number = acceptStaged(AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "product", product: 2.95 } })).share;
+    const speed: number = (product * way) / seconds;
+    const pieces = acceptStaged(lay([{ second: 1 + seconds, pose: pose(-20 + way, speed), time: { begin: 1, peak: 0.5, share: null, least, stop: null } }]));
+    /** What it has done of its way at a share of the time to its target. */
+    const done = (share: number): number => (read(pieces, 1 + share * seconds, 0) + 20) / way;
+    assert.ok(done(1 / 3) >= 1 / 27, `${done(1 / 3)} of the way after a third of the time`);
+    for (let index = 1; index <= 100; index += 1) assert.ok(done(index / 100) >= done((index - 1) / 100), `it never goes back at ${index}`);
+    assert.ok(Math.abs(done(1) - 1) <= 1e-9 && Math.abs(read(pieces, 1 + seconds, 1) / speed - 1) <= 1e-6);
+    // Behind the target it goes as far as a step that has done 0.32 there, and rests.
+    assert.ok(Math.abs(done(100) - 1 / 0.32) <= 1e-6 && read(pieces, 1 + 100 * seconds, 1) === 0, `${done(100)}`);
+    assert.deepEqual(pieces.beyond, []);
+  });
+
+  // Rest to rest over a way s in T seconds needs an acceleration of 4 s / T^2 at least. With a greatest speed v
+  // the way is v times the seconds without one ramp, so each of both ramps lasts T - s / v and it needs v / (T - s / v).
+  test.each([
+    { name: "a hinge of a leg", from: -20, way: 49.09, seconds: 0.2, speed: 700, acceleration: 7200, needs: 4909, greatest: 490.9 },
+    { name: "a slide of a machine that may not go faster", from: 0.1, way: 0.4, seconds: 0.5, speed: 1.2, acceleration: 7.3, needs: 7.2, greatest: 1.2 },
+    { name: "a hinge that no way can bring there", from: -20, way: 49.09, seconds: 0.2, speed: 700, acceleration: 4800, needs: null, greatest: null },
+    { name: "a slide whose eased way keeps its limits", from: 0.1, way: 0.4, seconds: 0.5, speed: 3, acceleration: 40, needs: null, greatest: null },
+  ])("$name goes by the least acceleration only where that keeps a limit which the eased way passes", ({ from, way, seconds, speed, acceleration, needs, greatest }): void => {
+    const laid = (limits: Partial<AutoMovieKinematicsApproachLaying.IUnknown>): AutoMovieKinematicsApproachLaying.ILaid => acceptStaged(AutoMovieKinematicsApproachLaying.lay({
+      from: pose(from, null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 },
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(1e-3), ...limits }],
+      targets: [{ second: 1 + seconds, pose: pose(from + way, null), through: [], own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null } }],
+    }));
+    const eased = laid({});
+    const limited = laid({ speeds: Float64Array.of(speed), accelerations: Float64Array.of(acceleration) });
+    if (needs === null) return assert.deepEqual(limited, eased);
+    const most = (order: 1 | 2): number =>
+      Math.max(...Array.from({ length: 1001 }, (_, index) => Math.abs(read(limited, 1 + (seconds * index) / 1000, order))));
+    assert.ok(Math.abs(most(2) - needs) <= 1e-6 * needs, `${most(2)} is not ${needs}`);
+    assert.ok(Math.abs(most(1) - greatest!) <= 1e-6 * greatest!, `${most(1)} is not ${greatest}`);
+    assert.ok(Math.abs(read(limited, 1 + seconds, 0) - from - way) <= 1e-9 && Math.abs(read(limited, 1 + seconds, 1)) <= 1e-9);
+  });
+
+  // Braking evenly from the speed v needs a way of v^2 / 2 a: 31 degrees for the knee, 0.03 m for the slide.
+  test.each([
+    { name: "a knee that a leave opened", from: 56.39, rate: -817, to: 59.85, seconds: 0.4, least: 2, most: 140, speed: 1080, acceleration: 10800 },
+    { name: "the same hinge the other way round", from: 85.61, rate: 817, to: 82.15, seconds: 0.4, least: 2, most: 140, speed: 1080, acceleration: 10800 },
+    { name: "a slide with little room, which has to be back sooner", from: 0.1, rate: -2, to: 0.15, seconds: 0.5, least: 0, most: 1, speed: 3, acceleration: 66 },
+  ])("$name brakes within its range and its limits", ({ from, rate, to, seconds, least, most, speed, acceleration }): void => {
+    const laid = (limits: Partial<AutoMovieKinematicsApproachLaying.IUnknown>): AutoMovieKinematicsApproachLaying.ILaid => acceptStaged(AutoMovieKinematicsApproachLaying.lay({
+      from: pose(from, rate), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 },
+      unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(1e-3), ...limits }],
+      targets: [{ second: 1 + seconds, pose: pose(to, null), through: [], own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1, stop: null } }],
+    }));
+    const all = (one: AutoMovieKinematicsApproachLaying.ILaid, order: 0 | 1 | 2): readonly number[] =>
+      Array.from({ length: 401 }, (_, index) => read(one, 1 + (seconds * (index + 0.5)) / 401, order));
+    const [free, wide] = [laid({}), laid({ leasts: Float64Array.of(least - 1000), mosts: Float64Array.of(most + 1000) })];
+    assert.deepEqual(wide, free);
+    assert.ok(Math.min(...all(free, 0)) < least || Math.max(...all(free, 0)) > most);
+
+    const kept = laid({ leasts: Float64Array.of(least), mosts: Float64Array.of(most), speeds: Float64Array.of(speed), accelerations: Float64Array.of(acceleration) });
+    assert.ok(Math.min(...all(kept, 0)) >= least && Math.max(...all(kept, 0)) <= most, `from ${Math.min(...all(kept, 0))} to ${Math.max(...all(kept, 0))}`);
+    assert.ok(Math.max(...all(kept, 1).map(Math.abs)) <= speed && Math.max(...all(kept, 2).map(Math.abs)) <= acceleration);
+    assert.ok(Math.abs(read(kept, 1, 1) / rate - 1) <= 1e-9 && Math.abs(read(kept, 1, 0) - from) <= 1e-9);
+    assert.ok(Math.abs(read(kept, 1 + seconds, 0) - to) <= 1e-9 && Math.abs(read(kept, 1 + seconds, 1)) <= 1e-9);
+  });
+
+  // The speed at each end needs a way of v^2 / 2 a on the side to which it goes. The way between both is much too short to gain either.
+  test.each([
+    { name: "a knee between a leave and a landing", places: [56.39, 59.85], rates: [-817, 751], seconds: 0.4, least: 2, most: 140, speed: 1080, acceleration: 10800 },
+    // A step from rest to rest, eased or level, and a speed that runs out beside it need 10,970 and more. One cubic needs 4 v / T - 6 x / T^2 = 10,544.
+    { name: "a knee that is still opening and has to stand soon", places: [59.853, 30], rates: [-751.1, 0], seconds: 0.2, least: 2, most: 140, speed: 1080, acceleration: 10800 },
+    { name: "a slide of a machine that starts at rest", places: [0.3, 0.32], rates: [0, 1.5], seconds: 0.6, least: 0, most: 1, speed: 2, acceleration: 30 },
+    { name: "a hinge that goes on through a target", places: [10, 12, 14], rates: [0, 200, 0], seconds: 0.4, least: -40, most: 40, speed: 400, acceleration: 6000 },
+  ])("$name meets its speeds within its range and its limits", ({ places, rates, seconds, least, most, speed, acceleration }): void => {
+    const laid: AutoMovieKinematicsApproachLaying.ILaid = acceptStaged(AutoMovieKinematicsApproachLaying.lay({
+      from: pose(places[0]!, rates[0]!), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 },
+      unknowns: [{
+        body: 0, root: false, coordinates: Int32Array.of(0), tolerances: Float64Array.of(1e-3),
+        leasts: Float64Array.of(least), mosts: Float64Array.of(most), speeds: Float64Array.of(speed), accelerations: Float64Array.of(acceleration),
+      }],
+      targets: places.slice(1).map((place, k) => ({
+        second: 1 + (k + 1) * seconds, pose: pose(place, rates[k + 1]!), through: [], own: [], beside: [], time: { begin: 1 + k * seconds, peak: 0.5, share: null, stop: null },
+      })),
+    }));
+    const [curve] = laid.pieces[0]!.coordinates;
+    places.forEach((place, k) => {
+      const at: number = 1 + k * seconds;
+      assert.ok(Math.abs(read(laid, at, 0) - place) <= 1e-6, `${read(laid, at, 0)} is not ${place}`);
+      for (const side of [-1, 1]) {
+        const beside: number = at + side * 1e-9;
+        if (beside < 1 || beside > 1 + (places.length - 1) * seconds) continue;
+        assert.ok(Math.abs(read(laid, beside, 1) - rates[k]!) <= 1e-4 * speed, `a rate of ${read(laid, beside, 1)} for ${rates[k]} at ${at} s`);
+      }
+    });
+    const [ofValue, ofSpeed, ofAcceleration] = ([0, 1, 2] as const).map((order) =>
+      Array.from({ length: 1001 }, (_, index) => evaluateStagedCurve(curve, 1 + ((places.length - 1) * seconds * (index + 0.5)) / 1001, order)[0]!));
+    assert.ok(Math.min(...ofValue!) >= least && Math.max(...ofValue!) <= most, `from ${Math.min(...ofValue!)} to ${Math.max(...ofValue!)}`);
+    assert.ok(Math.max(...ofSpeed!.map(Math.abs)) <= speed, `${Math.max(...ofSpeed!.map(Math.abs))} in a second`);
+    assert.ok(Math.max(...ofAcceleration!.map(Math.abs)) <= acceleration * (1 + 1e-9), `${Math.max(...ofAcceleration!.map(Math.abs))} in a second squared`);
+  });
 });
 
 describe("Ways through many targets", (): void => {
@@ -198,9 +306,9 @@ describe("Ways through many targets", (): void => {
       const curve = curveOf(answer.value);
       const size = Math.max(...curve.coefficients.map(Math.abs));
       at.forEach((second, k) => {
-        near(evaluateStagedCurve(curve, second, 0)[0] ?? Number.NaN, to[k] ?? 0, 1e-9 * size);
+        near(evaluateStagedCurve(curve, second, 0)[0]!, to[k] ?? 0, 1e-9 * size);
         const rate = rates[k];
-        if (typeof rate === "number") near(evaluateStagedCurve(curve, second, 1)[0] ?? Number.NaN, rate, 1e-9 * size);
+        if (typeof rate === "number") near(evaluateStagedCurve(curve, second, 1)[0]!, rate, 1e-9 * size);
       });
       for (let piece = 1; piece < curve.times.length - 1; piece += 1) {
         const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
@@ -226,7 +334,7 @@ describe("Ways through many targets", (): void => {
         const way = (to[k] ?? 0) - (to[k - 1] ?? 0);
         let furthest = 0;
         for (let step = 0; step <= 40; step += 1) {
-          const done = ((evaluateStagedCurve(curve, from + (gap * step) / 40, 0)[0] ?? Number.NaN) - (to[k - 1] ?? 0)) * Math.sign(way);
+          const done = (evaluateStagedCurve(curve, from + (gap * step) / 40, 0)[0]! - (to[k - 1] ?? 0)) * Math.sign(way);
           assert.ok(done >= furthest - TOLERANCE.distance && done <= Math.abs(way) + TOLERANCE.distance);
           furthest = Math.max(furthest, done);
         }
@@ -317,7 +425,7 @@ describe("Ways through many targets", (): void => {
   test("a pose in the middle bends the way and leaves one rise and one fall", (): void => {
     const curve = curveOf(lay(pose([0]), [{ ...target(1, pose([1]), 0), through: [{ second: 0.5, pose: pose([0.7]) }] }]));
     near(evaluateStagedCurve(curve, 0.5, 0)[0] ?? 0, 0.7, 1e-9);
-    const speeds = Array.from({ length: 101 }, (_, index) => evaluateStagedCurve(curve, index / 100, 1)[0] ?? Number.NaN);
+    const speeds = Array.from({ length: 101 }, (_, index) => evaluateStagedCurve(curve, index / 100, 1)[0]!);
     const turns = speeds.filter((speed, index) => index > 0 && index < 100 && speed > (speeds[index - 1] ?? 0) && speed >= (speeds[index + 1] ?? 0));
     assert.equal(turns.length, 1);
     assert.ok(Math.min(...speeds) > -1e-9);
@@ -332,10 +440,10 @@ describe("Ways through many targets", (): void => {
       const through = seconds.map((at) => ({ second: at, pose: pose([4 * random() - 2]) }));
       const curve = curveOf(lay(pose([0]), [{ ...target(end, pose([1]), 0), through }]));
       const size = Math.max(...curve.coefficients.map(Math.abs));
-      for (const { second: at, pose: met } of through) near(evaluateStagedCurve(curve, at, 0)[0] ?? Number.NaN, met.bodies[0]?.values[0] ?? 0, 1e-9 * size);
+      for (const { second: at, pose: met } of through) near(evaluateStagedCurve(curve, at, 0)[0]!, met.bodies[0]?.values[0] ?? 0, 1e-9 * size);
       for (const order of [0, 1, 2] as const) {
-        near(evaluateStagedCurve(curve, 0, order)[0] ?? Number.NaN, 0, 1e-9 * size);
-        near(evaluateStagedCurve(curve, end, order)[0] ?? Number.NaN, order === 0 ? 1 : 0, 1e-9 * size);
+        near(evaluateStagedCurve(curve, 0, order)[0]!, 0, 1e-9 * size);
+        near(evaluateStagedCurve(curve, end, order)[0]!, order === 0 ? 1 : 0, 1e-9 * size);
       }
       for (let piece = 1; piece < curve.times.length - 1; piece += 1) {
         const u = (curve.times[piece] ?? 0) - (curve.times[piece - 1] ?? 0);
@@ -400,6 +508,72 @@ describe("Ways through many targets", (): void => {
     bodies: [{ body: 0, root: { position, rotation }, values: new Float64Array(0), velocity: linear && { linear, angular: PLACE }, rates: null }],
   });
   const free = { unknowns: [{ body: 0, root: true, coordinates: new Int32Array(0), tolerances: new Float64Array(0) }] };
+
+  test.each([-1, 1])("the movement toward %i cannot borrow a preceding rest", (change) => {
+    const still = pose([0]);
+    const hinge = lay(still, [target(1, still, 0), target(2, still, 0), target(3, pose([change]), 0)]);
+    const place = root(PLACE, UPRIGHT);
+    const body = lay(place, [
+      target(1, place, 0), target(2, place, 0), target(3, root({ ...PLACE, x: change }, UPRIGHT), 0),
+    ], free);
+    for (const curve of [curveOf(hinge), body.pieces[0]!.place]) {
+      for (const second of [0, 0.5, 1, 1.5, 2])
+        for (const order of [0, 1] as const) near(evaluateStagedCurve(curve, second, order)[0]!, 0, 1e-10);
+      near(evaluateStagedCurve(curve, 2.5)[0]!, change / 2, 1e-6);
+    }
+    assert.deepEqual(hinge.beyond, []);
+    assert.deepEqual(body.beyond, []);
+    const passing = lay(still, [
+      { ...target(1, still, 0), through: [{ second: 0.5, pose: pose([change]) }] },
+      target(2, pose([change]), 0),
+    ]);
+    near(evaluateStagedCurve(curveOf(passing), 0.5)[0]!, change, 1e-8);
+  });
+
+  test.each([1 + Number.EPSILON, 2 - Number.EPSILON])("a passage at %s leaves no space for a bend", (second) => {
+    const result = AutoMovieKinematicsApproachLaying.lay(ask(pose([0]), [{
+      ...target(2, pose([1]), 1), through: [{ second, pose: pose([0.5]) }],
+    }], { start: 1 }));
+    assert.deepEqual(result.success ? [] : result.errors.map(({ kind, segments }) => [kind, segments]), [
+      ["undecided", ["targets", 0]],
+    ]);
+    const curve = curveOf(result.value);
+    assert.ok(curve.coefficients.every(Number.isFinite));
+    assert.ok(curve.times.every((time, i) => !i || time > curve.times[i - 1]!));
+    for (const at of [1, 2]) {
+      near(evaluateStagedCurve(curve, at)[0]!, at - 1, 1e-10);
+      for (const order of [1, 2] as const) near(evaluateStagedCurve(curve, at, order)[0]!, 0, 1e-9);
+    }
+  });
+
+  test.each([180, 360])("intermediate attitudes name the direction of a %i degree turn", (angle) => {
+    const count = angle === 180 ? 2 : 3;
+    const turn = (at: number, sign: number) => {
+      const half = (angle * at * Math.PI) / (360 * count);
+      return root(PLACE, { ...PLACE, y: sign * Math.sin(half), w: sign * Math.cos(half) });
+    };
+    for (const sign of [-1, 1]) {
+      const laid = AutoMovieKinematicsApproachLaying.lay(ask(root(PLACE, UPRIGHT), [{
+        ...target(count, turn(count, sign), 0),
+        through: Array.from({ length: count - 1 }, (_, i) => ({ second: i + 1, pose: turn(i + 1, -sign) })),
+      }], free));
+      assert.deepEqual(laid.warnings ?? [], []);
+      const attitude = acceptStaged(laid).pieces[0]!.attitude!;
+      assert.ok(attitude.coefficients.every(Number.isFinite));
+      for (let i = 0; i <= count; ++i) {
+        const [, y, , w] = evaluateStagedCurve(attitude, i);
+        const half = (angle * i * Math.PI) / (360 * count);
+        near(y!, Math.sin(half), 1e-8);
+        near(w!, Math.cos(half), 1e-8);
+      }
+      for (let i = 0; i <= 64; ++i) {
+        const [, y, , w] = evaluateStagedCurve(attitude, count - 1 + i / 64);
+        assert.ok(Math.hypot(y!, w!) > 0.1 && w! <= Math.SQRT1_2 + 1e-8);
+      }
+      for (const at of [0, count])
+        for (const rate of evaluateStagedCurve(attitude, at, 1)) near(rate, 0, 1e-8);
+    }
+  });
 
   test("a root whose running curves are stated in a link sets off from its state with its speed", (): void => {
     const speed: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
@@ -480,7 +654,7 @@ describe("Ways through many targets", (): void => {
     const [place, attitude] = [laid.pieces[0]?.place, laid.pieces[0]?.attitude];
     assert.ok(place && attitude);
     const seconds = Array.from({ length: 1001 }, (_, index) => index / 1000);
-    const furthest = Math.max(...seconds.map((second) => evaluateStagedCurve(place, second, 0)[0] ?? Number.NaN));
+    const furthest = Math.max(...seconds.map((second) => evaluateStagedCurve(place, second, 0)[0]!));
     near(laid.beyond[0]?.amount ?? 0, furthest - 1, 1e-5);
     const turned = Math.max(...seconds.map((second) => {
       const [, , z = 0, w = 0] = evaluateStagedCurve(attitude, second, 0);

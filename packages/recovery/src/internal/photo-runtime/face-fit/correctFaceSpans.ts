@@ -11,8 +11,13 @@ export function correctFaceSpans(
   model: IFaceModel,
   projection: IProjection,
 ): Record<string, number | null> {
-  const row: number[] = model.inputs.map((name: string, j: number): number =>
-    ((projection.spans[name] ?? NaN) / projection.unit - model.mean[j]!) / model.scale[j]!);
+  const row: number[] = [];
+  for (const [j, name] of model.inputs.entries()) {
+    const span = projection.spans[name];
+    if (span === undefined)
+      return Object.fromEntries(model.axes.map((axis) => [axis, null]));
+    row.push((span / projection.unit - model.mean[j]!) / model.scale[j]!);
+  }
   return Object.fromEntries(model.weights.map((
     weights: readonly number[],
     i: number,
@@ -26,7 +31,9 @@ export function correctFaceSpans(
     // The lost fraction 1 - projected/spatial is in [0,1). Do not
     // extrapolate beyond the largest loss seen on the training meshes.
     if (missing < 0 || missing > model.maximum[i]!) return [axis, null];
-    const value: number = (projection.spans[axis] ?? NaN) / (1 - missing);
+    const span = projection.spans[axis];
+    if (span === undefined || missing >= 1) return [axis, null];
+    const value = span / (1 - missing);
     // Detects arithmetic overflow when dividing by the remaining visible
     // fraction, and a chord nobody measured.
     return [axis, value < Infinity ? value : null];

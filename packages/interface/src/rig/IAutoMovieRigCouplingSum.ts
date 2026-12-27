@@ -11,8 +11,9 @@ import type { IAutoMovieRigRange } from "./IAutoMovieRigRange";
  *
  * @template Coordinate How a coordinate is named.
  */
-export interface IAutoMovieRigCouplingSum<Coordinate = IAutoMovieRigCoordinate>
-  extends IAutoMovieRigCouplingTie<Coordinate> {
+export interface IAutoMovieRigCouplingSum<
+  Coordinate = IAutoMovieRigCoordinate,
+> extends IAutoMovieRigCouplingTie<Coordinate> {
   /** The variant. */
   readonly type: "sum";
 

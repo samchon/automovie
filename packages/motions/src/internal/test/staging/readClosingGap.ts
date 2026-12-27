@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
-import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
+import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 
 import type { IPlayedActs } from "./IPlayedActs";
@@ -15,9 +15,8 @@ export function readClosingGap(
   links: readonly string[],
   target: string,
 ) {
-  const { motion } = played;
-  const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
-  assert.ok(reader.success);
+  const { motion, reader, pose } = played;
+  assert.ok(reader && pose);
   const actor = motion.bodies.findIndex(({ id }) => id === body);
   const other = motion.bodies.findIndex(({ id }) => id === target);
   const rig = motion.bodies[actor]!.rig;
@@ -50,34 +49,50 @@ export function readClosingGap(
     return { least, part };
   };
   const sample = (second: number, side: "left" | "right") => {
-    const poses = reader.value.read({ second, side }).bodies;
+    const reading = reader.read({ second, side });
+    const poses = reading.bodies;
     const first = poses[actor];
     const secondBody = poses[other];
     assert.ok(first?.type === "present" && secondBody?.type === "present");
-    return { first, secondBody };
+    return { first, secondBody, reading };
   };
+  const want = { links: Int32Array.from(a, ({ link }) => link) };
   return (start: number, end: number, steps: number) => {
-    const from = sample(start, "right").first.values;
-    const to = sample(end, "left").first.values;
-    const results = Array.from({ length: steps + 1 }, (_, step) => {
+    const left = sample(start, "right");
+    const right = sample(end, "left");
+    const from = left.first.values;
+    const to = right.first.values;
+    const linearAt = (step: number, { secondBody, reading }: ReturnType<typeof sample>) => {
       const t = step / steps;
-      const second = step === steps ? end : start + t * (end - start);
-      const side = step === steps ? "left" : "right";
-      const { first, secondBody } = sample(second, side);
       const values = step === 0 ? from : step === steps ? to : from.map((value, i) => value + t * (to[i]! - value));
       const candidate = AutoMovieKinematicsTreeSweep.sweep({
-        rig, want: { links: Int32Array.from(a, ({ link }) => link) },
-        pose: { body: actor, root: played.frame(body, null, second, side), values, velocity: null, rates: null },
+        rig, want, pose: { body: actor, root: pose(body, reading)(null), values, velocity: null, rates: null },
       });
       assert.ok(candidate.success);
-      const shown = distance(first.frames, secondBody.frames);
-      const linear = distance(candidate.value.frames, secondBody.frames);
-      if (step === 0 || step === steps) assert.deepEqual(linear, shown);
-      return { second, shown, linear };
+      return distance(candidate.value.frames, secondBody.frames);
+    };
+    // Keep only distances. A diagnostic can read an interior pose again on demand.
+    const results = Array.from({ length: steps + 1 }, (_, step) => {
+      const second = step === steps ? end : start + step / steps * (end - start);
+      const at = step === 0 ? left : step === steps ? right : sample(second, "right");
+      const shown = distance(at.first.frames, at.secondBody.frames);
+      if (step === 0 || step === steps) assert.deepEqual(linearAt(step, at), shown);
+      return { second, shown };
     });
-    const worst = (which: "shown" | "linear") => results.reduce((least, row) =>
+    const compare = ({ second, shown }: (typeof results)[number], step: number) => {
+      let linear = step === 0 || step === steps ? shown : undefined;
+      return {
+        second, shown,
+        get linear() { return linear ??= linearAt(step, sample(second, "right")); },
+      };
+    };
+    const rows = results.map(compare);
+    const worst = (which: "shown" | "linear") => rows.reduce((least, row) =>
       row[which].least < least[which].least ? row : least,
     );
-    return { start, end, first: results[0]!.shown, last: results.at(-1)!.shown, shown: worst("shown"), linear: worst("linear") };
+    return {
+      start, end, first: rows[0]!.shown, last: rows.at(-1)!.shown, shown: worst("shown"),
+      get linear() { return worst("linear"); },
+    };
   };
 }

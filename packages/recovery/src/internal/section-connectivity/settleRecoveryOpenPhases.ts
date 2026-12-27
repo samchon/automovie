@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieCubicBezierCurve64,
@@ -20,20 +21,32 @@ import type {
 export function settleRecoveryOpenPhases(
   paths: readonly IAutoMovieCubicBezierCurve64[],
 ): IAutoMovieCubicBezierCurve64[] {
-  const joints: IJoint[] = paths.flatMap(({ phaseIntervals }: IAutoMovieCubicBezierCurve64, path: number): IJoint[] => {
-    let phase: number = 0;
-    return phaseIntervals.slice(0, -1).map((width: number, i: number): IJoint => {
-      phase += width;
-      return { path, joint: i + 1, phase };
-    });
-  });
+  const joints: IJoint[] = paths.flatMap(
+    (
+      { phaseIntervals }: IAutoMovieCubicBezierCurve64,
+      path: number,
+    ): IJoint[] => {
+      let phase: number = 0;
+      return phaseIntervals.slice(0, -1).map(
+        (width: number, i: number): IJoint => {
+          phase += width;
+          return { path, joint: i + 1, phase };
+        },
+      );
+    },
+  );
   joints.sort((a: IJoint, b: IJoint): number => a.phase - b.phase);
   // Two paths are compared, and each copy can be off by its own bound.
   const rounding: number =
-    2 * paths.reduce((most: number, path): number => Math.max(most, boundPhase(path)), 0);
-  const settled: number[][] = paths.map(({ phaseIntervals }: IAutoMovieCubicBezierCurve64): number[] => [
-    0, ...phaseIntervals.slice(1).map((): number => 0), 1,
-  ]);
+    2 *
+      paths.reduce((most: number, path): number => Math.max(most, boundPhase(path)), 0);
+  const settled: number[][] = paths.map(
+    ({ phaseIntervals }: IAutoMovieCubicBezierCurve64): number[] => [
+      0,
+      ...phaseIntervals.slice(1).map((): number => 0),
+      1,
+    ],
+  );
   let common: number = 0,
     last: number = -Infinity;
   let holders: Set<number> = new Set();
@@ -46,10 +59,17 @@ export function settleRecoveryOpenPhases(
     holders.add(path);
     settled[path]![joint] = common;
   }
-  return paths.map((path: IAutoMovieCubicBezierCurve64, i: number): IAutoMovieCubicBezierCurve64 => ({
-    ...path,
-    phaseIntervals: settled[i]!.slice(1).map((phase: number, k: number): number => phase - settled[i]![k]!),
-  }));
+  return paths.map(
+    (
+      path: IAutoMovieCubicBezierCurve64,
+      i: number,
+    ): IAutoMovieCubicBezierCurve64 => ({
+      ...path,
+      phaseIntervals: settled[i]!.slice(1).map(
+        (phase: number, k: number): number => phase - settled[i]![k]!,
+      ),
+    }),
+  );
 }
 
 /**
@@ -64,14 +84,17 @@ function boundPhase({ spans }: IAutoMovieCubicBezierCurve64): number {
     length: number = 0;
   for (const span of spans) {
     const [from, , , to]: AutoMovieCubicBezierControls3 = span;
-    length += Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    length +=
+      AutoMovieGeometryMath.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     for (const point of span)
       far = point.reduce(
         (most: number, x: number): number => Math.max(most, Math.abs(x)),
         far,
       );
   }
-  return length === 0 ? 0 : Number.EPSILON * spans.length * (1 + (32 * far) / length);
+  return length === 0
+    ? 0
+    : Number.EPSILON * spans.length * (1 + (32 * far) / length);
 }
 
 /** Coarse enough to leave eight bits to the sums, fine enough to move no joint that can be seen. */

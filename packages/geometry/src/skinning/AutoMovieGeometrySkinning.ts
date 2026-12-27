@@ -1,12 +1,14 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBoneHeat";
 import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
 import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
 import type { ILinkContactRequest as internalILinkContactRequest } from "../internal/skinning/ILinkContactRequest";
+import type { IPreparedFoldOffsets as internalIPreparedFoldOffsets } from "../internal/skinning/IPreparedFoldOffsets";
 import type { ISkinBone as internalISkinBone } from "../internal/skinning/ISkinBone";
 import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
 import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
@@ -14,10 +16,13 @@ import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../inte
 import type { ISkinEnvelopeWorkspace as internalISkinEnvelopeWorkspace } from "../internal/skinning/ISkinEnvelopeWorkspace";
 import type { ISkinRestSphere as internalISkinRestSphere } from "../internal/skinning/ISkinRestSphere";
 import type { ISkinSlopeLayout as internalISkinSlopeLayout } from "../internal/skinning/ISkinSlopeLayout";
+import type { ISkinStance as internalISkinStance } from "../internal/skinning/ISkinStance";
 import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/skinning/computePoseEnvelope";
 import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
+import { prepareFoldOffsets as prepareFoldOffsetsOwner } from "../internal/skinning/prepareFoldOffsets";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
+import { prepareSkinHanging as prepareSkinHangingOwner } from "../internal/skinning/prepareSkinHanging";
 import { prepareSkinHold as prepareSkinHoldOwner } from "../internal/skinning/prepareSkinHold";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
@@ -62,6 +67,25 @@ export namespace AutoMovieGeometrySkinning {
     matrices?: Float64Array,
   ) => Float64Array {
     return prepareSkinMeshIntoOwner(mesh, rest);
+  }
+
+  /** The physical group of each rest vertex and the prepared fold evaluator. */
+  export type IPreparedFoldOffsets = internalIPreparedFoldOffsets;
+
+  /**
+   * Prepare the skin's fold offsets and share the same points with another pass.
+   *
+   * @param mesh A skinned mesh with correctives. Physical sources identify
+   *   copies. Without a source table folds join exact rest positions only.
+   * @param rest The links at rest.
+   * @returns A writable group table and an independent evaluator. Changing
+   *   the table after preparation has no effect on subsequent offsets.
+   */
+  export function prepareFoldOffsets(
+    mesh: IAutoMovieMesh,
+    rest: readonly IAutoMovieResolvedBone[],
+  ): IPreparedFoldOffsets {
+    return prepareFoldOffsetsOwner(mesh, rest);
   }
 
   /**
@@ -148,6 +172,23 @@ export namespace AutoMovieGeometrySkinning {
   }
 
   /**
+   * Prepare to hang rigid meshes on a skin, such as clothes on a person, so that they follow its
+   * joints. Each vertex takes the weights of the nearest place of the skin and keeps its way from
+   * there. Targets, correctives, strain and contact of the skin do not reach what hangs on it.
+   *
+   * @param skin The skin at rest, with faces.
+   * @param stance How the skin stands while the meshes lie on it. Absent: at rest.
+   * @returns A copy of a mesh at rest with its weights. With `anchor` the whole mesh hangs on the
+   *   place of the skin that is nearest to that point, as a button does.
+   */
+  export function prepareHanging(
+    skin: IAutoMovieMesh,
+    stance?: ISkinStance,
+  ): (mesh: IAutoMovieMesh, anchor?: IAutoMovieVector3) => IAutoMovieMesh {
+    return prepareSkinHangingOwner(skin, stance);
+  }
+
+  /**
    * Prepare how the weights of a skin change along its surface at rest, which a
    * draw that blends the joints itself needs for the normals of the posed surface.
    *
@@ -180,6 +221,7 @@ export namespace AutoMovieGeometrySkinning {
     return prepareSkinHoldOwner(mesh, bones, rest);
   }
 
+  export type ISkinStance = internalISkinStance;
   export type ISkinBone = internalISkinBone;
   export type ISkinSlopeLayout = internalISkinSlopeLayout;
   export type ISkinRestSphere = internalISkinRestSphere;
@@ -227,6 +269,7 @@ export namespace AutoMovieGeometrySkinning {
    * @param joints The joints with the thickness of what turns at each. The skin around a
    *   joint blends no wider than that.
    * @param rayCaster Optional prebuilt mesh ray caster for `mesh`, avoiding a redundant BVH build.
+   * @param holdMore Derive additional holds from the first solution. Original holds prevail.
    */
   export function weighBones(
     mesh: Parameters<typeof meshBoneHeatOwner>[0],
@@ -234,8 +277,9 @@ export namespace AutoMovieGeometrySkinning {
     held?: internalIBoneHeatInput["held"],
     joints?: internalIBoneHeatInput["joints"],
     rayCaster?: Parameters<typeof meshBoneHeatOwner>[4],
+    holdMore?: internalIBoneHeatInput["holdMore"],
   ): internalIBoneHeat {
-    return meshBoneHeatOwner(mesh, bones, held, joints, rayCaster);
+    return meshBoneHeatOwner(mesh, bones, held, joints, rayCaster, holdMore);
   }
 
   /**

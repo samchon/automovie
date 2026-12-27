@@ -32,19 +32,27 @@ export function figureRelations(
   const segments = solids
     .map(({ carrier: { bone }, shapes }) => ({ bone, shapes }))
     .filter(({ bone }) => arms.has(bone) || TRUNK.has(bone));
-  const { pairs, read } = AutoMovieGeometrySeparationOperations.prepareSeparationSet({
-    bodies: [{ bones: segments.map(({ bone }) => bone), segments }],
-    gap: (first, second) => (arms.has(first.bone) === arms.has(second.bone) ? null : 0),
-  });
-  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(joints);
-  const rest: readonly Float64Array[] = [Float64Array.from(
-    segments.flatMap(({ bone }) => {
-      const frame: IAutoMovieRigidTransform | undefined = frames.get(bone);
-      if (frame === undefined) return [0, 0, 0, 0, 0, 0, 1];
-      const { position: p, rotation: r } = frame;
-      return [p.x, p.y, p.z, r.x, r.y, r.z, r.w];
-    }),
-  )];
+  const { pairs, read } = AutoMovieGeometrySeparationOperations.prepareSeparationSet(
+    {
+      bodies: [{ bones: segments.map(({ bone }) => bone), segments }],
+      gap: (first, second) => (arms.has(first.bone) === arms.has(second.bone)
+        ? null
+        : 0),
+    },
+  );
+  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(
+    joints,
+  );
+  const rest: readonly Float64Array[] = [
+    Float64Array.from(
+      segments.flatMap(({ bone }) => {
+        const frame: IAutoMovieRigidTransform | undefined = frames.get(bone);
+        if (frame === undefined) return [0, 0, 0, 0, 0, 0, 1];
+        const { position: p, rotation: r } = frame;
+        return [p.x, p.y, p.z, r.x, r.y, r.z, r.w];
+      }),
+    ),
+  ];
   const out = AutoMovieGeometrySeparationOperations.createSeparation();
   return pairs.map(({ first, second }, pair): IAutoMovieRigRelationApart => {
     const [arm, trunk] = arms.has(first.bone)

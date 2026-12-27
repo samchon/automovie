@@ -36,6 +36,23 @@ describe("readOccludedPoints", (): void => {
     );
   });
 
+  test("asks no further mesh once one hides the point", (): void => {
+    const { scene, camera } = stage();
+    const behind: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial());
+    let asked: number = 0;
+    behind.raycast = (): void => {
+      ++asked;
+    };
+    scene.add(behind);
+    scene.updateMatrixWorld(true);
+    assert.deepEqual(
+      readOccludedPoints(scene, camera, [{ x: 0, y: 0, z: -1 }, { x: 3, y: 0, z: -1 }], 0.01),
+      [true, false],
+    );
+    // Only the sight line past the wall.
+    assert.equal(asked, 1);
+  });
+
   test("does not let the surface a point lies on, within the tolerance, occlude it", (): void => {
     const { scene, camera } = stage();
     assert.deepEqual(readOccludedPoints(scene, camera, [{ x: 0, y: 0, z: -0.005 }], 0.01), [false]);

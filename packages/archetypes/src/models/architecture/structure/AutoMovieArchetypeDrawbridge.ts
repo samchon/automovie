@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { DRAWBRIDGE_BUILD } from "../../../internal/drawbridge/DRAWBRIDGE_BUILD";
 import { DRAWBRIDGE_COLORS } from "../../../internal/drawbridge/DRAWBRIDGE_COLORS";
 import { DRAWBRIDGE_GROUNDS } from "../../../internal/drawbridge/DRAWBRIDGE_GROUNDS";
@@ -12,6 +13,8 @@ import { DRAWBRIDGE_REFERENCE } from "../../../internal/drawbridge/DRAWBRIDGE_RE
 import { DRAWBRIDGE_UNITS } from "../../../internal/drawbridge/DRAWBRIDGE_UNITS";
 import { createDrawbridgeArchetype } from "../../../internal/drawbridge/createDrawbridgeArchetype";
 import { declareDrawbridgeWay } from "../../../internal/drawbridge/declareDrawbridgeWay";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a timber drawbridge whose one leaf turns up about its heel. */
 export namespace AutoMovieArchetypeDrawbridge {
@@ -38,7 +41,12 @@ export namespace AutoMovieArchetypeDrawbridge {
     AutoMovieArchetypeDrawbridge.Affordance,
     AutoMovieArchetypeDrawbridge.Dimension
   > {
-    return createDrawbridgeArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createDrawbridgeArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.drawbridge,
+    );
   }
 
   /**
@@ -59,7 +67,8 @@ export namespace AutoMovieArchetypeDrawbridge {
 
   /** What a way over the bridge joins; its name is `top` when absent. */
   export interface IWayProps
-    extends Pick<IAutoMovieEnvironmentWay, "from" | "to" | "height" | "direction">,
+    extends
+      Pick<IAutoMovieEnvironmentWay, "from" | "to" | "height" | "direction">,
       Partial<Pick<IAutoMovieEnvironmentWay, "id">> {}
 
   /**
@@ -99,7 +108,8 @@ export namespace AutoMovieArchetypeDrawbridge {
     | "raise";
 
   /** Any size in place of the estimated one, and what the author chooses besides. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

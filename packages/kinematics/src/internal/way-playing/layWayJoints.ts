@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -22,7 +25,8 @@ export function layWayJoints(
 ): { readonly movement: IMovement; readonly targets: readonly ITarget[] } {
   const { ways, schedule, steps, passes } = timed;
   const stretches = steps[step]!.stretches;
-  if (!ways.some(({ joints }) => joints?.length)) return { movement: start, targets };
+  if (!ways.some(({ joints }) => joints?.length))
+    return { movement: start, targets };
   const { seconds } = schedule;
   const covered: { body: number; coordinate: number; start: number; end: number }[] = [];
   const stated = start.stated.map((one): IAutoMovieResolvedPieces => {

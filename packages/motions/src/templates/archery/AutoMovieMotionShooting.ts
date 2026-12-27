@@ -317,7 +317,10 @@ function heldAtContact(
   return Object.fromEntries(
     DIRECTIONS.map((name) => {
       const direction = hold?.[name];
-      return [name, direction === undefined || direction.type === "held" ? kept : direction];
+      return [
+        name,
+        direction === undefined || direction.type === "held" ? kept : direction,
+      ];
     }),
   );
 }

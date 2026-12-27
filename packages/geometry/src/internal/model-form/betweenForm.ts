@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { facing } from "../rigid-transforms/transform/facing";
 import { of } from "../rigid-transforms/transform/of";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import type { IModelForm } from "./IModelForm";
 import { primitiveForm } from "./primitiveForm";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function betweenForm(
   a: IAutoMovieVector3, b: IAutoMovieVector3,

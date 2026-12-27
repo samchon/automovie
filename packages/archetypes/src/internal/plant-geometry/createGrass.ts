@@ -13,7 +13,7 @@ export function createGrass(
   params: AutoMovieArchetypeGrass.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGrass.Affordance, Dimension> {
-  const { location, id, source, form, colors, ...fixed } = params;
+  const { location, id, source, form, colors, detail, ...fixed } = params;
   return declareGrass(
     {
       family: "grass",
@@ -28,6 +28,7 @@ export function createGrass(
     id,
     { ...GRASS_PROPORTIONS, ...form },
     { ...GRASS_COLORS, ...colors },
+    detail,
   );
 }
 

@@ -5,7 +5,6 @@ import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
 import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 import type { ISoundSampleClock } from "./ISoundSampleClock";
-import { accumulateMixSample } from "./accumulateMixSample";
 
 /**
  * Mix one cue into its place, or into every full-range channel.
@@ -52,6 +51,6 @@ export function mixCue(
       (scoreEnvelope?.[position] ?? 1);
     const gains: ArrayLike<number> = gainsAt(index);
     for (let channel: number = 0; channel < stage.channels; ++channel)
-      accumulateMixSample(pcm, position * stage.channels + channel, value * gains[channel]!);
+      pcm[position * stage.channels + channel]! += value * gains[channel]!;
   }
 }

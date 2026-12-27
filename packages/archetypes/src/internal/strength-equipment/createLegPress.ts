@@ -16,8 +16,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { LEG_PRESS_UNITS } from "./LEG_PRESS_UNITS";
-import { declareMachineSeat } from "./declareMachineSeat";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
+import { declareMachineSeat } from "./declareMachineSeat";
 
 /**
  * A sled on two sloped rails before a seat, with a plate for the feet and a peg
@@ -41,8 +41,20 @@ export function createLegPress(
   const halfPlate = scaled(0.5, q("plateWidth"));
   const seated = loaded ? sum(halfPlate, q("stack")) : halfPlate;
   const sides = [
-    { name: "left", side: 1, foot: "leftFoot", peg: "leftPegMount", edge: "min" },
-    { name: "right", side: -1, foot: "rightFoot", peg: "rightPegMount", edge: "max" },
+    {
+      name: "left",
+      side: 1,
+      foot: "leftFoot",
+      peg: "leftPegMount",
+      edge: "min",
+    },
+    {
+      name: "right",
+      side: -1,
+      foot: "rightFoot",
+      peg: "rightPegMount",
+      edge: "max",
+    },
   ] as const;
   /** A place over a rail, `up` square to it and `along` from its low end. */
   const railed = (
@@ -242,7 +254,9 @@ export function createLegPress(
         : []),
     ],
     relations: [
-      ...sides.flatMap(({ name }): Node<IAutoMovieModelRelation<Affordance>>[] => [
+      ...sides.flatMap((
+        { name },
+      ): Node<IAutoMovieModelRelation<Affordance>>[] => [
         { type: "on", things: [`runner-${name}`], of: `rail-${name}` },
         { type: "on", things: [{ part: `runner-${name}`, end: "y-min" }], of: "foot-plate" },
         { type: "apart", things: [`rail-${name}`], from: ["cross-front"] },
@@ -272,7 +286,7 @@ export function createLegPress(
         { side, foot, peg },
       ): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
-          id: foot, 
+          id: foot,
           at: {
             part: "foot-plate", align: { z: "min" }, offset: { x: scaled(side * 0.25, q("plateWidth")) },
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { describe, test } from "vitest";
 
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
@@ -63,35 +62,115 @@ describe("offerShellCommand", (): void => {
     assert.equal(write("posix", ["run"], ["a\nb"]).text, "run 'a\nb'");
   });
 
-  /** Run a text in a shell and wait for it. */
-  type Runner = (text: string) => SpawnSyncReturns<string>;
-  const runners: readonly (readonly [string, AutoMovieViewerInspector.CommandShell, Runner])[] = [
-    ["sh", "posix", (text: string): SpawnSyncReturns<string> => spawnSync("sh", ["-c", text], { encoding: "utf8" })],
-    ["fish", "fish", (text: string): SpawnSyncReturns<string> => spawnSync("fish", ["-c", text], { encoding: "utf8" })],
-    [
-      "pwsh",
-      "powershell",
-      (text: string): SpawnSyncReturns<string> =>
-        spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", text], { encoding: "utf8" }),
-    ],
-    [
-      "cmd.exe",
-      "cmd",
-      (text: string): SpawnSyncReturns<string> =>
-        spawnSync("cmd.exe", ["/d", "/s", "/c", `"${text}"`], { encoding: "utf8", windowsVerbatimArguments: true }),
-    ],
+  /**
+   * The words that each shell passes on, read by the published quoting rules for
+   * the text that needs no expansion. Anything a shell would expand, redirect or
+   * end the command at throws.
+   */
+  const readers: readonly (readonly [AutoMovieViewerInspector.CommandShell, (text: string) => string[]])[] = [
+    ["posix", readPosix],
+    ["fish", readFish],
+    ["powershell", readPowerShell],
+    ["cmd", (text: string): string[] => readRuntime(readCmd(text))],
   ];
   const values: readonly string[] = ["a b", "it's", "piston & rod", "100%", 'x"y', "\\", "$HOME", "!hero", "(a|b)<c>^", "%PATH%"];
-  const print: string = "process.stdout.write(JSON.stringify(process.argv.slice(1)))";
-  for (const [name, shell, run] of runners) {
-    const probe: SpawnSyncReturns<string> = run("exit 0");
-    // A shell the machine does not have is reported as skipped.
-    test.skipIf(probe.error !== undefined || probe.status !== 0)(`${name} passes each argument on as it is`, (): void => {
-      const { text }: AutoMovieViewerInspector.ICommandText = write(shell, [process.execPath, "-e", print, "--"], values);
-      assert.ok(text !== null);
-      const result: SpawnSyncReturns<string> = run(text);
-      assert.equal(result.stderr, "");
-      assert.deepEqual(JSON.parse(result.stdout), values);
-    });
-  }
+  test.each(readers)("%s passes each argument on as it is", (shell, read): void => {
+    const { text }: AutoMovieViewerInspector.ICommandText = write(shell, ["run"], [...values, ...values.map((value: string): string => `${value}\\"${value}\\`)]);
+    assert.deepEqual(read(text!), ["run", ...values, ...values.map((value: string): string => `${value}\\"${value}\\`)]);
+  });
 });
+
+/** POSIX.1-2017, Shell Command Language, 2.2: single quotes hold everything, `\` holds the next character. */
+function readPosix(text: string): string[] {
+  return readWords(text, /'([^']*)'|\\([^\n])|([^\s|&;<>()$`\\"'*?[#~{}!]+)/uy);
+}
+
+/** fish, "The fish language", Quotes: in single quotes `\'` and `\\` are the only escapes. */
+function readFish(text: string): string[] {
+  return readWords(
+    text,
+    /'((?:[^'\\]|\\[\s\S])*)'|\\([^\n])|([^\s|&;<>()$\\"'*?[#~{}%]+)/uy,
+    (quoted: string): string => quoted.replace(/\\([\\'])/gu, "$1"),
+  );
+}
+
+/** PowerShell, about_Quoting_Rules: in single quotes two quote marks stand for one, of any form. */
+function readPowerShell(text: string): string[] {
+  return readWords(
+    text,
+    /['\u2018-\u201b]((?:[^'\u2018-\u201b]|['\u2018-\u201b]{2})*)['\u2018-\u201b]|`([^\n])|([^\s|&;<>()$`"'\u2018-\u201b,@#{}]+)/uy,
+    (quoted: string): string => quoted.replace(/(['\u2018-\u201b])['\u2018-\u201b]/gu, "$1"),
+  );
+}
+
+/** Read words whose parts match one of a quoted text, an escaped character and plain text. */
+function readWords(
+  text: string,
+  part: RegExp,
+  unquote: (quoted: string) => string = (quoted: string): string => quoted,
+): string[] {
+  const words: string[] = [];
+  let word: string | null = null;
+  for (let at: number = 0; at < text.length; ) {
+    if (text[at] === " ") {
+      if (word !== null) words.push(word);
+      word = null;
+      ++at;
+      continue;
+    }
+    part.lastIndex = at;
+    const found: RegExpExecArray | null = part.exec(text);
+    if (found === null) throw new Error(`The shell gives ${JSON.stringify(text.slice(at))} a meaning.`);
+    word = (word ?? "") + (found[1] === undefined ? found[2] ?? found[3]! : unquote(found[1]));
+    at = part.lastIndex;
+  }
+  return word === null ? words : [...words, word];
+}
+
+/** What `cmd.exe` hands to a program: outside of quotes `^` holds the next character. */
+function readCmd(text: string): string {
+  let line: string = "";
+  for (let at: number = 0; at < text.length; ++at) {
+    if (text[at] === "^") line += text[++at];
+    else if (/[!"%&()<>|]/u.test(text[at]!))
+      throw new Error(`cmd.exe gives ${JSON.stringify(text.slice(at))} a meaning.`);
+    else line += text[at];
+  }
+  return line;
+}
+
+/**
+ * Microsoft C++, "Parsing C command-line arguments": 2n backslashes before a
+ * quote are n and end the quoted part, 2n + 1 are n and a quote, and others stay.
+ */
+function readRuntime(line: string): string[] {
+  const words: string[] = [];
+  let word: string | null = null;
+  let quoted: boolean = false;
+  for (let at: number = 0; at < line.length; ++at) {
+    if (line[at] === " " && !quoted) {
+      if (word !== null) words.push(word);
+      word = null;
+      continue;
+    }
+    let slashes: number = 0;
+    while (line[at] === "\\") {
+      ++slashes;
+      ++at;
+    }
+    word ??= "";
+    if (line[at] === '"') {
+      word += "\\".repeat(slashes >> 1);
+      if (slashes % 2 === 1) word += '"';
+      else quoted = !quoted;
+    } else {
+      word += "\\".repeat(slashes);
+      if (at < line.length) {
+        if (slashes > 0) --at;
+        else word += line[at];
+      }
+    }
+  }
+  if (quoted) throw new Error("The last quoted part has no end.");
+  return word === null ? words : [...words, word];
+}

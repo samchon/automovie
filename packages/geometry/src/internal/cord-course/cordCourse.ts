@@ -37,7 +37,12 @@ export function cordCourse(
   );
   const bars: readonly (IBar | null)[] = solids.map(
     (solid: IAutoMoviePhysicalShape, index: number): IBar | null =>
-      barOf(solid, ends[index]!, shared[(index + last) % ends.length]!, shared[index]!),
+      barOf(
+        solid,
+        ends[index]!,
+        shared[(index + last) % ends.length]!,
+        shared[index]!,
+      ),
   );
   const whole: readonly IBar[] = bars.filter(
     (bar: IBar | null): bar is IBar => bar !== null,
@@ -49,7 +54,8 @@ export function cordCourse(
     ...whole.map((bar: IBar): number => bar.radius),
   );
   const closed: boolean =
-    last > 1 && AutoMovieGeometryVector3.distance(from, to) <= ROUNDING * radius;
+    last > 1 &&
+      AutoMovieGeometryVector3.distance(from, to) <= ROUNDING * radius;
   const sides: ICordCourse.ISide[] = [];
   for (const { flat } of whole) {
     if (flat === null) break;
@@ -233,7 +239,9 @@ function farthest(
           Math.abs(heights[index]! - end) <= ROUNDING * size,
       );
     const own: IEnds = [at(low), at(high)];
-    if (own.some((one: readonly IAutoMovieVector3[]): boolean => one.length < 3))
+    if (
+      own.some((one: readonly IAutoMovieVector3[]): boolean => one.length < 3)
+    )
       continue;
     most = high - low;
     ends = own;

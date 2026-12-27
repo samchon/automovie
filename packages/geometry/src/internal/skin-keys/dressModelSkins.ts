@@ -1,0 +1,394 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGarmentStretchFit,
+  IAutoMovieMesh,
+  IAutoMovieMeshSkin,
+  IAutoMovieModel,
+  IAutoMovieResolvedBone,
+  IAutoMovieSkinTrack,
+} from "@automovie/interface";
+
+import { nameGarmentPart } from "../garment-cut/nameGarmentPart";
+import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import type { IPosedRig } from "../rig-pose/IPosedRig";
+import type { IRigPoser } from "../rig-pose/IRigPoser";
+import { linkBones } from "../rig-pose/linkBones";
+import { prepareShapeWeights } from "../rig-pose/prepareShapeWeights";
+import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
+import { prepareSkinNormals } from "../skinning/prepareSkinNormals";
+import { restoreSkinOffset } from "../skinning/restoreSkinOffset";
+import { cross } from "../vectors/tuple3/cross";
+import { sub } from "../vectors/tuple3/sub";
+import { unit } from "../vectors/tuple3/unit";
+import type { IModelSkin } from "./IModelSkin";
+import type { IModelSkins } from "./IModelSkins";
+import type { ISolvedSkin } from "./ISolvedSkin";
+import { roundSolvedSkin } from "./roundSolvedSkin";
+
+/**
+ * Add the garments on a model to its skins, so that each pose settles them on the skin.
+ *
+ * One pose settles all layers, since each lies on those beneath it. So they are one skin, whose
+ * tracks are then shared out to the parts. A solid on a layer goes along with the face of the
+ * cloth that is nearest to it. A garment that the fit gives up stays as the joints carry it.
+ *
+ * @param model The model of the wearer with a skinned part for each layer.
+ * @param skins What `prepareModelSkins` gave for this model.
+ * @param fit The garments on this wearer.
+ * @returns The skins as they are where the model has no rig or does not draw the layers.
+ */
+export function dressModelSkins(
+  model: Pick<IAutoMovieModel, "parts" | "outputs">,
+  skins: IModelSkins,
+  { layers, wearer, update }: IAutoMovieGarmentStretchFit,
+): IModelSkins {
+  const { poser } = skins;
+  const meshes: ReadonlyMap<string, IAutoMovieMesh> = new Map(
+    model.parts.flatMap(({ id, geometry }) =>
+      geometry.type === "mesh" && geometry.mesh.skin
+        ? [[id, geometry.mesh] as const]
+        : [],
+    ),
+  );
+  const bare: IAutoMovieMesh | undefined = wearer && meshes.get(wearer.skin);
+  const cloths: readonly string[] = layers.map(({ name }) =>
+    nameGarmentPart(name),
+  );
+  if (
+    !poser ||
+    !wearer ||
+    !bare ||
+    cloths.length === 0 ||
+    !cloths.every((id) => meshes.has(id))
+  )
+    return skins;
+
+  const rest: Bones = linkBones(poser.rig, poser.rest.frames);
+  const solids: readonly (readonly [string, number])[] = [...meshes.keys()].flatMap(
+    (id) => {
+      const layer: number = cloths.includes(id)
+        ? -1
+        : cloths.findIndex((cloth) => id.startsWith(`${cloth}/`));
+      return layer < 0 ? [] : [[id, layer] as const];
+    },
+  );
+  const ids: readonly string[] = [...cloths, ...solids.map(([id]) => id)];
+  const { mesh, starts } = joinMeshes(ids.map((id) => meshes.get(id)!));
+  const size: number = mesh.positions.length;
+  const vertices: Int32Array = Int32Array.from(
+    { length: size / 3 },
+    (_, vertex) => vertex,
+  );
+  const riders: readonly ReturnType<typeof prepareRider>[] = solids.map(
+    ([, layer], index) =>
+      prepareRider(
+        mesh,
+        [starts[layer]!, starts[layer + 1]!],
+        [starts[cloths.length + index]!, starts[cloths.length + index + 1]!],
+      ),
+  );
+  const place: ReturnType<typeof prepareSkinMeshInto> = prepareSkinMeshInto(
+    mesh,
+    rest,
+  );
+  const wearing = prepareBareSkin(
+    poser,
+    model.outputs,
+    skins.skins.find(({ part }) => part === wearer.skin),
+    bare,
+    rest,
+  );
+  const obstacles = wearer.obstacles.flatMap((id) => {
+    const own: IAutoMovieMesh | undefined = meshes.get(id);
+    return own
+      ? [[id, prepareSkinMeshInto(own, rest), own.positions.length] as const]
+      : [];
+  });
+  let normals: ReturnType<typeof prepareSkinNormals> | undefined;
+
+  const skin: IModelSkin = {
+    part: ids[0]!,
+    mesh,
+    rest,
+    reach: new Int32Array(0),
+    fitted: null,
+    reads: listCarried(poser, mesh.skin!),
+    solve,
+    draw: (posed) => light(posed, solve(posed)),
+    shade: (posed, solved) => roundSolvedSkin(light(posed, solved)),
+    split,
+  };
+  return {
+    ...skins,
+    skins: [...skins.skins, skin],
+    solve: (posed) => [
+      ...skins.solve(posed),
+      ...split({ part: skin.part, reach: skin.reach, keys: [{ second: 0, surface: skin.shade(posed, solve(posed)) }] }),
+    ],
+  };
+
+  function solve(posed: IPosedRig): ISolvedSkin {
+    const bones: Bones = linkBones(poser!.rig, posed.frames);
+    const blends: Float64Array = new Float64Array(3 * size);
+    const hung: Float64Array = place(
+      bones,
+      new Float64Array(size),
+      undefined,
+      undefined,
+      undefined,
+      blends,
+    );
+    // A layer that the fit does not write keeps the place to which the joints carry it.
+    const draws: readonly Float32Array[] = cloths.map((_, layer) =>
+      Float32Array.from(hung.subarray(starts[layer], starts[layer + 1])),
+    );
+    const report: IAutoMovieGarmentStretchFit.IReport = update(
+      wearing(posed, bones),
+      draws,
+      false,
+      new Map(
+        obstacles.map(([id, read, length]) => [
+          id,
+          read(bones, new Float64Array(length)),
+        ]),
+      ),
+    );
+    const settled: Float64Array = hung.slice();
+    for (const [layer, draw] of draws.entries())
+      settled.set(draw, starts[layer]);
+    for (const ride of riders) ride(settled);
+    const shifts: Float64Array = new Float64Array(size);
+    for (let at: number = 0; at < size; at += 3)
+      restoreSkinOffset(blends, 3 * at, settled[at]! - hung[at]!, settled[at + 1]! - hung[at + 1]!,
+        settled[at + 2]! - hung[at + 2]!, shifts, at);
+    const faults: readonly string[] = [
+      ...report.findings ?? [],
+      ...report.regions.filter(({ success }) => !success).map((
+        { name, reason, uncovered, unresolved },
+      ) =>
+        reason ?? `${name}: ${uncovered} square metres are bare and ${unresolved} are not resolved.`),
+    ];
+    return {
+      corrected: new Float32Array(0),
+      unit: 0,
+      shading: new Float32Array(0),
+      offsets: null,
+      regions: 0,
+      vertices,
+      shifts,
+      shaded: new Int32Array(0),
+      turns: new Float32Array(0),
+      ...(faults.length && { missed: { load: 0, stretched: false, leaned: false, flat: 0, faults } }),
+    };
+  }
+
+  function light({ frames }: IPosedRig, solved: ISolvedSkin): ISolvedSkin {
+    const turns: Float64Array = new Float64Array(size);
+    (normals ??= prepareSkinNormals(mesh, vertices, rest))(
+      linkBones(poser!.rig, frames),
+      solved.shifts,
+      turns,
+    );
+    return { ...solved, shaded: vertices, turns: Float32Array.from(turns) };
+  }
+
+  function split(
+    { keys }: IAutoMovieSkinTrack,
+  ): readonly IAutoMovieSkinTrack[] {
+    return ids.map((part, index) => {
+      const [from, to] = [starts[index]!, starts[index + 1]!];
+      const own: Int32Array = vertices.slice(0, (to - from) / 3);
+      return {
+        part,
+        reach: new Int32Array(0),
+        keys: keys.map((
+          { second, surface: { missed, ...surface } },
+        ): IAutoMovieSkinTrack.IKey => ({
+          second,
+          surface: {
+            ...surface, vertices: own, shifts: surface.shifts.slice(from, to), shaded: own, turns: surface.turns.slice(from, to),
+            // The fit speaks of all layers at once.
+            ...(index === 0 && missed && { missed }),
+          },
+        })),
+      };
+    });
+  }
+}
+
+type Bones = readonly IAutoMovieResolvedBone[];
+
+/** Lay meshes that hang on one skin one after another. `starts` is where the numbers of each begin, and the end of the last. */
+function joinMeshes(
+  meshes: readonly IAutoMovieMesh[],
+): { readonly mesh: IAutoMovieMesh; readonly starts: readonly number[] } {
+  const starts: number[] = [0];
+  for (const { positions } of meshes)
+    starts.push(starts[starts.length - 1]! + positions.length);
+  return {
+    starts,
+    mesh: {
+      positions: meshes.flatMap(({ positions }) => Array.from(positions)),
+      normals: meshes.every(({ normals }) => normals)
+        ? meshes.flatMap(({ normals }) => Array.from(normals!))
+        : null,
+      uvs: null,
+      indices: meshes.flatMap((mesh, index) =>
+        Array.from(
+          triangleIndicesOf(mesh, "garment"),
+          (vertex) => vertex + starts[index]! / 3,
+        ),
+      ),
+      skin: {
+        ...meshes[0]!.skin!,
+        boneIndices: meshes.flatMap(({ skin }) => Array.from(skin!.boneIndices)),
+        weights: meshes.flatMap(({ skin }) => Array.from(skin!.weights)),
+      },
+    },
+  };
+}
+
+/** Prepare the places of the bare skin with all that a pose does to it, as it is drawn. */
+function prepareBareSkin(
+  poser: IRigPoser,
+  outputs: IAutoMovieModel["outputs"],
+  own: IModelSkin | undefined,
+  drawn: IAutoMovieMesh,
+  rest: Bones,
+): (posed: IPosedRig, bones: Bones) => Float64Array {
+  const mesh: IAutoMovieMesh = own?.mesh ?? drawn;
+  const weigh: ReturnType<typeof prepareShapeWeights> = prepareShapeWeights(
+    mesh.targets ?? [],
+    poser,
+    outputs,
+  );
+  const place: ReturnType<typeof prepareSkinMeshInto> = prepareSkinMeshInto(
+    mesh,
+    rest,
+  );
+  return (posed, bones) => {
+    const weights: readonly number[] = weigh(posed);
+    let offsets: Float64Array | undefined;
+    if (own) {
+      const { corrected, unit, vertices, shifts }: ISolvedSkin = own.solve(
+        posed,
+        weights,
+      );
+      offsets = new Float64Array(mesh.positions.length);
+      for (const [index, vertex] of own.reach.entries())
+        for (let axis: number = 0; axis < 3; ++axis)
+          offsets[3 * vertex +
+          axis] = unit * corrected[3 * index +
+          axis]!;
+      for (const [index, vertex] of vertices.entries())
+        for (let axis: number = 0; axis < 3; ++axis)
+          offsets[3 * vertex +
+          axis]! += shifts[3 * index +
+          axis]!;
+    }
+    return place(
+      bones,
+      new Float64Array(mesh.positions.length),
+      weights,
+      undefined,
+      offsets,
+    );
+  };
+}
+
+/** Prepare to carry a solid along with the face of a cloth that is nearest to it at rest. */
+function prepareRider(
+  { positions, indices }: IAutoMovieMesh,
+  [first, last]: readonly [number, number],
+  [from, to]: readonly [number, number],
+): (settled: Float64Array) => void {
+  // The faces of one mesh name its own vertices alone.
+  const faces: readonly number[] = Array.from(indices!).filter(
+    (vertex) => 3 * vertex >= first && 3 * vertex < last,
+  );
+  const middle: readonly number[] = [0, 1, 2].map((axis) => {
+    let sum: number = 0;
+    for (let at: number = from + axis; at < to; at += 3) sum += positions[at]!;
+    return (3 * sum) / (to - from);
+  });
+  const { triangle, weights } = prepareNearestSurfacePoint(positions, faces)(
+    middle,
+  )!;
+  const corners: readonly number[] = faces.slice(
+    3 * triangle,
+    3 * triangle + 3,
+  );
+  const shares: readonly number[] = Array.from(weights);
+  const home: IFace | null = faceAt(positions, corners, shares);
+  return (settled) => {
+    const now: IFace | null = faceAt(settled, corners, shares);
+    // A face without area shows no way, and the joints carry the solid.
+    if (!home || !now) return;
+    for (let at: number = from; at < to; at += 3) {
+      const way: readonly number[] = home.axes.map((axis) =>
+        axis.reduce(
+          (sum, one, k) => sum + one * (positions[at + k]! - home.origin[k]!),
+          0,
+        ),
+      );
+      for (let k: number = 0; k < 3; ++k)
+        settled[at +
+          k] =
+          now.origin[k]! + now.axes.reduce((sum, axis, i) => sum + axis[k]! * way[i]!, 0);
+    }
+  };
+}
+
+/** A place on a face with the way of its first side, the way within it across that side, and its normal. */
+interface IFace {
+  readonly origin: readonly number[];
+  readonly axes: readonly (readonly number[])[];
+}
+
+function faceAt(
+  positions: ArrayLike<number>,
+  corners: readonly number[],
+  shares: readonly number[],
+): IFace | null {
+  const placeOf = (vertex: number): AutoMovieVector3Tuple => [
+    positions[3 * vertex]!,
+    positions[3 * vertex + 1]!,
+    positions[3 * vertex + 2]!,
+  ];
+  const [a, b, c] = [
+    placeOf(corners[0]!),
+    placeOf(corners[1]!),
+    placeOf(corners[2]!),
+  ];
+  const side: AutoMovieVector3Tuple | null = unit(sub(b, a));
+  const normal: AutoMovieVector3Tuple | null = side &&
+    unit(cross(side, sub(c, a)));
+  return side && normal && {
+    origin: [0, 1, 2].map((axis) => shares[0]! * a[axis]! + shares[1]! * b[axis]! + shares[2]! * c[axis]!),
+    axes: [side, cross(normal, side), normal],
+  };
+}
+
+/** Numbers of the coordinates between the links that carry a skin. Those above all of them move it as one piece. */
+function listCarried(
+  { rig: { links, coordinates } }: IRigPoser,
+  { joints, boneIndices, weights }: IAutoMovieMeshSkin,
+): readonly number[] {
+  const names: ReadonlySet<string> = new Set(
+    Array.from(boneIndices).flatMap((joint, slot) =>
+      weights[slot]! > 0 ? [joints[joint]!] : [],
+    ),
+  );
+  const ways: readonly ReadonlySet<number>[] = links.flatMap(({ id }, link) => {
+    if (!names.has(id)) return [];
+    const way: Set<number> = new Set();
+    for (let at: number = link; at >= 0; at = links[at]!.parent) way.add(at);
+    return [way];
+  });
+  return coordinates.flatMap(({ link }, index) =>
+    ways.some((way) => way.has(link)) && !ways.every((way) => way.has(link))
+      ? [index]
+      : [],
+  );
+}

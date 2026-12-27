@@ -27,8 +27,9 @@ export function passKeys(
     braking !== null &&
     signs[key - 1]! * signs[key]! > 0;
   // Speeds without their direction. One that leads against a way counts there as none.
-  const speeds: number[] = stated.map((rate: number | null, key: number): number =>
-    passes(key) ? (speed ?? Infinity) : Math.abs(rate ?? 0),
+  const speeds: number[] = stated.map(
+    (rate: number | null, key: number): number =>
+      passes(key) ? (speed ?? Infinity) : Math.abs(rate ?? 0),
   );
   const along = (key: number, way: number): number =>
     (stated[key] ?? 0) * signs[way]! < 0 ? 0 : speeds[key]!;
@@ -48,7 +49,11 @@ export function passKeys(
 
   if (seconds !== null) {
     /** The least seconds of a way, or `null` where its limits allow none. */
-    const leastOf = (way: number, start: number, end: number): number | null => {
+    const leastOf = (
+      way: number,
+      start: number,
+      end: number,
+    ): number | null => {
       const length: number = lengths[way]!;
       const timed = AutoMovieKinematicsPathTiming.time({
         along: [
@@ -77,7 +82,10 @@ export function passKeys(
       return timed.success ? timed.value.least : null;
     };
     const greatest: readonly number[] = [...speeds];
-    const shares: readonly number[] = ways.map((_: number, way: number): number =>
+    const shares: readonly number[] = ways.map((
+      _: number,
+      way: number,
+    ): number =>
       lengths[way] === 0 || !(passes(way) || passes(way + 1))
         ? 1
         : Math.min(
@@ -90,7 +98,8 @@ export function passKeys(
         speeds[key] = greatest[key]! * Math.min(shares[key - 1]!, shares[key]!);
     for (let key: number = 1; key < last; ++key) {
       if (!passes(key)) continue;
-      const most: number = greatest[key]! * Math.max(shares[key - 1]!, shares[key]!);
+      const most: number = greatest[key]! *
+        Math.max(shares[key - 1]!, shares[key]!);
       const lacks = (rate: number): boolean =>
         [
           [key - 1, along(key - 1, key - 1), rate] as const,

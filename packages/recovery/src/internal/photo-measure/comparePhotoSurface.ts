@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
-import { refusePhotoInput } from "./refusePhotoInput";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import { comparePhotoSubject } from "./comparePhotoSubject";
+import { refusePhotoInput } from "./refusePhotoInput";
 
 /**
  * Cut an upright model at each marked row and compare the extents with the

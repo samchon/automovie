@@ -8,7 +8,7 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Closed-form sinusoid displacement, the Gerstner sum of Tessendorf section 4.1 and Finch, GPU Gems section 1.2.3, cited at `src/fluid/AutoMoviePhysicsFluidWaves.ts:125-126`. It has no tolerance of its own.
+Closed-form sinusoid displacement, the Gerstner sum of Tessendorf section 4.1 and Finch, GPU Gems section 1.2.3, cited at `src/fluid/AutoMoviePhysicsFluidWaves.ts:127-128`. It has no tolerance of its own.
 
 - satisfied: true
 
@@ -20,13 +20,13 @@ It reads arrays made once per prepared sea and keeps nothing between calls. Equa
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-No tolerance and no solve: an unrepresentable phase, position or normal throws `RangeError`, as the doc states.
+No tolerance and no solve: a phase that no number holds, or a position or normal that the format of its buffer does not hold, throws `RangeError` before anything is written (`src/internal/fluid-waves/prepareWaveSum.ts:350-354`, `:421-443`), as the doc states.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) through `lagrangian.sampleInto`, and `src/internal/fluid-waves/prepareWaveSum.test.ts` writes points beyond binary32 along each axis into buffers of both formats, with and without a normal.
 
 - satisfied: true
 
@@ -40,7 +40,7 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:53`, `:138`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
 - satisfied: true
 
@@ -72,7 +72,7 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:53`, `:138`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
 - satisfied: true
 
@@ -104,7 +104,7 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:53`, `:138`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
 - satisfied: true
 
@@ -136,7 +136,7 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Closed-form sinusoid displacement, the Gerstner sum of Tessendorf section 4.1 and Finch, GPU Gems section 1.2.3, cited at `src/fluid/AutoMoviePhysicsFluidWaves.ts:125-126`. It has no tolerance of its own.
+Closed-form sinusoid displacement, the Gerstner sum of Tessendorf section 4.1 and Finch, GPU Gems section 1.2.3, cited at `src/fluid/AutoMoviePhysicsFluidWaves.ts:127-128`. It has no tolerance of its own.
 
 - satisfied: true
 
@@ -168,7 +168,7 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Closed-form sinusoid displacement, the Gerstner sum of Tessendorf section 4.1 and Finch, GPU Gems section 1.2.3, cited at `src/fluid/AutoMoviePhysicsFluidWaves.ts:125-126`. It has no tolerance of its own.
+Closed-form sinusoid displacement, the Gerstner sum of Tessendorf section 4.1 and Finch, GPU Gems section 1.2.3, cited at `src/fluid/AutoMoviePhysicsFluidWaves.ts:127-128`. It has no tolerance of its own.
 
 - satisfied: true
 
@@ -200,7 +200,7 @@ The path reads waves or a wind sea, a gravity, plan points and seconds. It speak
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:51`, `:127`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
+The inverse cites Tessendorf eqs. 29-30 and Boyd and Vandenberghe section 10.3 (`prepareWaveSum.ts:53`, `:138`), deriving all position and height bounds from dimensionless ratios `PLACE_RATIO = 1e-3`, `PHASE = π/360`, and `SURFACE_RATIO = 5e-5` (half of the `1e-4` binary32 surface export budget) scaled by the sea's characteristic crest height `seaScale`, so every tolerance rescales linearly under length-unit changes.
 
 - satisfied: true
 
@@ -212,12 +212,12 @@ A prepared sea belongs to its caller. No module-level cache.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/fluid-waves/prepareFluidWaves.ts` now refuses non-finite (`NaN`/`Infinity`) gravity, sea level, wind speed, shortest wavelength, choppiness, amplitude, length, direction, phase, and steepness, but `:126-127` still limits the choppiness of a wind sea without a finding. Repair: tell the limited choppiness.
+`src/internal/fluid-waves/prepareFluidWaves.ts` refuses non-finite (`NaN`/`Infinity`) gravity, sea level, wind speed, shortest wavelength, choppiness, amplitude, length, direction, phase, and steepness. A choppiness at which the crests of a wind sea could fold is limited to the greatest it can have, and a warning names both (`:147-167`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) across `prepare`, `at`, `frame`, `ground`, `particle`, and `lagrangian.sampleInto` plus refused `NaN` inputs, verified in targeted local Vitest (`36/36` across 27 files in `3.09 s`).
+`src/fluid/AutoMoviePhysicsFluidWaves.test.ts` covers rescaled seas with a second gravity (`sL`, `sT`, `g * sL / sT²`) and refused inputs, and `src/internal/fluid-waves/prepareFluidWaves.test.ts` reads the greatest choppiness of a rough sea at two scales of length and checks that a sea that states it is played in silence.
 
 - satisfied: true

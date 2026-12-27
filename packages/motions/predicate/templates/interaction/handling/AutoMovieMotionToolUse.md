@@ -14,6 +14,6 @@ The stroke, its period and count and the places are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, empty and non-empty `touches`, and stated `bearings` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionToolUse.test.ts` plays `useTool` with `returns` and `returns: null`, empty and non-empty `touches`, and stated `bearings` through the SDK.
 
 - satisfied: true

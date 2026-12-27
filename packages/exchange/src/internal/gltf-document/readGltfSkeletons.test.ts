@@ -98,32 +98,23 @@ describe("readGltfSkeletons", (): void => {
     assert.deepEqual(told(), ["nodes[0]"]);
   });
 
-  test("replaces non-finite inverse bind matrices and rest transforms with identity through AutoMovieIngestDocument.skeletons", (): void => {
+  test("gives a joint the identity where the nodes above it multiply beyond the range of a number", (): void => {
     const document: Document = new Document();
-    const root: Node = document
-      .createNode("root")
-      .setTranslation([Number.NaN, 0, 0]);
+    const root: Node = document.createNode("root");
+    // Each scale is a number, and their product is none.
+    const outer: Node = document.createNode().setScale([1e200, 1, 1]);
+    const inner: Node = document.createNode().setScale([1e200, 1, 1]);
     const tip: Node = document.createNode("tip").setTranslation([0, 1, 0]);
-    root.addChild(tip);
-    const badBind: number[] = [...Matrix4.identity(), ...Matrix4.identity()];
-    badBind[12] = Number.POSITIVE_INFINITY;
-    document
-      .createSkin("crane")
-      .addJoint(root)
-      .addJoint(tip)
-      .setInverseBindMatrices(
-        document.createAccessor().setType("MAT4").setArray(new Float32Array(badBind)),
-      );
-
-    const [skeleton]: IAutoMovieDocumentSkeleton[] =
-      AutoMovieIngestDocument.skeletons(document);
-    assert.ok(skeleton);
-    assert.deepEqual(skeleton.joints[0]!.inverseBind, Matrix4.identity());
-    assert.deepEqual(skeleton.joints[0]!.rest.translation, { x: 0, y: 0, z: 0 });
-    assert.deepEqual(skeleton.joints[1]!.rest.translation, { x: 0, y: 1, z: 0 });
-    assert.deepEqual(
-      (skeleton.findings ?? []).map(({ path }): string => path),
-      ["skins[0].inverseBindMatrices[0]", "nodes[0].translation"],
-    );
+    root.addChild(outer);
+    outer.addChild(inner);
+    inner.addChild(tip);
+    document.createSkin("crane").addJoint(root).addJoint(tip);
+    const { joints, findings }: IAutoMovieDocumentSkeleton = AutoMovieIngestDocument.skeletons(document)[0]!;
+    assert.deepEqual(joints[1]!.rest, {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    });
+    assert.deepEqual(findings!.map(({ path }): string => path), ["skins[0].joints[1]"]);
   });
 });

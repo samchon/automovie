@@ -125,7 +125,7 @@ test("drops alone follow the same fixed steps across seeks, before the begin and
   const drops = AutoMoviePhysicsFluid.prepareDrops(dam);
   const fluid = prepareFluidFeature({ feature: feature("simulated"), domain: dam });
   for (const time of [0, 0.3, 1, 0.1, 0.3, -0.1, 1.1])
-    assert.deepEqual(drops(time), fluid(time).drops);
+    assert.deepEqual(drops(time).value, fluid(time).drops);
 });
 
 test("stands from the last step on that it can reach", () => {

@@ -3,6 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
@@ -12,11 +17,6 @@ import { convexForm } from "./convexForm";
 import { ovalSection } from "./ovalSection";
 import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
-import {
-  cosBinary64,
-  hypotBinary64,
-  sinBinary64,
-} from "../binary64/binary64Operations";
 
 /** Keep both equators in the single convex body. Each non-flat end terminates at one pole. */
 export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
@@ -59,10 +59,12 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
   const frame = facing(scale(add(a, b), 0.5), direction, { x: 1, y: 0, z: 0 });
   const form: IModelForm = { ...convexForm(points), frame };
   if (depths.some(Boolean)) return form;
-  const placed: IAutoMovieVector3[] = points.map(preparePoint({
-    position: frame.translation,
-    rotation: frame.rotation,
-  }));
+  const placed: IAutoMovieVector3[] = points.map(
+    preparePoint({
+      position: frame.translation,
+      rotation: frame.rotation,
+    }),
+  );
   return {
     ...form,
     ends: [

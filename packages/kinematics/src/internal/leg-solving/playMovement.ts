@@ -11,8 +11,10 @@ import type { IAddedLayer } from "../frame-adding/IAddedLayer";
 import { layAdded } from "../frame-adding/layAdded";
 import { endReleases } from "../joint-keeping/endReleases";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { keepLed } from "../joint-keeping/keepLed";
 import { keepLocks } from "../joint-keeping/keepLocks";
 import { keepRanges } from "../joint-keeping/keepRanges";
+import { keepSwings } from "../joint-keeping/keepSwings";
 import { layJoints } from "../loose-running/layJoints";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { isSameList } from "../piece-joining/isSameList";
@@ -31,7 +33,7 @@ import { overlayAdded } from "./overlayAdded";
  * Put what is stated and what was solved together as it is played.
  *
  * The joints come first, because a held thing hangs on those of its holder, and what is locked stands
- * at the value to which all of this has led it. Then each
+ * at the value to which all of this has led it. What a coupling leads follows its leaders there. Then each
  * root gets its place and its own correction, and the places at a change of holder are made
  * one. Last comes what rolls, because it follows from the finished ways of both sides.
  *
@@ -55,10 +57,17 @@ export function playMovement(
   timed: ITimed,
   movement: Omit<IMovement, "pieces" | "slips">,
 ): IAutoMovieStagingResult<IMovement> {
-  const { passes, staging } = timed;
-  const { tolerance } = staging.staging;
+  const { staging } = timed;
   const of: readonly unknown[] = [
-    staging, timed.schedule, timed.reads, timed.opened, timed.ways, timed.holders,
+    staging,
+    timed.schedule,
+    timed.reads,
+    timed.demand,
+    timed.opened,
+    timed.ways,
+    timed.holders,
+    timed.begin,
+    timed.requests,
   ];
   const made: IMadeMovement | undefined =
     movement.made !== undefined && isSameList(movement.made.of, of)
@@ -97,25 +106,28 @@ export function playMovement(
     made?.joints,
     (bodies) => {
       const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
-        passes,
+        timed,
         only(overlayAdded(movement.stated, added), bodies),
         only(inner, bodies),
-        tolerance,
       );
       if (!folded.success) return folded;
       // Only bodies whose joint inputs changed need a new reference for later corrections.
       if (beforeStops !== undefined)
         for (const body of bodies) beforeStops.delete(body);
+      // A joint that one stop has braked before keeps the curve from before that one.
+      const remember = (
+        body: number,
+        curves: ReadonlyMap<number, IAutoMovieStagedCurve>,
+      ): void =>
+        void (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
-        keepRanges(timed, folded.value, (body, curves) => {
-          (beforeStops ??= new Map()).set(body, curves);
-        }),
+        keepSwings(timed, keepRanges(timed, folded.value, remember), inner, remember),
       );
       return stood.success
         ? endReleases(
             timed,
-            layJoints(standParted(staging, stood.value), movement.runs),
+            layJoints(standParted(staging, keepLed(timed, stood.value, remember)), movement.runs),
             movement.runs,
             false,
           )
@@ -131,19 +143,19 @@ export function playMovement(
     movement.resumed,
   );
   if (!carried.success) return carried;
-  const outerForRooted: readonly IAutoMovieResolvedPieces[] = stripResumedOuter(
+  const { corrections: outerForRooted, finished } = stripResumedOuter(
     outer,
-    carried.value.sections,
+    carried.value,
   );
   const rooted: IAutoMovieStagingResult<IMadeMovement.IParts> = layByBody(
     listInputs(carried.value.pieces, outerForRooted, free),
     made?.rooted,
     (bodies) => {
       const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
-        passes,
+        timed,
         only(carried.value.pieces, bodies),
         only(outerForRooted, bodies),
-        tolerance,
+        finished,
       );
       return folded.success
         ? { success: true, value: layRuns(folded.value, [{ pieces: free }]) }
@@ -180,7 +192,11 @@ export function playMovement(
   const pieces: readonly IAutoMovieResolvedPieces[] =
     movement.resumed === undefined || timed.begin === 0
       ? rolled.value.pieces
-      : keepFinished(movement.resumed, rolled.value.pieces, timed.schedule.seconds[timed.begin]!);
+      : keepFinished(
+          movement.resumed,
+          rolled.value.pieces,
+          timed.schedule.seconds[timed.begin]!,
+        );
   return {
     success: true,
     value: {
@@ -232,7 +248,8 @@ function keepFinished(
     const { start, end } = piece.interval;
     if (front === undefined || start >= second) pieces.push(piece);
     else {
-      if (start === front[0]!.interval.start) pieces.push(...front);
+      if (start === front[0]!.interval.start)
+        for (const one of front) pieces.push(one);
       if (end > second) pieces.push(cutPieces(piece, { start: second, end }));
     }
   }
@@ -286,9 +303,12 @@ function only(
  */
 function stripResumedOuter(
   outer: readonly IAutoMovieResolvedPieces[],
-  sections: readonly IMadeMovement.ISection[],
-): readonly IAutoMovieResolvedPieces[] {
-  if (outer.length === 0) return outer;
+  { sections, pieces }: IMadeMovement.ICarried,
+): {
+  readonly corrections: readonly IAutoMovieResolvedPieces[];
+  readonly finished?: ReadonlySet<IAutoMovieResolvedPieces>;
+} {
+  if (outer.length === 0) return { corrections: outer };
   const resumedByBody: Map<number, IAutoMovieMotionInterval[]> = new Map();
   for (let i: number = 0; i < sections.length; ++i) {
     const entry: IMadeMovement.ISection = sections[i]!;
@@ -301,7 +321,26 @@ function stripResumedOuter(
     }
     list.push(interval);
   }
-  if (resumedByBody.size === 0) return outer;
+  if (resumedByBody.size === 0) return { corrections: outer };
+  // A joined piece can contain several consecutive restored sections.
+  for (const [body, list] of resumedByBody) {
+    const union: IAutoMovieMotionInterval[] = [];
+    for (const one of list.sort((a, b) => a.start - b.start)) {
+      const last = union.at(-1);
+      if (last === undefined || last.end < one.start) union.push(one);
+      else if (last.end < one.end)
+        union[union.length -
+        1] = { start: last.start, end: one.end };
+    }
+    resumedByBody.set(body, union);
+  }
+  const finished = new Set(
+    pieces.filter(({ body, interval }) =>
+      resumedByBody.get(body)?.some(
+        (span) => span.start <= interval.start && interval.end <= span.end,
+      ),
+    ),
+  );
   const result: IAutoMovieResolvedPieces[] = [];
   for (let i: number = 0; i < outer.length; ++i) {
     const piece: IAutoMovieResolvedPieces = outer[i]!;
@@ -321,8 +360,7 @@ function stripResumedOuter(
         else {
           if (span.start < cut.start)
             next.push({ start: span.start, end: cut.start });
-          if (cut.end < span.end)
-            next.push({ start: cut.end, end: span.end });
+          if (cut.end < span.end) next.push({ start: cut.end, end: span.end });
         }
       }
       remaining = next;
@@ -337,7 +375,7 @@ function stripResumedOuter(
       for (let k: number = 0; k < remaining.length; ++k)
         result.push(cutPieces(piece, remaining[k]!));
   }
-  return result;
+  return { corrections: result, finished };
 }
 
 /**
@@ -353,12 +391,9 @@ function handOver(
   return {
     ...plan,
     layers: plan.layers.map((layer): IRollingPlan.ILayer => {
-      const begin: number = Math.min(
-        Infinity,
-        ...layer.leads.filter(({ shifts, turns }) => shifts || turns).map((
-          { interval },
-        ) => interval.start),
-      );
+      let begin = Infinity;
+      for (const { shifts, turns, interval } of layer.leads)
+        if (shifts || turns) begin = Math.min(begin, interval.start);
       return {
         ...layer,
         taken: [

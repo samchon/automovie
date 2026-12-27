@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraChartCreation,
@@ -12,6 +15,7 @@ import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../pho
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import { createRecoveryPixelRay } from "../camera-pose-estimation/createRecoveryPixelRay";
 import { solveRecoveryPointPose } from "../camera-pose-estimation/solveRecoveryPointPose";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
@@ -232,7 +236,7 @@ export function locatePhotoCamera(
     for (const { pose, designRatio } of starts) {
       const fit: IRecoveryPhotoPoseFit = refineRecoveryPhotoPose(pose, problem);
       const known: boolean = found.some((other: ICandidate): boolean =>
-        Math.hypot(...other.fit.pose.rotation.map((
+        recoveryNorm(other.fit.pose.rotation.map((
           value: number,
           i: number,
         ): number => value - fit.pose.rotation[i]!)) <= SAME_POSE);
@@ -274,7 +278,7 @@ export function locatePhotoCamera(
       matrix: chart!.matrix,
       distortion: null,
     }).pixel;
-    return Math.hypot(x - pixel[0], y - pixel[1]);
+    return AutoMovieGeometryMath.hypot(x - pixel[0], y - pixel[1]);
   }
 
   const ranked: ICandidate[] = found.sort(
@@ -364,10 +368,10 @@ function measureSpread(
       value: number,
       k: number,
     ): number => value - first[k]!))
-    .filter((offset: number[]): boolean => Math.hypot(...offset) > 0);
+    .filter((offset: number[]): boolean => recoveryNorm(offset) > 0);
   const axis: number[] = direct(
     offsets.reduce(
-      (a: number[], b: number[]): number[] => (Math.hypot(...b) > Math.hypot(...a)
+      (a: number[], b: number[]): number[] => (recoveryNorm(b) > recoveryNorm(a)
         ? b
         : a),
     ),
@@ -377,13 +381,13 @@ function measureSpread(
       const [a, b, c] = axis as [number, number, number];
       const [d, e, f] = direct(offset) as [number, number, number];
       // The Gram matrix of two unit columns has the eigenvalues 1 ± |cos|.
-      return Math.hypot(b * f - c * e, c * d - a * f, a * e - b * d) / (1 + Math.abs(a * d + b * e + c * f));
+      return AutoMovieGeometryMath.hypot(b * f - c * e, c * d - a * f, a * e - b * d) / (1 + Math.abs(a * d + b * e + c * f));
     }),
   );
 }
 
 function direct(vector: readonly number[]): number[] {
-  const length: number = Math.hypot(...vector);
+  const length: number = recoveryNorm(vector);
   return vector.map((value: number): number => value / length);
 }
 

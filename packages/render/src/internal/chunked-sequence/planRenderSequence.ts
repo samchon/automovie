@@ -23,11 +23,12 @@ import { frameSamples } from "./frameSamples";
  */
 export function planRenderSequence(
   props: IAutoMoviePlanSequenceRenderProps,
+  readSchedule: typeof productionSchedule = productionSchedule,
 ): IAutoMovieSequenceRenderPlan {
   const id: string = props.production.sequenceId;
   if (props.spec.target !== id)
     throw new Error(`render spec target "${props.spec.target}" must equal sequence "${id}"`);
-  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
+  const schedule: IAutoMovieCompilerFilm.ISchedule = readSchedule(
     props.production,
   );
   const fps: number = schedule.rate.numerator / schedule.rate.denominator;

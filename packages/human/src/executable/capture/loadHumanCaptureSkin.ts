@@ -44,7 +44,7 @@ export async function loadHumanCaptureSkin(
   const url: string = `${store}/${identity.slice(7)}`;
   let status: string = "unavailable";
   /** Read the archive when the store holds it; "absent" when it never can. */
-  async function download(): Promise<Uint8Array | "absent" | null> {
+  async function download(expected?: number): Promise<Uint8Array | "absent"> {
     const response: Response = await host.fetch(url, { cache: "no-store" });
     if (response.status === 204) {
       if (response.headers.get("X-AutoMovie-Archive-Refusal") === "size")
@@ -54,34 +54,54 @@ export async function loadHumanCaptureSkin(
     if (
       !response.ok ||
       response.headers.get("Content-Type") !== "application/octet-stream"
-    )
-      return null;
+    ) {
+      await response.body?.cancel();
+      throw new Error(`Invalid prepared skin download response: HTTP ${response.status}`);
+    }
     const length: number = Number(response.headers.get("Content-Length"));
-    if (!Number.isSafeInteger(length) || length <= 0 || length > HUMAN_SKIN_ARCHIVE_LIMIT) {
+    if (!Number.isSafeInteger(length) || length <= 0 || length > HUMAN_SKIN_ARCHIVE_LIMIT ||
+        (expected !== undefined && expected !== length)) {
       await response.body?.cancel();
       throw new Error("Invalid prepared skin download size");
     }
-    return new Uint8Array(await response.arrayBuffer());
-  }
-  /** Decode a downloaded archive, and tell where it came from. */
-  function restore(
-    archive: Uint8Array,
-    hit: string,
-  ): IAutoMovieHumanPreparedSkin {
-    phase("decode");
-    const restored: IAutoMovieHumanPreparedSkin =
-      AutoMovieHumanPreparedSkin.decode(archive, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
-    phase(hit);
-    return restored;
+    if (!response.body) throw new Error("Missing prepared skin download");
+    const bytes = new Uint8Array(length);
+    const reader = response.body.getReader();
+    let offset = 0;
+    try {
+      for (;;) {
+        const part = await reader.read();
+        if (part.done) break;
+        if (part.value.length > length - offset)
+          throw new Error("Prepared skin download exceeds its stated size");
+        bytes.set(part.value, offset);
+        offset += part.value.length;
+      }
+      if (offset !== length) throw new Error("Prepared skin download is incomplete");
+      return bytes;
+    } catch (error) {
+      await reader.cancel().catch((): void => undefined);
+      throw error;
+    } finally {
+      reader.releaseLock();
+    }
   }
   let replaceCorrupt: boolean = false;
-  try {
-    phase("lookup");
-    const found: Uint8Array | "absent" | null = await download();
-    if (found !== null && found !== "absent") return restore(found, "hit");
-  } catch (error) {
-    replaceCorrupt = true;
-    status = `read failed: ${String(error)}`;
+  phase("lookup");
+  const existing = await download();
+  if (existing !== "absent") {
+    phase("decode");
+    let restored: IAutoMovieHumanPreparedSkin | undefined;
+    try {
+      restored = AutoMovieHumanPreparedSkin.decode(existing, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
+    } catch (error) {
+      replaceCorrupt = true;
+      status = `read failed: ${String(error)}`;
+    }
+    if (restored) {
+      phase("hit");
+      return restored;
+    }
   }
   // A miss asks the host to prepare outside Chromium. The child rebuilds the
   // realized inputs from the spec, verifies its own identity and publishes
@@ -106,12 +126,21 @@ export async function loadHumanCaptureSkin(
       },
     );
     if (asked.ok) {
-      const streamed: boolean = asked.headers.get("Content-Type") === "application/json-seq";
-      if (streamed) await readPreparationStages(asked, identity, phase);
-      const hit: boolean = !streamed && ((await asked.json()) as { source?: unknown }).source === "hit";
-      const found: Uint8Array | "absent" | null = await download();
-      if (found !== null && found !== "absent")
-        return restore(found, hit ? "hit" : "prepared: host");
+      const type = asked.headers.get("Content-Type")?.split(";")[0]?.trim();
+      if (type !== "application/json-seq" && type !== "application/json") {
+        await asked.body?.cancel();
+        throw new Error("Invalid preparation response type.");
+      }
+      const report = type === "application/json-seq"
+        ? await readPreparationStages(asked, identity, phase)
+        : readResult(await asked.json(), identity);
+      const found = await download(report.bytes);
+      if (found !== "absent") {
+        phase("decode");
+        const restored = AutoMovieHumanPreparedSkin.decode(found, identity, HUMAN_SKIN_ARCHIVE_LIMIT);
+        phase(report.source === "hit" ? "hit" : "prepared: host");
+        return restored;
+      }
       status = "host prepared nothing readable";
     } else status = await readRefusal(asked);
   } catch (error) {
@@ -132,23 +161,36 @@ async function readPreparationStages(
   response: Response,
   identity: string,
   phase: (name: string) => void,
-): Promise<void> {
+): Promise<ReturnType<typeof readResult>> {
   const invocation: string | null = response.headers.get("X-AutoMovie-Invocation");
-  if (!invocation || response.body === null) throw new Error("Missing preparation invocation.");
+  if (!invocation || response.body === null) {
+    await response.body?.cancel();
+    throw new Error("Missing preparation invocation.");
+  }
   const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
   const decoder: TextDecoder = new TextDecoder("utf-8", { fatal: true });
-  let pending: string = "";
-  let complete: boolean = false;
+  const pending: string[] = [];
+  let length = 0;
+  let complete: ReturnType<typeof readResult> | undefined;
   try {
     for (;;) {
       const next: ReadableStreamReadResult<Uint8Array> = await reader.read();
-      pending += decoder.decode(next.value, { stream: !next.done });
-      let end: number;
-      while ((end = pending.indexOf("\n")) >= 0) {
+      if (next.done) break;
+      let start = 0;
+      while (start < next.value.length) {
+        const end = next.value.indexOf(10, start);
+        const bytes = next.value.subarray(start, end < 0 ? next.value.length : end);
+        length += bytes.length;
+        if (length > HUMAN_SKIN_ARCHIVE_LIMIT) throw new Error("Preparation record exceeds the archive budget.");
+        pending.push(decoder.decode(bytes, { stream: end < 0 }));
+        if (end < 0) break;
+        const line = pending.join("");
+        pending.length = 0;
+        length = 0;
+        start = end + 1;
         if (complete) throw new Error("Preparation reported after the result.");
-        if (!pending.startsWith("\x1e")) throw new Error("Invalid preparation record.");
-        const event: unknown = JSON.parse(pending.slice(1, end));
-        pending = pending.slice(end + 1);
+        if (!line.startsWith("\x1e")) throw new Error("Invalid preparation record.");
+        const event: unknown = JSON.parse(line.slice(1));
         if (typeof event !== "object" || event === null ||
             !("invocation" in event) || event.invocation !== invocation)
           throw new Error("Mismatched preparation invocation.");
@@ -163,20 +205,33 @@ async function readPreparationStages(
             "stage" in event && typeof event.stage === "string" &&
             "error" in event && typeof event.error === "string")
           throw new Error(`host refused: HTTP ${event.status}, its ${event.stage} failed: ${event.error}`);
-        if (event.success !== true || !("identity" in event) || event.identity !== identity ||
-            !("source" in event) || event.source !== "prepared")
+        complete = readResult(event, identity);
+        if (complete.source !== "prepared")
           throw new Error("Invalid preparation result.");
-        complete = true;
       }
-      if (next.done) break;
     }
-    if (pending || !complete) throw new Error("Preparation report is incomplete.");
+    if (length || !complete) throw new Error("Preparation report is incomplete.");
+    return complete;
   } catch (error) {
     await reader.cancel().catch((): void => undefined);
     throw error;
   } finally {
     reader.releaseLock();
   }
+}
+
+/** Both transports identify the archive before another lookup can read it. */
+function readResult(value: unknown, identity: string): { source: "hit" | "prepared"; bytes?: number } {
+  if (typeof value !== "object" || value === null ||
+      ("success" in value && value.success !== true) ||
+      !("identity" in value) || value.identity !== identity ||
+      !("source" in value) || (value.source !== "hit" && value.source !== "prepared"))
+    throw new Error("Invalid preparation result.");
+  if (!("bytes" in value)) return { source: value.source };
+  if (typeof value.bytes !== "number" || !Number.isSafeInteger(value.bytes) ||
+      value.bytes <= 0 || value.bytes > HUMAN_SKIN_ARCHIVE_LIMIT)
+    throw new Error("Invalid prepared skin download size");
+  return { source: value.source, bytes: value.bytes };
 }
 
 /** What the host says of a failed preparation: its stage and its message. */

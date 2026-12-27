@@ -74,10 +74,11 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("ring5dark-0", "y", "max", TARGET_REFERENCE.dartboard.middle! + 0.162, 0.001),
       partReaches("body", "z", "min", 0),
       // The twenty at the top and the three at the bottom, between face and edge.
-      partReaches("number20digit1", "y", "max", TARGET_REFERENCE.dartboard.middle! + 0.19775 + 0.0149, 0.001),
-      partReaches("number3digit1", "y", "min", TARGET_REFERENCE.dartboard.middle! - 0.19775 - 0.0149, 0.001),
+      partReaches("digit2-0", "y", "max", TARGET_REFERENCE.dartboard.middle! + 0.19775 + 0.0149, 0.001),
+      // Clockwise from the top, the first 3 is that of the thirteen.
+      partReaches("digit3-1", "y", "min", TARGET_REFERENCE.dartboard.middle! - 0.19775 - 0.0149, 0.001),
       // The six to the thrower's right.
-      partReaches("number6digit1", "x", "max", 0.19775 + 0.0149, 0.001),
+      partReaches("digit6-0", "x", "max", 0.19775 + 0.0149, 0.001),
     ],
   },
   "target-archery": {

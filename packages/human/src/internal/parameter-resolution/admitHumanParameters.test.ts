@@ -183,10 +183,10 @@ test("a faulty person is admitted mended and decodes again without a finding", (
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   // The box of 300 by 200 mm holds no tape of 700 mm.
   input.body.anatomy = {
-    sex: "male", stature: Number.NaN, waistCircumference: 700, waistBreadth: 300, waistDepth: 200,
+    sex: "male", stature: -1, waistCircumference: 700, waistBreadth: 300, waistDepth: 200,
     crotchLength: 400, posteriorCrotchLength: 430,
   };
-  input.head.faceHeight = Number.POSITIVE_INFINITY;
+  input.head.faceHeight = -1;
   input.head.nasalBridgeLength = 29;
   input.head.upperFacialHeight = 90;
   input.head.upperLipHeight = 20;
@@ -196,7 +196,7 @@ test("a faulty person is admitted mended and decodes again without a finding", (
   const { body: { anatomy }, head }: Readonly<IAutoMovieHumanParameters> = result.value.parameters;
   // The tape comes first and stays. It holds the breadth alone, so only the depth goes.
   assert.deepEqual(anatomy, { sex: "male", waistCircumference: 700, waistBreadth: 300, crotchLength: 400 });
-  // Infinity is no measure. The average man of the survey stands in.
+  // A negative distance is no face height. The average man of the survey stands in.
   assert.equal(head.faceHeight, 127.2);
   assert.equal(head.nasalBridgeLength, undefined);
   assert.equal(head.upperFacialHeight, 90);

@@ -137,7 +137,10 @@ function glancedBack(): IStagedCase {
 function glancedOnTheWay(): readonly IStagedCase[] {
   const twist: playRows.IShown = { "chest.twist": -15, "spine.twist": -8 };
   const walk = { step: 0.6, steps: 9, seconds: 0.5 } as const;
-  const steps = runWay.paced([[0.6, 0.3, 0.05], [0.8, 0.28, 0.08], [0.95, 0.27, 0.1], [0.95, 0.27, 0.1], [0.95, 0.27, 0.1], [0.95, 0.27, 0.1], [0.95, 0.27, 0.1]]);
+  const steps: runWay.IRun["steps"] = [
+    { z: 0.6, stands: 0.3, flies: 0.05 }, { z: 1.4, stands: 0.28, flies: 0.08 }, { z: 2.35, stands: 0.27, flies: 0.1 }, { z: 3.3, stands: 0.27, flies: 0.1 },
+    { z: 4.25, stands: 0.27, flies: 0.1 }, { z: 5.2, stands: 0.27, flies: 0.1 }, { z: 6.15, stands: 0.27, flies: 0.1 },
+  ];
   const on = (from: string, to: string, least: number, most: number) => seen.moved("hips", from, to, { least, most }, AXES.ahead);
   return [
     companyCase("scene-look-back-walk", {
@@ -146,7 +149,7 @@ function glancedOnTheWay(): readonly IStagedCase[] {
       does: () => [goesAlong({ id: "goes", from: STAGE_START, ...walk }), ...glances(1.4, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 2 * walk.step * 0.93, 2 * walk.step * 1.07), on(STAGE_START.id, "goes/land9", 4.7, 4.9)],
     }),
     companyCase("scene-look-back-run", {
-      seconds: runWay.lasts({ steps }) + 0.1, persons: [{ id: "a", moves: true }], does: () => [runWay.runs({ steps, by: "scene", trunk: null }), ...glances(1.1, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 1.9 * 0.93, 1.9 * 1.07)],
+      seconds: runWay.lasts({ steps }) + 0.1, persons: [{ id: "a", moves: true }], does: () => [runWay.runs({ steps, by: "scene", trunk: null }), ...glances(1.35, worldAt(BESIDE), twist, 0.6), on("goes/land3", "goes/land5", 1.9 * 0.93, 1.9 * 1.07)],
     }),
   ];
 }

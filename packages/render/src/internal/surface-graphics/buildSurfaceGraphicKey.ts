@@ -101,11 +101,7 @@ export function buildSurfaceGraphicKey(
     let drawn: ISurfaceGraphicMesh;
     if (layer.kind === "text") {
       const text: ReturnType<typeof surfaceGraphicTextMesh> =
-        surfaceGraphicTextMesh(
-          layer,
-          props,
-          `${props.path}.layers[${index}]`,
-        );
+        surfaceGraphicTextMesh(layer, props, `${props.path}.layers[${index}]`);
       if (!text.success) errors.push(...text.errors);
       warnings.push(...(text.warnings ?? []));
       if (text.value === null) continue;
@@ -218,7 +214,10 @@ export function buildSurfaceGraphicKey(
             }
             replaced = true;
           }
-          if (owned.indexOf(clipped) < 0 && carried.layers.some((m) => m.geometry === clipped))
+          if (
+            owned.indexOf(clipped) < 0 &&
+            carried.layers.some((m) => m.geometry === clipped)
+          )
             owned.push(clipped);
           for (const layerMesh of carried.layers) {
             group.add(layerMesh);
@@ -262,8 +261,8 @@ export function buildSurfaceGraphicKey(
     // A layer may change its picture with the view; its seal covers the same.
     if (!fed.has(child))
       seal.onBeforeRender = (): void => {
-        seal.material.map = material.map;
-      };
+      seal.material.map = material.map;
+    };
     fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = sealOrder;
     group.add(seal);

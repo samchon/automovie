@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
@@ -11,6 +14,7 @@ import type { IMissScratch } from "./IMissScratch";
 import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
 import { keepSlopes } from "./keepSlopes";
+import { prepareSheetDirections } from "./prepareSheetDirections";
 import { readThreadMatter } from "./readThreadMatter";
 import { strainFacet } from "./strainFacet";
 
@@ -28,7 +32,7 @@ export function missMeshes(
   orders: readonly ILooseMeshOrder[],
   { places, before, length }: ILooseSweep,
   wear: Float64Array,
-  { strains, sizes: solved }: ISolved,
+  { strains, sizes: solved, gradients }: ISolved,
   settles: boolean = false,
   allThreadMatters?: readonly (readonly (ILooseThreadMatter | null)[])[],
   scratch?: IMissScratch,
@@ -43,12 +47,14 @@ export function missMeshes(
     const sheet = meshes.sheets[number]!;
     const own = shape.sheets[number]!;
     const { first, count, areas, slopes, threads, mesh: { cells } } = own;
+    const { branches, directions } = orders[sheet.matter]!;
+    const { widths, spans } = (directions ?? prepareSheetDirections())(
+      own,
+      branches,
+    );
     const cellCount: number = areas.length;
     const triple: number = 3 * cellCount;
-    const stays: Float64Array = wear.subarray(
-      sheet.wear,
-      sheet.wear + triple,
-    );
+    const stays: Float64Array = wear.subarray(sheet.wear, sheet.wear + triple);
     let lags: Float64Array;
     let misses: Float64Array;
     let wanted: Float64Array;
@@ -59,20 +65,18 @@ export function missMeshes(
         scratch.misses = new Float64Array(triple);
         scratch.wanted = new Float64Array(triple);
       }
-      if (scratch.far.length < count)
-        scratch.far = new Float64Array(count);
+      if (scratch.far.length < count) scratch.far = new Float64Array(count);
       lags = scratch.lags;
       misses = scratch.misses;
       wanted = scratch.wanted;
       far = scratch.far;
       lags.fill(0, 0, triple);
       misses.fill(0, 0, triple);
-      wanted.fill(NaN, 0, triple);
       far.fill(0, 0, count);
     } else {
       lags = new Float64Array(triple);
       misses = new Float64Array(triple);
-      wanted = new Float64Array(triple).fill(NaN);
+      wanted = new Float64Array(triple);
       far = new Float64Array(count);
     }
     if (!settles) {
@@ -86,9 +90,14 @@ export function missMeshes(
     }
     const singleMask: Uint8Array | undefined = allSingleMasks?.[number];
     const single0: ReadonlySet<number> | null =
-      singleMask === undefined && own.single[0]!.length > 0 ? new Set(own.single[0]!) : null;
+      singleMask === undefined && own.single[0]!.length > 0
+        ? new Set(own.single[0]!)
+        : null;
     const single1: ReadonlySet<number> | null =
-      singleMask === undefined && own.single[1]!.length > 0 ? new Set(own.single[1]!) : null;
+      singleMask === undefined && own.single[1]!.length > 0
+        ? new Set(own.single[1]!)
+        : null;
+    // Until each residual is read, its slot records whether the row acts.
     const cellStrains: Float64Array = strains[number]!.cells;
     for (let cell: number = 0; cell < cellCount; ++cell) {
       const area: number = areas[cell]!;
@@ -100,24 +109,33 @@ export function missMeshes(
       const w: number = cellStrains[at + 2]!;
       if (contraction !== null) {
         const give: number = stretch === null ? 0 : 1 / (stretch * area);
+        misses[at] = 1;
+        misses[at + 1] = 1;
+        misses[at + 2] = 1;
         wanted[at] = give * (u - contraction * v);
         wanted[at + 1] = give * (v - contraction * u);
         wanted[at + 2] = shear === null ? 0 : w / (shear * area);
       } else {
-        if (shear !== 0)
+        if (shear !== 0) {
+          misses[at + 2] = 1;
           wanted[at + 2] = shear === null ? 0 : w / (shear * area);
+        }
         if (
           singleMask !== undefined
             ? (singleMask[cell]! & 1) !== 0
             : single0 !== null && single0.has(cell)
-        )
+        ) {
+          misses[at] = 1;
           wanted[at] = stretch === null ? 0 : u / (stretch * area);
+        }
         if (
           singleMask !== undefined
             ? (singleMask[cell]! & 2) !== 0
             : single1 !== null && single1.has(cell)
-        )
+        ) {
+          misses[at + 1] = 1;
           wanted[at + 1] = across === null ? 0 : v / (across * area);
+        }
       }
     }
     const sheetMatters = allThreadMatters?.[number];
@@ -126,7 +144,7 @@ export function missMeshes(
       const thread = threads[index]!;
       const matter: ILooseThreadMatter | null =
         sheetMatters !== undefined
-          ? sheetMatters[index] ?? null
+          ? (sheetMatters[index] ?? null)
           : readThreadMatter(sheet, own, thread, stays);
       if (matter === null) continue;
       const { gives, retardations } = matter;
@@ -141,19 +159,28 @@ export function missMeshes(
           const cell: number = beside[b]!;
           if (sheet.fabrics[cell]!.contraction !== null) continue;
           const row: number = 3 * cell + axisOffset;
+          misses[row] = 1;
           wanted[row] = wVal;
           lags[row] = lagVal;
         }
       }
     }
     for (let cell: number = 0; cell < cellCount; ++cell) {
-      const area: number = areas[cell]!;
-      if (area === 0) continue;
+      const width: number = widths[cell]!;
+      if (width === 0) continue;
       const at: number = 3 * cell;
       points[0] = first + cells[at]!;
       points[1] = first + cells[at + 1]!;
       points[2] = first + cells[at + 2]!;
-      const now: Float64Array = strainFacet(places, slopes, stays, cell, points, present, "values").values;
+      const now: Float64Array = strainFacet(
+        places,
+        slopes,
+        stays,
+        cell,
+        points,
+        present,
+        "values",
+      ).values;
       const l0: number = lags[at]!;
       const l1: number = lags[at + 1]!;
       const l2: number = lags[at + 2]!;
@@ -162,45 +189,37 @@ export function missMeshes(
           ? strainFacet(before, slopes, stays, cell, points, past, "values").values
           : now;
       const w0: number = wanted[at]!;
-      const m0: number = !Number.isNaN(w0) ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0) : 0;
+      const m0: number = misses[at]
+        ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0)
+        : 0;
       misses[at] = m0;
       const w1: number = wanted[at + 1]!;
-      const m1: number = !Number.isNaN(w1) ? now[1]! - (w1 + l1 * old[1]!) / (1 + l1) : 0;
+      const m1: number = misses[at + 1]
+        ? now[1]! - (w1 + l1 * old[1]!) / (1 + l1)
+        : 0;
       misses[at + 1] = m1;
       const w2: number = wanted[at + 2]!;
-      const m2: number = !Number.isNaN(w2) ? now[2]! - (w2 + l2 * old[2]!) / (1 + l2) : 0;
+      const m2: number = misses[at + 2]
+        ? now[2]! - (w2 + l2 * old[2]!) / (1 + l2)
+        : 0;
       misses[at + 2] = m2;
       // Local worst-direction strain residual across the cell, catching all-held cells and shear orthogonal to branches.
       const cellStrain: number =
         0.5 * (Math.abs(m0 + m1) + Math3.hypot(m0 - m1, m2));
-      const cellMiss: number = cellStrain * Math.sqrt(2 * area);
+      const cellMiss: number = cellStrain * width;
       if (cellMiss > most) most = cellMiss;
     }
-    const branches = orders[sheet.matter]!.branches;
     for (let i: number = 0; i < branches.length; ++i) {
       const { cell, point, parent } = branches[i]!;
       let fp: number = far[parent]!;
-      const area: number = areas[cell]!;
-      if (area !== 0) {
-        const s6: number = 6 * cell;
-        const a: number = slopes[s6 + 2]!;
-        const c: number = slopes[s6 + 3]!;
-        const b: number = slopes[s6 + 4]!;
-        const d: number = slopes[s6 + 5]!;
-        const invFlat: number = 1 / (a * d - b * c);
+      if (widths[cell] !== 0) {
         const c3: number = 3 * cell;
-        const c0: number = cells[c3]!;
-        const c1: number = cells[c3 + 1]!;
-        const fromU: number = parent === c0 ? 0 : parent === c1 ? d * invFlat : -c * invFlat;
-        const fromV: number = parent === c0 ? 0 : parent === c1 ? -b * invFlat : a * invFlat;
-        const toU: number = point === c0 ? 0 : point === c1 ? d * invFlat : -c * invFlat;
-        const toV: number = point === c0 ? 0 : point === c1 ? -b * invFlat : a * invFlat;
-        const u: number = toU - fromU;
-        const v: number = toV - fromV;
+        const u: number = spans[3 * i]!;
+        const v: number = spans[3 * i + 1]!;
         fp +=
           (misses[c3]! * u * u +
             misses[c3 + 1]! * v * v +
-            misses[c3 + 2]! * u * v) / Math.sqrt(u * u + v * v);
+            misses[c3 + 2]! * u * v) / spans[3 * i + 2]!;
       }
       far[point] = fp;
       const absFp: number = Math.abs(fp);
@@ -209,7 +228,9 @@ export function missMeshes(
   }
   for (const [number, { matter, wear: from }] of meshes.volumes.entries()) {
     const { first, count, sizes, slopes, volume: { stiffness, contraction, retardation }, mesh: { cells } } = shape.volumes[number];
-    const stays: Float64Array = wear.subarray(from, from + 9 * sizes.length);
+    const stays = gradients
+      ? null
+      : wear.subarray(from, from + 9 * sizes.length);
     const lag: number = settles ? 0 : (retardation ?? 0) / length;
     const [rigidity, open]: [number, number] = [
       stiffness / (2 * (1 + contraction)),
@@ -224,12 +245,14 @@ export function missMeshes(
       const p2: number = first + cells[c4 + 2]!;
       const p3: number = first + cells[c4 + 3]!;
       const corners: readonly number[] = [p0, p1, p2, p3];
-      const kept = keepSlopes(slopes, stays, cell);
-      const now: number = sizeOf(deformCell(places, kept, 0, corners)) - 1 - open;
+      const kept = gradients
+        ? gradients[number]!(cell)
+        : keepSlopes(slopes, stays!, cell);
+      const now: number = sizeOf(deformCell(places, kept, 0, corners)) -
+        1 -
+        open;
       const old: number =
-        lag > 0
-          ? sizeOf(deformCell(before, kept, 0, corners)) - 1 - open
-          : now;
+        lag > 0 ? sizeOf(deformCell(before, kept, 0, corners)) - 1 - open : now;
       const miss: number =
         now -
         ((open * solved[number]![cell]!) / (rigidity * sizes[cell]!) +
@@ -251,7 +274,10 @@ export function missMeshes(
       const span: number =
         maxEdgeSq > 0
           ? Math.sqrt(maxEdgeSq)
-          : AutoMovieGeometryBinary64Operations.powBinary64(6 * sizes[cell]!, 1 / 3);
+          : AutoMovieGeometryBinary64Operations.powBinary64(
+              6 * sizes[cell]!,
+              1 / 3,
+            );
       const localMiss: number = Math.abs(miss / 3) * span;
       if (localMiss > most) most = localMiss;
     }
@@ -274,6 +300,9 @@ export function missMeshes(
 
 /** What a small step solved. */
 interface ISolved {
+  /** Readers shared with the pressure solve when the same sweep also checks its residual. */
+  readonly gradients?: readonly ((cell: number) => Float64Array)[];
+
   /** The strains of each sheet as they were solved. */
   readonly strains: readonly ILooseStrain[];
 

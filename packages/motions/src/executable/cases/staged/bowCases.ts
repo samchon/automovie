@@ -62,7 +62,7 @@ interface IStroke {
 function drawn({ id, from, string, across, hair: [first, last], arrives, lasts }: IStroke): IAutoMovieStagingGroup {
   return propAct.slides({
     id, from, on: onPart("bow", "hairFrog"), end: shifted(onPart("instrument", `${string}Bow`), undefined, turnedBy("y", across)), arrives, tilt: 15, points: [[first, 0], [last, 0, lasts]],
-    attitude: { type: "keyed", keys: [{ at: at("contact"), rotation: turnedBy("y", 0) }] },
+    attitude: { type: "keyed", keys: [{ at: at(`${id}/contact`), rotation: turnedBy("y", 0) }] },
   });
 }
 

@@ -9,6 +9,7 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -19,7 +20,6 @@ import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
 import { outlineCarArch } from "./outlineCarArch";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The floor, open at each wheel, the bumper with the panel over it, the front
@@ -45,12 +45,17 @@ export function declareCarShell(
     part: null,
     offset: { y, z: difference(z.front, back) },
   });
+  // The panel over the bumper, on which the lenses lie, and the bonnet's edge above it.
+  const face = (y: Bind<number>): Bind<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { y, z: z.nose },
+  });
   const cowl = shiftCarAnchor(at.firewall, { y: difference(belt, floor) });
   // Where the bonnet's line passes over the bumper's rear face.
   const shoulder: Bind<IAutoMovieModelAnchor> = {
     part: null,
     cast: {
-      from: nose(lead),
+      from: face(lead),
       toward: { to: cowl },
       stop: { plane: { ...nose(0, sheet.bumper), turn: { x: 90 } } },
     },
@@ -163,8 +168,8 @@ export function declareCarShell(
         shape: {
           type: "convex",
           points: across(half, [
-            nose(bumperTop),
-            nose(lead),
+            face(bumperTop),
+            face(lead),
             nose(bumperTop, sheet.bumper),
             shoulder,
           ]),
@@ -194,8 +199,8 @@ export function declareCarShell(
         shape: {
           type: "convex",
           points: across(difference(half, bonnet.inset), [
-            nose(lead),
-            nose(sum(lead, bonnet.lid)),
+            face(lead),
+            face(sum(lead, bonnet.lid)),
             cowl,
             shiftCarAnchor(cowl, { y: bonnet.lid }),
           ]),
@@ -245,7 +250,7 @@ export function declareCarShell(
       sitting({
         // The lid's leading edge, open ahead.
         id: "perchEdge",
-        at: nose(sum(lead, bonnet.lid)),
+        at: face(sum(lead, bonnet.lid)),
         rides: "bonnet",
         width: difference(l.d.width, 2 * bonnet.inset),
         depth: bonnet.perch,
@@ -320,12 +325,16 @@ function bumper(half: Bind<number>, height: Bind<number>, depth: number) {
       { point: [scaled(-1, half), rear], corner: true },
       { point: [half, rear], corner: true },
       { point: [half, 0], corner: true },
-      { point: [scaled(0.9, half), 0.72 * front] },
+      { point: [scaled(0.9, half), 0.66 * front] },
       { point: [scaled(0.72, half), front], corner: true },
       { point: [scaled(-0.72, half), front], corner: true },
-      { point: [scaled(-0.9, half), 0.72 * front] },
+      { point: [scaled(-0.9, half), 0.66 * front] },
       { point: [scaled(-1, half), 0], corner: true },
     ]);
   };
-  return Sketch.loft([section(-0.5, 0.24), section(0, 0.42), section(0.5, 0.5)]);
+  return Sketch.loft([
+    section(-0.5, 0.24),
+    section(0, 0.42),
+    section(0.5, 0.5),
+  ]);
 }

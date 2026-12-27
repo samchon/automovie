@@ -3,8 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { VIOLIN_BOW_COLORS } from "../../internal/stringed-instruments/VIOLIN_BOW_COLORS";
+import { VIOLIN_BOW_DRESS } from "../../internal/stringed-instruments/VIOLIN_BOW_DRESS";
 import { createViolinBow } from "../../internal/stringed-instruments/createViolinBow";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs the bow of a violin. */
 export namespace AutoMovieArchetypeViolinBow {
@@ -24,7 +27,7 @@ export namespace AutoMovieArchetypeViolinBow {
   export const COLORS: Readonly<Record<Colored, string>> = VIOLIN_BOW_COLORS;
 
   /** Construction sizes in metres and mass in kilograms. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
@@ -83,7 +86,8 @@ export namespace AutoMovieArchetypeViolinBow {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, never> {
-    return createViolinBow(params);
+    const { detail, ...bow } = params;
+    return dressModel(createViolinBow(bow), detail, VIOLIN_BOW_DRESS);
   }
 
   /** Reference measurements in metres. */

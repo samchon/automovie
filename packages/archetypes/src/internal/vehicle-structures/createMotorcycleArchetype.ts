@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
@@ -29,7 +30,6 @@ import { declareBoxes } from "./declareBoxes";
 import { declareMotorcycleLamps } from "./declareMotorcycleLamps";
 import { declareSpokedWheel } from "./declareSpokedWheel";
 import { declareVehicleLamps } from "./declareVehicleLamps";
-import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeMotorcycle.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -79,7 +79,12 @@ const SPECIMEN = {
 /** The sizes that a machine has with pegs alone, and with a floorboard alone. */
 const FOOTED = {
   pegs: {
-    limits: { pegRadius: LENGTH, pegAhead: LENGTH, pegLength: LENGTH, headTube: LENGTH },
+    limits: {
+      pegRadius: LENGTH,
+      pegAhead: LENGTH,
+      pegLength: LENGTH,
+      headTube: LENGTH,
+    },
   },
   board: {
     limits: {

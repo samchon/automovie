@@ -57,10 +57,11 @@ export function flyIndependentRigids(
     }
   }
   if (span.pairs.some(({ solid }) => solids[solid]!.rigid >= 0)) return null;
-  const frames: readonly Float64Array[] = solids.map(({ rigid, shift }, solid) =>
-    rigid < 0
-      ? readMover(movers[carriers[solid]!]!, null, start, "right")
-      : readRigidFrame(one, from.rigids, rigid, start, shift),
+  const frames: readonly Float64Array[] = solids.map(
+    ({ rigid, shift }, solid) =>
+      rigid < 0
+        ? readMover(movers[carriers[solid]!]!, null, start, "right")
+        : readRigidFrame(one, from.rigids, rigid, start, shift),
   );
   const near = listNearPairs(one, span, from, frames, start, end - start, {
     pointStart: 0,

@@ -6,18 +6,22 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
 import { INFUSION_STAND } from "../../../internal/mobility-aid-geometry/INFUSION_STAND";
 import { INFUSION_STAND_BANDS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_BANDS";
 import { INFUSION_STAND_COLORS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_COLORS";
+import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { createInfusionStandArchetype } from "../../../internal/mobility-aid-geometry/createInfusionStandArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an infusion stand on castors, with bag hooks. */
 export namespace AutoMovieArchetypeInfusionStand {
   /**
    * A mobile infusion stand on castors with a tube grip, a sliding inner tube
-   * and bag hooks at its top.
+   * and bag hooks at its top. Use `detail: "high"` to show its tapered legs, the
+   * webs of its castors, the lock of the inner tube and the knobs of the hooks.
    *
    * @param params Source, model selection and measurements in metres and kilograms.
    * @param seed Stream for open choices and adjustable heights.
@@ -30,7 +34,12 @@ export namespace AutoMovieArchetypeInfusionStand {
     AutoMovieArchetypeInfusionStand.Affordance,
     AutoMovieArchetypeInfusionStand.Dimension
   > {
-    return createInfusionStandArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createInfusionStandArchetype(own, seed),
+      detail,
+      MOBILITY_AID_DRESSES.infusionStand,
+    );
   }
 
   /**
@@ -84,7 +93,7 @@ export namespace AutoMovieArchetypeInfusionStand {
   export type IParams = IPublishedParams | ISpecimenParams;
 
   /** The published stand at one height. */
-  export interface IPublishedParams {
+  export interface IPublishedParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     sizes?: "published";
@@ -96,7 +105,7 @@ export namespace AutoMovieArchetypeInfusionStand {
   }
 
   /** A stand of the author's sizes. */
-  export interface ISpecimenParams {
+  export interface ISpecimenParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     sizes: "specimen";

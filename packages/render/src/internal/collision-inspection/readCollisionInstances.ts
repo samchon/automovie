@@ -157,7 +157,7 @@ export function readCollisionInstances(
           budget,
           topology,
           pose,
-          cycle === undefined ? 0 : 2 ** -16,
+          cycle === undefined ? 0 : (1 / 65536),
         ),
       },
     );

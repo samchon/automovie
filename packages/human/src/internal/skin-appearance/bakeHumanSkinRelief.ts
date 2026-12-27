@@ -1,4 +1,5 @@
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
+import type { prepareHumanReliefRows } from "./prepareHumanReliefRows";
 
 /**
  * Bake a height over the rest surface into a tangent-space normal image.
@@ -20,6 +21,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
  * @reference [UMA](https://github.com/umasteeringgroup/UMA): the difference
  *
  * @param unwrap The image layout.
+ * @param rows The rolling window of heights and slopes, as wide as the image.
  * @param owners Triangle per texel.
  * @param positions Flat prepared rest positions, metres.
  * @param normals Flat prepared unit normals.
@@ -30,6 +32,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
  */
 export function bakeHumanSkinRelief(
   unwrap: IHumanSkinUnwrap,
+  { heights, gradients }: ReturnType<typeof prepareHumanReliefRows>,
   owners: Int32Array,
   positions: ArrayLike<number>,
   normals: ArrayLike<number>,
@@ -44,9 +47,6 @@ export function bakeHumanSkinRelief(
   const { size, sources, indices, uvs, charts, density }: IHumanSkinUnwrap = unwrap;
   const chartOf: Int32Array = charts.chart;
   const frames: Float64Array = charts.frames;
-  // Three rolling rows hold y - 1, y, and y + 1 (6 * size * 4 = 98,304 B at 4096).
-  const heights: Float32Array = new Float32Array(3 * size);
-  const gradients: Float32Array = new Float32Array(3 * size);
   const weights: [number, number, number] = [0, 0, 0];
   const point: [number, number, number] = [0, 0, 0];
   const normal: [number, number, number] = [0, 0, 0];
@@ -169,7 +169,9 @@ export function bakeHumanSkinRelief(
       const nxRaw: number = m0 * n0x + m1 * n1x + m2 * n2x;
       const nyRaw: number = m0 * n0y + m1 * n1y + m2 * n2y;
       const nzRaw: number = m0 * n0z + m1 * n1z + m2 * n2z;
-      const nLen: number = Math.hypot(nxRaw, nyRaw, nzRaw);
+      const nLen: number = Math.sqrt(
+        nxRaw * nxRaw + nyRaw * nyRaw + nzRaw * nzRaw,
+      );
       const nx: number = nxRaw / nLen;
       const ny: number = nyRaw / nLen;
       const nz: number = nzRaw / nLen;
@@ -211,9 +213,7 @@ export function bakeHumanSkinRelief(
       const hA: number = hasU ? heights[upSlot + x]! : heights[curSlot + x]!;
       const hB: number = hasD ? heights[dnSlot + x]! : heights[curSlot + x]!;
       const down: number =
-        spanY === 0
-          ? 0
-          : ((hB - hA) * chartDensity * size) / spanY;
+        spanY === 0 ? 0 : ((hB - hA) * chartDensity * size) / spanY;
 
       if (along === 0 && down === 0) continue;
       const gradient: number = gradients[curSlot + x]!;

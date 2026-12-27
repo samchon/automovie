@@ -1,4 +1,7 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -38,9 +41,18 @@ export function sketchHumanMouthSac(
   { teeth, cavity, pharynx }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "cavity" | "pharynx">,
   accuracy: number,
 ): AutoMovieGeometryLoftAssembly.ISketch {
-  const [upperRow, lowerRow] = [foldHumanArch(teeth, "upper"), foldHumanArch(teeth, "lower")];
-  const [upperTurns, lowerTurns] = [findHumanArchTurns(upperRow), findHumanArchTurns(lowerRow)];
-  const [upper, lower]: [IStation[], IStation[]] = [upperRow.map(readStation), lowerRow.map(readStation)];
+  const [upperRow, lowerRow] = [
+    foldHumanArch(teeth, "upper"),
+    foldHumanArch(teeth, "lower"),
+  ];
+  const [upperTurns, lowerTurns] = [
+    findHumanArchTurns(upperRow),
+    findHumanArchTurns(lowerRow),
+  ];
+  const [upper, lower]: [IStation[], IStation[]] = [
+    upperRow.map(readStation),
+    lowerRow.map(readStation),
+  ];
   const [incisor, below]: [IStation, IStation] = [upper[0]!, lower[0]!];
 
   // A sketch across the mouth is one half, from the middle of the roof round the
@@ -81,33 +93,55 @@ export function sketchHumanMouthSac(
     ];
   };
 
-  // Behind the anterior arch: the canine, the molars and the root of the tongue.
-  // Works for both 5-section (permanent) and 4-section (deciduous) cavities.
-  const canine: IAutoMovieHumanOralCavitySection = cavity[0]!;
-  const root: IAutoMovieHumanOralCavitySection = cavity.at(-1)!;
-  const molars: readonly IAutoMovieHumanOralCavitySection[] =
-    cavity.length >= 4
-      ? [cavity.at(-2)!, cavity.at(-3)!]
-      : cavity.slice(1, -1).reverse();
-  const [half, floor]: [number, number] = [root.up, root.y - root.down];
+  // Each transverse section recedes at the sides in proportion to the
+  // square of the distance from the midline, in units of its half width.
+  const canine = cavity[0]!;
+  const root = cavity.at(-1)!;
+  const forward = (
+    section: IAutoMovieHumanOralCavitySection,
+    side: number,
+  ): number => {
+    const share = side / section.width;
+    return section.x - section.sweep * share * share;
+  };
+  const roof = root.y + root.up;
+  const floor = root.y - root.down;
   const rows: AutoMovieVector3Tuple[][] = [
     ring(
       drawHalf(
         [
-          [0, floor + 2 * half],
-          [root.width, floor + 2 * half],
+          [0, roof],
+          [root.width, roof],
         ],
         [
           [root.width, floor],
           [0, floor],
         ],
         Infinity,
+        root.y,
       ),
-      () => root.x,
+      (side) => forward(root, side),
     ),
   ];
-  for (const { x, y, up } of molars)
-    rows.push(ring(across(readArch(upper, x), readArch(lower, x), y + up, floor), () => x));
+  // The permanent arch also has a section behind the canine. Keep its
+  // own floor and roof, and leave space for the vestibule outside the gum.
+  for (let i = cavity.length - 2; i > 0; --i) {
+    const section = cavity[i]!;
+    const { x, y, up, down, width } = section;
+    const top = readArch(upper, x);
+    const bottom = readArch(lower, x);
+    rows.push(
+      ring(
+        across(
+          { ...top, wall: Math.max(top.wall, width) },
+          { ...bottom, wall: Math.max(bottom.wall, width) },
+          y + up,
+          y - down,
+        ),
+        (side) => forward(section, side),
+      ),
+    );
+  }
 
   // From the lingual side of the incisors forward the sketches follow the wall.
   // The upper crowns hang in front of the lower ones, so the wall follows them to
@@ -140,7 +174,7 @@ export function sketchHumanMouthSac(
     const reach: number = Math.max(...outline.map(([side]) => side));
     return ring(
       outline,
-      (side, height) => wall(side, height) - back * (1 - (side / reach) ** 2),
+      (side, height) => wall(side, height) - back * (1 - ((side / reach) * (side / reach))),
     );
   };
   rows.push(
@@ -148,13 +182,16 @@ export function sketchHumanMouthSac(
       across(
         upper[Math.max(0, upperTurns.molar - 1)]!,
         lower[Math.max(0, lowerTurns.molar - 1)]!,
-        canine!.y + canine!.up,
-        below.gum,
+        canine.y + canine.up,
+        canine.y - canine.down,
       ),
       incisor.depth + 2 * HUMAN_MOUTH_PRIOR_MUCOSA,
     ),
   );
-  const [top, bottom]: [IStation, IStation] = [upper[upperTurns.corner]!, lower[lowerTurns.corner]!];
+  const [top, bottom]: [IStation, IStation] = [
+    upper[upperTurns.corner]!,
+    lower[lowerTurns.corner]!,
+  ];
   const front: AutoMovieVector2Tuple[] = drawHalf(
     [
       [0, incisor.fornix],
@@ -177,7 +214,7 @@ export function sketchHumanMouthSac(
     );
   };
   for (const turn of [0, Math.PI / 4, Math.PI / 2])
-    rows.push(inset(HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.cos(turn)), HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.sin(turn))));
+    rows.push(inset(HUMAN_MOUTH_PRIOR_GINGIVA * (1 - AutoMovieGeometryMath.cos(turn)), HUMAN_MOUTH_PRIOR_GINGIVA * (1 - AutoMovieGeometryMath.sin(turn))));
   rows.push(
     inset((incisor.fornix - centre + HUMAN_MOUTH_PRIOR_GINGIVA) / 2, 0),
   );
@@ -281,12 +318,16 @@ function readWall(
 function drawHalf(
   above: readonly AutoMovieVector2Tuple[], below: readonly AutoMovieVector2Tuple[],
   radius: number = HUMAN_MOUTH_PRIOR_GINGIVA,
+  centre?: number,
 ): AutoMovieVector2Tuple[] {
   const [a, b]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [
     above.at(-1)!,
     below[0]!,
   ];
-  const middle: AutoMovieVector2Tuple = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const middle: AutoMovieVector2Tuple = [
+    (a[0] + b[0]) / 2,
+    centre ?? (a[1] + b[1]) / 2,
+  ];
   return [
     ...spread(round([...above, middle], radius)),
     ...spread(round([middle, ...below], radius)).slice(1),
@@ -303,7 +344,10 @@ function round(
     const at: AutoMovieVector2Tuple = line[i]!;
     const [from, to]: AutoMovieVector2Tuple[] = [line[i - 1]!, line[i + 1]!].map(
       (next): AutoMovieVector2Tuple => {
-        const length: number = Math.hypot(next[0] - at[0], next[1] - at[1]);
+        const length: number = AutoMovieGeometryMath.hypot(
+          next[0] - at[0],
+          next[1] - at[1],
+        );
         const share: number = Math.min(radius / length, 0.5);
         return [
           at[0] + share * (next[0] - at[0]),
@@ -314,8 +358,7 @@ function round(
     for (let k = 0; k <= POINTS; ++k) {
       const t: number = k / POINTS;
       const mix = (axis: 0 | 1): number =>
-        (1 -
-          t) ** 2 * from![axis] +
+        (1 - t) * (1 - t) * from![axis] +
           2 * t * (1 -
           t) * at[axis] +
           t * t * to![axis];
@@ -332,7 +375,7 @@ function spread(
 ): AutoMovieVector2Tuple[] {
   const lengths: number[] = [0];
   for (let i = 1; i < line.length; ++i)
-    lengths.push(lengths[i - 1]! + Math.hypot(line[i]![0] - line[i - 1]![0], line[i]![1] - line[i - 1]![1]));
+    lengths.push(lengths[i - 1]! + AutoMovieGeometryMath.hypot(line[i]![0] - line[i - 1]![0], line[i]![1] - line[i - 1]![1]));
   let k: number = 0;
   return Array.from({ length: POINTS + 1 }, (_, i): AutoMovieVector2Tuple => {
     if (i === POINTS) return line.at(-1)!;

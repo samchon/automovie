@@ -8,6 +8,8 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
+import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
+import type { IClipBody } from "./IClipBody";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
 import type { IClipPose } from "./IClipPose";
@@ -16,6 +18,8 @@ import { compareClipPoses } from "./compareClipPoses";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { joinClipPoses } from "./joinClipPoses";
 import { measurePoseRate } from "./measurePoseRate";
+import { orderClipLeaders } from "./orderClipLeaders";
+import { prepareClipBody } from "./prepareClipBody";
 import { reduceClipKeys } from "./reduceClipKeys";
 
 const RAD_PER_DEG: number = Math.PI / 180;
@@ -58,7 +62,9 @@ export function keyClipPoses(
   // Precompute downstream lever-arm upper bounds per link so smooth spans skip full FK sweeps.
   // Returns `null` when non-link site offsets or unbounded prismatic slides cannot be bounded statically.
   const reachFromLink: Float64Array | null = computeDownstreamReach(rig);
-  const rootReach: number = reachFromLink !== null ? reachFromLink[0]! : Infinity;
+  const rootReach: number = reachFromLink !== null
+    ? reachFromLink[0]!
+    : Infinity;
   const coordCount: number = rig.coordinates.length;
   const coordLever: Float64Array = new Float64Array(coordCount);
   const coordIsTurn: Uint8Array = new Uint8Array(coordCount);
@@ -74,6 +80,15 @@ export function keyClipPoses(
       }
     }
   }
+  const led: readonly ILedCoordinate[] = orderClipLeaders(rig);
+  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
+  /** The samples that were compared with joined poses, each with its sites. */
+  const placed: Map<number, IClipBody> = new Map();
+  const sampled = (at: number): IClipBody => {
+    const known: IClipBody = placed.get(at) ?? place(bodies[at]!);
+    placed.set(at, known);
+    return known;
+  };
   const halfDistTol: number = 0.5 * tolerance.distance;
   const halfAngleTol: number = 0.5 * tolerance.angle;
 
@@ -85,6 +100,7 @@ export function keyClipPoses(
     const start: number = frames[from]!.time;
     const pose: IClipPose = joinClipPoses(
       rig,
+      led,
       poses[from]!,
       rates[from]!,
       poses[to]!,
@@ -96,7 +112,8 @@ export function keyClipPoses(
     let channel: number = 0;
     for (let i: number = 0; i < channels.length; ++i) {
       const { coordinate, error } = channels[i]!;
-      const err: number = Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) / error;
+      const err: number = Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) /
+        error;
       if (err > channel) channel = err;
     }
     if (reachFromLink !== null) {
@@ -124,7 +141,7 @@ export function keyClipPoses(
       }
     }
     return {
-      ...compareClipPoses(rig, sweep(pose), bodies[at]!),
+      ...compareClipPoses(place(sweep(pose)), sampled(at)),
       channel,
     };
   };
@@ -159,7 +176,9 @@ export function keyClipPoses(
  * Upper bound on distance from each link origin to any descendant link or site, metres.
  * Returns `null` if any site uses a non-link placement or any prismatic joint has unbounded travel.
  */
-function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array | null {
+function computeDownstreamReach(
+  rig: IAutoMovieResolvedRig,
+): Float64Array | null {
   const count: number = rig.links.length;
   const reach: Float64Array = new Float64Array(count);
   for (let s: number = 0; s < rig.sites.length; ++s) {
@@ -176,7 +195,10 @@ function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array | null
     for (let d: number = 0; d < dofCount; ++d) {
       const coord = rig.coordinates[first + d]!;
       if (coord.unit !== "deg") {
-        const travel: number = Math.max(Math.abs(coord.least), Math.abs(coord.most));
+        const travel: number = Math.max(
+          Math.abs(coord.least),
+          Math.abs(coord.most),
+        );
         if (travel === Infinity) return null;
         slideMax += travel;
       }

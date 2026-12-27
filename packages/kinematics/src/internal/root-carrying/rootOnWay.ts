@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IFittedBefore } from "../curve-writing/IFittedBefore";
 import type { IRootCurves } from "../curve-writing/IRootCurves";
 import { cutCurve } from "../curve-writing/cutCurve";
 import { moveCurve } from "../curve-writing/moveCurve";
@@ -27,6 +28,7 @@ import { isStanding } from "../frame-moving/isStanding";
 import { standingFrame } from "../frame-moving/standingFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
+import type { ILaidRoot } from "./ILaidRoot";
 import type { IRootSection } from "./IRootSection";
 import { fitRoot } from "./fitRoot";
 
@@ -47,6 +49,7 @@ const STILL: IMoving["velocity"] = {
  * @param props.turned How the root is turned in the axes of its bearer at the begin.
  * @param props.sections What gives each root its place, with the bases.
  * @param props.done The finished movement of the bodies before this one.
+ * @param props.before What was written for another movement of these bodies.
  */
 export function rootOnWay(props: {
   readonly timed: ITimed;
@@ -58,7 +61,8 @@ export function rootOnWay(props: {
   readonly bearer: IAutoMovieRigidTransform;
   readonly turned: IAutoMovieQuaternion;
   readonly done: readonly IAutoMovieResolvedPieces[];
-}): IAutoMovieStagingResult<IRootCurves> {
+  readonly before?: IFittedBefore<IRootCurves>;
+}): IAutoMovieStagingResult<ILaidRoot> {
   const { interval, way, turned } = props;
   const frame: IAutoMovieResolvedFrame = way.way.frame;
   const resolved: IAutoMovieStagingResult<IAutoMovieRigidTransform> = resolveRootPoint(

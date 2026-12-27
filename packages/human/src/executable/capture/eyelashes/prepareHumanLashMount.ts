@@ -46,7 +46,7 @@ export function prepareHumanLashMount(
   skin: IHumanLashSkin,
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
-): IHumanLashMount {
+): IInspectionMount {
   const body: IHumanDrawnSkin = prepareHumanDrawnSkin(
     skin,
     instance,
@@ -101,6 +101,10 @@ export function prepareHumanLashMount(
   return {
     profile,
     positions: body.positions,
+    readVertices(vertices: Uint32Array): void {
+      check();
+      body.read(vertices);
+    },
     apply(
       pair: IAutoMovieHumanAppearance["lashPair"] | undefined,
       representation: "card" | "ribbon" | "tube",
@@ -133,6 +137,7 @@ export function prepareHumanLashMount(
         if (kept) {
           if (cards !== null) prior!.object.material.dispose();
           prior!.source = set;
+          prior!.set = cards === null ? set : { ...cards.rails, color: set.color };
           prior!.object.material = material;
           continue;
         }
@@ -214,7 +219,7 @@ interface IDrawnSide {
   readonly cards: IHumanLashCards | null;
 
   /** The shafts that `mesh` draws, those of the lashes or the rails of the cards. */
-  readonly set: IHumanLashSet;
+  set: IHumanLashSet;
 
   /** The buffers the object draws. */
   mesh: IHumanLashMesh;
@@ -224,4 +229,11 @@ interface IDrawnSide {
 
   /** The last posed shafts. */
   shafts: IHumanLashShafts;
+}
+
+
+/** The lash inspector also reads lid triangles away from the roots. */
+interface IInspectionMount extends IHumanLashMount {
+  /** Refresh the named vertices in the same body buffer. */
+  readVertices(vertices: Uint32Array): void;
 }

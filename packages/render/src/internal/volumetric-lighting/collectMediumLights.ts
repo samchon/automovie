@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 import type { ILightKind } from "../light-kinds/ILightKind";
 import { readLightKind } from "../light-kinds/readLightKind";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isLight } from "../three-kinds/isLight";
 import type { IMediumLight } from "./IMediumLight";
 import { readMediumLightShadow } from "./readMediumLightShadow";
@@ -17,17 +19,20 @@ import { readMediumLightShadow } from "./readMediumLightShadow";
  * Light without a place or direction, such as ambient light, is left out.
  *
  * Shadows are read only while `shadows` is true.
+ *
+ * @param shown The visible objects of the scene, where the caller lists them.
  */
 export function collectMediumLights(
   scene: THREE.Scene,
   shadows: boolean,
+  shown: readonly THREE.Object3D[] = listShownObjects(scene),
 ): IMediumLight[] {
-  scene.updateMatrixWorld();
   const lights: IMediumLight[] = [];
-  scene.traverseVisible((object: THREE.Object3D): void => {
-    if (!isLight(object)) return;
+  for (const object of shown) {
+    if (!isLight(object)) continue;
     const kind: ILightKind | null = readLightKind(object);
-    if (kind === null) return;
+    if (kind === null) continue;
+    updateWorldPlacement(object);
     lights.push({
       kind,
       values: {
@@ -37,6 +42,6 @@ export function collectMediumLights(
       },
       shadow: shadows ? readMediumLightShadow(object, kind) : null,
     });
-  });
+  }
   return lights;
 }

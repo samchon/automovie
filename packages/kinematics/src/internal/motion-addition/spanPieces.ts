@@ -1,9 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { unrollCurve } from "../staged-motion/unrollCurve";
 import { NEAREST } from "./NEAREST";
 import { scalarPieces } from "./scalarPieces";
-import { unrollPieces } from "./unrollPieces";
 
 /**
  * The part of a curve of one number between two seconds. Before its first and after its last
@@ -21,10 +21,9 @@ export function spanPieces(
       last,
       curve.repeats.count - 1,
     );
-    if (curve.times[0] === begin && curveEnd === end)
-      return curve;
+    if (curve.times[0] === begin && curveEnd === end) return curve;
   }
-  const { times, coefficients } = unrollPieces(curve);
+  const { times, coefficients } = unrollCurve(curve, { start: begin, end });
   const last: number = times.length - 1;
   const knots: readonly number[] = [
     begin,

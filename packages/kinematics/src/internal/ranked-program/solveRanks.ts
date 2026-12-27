@@ -29,6 +29,7 @@ export function solveRanks(
     ranks: structured,
     weights,
     rounds,
+    ...(props.start ? { start: props.start } : {}),
     ...(tolerance !== undefined ? { tolerance } : {}),
   });
 }

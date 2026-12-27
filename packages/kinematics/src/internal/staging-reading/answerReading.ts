@@ -1,7 +1,6 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-
 /** Answer with what was read and beside it with everything that differs from the declaration. */
 export function answerReading<Value>(
   value: Value | null,

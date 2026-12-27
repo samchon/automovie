@@ -158,3 +158,30 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the tongue of a %s face", (_nam
     }
   });
 });
+
+
+test("a margin cannot leave a section with zero or negative half width", (): void => {
+  const rest = { back: 0, tip: 50, floor: 0, tipTop: 16, dorsum: 20, molars: 32.5 };
+  for (const half of [1, 2])
+    assert.throws(() => humanTongueSections({
+      ...rest, margin: [[0, 17], [25, half], [50, 8]],
+    }), /mucosa/);
+  const rows = humanTongueSections({ ...rest, margin: [[0, 17], [25, 3], [50, 8]] });
+  assert.equal(rows[0]!.half, 0);
+  assert.equal(rows.at(-1)!.half, 0);
+  for (const row of rows.slice(1, -1)) assert.ok(row.half > 0);
+  assert.ok(Math.abs(rows.find(({ share }) => share === 0.5)!.half - 1) < 1e-9);
+});
+
+test("tongue sections need space above the floor and between the two margins", (): void => {
+  const tongue: IAutoMovieHumanTongueRest = {
+    back: 0, tip: 50, floor: 0, tipTop: 16, dorsum: 20, molars: 32.5, margin: [[4, 17], [47, 8]],
+  };
+  for (const change of [{ tip: 0 }, { dorsum: 0 }])
+    assert.throws(() => humanTongueSections({ ...tongue, ...change }), /positive length and height/u);
+  for (const margin of [[[4, 17]], [[4, 17], [47, 0]], [[4, 17], [4, 8]]] as [number, number][][])
+    assert.throws(() => humanTongueSections({ ...tongue, margin }), /positive half widths by increasing place/u);
+  for (const change of [{ tipTop: -1 }, { molars: 50 }])
+    assert.throws(() => humanTongueSections({ ...tongue, ...change }), /ahead of the molars and on or above the floor/u);
+  assert.equal(humanTongueSections({ ...tongue, tipTop: 0 }).at(-1)!.centre, 0);
+});

@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_UNITS } from "./STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { declareLampPost } from "./declareLampPost";
 
 /** Declare a lamp post. */
@@ -31,7 +31,14 @@ export function createLampPostArchetype(
       ],
       choices: {
         parts: foreignSizes(STREET_FIXTURE_UNITS, [
-          "height", "diameter", "top", "base", "baseHeight", "head", "headHeight", "mass",
+          "height",
+          "diameter",
+          "top",
+          "base",
+          "baseHeight",
+          "head",
+          "headHeight",
+          "mass",
         ]),
       },
     },

@@ -4,11 +4,13 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { ringForm } from "../detail-forms/ringForm";
 
 /**
  * A round wall, or one of flat plates whose outer faces touch the outside
@@ -20,6 +22,7 @@ export function declareFireRing(
   id: string | undefined,
   plates: number | undefined,
   colors: Readonly<Record<AutoMovieArchetypeFireRing.Colored, string>>,
+  detail?: AutoMovieArchetypeDetail.TMode,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireRing.Affordance,
   Dimension
@@ -27,7 +30,7 @@ export function declareFireRing(
   const wall = quantity<Dimension>("wall");
   const outer = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const inner = difference<Dimension>(outer, wall);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFireRing.Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "fireRing",
@@ -36,6 +39,7 @@ export function declareFireRing(
     parts: [
       {
         id: "plate",
+        roughness: 0.8,
         color: colors.wall,
         surface: "steel",
         shape: {
@@ -65,6 +69,21 @@ export function declareFireRing(
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
+  if (detail !== "high") return model;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{
+      part: "plate",
+      // The round strip has only two exposed rims. The boundaries between
+      // its convex cells are not seams in the steel.
+      form: plates === undefined
+        ? ringForm([
+            [0.875, 0], [1, 0.003], [1, 0.997], [0.875, 1],
+            [0.125, 1], [0, 0.997], [0, 0.003], [0.125, 0],
+          ])
+        : { type: "truncate", share: 1 / 8 },
+    }],
+  });
 }
 
 type Dimension = AutoMovieArchetypeFireRing.Dimension;

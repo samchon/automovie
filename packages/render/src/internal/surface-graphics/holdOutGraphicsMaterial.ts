@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
@@ -82,8 +83,8 @@ function readTransmittedColor(material: THREE.Material): THREE.Color {
   const share: number = material.transmission * (1 - material.metalness);
   const depth: number = material.thickness / material.attenuationDistance;
   return new THREE.Color(
-    share * material.color.r * material.attenuationColor.r ** depth,
-    share * material.color.g * material.attenuationColor.g ** depth,
-    share * material.color.b * material.attenuationColor.b ** depth,
+    share * material.color.r * AutoMovieGeometryMath.pow(material.attenuationColor.r, depth),
+    share * material.color.g * AutoMovieGeometryMath.pow(material.attenuationColor.g, depth),
+    share * material.color.b * AutoMovieGeometryMath.pow(material.attenuationColor.b, depth),
   );
 }

@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { LACE_UP_SHOE_COLORS } from "../../../internal/wearable-geometry/LACE_UP_SHOE_COLORS";
 import { LACE_UP_SHOE_REFERENCE } from "../../../internal/wearable-geometry/LACE_UP_SHOE_REFERENCE";
 import { LACE_UP_SHOE_UNITS } from "../../../internal/wearable-geometry/LACE_UP_SHOE_UNITS";
 import { createLaceUpShoeArchetype } from "../../../internal/wearable-geometry/createLaceUpShoeArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A shoe with open eyelets for a separately authored lace. */
 export namespace AutoMovieArchetypeLaceUpShoe {
@@ -26,7 +29,12 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createLaceUpShoeArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createLaceUpShoeArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.laceUpShoe,
+    );
   }
 
   /**
@@ -144,7 +152,8 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   export interface IParams
     extends
       Record<FootprintDimension, number>,
-      Partial<Record<PlaceDimension | keyof IReference, number>> {
+      Partial<Record<PlaceDimension | keyof IReference, number>>,
+      Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

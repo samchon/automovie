@@ -1,10 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieStagingUnit,
   IAutoMovieResolvedOrder,
   IAutoMovieResolvedPose,
-  IAutoMovieResolvedReads,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
@@ -16,17 +18,23 @@ import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKine
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { placeStarts } from "../frame-moving/placeStarts";
+import { channelOf } from "../joint-keeping/channelOf";
 import { freedomOf } from "../joint-keeping/freedomOf";
+import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import { reachOfRig } from "../pose-solve/reachOfRig";
 import { clockWay } from "../schedule-setting/clockWay";
+import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { unitOf } from "../staging-opening/unitOf";
+import type { IRigWeight } from "../target-solving/IRigWeight";
 import { openOwnMoment } from "../target-solving/openOwnMoment";
 import { solveMoment } from "../target-solving/solveMoment";
+import { weighRig } from "../target-solving/weighRig";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import type { IWayJoint } from "./IWayJoint";
+import { divideWay } from "./divideWay";
 import { limitTrack } from "./limitTrack";
 import { waysAt } from "./waysAt";
 
@@ -51,19 +59,35 @@ export function wayTracks(
   const solve = prepareStops(props, clock, reach);
   const { body, staging, way } = props;
   const rig: IAutoMovieResolvedRig = staging.bodies[body]!.rig;
-  const own: boolean = way.in.type === "fixed" && way.in.body === body && way.in.link === 0;
-  const coordinates = props.reads.statements[way.statement]!.may.find((one) => one.body === body)?.coordinates;
+  const own: boolean = way.in.type === "fixed" &&
+    way.in.body === body &&
+    way.in.link === 0;
+  const coordinates = props.reads.statements[way.statement]!.may.find(
+    (one) => one.body === body,
+  )?.coordinates;
   // Split the position error between fitting the joints and composing them with time.
   const { angle, distance } = staging.staging.tolerance;
   const share: number = 2 * Math.max(1, coordinates?.length ?? 0);
-  const turn: number = Math.min(angle, AutoMovieGeometryMath.degrees(distance / reachOfRig(rig)));
-  const tolerances: Float64Array = Float64Array.from(rig.coordinates, ({ unit }, coordinate) =>
-    !own || !coordinates?.includes(coordinate) ? Infinity
-      : unit === "deg" ? turn / share : unit === "m" ? distance / share : Infinity,
+  const turn: number = Math.min(
+    angle,
+    AutoMovieGeometryMath.degrees(distance / reachOfRig(rig)),
+  );
+  const tolerances: Float64Array = Float64Array.from(
+    rig.coordinates,
+    ({ unit }, coordinate) =>
+      !own || !coordinates?.includes(coordinate)
+        ? Infinity
+        : unit === "deg"
+          ? turn / share
+          : unit === "m"
+            ? distance / share
+            : Infinity,
   );
   const { place, corners } = props.laid;
   const seams: readonly number[] = [...place.times];
   const stretches: Stretch[] = [];
+  let undecided: readonly [number, number] | null = null;
+  const fitting = { ...props, tolerances };
   let first: IAutoMovieStagingResult<IStop> = solve(
     seams[0]!,
     "right",
@@ -77,19 +101,26 @@ export function wayTracks(
       first.value.pose,
     );
     if (!last.success) return last;
-    const found: IAutoMovieStagingResult<readonly Stretch[]> = divide(
-      { ...props, tolerances },
-      solve,
-      [first.value, last.value],
-      HALVINGS,
+    const found = divideWay(first.value, last.value, solve, (stretch, middle) =>
+      meets(fitting, stretch, middle),
     );
     if (!found.success) return found;
-    stretches.push(...found.value);
+    undecided ??= found.value.undecided;
+    for (const stretch of found.value.stretches) stretches.push(stretch);
     // Only at a corner does the way go on in another direction than it came.
     first =
       piece < seams.length - 1 && corners.includes(seams[piece]!) ? solve(seams[piece]!, "right", last.value.pose) : last;
     if (!first.success) return first;
   }
+  if (undecided !== null)
+    props.passes.tell(stagingFinding({
+      kind: "undecided",
+      segments: ["course"],
+      value: [...undecided],
+      expected: "A joint curve within the distance and angle tolerances at each middle pose",
+      reason: `The joint fit could not be confirmed between parameters ${undecided[0]} and ${undecided[1]}. The fitted motion still plays.`,
+      fix: "Add a path key inside this interval or simplify the turn.",
+    }));
   const joints: IWayJoint[] = [];
   const along = listTracks(staging, stretches, body, tolerances, joints);
   const allowance: number = way.path.tolerance?.distance ?? distance;
@@ -111,28 +142,17 @@ interface IReachMiss {
   at: number;
 }
 
-/** How often a stretch of the way is halved, so that it is a thousandth of its length. */
-const HALVINGS: number = 10;
-
 /** What the joints are followed from. */
-interface IWayRequest {
+interface IWayRequest extends ILegRead {
   readonly body: number;
   readonly before: readonly IWay[];
   readonly passes: IPasses;
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly reads: IAutoMovieResolvedReads;
   readonly way: IWay;
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
 }
 
-/** A pose at one place of the way, with its change along the way in place of its speed. */
-interface IStop {
-  readonly at: number;
-  readonly pose: IAutoMovieResolvedPose;
-}
-
-/** Two poses between which every joint is one cubic. */
-type Stretch = readonly [first: IStop, last: IStop];
+type IStop = divideWay.IStop;
+type Stretch = divideWay.Stretch;
 
 /** Start at the end of the preceding path, including moments equated by a zero duration. */
 function previousPose(
@@ -141,7 +161,9 @@ function previousPose(
   start: IAutoMovieResolvedPose,
 ): IAutoMovieResolvedPose {
   const previous = before.find((one) =>
-    seconds[staging.statements[one.statement]!.to] === 0 && one.joints?.some((joint) => joint.body === body),
+    seconds[staging.statements[one.statement]!.to] === 0 && one.joints?.some((
+      joint,
+    ) => joint.body === body),
   );
   if (!previous?.joints) return start;
   const { joints } = previous;
@@ -160,7 +182,7 @@ function previousPose(
 
 /** Bind everything that is one for all places of the way. */
 function prepareStops(
-  { passes, staging, reads, way, laid }: IWayRequest,
+  { passes, staging, reads, demand, way, laid }: IWayRequest,
   { seconds, active }: ReturnType<typeof clockWay>,
   reach: IReachMiss,
 ): (
@@ -178,9 +200,16 @@ function prepareStops(
   };
   // A place kept from any other moment waits for the solve over seconds.
   const known: Int32Array = active.filter((number) =>
-    reads.statements[number]!.values.every(({ moment }) => seconds[moment] === 0),
+    reads.statements[number]!.values.every(
+      ({ moment }) => seconds[moment] === 0,
+    ),
   );
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
+  const weights: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight> = new Map(
+    staging.bodies.map(({ rig }) => [rig, weighRig(rig)]),
+  );
+  // The same statements hold at every place behind the begin.
+  const orderSolve: IPasses["orderSolve"] = (passes.bindOrder ?? bindOrder)();
   return (at, side, near) => {
     const opened = openOwnMoment({
       staging,
@@ -189,16 +218,22 @@ function prepareStops(
       second: at,
       active: known,
     });
-    const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve(
-      {
-        staging: opened.staging,
-        reads,
-        active: opened.active,
-        open: null,
-        rows: new Int32Array(0),
-      },
-    );
+    const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = orderSolve({
+      staging: opened.staging,
+      reads,
+      active: opened.active,
+      open: null,
+      rows: new Int32Array(0),
+      demand,
+    });
     if (!order.success) return order;
+    const initial = stand(near);
+    const held: AutoMovieKinematicsPoseSolve.IKept[] = [];
+    if (at === 0)
+      for (const number of opened.active)
+        for (const { moment, of } of reads.statements[number]!.values)
+          if (of.type === "frame" && seconds[moment] === at &&
+            !held.some((one) => one.moment === moment)) held.push({ moment, pose: initial });
     const solved: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment({
       // The solve over seconds reports any problems that remain in the motion.
       passes: { ...passes, tell: () => undefined },
@@ -209,9 +244,9 @@ function prepareStops(
       side,
       seconds,
       order: order.value,
-      near: stand(near),
+      near: initial,
       guess: null,
-      kept,
+      kept: held.length > 0 ? held : kept,
       ways: waysAt([played], at, side),
       // No second is known yet, so nobody knows how far something has rolled.
       rolled: [],
@@ -221,6 +256,7 @@ function prepareStops(
       solids: null,
       stated: () => true,
       bases: [],
+      weights,
       // They hang on the seconds as well.
       tracks: [],
     });
@@ -239,40 +275,6 @@ function prepareStops(
       seconds.forEach((second, moment) => second === 0 && kept.push({ moment, pose }));
     return { success: true, value: { at, pose } };
   };
-}
-
-/** Halve a stretch until a cubic meets the pose in the middle of each part. */
-function divide(
-  props: IWayRequest & { readonly tolerances: Float64Array },
-  solve: ReturnType<typeof prepareStops>,
-  stretch: Stretch,
-  halvings: number,
-): IAutoMovieStagingResult<readonly Stretch[]> {
-  const [first, last] = stretch;
-  const middle: IAutoMovieStagingResult<IStop> = solve(
-    (first.at + last.at) / 2,
-    "right",
-    first.pose,
-  );
-  if (!middle.success) return middle;
-  if (halvings === 0 || meets(props, stretch, middle.value))
-    return { success: true, value: [stretch] };
-  const before: IAutoMovieStagingResult<readonly Stretch[]> = divide(
-    props,
-    solve,
-    [first, middle.value],
-    halvings - 1,
-  );
-  if (!before.success) return before;
-  const behind: IAutoMovieStagingResult<readonly Stretch[]> = divide(
-    props,
-    solve,
-    [middle.value, last],
-    halvings - 1,
-  );
-  return behind.success
-    ? { success: true, value: [...before.value, ...behind.value] }
-    : behind;
 }
 
 function meets(
@@ -334,10 +336,9 @@ function listTracks(
   tolerances: Float64Array,
   joints: IWayJoint[],
 ): readonly AutoMovieKinematicsPathTiming.ITrack[] {
-  const times: Float64Array = Float64Array.of(
-    stretches[0]![0].at,
-    ...stretches.map(([, last]) => last.at),
-  );
+  const times = new Float64Array(stretches.length + 1);
+  times[0] = stretches[0]![0].at;
+  for (let i = 0; i < stretches.length; ++i) times[i + 1] = stretches[i]![1].at;
   return stretches[0]![0].pose.bodies.flatMap(({ body }) => {
     const { id, rig } = staging.bodies[body]!;
     return rig.coordinates.flatMap((
@@ -346,11 +347,15 @@ function listTracks(
     ): readonly AutoMovieKinematicsPathTiming.ITrack[] => {
       const { speed, acceleration } = limitsOf(rig, coordinate);
       const tolerance: number = body === own ? tolerances[coordinate]! : Infinity;
-      if (tolerance === Infinity && speed === undefined && acceleration === undefined) return [];
+      if (
+        tolerance === Infinity && speed === undefined && acceleration === undefined
+      )
+        return [];
       const coefficients = new Float64Array(4 * stretches.length);
       stretches.forEach((stretch, piece) => coefficients.set(cubicOf(stretch, body, coordinate), 4 * piece));
       const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times, coefficients };
-      if (tolerance < Infinity) joints.push({ body, coordinate, tolerance, curve, speed, acceleration });
+      if (tolerance < Infinity)
+        joints.push({ body, coordinate, tolerance, curve, speed, acceleration });
       // Roundoff in a stationary hinge creates arbitrary turning points in the timing grid.
       const initial = coefficients[0]!;
       const rounding: number = 64 * Number.EPSILON * Math.max(1, Math.abs(initial));
@@ -390,11 +395,8 @@ function limitsOf(
   rig: IAutoMovieResolvedRig,
   coordinate: number,
 ): { readonly speed?: number; readonly acceleration?: number } {
-  const { of } = rig.coordinates[coordinate]!;
   return freedomOf(rig, coordinate) ??
-    { speed: rig.rig.channels?.find((
-    { id },
-  ) => id === of)?.speed };
+    { speed: channelOf(rig, coordinate)?.speed };
 }
 
 /** A coordinate as an author names it: by its joint, with the axis where there are several. */

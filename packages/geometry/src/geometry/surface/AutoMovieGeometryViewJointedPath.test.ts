@@ -42,7 +42,7 @@ describe("AutoMovieGeometryViewJointedPath", (): void => {
       assert.ok(jetMid !== null);
     }
 
-    // Refusals: < 2 centres, coincident centres, opposite turn, NaN half-length, overrun setback
+    // Refusals: < 2 centres, coincident centres, opposite turn, negative half-length, overrun setback
     assert.equal(AutoMovieGeometryViewJointedPath.prepare([[0, 0, 0]], []).success, false);
     assert.equal(
       AutoMovieGeometryViewJointedPath.prepare([[0, 0, 0], [0, 0, 0]], []).success,
@@ -55,7 +55,7 @@ describe("AutoMovieGeometryViewJointedPath", (): void => {
     assert.equal(
       AutoMovieGeometryViewJointedPath.prepare(
         [[0, 0, 0], [0, 10, 0], [10, 10, 0]],
-        [Number.NaN],
+        [-1],
       ).success,
       false,
     );

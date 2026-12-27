@@ -6,11 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAND_FAN_BUILDS } from "../../../internal/hand-fan/HAND_FAN_BUILDS";
+import { HAND_FAN_COLORS } from "../../../internal/hand-fan/HAND_FAN_COLORS";
+import { HAND_FAN_DRESS } from "../../../internal/hand-fan/HAND_FAN_DRESS";
 import { HAND_FAN_UNITS } from "../../../internal/hand-fan/HAND_FAN_UNITS";
 import { createFoldingFan } from "../../../internal/hand-fan/createFoldingFan";
 import { createPaddleFan } from "../../../internal/hand-fan/createPaddleFan";
-import { HAND_FAN_BUILDS } from "../../../internal/hand-fan/HAND_FAN_BUILDS";
-import { HAND_FAN_COLORS } from "../../../internal/hand-fan/HAND_FAN_COLORS";
+import { drawFanBlades } from "../../../internal/hand-fan/drawFanBlades";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a folding fan and a rigid paddle fan. */
 export namespace AutoMovieArchetypeHandFan {
@@ -21,7 +25,8 @@ export namespace AutoMovieArchetypeHandFan {
    * closed at rest; the `spread` hinge opens the last blade by up to `openAngle`
    * toward `-X` and every blade between follows in its share. Blades that are
    * wide enough at the tip overlap when the fan is open. The `paddle` kind is a
-   * round blade above a handle.
+   * round blade above a handle. Use `detail: "high"` to show the pierced blades and
+   * the rivet's heads, or the turned handle and the bound rim.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -35,9 +40,12 @@ export namespace AutoMovieArchetypeHandFan {
     AutoMovieArchetypeHandFan.Affordance,
     AutoMovieArchetypeHandFan.Dimension
   > {
-    return params.kind === "folding"
-      ? createFoldingFan(params, seed)
-      : createPaddleFan(params, seed);
+    const { detail, ...own } = params;
+    return own.kind === "folding"
+      ? dressModel(createFoldingFan(own, seed), detail, HAND_FAN_DRESS, () =>
+          drawFanBlades(own),
+        )
+      : dressModel(createPaddleFan(own, seed), detail, HAND_FAN_DRESS);
   }
 
   /** The two forms of a fan. */
@@ -135,7 +143,7 @@ export namespace AutoMovieArchetypeHandFan {
       | "openAngle"
       | "mass",
       number
-    > {
+    >, AutoMovieArchetypeDetail.IOptions {
     /** Selects the folding fan. */
     kind: "folding";
 
@@ -167,7 +175,7 @@ export namespace AutoMovieArchetypeHandFan {
     extends Record<
       "handleLength" | "handleDiameter" | "bladeRadius" | "thickness" | "mass",
       number
-    > {
+    >, AutoMovieArchetypeDetail.IOptions {
     /** Selects the paddle fan. */
     kind: "paddle";
 

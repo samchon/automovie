@@ -16,14 +16,24 @@ export function readHumanLidChannels(
   { channels = [], couplings = [] }: Pick<IAutoMovieRig, "channels" | "couplings">,
 ): readonly IHumanChannelMotion[] {
   const names: ReadonlySet<string> = new Set(channels.map(({ id }) => id));
-  const moved: ReadonlySet<string> = new Set([`${side}Eye`, `${side}UpperLid`, `${side}LowerLid`]);
+  const moved: ReadonlySet<string> = new Set([
+    `${side}Eye`,
+    `${side}UpperLid`,
+    `${side}LowerLid`,
+  ]);
   return couplings
     .filter((one): one is IAutoMovieRigCouplingSum => one.type === "sum")
-    .flatMap(({ terms: [follower, ...given] }): readonly IHumanChannelMotion[] => {
-      if (!follower || !moved.has(follower.coordinate.of) || follower.factor !== -1) return [];
+    .flatMap((
+      { terms: [follower, ...given] },
+    ): readonly IHumanChannelMotion[] => {
+      if (
+        !follower || !moved.has(follower.coordinate.of) || follower.factor !== -1
+      )
+        return [];
       const { of: joint, axis } = follower.coordinate;
       return given
-        .filter(({ coordinate }) => names.has(coordinate.of))
+        // A term times another channel is what the first one gives way before that one.
+        .filter(({ coordinate, times }) => names.has(coordinate.of) && times === undefined)
         .map(({ coordinate, factor }) => ({
           channel: coordinate.of,
           joint,

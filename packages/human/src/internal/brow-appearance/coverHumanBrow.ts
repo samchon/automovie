@@ -28,7 +28,7 @@ import { drawHumanBrowHairs } from "./drawHumanBrowHairs";
  * @param front Depth of the eye's centre, metres.
  */
 export function coverHumanBrow(
-  surface: Pick<IHumanBrowSurface, "indices" | "positions">,
+  surface: Pick<IHumanBrowSurface, "indices" | "positions" | "ranges">,
   rest: ArrayLike<number>,
   support: IHumanBrowSupport,
   rows: number,
@@ -43,16 +43,16 @@ export function coverHumanBrow(
   let right: number = -Infinity;
   let low: number = Infinity;
   let high: number = -Infinity;
-  let back: number = Infinity;
   for (let i: number = 0; i < rest.length; i += 3) {
     left = Math.min(left, sign * rest[i + 2]!);
     right = Math.max(right, sign * rest[i + 2]!);
     low = Math.min(low, rest[i + 1]!);
     high = Math.max(high, rest[i + 1]!);
-    back = Math.min(back, rest[i]!);
   }
-  const texel: number = (right - left) / (WIDTH - 2 * GAP);
-  const shelf: number = Math.ceil((high - low) / texel) + 2 * GAP;
+  const texel: number = Math.max(right - left, high - low) / (WIDTH -
+    2 * GAP) ||
+    1;
+  const shelf: number = (hairs ? Math.ceil((high - low) / texel) : 0) + 2 * GAP;
 
   // Hairs from the skin outward, and the card of each.
   const stands: Float64Array = new Float64Array(hairs);
@@ -94,33 +94,37 @@ export function coverHumanBrow(
   // Foremost triangles in front view that may show a hair.
   const near: number[] = [];
   const middles: number[] = [];
-  for (let offset: number = 0; offset < indices.length; offset += 3) {
-    const [a, b, c]: number[] = [0, 1, 2].map(
-      (k: number): number => 3 * indices[offset + k]!,
-    );
-    const depths: number[] = [positions[a!]!, positions[b!]!, positions[c!]!];
-    const laterals: number[] = [a!, b!, c!].map(
-      (at: number): number => sign * positions[at + 2]!,
-    );
-    const heights: number[] = [a!, b!, c!].map(
-      (at: number): number => positions[at + 1]!,
-    );
-    if (
-      Math.max(...depths) < back || Math.max(...laterals) < left || Math.min(...laterals) > right ||
-      Math.max(...heights) < low || Math.min(...heights) > high
-    ) continue;
-    near.push(offset);
-    middles.push(
-      laterals.reduce((x: number, y: number): number => x + y) / 3,
-      heights.reduce((x: number, y: number): number => x + y) / 3,
-      0,
-    );
-  }
+  const ranges = !hairs
+    ? []
+    : (surface.ranges?.(low, high) ?? [[0, indices.length] as const]);
+  for (const [start, stop] of ranges)
+    for (let offset: number = start; offset < stop; offset += 3) {
+      const [a, b, c]: number[] = [0, 1, 2].map(
+        (k: number): number => 3 * indices[offset + k]!,
+      );
+      const laterals: number[] = [a!, b!, c!].map(
+        (at: number): number => sign * positions[at + 2]!,
+      );
+      const heights: number[] = [a!, b!, c!].map(
+        (at: number): number => positions[at + 1]!,
+      );
+      if (
+        Math.max(...laterals) < left || Math.min(...laterals) > right ||
+        Math.max(...heights) < low || Math.min(...heights) > high
+      ) continue;
+      near.push(offset);
+      middles.push(
+        laterals.reduce((x: number, y: number): number => x + y) / 3,
+        heights.reduce((x: number, y: number): number => x + y) / 3,
+        0,
+      );
+    }
   const seen: IHumanBrowSupport = bindHumanBrowHairs(
     surface,
     Float64Array.from(middles),
     sign,
     front,
+    right - left,
   );
   const faces: number[] = near.filter((offset: number, i: number): boolean =>
     [0, 1, 2].every(
@@ -133,6 +137,7 @@ export function coverHumanBrow(
   const uvs: number[] = [];
   const triangles: number[] = [];
   layers.forEach((members: readonly number[], layer: number): void => {
+    if (members.length === 0) return;
     const lift: number = members.reduce((sum: number, hair: number): number => sum + stands[hair]!, 0) / members.length;
     const known: Map<number, number> = new Map();
     for (const offset of faces) {
@@ -195,7 +200,8 @@ export function coverHumanBrow(
         out.positions[3 * i] = posed[at]! + lifts[i]! * forward.x;
         out.positions[3 * i + 1] = posed[at + 1]! + lifts[i]! * forward.y;
         out.positions[3 * i + 2] = posed[at + 2]! + lifts[i]! * forward.z;
-        const size: number = Math.hypot(normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!) || 1;
+        const [x, y, z]: [number, number, number] = [normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!];
+        const size: number = Math.sqrt(x * x + y * y + z * z) || 1;
         for (let axis: number = 0; axis < 3; ++axis)
           normals[3 * i + axis]! /= size;
       }

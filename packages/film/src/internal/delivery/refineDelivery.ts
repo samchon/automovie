@@ -53,9 +53,13 @@ export function refineDelivery(
     (track): boolean => track.keys.size < cuts.length,
   );
   let extended: boolean = false;
+  let divisions: number = 0;
+  let distinct: number = 0;
   function split(left: number, right: number, middle: number): void {
     const ends: Map<number, number> = splits.get(left) ?? new Map();
+    ++divisions;
     if (ends.has(right)) return;
+    ++distinct;
     ends.set(right, middle);
     splits.set(left, ends);
     extended = true;
@@ -75,6 +79,9 @@ export function refineDelivery(
     );
     if (error) return false;
   }
+  // Each track splits an interval at most once. When every track split
+  // every such interval, none survives for a peer to check.
+  if (!foreign && divisions === distinct * adaptive.length) return true;
   let dirty: Set<number> | undefined;
   while (splits.size || foreign) {
     extended = false;

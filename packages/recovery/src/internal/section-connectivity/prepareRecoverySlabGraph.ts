@@ -174,8 +174,8 @@ export function prepareRecoverySlabGraph(
       const h0: number = heights[t0]!;
       const h1: number = heights[t1]!;
       const h2: number = heights[t2]!;
-      const hMax: number = h0 >= h1 ? (h0 >= h2 ? h0 : h2) : (h1 >= h2 ? h1 : h2);
-      const hMin: number = h0 <= h1 ? (h0 <= h2 ? h0 : h2) : (h1 <= h2 ? h1 : h2);
+      const hMax: number = h0 >= h1 ? (h0 >= h2 ? h0 : h2) : h1 >= h2 ? h1 : h2;
+      const hMin: number = h0 <= h1 ? (h0 <= h2 ? h0 : h2) : h1 <= h2 ? h1 : h2;
       if (hMax <= beforeMm || hMin >= afterMm) continue;
       faceStamp[face] = currentStamp;
       faceSlot[face] = ti;

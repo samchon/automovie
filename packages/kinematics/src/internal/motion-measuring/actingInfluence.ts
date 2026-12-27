@@ -1,12 +1,10 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
-import { statementInterval } from "../least-work/statementInterval";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IMeasureContext } from "./IMeasureContext";
-import { frameParts } from "./frameParts";
-import { nameStatement } from "./nameStatement";
 
 /**
  * The name of something that pushes one of some bodies from outside within an interval, or
@@ -18,42 +16,17 @@ import { nameStatement } from "./nameStatement";
  * @param interval Seconds. Equal ends ask for one of them.
  */
 export function actingInfluence(
-  context: IMeasureContext,
+  { influences }: IMeasureContext,
   bodies: Iterable<number>,
   { start, end }: IAutoMovieMotionInterval,
+  side: AutoMovieCompilerSide = "right",
 ): string | null {
-  if (context.influences !== undefined) {
-    if (context.influences.length === 0) return null;
-    for (const one of context.influences) {
-      const meets: boolean = start === end
-        ? one.during.start <= start && one.during.end >= start
-        : one.during.start < end && one.during.end > start;
-      if (!meets) continue;
-      for (const body of bodies)
-        if (one.bodies.has(body)) return one.name;
-    }
-    return null;
-  }
-  const group: ReadonlySet<number> = new Set(bodies);
-  const acts = (one: IAutoMovieResolvedStatement): boolean => {
-    if (one.statement.type !== "influence") return false;
-    const during: IAutoMovieMotionInterval | null = statementInterval(
-      one,
-      context.schedule,
-    );
-    if (!during || during.start === during.end) return false;
+  for (const one of influences) {
     const meets: boolean = start === end
-      ? during.start <= start && during.end >= start
-      : during.start < end && during.end > start;
-    if (!meets) return false;
-    return (
-      one.bodies.some((body) => group.has(body)) ||
-      one.sets.some(({ parts }) => parts.some(({ body }) => group.has(body))) ||
-      one.frames.flatMap(frameParts).some((part) => part.type !== "derived" && group.has(part.body))
-    );
-  };
-  const found: IAutoMovieResolvedStatement | undefined = context.staging.statements.find(
-    acts,
-  );
-  return found ? `force of ${nameStatement(found.address)}` : null;
+      ? holdsAt(one.during, start, side)
+      : one.during.start < end && one.during.end > start;
+    if (!meets) continue;
+    for (const body of bodies) if (one.bodies.has(body)) return one.name;
+  }
+  return null;
 }

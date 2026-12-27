@@ -28,16 +28,20 @@ const PARALLEL_SLIP: number = 2 * Math.sqrt(Number.EPSILON);
  * of a polytope repeats a support at the end, so the search ends by itself:
  * every round lowers the distance, and a polytope has a finite number of
  * simplices. No count of rounds ends it before the answer.
- * Touching or inside, {@link separateByFacets} answers.
+ * Touching or inside, {@link separateByFacets} answers. Two segments, or a point and a
+ * segment, need no search, because the nearest points of their axes are the answer.
  *
  * Writes `work.relative`, the normal, the distance without the radii and A's point
  * to `work.found`, and the ways out to `work.ways`, all in A's frame.
  *
  * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the search of the
  * nearest point by GJK
+ * @reference [Coal](https://github.com/coal-library/coal): two capsules answered by the
+ * nearest points of their segments
  * @param within Give up once the pair is proven at least this far apart.
  * @param quick Only prove whether the pair is closer than that, and write no answer.
  * @param margin Metres by which a listed way out may be longer than the shortest.
+ * @param met Whether the pair is expected to overlap. Then the facets are asked first.
  * @returns Height below which vertices belong to one supporting feature, or -1 where
  *   the pair is not closer than `within`.
  */
@@ -52,6 +56,7 @@ export function searchCores(
   work: ISeparationWorkspace,
   quick: boolean,
   margin: number,
+  met: boolean,
 ): number {
   // B's placement in A's frame.
   const ax: number = -placedA[atA +
@@ -126,9 +131,21 @@ export function searchCores(
   const { found, ways } = work;
   if (a.count === 1 && b.count === 1) {
     const x: number = b.vertices[0]!, y: number = b.vertices[1]!, z: number = b.vertices[2]!;
-    const dx: number = difference(a.vertices[0]!, r00 * x + r01 * y + r02 * z, tx);
-    const dy: number = difference(a.vertices[1]!, r10 * x + r11 * y + r12 * z, ty);
-    const dz: number = difference(a.vertices[2]!, r20 * x + r21 * y + r22 * z, tz);
+    const dx: number = difference(
+      a.vertices[0]!,
+      r00 * x + r01 * y + r02 * z,
+      tx,
+    );
+    const dy: number = difference(
+      a.vertices[1]!,
+      r10 * x + r11 * y + r12 * z,
+      ty,
+    );
+    const dz: number = difference(
+      a.vertices[2]!,
+      r20 * x + r21 * y + r22 * z,
+      tz,
+    );
     const distance: number = hypotBinary64(dx, dy, dz);
     if (distance - a.radius - b.radius >= within) return -1;
     if (quick) return 0;
@@ -147,7 +164,9 @@ export function searchCores(
 
   // The capsules around both cores bound the distance and start the search.
   const { axis, shares } = work;
-  const scale: number = separationScale(Math.max(a.reach, b.reach, Math.abs(tx), Math.abs(ty), Math.abs(tz)));
+  const scale: number = separationScale(
+    Math.max(a.reach, b.reach, Math.abs(tx), Math.abs(ty), Math.abs(tz)),
+  );
   // Centre both axes at the same endpoint before scaling. The temporary
   // polygon is free until the shared feature is constructed.
   const first: Float64Array = work.polygons[0];
@@ -159,8 +178,12 @@ export function searchCores(
     first[k + 1] = (a.axis[k + 1]! - a.axis[1]!) * scale;
     first[k + 2] = (a.axis[k + 2]! - a.axis[2]!) * scale;
     axis[k] = -difference(a.axis[0]!, r00 * x + r01 * y + r02 * z, tx) * scale;
-    axis[k + 1] = -difference(a.axis[1]!, r10 * x + r11 * y + r12 * z, ty) * scale;
-    axis[k + 2] = -difference(a.axis[2]!, r20 * x + r21 * y + r22 * z, tz) * scale;
+    axis[k +
+      1] =
+      -difference(a.axis[1]!, r10 * x + r11 * y + r12 * z, ty) * scale;
+    axis[k +
+      2] =
+      -difference(a.axis[2]!, r20 * x + r21 * y + r22 * z, tz) * scale;
   }
   const between: number = Math.sqrt(
     closestPackedSegments(first, 0, 3, axis, 0, 3, shares),
@@ -177,12 +200,26 @@ export function searchCores(
   const { supports } = work.simplex;
   let simplex: IHullSegmentSimplex = work.simplex.first;
   let reduced: IHullSegmentSimplex = work.simplex.second;
-  support(vx, vy, vz, supports[0]!);
-  isolateHullSegmentVertex(simplex, supports[0]!);
   let used: number = 1;
-  let length: number = 0;
-  ({ x: vx, y: vy, z: vz } = supports[0]!.w);
-  for (;;) {
+  // Two points or segments are their own axes, so their nearest points are found already.
+  const known: boolean = a.count <= 2 &&
+    b.count <= 2 &&
+    (a.count === 1 ||
+    b.count === 1 ||
+    crossing());
+  if (met && !quick && !known) {
+    // Beyond what counts as a touch the search below would only find that the facets have to answer.
+    separateByFacets(a, b, work, margin + touching);
+    if (found[3]! <= -touching)
+      return found[3]! - radii >= within ? -1 : touching;
+  }
+  let length: number = known ? Math.sqrt(vx * vx + vy * vy + vz * vz) : 0;
+  if (!known) {
+    support(vx, vy, vz, supports[0]!);
+    isolateHullSegmentVertex(simplex, supports[0]!);
+    ({ x: vx, y: vy, z: vz } = supports[0]!.w);
+  }
+  while (!known) {
     const square: number = vx * vx + vy * vy + vz * vz;
     length = Math.sqrt(square);
     if (quick && length / scale - radii < within) return 0;
@@ -196,7 +233,9 @@ export function searchCores(
       vz * next.w.z) /
       length;
     if (least / scale - radii >= within) return -1;
-    let repeated: boolean = length - least <= 4 * Number.EPSILON * (span * scale);
+    let repeated: boolean = length - least <=
+      4 * Number.EPSILON * (span *
+      scale);
     for (let i: number = 0; i < simplex.size; ++i)
       if (
         simplex.vertices[i]!.vertex === next.vertex &&
@@ -251,7 +290,10 @@ export function searchCores(
     found[4] = 0;
     found[5] = 0;
     found[6] = 0;
-    for (let i: number = 0; i < simplex.size; ++i) {
+    if (known)
+      for (let k: number = 0; k < 3; ++k)
+        found[4 + k] = a.axis[k]! + s * (a.axis[3 + k]! - a.axis[k]!);
+    else for (let i: number = 0; i < simplex.size; ++i) {
       const from: number = 3 * simplex.vertices[i]!.vertex;
       const weight: number = simplex.weights[i]!;
       for (let k: number = 0; k < 3; ++k)
@@ -265,6 +307,25 @@ export function searchCores(
     slack += 8 * Number.EPSILON * span * (span * scale) / length;
   }
   return found[3]! - radii >= within ? -1 : slack;
+
+  /** Whether both axes stand far enough from parallel for rounding to leave their nearest points. */
+  function crossing(): boolean {
+    const [ux, uy, uz]: readonly [number, number, number] = [
+      first[3]!,
+      first[4]!,
+      first[5]!,
+    ];
+    const vx: number = axis[3]! -
+      axis[0]!, vy: number = axis[4]! -
+      axis[1]!, vz: number = axis[5]! -
+      axis[2]!;
+    const x: number = uy * vz -
+      uz * vy, y: number = uz * vx -
+      ux * vz, z: number = ux * vy -
+      uy * vx;
+    return x * x + y * y + z * z >=
+      CROSSING * (ux * ux + uy * uy + uz * uz) * (vx * vx + vy * vy + vz * vz);
+  }
 
   /** The point of the difference A - B furthest against a direction. */
   function support(
@@ -304,16 +365,28 @@ export function searchCores(
       2]!;
     out.vertex = i;
     out.end = j;
-    out.w.x = difference(va[3 * i]!, r00 * x2 + r01 * y2 + r02 * z2, tx) * scale;
-    out.w.y = difference(va[3 * i + 1]!, r10 * x2 + r11 * y2 + r12 * z2, ty) * scale;
-    out.w.z = difference(va[3 * i + 2]!, r20 * x2 + r21 * y2 + r22 * z2, tz) * scale;
+    out.w.x =
+      difference(va[3 * i]!, r00 * x2 + r01 * y2 + r02 * z2, tx) * scale;
+    out.w.y =
+      difference(va[3 * i + 1]!, r10 * x2 + r11 * y2 + r12 * z2, ty) * scale;
+    out.w.z =
+      difference(va[3 * i + 2]!, r20 * x2 + r21 * y2 + r22 * z2, tz) * scale;
   }
 }
+
+/**
+ * Least square of the sine between two axes whose nearest points answer directly. Rounding
+ * moves these points by its share of the length over the sine twice, and the gap between
+ * them by that over the sine once, so at this angle it stays below a hundred roundings.
+ */
+const CROSSING: number = 1e-4;
 
 /** Subtract the translated coordinate with the low part of its FastTwoSum. */
 function difference(a: number, b: number, shift: number): number {
   const sum: number = b + shift;
   if (a === 0 || b === 0 || shift === 0) return a - sum;
-  const low: number = Math.abs(b) >= Math.abs(shift) ? (b - sum) + shift : (shift - sum) + b;
+  const low: number = Math.abs(b) >= Math.abs(shift)
+    ? (b - sum) + shift
+    : (shift - sum) + b;
   return (a - sum) - low;
 }

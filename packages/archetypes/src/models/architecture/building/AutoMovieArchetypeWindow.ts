@@ -11,6 +11,9 @@ import { WINDOW_BUILD } from "../../../internal/building-openings/WINDOW_BUILD";
 import { WINDOW_COLORS } from "../../../internal/building-openings/WINDOW_COLORS";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A window in its frame, whose glazed sash turns about a stile or slides. */
 export namespace AutoMovieArchetypeWindow {
@@ -50,7 +53,10 @@ export namespace AutoMovieArchetypeWindow {
    * Required sash kind, optional scene ID, applicable measurements and optional
    * pane fracture calibration.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     mass: number;
     width: number;
@@ -166,7 +172,12 @@ export namespace AutoMovieArchetypeWindow {
     AutoMovieArchetypeWindow.Affordance,
     AutoMovieArchetypeWindow.Dimension
   > {
-    return createWindowArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createWindowArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.window,
+    );
   }
 
   /** The three accepted sash kinds in casement, hung and sliding order. */

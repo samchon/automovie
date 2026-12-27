@@ -31,7 +31,10 @@ export interface IMomentPlan {
   /** Numbers of durations that the caller hands over as passed. They are measured and ask nothing. */
   readonly passed: ReadonlySet<number>;
 
-  /** Moments inside a statement that ended before them. The staging may end before them too. */
+  /**
+   * Moments inside a statement that ended before them, and instants that only called-off
+   * statements name. The staging may end before them too.
+   */
   readonly inner: ReadonlySet<number>;
 
   /** The second up to which everything has passed, `null` for the first plan. */

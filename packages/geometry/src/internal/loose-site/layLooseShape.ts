@@ -27,7 +27,11 @@ export function layLooseShape(
       const source: number = 3 * points[at]!;
       const weight: number = weights[at]!;
       for (let axis: number = 0; axis < 3; ++axis)
-        rest[place + axis] = rest[place + axis]! + weight * before.rest[source + axis]!;
+        rest[place +
+          axis] =
+          rest[place +
+          axis]! + weight * before.rest[source +
+          axis]!;
     }
   }
   return { rest, cells, size: before.size };

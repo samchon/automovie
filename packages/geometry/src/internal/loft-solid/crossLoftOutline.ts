@@ -15,12 +15,16 @@ export function crossLoftOutline(
   const whole: number = lengths[m]!;
   // Below this two places are one: it is the least width of an interval.
   const same: number = 1e-9 * whole;
-  const from: number = lengths[interval]! + share * (lengths[interval + 1]! - lengths[interval]!);
+  const from: number = lengths[interval]! +
+    share * (lengths[interval +
+    1]! -
+    lengths[interval]!);
   let at: number = from + whole / 2;
   if (at >= whole - same) at = Math.max(0, at - whole);
   // The last point that is reached. The near side of a point belongs to the interval before it.
   let i: number = m - 1;
   while (i > 0 && lengths[i]! > at + same) --i;
-  if (Math.abs(at - lengths[i]!) <= same) return share === 1 ? [(i + m - 1) % m, 1] : [i, 0];
+  if (Math.abs(at - lengths[i]!) <= same)
+    return share === 1 ? [(i + m - 1) % m, 1] : [i, 0];
   return [i, (at - lengths[i]!) / (lengths[i + 1]! - lengths[i]!)];
 }

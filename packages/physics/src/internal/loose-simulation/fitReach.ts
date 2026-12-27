@@ -7,6 +7,7 @@ import { leavesOf } from "./leavesOf";
 import { readAlong } from "./readAlong";
 import { readEnd } from "./readEnd";
 import { readTies } from "./readTies";
+import { squared } from "./squared";
 
 /**
  * Give a firm cord that is pulled longer than it is the length that it needs there.
@@ -51,7 +52,10 @@ export function fitReach(
         own.push({
           share,
           name: `${loose.along.reaches[0].piece}+${hold}`,
-          spot: { place: readEnd(one, firm, tied, states, second).place, statement },
+          spot: {
+            place: readEnd(one, firm, tied, states, second).place,
+            statement,
+          },
         });
         own.sort((p, q) => p.share - q.share);
         continue;
@@ -71,7 +75,7 @@ export function fitReach(
           const { spot: from } = last;
           const apart: number = Math.sqrt(
             [0, 1, 2].reduce(
-              (sum, axis) => sum + (spot.place[axis] - from.place[axis]) ** 2,
+              (sum, axis) => sum + squared(spot.place[axis] - from.place[axis]),
               0,
             ),
           );

@@ -24,6 +24,11 @@ export class GarmentCoverageMask {
       cuts.push([x, y, z]);
       if (x < 0n && y < 0n && z < 0n) break;
     }
+    if (cuts.length === 0) {
+      result.polygons = this.polygons;
+      this.polygons = outside;
+      return result;
+    }
     for (let polygon of this.polygons) {
       for (const plane of cuts) {
         if (plane[0] < 0n && plane[1] < 0n && plane[2] < 0n) {
@@ -40,8 +45,14 @@ export class GarmentCoverageMask {
           const after: bigint = side(plane, point);
           if ((before < 0n && after > 0n) || (before > 0n && after < 0n)) {
             const crossing: Point = intersection(incoming, plane);
-            kept.push({ point: crossing, incoming: before < 0n ? plane : incoming });
-            removed.push({ point: crossing, incoming: before > 0n ? plane : incoming });
+            kept.push({
+              point: crossing,
+              incoming: before < 0n ? plane : incoming,
+            });
+            removed.push({
+              point: crossing,
+              incoming: before > 0n ? plane : incoming,
+            });
           }
           // A corner exactly on the cut closes both sides. Only the side
           // entered at that corner acquires a new incoming edge.
@@ -65,6 +76,22 @@ export class GarmentCoverageMask {
 
   public empty(): boolean {
     return this.polygons.length === 0;
+  }
+
+  /** The triangle centre has equal barycentric weights. Include the boundary of each remaining polygon. */
+  public containsCentre(): boolean {
+    return this.polygons.some((polygon) => {
+      let a: Point = polygon[polygon.length - 1]!.point;
+      for (const { point: b } of polygon) {
+        // The corners keep their initial winding even on the discarded side of a cut.
+        if (
+          a[0] * (b[1] - b[2]) + a[1] * (b[2] - b[0]) + a[2] * (b[0] - b[1]) < 0n
+        )
+          return false;
+        a = b;
+      }
+      return true;
+    });
   }
 
   /** A cut replaces the polygon list and never edits its corners. */
@@ -91,6 +118,7 @@ export class GarmentCoverageMask {
 
   /** Area relative to the whole skin triangle. Only the final ratios round. */
   public fraction(): number {
+    if (this.polygons === WHOLE) return 1;
     let area: number = 0;
     for (const polygon of this.polygons) {
       const a: Point = polygon[0]!.point;
@@ -128,11 +156,13 @@ interface ICorner {
   readonly incoming: Point;
 }
 
-const WHOLE: readonly Polygon[] = [[
-  { point: [1n, 0n, 0n], incoming: [0n, 1n, 0n] },
-  { point: [0n, 1n, 0n], incoming: [0n, 0n, 1n] },
-  { point: [0n, 0n, 1n], incoming: [1n, 0n, 0n] },
-]];
+const WHOLE: readonly Polygon[] = [
+  [
+    { point: [1n, 0n, 0n], incoming: [0n, 1n, 0n] },
+    { point: [0n, 1n, 0n], incoming: [0n, 0n, 1n] },
+    { point: [0n, 0n, 1n], incoming: [1n, 0n, 0n] },
+  ],
+];
 
 function side(plane: Point, point: Point): bigint {
   return plane[0] * point[0] + plane[1] * point[1] + plane[2] * point[2];

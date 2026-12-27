@@ -20,14 +20,23 @@ export function locateMeshGap(
   second: IMeshGapSurface,
   margins?: { readonly first?: ArrayLike<number>; readonly second?: ArrayLike<number> },
 ): { distance: number; first: number[]; second: number[] } {
-  const best: IMeshGapBest = margins === undefined ? { distance2: Infinity } : {
-    distance2: Infinity,
-    margins: { ...margins, maximum: maximum(margins.first) + maximum(margins.second), gap: Infinity },
-  };
+  const best: IMeshGapBest = margins === undefined
+    ? { distance2: Infinity }
+    : {
+        distance2: Infinity,
+        margins: {
+          ...margins,
+          maximum: maximum(margins.first) + maximum(margins.second),
+          gap: Infinity,
+        },
+      };
   const scratch: Float64Array = new Float64Array(3);
   visitMeshGap(first.root, second.root, best, scratch);
   const places = locateMeshGapPair(best.first!, best.second!, scratch);
-  return { distance: best.margins?.gap ?? Math.sqrt(best.distance2), ...places };
+  return {
+    distance: best.margins?.gap ?? Math.sqrt(best.distance2),
+    ...places,
+  };
 
   function maximum(values?: ArrayLike<number>): number {
     let largest: number = 0;

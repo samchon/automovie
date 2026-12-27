@@ -4,10 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PEN_COLORS } from "../../../internal/handheld-accessories/PEN_COLORS";
+import { PEN_DRESS } from "../../../internal/handheld-accessories/PEN_DRESS";
 import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPenArchetype } from "../../../internal/handheld-accessories/createPenArchetype";
+import { drawPen } from "../../../internal/handheld-accessories/drawPen";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a pen with a precision grasp, an axial tip and an optional click button. */
 export namespace AutoMovieArchetypePen {
@@ -18,6 +22,9 @@ export namespace AutoMovieArchetypePen {
    * With `clickButton`, a button stands out of the base toward `-Z` and sinks
    * into the barrel. The barrel, the grasp and the tip stay where they are
    * without it.
+   *
+   * Use `detail: "high"` to show the clip, the ringed grip, the refill standing out of the
+   * nose cone and the domed button.
    *
    * @param params The source, variant and physical measurements.
    * @param seed Selects unspecified catalogue values.
@@ -30,7 +37,10 @@ export namespace AutoMovieArchetypePen {
     AutoMovieArchetypePen.Affordance,
     StationeryDrawDimension
   > {
-    return createPenArchetype(params, seed);
+    const { detail, ...pen } = params;
+    return dressModel(createPenArchetype(pen, seed), detail, PEN_DRESS, () =>
+      drawPen(pen.clickButton !== undefined),
+    );
   }
 
   /**
@@ -77,7 +87,11 @@ export namespace AutoMovieArchetypePen {
   }
 
   /** Measurements for one physical specimen; an authored point fills its own. */
-  export interface IParams extends Record<Dimension, number>, Partial<IPoint> {
+  export interface IParams
+    extends
+      Record<Dimension, number>,
+      Partial<IPoint>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

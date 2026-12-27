@@ -17,17 +17,6 @@ import { MICROPHONE_UNITS } from "./MICROPHONE_UNITS";
 import { declareHandheldMicrophone } from "./declareHandheldMicrophone";
 import { declareMicrophoneStand } from "./declareMicrophoneStand";
 
-/** The form that a stand's author states, over its maker's. */
-const formOf = (
-  params: Extract<
-    AutoMovieArchetypeMicrophone.IParams,
-    { kind: AutoMovieArchetypeMicrophone.StandKind }
-  >,
-): AutoMovieArchetypeMicrophone.IStandForm => {
-  const { top, foot } = MICROPHONE_STANDS[params.kind];
-  return { top: params.top ?? top, foot: params.foot ?? foot };
-};
-
 /**
  * A microphone: a handheld vocal microphone, a boom stand or a straight stand
  * that holds one, a clip-on lavalier or a tabletop desk stand microphone.
@@ -84,3 +73,14 @@ export function createMicrophoneArchetype(
     return declareDeskStandMicrophone(params, draw);
   return declareMicrophoneStand(params, draw, formOf(params));
 }
+
+/** The form that a stand's author states, over its maker's. */
+const formOf = (
+  params: Extract<
+    AutoMovieArchetypeMicrophone.IParams,
+    { kind: AutoMovieArchetypeMicrophone.StandKind }
+  >,
+): AutoMovieArchetypeMicrophone.IStandForm => {
+  const { top, foot } = MICROPHONE_STANDS[params.kind];
+  return { top: params.top ?? top, foot: params.foot ?? foot };
+};

@@ -27,6 +27,7 @@ export function drawBeautyLayer(
     const pixels: number = props.supersample ?? 1;
     drawPanorama(
       beauty.renderer,
+      props.scene.scene,
       props.camera,
       true,
       (camera: THREE.Camera, width: number, height: number): void =>
@@ -82,6 +83,9 @@ export function drawBeautyLayer(
           width: props.width,
           height: props.height,
           sample: 0,
+          ...(props.supersample === undefined
+            ? {}
+            : { supersample: props.supersample }),
         },
         optics === undefined && !deepOutput
           ? (): void =>

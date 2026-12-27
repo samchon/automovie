@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -8,8 +9,8 @@ import { HUMANOID_REST_FRAMES } from "./HUMANOID_REST_FRAMES";
 
 /** Angle of a flexion and an abduction together, degrees, as `swingDeg` states it. */
 function cone(flexion: number, abduction: number): number {
-  const [f, a] = [flexion, abduction].map((angle) => Math.cos((angle * Math.PI) / 360));
-  return (Math.acos(f! * a!) * 360) / Math.PI;
+  const [f, a] = [flexion, abduction].map((angle) => AutoMovieGeometryMath.cos((angle * Math.PI) / 360));
+  return (AutoMovieGeometryMath.acos(f! * a!) * 360) / Math.PI;
 }
 
 test("the elbow and the knee bend one way, and the shoulder and the hip reach their cones", (): void => {

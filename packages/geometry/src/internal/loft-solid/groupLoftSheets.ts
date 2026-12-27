@@ -1,6 +1,6 @@
+import { atan2Binary64 } from "../binary64/binary64Operations";
 import type { ILoftCell } from "./ILoftCell";
 import type { ILoftCrossing } from "./ILoftCrossing";
-import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Tell apart the sheets of the surface that pass through one cell. Every
@@ -11,8 +11,8 @@ import { atan2Binary64 } from "../binary64/binary64Operations";
  * sheet. A side with four crossings or more can be joined in two ways. Its
  * middle decides, for both cells alike, so that the sheets on both sides
  * continue each other. Where one sheet on either side would then hold two
- * lines of the same side, four faces would share an edge. The other way of
- * joining parts the sheets there.
+ * lines of the same side, four faces would share an edge. Those two lines then
+ * change their ends, which parts the sheets there and leaves all other lines.
  *
  * A mirrored cell has the sheets of the cell that it reflects.
  *
@@ -46,7 +46,7 @@ export function groupLoftSheets(
       const key: number = around[low]!.cell * cells.length + around[high]!.cell;
       let side: ISide | undefined = sides.get(key);
       if (!side)
-        sides.set(key, (side = { cells: [around[low]!.cell, around[high]!.cell], ends: [], turned: false }));
+        sides.set(key, (side = { cells: [around[low]!.cell, around[high]!.cell], ends: [] }));
       side.ends.push({ crossing, corners: [corners[crossing]![low]!, corners[crossing]![high]!] });
     }));
   const parted: ISide[] = [];
@@ -73,19 +73,25 @@ export function groupLoftSheets(
         for (const k of [0, 1] as const)
           parent[find(ends[i]!.corners[k])] =
           find(ends[i + 1]!.corners[k]);
-    // Turning a side parts one sheet of each of its cells in two. What the
-    // cell's other sides need is known after that only.
+    // Two lines that change their ends part one sheet of each cell in two, and join
+    // none, so this comes to an end. What the cell's other sides need is known after
+    // that only.
     const touched: Set<number> = new Set();
-    for (const side of parted) {
-      if (side.turned || side.cells.some((cell) => touched.has(cell))) continue;
-      const lines: Set<string> = new Set();
-      for (let i = 0; i < side.ends.length; i += 2)
-        lines.add(side.ends[i]!.corners.map(find).join());
-      if (lines.size === side.ends.length / 2) continue;
-      side.ends.push(side.ends.shift()!);
-      side.turned = true;
-      busy = true;
-      for (const cell of side.cells) touched.add(cell);
+    for (const { cells: beside, ends } of parted) {
+      if (beside.some((cell) => touched.has(cell))) continue;
+      const lines: Map<string, number> = new Map();
+      for (let i = 0; i < ends.length; i += 2) {
+        const between: string = ends[i]!.corners.map(find).join();
+        const other: number | undefined = lines.get(between);
+        if (other === undefined) {
+          lines.set(between, i);
+          continue;
+        }
+        [ends[i + 1], ends[other + 1]] = [ends[other + 1]!, ends[i + 1]!];
+        busy = true;
+        for (const cell of beside) touched.add(cell);
+        break;
+      }
     }
   }
 
@@ -106,8 +112,6 @@ interface ISide {
   /** A cell stands twice where the side parts it from its own reflection. */
   cells: [number, number];
   ends: { crossing: number; corners: [number, number] }[];
-  /** Whether the ends are joined against the middle of the side. */
-  turned: boolean;
 }
 
 /** Order the crossings around a side so that its lines leave the middle whole. */

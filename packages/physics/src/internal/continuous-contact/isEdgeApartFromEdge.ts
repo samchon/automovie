@@ -33,7 +33,10 @@ export function isEdgeApartFromEdge(
 
 const FEATURES: proveApart.IFeatures = {
   spread,
-  rounding: { touching: 6.217248937900877e-15, separated: 7.105427357601002e-15 },
+  rounding: {
+    touching: 6.217248937900877e-15,
+    separated: 7.105427357601002e-15,
+  },
   triangle: false,
 };
 

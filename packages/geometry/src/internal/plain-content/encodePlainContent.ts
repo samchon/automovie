@@ -1,13 +1,14 @@
 import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
-
-import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
+import type { IKnownPart } from "./IKnownPart";
 import type { IPlainBufferKind } from "./IPlainBufferKind";
 import type { IPlainEncoding } from "./IPlainEncoding";
+import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
 import { PLAIN_LARGE } from "./PLAIN_LARGE";
 import { comparePlainKeys } from "./comparePlainKeys";
 import { placeInPlainContent } from "./placeInPlainContent";
+import { settlePlainDoubles } from "./settlePlainDoubles";
 
 /**
  * Write plain data as bytes, so that equal content gives equal bytes.
@@ -19,7 +20,8 @@ import { placeInPlainContent } from "./placeInPlainContent";
  * With `kept` the bytes only name the value and cannot be decoded. The value itself is
  * written in full, and each object in it that is large by its own bytes as the digest of
  * them. So the content alone decides the form, and what is known of a part by `kept` only
- * saves writing it. A `null` there says that the part is not large.
+ * saves writing it. A `null` there says that the part is not large. With the bytes of such
+ * a part beside it, the part is not read again.
  *
  * @reference [LLVM](https://github.com/llvm/llvm-project): data of variable length is
  *   framed before it is joined.
@@ -27,7 +29,7 @@ import { placeInPlainContent } from "./placeInPlainContent";
 export function encodePlainContent(
   value: unknown,
   handles?: WeakSet<object>,
-  kept?: { get(item: object): { readonly digest: string | null } | undefined },
+  kept?: { get(item: object): IKnownPart | undefined },
 ): IPlainEncoding {
   // A start and no limit: the buffer doubles whenever it is full.
   let bytes: Uint8Array = new Uint8Array(256);
@@ -63,8 +65,9 @@ export function encodePlainContent(
   }
 
   function string(text: string): void {
-    length(text.length);
-    let at: number = reserve(text.length * 2);
+    let at: number = reserve(8 + text.length * 2);
+    view.setFloat64(at, text.length, true);
+    at += 8;
     for (let i: number = 0; i < text.length; ++i) {
       const code: number = text.charCodeAt(i);
       bytes[at++] = code & 0xff;
@@ -100,9 +103,20 @@ export function encodePlainContent(
   function list(items: readonly unknown[]): void {
     tag(PLAIN_KINDS.list);
     length(items.length);
-    for (let i: number = 0; i < items.length; ++i)
-      if (items[i] !== undefined || Object.hasOwn(items, i)) write(items[i]);
+    for (let i: number = 0; i < items.length; ++i) {
+      const item: unknown = items[i];
+      // Most long lists hold numbers alone.
+      if (typeof item === "number") number(item);
+      else if (item !== undefined || Object.hasOwn(items, i)) write(item);
       else tag(PLAIN_KINDS.hole);
+    }
+  }
+
+  function number(item: number): void {
+    const at: number = reserve(9);
+    bytes[at] = PLAIN_KINDS.number;
+    view.setFloat64(at + 1, item, true);
+    settlePlainDoubles(view, at + 1, at + 9);
   }
 
   function map(entries: ReadonlyMap<unknown, unknown>): void {
@@ -124,10 +138,8 @@ export function encodePlainContent(
         `Expected plain content${placeInPlainContent(value, item)}`,
       );
     tag(PLAIN_KINDS.record);
-    // By code units. The names of a record are unlike each other.
-    const names: string[] = Object.keys(item).sort(
-      (a: string, b: string): number => (a < b ? -1 : 1),
-    );
+    const names: string[] = Object.keys(item);
+    order(names);
     length(names.length);
     for (const name of names) {
       string(name);
@@ -142,14 +154,8 @@ export function encodePlainContent(
         return tag(PLAIN_KINDS.undefined);
       case "boolean":
         return tag(item ? PLAIN_KINDS.true : PLAIN_KINDS.false);
-      case "number": {
-        tag(PLAIN_KINDS.number);
-        const at: number = reserve(8);
-        if (Number.isNaN(item))
-          view.setBigUint64(at, 0x7ff8000000000000n, true);
-        else view.setFloat64(at, item, true);
-        return;
-      }
+      case "number":
+        return number(item);
       case "string":
         tag(PLAIN_KINDS.string);
         return string(item);
@@ -164,19 +170,22 @@ export function encodePlainContent(
           `Plain content cannot hold a function or symbol${placeInPlainContent(value, item)}`,
         );
     }
-    if (handles?.has(item))
-      throw new Error("A handle escaped its owner");
+    if (handles?.has(item)) throw new Error("A handle escaped its owner");
     // Nothing encloses the value itself.
-    const known: string | null | undefined = active.size > 0
-      ? kept?.get(item)?.digest
+    const known: IKnownPart | undefined = active.size > 0
+      ? kept?.get(item)
       : undefined;
-    if (known) return name(known);
-    const [start, paid]: readonly [number, number] = [offset, payload];
+    if (known?.digest) return name(known.digest);
+    if (known?.bytes) {
+      const at: number = reserve(known.bytes.length);
+      bytes.set(known.bytes, at);
+      return;
+    }
+    const start: number = offset;
+    const paid: number = payload;
     content(item);
     if (!kept || active.size === 0 || offset - start < PLAIN_LARGE) return;
-    const digest: string = digestSha256Bytes(
-      bytes.subarray(start, offset),
-    );
+    const digest: string = digestSha256Bytes(bytes.subarray(start, offset));
     offset = start;
     payload = paid;
     name(digest);
@@ -207,3 +216,20 @@ export function encodePlainContent(
     overhead: offset - payload,
   };
 }
+
+/** Order names by their code units. Those of a record are unlike each other and mostly few, so each is put in at its place. */
+function order(names: string[]): void {
+  if (names.length > FEW) {
+    names.sort((a: string, b: string): number => (a < b ? -1 : 1));
+    return;
+  }
+  for (let index: number = 1; index < names.length; ++index) {
+    const name: string = names[index]!;
+    let at: number = index;
+    for (; at > 0 && names[at - 1]! > name; --at) names[at] = names[at - 1]!;
+    names[at] = name;
+  }
+}
+
+/** Names up to which putting in one by one is the shorter way. It changes no byte. */
+const FEW: number = 24;

@@ -38,7 +38,10 @@ export function declareTakeawayLid(props: {
   const sipRadius = scaled(0.5, sip);
   const lidRadius = difference<Dimension>(rimRadius, scaled(2, wall));
   const top = sum<Dimension>(rim, lidHeight);
-  const spoutPlace = difference<Dimension>(lidRadius, scaled(build.spoutInset, sip));
+  const spoutPlace = difference<Dimension>(
+    lidRadius,
+    scaled(build.spoutInset, sip),
+  );
   const circle = (y: Bind, radius: Bind, segments: number) => [
     {
       center: { x: 0, y },

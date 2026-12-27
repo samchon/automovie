@@ -38,7 +38,11 @@ export function bearLoads(
       known = false;
       for (const { body, link } of [a, b])
         if (body === own.body)
-          for (let at: number = link; at > 0 && !own.moved.parted.has(at); at = own.rig.links[at]!.parent)
+          for (
+            let at: number = link;
+            at > 0 && !own.moved.parted.has(at);
+            at = own.rig.links[at]!.parent
+          )
             open.add(at);
       continue;
     }
@@ -53,9 +57,7 @@ export function bearLoads(
     points.push(point);
   }
   const { loads, root } = loadCoordinates(own, wrenches);
-  const told: Float64Array = loads.map((load, coordinate) =>
-    (open.has(own.rig.coordinates[coordinate]!.link) ? NaN : load));
-  return { loads: told, borne: known && (fixed || bearsRoot()) };
+  return { loads, open, borne: known && (fixed || bearsRoot()) };
 
   function bearsRoot(): boolean {
     const pull: number = length(gravity);
@@ -68,14 +70,18 @@ export function bearLoads(
             ...own.moved.links.map(({ position }) => distance(position, own.centre)),
           );
     const whole: number = pressed > 0 ? pressed : own.mass * pull;
-    return length(root.moment) <= near * whole && length(root.force) * height <= near * whole;
+    return length(root.moment) <= near * whole &&
+      length(root.force) * height <= near * whole;
   }
 }
 
 /** The loads of a body by the forces that are known. */
 interface IBorneLoads {
-  /** Newtons or newton metres of each coordinate toward greater values, `NaN` where a force that is not known passes through it. */
+  /** Newtons or newton metres of each coordinate from the known forces alone. */
   readonly loads: Float64Array;
+
+  /** Links through which an unknown force passes. */
+  readonly open: ReadonlySet<number>;
 
   /** Whether every force is known and all of them together bear the motion. */
   readonly borne: boolean;

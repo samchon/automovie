@@ -1,5 +1,4 @@
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
-
 import { encodePlainContent } from "./encodePlainContent";
 
 /**

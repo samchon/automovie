@@ -1,9 +1,9 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClothProperties } from "../../services/AutoMoviePhysicsClothProperties";
+import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
-import type { IFindingReport } from "../findings/IFindingReport";
 import { WATER } from "../influence/WATER";
 import { clothFlexuralRigidity } from "./clothFlexuralRigidity";
 
@@ -35,7 +35,8 @@ export function prepareClothProperties(
     ? props.id
     : "cloth";
 
-  const densityValid: boolean = props.density > 0 && Number.isFinite(props.density);
+  const densityValid: boolean = props.density > 0 &&
+    Number.isFinite(props.density);
   const density: number = densityValid ? props.density : 0;
   if (!densityValid)
     report.tell(
@@ -157,7 +158,8 @@ function resolveBending(
       return 0;
     }
     if (density === 0) return 0;
-    return report.take(clothFlexuralRigidity(density, props.gravity, props.bendingLength)) ?? 0;
+    return report.take(clothFlexuralRigidity(density, props.gravity, props.bendingLength)) ??
+      0;
   }
   report.tell(
     "missing",

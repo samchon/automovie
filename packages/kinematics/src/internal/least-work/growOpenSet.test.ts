@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -14,6 +15,7 @@ import { withTimed } from "../test/trial/withTimed";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
+import { prepareGraph } from "./prepareGraph";
 import { placedUnknowns } from "./placedUnknowns";
 
 const frame = (link: number): IAutoMovieResolvedFrame =>
@@ -29,10 +31,12 @@ const grow = (statements: readonly IAutoMovieResolvedStatement[], asked: readonl
   const props = {
     staging: { bodies: [{ rig: { couplings: [] } }], statements },
     schedule: { seconds: Float64Array.of(0, 2) },
-    reads: { statements: statements.map(() => ({ may: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }] })) },
+    reads: { ties: [], statements: statements.map(() => ({ moves: Int32Array.of(1, 2), may: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }] })) },
     wanted: asked.map((statement) => ({ statement, target: 0, place: null, attitude: null })),
   } as unknown as AutoMovieKinematicsBaseChecking.IProps;
-  const open = growOpenSet(props, Int32Array.of(0), new Set(), { start: 0, end: 2 }, { unknowns: new Set([1]), statements: new Set() });
+  const open = growOpenSet(props, growOpenSet.prepare(props), new Map())(
+    new Set(), { start: 0, end: 2 }, { unknowns: new Set([1]), statements: new Set() },
+  );
   return [[...open.unknowns].sort(), [...open.statements].sort()];
 };
 
@@ -53,26 +57,20 @@ describe("What joins an open set", (): void => {
       staging: { bodies: [{ rig: { couplings: [] } }, { rig: { couplings: [] } }], statements: [relation, goal] },
       schedule: { seconds: Float64Array.of(0, 2) },
       reads: {
+        ties: [],
         statements: [
-          { may: [{ body: 0, root: false, coordinates: Int32Array.of(0) }, { body: 1, root: true, coordinates: new Int32Array() }] },
-          { may: [{ body: 1, root: true, coordinates: new Int32Array() }] },
+          { moves: Int32Array.of(1, 2), may: [{ body: 0, root: false, coordinates: Int32Array.of(0) }, { body: 1, root: true, coordinates: new Int32Array() }] },
+          { moves: Int32Array.of(2), may: [{ body: 1, root: true, coordinates: new Int32Array() }] },
         ],
       },
       wanted: [],
     } as unknown as AutoMovieKinematicsBaseChecking.IProps;
-    const roots: Int32Array = Int32Array.of(0, 2);
     const placed: ReadonlySet<number> = new Set([2]);
     const heldBy = new Map<number, readonly { readonly relation: number; readonly interval: { readonly start: number; readonly end: number } }[]>([
       [2, [{ relation: 0, interval: { start: 0, end: 2 } }]],
     ]);
-    const open = growOpenSet(
-      props,
-      roots,
-      placed,
-      { start: 0.5, end: 0.5 },
-      { unknowns: new Set(), statements: new Set([1]) },
-      undefined,
-      heldBy,
+    const open = growOpenSet(props, growOpenSet.prepare(props), heldBy)(
+      placed, { start: 0.5, end: 0.5 }, { unknowns: new Set(), statements: new Set([1]) },
     );
     assert.deepEqual([...open.unknowns].sort(), [1]);
     assert.deepEqual([...open.statements].sort(), [0, 1]);
@@ -120,6 +118,7 @@ describe("What joins an open set", (): void => {
               rates: [],
             } as unknown as AutoMovieKinematicsBaseChecking.IProps,
             roots,
+            AutoMovieKinematicsHolderReading.read(timed),
           );
           assert.ok(found.success);
           isPlaced = found.value.some((one) => one.unknown === roots[1]! && one.holder !== undefined);
@@ -177,20 +176,52 @@ describe("What joins an open set", (): void => {
         const violated = { start: 0.6, end: 1.3 };
         const ballRoot: number = roots[1]!;
         const armCoord: number = roots[0]! + 1;
-        const placed = [{ unknown: ballRoot, interval: { start: 0, end: 0.6 } }];
+        const placed = new Map([[ballRoot, [{ unknown: ballRoot, interval: { start: 0, end: 0.6 } }]]]);
+        const plan = prepareGraph(props);
 
-        const shared = correctionTime(props, roots, placed, violated, [], {
+        const shared = correctionTime(props, plan, placed, violated, [], {
           unknowns: new Set([armCoord, ballRoot]),
           statements: new Set(),
-        });
+        }, () => []);
         assert.ok(shared.start < 0.6, `expected growth room before 0.6, got ${shared.start}`);
 
-        const onlyPlaced = correctionTime(props, roots, placed, violated, [], {
+        const onlyPlaced = correctionTime(props, plan, placed, violated, [], {
           unknowns: new Set([ballRoot]),
           statements: new Set(),
-        });
+        }, () => []);
         assert.equal(onlyPlaced.start, 0.6);
       },
     );
+  });
+});
+
+test("one closed interval is decided once per growth even when every open coordinate asks", (): void => {
+  withTimed({
+    ...TRIAL_SETTING, id: "edges", end: atMoment("end"), bodies: [],
+    statements: [momentAt("begin", 0), momentAt("end", 2)],
+  }, ({ staging }) => {
+    for (const count of [1, 8, 32]) {
+      let decisions = 0;
+      const ids = Array.from({ length: count }, (_, i) => i);
+      const expand = growOpenSet({ staging, wanted: [] }, {
+        ties: [], tiesByUnknown: new Map(),
+        statements: [{
+          number: 3, frames: null, may: Int32Array.of(count),
+          get interval() {
+            ++decisions;
+            return { start: 1, end: 2 };
+          },
+        }],
+        statementSlot: new Map([[3, 0]]),
+        statementsByUnknown: new Map(ids.map((i) => [i, [0]])),
+      }, new Map());
+      const begin = { unknowns: new Set(ids), statements: new Set<number>() };
+      assert.deepEqual([...expand(new Set(), { start: 0, end: 1 }, begin).statements], []);
+      assert.equal(decisions, 1);
+      assert.deepEqual([...expand(new Set(), { start: 1, end: 1 }, begin).unknowns], [...ids, count]);
+      assert.equal(decisions, 2);
+      assert.deepEqual([...expand(new Set(), { start: 1, end: 2 }, begin).statements], [3]);
+      assert.equal(decisions, 3);
+    }
   });
 });

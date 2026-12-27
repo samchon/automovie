@@ -114,12 +114,11 @@ describe("A projected translation and the local trust region", (): void => {
     assert.deepEqual([...problem.findings, ...direct.state.findings], []);
   });
 
-  test("a zero angular derivative cannot certify a length, moving axes or a lever", (): void => {
+  test("a zero angular derivative cannot certify a length or moving axes", (): void => {
     const along = { x: 0, y: 1, z: 0 };
     for (const frames of [
       { from: TRIAL_WORLD, to: onBody("moving") },
       { from: onBody("moving"), to: TRIAL_WORLD, along },
-      { from: TRIAL_WORLD, to: onBody("moving", "corner"), along },
     ]) {
       const request = stateBodies({
         bodies: [{ rig: station(0.1) }],
@@ -193,19 +192,26 @@ describe("A projected translation and the local trust region", (): void => {
     }
   });
 
-  test("an off-axis lever still hands a large turn to the iterative search", (): void => {
-    for (const distance of [-2, 2]) {
+  test("a site beside the origin comes as far as the origin does, and only a large turn is left to the ranks", (): void => {
+    for (const distance of [-2, 2]) for (const turnX of [undefined, 30, 90]) {
       const request = stateBodies({
         bodies: [{ rig: station(0.1) }],
-        statements: [wishFrame({ id: "tip", of: onBody("moving", "corner"), hold: { z: distance } })],
+        statements: [wishFrame({ id: "tip", of: onBody("moving", "corner"), hold: { z: distance, ...(turnX === undefined ? {} : { turnX }) } })],
       });
       const problem = stateProblem(askPose(request, { rounds: 20 }));
       const started = readState(problem, beginPose(problem));
       const row = started.rows[1]![0]!;
       assert.ok(row.change[2] !== 0 && row.change[3] !== 0);
-      const direct = tryDirect(problem, started, 20);
-      assert.equal(direct.state, null);
-      assert.equal(direct.rounds, 1);
+      const { state, rounds } = tryDirect(problem, started, 20);
+      if (turnX === 90) {
+        assert.deepEqual({ state, rounds }, { state: null, rounds: 1 });
+        continue;
+      }
+      assert.ok(state !== null && rounds <= 5, `${distance} m and ${turnX} deg take ${rounds} rounds`);
+      const { position: { z }, rotation: { w, x } } = state.pose.bodies[0]!.root;
+      // The corner lies 0.1 m below the origin, so a turn about X lays it at -0.1 sin(turn) along Z.
+      assert.ok(Math.abs(z - 0.1 * 2 * w * x - distance) <= 0.001);
+      if (turnX !== undefined) assert.ok(Math.abs(Math.abs(x) - 0.258819) <= 1e-3);
     }
   });
 });

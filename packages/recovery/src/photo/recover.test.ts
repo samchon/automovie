@@ -164,7 +164,7 @@ test("an invalid portrait crop reaches no detector and leaves the body measured"
   const request: Photo.IPhotoRequest = fixture();
   const crops: (Photo.IPhotoRegion | null)[] = [];
   const result = await Photo.recover({
-    ...request, portrait: { index: 0, region: { top: 0, left: 0, width: NaN, height: 4 } },
+    ...request, portrait: { index: 0, region: { top: 0, left: 0, width: -1, height: 4 } },
     reader: { async read(image, region, signal) {
       crops.push(region);
       return request.reader!.read(image, region, signal);
@@ -190,7 +190,7 @@ test("corrected landmarks refit without another read or confirmation", async () 
     } },
     confirm(detection, index) {
       calls.push("confirm");
-      if (detection.face) detection.face.points[454]!.x = NaN;
+      if (detection.face) detection.face.points[454]!.x += 10;
       return request.confirm(detection, index);
     },
   });

@@ -43,13 +43,17 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
     const own: readonly AutoMovieKinematicsTieCarrying.ILockChange[] = leg.locks.filter(
       (one) => one.lock === lock,
     );
-    const last: AutoMovieKinematicsTieCarrying.ILockChange | undefined = own.at(-1);
+    const last: AutoMovieKinematicsTieCarrying.ILockChange | undefined = own.at(
+      -1,
+    );
     if (last?.stays) continue;
     const holds: boolean = last?.holds ?? false;
     const start: number = Math.max(leg.second, seconds[0]!, seconds[from]!);
     const end: number = Math.min(
       seconds[to]!,
-      ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(timed.staging.statements, resolved).map((body) => finished[body]!),
+      ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(timed.staging.statements, resolved).map((
+        body,
+      ) => finished[body]!),
     );
     if (!(start < end)) continue;
     const measured: IAutoMovieStagedMotion | null = motion();

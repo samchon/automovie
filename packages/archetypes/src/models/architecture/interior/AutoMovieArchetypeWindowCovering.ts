@@ -7,12 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { BLINDS_BUILD as BLINDS } from "../../../internal/window-covering/BLINDS_BUILD";
 import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_COVERING_BANDS";
 import { WINDOW_COVERING_COLORS } from "../../../internal/window-covering/WINDOW_COVERING_COLORS";
 import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WINDOW_COVERING_REFERENCE";
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a curtain's rod, its cloth or a venetian blind. */
 export namespace AutoMovieArchetypeWindowCovering {
@@ -48,7 +51,12 @@ export namespace AutoMovieArchetypeWindowCovering {
     AutoMovieArchetypeWindowCovering.Affordance,
     AutoMovieArchetypeWindowCovering.Dimension
   > {
-    return createWindowCoveringArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createWindowCoveringArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.covering,
+    );
   }
 
   /**
@@ -56,9 +64,9 @@ export namespace AutoMovieArchetypeWindowCovering {
    *
    * - `track`: the slider of a curtain's left leading edge toward `+X`, by up
    *   to `drawTravel` metres. `trackRight` follows it toward `-X`.
-   * - `leftRing1`, `rightRing1` and so on: the sliders of the other rings, from
-   *   the leading edge outward, which follow `track`. The outermost ring of each
-   *   side is fixed; with ten spacings it is ring 10.
+   * - `leftRing0`, `rightRing0` and so on: the sliders of the rings, from the
+   *   leading edge outward, which follow `track`. The outermost ring of each side
+   *   stays where it is; with ten spacings it is ring 10.
    * - `leftHook0`, `rightHook0` and so on: the lowest points of the rings in the
    *   same order, where the cloth's heading hangs, `+Y` down.
    * - `leftHemFoot`, `rightHemFoot`: the outer lower corners of the leading
@@ -198,7 +206,10 @@ export namespace AutoMovieArchetypeWindowCovering {
   }> = WINDOW_COVERING_COLORS;
 
   /** Measurements of a curtain's rod. */
-  export interface ICurtainParams extends Record<CurtainDimension, number> {
+  export interface ICurtainParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Record<CurtainDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
@@ -242,7 +253,7 @@ export namespace AutoMovieArchetypeWindowCovering {
   }
 
   /** Measurements of one side's cloth. */
-  export interface ICurtainPanelParams extends Record<
+  export interface ICurtainPanelParams extends AutoMovieArchetypeDetail.IOptions, Record<
     CurtainPanelDimension,
     number
   > {
@@ -271,7 +282,8 @@ export namespace AutoMovieArchetypeWindowCovering {
   }
 
   /** Measurements of a venetian blind. */
-  export interface IBlindsParams extends Record<BlindsDimension, number> {
+  export interface IBlindsParams
+    extends AutoMovieArchetypeDetail.IOptions, Record<BlindsDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

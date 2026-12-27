@@ -176,7 +176,8 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       return end[1].places[16] - end[0].places[16];
     }
     assert.ok(above(met) > 0, "one lies on the other");
-    assert.ok(fall(0, "passes").success && above(fall(0, "passes")) < -0.04, "stated to pass");
+    const passed = fall(0, "passes");
+    assert.ok(passed.success && above(passed) < -0.04, "stated to pass");
     const miss = fall(0.6, null);
     assert.ok(miss.success, "beside the end of the other");
     assert.equal(miss.value.events.filter(({ kind }) => kind === "impact").length, 0, "near-miss has zero impacts");
@@ -214,6 +215,16 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     const [length, stretch]: [number, number] = [2, 50];
     const found = last(simulate({ bodies: [body(row(20, length), [0], { stretch })] }));
     near(-found[found.length - 2], length + (0.1 * G * length * length) / 2 / stretch, 0.001, "length");
+  });
+
+  test("a cord that hangs at rest tears in the first picture where it cannot bear its own weight", (): void => {
+    // While the rest is searched nothing tears, so only the play can tell it.
+    const [count, length, stretch]: [number, number, number] = [20, 2, 50];
+    const highest: number = (0.1 * G * length * (count - 0.5)) / count / stretch;
+    const pull = (breaks: number): ISimulated => simulate({ bodies: [body(row(count, length, [0, 0, 0], [0, -1, 0]), [0], { stretch, breaks })] });
+    const [torn] = pull(0.9 * highest).events;
+    assert.ok(torn?.kind === "parted" && torn.second <= 1 / 60, `torn at ${torn?.second} s`);
+    assert.deepEqual(pull(1.1 * highest).events, []);
   });
 
   test("a cord over a post holds up to the law of the capstan and slides beyond it", (): void => {
@@ -390,6 +401,25 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       }
     near(lowest, 0.004, 1e-4, "where it lies");
     assert.ok(risen < 2e-4, `it rises again by ${risen} metres`);
+  });
+
+  test.each([0, 0.002, 0.05])("a solid that keeps %s metres clear bears a cord there, or at half of the cord", (clearance): void => {
+    const height: number = Math.max(0.004, clearance);
+    const contacts = [rubs(0.5)], interval = { start: 0, end: 0.5 };
+    const flat = row(4, 0.2, [0, 0.08, 0]);
+    const lies = last(simulate({ bodies: [body(flat, [])], led: [{ ...plate(material), clearance }], contacts, start: lay(flat), interval }));
+    for (let k: number = 1; k < lies.length; k += 3) near(lies[k], height, 1e-3, `height of point ${(k - 1) / 3}`);
+    // One piece lies across a ball, which none of its points meets.
+    const across = row(1, 0.2, [-0.1, 0.08, 0]);
+    const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "stone", radius: 0.02, transform: { position: zero, rotation: still } };
+    const [, left, , , right] = last(simulate({ bodies: [body(across, [])], led: [{ ...plate(material), solid: ball, clearance }], contacts, start: lay(across), interval }));
+    near((left + right) / 2, 0.02 + height, 1e-3, "height of the middle over the ball");
+  });
+
+  test("what passes through a solid minds no clearance", (): void => {
+    const points = row(4, 0.2, [0, 0.05, 0]);
+    const props = { bodies: [body(points, [])], start: lay(points), interval: { start: 0, end: 0.2 }, contacts: [{ ...rubs(0), response: "passes" as const, resists: 1 }] };
+    assert.deepEqual(last(simulate({ ...props, led: [{ ...plate(material), clearance: 0.02 }] })), last(simulate({ ...props, led: [plate(material)] })));
   });
 
   test("a pair does what is stated", (): void => {

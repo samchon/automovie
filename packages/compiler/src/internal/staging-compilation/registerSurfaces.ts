@@ -5,15 +5,11 @@ import type {
   IAutoMovieResolvedRig,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsSurfacePreparing,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
-/** Canonical prepared lines with link ids for O(links) remapping across staging `keep` masks. */
-interface ICanonicalLines {
-  readonly lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[];
-  readonly linkIds: readonly string[];
-}
+import type { borrowSurfaces } from "./borrowSurfaces";
 
 /**
  * Keep the prepared solids of each canonical rig in the session, and let bodies ask for them.
@@ -24,7 +20,9 @@ interface ICanonicalLines {
  */
 export function registerSurfaces(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
+): (
+  context: Source,
+) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
   const canonicalKey = (rig: IAutoMovieResolvedRig): unknown =>
     (rig.whole?.digest || rig.digest) || rig;
   const canonicalLines = records.record<
@@ -73,7 +71,9 @@ export function registerSurfaces(
         const mapped: number | undefined = indexById.get(base.linkIds[i]!);
         if (mapped === undefined) continue;
         const entry: AutoMovieKinematicsSurfacePreparing.ILine = base.lines[i]!;
-        remapped.push(mapped === entry.link ? entry : { ...entry, link: mapped });
+        remapped.push(
+          mapped === entry.link ? entry : { ...entry, link: mapped },
+        );
       }
       return { success: true, value: remapped };
     },
@@ -97,13 +97,35 @@ export function registerSurfaces(
     ...stage,
     bodies: stage.bodies.map((body) => ({
       ...body,
-      lines: askOnce(() => mappedLines(context, body.rig).value),
-      gaps: askOnce(() => canonicalGaps(context, body.rig).value),
+      lines: askOnce(context, (current) => mappedLines(current, body.rig).value),
+      gaps: askOnce(
+        context,
+        (current) => canonicalGaps(current, body.rig).value,
+      ),
     })),
   });
 }
 
-function askOnce<Value>(ask: () => Value): () => Value {
-  let answer: { readonly value: Value } | null = null;
-  return () => (answer ??= { value: ask() }).value;
+type Source = IAutoMovieCompilerQueryContext | ReturnType<typeof borrowSurfaces>["read"];
+
+/** Canonical prepared lines with link ids for O(links) remapping across staging `keep` masks. */
+interface ICanonicalLines {
+  readonly lines: readonly AutoMovieKinematicsSurfacePreparing.ILine[];
+  readonly linkIds: readonly string[];
+}
+
+/**
+ * A prepared body can pass from one pose record to the next. Each record
+ * must borrow the surfaces it uses, even when the solver keeps that body.
+ */
+function askOnce<Value extends object>(
+  context: Source,
+  ask: (current: IAutoMovieCompilerQueryContext) => Value,
+): () => Value {
+  if (typeof context === "function") return () => context(ask);
+  let answer: Value | undefined;
+  return () => {
+    answer ??= ask(context);
+    return answer;
+  };
 }

@@ -18,16 +18,36 @@ import { placeLinks } from "./placeLinks";
 export function prepareWholeRig(given: IAutoMovieResolvedRig): IWholeRig {
   const { whole } = given;
   if (!whole)
-    return { rig: given, leaders: [], values: (values) => values, rates: (_, rates) => rates, read: (posed) => posed };
+    return { rig: given, leaders: [], values: (values) => values, rates: (
+      _,
+      rates,
+    ) => rates, read: (
+      posed,
+    ) => posed };
   const { first, links, coordinates, couplings } = whole;
   const rig: IAutoMovieResolvedRig = given.links.length === links.length
     ? given
-    : { ...given, digest: `${given.digest}/whole`, rig: whole.rig, links, coordinates, couplings };
+    : {
+        ...given,
+        digest: `${given.digest}/whole`,
+        rig: whole.rig,
+        links,
+        coordinates,
+        couplings,
+      };
   const laws: readonly (readonly [coupling: IAutoMovieResolvedRig.ICoupling, follower: number])[] =
-    listRigFollowers(rig, new Set(Array.from({ length: first.coordinate }, (_, one) => one))).flatMap(
-      (follower, index) => (index >= first.coupling ? [[couplings[index]!, follower] as const] : []),
+    listRigFollowers(rig, new Set(Array.from({ length: first.coordinate }, (
+      _,
+      one,
+    ) => one))).flatMap(
+      (follower, index) => (index >= first.coupling
+        ? [[couplings[index]!, follower] as const]
+        : []),
     );
-  const restValues: Float64Array = Float64Array.from(coordinates, ({ rest }) => rest);
+  const restValues: Float64Array = Float64Array.from(
+    coordinates,
+    ({ rest }) => rest,
+  );
   const values = (known: Float64Array, out?: Float64Array): Float64Array => {
     const own: Float64Array =
       out !== undefined && out.length === coordinates.length

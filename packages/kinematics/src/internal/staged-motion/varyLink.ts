@@ -64,7 +64,10 @@ export function varyLink(
     }
     if (way !== 0) out[at] = out[at]! + way;
     if (out[at + 1]! > 0)
-      out[at + 2] = out[at + 2]! + (track !== null ? greatestSize(track, from, to) : Math.abs(curves.still[coordinate]!));
+      out[at +
+        2] =
+        out[at +
+        2]! + (track !== null ? greatestSize(track, from, to) : Math.abs(curves.still[coordinate]!));
   }
 }
 
@@ -141,15 +144,23 @@ function sumRatesSpan(
 ): number {
   const { knots } = track;
   const rates: Float64Array = isAttitude ? track.attRate1! : track.maxRate1;
-  const prefix: Float64Array = isAttitude ? track.prefixAttRate1Area! : track.prefixRate1Area;
+  const prefix: Float64Array = isAttitude
+    ? track.prefixAttRate1Area!
+    : track.prefixRate1Area;
   const last: number = rawLast < first ? first : rawLast;
   if (first === last) {
     const begin: number = Math.max(from, knots[first]!);
     const end: number = Math.min(to, knots[first + 1]!);
     return Math.max(0, end - begin) * rates[first]!;
   }
-  const firstSeconds: number = Math.max(0, knots[first + 1]! - Math.max(from, knots[first]!));
-  const lastSeconds: number = Math.max(0, Math.min(to, knots[last + 1]!) - knots[last]!);
+  const firstSeconds: number = Math.max(
+    0,
+    knots[first + 1]! - Math.max(from, knots[first]!),
+  );
+  const lastSeconds: number = Math.max(
+    0,
+    Math.min(to, knots[last + 1]!) - knots[last]!,
+  );
   const middleArea: number = prefix[last]! - prefix[first + 1]!;
   return firstSeconds * rates[first]! + middleArea + lastSeconds * rates[last]!;
 }

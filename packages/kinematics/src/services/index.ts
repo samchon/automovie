@@ -37,7 +37,6 @@ export * from "./AutoMovieKinematicsPathPlaying";
 export * from "./AutoMovieKinematicsPathTiming";
 export * from "./AutoMovieKinematicsPhaseCut";
 export * from "./AutoMovieKinematicsPoseJoining";
-export * from "./AutoMovieKinematicsPosePrice";
 export * from "./AutoMovieKinematicsPoseSolve";
 export * from "./AutoMovieKinematicsRankedProgram";
 export * from "./AutoMovieKinematicsReach";

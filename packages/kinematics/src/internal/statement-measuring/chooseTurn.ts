@@ -34,10 +34,10 @@ export function chooseTurn(
   const miss = (vector: Float64Array): number =>
     asked.reduce(
       (sum: number, one: IAskedRange | null, axis: number): number => {
+        if (one === null) return sum;
         const value: number = vector[axis]! * DEGREE;
-        return one === null
-          ? sum
-          : sum + Math.max(one.least - value, value - one.most, 0) ** 2;
+        const gap: number = Math.max(one.least - value, value - one.most, 0);
+        return sum + gap * gap;
       },
       0,
     );

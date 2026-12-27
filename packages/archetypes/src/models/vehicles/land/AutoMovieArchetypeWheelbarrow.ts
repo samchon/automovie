@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeWheelbarrow {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | "colors" | Dimension
+    "detail" | "location" | "id" | "colors" | Dimension
   >;
 
   /** Reference handle measurements in metres. */

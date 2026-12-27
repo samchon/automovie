@@ -13,7 +13,6 @@ import { placeDrawLayer } from "./placeDrawLayer";
 import { placePlannedLayer } from "./placePlannedLayer";
 import { planDrawPicture } from "./planDrawPicture";
 import { prepareDrawPlacementMarks } from "./prepareDrawPlacementMarks";
-import { samplePlayedTrails } from "./samplePlayedTrails";
 
 /**
  * Place the subject at a second as the shot its picture shows, after sampling
@@ -49,9 +48,7 @@ export async function placeDrawPlacementSecond(
     : undefined;
   const placed = planned === undefined ? (preparedPlacement ?? null) : planned;
   const trails: IAutoMovieInspectionTrail[] =
-    request.trail.length === 0
-      ? []
-      : await samplePlayedTrails(name, scene, request, seconds);
+    request.trail.length === 0 ? [] : await placement.trails(request, seconds);
 
   function forget(): void {
     placement.settled = null;

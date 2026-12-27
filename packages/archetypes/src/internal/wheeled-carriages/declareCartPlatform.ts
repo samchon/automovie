@@ -8,8 +8,6 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartBody } from "./ICartBody";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * A floor to stand on ahead of the axle, open behind, with a siding round its front
  * and sides and a rim along its top.
@@ -106,3 +104,5 @@ export function declareCartPlatform(axle: string): ICartBody {
     constraints: [],
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

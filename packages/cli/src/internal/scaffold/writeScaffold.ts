@@ -3,12 +3,13 @@ import * as path from "node:path";
 
 import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 import type { IInstructionInstallation } from "./IInstructionInstallation";
+import type { IWorkspaceCompletion } from "./IWorkspaceCompletion";
 import { completeWorkspaceFile } from "./completeWorkspaceFile";
 import { createScaffold } from "./createScaffold";
 import { installInstructions } from "./installInstructions";
 import { isScaffoldInstruction } from "./isScaffoldInstruction";
+import { planWorkspaceFile } from "./planWorkspaceFile";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
-import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
 
 /**
  * Write a scaffold into a directory and report the written, kept and removed
@@ -40,20 +41,22 @@ export function writeScaffold(
       );
   }
   const files: Record<string, string> = createScaffold(props);
+  // An existing workspace file is planned before anything is written, so one that is not valid stops the install.
+  let local: IWorkspaceCompletion | null = null;
   if (Object.hasOwn(files, "pnpm-workspace.yaml")) {
     const localWorkspace: string = path.join(directory, "pnpm-workspace.yaml");
     const workspaceStat: fs.Stats | null = readStat(localWorkspace);
     if (workspaceStat !== null) {
       if (!workspaceStat.isFile())
         throw new Error(`${localWorkspace} exists and is not a file.`);
-      validateWorkspaceFile(localWorkspace);
+      local = planWorkspaceFile(localWorkspace);
     }
   }
   if (workspaceFile !== undefined)
-    completeWorkspaceFile(
+    completeWorkspaceFile(planWorkspaceFile(
       workspaceFile,
       props.kind === "workspace-production" ? props.member : undefined,
-    );
+    ));
   const instructions: IInstructionInstallation = installInstructions(
     directory,
     Object.fromEntries(
@@ -68,7 +71,11 @@ export function writeScaffold(
     if (isScaffoldInstruction(relative)) continue;
     const file: string = path.join(directory, relative);
     if (fs.existsSync(file)) {
-      if (relative === "pnpm-workspace.yaml" && completeWorkspaceFile(file))
+      if (
+        relative === "pnpm-workspace.yaml" &&
+        local !== null &&
+        completeWorkspaceFile(local)
+      )
         written.push(relative);
       else kept.push(relative);
       continue;
@@ -139,23 +146,5 @@ function readStat(target: string): fs.Stats | null {
   } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
-  }
-}
-
-/** Validate an existing workspace file before writing any scaffold file. */
-function validateWorkspaceFile(file: string): void {
-  const source: string = fs.readFileSync(fs.realpathSync(file), "utf8");
-  try {
-    renderScaffoldWorkspace({
-      type: "complete",
-      directory: path.dirname(file),
-      source,
-    });
-  } catch (error: unknown) {
-    if (error instanceof Error && error.message.includes(file)) throw error;
-    throw new Error(
-      `Invalid ${file}: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
   }
 }

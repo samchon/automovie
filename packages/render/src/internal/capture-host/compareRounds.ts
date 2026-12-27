@@ -21,13 +21,13 @@ import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
 import { compareRasters } from "../raster-processing/compareRasters";
 import { createRasterSheet } from "../raster-processing/createRasterSheet";
-import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { finishRasterSheet } from "../raster-processing/finishRasterSheet";
 import { CAPTURE_AMBIGUOUS_CAUSE } from "./CAPTURE_AMBIGUOUS_CAUSE";
 import type { ICaptureRowPair } from "./ICaptureRowPair";
 import { compareCaptureInspection } from "./compareCaptureInspection";
 import { decideCaptureComparison } from "./decideCaptureComparison";
+import { decodeRoundPictures } from "./decodeRoundPictures";
 import { pairCaptureRows } from "./pairCaptureRows";
 
 /**
@@ -155,21 +155,20 @@ export async function compareRounds(
       now,
       cause,
     );
-    const oldPicture: IAutoMovieRasterImage | null =
-      old?.success === true
-        ? await decodeRasterPng(await folder.read(old.file, true))
-        : null;
-    const nowPicture: IAutoMovieRasterImage | null =
-      now?.success === true
-        ? await decodeRasterPng(await folder.read(now.file))
-        : null;
+    const [oldPicture, nowPicture]: Awaited<ReturnType<typeof decodeRoundPictures>> =
+      await decodeRoundPictures(
+        old?.success === true ? await folder.read(old.file, true) : null,
+        now?.success === true ? await folder.read(now.file) : null,
+      );
     let difference: IAutoMovieRasterImage | null = null;
     let final: IAutoMovieCaptureCellComparison = entry;
     if (
       entry.state === "paired" &&
       entry.mode === "difference" &&
       oldPicture !== null &&
-      nowPicture !== null
+      nowPicture !== null &&
+      // The entry already states that nothing changed.
+      oldPicture !== nowPicture
     ) {
       if (
         oldPicture.width !== nowPicture.width ||

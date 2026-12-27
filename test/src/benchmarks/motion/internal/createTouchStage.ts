@@ -1,9 +1,9 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 
-import type { sdkStand } from "./sdkStand.ts";
 import type { IMotionStage } from "../stages/IMotionStage.ts";
 import { TOUCH_CASES } from "./TOUCH_CASES.ts";
 import type { loadCast } from "./loadCast.ts";
+import type { sdkStand } from "./sdkStand.ts";
 
 /**
  * Declare one staging in which a subject comes to a block that stands still, and submit what
@@ -20,7 +20,8 @@ export function createTouchStage(
   modules: createTouchStage.IModules,
   name: string,
 ): createTouchStage.IStage {
-  if (!Object.hasOwn(TOUCH_CASES, name)) throw new Error(`No case ${name}. There are ${Object.keys(TOUCH_CASES).join(", ")}.`);
+  if (!Object.hasOwn(TOUCH_CASES, name))
+    throw new Error(`No case ${name}. There are ${Object.keys(TOUCH_CASES).join(", ")}.`);
   return TOUCH_CASES[name as keyof typeof TOUCH_CASES](compiler, modules);
 }
 

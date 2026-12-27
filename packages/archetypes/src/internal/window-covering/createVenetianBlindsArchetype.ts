@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelJoint,
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
@@ -55,8 +54,6 @@ export function createVenetianBlindsArchetype(
   const tasselDiameter = { dimension: "tasselDiameter" } as const;
   const tasselRadius = mul<Dimension>(0.5, tasselDiameter);
   const fitting = mul<Dimension>(build.fitting, headHeight);
-  // The slats, from the lowest up, share the run between the two rails evenly.
-  const slats = Array.from({ length: params.slatCount }, (_, slat) => slat);
   const run = sub(sub<Dimension>(drop, headHeight), bottomHeight);
   const stackPitch = { dimension: "stackPitch" } as const;
   const barTop = add(
@@ -87,15 +84,7 @@ export function createVenetianBlindsArchetype(
     relations: [{ type: "above", things: ["bottom-bar", "tassel"] }],
     parts: [
       boxPart<Dimension>("head-rail", width, headHeight, headDepth, colors.slats),
-      ...slats.map((slat) =>
-        boxPart<Dimension>(
-          `slat-${slat}`,
-          width,
-          { dimension: "slatThickness" },
-          slatDepth,
-          colors.slats,
-        ),
-      ),
+      boxPart<Dimension>("slat", width, { dimension: "slatThickness" }, slatDepth, colors.slats),
       boxPart<Dimension>("bottom-bar", width, bottomHeight, slatDepth, colors.slats),
       boxPart<Dimension>("tilter", fitting, fitting, fitting, colors.fittings),
       boxPart<Dimension>("cord-lock", fitting, fitting, fitting, colors.fittings),
@@ -152,26 +141,6 @@ export function createVenetianBlindsArchetype(
         },
         child: { part: "head-rail", align: { y: "max" } },
       },
-      ...slats.map(
-        (slat): Node<IAutoMovieModelConnection> => ({
-          parent: {
-            part: null,
-            spread: {
-              index: slat,
-              count: params.slatCount,
-              course: {
-                type: "line",
-                along: "y",
-                align: "min",
-                length: run,
-                space: "evenly",
-              },
-            },
-            offset: { y: barTop },
-          },
-          child: { part: `slat-${slat}` },
-        }),
-      ),
       {
         parent: { part: null, offset: { y: barTop } },
         child: { part: "bottom-bar", align: { y: "max" } },
@@ -191,8 +160,16 @@ export function createVenetianBlindsArchetype(
       {
         id: "lift",
         kind: "slider",
-        // The highest slat's stop below the head rail also stops the bar.
         at: { part: "bottom-bar", axes: "model", facing: upright },
+        // Raised, every slat takes one pitch of the stack, and the bar hangs one more below.
+        travel: {
+          point: { part: "bottom-bar", align: { y: "max" } },
+          plane: {
+            part: "head-rail",
+            align: { y: "min" },
+            offset: { y: mul(-params.slatCount - 1, stackPitch) },
+          },
+        },
         carries: ["bottom-bar"],
         rides: null,
       },
@@ -220,65 +197,69 @@ export function createVenetianBlindsArchetype(
         carries: ["wand"],
         rides: null,
       },
-      ...slats.flatMap(
-        (slat): readonly Node<IAutoMovieModelJoint<Affordance>>[] => [
+    ],
+    repeats: [
+      {
+        // The slats, from the lowest up, share the run between the two rails evenly.
+        parts: ["slat"],
+        at: { part: null, offset: { y: barTop } },
+        course: {
+          type: "line",
+          along: "y",
+          align: "min",
+          length: run,
+          space: "evenly",
+        },
+        count: params.slatCount,
+        joints: [
           {
-            id: `slatLift${slat}`,
+            id: "slatLift",
             kind: "slider",
-            at: {
-              part: `slat-${slat}`,
-              axes: "model",
-              facing: upright,
-            },
-            ...(slat === params.slatCount - 1
-              ? {
-                  travel: {
-                    point: { part: `slat-${slat}` },
-                    plane: {
-                      part: "head-rail",
-                      align: { y: "min" },
-                      offset: { y: mul<Dimension>(-1, stackPitch) },
-                    },
-                  },
-                }
-              : {}),
+            at: { part: "slat", axes: "model", facing: upright },
             carries: [],
             rides: null,
           },
           {
-            id: `slat${slat}`,
+            id: "slat",
             kind: "hinge",
             at: {
-              part: `slat-${slat}`,
+              part: "slat",
               facing: {
                 out: { x: 1, y: 0, z: 0 },
                 along: { x: 0, y: 0, z: 1 },
               },
             },
-            carries: [`slat-${slat}`],
-            rides: `slatLift${slat}`,
+            carries: ["slat"],
+            rides: "slatLift",
           },
         ],
-      ),
+        couplings: [
+          geared<Dimension>("slat", "slatTilt"),
+          {
+            // A slat hangs still until the stack below reaches it.
+            type: "pickup",
+            id: "slatPickup",
+            leader: { of: "slatLift" },
+            follower: { of: "slatLift", copy: "next" },
+            point: { part: "slat" },
+            against: { part: "slat", copy: "next" },
+            gap: stackPitch,
+          },
+        ],
+      },
     ],
     rig: {
       couplings: [
         geared<Dimension>("cordPull", "lift"),
-        ...slats.flatMap((slat) => [
-          {
-            // The slat hangs still until the stack below reaches it.
-            type: "pickup" as const,
-            id: `slatPickup${slat}`,
-            leader: { of: slat === 0 ? "lift" : `slatLift${slat - 1}` },
-            follower: { of: `slatLift${slat}` },
-            point: slat === 0
-              ? { part: "bottom-bar", align: { y: "max" as const } }
-              : { part: `slat-${slat - 1}` },
-            against: { part: `slat-${slat}` },
-            gap: stackPitch,
-          },
-          geared<Dimension>(`slat${slat}`, "slatTilt"),
-        ]),
+        {
+          type: "pickup",
+          id: "barPickup",
+          leader: { of: "lift" },
+          follower: { of: "slatLift0" },
+          point: { part: "bottom-bar", align: { y: "max" } },
+          against: { part: "slat", copy: "first" },
+          gap: stackPitch,
+        },
       ],
     },
     sites: touching([

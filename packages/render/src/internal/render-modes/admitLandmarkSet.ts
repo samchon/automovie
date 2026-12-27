@@ -17,11 +17,9 @@ export function admitLandmarkSet(set: IAutoMovieLandmarkSet): void {
       0,
     );
     // Shares such as 1/3 add up to one but for the rounding of each sum.
-    const whole: boolean =
-      Math.abs(weight - 1) <= source.length * Number.EPSILON * 4;
-    if (!whole)
+    if (Math.abs(weight - 1) > source.length * Number.EPSILON * 4)
       refuse(`needs weights of point "${id}" that add up to 1, not ${weight}`);
-    if (cover !== undefined && cover !== 0 && !isPositive(cover))
+    if (cover !== undefined && cover < 0)
       refuse(`needs a cover of point "${id}" of at least 0 m, not ${cover}`);
   }
   for (const shape of set.layers.flat()) {
@@ -30,19 +28,15 @@ export function admitLandmarkSet(set: IAutoMovieLandmarkSet): void {
     for (const id of ends)
       if (!known.has(id)) refuse(`draws a ${shape.type} at no point "${id}"`);
     const size: number = shape.type === "disc" ? shape.radius : shape.width;
-    if (!isPositive(size))
+    if (size <= 0)
       refuse(
         `needs a size above 0 of the ${shape.type} at "${ends.join('" to "')}", not ${size}`,
       );
   }
-  if (set.height !== undefined && !isPositive(set.height))
+  if (set.height !== undefined && set.height <= 0)
     refuse(`needs a picture height above 0, not ${set.height}`);
 
   function refuse(fault: string): never {
     throw new Error(`The landmark set "${set.id}" ${fault}`);
   }
-}
-
-function isPositive(value: number): boolean {
-  return value > 0 && value < Infinity;
 }

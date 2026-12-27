@@ -5,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { VALVE_COLORS } from "../../../internal/plumbing-fixtures/VALVE_COLORS";
 import { VALVE_MODELS } from "../../../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../../../internal/plumbing-fixtures/VALVE_UNITS";
 import { createValve } from "../../../internal/plumbing-fixtures/createValve";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A gate valve on a pipe, whose handwheel lifts the gate. */
 export namespace AutoMovieArchetypeValve {
@@ -40,7 +43,12 @@ export namespace AutoMovieArchetypeValve {
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
   > {
-    return createValve(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createValve(physical, seed),
+      detail,
+      FITTING_DETAILS.valve,
+    );
   }
 
   /**
@@ -123,7 +131,8 @@ export namespace AutoMovieArchetypeValve {
   export interface IParams
     extends
       Partial<Record<Published, number>>,
-      Record<Exclude<Dimension, Published>, number> {
+      Record<Exclude<Dimension, Published>, number>,
+      Detail.IOptions {
     /**
      * `published`, when absent, is a model read. `specimen` is a valve the
      * author measured, who then states its bore, height and wheel.

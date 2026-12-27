@@ -54,7 +54,7 @@ test("puts each nosing one riser up and one tread on, the last onto a landing as
   // IBC 1011.6: a landing as deep as the flight is wide, which need not pass 48 in.
   const depth: number = Math.min(stairs.dimensions.width!, 48 * AutoMovieArchetypeUnits.INCH);
   near(site(stairs, "landing").frame.translation, { x: 0, y: 0.6, z: 0.9 + depth / 2 });
-  assert.ok(Math.abs((site(stairs, "landing").depth ?? NaN) - depth) <= 1e-12);
+  assert.ok(Math.abs(site(stairs, "landing").depth! - depth) <= 1e-12);
 });
 
 test("holds each rail's gripping top the rail height above every nosing, 1.5 in in from the flight's edge", (): void => {
@@ -62,7 +62,7 @@ test("holds each rail's gripping top the rail height above every nosing, 1.5 in 
   const radius: number = 0.02;
   const hyp: number = Math.hypot(0.15, 0.3);
   const half: number = stairs.dimensions.width! / 2;
-  assert.ok(Math.abs((stairs.dimensions.slant ?? NaN) - hyp) <= 1e-12);
+  assert.ok(Math.abs(stairs.dimensions.slant! - hyp) <= 1e-12);
   for (const side of ["leftRail", "rightRail"] as const) {
     const mid: IAutoMovieVector3 = site(stairs, side).frame.translation;
     // ADA 505.5: 1.5 in clear between the rail and the flight's edge, to the millimetre.

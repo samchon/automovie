@@ -26,14 +26,16 @@ export function leastRows(
     if (!cost) break;
     if (tolerance > 0 && rows.every((row) => Math.abs(row) <= tolerance)) break;
     const slopes: number[][] = slopesOf(read, at, rows);
-    const fall: number[] = at.map((_, k) => -rows.reduce((sum, row, i) => sum + row * slopes[i]![k]!, 0));
+    const fall: number[] = at.map(
+      (_, k) => -rows.reduce((sum, row, i) => sum + row * slopes[i]![k]!, 0),
+    );
     const open: number[] = [...at.keys()].filter(
       (k) => fall[k] !== 0 && !(at[k] === 0 && fall[k]! < 0) && !(at[k] === 1 && fall[k]! > 0),
     );
     if (!open.length) break;
-    const square: number[][] = open.map((a) => open.map((b) =>
-      slopes.reduce((sum, row) => sum + row[a]! * row[b]!, 0),
-    ));
+    const square: number[][] = open.map((a) =>
+      open.map((b) => slopes.reduce((sum, row) => sum + row[a]! * row[b]!, 0)),
+    );
     const size: number = Math.max(...square.map((row, i) => row[i]!));
     const next = advance(open, square, size, fall, cost);
     if (!next) break;
@@ -48,7 +50,9 @@ export function leastRows(
   ): { at: readonly number[]; rows: readonly number[] } | undefined {
     for (; damping < 1e12; damping *= 8) {
       const step = solveDenseSystem(
-        square.map((row, i) => row.map((value, j) => value + (i === j ? damping * size : 0))),
+        square.map((row, i) =>
+          row.map((value, j) => value + (i === j ? damping * size : 0)),
+        ),
         open.map((k) => fall[k]!),
       );
       if (!step) continue;

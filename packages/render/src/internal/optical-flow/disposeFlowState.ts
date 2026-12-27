@@ -9,6 +9,7 @@ export function disposeFlowState(state: IFlowState): void {
   state.flow.dispose();
   for (const material of state.places.values()) material.dispose();
   state.places.clear();
+  state.topologies.clear();
   state.pair.single.dispose();
   state.pair.double.dispose();
   state.table?.dispose();

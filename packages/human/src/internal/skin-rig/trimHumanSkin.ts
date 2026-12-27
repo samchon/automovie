@@ -22,11 +22,16 @@ export function trimHumanSkin(
 ): IAutoMovieConstructionRealization.IMesh & {
   /** Owner, station from 0 to 1 along the owner's span, and phase. */
   readonly normalizedCoordinates: Float64Array;
+  /** Stations at 0 and at 1 of each owner's span, two for each owner. Both are zero without a vertex. */
+  readonly stationSpans: Float64Array;
   normalize(owner: number, station: number): number;
 } {
   const count: number = source.positions.length / 3;
   const { vertices, rows }: AutoMovieGeometryMeshInspectionOperations.ICompactMeshVertices =
-    AutoMovieGeometryMeshInspectionOperations.compactMeshVertices(count, source.indices);
+    AutoMovieGeometryMeshInspectionOperations.compactMeshVertices(
+      count,
+      source.indices,
+    );
   function keep(values: ArrayLike<number>): number[] {
     const kept: number[] = [];
     for (const v of vertices)
@@ -66,6 +71,9 @@ export function trimHumanSkin(
       coordinates,
       (value: number, i: number): number =>
         i % 3 === 1 ? normalize(coordinates[i - 1]!, value) : value,
+    ),
+    stationSpans: Float64Array.from(
+      spans.flatMap(({ from, to }) => (from > to ? [0, 0] : [from, to])),
     ),
     normalize,
   };

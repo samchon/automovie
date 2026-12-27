@@ -15,15 +15,14 @@ export const DOOR_LEAF: Readonly<
   force: AutoMovieArchetypeBand.value(
     "N",
     22.2,
-    noted(DOOR_ADA, "404.2.9, design the interior door at the 5 lbf (22.2 N) opening-force limit"),
+    noted(
+      DOOR_ADA,
+      "404.2.9, design the interior door at the 5 lbf (22.2 N) opening-force limit",
+    ),
   ),
-  mass: AutoMovieArchetypeBand.value(
-    "kg",
-    74 * AutoMovieArchetypeUnits.POUND,
-    {
-      type: "web",
-      title: "Masonite 36 by 80 inch six-panel solid-core prehung composite unit, specification weight 74 lb",
-      address: "https://www.lowes.com/pd/Masonite-Traditional-Primed-6-Panel-Solid-Core-Molded-Composite-Pre-Hung-Door-Common-36-in-x-80-in-Actual-37-5-in-x-81-5-in/1000053923",
-    },
-  ),
+  mass: AutoMovieArchetypeBand.value("kg", 74 * AutoMovieArchetypeUnits.POUND, {
+    type: "web",
+    title: "Masonite 36 by 80 inch six-panel solid-core prehung composite unit, specification weight 74 lb",
+    address: "https://www.lowes.com/pd/Masonite-Traditional-Primed-6-Panel-Solid-Core-Molded-Composite-Pre-Hung-Door-Common-36-in-x-80-in-Actual-37-5-in-x-81-5-in/1000053923",
+  }),
 };

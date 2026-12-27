@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
@@ -9,6 +12,7 @@ import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairTile } from "./IHumanHairTile";
 import { dyeHumanHair } from "./dyeHumanHair";
+import { halveHumanHairTurn } from "./halveHumanHairTurn";
 
 /**
  * Draw the hairs of every lock into the picture of its own strip.
@@ -54,10 +58,16 @@ export function bakeHumanHairLocks(
     : blend.pigment.map((value: number, c: number): number =>
       blend.share * blend.white[c]! + (1 - blend.share) * value) as unknown as AutoMovieVector3Tuple;
   const diameter: number = DIAMETER * FULL / count;
-  cards.forEach((card: IHumanHairLockCard, i: number): void => draw(card, i, tiles[i]!));
+  cards.forEach((card: IHumanHairLockCard, i: number): void =>
+    draw(card, i, tiles[i]!),
+  );
   return { size: SIZE, tiles, shade, flow };
 
-  function draw(card: IHumanHairLockCard, i: number, { x, y, width: w, height: h }: IHumanHairTile): void {
+  function draw(
+    card: IHumanHairLockCard,
+    i: number,
+    { x, y, width: w, height: h }: IHumanHairTile,
+  ): void {
     const { group: { members }, paths, deep, crossed, length }: IHumanHairLockCard = card;
     const axis: number = deep ? 1 : 0;
     const cells: Float32Array = new Float32Array(CELL * w * h);
@@ -116,7 +126,11 @@ export function bakeHumanHairLocks(
             const half: number = Math.max(1, mass) / 2;
             const low: number = place - half;
             const high: number = place + half;
-            for (let column: number = Math.max(0, Math.floor(low)); column < Math.min(w, high); ++column) {
+            for (
+              let column: number = Math.max(0, Math.floor(low));
+              column < Math.min(w, high);
+              ++column
+            ) {
               const part: number = (Math.min(column + 1, high) - Math.max(column, low)) * mass / (2 * half);
               const at: number = CELL * (w * row + column);
               cells[at]! += part;
@@ -126,59 +140,143 @@ export function bakeHumanHairLocks(
               cells[at + 4]! += part * sine;
               cells[at + 5]! += part * depth;
               cells[at + 6]! += part * open;
-              for (let c: number = 0; c < 3; ++c) cells[at + 7 + c]! += part * dye[c]!;
+              for (let c: number = 0; c < 3; ++c)
+                cells[at + 7 + c]! += part * dye[c]!;
             }
           }
         }
       }
     });
-    for (let row: number = -pad; row < h + pad; ++row) {
-      const level: number = Math.max(0, Math.min(h - 1, row));
-      const tRow: number = (level + 0.5) / h;
-      const rim: number = (0.19 - 0.1 * back(card, tRow)) * (0.65 + 0.35 * U.smoothstepBetween(0, 0.15, tRow));
-      for (let column: number = -pad; column < w + pad; ++column) {
-        const inner: number = Math.max(0, Math.min(w - 1, column));
-        const at: number = CELL * (w * level + inner);
+    const light = (grey: number, column: number): number =>
+      Math.min(
+        1,
+        decodeHumanSrgb(Math.min(1, grey)) * Math.max(0.28, 1 + 0.64 * grain[column]!),
+      );
+    const places: Float64Array = Float64Array.from(
+      { length: w },
+      (_: unknown, column: number): number =>
+        Math.min(column + 0.5, w - column - 0.5),
+    );
+    // A texel without hair shows the mean colour under the grain of its column, and none of it.
+    const bare: Uint8Array = Uint8Array.from(
+      { length: 3 * w },
+      (_: unknown, i: number): number =>
+        encodeHumanSrgb(light(BARE, Math.floor(i / 3)) * mean[i % 3]!),
+    );
+    for (let row: number = 0; row < h; ++row) {
+      const t: number = (row + 0.5) / h;
+      const rim: number = (0.19 -
+        0.1 * back(card, t)) *
+        (0.65 +
+        0.35 * U.smoothstepBetween(0, 0.15, t));
+      const entered: number = 0.42 + 0.58 * U.smoothstepBetween(0, entry, t);
+      const left: number = 1 - U.smoothstepBetween(0.84, 1, t);
+      for (let column: number = 0; column < w; ++column) {
+        const at: number = CELL * (w * row + column);
         const to: number = 4 * (SIZE * (y + row) + x + column);
         const mass: number = cells[at]!;
-        const over = (channel: number, empty: number): number => mass > 0 ? cells[at + channel]! / mass : empty;
-        const edge: number = Math.min(1, Math.min(inner + 0.5, w - inner - 0.5) / Math.max(1.5, 0.095 * w));
-        const cover: number = Math.min(254 / 255, 1 - AutoMovieGeometryMath.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))));
-        const tone: number = Math.min(1, Math.max(0, 0.5 + (over(2, 0.5) - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
-        const grey: number = (229 + 0.27 * (255 * over(1, 0.5) - 128) + 0.38 * (255 * tone - 128) +
-          0.08 * (255 * over(5, 0.5) - 128)) / 255;
-        const light: number = Math.min(1, decodeHumanSrgb(Math.min(1, grey)) * Math.max(0.28, 1 + 0.64 * grain[inner]!));
-        for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanSrgb(light * over(7 + c, mean[c]!));
-        const t: number = (level + 0.5) / h;
-        const opacityArg: number = (1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST;
-        const expNeg2: number = AutoMovieGeometryMath.exp(-2 * opacityArg);
-        const opacity: number = MOST * (1 - expNeg2) / (1 + expNeg2);
-        const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        const shown: number = opacity * inside * (0.42 + 0.58 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.84, 1, t));
-        shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));
-        const cosine: number = over(3, 1);
-        const sine: number = over(4, 0);
-        // Half the doubled angle, then a quarter turn to across the hair.
-        const angle: number = AutoMovieGeometryMath.atan2(sine, cosine) / 2;
-        flow[to] = Math.round(127.5 + 127.5 * AutoMovieGeometryMath.cos(angle));
-        flow[to + 1] = Math.round(127.5 - 127.5 * AutoMovieGeometryMath.sin(angle));
-        flow[to + 2] = Math.round(255 * Math.min(1, AutoMovieGeometryMath.hypot(cosine, sine)));
-        flow[to + 3] = Math.round(255 * over(6, 1));
+        if (mass === 0) {
+          for (let c: number = 0; c < 3; ++c)
+            shade[to +
+            c] = bare[3 * column +
+            c]!;
+          flow.fill(255, to, to + 4);
+          flow[to + 1] = 128;
+          continue;
+        }
+        const edge: number = Math.min(
+          1,
+          places[column]! / Math.max(1.5, 0.095 * w),
+        );
+        const cover: number = Math.min(
+          254 / 255,
+          1 - AutoMovieGeometryMath.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))),
+        );
+        const tone: number = Math.min(
+          1,
+          Math.max(
+            0,
+            0.5 + (cells[at + 2]! / mass - 0.5) * Math.sqrt(1 + Math.min(2, mass)),
+          ),
+        );
+        const shine: number = light(
+          greyAt(cells[at + 1]! / mass, tone, cells[at + 5]! / mass),
+          column,
+        );
+        for (let c: number = 0; c < 3; ++c)
+          shade[to +
+          c] = encodeHumanSrgb(shine * (cells[at + 7 + c]! / mass));
+        const thinned: number = AutoMovieGeometryMath.exp(
+          -2 * ((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST),
+        );
+        const opacity: number = MOST * (1 - thinned) / (1 + thinned);
+        const inside: number = U.smoothstepBetween(0, rim, places[column]! / w);
+        const shown: number = opacity * inside * entered * left;
+        shade[to +
+          3] =
+          Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[column]!));
+        const cosine: number = cells[at + 3]! / mass;
+        const sine: number = cells[at + 4]! / mass;
+        const length: number = Math.sqrt(cosine * cosine + sine * sine);
+        // A quarter turn leads to across the hair.
+        const [along, aside]: readonly [number, number] = halveHumanHairTurn(
+          cosine,
+          sine,
+          length,
+        );
+        flow[to] = Math.round(127.5 + 127.5 * along);
+        flow[to + 1] = Math.round(127.5 - 127.5 * aside);
+        flow[to + 2] = Math.round(255 * Math.min(1, length));
+        flow[to + 3] = Math.round(255 * (cells[at + 6]! / mass));
+      }
+    }
+    // The gap around a picture goes on with its outermost texels.
+    for (const picture of [shade, flow]) {
+      for (let row: number = 0; row < h; ++row) {
+        const from: number = 4 * (SIZE * (y + row) + x);
+        const to: number = from + 4 * (w - 1);
+        for (let column: number = 1; column <= pad; ++column) {
+          picture.copyWithin(from - 4 * column, from, from + 4);
+          picture.copyWithin(to + 4 * column, to, to + 4);
+        }
+      }
+      const top: number = 4 * (SIZE * y + x - pad);
+      const bottom: number = top + 4 * SIZE * (h - 1);
+      for (let row: number = 1; row <= pad; ++row) {
+        picture.copyWithin(top - 4 * SIZE * row, top, top + 4 * (w + 2 * pad));
+        picture.copyWithin(
+          bottom + 4 * SIZE * row,
+          bottom,
+          bottom + 4 * (w + 2 * pad),
+        );
       }
     }
   }
 
   /** How far a strip lies behind the head and near its middle plane, at a share of its length. */
-  function back({ rails, along, columns }: IHumanHairLockCard, v: number): number {
+  function back(
+    { rails, along, columns }: IHumanHairLockCard,
+    v: number,
+  ): number {
     let row: number = 1;
     while (row < along.length - 1 && along[row]! < v) ++row;
     const middle = (axis: number): number =>
-      (rails[3 * columns * row + axis]! + rails[3 * columns * (row + 1) - 3 + axis]!) / 2 - centre[axis]!;
-    return U.smoothstepBetween(0.004, 0.073, -(middle(0) + 0.01)) * (1 - U.smoothstepBetween(0.055, 0.125, Math.abs(middle(2))));
+      (rails[3 * columns * row +
+        axis]! +
+        rails[3 * columns * (row +
+        1) - 3 +
+        axis]!) / 2 -
+        centre[axis]!;
+    return U.smoothstepBetween(0.004, 0.073, -(middle(0) + 0.01)) *
+      (1 -
+      U.smoothstepBetween(0.055, 0.125, Math.abs(middle(2))));
   }
 
   /** Put a hair on the rows that its strip kept: where it lies across, and half the strip's width there. */
-  function project({ group: { members }, rails, along, rows, columns, paths, halves, deep }: IHumanHairLockCard, m: number): Float64Array {
+  function project(
+    { group: { members }, rails, along, rows, columns, paths, halves, deep }: IHumanHairLockCard,
+    m: number,
+  ): Float64Array {
     const out: Float64Array = new Float64Array(2 * points);
     const size: number = 3 * columns;
     let row: number = 1;
@@ -188,22 +286,40 @@ export function bakeHumanHairLocks(
       while (row < rows.length - 1 && v > along[rows[row]!]!) ++row;
       const a: number = rows[row - 1]!;
       const b: number = rows[row]!;
-      const t: number = Math.min(1, Math.max(0, (v - along[a]!) / (along[b]! - along[a]! || 1)));
+      const t: number = Math.min(
+        1,
+        Math.max(0, (v - along[a]!) / (along[b]! - along[a]! || 1)),
+      );
       let dot: number = 0;
       let square: number = 0;
       for (let k: number = 0; k < 3; ++k) {
         const rail = (side: number): number =>
-          rails[size * a + side + k]! + t * (rails[size * b + side + k]! - rails[size * a + side + k]!);
+          rails[size * a +
+            side +
+            k]! +
+            t * (rails[size * b +
+            side +
+            k]! -
+            rails[size * a +
+            side +
+            k]!);
         const left: number = rail(0);
         const half: number = (rail(size - 3) - left) / 2;
-        dot += (positions[3 * (points * members[m]! + j) + k]! - left - half) * half;
+        dot +=
+          (positions[3 * (points * members[m]! +
+          j) +
+          k]! -
+          left -
+          half) * half;
         square += half * half;
       }
       // Where the rails all but fold, the place in the lock is the safer one.
       const width: number = halves[2 * j + (deep ? 1 : 0)]!;
       const base: number = paths[at + (deep ? 1 : 0)]!;
       const trust: number = Math.min(1, 2 * square / (width * width));
-      out[2 * j] = base + trust * Math.max(-0.8, Math.min(0.8, dot / Math.max(1e-12, square) - base));
+      out[2 *
+        j] =
+        base + trust * Math.max(-0.8, Math.min(0.8, dot / Math.max(1e-12, square) - base));
       out[2 * j + 1] = Math.max(0.0003, 0.42 * width, Math.sqrt(square));
     }
     return out;
@@ -214,13 +330,21 @@ export function bakeHumanHairLocks(
  * Grain across one strip, about zero, at three breadths of hair. One that is finer than the
  * columns of the picture is left out.
  */
-function streak({ deep, halves }: IHumanHairLockCard, i: number, columns: number): Float64Array {
+function streak(
+  { deep, halves }: IHumanHairLockCard,
+  i: number,
+  columns: number,
+): Float64Array {
   let breadth: number = 0;
-  for (let at: number = deep ? 1 : 0; at < halves.length; at += 2) breadth += 4 * halves[at]! / halves.length;
+  for (let at: number = deep ? 1 : 0; at < halves.length; at += 2)
+    breadth += 4 * halves[at]! / halves.length;
   const hairs: number = Math.min(120, Math.max(3, breadth / 0.00032));
   const print: number = hairs / columns;
   const start: number = 99 * (0.61803399 * i % 1);
-  return Float64Array.from({ length: columns }, (_: unknown, column: number): number => {
+  return Float64Array.from({ length: columns }, (
+    _: unknown,
+    column: number,
+  ): number => {
     const u: number = start + print * (column + 0.5);
     return grainAt(u) * (1 - U.smoothstepBetween(0.55, 1.3, print)) +
       0.85 * grainAt(0.38 * u) * (1 - U.smoothstepBetween(1.35, 3, print)) +
@@ -239,25 +363,41 @@ function grainAt(u: number): number {
  * Set the pictures in a grid whose gaps last for the smaller levels of the image. A strip has
  * dozens of hairs across it and changes little along them, so its picture is the wider way across.
  */
-function arrange(count: number): { readonly pad: number; readonly tiles: IHumanHairTile[] } {
+function arrange(
+  count: number,
+): { readonly pad: number; readonly tiles: IHumanHairTile[] } {
   let least: number = Infinity;
   let columns: number = 1;
   let rows: number = count;
   for (let x: number = 1; x <= Math.min(count, Math.floor(SIZE / 6)); ++x) {
     const y: number = Math.ceil(count / x);
     if (y > Math.floor(SIZE / 6)) continue;
-    const cost: number = (x * y - count) / count + 0.25 * Math.abs(AutoMovieGeometryMath.log(x / (0.4 * y)));
+    const cost: number = (x * y -
+      count) / count +
+      0.25 * Math.abs(AutoMovieGeometryMath.log(x / (0.4 * y)));
     if (cost < least) [least, columns, rows] = [cost, x, y];
   }
   let pad: number = 1;
-  while (pad < 8 && SIZE % (2 * pad) === 0 && SIZE >= Math.max(columns, rows) * 12 * pad) pad *= 2;
+  while (
+    pad < 8 &&
+    SIZE % (2 *
+    pad) === 0 &&
+    SIZE >= Math.max(columns, rows) * 12 * pad
+  )
+    pad *= 2;
   const width: number = Math.floor(SIZE / (columns * pad)) * pad;
   const height: number = Math.floor(SIZE / (rows * pad)) * pad;
   return {
     pad,
-    tiles: Array.from({ length: count }, (_: unknown, i: number): IHumanHairTile => ({
-      x: i % columns * width + pad, y: Math.floor(i / columns) * height + pad, width: width - 2 * pad, height: height - 2 * pad,
-    })),
+    tiles: Array.from(
+      { length: count },
+      (_: unknown, i: number): IHumanHairTile => ({
+        x: i % columns * width + pad,
+        y: Math.floor(i / columns) * height + pad,
+        width: width - 2 * pad,
+        height: height - 2 * pad,
+      }),
+    ),
   };
 }
 
@@ -268,6 +408,21 @@ function hash(value: number): number {
   v = Math.imul(v ^ (v >>> 15), 0x846ca68b);
   return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
 }
+
+/** Grey of a texel by the shade, the tone and the depth of its hairs, each from zero to one. */
+function greyAt(shade: number, tone: number, depth: number): number {
+  return (229 +
+    0.27 * (255 * shade -
+    128) +
+    0.38 * (255 * tone -
+    128) +
+    0.08 * (255 * depth -
+    128)) /
+    255;
+}
+
+/** Grey of a texel without hair. */
+const BARE: number = greyAt(0.5, 0.5, 0.5);
 
 /** Edge of the pictures, texels. */
 const SIZE: number = 2048;

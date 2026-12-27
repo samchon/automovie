@@ -5,7 +5,6 @@ import {
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,7 +12,6 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
-import type { IMovedBody } from "./IMovedBody";
 import type { IMovingFrame } from "./IMovingFrame";
 import type { IRelationForce } from "./IRelationForce";
 import type { IWeighedBody } from "./IWeighedBody";
@@ -22,12 +20,10 @@ import { actingInfluence } from "./actingInfluence";
 import { cutBodies } from "./cutBodies";
 import { instantRange } from "./instantRange";
 import { missingBody } from "./missingBody";
-import { moveBodies } from "./moveBodies";
 import { nameStatement } from "./nameStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { readRelationForces } from "./readRelationForces";
 import { sampleSeen } from "./sampleSeen";
-import { weighBody } from "./weighBody";
 
 /**
  * The power of all joints of a body together: the rate of its energy less the work of its
@@ -39,16 +35,19 @@ import { weighBody } from "./weighBody";
  * where that acts, so a surface that rolls does none.
  *
  * Nothing bounds a power between two readings, so the answer over a time is one by samples.
+ *
+ * @param measure Reads what the contacts bear.
  */
 export function sourcePower(
   context: IMeasureContext,
   body: number,
   interval: IAutoMovieMotionInterval,
+  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(
+    context,
+  ),
 ): IMeasureSource {
   const { motion, staging } = context;
-  const resolved: IAutoMovieResolvedBody = staging.bodies[body]!;
-  const { gravity, tolerance } = staging.staging;
-  const measure = prepareBearingMeasure(context);
+  const { tolerance } = staging.staging;
   const open = (missing: string): IMeasureOpen => ({
     type: "open",
     missing,
@@ -64,17 +63,8 @@ export function sourcePower(
       side,
     );
     if (absent) return absent;
-    const links: (body: number) => IMovedBody = moveBodies(
-      motion,
-      second,
-      side,
-    );
-    const own: IWeighedBody | string = weighBody(
-      body,
-      resolved,
-      links(body),
-      gravity,
-    );
+    const { read: links, weigh } = measure.at(second, side);
+    const own: IWeighedBody | string = weigh(body);
     if (typeof own === "string") return open(own);
     const forces: readonly IRelationForce[] | string = readRelationForces(
       context,

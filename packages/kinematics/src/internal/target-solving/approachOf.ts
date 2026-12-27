@@ -29,7 +29,8 @@ export function approachOf(
     approach = statement.begin?.approach;
     if (approach === undefined) return null;
     const behind: Approach | undefined = statement.end?.approach;
-    lastMoment = relationMomentStart(statement, moments, "lead") - momentsOf(behind);
+    lastMoment =
+      relationMomentStart(statement, moments, "lead") - momentsOf(behind);
     lastCoordinate -=
       (statement.end?.stiff?.length ??
       0) + (behind?.own?.length ??

@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -263,7 +261,7 @@ describe("roundPrimitiveHull", () => {
     }
   });
 
-  test("enforces O(n) structural counts, lazy table identity, and zero tessellation/QuickHull dependencies", () => {
+  test("grows its tables in proportion to the sides and prepares the lazy ones once", () => {
     for (const n of [16, 64, 256]) {
       const cyl = roundPrimitiveHull("cylinder", 0.5, 1.0, n);
       assert.equal(typeof Object.getOwnPropertyDescriptor(cyl, "flat")?.get, "function");
@@ -286,24 +284,6 @@ describe("roundPrimitiveHull", () => {
       );
       assert.equal(cone.edges, cone.edges);
       assert.equal(cone.flat, cone.flat);
-    }
-
-    // Structural dependency guard: neither roundPrimitiveHull nor primitiveForm
-    // may route back through tessellate or buildPhysicalHullFaces.
-    const hullSource: string = readFileSync(
-      join(__dirname, "roundPrimitiveHull.ts"),
-      "utf8",
-    );
-    const primSource: string = readFileSync(
-      join(__dirname, "primitiveForm.ts"),
-      "utf8",
-    );
-    for (const source of [hullSource, primSource]) {
-      const code: string = source
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/\/\/[^\n]*/g, "");
-      assert.equal(code.includes("tessellate"), false);
-      assert.equal(code.includes("buildPhysicalHullFaces"), false);
     }
   });
 

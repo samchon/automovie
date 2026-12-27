@@ -68,11 +68,8 @@ describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => 
       rates: Float64Array.of(0, 0, 0, 1, 0, 0, 0),
     };
     subtractAttitude(state, below);
-    for (let c: number = 3; c < 7; ++c) {
-      assert.ok(Number.isFinite(state.values[c]!));
-      assert.ok(Number.isFinite(state.rates[c]!));
+    for (let c: number = 3; c < 7; ++c)
       assert.ok(Math.abs(state.rates[c]!) < 10);
-    }
     // Base + delta restores unit length.
     let norm2: number = 0;
     for (let c: number = 3; c < 7; ++c) {

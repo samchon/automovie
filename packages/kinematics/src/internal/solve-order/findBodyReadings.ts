@@ -1,13 +1,11 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedPart,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import { pushedBodies } from "../least-work/pushedBodies";
 import { listUnknowns } from "../staging-reading/listUnknowns";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import type { IActiveSet } from "./IActiveSet";
 import type { IAdditionSides } from "./IAdditionSides";
 import type { IBodyReading } from "./IBodyReading";
@@ -21,7 +19,7 @@ import { frameBodies } from "./frameBodies";
 import { hangingMoments } from "./hangingMoments";
 import { keptUnknowns } from "./keptUnknowns";
 import { listTimes } from "./listTimes";
-import { readSet } from "./readSet";
+import type { prepareSets } from "./prepareSets";
 
 /**
  * Tell which bodies need the movement of which others, and when.
@@ -29,30 +27,15 @@ import { readSet } from "./readSet";
  * Every set of statements that holds at one time is ordered with all bodies open. What acts
  * on a body changes it only behind the moment at which it begins. What hangs on a contact
  * whose second is still to be found is left out, as if nobody came.
+ *
+ * @param sets Who needs whom under any set of statements of this staging.
  */
 export function findBodyReadings(
   { staging, schedule, reads, open: contacts, requests = [] }: AutoMovieKinematicsStretchOrder.IProps,
+  { roots, ways, read: readOnce }: ReturnType<typeof prepareSets>,
 ): IBodyReadings {
   const { bodies, statements } = staging;
   const { seconds } = schedule;
-  const roots: Int32Array = numberUnknowns(staging);
-  const fixed: ReadonlySet<number> = new Set<number>(
-    bodies.flatMap((body, number: number): readonly number[] => (body.fixed
-      ? [roots[number]!]
-      : [])),
-  );
-  const open: readonly IAutoMovieResolvedPart.IUnknown[] =
-    listUnknowns(
-      roots,
-      new Set<number>(
-        Array.from({ length: roots[bodies.length]! }, (
-          _,
-          unknown: number,
-        ): number => unknown).filter(
-          (one: number): boolean => fixed.has(one) === false,
-        ),
-      ),
-    );
   const intervals: readonly (IAutoMovieMotionInterval | null)[] = listTimes(
     staging,
     schedule,
@@ -141,7 +124,7 @@ export function findBodyReadings(
       for (const reader of sides.changed) for (const body of sides.read) {
         if (body === reader) continue;
         const stated: number = seconds[bodies[body]!.to]!;
-        const last: number = Number.isNaN(stated) ? seconds[1]! : stated;
+        const last: number = stated < Infinity ? stated : seconds[1]!;
         const at: number = Math.min(last, ...Array.from(seconds).filter((
           second: number,
         ): boolean => second >= interval.end + sides.ahead));
@@ -152,14 +135,10 @@ export function findBodyReadings(
 
   /** Join what is read in one set after another to one reading. */
   function addSets(sets: readonly IActiveSet[]): void {
-    const known: Map<string, ISetReadings> = new Map<string, ISetReadings>();
     const seen: Set<number> = new Set<number>();
     let running: Map<string, IBodyReading> = new Map<string, IBodyReading>();
     for (const set of sets) {
-      const key: string = set.statements.join();
-      const now: ISetReadings = known.get(key) ??
-        readSet(staging, reads, open, set.statements);
-      known.set(key, now);
+      const now: ISetReadings = readOnce(set.statements);
       const next: Map<string, IBodyReading> = new Map<string, IBodyReading>();
       now.reads.forEach((others, reader: number): void => {
         for (const body of others) {
@@ -201,7 +180,7 @@ export function findBodyReadings(
     request: number,
   ): void {
     const own: number = bodies.length + request;
-    const end: number = Number.isNaN(seconds[to]!) ? seconds[1]! : seconds[to]!;
+    const end: number = seconds[to]! < Infinity ? seconds[to]! : seconds[1]!;
     for (const body of leaders)
       readings.push({ reader: own, body, from: seconds[from]!, to: end, closed: true, at: null, mutual: false });
     for (const statement of readers) {
@@ -227,7 +206,7 @@ export function findBodyReadings(
       if (second > start) continue;
       for (
         const { body } of
-        listUnknowns(roots, keptUnknowns(staging, roots, reads, statement, value))
+        listUnknowns(roots, keptUnknowns(staging, roots, ways, reads, statement, value))
       )
         for (const reader of movers.get(statement) ?? [])
           if (labels[reader] !== labels[body])
@@ -241,10 +220,7 @@ export function findBodyReadings(
     contact: number,
   ): IContactWait {
     const second: number = seconds[moment]!;
-    const { labels, movers }: ISetReadings = readSet(
-      staging,
-      reads,
-      open,
+    const { labels, movers }: ISetReadings = readOnce(
       Int32Array.from(
         Array.from(intervals.keys()).filter((one: number): boolean => {
           const interval: IAutoMovieMotionInterval | null = intervals[one]!;

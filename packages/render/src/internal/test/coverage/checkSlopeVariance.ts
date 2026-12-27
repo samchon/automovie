@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMaterial } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -25,7 +26,7 @@ export function checkSlopeVariance(
   const texels: number = 64;
   const roughness: number = 0.2;
   const bytes: readonly (readonly number[])[] = [1, -1].map((side: number): readonly number[] =>
-    [side * Math.sin(THREE.MathUtils.degToRad(LEAN)), 0, Math.cos(THREE.MathUtils.degToRad(LEAN))]
+    [side * AutoMovieGeometryMath.sin(THREE.MathUtils.degToRad(LEAN)), 0, AutoMovieGeometryMath.cos(THREE.MathUtils.degToRad(LEAN))]
       .map((value: number): number => Math.round((value + 1) * 127.5)));
   /** A map whose texels all lean, in turn to both sides or all to one. */
   function relief(turns: boolean, repeat: number): THREE.DataTexture {
@@ -44,16 +45,18 @@ export function checkSlopeVariance(
   /** The width that the slopes of the map add, from the bytes that are stored. */
   function widened(): number {
     const [left, right] = bytes.map((texel) => texel.map((byte: number): number => byte / 127.5 - 1));
-    const mean: number = Math.hypot(...left!.map((value: number, axis: number): number => (value + right![axis]!) / 2));
+    const middle = (axis: number): number => (left![axis]! + right![axis]!) / 2;
+    const mean: number = AutoMovieGeometryMath.hypot(middle(0), middle(1), middle(2));
     const kept: number = Math.min(1, mean + Math.sqrt(3) / 255);
-    return (roughness ** 4 + (2 * (1 - kept ** 2)) / (kept * (3 - kept ** 2))) ** 0.25;
+    const square: number = kept * kept;
+    return AutoMovieGeometryMath.pow(AutoMovieGeometryMath.pow(roughness, 4) + (2 * (1 - square)) / (kept * (3 - square)), 0.25);
   }
   const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(size, size);
   const before: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
   const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   camera.position.z = 2;
   const light: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1);
-  light.position.set(0, Math.sin(Math.PI / 6), Math.cos(Math.PI / 6));
+  light.position.set(0, 0.5, (Math.sqrt(3) / 2));
   const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 2);
   /** The red byte in the middle of a white metal, lit from 30 degrees above. */
   function draw(rough: number, texture: THREE.Texture | null): number {

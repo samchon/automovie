@@ -85,7 +85,7 @@ function salutes(): readonly IStagedCase[] {
 }
 
 function waves(): readonly IStagedCase[] {
-  const { count = 0, cycle = 0.5 } = SIGNS.waveWide.times;
+  const { passes = 0, cycle = 0.5 } = SIGNS.waveWide.times;
   return [
     ...([["friendly", "wave", "right"], ["enthusiastic", "waveWide", "left"], ["subtle", "waveSmall", "right"], ["royalParade", "waveRoyal", "left"]] as const).map(([manner, sign, side]) => signCase(`gesture-wave-${manner}`, sign, { side })),
     // The trunk sways to one side in the first half of each wave and to the other in the second.
@@ -93,7 +93,7 @@ function waves(): readonly IStagedCase[] {
       both: true,
       also: [playRows("sways", 0.8, [
         [0, { "spine.abduction": 0 }],
-        ...Array.from({ length: 2 * count }, (_, index): playRows.IRow => [index === 0 ? cycle / 4 : cycle / 2, { "spine.abduction": index % 2 === 0 ? 4 : -4 }]),
+        ...Array.from({ length: 2 * passes }, (_, index): playRows.IRow => [index === 0 ? cycle / 4 : cycle / 2, { "spine.abduction": index % 2 === 0 ? 4 : -4 }]),
         [cycle / 4, { "spine.abduction": 0 }],
       ])],
     }),

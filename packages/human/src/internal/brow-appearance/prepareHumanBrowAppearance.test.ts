@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -38,11 +39,11 @@ function ridge(rise: number): number {
 const CANTHI: readonly (readonly [number, number])[] = [[1.856432, 2.585245], [4.445859, 2.663991]];
 
 /**
- * The medial head, lateral-third arch peak (75% across eye), and uplifted tail
- * of the canonical female brow in `HUMAN_BROW_LANDMARKS`, centimetres.
+ * Middle of a woman's brow at its head, over the outer rim of the iris and at its tail, centimetres: the lower edge
+ * stands 1.85, 1.89 and 2.1 over the eye line and the brow is 0.85, 0.61 and 0.3 high.
  */
 const MIDDLE: readonly (readonly [number, number])[] =
-  [[1.50, 4.18], [3.80, 4.58], [5.30, 4.28]];
+  [[1.50, 4.899618], [3.80, 4.819618], [5.30, 4.874618]];
 
 /** Height in the average face that lies on the fixture's eye line, centimetres. */
 const BASE: number = 2.624618;
@@ -141,7 +142,7 @@ test("tint, density and thickness invalidate only their own side and dependencie
     );
     let width: number = 0;
     for (let i: number = 0; i < positions.length; i += 6)
-      width += Math.hypot(positions[i + 4]! - positions[i + 1]!, positions[i + 5]! - positions[i + 2]!);
+      width += AutoMovieGeometryMath.hypot(positions[i + 4]! - positions[i + 1]!, positions[i + 5]! - positions[i + 2]!);
     return [Math.max(...ys) - Math.min(...ys), width];
   }
   const [spread, width]: ReturnType<typeof measure> = measure(left!);
@@ -174,7 +175,7 @@ test("a brow stands over its own eye as the average face's does, at any size and
       for (let i: number = 0; i < set.count; ++i) {
         // Every hair is lit as the forehead under it, whichever side it is on.
         const slope: number = (1000 * positions[3 * i + 1]! - 2 * scale - rise) / ROUND;
-        const facing: number = (normals[3 * i]! + slope * normals[3 * i + 1]!) / Math.hypot(1, slope);
+        const facing: number = (normals[3 * i]! + slope * normals[3 * i + 1]!) / AutoMovieGeometryMath.hypot(1, slope);
         assert.ok(facing > 0.99, `${set.side} ${scale} ${i}: ${facing}`);
       }
       const roots: [number, number][] = Array.from({ length: countOf(set) }, (_: unknown, hair: number) => {
@@ -216,7 +217,7 @@ test("the gap places the inner ends, and the length stretches every hair", (): v
       const root: number = 3 * CORNERS * hair;
       const tip: number = root + 3 * (CORNERS - 2);
       inner = Math.min(inner, 1000 * positions[root + 2]!);
-      length += 1000 * Math.hypot(positions[tip + 1]! - positions[root + 1]!, positions[tip + 2]! - positions[root + 2]!) /
+      length += 1000 * AutoMovieGeometryMath.hypot(positions[tip + 1]! - positions[root + 1]!, positions[tip + 2]! - positions[root + 2]!) /
         countOf(set);
     }
     return [inner, length];
@@ -237,15 +238,15 @@ test("a brow that does not stand over its eye is drawn and named", (): void => {
     };
   }
   // The brow spans 38 mm, so its mean may lie 13.3 mm from the eye's centre,
-  // and its lowest station, 15.55 mm above the eye corners, must clear the centre by 3.23.
+  // and its lowest station, 21.85 mm above the eye corners, must clear the centre by 3.23.
   function judge(y: number, z: number): readonly string[] {
     const findings: IHumanAppearanceFinding[] = [];
     assert.equal(prepareHumanBrowAppearance(moved(y, z))(pair(), findings).length, 2);
     return findings.map(({ path }): string => path);
   }
   const both: readonly string[] = ["browPair.left", "browPair.right"];
-  assert.deepEqual(judge(0.011, 0), []);
-  assert.deepEqual(judge(0.013, 0), both);
+  assert.deepEqual(judge(0.018, 0), []);
+  assert.deepEqual(judge(0.019, 0), both);
   assert.deepEqual(judge(0, 0.02), both);
 });
 
@@ -285,10 +286,10 @@ test.each(SCALES)("brows follow a unilateral raise, a head turn and the pose's r
     for (let i: number = 0; i < after.positions.length; i += 3) {
       const [x, y, z]: Float32Array = before.positions.subarray(i, i + 3);
       // A metre away, single precision holds a coordinate to 2 ** -24.
-      assert.ok(Math.hypot(
+      assert.ok(AutoMovieGeometryMath.hypot(
         after.positions[i]! - z!, after.positions[i + 1]! - y!, after.positions[i + 2]! - 1 + x!,
-      ) < 3 * 2 ** -24);
-      assert.ok(Math.hypot(
+      ) < 3 / 16_777_216);
+      assert.ok(AutoMovieGeometryMath.hypot(
         after.normals[i]! - before.normals[i + 2]!, after.normals[i + 1]! - before.normals[i + 1]!,
         after.normals[i + 2]! + before.normals[i]!,
       ) < 2e-3);
@@ -313,7 +314,7 @@ test.each(SCALES)("each hair runs from a root to a fine tip in a dye and a shade
     const { positions }: IHumanBrowDraw = set.sample(skin.bodyMesh.positions);
     function width(row: number): number {
       const [a, b]: number[] = [6 * row, 6 * row + 3];
-      return Math.hypot(positions[b! + 1]! - positions[a! + 1]!, positions[b! + 2]! - positions[a! + 2]!);
+      return AutoMovieGeometryMath.hypot(positions[b! + 1]! - positions[a! + 1]!, positions[b! + 2]! - positions[a! + 2]!);
     }
     assert.equal(set.shades.length, countOf(set));
     for (let hair: number = 0; hair < countOf(set); ++hair) {
@@ -358,7 +359,7 @@ test("absent landmarks leave out only a demanded side, in left to right order", 
   assert.deepEqual(judge(pair(), prepareHumanBrowAppearance(bare)), ["browPair.left", "browPair.right"]);
   const unaligned: IHumanBrowSkin = { ...skin, coordinates: skin.coordinates.subarray(3) };
   assert.throws((): void => { prepareHumanBrowAppearance(unaligned)(pair()); }, /aligned/u);
-  input.right.density = NaN;
+  input.right.density = -1;
   assert.deepEqual(judge(input), ["browPair.right.density"]);
   input.right.density = 2;
   input.right.thickness = 0;
@@ -438,7 +439,7 @@ test.each(SCALES)("cards lie on the skin's own faces and hold as much hair as th
   }
 });
 
-test("brow arch peaks in the lateral third, tail stays above head, and male brows sit lower and fuller", (): void => {
+test("a woman's brow rises to the outer corner of the eye, and a man's sinks towards it and is fuller", (): void => {
   const femaleSkin: IHumanBrowSkin = { ...fixture(10), sex: "female" };
   const maleSkin: IHumanBrowSkin = { ...fixture(10), sex: "male" };
   const female: IHumanBrowSet = prepareHumanBrowAppearance(femaleSkin)(pair())[1]!;
@@ -470,7 +471,7 @@ test("brow arch peaks in the lateral third, tail stays above head, and male brow
     let midW: number = 0;
     for (let h: number = 0; h < hairs; ++h) {
       const a: number = 3 * (CORNERS * h + 4);
-      midW += 1000 * Math.hypot(pos[a + 4]! - pos[a + 1]!, pos[a + 5]! - pos[a + 2]!);
+      midW += 1000 * AutoMovieGeometryMath.hypot(pos[a + 4]! - pos[a + 1]!, pos[a + 5]! - pos[a + 2]!);
     }
     return {
       headY: 1000 * line.stations[0]![1],
@@ -483,15 +484,35 @@ test("brow arch peaks in the lateral third, tail stays above head, and male brow
   };
   const f = measureBrow(femaleSkin, female);
   const m = measureBrow(maleSkin, male);
-  // Westmore lateral-third arch (70-80% across eye) and non-drooping tail on both sexes.
-  assert.ok(f.peakEyePct >= 70 && f.peakEyePct <= 80, `female peak ${f.peakEyePct}%`);
-  assert.ok(m.peakEyePct >= 70 && m.peakEyePct <= 80, `male peak ${m.peakEyePct}%`);
-  assert.ok(f.tailY > f.headY, `female tail ${f.tailY} vs head ${f.headY}`);
-  assert.ok(m.tailY > m.headY, `male tail ${m.tailY} vs head ${m.headY}`);
-  // Male brow sits ~3 mm lower at head, flatter in arch, fuller in band and strand width.
-  assert.ok(f.headY - m.headY > 2.5 && f.headY - m.headY < 4.2, `drop ${f.headY - m.headY}`);
-  assert.ok(m.peakY - m.headY < f.peakY - f.headY - 1.5, `arch ${m.peakY - m.headY} vs ${f.peakY - f.headY}`);
+  // The survey reads a woman's brow highest over the outer corner of the eye, 1 mm over the inner one. A man's stands as
+  // high as hers over the inner corner and sinks from there, to 2.6 mm lower over the outer one.
+  assert.ok(f.peakEyePct > 90 && f.peakEyePct < 115, `female peak ${f.peakEyePct}%`);
+  assert.ok(Math.abs(f.headY - m.headY) < 0.5, `heads ${f.headY} and ${m.headY}`);
+  assert.ok(m.peakY - m.headY < 0.1, `male peak ${m.peakY} vs head ${m.headY}`);
+  assert.ok(f.tailY - m.tailY > 2 && f.tailY - m.tailY < 4, `tails ${f.tailY} and ${m.tailY}`);
+  // His is fuller in band and strand width.
   assert.ok(m.bandWidth > f.bandWidth + 1.5, `band ${m.bandWidth} vs ${f.bandWidth}`);
   // Realistic terminal brow hair caliber (~0.08-0.14 mm, not vanishing 0.02 mm).
   assert.ok(f.midStrandW > 0.08 && m.midStrandW > f.midStrandW, `strandW f=${f.midStrandW} m=${m.midStrandW}`);
+});
+
+
+test("a raised arm at jaw height changes neither brow", (): void => {
+  const skin = fixture();
+  const { positions, indices } = skin.bodyMesh;
+  const base = positions.length / 3;
+  const owners = [...skin.owners, "arm.left"];
+  const measure = (owner: number) => {
+    const surface = {
+      positions: [...positions, -0.03, -0.065, -0.2, -0.04, -0.065, -0.2, -0.03, -0.066, -0.2],
+      indices: [...indices!, base, base + 1, base + 2],
+      coordinates: Float64Array.from([...skin.coordinates, owner, 0, 0, owner, 0, 0, owner, 0, 0]),
+      owners,
+    };
+    const boundaries = deriveHumanLidMargins(surface);
+    return (["left", "right"] as const).map((side) =>
+      fitHumanBrowLine({ ...skin, owners, coordinates: surface.coordinates }, surface, boundaries, side)!.fullness);
+  };
+  assert.deepEqual(measure(owners.length - 1), [0, 0]);
+  assert.deepEqual(measure(0), [1, 1]);
 });

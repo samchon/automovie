@@ -7,10 +7,13 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
 import type { IStatementLook } from "./IStatementLook";
+import type { KeptPart } from "./KeptPart";
 import { comparedFrames } from "./comparedFrames";
 import { followRound } from "./followRound";
 import { movementParts } from "./movementParts";
 import { prepareStatementPose } from "./prepareStatementPose";
+import { prepareWanted } from "./prepareWanted";
+import { rootWithin } from "./rootWithin";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementBounds } from "./statementBounds";
@@ -20,24 +23,33 @@ import { statementBounds } from "./statementBounds";
  * follow, does not hold.
  *
  * @param wanted That place, or `null` for a statement that compares two frames.
+ * @param kept Gives the parts that stand from the last look. Absent, all are read.
+ * @param rolled The round side of a relation, from whoever has followed it already.
  */
 export function statementFaults(
   props: AutoMovieKinematicsBaseChecking.IProps,
   number: number,
   wanted: AutoMovieKinematicsBaseChecking.IWanted | null,
   interval: IAutoMovieMotionInterval,
+  kept: KeptPart = () => null,
+  rolled: IStatementLook["rolled"] = followRound(props, number),
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const look: IStatementLook = {
     number,
-    wanted,
+    wanted: wanted === null ? null : prepareWanted(props, number, wanted),
     bounds: statementBounds(one, schedule.seconds),
-    rolled: followRound(props, number),
+    rolled,
   };
   const readPose = prepareStatementPose(props, number);
   return searchFaults({
     held: one.statement.type === "relation",
+    ...(wanted === null && rolled === null && one.statement.type === "goal" && one.statement.aim.type === "frame"
+      ? { within: (part: IAutoMovieMotionInterval, first: ISampled) => rootWithin(one, props.pieces, part, first) }
+      : {}),
+    // A round surface has rolled since its begin, so each second of it reads all before.
+    ...(look.rolled === null ? { kept } : {}),
     parts: movementParts(
       props,
       one,

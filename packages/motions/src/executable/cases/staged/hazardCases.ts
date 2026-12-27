@@ -18,12 +18,12 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
+import { circled } from "./circled";
 import { companyCase } from "./companyCase";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
@@ -84,7 +84,7 @@ function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingS
   return [
     AutoMovieMotionSign.give({
       id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff",
-      times: { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...SIGNS.wardOff.times }, stood: STAGE_START,
+      times: { passes: 0, cycle: 0.5, keep: 1, back: 0.5, ...SIGNS.wardOff.times }, stood: STAGE_START,
     }),
     ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", AXES.up, "wards/shown", { least: limbs.arm(0.09) })),
   ];
@@ -131,7 +131,7 @@ function steppedBack(lead: AutoMovieBodySide): IStagedCase {
 /** Looks to the left, to the right and behind, the last one with the trunk, and may ask with open palms. */
 function confused(asks: boolean): IStagedCase {
   // Two metres away, as high as the chest.
-  const around = (degrees: number): IAutoMovieFrameReference => shifted(held(onPart("a", "chest"), STAGE_START), { x: 2 * Math.sin((degrees * Math.PI) / 180), z: 2 * Math.cos((degrees * Math.PI) / 180) });
+  const around = (degrees: number): IAutoMovieFrameReference => circled(held(onPart("a", "chest"), STAGE_START), { z: 2 }, "y", degrees);
   const rows = [["left", 50, 0.4], ["right", -50, 1.9], ["behind", -105, 3.5]] as const;
   const [turned, straight] = [{ "spine.twist": -18, "chest.twist": -30 }, { "spine.twist": 0, "chest.twist": 0 }];
   const puzzled: playRows.IShown = { browDownLeft: 0.45, browDownRight: 0.1, browInnerUp: 0.4, mouthPressLeft: 0.25, mouthPressRight: 0.25 };
@@ -221,7 +221,7 @@ function box(): IPlacedModel {
 function bears(): readonly IAutoMovieStagingStatement[] {
   return [
     inHand.round("left", "box", "leftGrip", HANDLE, { turn: 180 }), propAct.joins("right holds", STAGE_START, barGrip.join("right", { on: onPart("box", "rightGrip"), radius: HANDLE }), null),
-    ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.2, null)),
+    ...SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, barGrip.closed(HANDLE), 0.2, null)),
     propAct.keeps("box stays", STAGE_START, propAct.comes(onPart("box"), shifted(onPart("a"), limbs.arms({ x: 0, y: 0.17, z: 0.69 })), 0.5, propAct.within(5))),
     seen.past(onPart("box", "leftGrip"), onPart("box", "rightGrip"), AXES.up, ["goes/still", null], { least: -0.03, most: 0.03 }),
   ];

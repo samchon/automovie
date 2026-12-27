@@ -254,12 +254,18 @@ export namespace AutoMovieMotionStriking {
     const { location } = props;
     return act(props, ({ blows }) => ({
       moments: [
-        ...blows.flatMap(({ when }: IExchange.ITurn, index: number): readonly StatementDraft[] => [
+        ...blows.flatMap((
+          { when }: IExchange.ITurn,
+          index: number,
+        ): readonly StatementDraft[] => [
           comes(`set${index}`, at(index === 0 ? "begin" : `contact${index - 1}`), when), after(`contact${index}`, at(`blow${index}/contact`), 0),
         ]),
         after("end", at(`blow${blows.length - 1}/end`), 0),
       ],
-      lasting: blows.flatMap(({ blow: given, answers }: IExchange.ITurn, index: number): readonly StatementDraft[] => [
+      lasting: blows.flatMap((
+        { blow: given, answers }: IExchange.ITurn,
+        index: number,
+      ): readonly StatementDraft[] => [
         blow({ ...given, id: `blow${index}`, location, from: at(`set${index}`) }),
         ...answers.map((answer, which): StatementDraft => defend({ ...answer, id: `answer${index}x${which}`, location, from: at(`set${index}`), contact: at(`contact${index}`) })),
       ]),

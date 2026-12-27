@@ -1,0 +1,442 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import type { ILoftComposition } from "../loft-solid/ILoftComposition";
+import type { ILoftMesh } from "../loft-solid/ILoftMesh";
+import type { ILoftSolid } from "../loft-solid/ILoftSolid";
+import { contourLoftComposition } from "../loft-solid/contourLoftComposition";
+import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
+import { readLoftComposition } from "../loft-solid/readLoftComposition";
+import { reflectLoftFrame } from "../loft-solid/reflectLoftFrame";
+import type { ILoftSkinNet } from "./ILoftSkinNet";
+import { carryLoftSkinNet } from "./carryLoftSkinNet";
+import { findAddedLoftJoins } from "./findAddedLoftJoins";
+import { prepareLoftSkinNet } from "./prepareLoftSkinNet";
+import { rateLoftFace } from "./rateLoftFace";
+
+/** The composition with parts that have no hierarchy, so that nothing can be searched in them from the root. */
+const bare = (node: ILoftComposition): ILoftComposition => (node.type === "part"
+  ? { ...node, solid: { ...node.solid, nodes: new Int32Array(), bounds: new Float64Array() } }
+  : { ...node, children: node.children.map(bare) });
+
+const { acos, cos, sin } = AutoMovieGeometryMath;
+const DETAIL: number = 1;
+
+/** A ball round a middle. */
+const ball = (radius: number, [x, y, z]: AutoMovieVector3Tuple): ILoftSolid => prepareLoftSolid({
+  detail: DETAIL, start: [x, y - radius, z], end: [x, y + radius, z],
+  rows: [1, 2, 3, 4, 5].map((i) => Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+    const wide: number = radius * sin(Math.PI * i / 6);
+    return [x + wide * cos(Math.PI * j / 6), y - radius * cos(Math.PI * i / 6), z + wide * sin(Math.PI * j / 6)];
+  })),
+});
+
+const part = (name: string, solid: ILoftSolid, frame: ILoftComposition.IPart["frame"] = null): ILoftComposition.IPart =>
+  ({ type: "part", name, solid, frame, root: 0 });
+
+/** Smallest angle of a triangle in degrees, and faces that lie against their normals. */
+function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">, indices: Uint32Array) {
+  let narrowest = -1;
+  let greatest: number = -1;
+  const offsets: number[] = [];
+  const minus = (p: number[], q: number[]): number[] => p.map((v, i) => v - q[i]!);
+  const inner = (p: number[], q: number[]): number => p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
+  for (let f: number = 0; f < indices.length; f += 3) {
+    const at = (from: Float64Array, i: number): number[] => [0, 1, 2].map((axis) => from[3 * indices[f + i]! + axis]!);
+    const [a, b, c] = [0, 1, 2].map((i) => at(positions, i)) as [number[], number[], number[]];
+    for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]] as const) {
+      const [u, v] = [minus(q, p), minus(r, p)];
+      const cosine = inner(u, v) / Math.sqrt(inner(u, u) * inner(v, v));
+      if (cosine > greatest) narrowest = f;
+      greatest = Math.max(greatest, cosine);
+    }
+    const [u, v] = [minus(b, a), minus(c, a)] as [number[], number[]];
+    const face: number[] = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    if (inner(face, [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, i) => sum + at(normals, i)[axis]!, 0))) <= 0) offsets.push(f);
+  }
+  return { sharpest: acos(greatest) * 180 / Math.PI, turned: offsets.length, offsets, narrowest };
+}
+
+/** Keep one set of positions fixed while changing the normals, and conversely. */
+function describeTurn(
+  offset: number, net: ILoftSkinNet, mesh: ILoftMesh, carried: ReturnType<typeof carryLoftSkinNet>,
+): string {
+  const ids: number[] = Array.from(net.indices.subarray(offset, offset + 3));
+  const read = (values: Float64Array, id: number): number[] => Array.from(values.subarray(3 * id, 3 * id + 3));
+  const support = (positions: Float64Array, normals: Float64Array): number[] => {
+    const [a, b, c] = ids.map((id) => read(positions, id)) as [number[], number[], number[]];
+    const u: number[] = b.map((v, i) => v - a[i]!);
+    const v: number[] = c.map((w, i) => w - a[i]!);
+    const area: number[] = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    return ids.map((id) => read(normals, id).reduce((sum, n, i) => sum + n * area[i]!, 0));
+  };
+  return JSON.stringify({
+    offset, ids, owners: ids.map((id) => net.parts[net.owners[id]!]),
+    before: ids.map((id) => read(mesh.positions, id)), after: ids.map((id) => read(carried.positions, id)),
+    original: support(mesh.positions, mesh.normals), positionsOnly: support(carried.positions, mesh.normals),
+    normalsOnly: support(mesh.positions, carried.normals), final: support(carried.positions, carried.normals),
+  });
+}
+
+/** Farthest that a vertex lies from the joined skin. */
+const miss = (tree: ILoftComposition, { positions }: Pick<ILoftMesh, "positions">): number => {
+  let most: number = 0;
+  for (let i: number = 0; i < positions.length; i += 3)
+    most = Math.max(most, Math.abs(readLoftComposition(tree, positions[i]!, positions[i + 1]!, positions[i + 2]!)!.distance));
+  return most;
+};
+
+/** Carry the net of one composition to another, and judge it against the net it came from and the mesh of the other. */
+function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean = false, observe = false) {
+  const mesh: ILoftMesh = contourLoftComposition(from, symmetric);
+  const net: ILoftSkinNet = prepareLoftSkinNet(mesh, from, symmetric);
+  const order = mesh.indices.slice();
+  const landed = { positions: new Float64Array(observe ? net.count * 3 : 0), normals: new Float64Array(observe ? net.count * 3 : 0) };
+  const steps = new Map<number, unknown>();
+  const roots = new Map<number, unknown>();
+  const trials = new Map<number, unknown[]>();
+  const work = { meetings: 0, placements: 0, projections: 0, infeasible: 0, directions: 0 };
+  const carried = carryLoftSkinNet(net, bare(to), observe ? {
+    land(id, foot, normal, along, round, height, start, point, direction) {
+      landed.positions.set(point, 3 * id);
+      landed.normals.set(direction, 3 * id);
+      steps.set(id, { foot, normal, along, round, height, start, point, direction });
+    },
+    meeting(crossing, seed, found) {
+      if (seed) ++work.meetings;
+      else ++work.placements;
+      for (const id of crossing.vertices) if (!roots.has(id))
+        roots.set(id, { seed, root: found?.at, on: crossing.on, holds: crossing.holds, lift: crossing.lift });
+    },
+    open(round, id, trial, way, share, worst, now, landing) {
+      if (way) ++work.projections;
+      else ++work.infeasible;
+      if (trial === 0) ++work.directions;
+      const list = trials.get(id) ?? [];
+      if (list.length < 3) list.push({ round, trial, way, share, worst, now, point: landing?.point, normal: landing?.normal });
+      trials.set(id, list);
+    },
+  } : undefined);
+  assert.deepEqual(net.indices, order);
+  const reference = judge(mesh, mesh.indices);
+  const now = judge(carried, net.indices);
+  const left: number = miss(to, carried);
+  const allowed: number = miss(to, contourLoftComposition(to, symmetric));
+  const details = (): string => {
+    if (!observe) return "";
+    const initial = judge(landed, net.indices);
+    const faces = [...new Set([now.narrowest, ...now.offsets])].filter((f) => f >= 0);
+    return JSON.stringify({
+      work, residual: carried.residual, beforeOpening: initial, narrowest: now.narrowest,
+      faces: faces.map((f) => ({
+        offset: f, beforeOpening: rateLoftFace(net.indices, landed.positions, landed.normals, f),
+        afterOpening: rateLoftFace(net.indices, carried.positions, carried.normals, f),
+      })),
+      vertices: [...new Set(faces.flatMap((f) => Array.from(net.indices.subarray(f, f + 3))))].map((id) => ({
+        id, owner: net.parts[net.owners[id]!], phase: Array.from(net.places.subarray(4 * net.starts[id]!, 4 * net.starts[id]! + 2)),
+        root: roots.get(id), landing: steps.get(id), trials: trials.get(id),
+      })),
+    });
+  };
+  if (observe) {
+    assert.equal(steps.size, net.count);
+    assert.equal(work.projections, 3 * work.directions);
+    assert.ok(work.projections <= 8 * 3 * net.count);
+  }
+  assert.deepEqual(carried.lost, []);
+  assert.equal(reference.turned, 0, "the contour turns faces over that the net then keeps");
+  assert.equal(now.turned, 0, now.turned === 0 ? undefined : [
+    `${now.turned} turned, angle ${now.sharpest} vs ${reference.sharpest / 2}, miss ${left} vs ${Math.max(allowed, 0.02 * DETAIL)}`,
+    ...now.offsets.map((offset) => describeTurn(offset, net, mesh, carried)), details(),
+  ].join("\n"));
+  assert.ok(now.sharpest >= reference.sharpest / 2, now.sharpest >= reference.sharpest / 2 ? undefined :
+    `${now.sharpest} instead of ${reference.sharpest} degrees at offset ${now.narrowest} ${details()}`);
+  assert.ok(left <= Math.max(allowed, 0.02 * DETAIL), `${left} instead of ${allowed}`);
+  return { mesh, net, carried };
+}
+
+const union = (radius: number, ...children: ILoftComposition[]): ILoftComposition => ({ type: "union", radius, children });
+
+test("a net carried to its own composition gives its own vertices", () => {
+  const tree: ILoftComposition = union(1, part("large", ball(8, [0, 0, 0])), part("small", ball(5, [8, 0, 0])));
+  const { mesh, carried } = carry(tree, tree);
+  const farthest: number = mesh.positions.reduce((most, v, i) => Math.max(most, Math.abs(v - carried.positions[i]!)), 0);
+  assert.ok(farthest < 0.1 * DETAIL, `${farthest}`);
+});
+
+/** A ball, and a round tube that runs along the x axis from within it, beside the axis by a height. */
+const speared = (radius: number, height: number): ILoftComposition => union(1, part("ball", ball(10, [0, 0, 0])), part("tube", prepareLoftSolid({
+  detail: DETAIL, start: [4 - radius, height, 0], end: [24, height, 0],
+  rows: Array.from({ length: 11 }, (_, i) => Array.from({ length: 12 }, (__, j): AutoMovieVector3Tuple =>
+    [4 + 1.6 * i, height + radius * cos(Math.PI * j / 6), radius * sin(Math.PI * j / 6)])),
+})));
+
+test("a crossing moves by half a radius on a thicker tube", () => {
+  carry(speared(3, 0), speared(4.2, 1.5));
+});
+
+/** A round rod between two places that lie apart mostly along x or y, with a dome at each end. */
+function rod(name: string, radius: number, from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): ILoftComposition.IPart {
+  const way: number[] = to.map((v, a) => v - from[a]!);
+  const upright: boolean = Math.abs(way[1]!) > Math.abs(way[0]!);
+  const dome: number = radius / Math.abs(way[upright ? 1 : 0]!);
+  const at = (share: number): AutoMovieVector3Tuple => [from[0] + share * way[0]!, from[1] + share * way[1]!, from[2] + share * way[2]!];
+  return part(name, prepareLoftSolid({
+    detail: DETAIL, start: at(-dome), end: at(1 + dome),
+    rows: Array.from({ length: 11 }, (_, i) => Array.from({ length: 24 }, (__, j): AutoMovieVector3Tuple => {
+      const [x, y, z]: AutoMovieVector3Tuple = at(i / 10);
+      const [across, ahead]: [number, number] = [radius * cos(Math.PI * j / 12), radius * sin(Math.PI * j / 12)];
+      return upright ? [x + across, y, z + ahead] : [x, y + across, z + ahead];
+    })),
+  }));
+}
+
+test("a rod that comes out of a flat skin at two degrees turns no face over where it is raised by a tenth of a cell", () => {
+  // Its crest stands 0.035 higher with each step along it, so the place where it comes out moves by almost three cells.
+  const tree = (raised: number): ILoftComposition => union(1,
+    rod("trunk", 15, [-14, 0, 0], [14, 0, 0]), rod("vein", 3, [-10, 11.65 + raised, 0], [10, 12.35 + raised, 0]));
+  carry(tree(0), tree(0.1));
+});
+
+test("the pit under a limb that hangs beside a trunk moves down along both where the trunk is thicker", () => {
+  // They part at 20 degrees, so the pit goes 2.7 times as far down as the trunk grows.
+  const tree = (radius: number): ILoftComposition => union(1,
+    rod("trunk", radius, [0, -26, 0], [0, 10, 0]), rod("limb", 2.5, [2, 8, 0], [14, -24, 0]));
+  carry(tree(5), tree(8));
+});
+
+/** A round limb that comes out of a trunk across it, bends down with a radius of 5 and hangs beside it, some degrees from it. */
+const bent = (apart: number, long: number): ILoftComposition.IPart => {
+  const turn: number = (90 - apart) * Math.PI / 180;
+  const middles = [
+    ...[1, 2.5].map((x): [number, number, number] => [x, 8, 0]),
+    ...[0, 1, 2, 3, 4].map((i): [number, number, number] => [4 + 5 * sin(turn * i / 4), 3 + 5 * cos(turn * i / 4), turn * i / 4]),
+    // So long that the pit leaves more than half of it below.
+    ...Array.from({ length: long / 6 }, (_, i): [number, number, number] =>
+      [4 + 5 * sin(turn) + 6 * (i + 1) * cos(turn), 3 + 5 * cos(turn) - 6 * (i + 1) * sin(turn), turn]),
+  ];
+  const [x, y] = middles.at(-1)!;
+  return part("limb", prepareLoftSolid({
+    detail: DETAIL, start: [-1.5, 8, 0], end: [x + 2.5 * cos(turn), y - 2.5 * sin(turn), 0],
+    rows: middles.map(([mx, my, down]) => Array.from({ length: 24 }, (_, j): AutoMovieVector3Tuple => {
+      const across: number = 2.5 * cos(Math.PI * j / 12);
+      return [mx + across * sin(down), my + across * cos(down), 2.5 * sin(Math.PI * j / 12)];
+    })),
+  }));
+};
+
+test("a bent limb is followed round its bend where the trunk that it comes out of is thicker", () => {
+  const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent(15, 30));
+  carry(tree(5), tree(8), false, true);
+});
+
+test("a bent limb that almost lies on its trunk is followed along most of it", () => {
+  const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -60, 0], [0, 14, 0]), bent(8, 54));
+  carry(tree(5), tree(8), false, true);
+});
+
+// From 15/30 on the short trunk to 8/54 on the long one, change
+// the trunk alone, then the length alone, then only the angle.
+for (const length of [30, 54])
+  test(`a limb at fifteen degrees of length ${length} follows the long trunk`, () => {
+    const tree = (radius: number): ILoftComposition =>
+      union(1, rod("trunk", radius, [0, -60, 0], [0, 14, 0]), bent(15, length));
+    carry(tree(5), tree(8), false, true);
+  });
+
+test("the web between two rods that stand closer than the cells follows them to another gap", () => {
+  const tree = (gap: number): ILoftComposition => union(1, rod("root", 5, [-8, -14, 0], [-8, 14, 0]),
+    rod("upper", 4, [-8, 4 + gap / 2, 0], [10, 4 + gap / 2, 0]), rod("lower", 4, [-8, -4 - gap / 2, 0], [10, -4 - gap / 2, 0]));
+  carry(tree(1.2), tree(1.5));
+});
+
+test("a tip that leans aside crowds its faces, and they are opened", () => {
+  const leaning = (aside: number): ILoftComposition => part("body", prepareLoftSolid({
+    detail: DETAIL, start: [aside, -9, 0], end: [0, 8, 0],
+    rows: [1, 2, 3, 4, 5].map((i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+      const wide: number = 8 * sin(Math.PI * i / 6);
+      return [wide * cos(Math.PI * j / 8), -8 * cos(Math.PI * i / 6), wide * sin(Math.PI * j / 8)];
+    })),
+  }));
+  carry(leaning(0), leaning(3.5));
+});
+
+test("crossings are told as lost where a tube no longer enters its ball", () => {
+  const before: ILoftComposition = speared(3, 0);
+  const net: ILoftSkinNet = prepareLoftSkinNet(contourLoftComposition(before), before);
+  // Three cells apart. The joined skin fills a gap of one.
+  const { lost } = carryLoftSkinNet(net, speared(3, 16));
+  assert.ok(lost.length > 0);
+  for (const { on } of lost) assert.deepEqual(on.map(({ part }) => net.parts[part]).sort(), ["ball", "tube"]);
+});
+
+test("three balls that meet in points keep their triangles at other sizes and places", () => {
+  const tree = (radius: number, high: number, third: number): ILoftComposition => union(1,
+    part("one", ball(8, [-4, 0, 0])), part("two", ball(radius, [5, 0, 0])), part("three", ball(third, [0, high, 0])));
+  carry(tree(7, 7, 6), tree(8, 8.5, 7));
+});
+
+test("a hollow follows the body from which it is taken", () => {
+  const tree = (radius: number, y: number): ILoftComposition => ({
+    type: "difference", radius: 0.5, children: [part("body", ball(8, [0, 0, 0])), part("hollow", ball(radius, [7, y, 0]))],
+  });
+  carry(tree(4, 0), tree(5, 1.5));
+});
+
+test("half of a body is carried, and its reflection stays exact", () => {
+  const tree = (radius: number, x: number): ILoftComposition => {
+    const side: ILoftSolid = ball(radius, [x, 3, 0]);
+    return union(1, part("body", ball(8, [0, 0, 0])), part("left", side), part("right", side, reflectLoftFrame(null)));
+  };
+  const { net, carried: { positions } } = carry(tree(4, 7), tree(5, 8), true);
+  for (let i: number = 0; i < 3 * net.count; ++i)
+    assert.equal(positions[3 * net.count + i], i % 3 === 0 ? -positions[i]! : positions[i]);
+});
+
+test("a bare target keeps a buried share at the same crossing as an explicit target", () => {
+  const first = ball(6, [-5, 0, 0]);
+  const holds = new Float64Array(first.positions.length / 3);
+  const left = part("left", first);
+  const right = part("right", ball(6, [5, 0, 0]));
+  const prepared = union(0, { ...left, holds }, right);
+  const mesh = contourLoftComposition(prepared);
+  const net = prepareLoftSkinNet(mesh, prepared);
+  const crossing = net.crossings.find((c) => c.meets);
+  assert.ok(crossing);
+  assert.equal(crossing.holds![crossing.on.findIndex((p) => p.part === 0)], 0);
+  assert.equal(crossing.holds![crossing.on.findIndex((p) => p.part === 1)], 1);
+  for (const other of [right, part("right", ball(6, [5, 0.5, 0]))]) {
+    const explicit = carryLoftSkinNet(net, bare(union(0, { ...left, holds }, other)));
+    const saved = carryLoftSkinNet(net, bare(union(0, left, other)));
+    assert.deepEqual(saved, explicit);
+    assert.deepEqual(saved.lost, []);
+  }
+});
+
+test("a vertex keeps its bits while only a part far from it changes", () => {
+  const tree = (radius: number): ILoftComposition => union(1,
+    part("body", ball(8, [0, 0, 0])), part("top", ball(3, [0, 9, 0])), part("low", ball(radius, [0, -9, 0])));
+  const before: ILoftComposition = tree(3);
+  const net: ILoftSkinNet = prepareLoftSkinNet(contourLoftComposition(before), before);
+  const [one, other] = [carryLoftSkinNet(net, before), carryLoftSkinNet(net, tree(3.2))];
+  const top: number[] = Array.from(net.owners.keys()).filter((id) => one.positions[3 * id + 1]! > 6);
+  assert.ok(top.length > 50);
+  for (const id of top) for (let a: number = 0; a < 3; ++a) assert.equal(other.positions[3 * id + a], one.positions[3 * id + a]);
+  assert.ok(net.owners.some((owner, id) => owner === 2 && one.positions[3 * id + 1] !== other.positions[3 * id + 1]));
+});
+
+test("the added-join search skips a repeated surface and distant tools but reads an approaching cutter", () => {
+  let reads: number = 0;
+  function counted(source: ILoftSolid): ILoftSolid {
+    return {
+      ...source,
+      get nodes(): Int32Array { ++reads; return source.nodes; },
+    };
+  }
+  const outer: ILoftComposition.IPart = part("outer", counted(ball(5, [0, 0, 0])));
+  const repeated: ILoftComposition = union(0, outer, outer);
+  const surface: ILoftMesh = contourLoftComposition(repeated);
+  const same: ILoftSkinNet = prepareLoftSkinNet(surface, repeated);
+  assert.ok(reads > 0);
+  reads = 0;
+  assert.deepEqual(findAddedLoftJoins(same, repeated, surface.positions).added, []);
+  assert.equal(reads, 0);
+
+  const cut = (x: number): ILoftComposition => ({
+    type: "difference", radius: 0,
+    children: [outer, part("tool", counted(ball(3, [x, 0, 0])))],
+  });
+  const before: ILoftComposition = cut(25);
+  const skin: ILoftMesh = contourLoftComposition(before);
+  const net: ILoftSkinNet = prepareLoftSkinNet(skin, before);
+  assert.ok(net.count > 0);
+  assert.equal(net.crossings.length, 0);
+  reads = 0;
+  assert.deepEqual(findAddedLoftJoins(net, before, skin.positions).added, []);
+  assert.equal(reads, 0);
+  assert.deepEqual(findAddedLoftJoins(net, cut(5), skin.positions).added, [["outer", "tool"]]);
+  assert.ok(reads > 0);
+  // Moving a patch to the cutter reaches outside the saved neighbourhood
+  // even when every number defining both solids is unchanged.
+  const moved: Float64Array = skin.positions.slice();
+  moved.set([28, 0, 0], 0);
+  const source: Float64Array = Float64Array.of(25);
+  const { added, addedWitnesses } = findAddedLoftJoins({ ...net, source }, before, moved, source.slice());
+  assert.deepEqual(added, [["outer", "tool"]]);
+  assert.equal(addedWitnesses.length, 1);
+  const first = addedWitnesses[0]!;
+  assert.deepEqual([first.vertex, first.owner, first.other], [0, 0, 1]);
+  assert.deepEqual([first.unchanged, first.near, first.joined], [true, false, false]);
+  assert.equal(first.originalReach, 4 * DETAIL + first.rise);
+  assert.ok(first.distance < first.reach);
+});
+
+test("an opposite edge alone cannot reach a tool but a later corner of the same pair can", () => {
+  const tool = part("tool", ball(3, [0, 25, 0]));
+  const tree: ILoftComposition = {
+    type: "difference", radius: 0, children: [part("outer", ball(5, [0, 0, 0])), tool],
+  };
+  const mesh = contourLoftComposition(tree);
+  const net = prepareLoftSkinNet(mesh, tree);
+  const offset = net.graph.incident[0]!;
+  const ends = Array.from(net.indices.subarray(offset, offset + 3)).filter((i) => i !== 0);
+  assert.equal(ends.length, 2);
+  // The tip is 22 units above vertex zero. The opposite edge spans 20.5
+  // across it but neither end is even 11 units from this vertex.
+  const positions = mesh.positions.map((v) => v / 1000);
+  positions.set([0, 0, 0], 0);
+  positions.set([-10.25, 0, 1], 3 * ends[0]!);
+  positions.set([10.25, 0, 1], 3 * ends[1]!);
+  const apart = findAddedLoftJoins(net, tree, positions);
+  assert.deepEqual(apart.added, []);
+  assert.deepEqual(apart.addedWitnesses, []);
+  assert.equal(apart.outsideWitnesses.length, 1);
+  const first = apart.outsideWitnesses[0]!;
+  assert.equal(first.vertex, 0);
+  assert.equal(first.distance, 22);
+  assert.equal(first.span, 20.5);
+  assert.equal(first.radius, Math.sqrt(10.25 * 10.25 + 1));
+  assert.ok(first.distance < first.span + first.gap + first.rise);
+  assert.ok(first.distance > first.reach);
+  for (const id of ends) positions[3 * id + 1] = 6;
+  const source = Float64Array.of(25);
+  const closer = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
+  for (const hit of [...closer.addedWitnesses, ...closer.outsideWitnesses]) {
+    assert.ok(hit.original);
+    assert.ok(hit.original.distance > hit.original.reach);
+    assert.ok(hit.original.radius < hit.radius);
+    assert.equal(hit.original.reach, hit.original.radius + (hit.width + hit.gap) + hit.rise);
+  }
+  assert.equal(closer.outsideWitnesses[0]!.vertex, 0);
+  assert.deepEqual(closer.added, [["outer", "tool"]]);
+  assert.equal(closer.addedWitnesses.length, 1);
+  assert.ok(ends.includes(closer.addedWitnesses[0]!.vertex));
+});
+
+test("a patch can leave its saved neighbourhood on an unchanged pair that already crossed", () => {
+  const tool = part("tool", ball(3, [0, 5, 0]));
+  const tree: ILoftComposition = {
+    type: "difference", radius: 0, children: [part("outer", ball(5, [0, 0, 0])), tool],
+  };
+  const mesh = contourLoftComposition(tree);
+  const net = prepareLoftSkinNet(mesh, tree);
+  assert.ok(net.crossings.length > 0);
+  const source = Float64Array.of(5);
+  const positions = mesh.positions.slice();
+  const vertex = net.owners.findIndex((owner, i) => owner === 0 && net.starts[i + 1]! - net.starts[i]! === 1);
+  assert.ok(vertex >= 0);
+  positions.set([0, 2, 0], 3 * vertex);
+  const moved = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
+  assert.deepEqual(moved.added, [["outer", "tool"]]);
+  assert.equal(moved.addedWitnesses.length, 1);
+  const hit = moved.addedWitnesses[0]!;
+  assert.deepEqual([hit.unchanged, hit.near, hit.joined], [true, false, true]);
+  assert.deepEqual([hit.vertex, hit.owner, hit.other], [vertex, 0, 1]);
+  assert.equal(hit.distance, 0);
+  assert.equal(hit.originalReach, 4 * DETAIL + tool.solid.rise);
+  assert.ok(hit.original && hit.original.distance >= hit.originalReach);
+  assert.ok(hit.original.triangle >= 0 && hit.original.triangle < tool.solid.triangles.length / 3);
+  assert.ok(hit.triangle >= 0 && hit.triangle < tool.solid.triangles.length / 3);
+});

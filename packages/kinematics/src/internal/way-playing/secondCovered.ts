@@ -26,7 +26,8 @@ export function secondCovered(
   // The root of an even change of speed, in the form that divides by no small difference.
   const left: number = Math.max(0, Math.min(goal, whole) - step.metres);
   const gain: number = (then - first) / (end - start);
-  const reached: number = first + Math.sqrt(Math.max(0, first * first + 2 * gain * left));
+  const reached: number = first +
+    Math.sqrt(Math.max(0, first * first + 2 * gain * left));
   return reached > 0 ? Math.min(end, start + (2 * left) / reached) : start;
 }
 

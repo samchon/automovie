@@ -14,7 +14,11 @@ export function rootHumanEar(
   side: "seen" | "head",
 ): number {
   const shared: number = U.smoothstepBetween(0, 1, rooted);
-  const split: number = U.smoothstepBetween(0, 1, side === "seen" ? 2 * rooted - 1 : 2 * rooted);
+  const split: number = U.smoothstepBetween(
+    0,
+    1,
+    side === "seen" ? 2 * rooted - 1 : 2 * rooted,
+  );
   const front: number = U.smoothstepBetween(FRONT + EASE, FRONT - EASE, turn);
   return shared + front * (split - shared);
 }

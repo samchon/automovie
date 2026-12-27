@@ -54,9 +54,17 @@ export function settleGltfShots(
         "Resolve the original stage before trimming.");
     const origin: number = opens ? binding.origin : start;
     // The opening frame names the files of a shot and its records.
-    if (shots.some(({ segment: other }): boolean => other.binding.origin === origin)) {
-      tell(start, `Another shot opens at frame ${origin} as well. The delivery goes without this one.`,
-        "Give each shot an opening frame of its own.", "identity");
+    if (
+      shots.some(
+        ({ segment: other }): boolean => other.binding.origin === origin,
+      )
+    ) {
+      tell(
+        start,
+        `Another shot opens at frame ${origin} as well. The delivery goes without this one.`,
+        "Give each shot an opening frame of its own.",
+        "identity",
+      );
       continue;
     }
     const camera: string | null = scene.cameras.length === 0

@@ -12,6 +12,7 @@ import type { IReadingScope } from "./IReadingScope";
 import { addMoment } from "./addMoment";
 import { drawGroup } from "./drawGroup";
 import { isLateChoice } from "./isLateChoice";
+import { readWinding } from "./readWinding";
 
 /**
  * Give every occurrence of every statement its scope, its address and its number: groups are
@@ -36,9 +37,6 @@ export function listStatements(
   },
 ): void {
   const { report, decisions } = reading;
-  let count: number = reading.entries.filter(
-    ({ number }): boolean => number >= 0,
-  ).length;
   walk(declared, place, around);
 
   function walk(
@@ -53,10 +51,12 @@ export function listStatements(
   }
 
   function list(
-    node: IAutoMovieStagingStatement,
+    declared: IAutoMovieStagingStatement,
     segments: Reading.ReadingPath,
     { address: { path, passes }, phase, symmetries, scope }: IReadingAround,
   ): void {
+    const node = readWinding(declared);
+    if (node === null) return;
     const address: IAutoMovieStagingAddress = {
       path: [...path, node.id],
       passes,
@@ -86,7 +86,7 @@ export function listStatements(
       inside: [],
       cycle: null,
       open: groups === null || ran === null,
-      number: holds ? -1 : count++,
+      number: holds ? -1 : reading.numbered.length,
       moment: node.type === "choice"
         ? addMoment(reading, address, "end")
         : node.type === "instant"
@@ -99,17 +99,22 @@ export function listStatements(
           : -1,
     };
     reading.entries.push(entry);
+    if (!holds) reading.numbered.push(entry);
     if (node.type === "manner") reading.manners.push(entry);
     checkId(entry);
     const inner: Omit<IReadingAround, "scope"> = { address, phase, symmetries };
     if (node.type === "group")
-      walk(node.statements, [...segments, "statements"], { ...inner, scope: open(entry, 0) });
+      walk(node.statements, [...segments, "statements"], {
+        ...inner, symmetries: [...(node.symmetries ?? []), ...symmetries], scope: open(entry, 0),
+      });
     if (node.type === "choice") {
+      const seen = new Set<string>();
       node.groups.forEach(({ id, weight }, group: number): void => {
         Reading.checkNumber(report, [...segments, "groups", group, "weight"], weight, { above: 0 });
         checkSlash(id, [...segments, "groups", group, "id"]);
-        if (node.groups.findIndex((one): boolean => one.id === id) < group)
+        if (seen.has(id))
           duplicate(id, [...segments, "groups", group, "id"], "An id that no other group of the choice has", `Two groups of "${node.id}" have the id "${id}".`);
+        seen.add(id);
       });
       if (node.groups.length === 0)
         empty([...segments, "groups"], "A group", "The choice has no group.");
@@ -142,10 +147,15 @@ export function listStatements(
       empty([...segments, "members"], "A member", "The cycle repeats nothing.");
     const phases: readonly boolean[] = node.members.map(
       ({ phase }, member: number): boolean =>
-        Reading.checkNumber(report, [...segments, "members", member, "phase"], phase, {
-          least: 0,
-          below: 1,
-        }),
+        Reading.checkNumber(
+          report,
+          [...segments, "members", member, "phase"],
+          phase,
+          {
+            least: 0,
+            below: 1,
+          },
+        ),
     );
     if (
       node.until.type === "passes" &&
@@ -170,9 +180,29 @@ export function listStatements(
       });
       return;
     }
-    const phase: number = Math.max(
+    const expansion = reading.expansion ??= { passes: 0 };
+    const remaining = MAX_CYCLE_PASSES - expansion.passes;
+    // Refuse a product of fixed counts before allocating even the outer moments.
+    // Only the passes actually opened are charged, including later decisions.
+    if (
+      passes > remaining ||
+      (passes > 1 &&
+      passes * perPass(node) > remaining)
+    ) {
+      Reading.addFinding(report, {
+        kind: "range",
+        segments: [...segments, "until"],
+        value: passes,
+        expected: `At most ${MAX_CYCLE_PASSES} passes across the staging`,
+        reason: `Opening "${node.id}" and its nested cycles exceeds the total pass limit.`,
+        fix: "State fewer passes, or a longer pass duration.",
+      });
+      return;
+    }
+    expansion.passes += passes;
+    const phase: number = node.members.reduce(
+      (latest, member) => Math.max(latest, member.phase),
       0,
-      ...node.members.map((member): number => member.phase),
     );
     const begins: readonly number[] = Array.from(
       { length: phase > 0 && passes > 0 ? passes + 1 : passes },
@@ -219,8 +249,11 @@ export function listStatements(
     checkSlash(id, [...segments, "id"]);
     // Each pass and each chosen group has its own scope. A leading ../ names the outer one.
     const first: IReadingEntry | undefined = scope.entries.get(id);
-    if (first === undefined) scope.entries.set(id, entry);
-    else duplicate(id, [...segments, "id"], "An id that no other statement in this scope has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
+    if (first === undefined) {
+      scope.entries.set(id, entry);
+      scope.children = undefined;
+      if (scope.parent) scope.parent.children = undefined;
+    } else duplicate(id, [...segments, "id"], "An id that no other statement in this scope has", `"${address.path.join("/")}" has the id of the statement at ${first.segments.join(".")}.`);
   }
 
   function checkSlash(id: string, segments: Reading.ReadingPath): void {
@@ -247,7 +280,11 @@ export function listStatements(
     });
   }
 
-  function empty(segments: Reading.ReadingPath, what: string, reason: string): void {
+  function empty(
+    segments: Reading.ReadingPath,
+    what: string,
+    reason: string,
+  ): void {
     Reading.addFinding(report, {
       kind: "missing",
       segments,
@@ -260,3 +297,18 @@ export function listStatements(
 
 /** Maximum number of cycle passes that can be unrolled into explicit statement entries. */
 const MAX_CYCLE_PASSES: number = 100_000;
+
+/** A pass and the fixed passes it must open, irrespective of choices or timing. */
+function perPass(cycle: IAutoMovieStagingCycle): number {
+  let count = 1;
+  for (const member of cycle.members) visit(member.statements);
+  return count;
+
+  function visit(statements: readonly IAutoMovieStagingStatement[]): void {
+    for (const node of statements) {
+      if (node.type === "group") visit(node.statements);
+      if (node.type === "cycle" && node.until.type === "passes")
+        count += node.until.count * perPass(node);
+    }
+  }
+}

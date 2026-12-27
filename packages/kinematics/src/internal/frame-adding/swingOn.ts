@@ -69,7 +69,11 @@ export function swingOn<
     scaleAxes(part.move, linear),
     scaleAxes(part.turn, [x, y, z]),
   ];
-  if (![move, turn].some(({ coefficients }) => coefficients.some((one) => one !== 0))) {
+  if (
+    ![move, turn].some(({ coefficients }) =>
+      coefficients.some((one) => one !== 0),
+    )
+  ) {
     if (second <= end)
       tell(stagingFinding({
         kind: "conflict", severity: "warning", segments: ["on", target], value: 0,
@@ -82,10 +86,23 @@ export function swingOn<
   // An end of the film cuts nothing off that anyone sees.
   if (end < seconds[1]!) {
     const { distance, angle } = staging.staging.tolerance;
-    for (const [curve, least, unit] of [[move, distance, "m"], [turn, angle, "degrees"]] as const) {
+    for (
+      const [curve, least, unit] of
+      [
+        [move, distance, "m"],
+        [turn, angle, "degrees"],
+      ] as const
+    ) {
       const value: Float64Array = new Float64Array(3);
-      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, end, "left", value);
-      const size: number = Math.sqrt(value[0]! ** 2 + value[1]! ** 2 + value[2]! ** 2);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        curve,
+        end,
+        "left",
+        value,
+      );
+      const size: number = Math.sqrt(
+        value[0]! * value[0]! + value[1]! * value[1]! + value[2]! * value[2]!,
+      );
       if (size > least)
         tell(stagingFinding({
           kind: "conflict", severity: "warning", segments: ["on", target], value: size,

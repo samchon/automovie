@@ -1,3 +1,4 @@
+import { readEveryOrder } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
@@ -222,6 +223,25 @@ function draw(seed: number, size: number): IAsked {
   };
 }
 
+/** A body with a swinging arm on two contacts that lean against each other. */
+function leaning(): IAsked {
+  const links = [{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }, {
+    mass: point(1, { x: 0, y: -0.2, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, at: { x: 0, y: 0.8, z: 0 } },
+  }];
+  const props: IAsked = stand(chain(links, 0.1, 0.6), [[0, 20, -5]], 2);
+  const [one] = props.staging.statements;
+  const lean = (side: number): IAutoMovieResolvedStatement => {
+    const half: number = (side * Math.PI) / 16;
+    const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } };
+    const under: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(transform)({ position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } });
+    return { ...one!, frames: [{ type: "fixed", body: 0, link: 0, site: 0, transform }, { type: "fixed", body: 1, link: 0, site: 0, transform: under }] };
+  };
+  return {
+    ...props, staging: { ...props.staging, statements: [lean(-1), lean(1)] },
+    schedule: { ...props.schedule, phases: [{ ...props.schedule.phases[0]!, relations: Int32Array.of(0, 1) }] },
+  };
+}
+
 describe("The support of a movement at single seconds", (): void => {
   test("a detached subtree does not prevent reuse within one side of a cut", (): void => {
     const context: IMeasureContext = partedLoad();
@@ -260,6 +280,27 @@ describe("The support of a movement at single seconds", (): void => {
       [1, "left", 0.5], [0.5, "left", 0.3], [0.5, "right", 0.5], [0, "right", 0.3],
     ] as const)
       assert.ok(Math.abs(acceptStaged(read(second, side)) - expected) <= 1e-10);
+  });
+
+  test.each([
+    ["a load that detaches", (): IAsked => ({ ...partedLoad(), bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4 })],
+    ["a chain", (): IAsked => draw(1, 1)],
+    ["a chain on a swaying root", (): IAsked => draw(2, 1)],
+    ["a chain that holds another body", (): IAsked => draw(3, 1)],
+    ["contacts that lean against each other", leaning],
+  ] as const)("the order of the seconds changes no reserve of %s", (_, ask): void => {
+    const props: IAsked = ask();
+    const { start, end } = props.schedule.phases[0]!.interval;
+    const middle: number = (start + end) / 2;
+    const { kept, fresh } = readEveryOrder(
+      () => {
+        const { read }: IReserveReader = prepare(props);
+        return ([second, side, exact]) => acceptStaged(read(second, side, exact));
+      },
+      [[start, "right"], [middle / 2, "right"], [middle, "left"], [middle, "right"], [end, "left"]].flatMap(([second, side]) =>
+        [true, false].map((exact) => [second as number, side as "left" | "right", exact] as const)),
+    );
+    assert.deepEqual(kept, fresh);
   });
 
   const rest = (keep: boolean): IAsked => {
@@ -441,15 +482,48 @@ describe("The support of a movement at single seconds", (): void => {
   });
 
   test("a sled stands on its friction in motion alone, and its reserve goes ahead with the slowing", (): void => {
-    const glide = (slowing: number): number => {
+    const sled = (slowing: number, moved?: boolean, weightless: boolean = false): IAsked => {
       const still: IAsked = stand(chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.2), [], 1, plate(100, 0.2));
       const place: IAutoMovieStagedCurve = curve("place", [[0, 2, -slowing / 2], [0], [0]], 1);
-      return leastOf({ ...still, pieces: still.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)) });
+      const staging: IAsked["staging"] = {
+        ...still.staging,
+        staging: weightless ? { ...still.staging.staging, gravity: ORIGIN.position } : still.staging.staging,
+        // It slides ahead, so what bears it leaves that direction open.
+        statements: still.staging.statements.map((one) => ({ ...one, statement: { ...one.statement, hold: { x: { type: "open" } } } as typeof one.statement })),
+      };
+      return { ...still, staging, pieces: still.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)), ...(moved && { moved }) };
     };
+    const glide = (...args: Parameters<typeof sled>): number => leastOf(sled(...args));
     // The load presses ahead of the centre by its height times the friction.
-    assert.ok(Math.abs(glide(0.2 * 9.81) - 0.2) < 8e-3);
+    assert.ok(Math.abs(glide(0.2 * 9.81) - 0.2) < 8e-3, `${glide(0.2 * 9.81)} m`);
     // Nothing slides on at the same speed, and no friction of 0.2 stops it sooner.
     assert.ok(glide(0) < 0 && glide(0.3 * 9.81) < 0);
+    // Whoever pushes it gives what its way asks, and its weight lies 0.3 m inside its rim.
+    for (const slowing of [0, 0.2 * 9.81, 0.3 * 9.81])
+      assert.ok(Math.abs(glide(slowing, true) - 0.3) < 1e-3, `${glide(slowing, true)} m at ${slowing}`);
+    // Only the place of its centre counts then, so each of the seconds takes one walk along its links.
+    const walksOf = (moved?: boolean): number => {
+      const props: IAsked = sled(0.2 * 9.81, moved);
+      let walks: number = 0;
+      const pieces = props.pieces.map((one) => one.body !== 1 ? one : {
+        ...one,
+        get still(): Float64Array {
+          ++walks;
+          return one.still;
+        },
+      });
+      const { read } = prepare({ ...props, pieces });
+      walks = 0;
+      for (const second of seenSeconds({ start: 0, end: 1 }, []))
+        acceptStaged(read(second, second === 1 ? "left" : "right"));
+      return walks;
+    };
+    const [pushed, free] = [walksOf(true), walksOf()];
+    assert.equal(pushed, 31);
+    assert.ok(free > 1.5 * pushed, `${pushed} walks instead of ${free}`);
+    // Without a weight nothing is left to bear, and no friction holds what has to stop itself.
+    assert.equal(glide(0.2 * 9.81, true, true), Infinity);
+    assert.ok(glide(0.2 * 9.81, false, true) < 0);
   });
 
   test("a phase of a few microseconds is read like any other", (): void => {
@@ -464,21 +538,7 @@ describe("The support of a movement at single seconds", (): void => {
   });
 
   test("contacts that lean against each other are read as well", (): void => {
-    const links = [{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }, {
-      mass: point(1, { x: 0, y: -0.2, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, at: { x: 0, y: 0.8, z: 0 } },
-    }];
-    const props: IAsked = stand(chain(links, 0.1, 0.6), [[0, 20, -5]], 2);
-    const [one] = props.staging.statements;
-    const lean = (side: number): IAutoMovieResolvedStatement => {
-      const half: number = (side * Math.PI) / 16;
-      const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } };
-      const under: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(transform)({ position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } });
-      return { ...one!, frames: [{ type: "fixed", body: 0, link: 0, site: 0, transform }, { type: "fixed", body: 1, link: 0, site: 0, transform: under }] };
-    };
-    const asked: IAsked = {
-      ...props, staging: { ...props.staging, statements: [lean(-1), lean(1)] },
-      schedule: { ...props.schedule, phases: [{ ...props.schedule.phases[0]!, relations: Int32Array.of(0, 1) }] },
-    };
+    const asked: IAsked = leaning();
     const { read } = prepare(asked);
     for (const second of [0.2, 0.6, 1, 1.4, 1.8]) {
       const reserve: number = acceptStaged(read(second, "right"));
@@ -546,6 +606,31 @@ describe("The support of a movement at single seconds", (): void => {
     }
   });
 
+  test("a knot of the body beside a frame of what presses on it leaves steady support unchanged", (): void => {
+    // The forces of loose bodies change at each sixtieth. The body has a knot of its own, found beside the 24th.
+    const [frame, knot, speed] = [24 / 60, 24 / 60 + 1e-12, 0.4];
+    // Its mass passes the origin there, so its place is the difference of two that are rounded apart.
+    const rig: IAutoMovieRig = chain([{ mass: point(20, { x: -speed * frame, y: 0.5, z: 0 }) }], 0.3, 0.8);
+    const steady: IAsked = stand(rig, [], 1, plate(100, 0.8), speed);
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, knot, 1),
+      coefficients: Float64Array.from([0, speed * knot].flatMap((x) => [x, speed, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
+    };
+    const force: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.from({ length: 61 }, (_, index) => index / 60),
+      coefficients: Float64Array.from(Array.from({ length: 60 }, () => [0, 0, 0, 0, -10, 0, 0, 0, 0, 0, 0, 0]).flat()),
+    };
+    const { parts, read } = prepare({
+      ...steady, applied: [{ statement: 0, force, moment: null }],
+      pieces: steady.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)),
+    });
+    assert.ok(parts.some(({ start, end }) => start === frame && end === knot));
+    for (const [second, side] of [[frame, "left"], [frame, "right"], [knot, "left"], [knot, "right"]] as const) {
+      const reserve: number = acceptStaged(read(second, side));
+      assert.ok(Math.abs(reserve - (0.3 - speed * frame)) < 1e-6, `${second} ${side}: ${reserve} m`);
+    }
+  });
+
   test("a real acceleration between equal endpoint rates still exceeds friction", (): void => {
     const rig = chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8);
     const steady = stand(rig, [], 1, plate(100, 0.8));
@@ -584,4 +669,51 @@ describe("The support of a movement at single seconds", (): void => {
     for (const asked of [stand(light, [], 2), stand(chain([{ mass: point(20, ORIGIN.position) }], 0.3), [], 2, plate(100))])
       assert.deepEqual(refuseStaged(prepareReserveReader({ ...asked, contacts: acceptStaged(AutoMovieKinematicsContactReading.read(asked)) })).map(({ kind }) => kind), ["missing"]);
   });
+});
+
+test("a short reversal of acceleration crosses both edges of a 60 mm support", (): void => {
+  const start = 5.239999999999999;
+  const end = 5.2401592009883355;
+  const span = end - start;
+  const height = 0.52;
+  const half = 0.03;
+  const over = 0.0012757398155073783;
+  const acceleration = (half + over) * 9.81 / height;
+  // x'' goes linearly from +a to -a. Both endpoint velocities vanish.
+  const travel = acceleration * span ** 2 / 6;
+  const base = chain([
+    { mass: point(0, ORIGIN.position) },
+    {
+      mass: point(20, { x: 0, y: height, z: 0 }),
+      joint: { motion: "slide", at: ORIGIN.position, direction: { x: 1, y: 0, z: 0 } },
+    },
+  ], half, 1);
+  const props = stand({
+    ...base,
+    sites: [{
+      ...base.sites![0]!,
+      surface: {
+        type: "patch",
+        outline: [{ x: -half, z: -0.06 }, { x: half, z: -0.06 }, { x: half, z: 0.06 }, { x: -half, z: 0.06 }],
+      },
+    }],
+  }, [[0]], 6);
+  const way: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, start, end, 6),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, acceleration / 2, -acceleration / (3 * span), travel, 0, 0, 0),
+  };
+  const pieces = [props.pieces[0]!, { ...props.pieces[1]!, coordinates: [way] }];
+  // The pressure centre is x - h x'' / g. Read the two sides out of order.
+  const { read } = prepare({ ...props, pieces });
+  for (const [second, side, expected] of [
+    [end, "left", -over - travel], [start, "left", half],
+    [start, "right", -over], [end, "right", half - travel],
+    [(start + end) / 2, "right", half - travel / 2],
+  ] as const) {
+    const exact = acceptStaged(read(second, side, true));
+    assert.ok(Math.abs(exact - expected) <= 1e-8, `${exact} m at ${second} s from the ${side}`);
+    const quick = acceptStaged(read(second, side, false));
+    if (expected < 0) assert.ok(Math.abs(quick - expected) <= 1e-8);
+    else assert.ok(quick >= 0);
+  }
 });

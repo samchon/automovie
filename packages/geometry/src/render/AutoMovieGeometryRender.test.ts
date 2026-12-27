@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMaterial,
   IAutoMovieModel,
-  IAutoMovieRenderTarget,
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -10,7 +9,6 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryFilmShading } from "./AutoMovieGeometryFilmShading";
 import { AutoMovieGeometryPicture } from "./AutoMovieGeometryPicture";
 import { AutoMovieGeometryRenderMaterial } from "./AutoMovieGeometryRenderMaterial";
-import { AutoMovieGeometryRenderTarget } from "./AutoMovieGeometryRenderTarget";
 import { AutoMovieGeometryRenderTexture } from "./AutoMovieGeometryRenderTexture";
 
 describe("AutoMovieGeometryRenderTexture", (): void => {
@@ -252,7 +250,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       Math.abs(AutoMovieGeometryFilmShading.autoMovieSliceVisibility(0, 1, 0, 0)) < 1e-12,
     );
 
-    // Non-finite, non-positive, and non-integer boundary guards.
+    // Overflow, non-positive, and non-integer boundary guards.
     assert.throws(() =>
       AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({
         layer: 1,
@@ -277,7 +275,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({
         layer: 1,
         revision: "r1",
-        min: { x: Number.NaN, y: 0, z: 0 },
+        min: { x: 2, y: 0, z: 0 },
         max: { x: 1, y: 1, z: 1 },
         spacing: 0.5,
       }),
@@ -288,7 +286,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       [0, 0, 0],
     );
     assert.deepEqual(
-      AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: Number.NaN, y: 1, z: 0 }),
+      AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }),
       [0, 0, 0],
     );
     assert.throws(() =>
@@ -299,7 +297,7 @@ describe("AutoMovieGeometryFilmShading", (): void => {
     );
     assert.throws(() =>
       AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
-        size: Number.NaN,
+        size: -1,
         faces: cubeFaces(false),
       }),
     );
@@ -324,88 +322,10 @@ describe("AutoMovieGeometryFilmShading", (): void => {
           counts: { x: 1, y: 1, z: 1 },
           probes: [openProbe],
         },
-        point: { x: Number.NaN, y: 0, z: 0 },
-        normal: { x: 0, y: 1, z: 0 },
+        point: { x: 1, y: 0, z: 0 },
+        normal: { x: 0, y: 0, z: 0 },
       }),
       [0, 0, 0],
     );
-  });
-});
-
-describe("AutoMovieGeometryRenderTarget", (): void => {
-  test("digest, FNV-1a hash, id comparison, assets ordering, seal, compare, and summary hold across targets", (): void => {
-    const emptySha: string =
-      "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-    assert.equal(AutoMovieGeometryRenderTarget.autoMovieRenderDigest(""), emptySha);
-    assert.equal(AutoMovieGeometryRenderTarget.autoMovieRenderHash32(""), 0x811c9dc5);
-    assert.equal(AutoMovieGeometryRenderTarget.autoMovieRenderHash32("a"), 0xe40c292c);
-
-    assert.equal(AutoMovieGeometryRenderTarget.compareAutoMovieRenderIds("a", "b"), -1);
-    assert.equal(AutoMovieGeometryRenderTarget.compareAutoMovieRenderIds("b", "a"), 1);
-    assert.equal(AutoMovieGeometryRenderTarget.compareAutoMovieRenderIds("x", "x"), 0);
-
-    const dA: string = `sha256:${"a".repeat(64)}`;
-    const dB: string = `sha256:${"b".repeat(64)}`;
-    const assets = AutoMovieGeometryRenderTarget.autoMovieRenderTargetAssets({
-      "z.png": dB,
-      "a.png": dA,
-    });
-    assert.deepEqual(assets, [
-      { path: "a.png", digest: dA },
-      { path: "z.png", digest: dB },
-    ]);
-
-    const mkTarget = (width: number): IAutoMovieRenderTarget =>
-      AutoMovieGeometryRenderTarget.sealAutoMovieRenderTarget({
-        renderer: { api: "webgl2", vendor: "v", device: "d" },
-        settings: {
-          width,
-          height: 360,
-          pixelRatio: 1,
-          shadowType: "none",
-          toneMapping: "none",
-          exposure: 1,
-        },
-        assets,
-        textureDigest: `sha256:${"0".repeat(64)}`,
-      });
-    const t1 = mkTarget(640);
-    const t2 = mkTarget(1280);
-    assert.deepEqual(
-      AutoMovieGeometryRenderTarget.compareAutoMovieRenderTarget({ reported: t1, current: t1 }),
-      { fresh: true, drift: [] },
-    );
-    const diff = AutoMovieGeometryRenderTarget.compareAutoMovieRenderTarget({
-      reported: t1,
-      current: t2,
-    });
-    assert.equal(diff.fresh, false);
-    assert.equal(diff.drift.length, 1);
-    const summary: string = AutoMovieGeometryRenderTarget.autoMovieRenderTargetSummary({
-      reported: t1,
-      current: t2,
-    });
-    assert.ok(summary.includes(t1.digest) && summary.includes(t2.digest));
-
-    // Reject NaN, Infinity, and fractional dimensions/ratios cleanly.
-    for (const badSettings of [
-      { width: Number.NaN, height: 360, pixelRatio: 1, exposure: 1 },
-      { width: 640.5, height: 360, pixelRatio: 1, exposure: 1 },
-      { width: 640, height: 360, pixelRatio: Number.NaN, exposure: 1 },
-      { width: 640, height: 360, pixelRatio: 1, exposure: Infinity },
-    ] as const) {
-      assert.throws(() =>
-        AutoMovieGeometryRenderTarget.sealAutoMovieRenderTarget({
-          renderer: { api: "webgl2", vendor: "v", device: "d" },
-          settings: {
-            ...badSettings,
-            shadowType: "none",
-            toneMapping: "none",
-          },
-          assets,
-          textureDigest: `sha256:${"0".repeat(64)}`,
-        }),
-      );
-    }
   });
 });

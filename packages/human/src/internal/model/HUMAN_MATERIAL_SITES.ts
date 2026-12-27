@@ -12,7 +12,9 @@ export const HUMAN_MATERIAL_SITES: Readonly<Partial<Record<string, HumanMaterial
     ["seat", { kind: "seat" }],
     ["back", { kind: "rearMidpoint" }],
     ...HUMAN_SURFACE_REGION_LIST.map(
-      ({ region, definition }: IHumanoidSurfaceRegion): [string, HumanMaterialSiteSpec] => [
+      (
+        { region, definition }: IHumanoidSurfaceRegion,
+      ): [string, HumanMaterialSiteSpec] => [
         region,
         { kind: "region", region: definition },
       ],

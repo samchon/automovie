@@ -11,10 +11,6 @@ import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
-type Dimension = AutoMovieArchetypePetBowl.Dimension;
-type Affordance = AutoMovieArchetypePetBowl.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** A hollow food-scoop cup open at the top with a straight handle. */
 export function createScoopArchetype(
   params: AutoMovieArchetypePetBowl.IScoopParams,
@@ -207,3 +203,7 @@ export function createScoopArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypePetBowl.Dimension;
+type Affordance = AutoMovieArchetypePetBowl.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

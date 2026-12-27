@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /** The outward normal of a site in its own frame. */
 const NORMAL: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
@@ -39,7 +38,10 @@ export function placeOnRound(
   const axis: IAutoMovieVector3 = Q.rotateVector(solid.rotation, NORMAL);
   const way: IAutoMovieVector3 = { x: along, y: 0, z: across };
   const height: number = -V.dot(solid.position, axis);
-  if (kind === "cylinder" && Math.abs(Math.abs(axis.y) - 1) <= Reading.UNIT_TOLERANCE) {
+  if (
+    kind === "cylinder" &&
+    Math.abs(Math.abs(axis.y) - 1) <= Reading.UNIT_TOLERANCE
+  ) {
     const aside: IAutoMovieVector3 = V.subtract(way, solid.position);
     if (V.length(V.addScaled(aside, axis, -V.dot(aside, axis))) <= radius)
       return { position: way, rotation: Reading.IDENTITY.rotation };

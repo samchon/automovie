@@ -24,13 +24,21 @@ export function prepareStrip(
   const way: readonly number[] = [into.x, into.y, into.z];
   const deep: number = Math.sqrt(dot(way, way));
   if (!(deep > 0)) return null;
-  const { x: right, y: up }: IPlane = squareTo(way.map((value) => value / deep));
+  const { x: right, y: up }: IPlane = squareTo(
+    way.map((value) => value / deep),
+  );
   const origin: readonly number[] = [path[0], path[1], path[2]];
 
   /** Read a place from the begin of the line: two numbers across the way, and its share along it. */
   function view(place: readonly number[]): IView {
-    const off: readonly number[] = place.map((value, axis) => value - origin[axis]);
-    return { x: dot(off, right), y: dot(off, up), depth: dot(off, way) / (deep * deep) };
+    const off: readonly number[] = place.map(
+      (value, axis) => value - origin[axis],
+    );
+    return {
+      x: dot(off, right),
+      y: dot(off, up),
+      depth: dot(off, way) / (deep * deep),
+    };
   }
 
   let size: number = 0;
@@ -40,7 +48,11 @@ export function prepareStrip(
   }
   const corners: (IView & { readonly second: number })[] = [];
   for (const [at, second] of seconds.entries()) {
-    const corner: IView = view([path[3 * at], path[3 * at + 1], path[3 * at + 2]]);
+    const corner: IView = view([
+      path[3 * at],
+      path[3 * at + 1],
+      path[3 * at + 2],
+    ]);
     size = Math.max(size, Math.abs(corner.x), Math.abs(corner.y));
     const last: IView | undefined = corners[corners.length - 1];
     if (!last || lengthOf(corner.x - last.x, corner.y - last.y) > NONE * size)
@@ -68,25 +80,41 @@ export function prepareStrip(
   function nearest({ x, y }: IView): INearest {
     let best: INearest = { far: Infinity, stretch: 0, share: 0, x: 0, y: 0 };
     for (const [stretch, own] of stretches.entries()) {
-      const [u, v]: [number, number] = [x - corners[stretch].x, y - corners[stretch].y];
+      const [u, v]: [number, number] = [
+        x - corners[stretch].x,
+        y - corners[stretch].y,
+      ];
       const share: number = Math.min(
         own.most,
         Math.max(own.least, (u * own.x + v * own.y) / own.square),
       );
-      const [across, along]: [number, number] = [u - share * own.x, v - share * own.y];
+      const [across, along]: [number, number] = [
+        u - share * own.x,
+        v - share * own.y,
+      ];
       const far: number = lengthOf(across, along);
       if (far < best.far) best = { far, stretch, share, x: across, y: along };
     }
     return best;
   }
   /** What the line has at a share of a stretch, which may lie before its begin or behind its end. */
-  function read(stretch: number, share: number, key: "depth" | "second"): number {
-    const [from, to]: [number, number] = [corners[stretch][key], corners[stretch + 1][key]];
+  function read(
+    stretch: number,
+    share: number,
+    key: "depth" | "second",
+  ): number {
+    const [from, to]: [number, number] = [
+      corners[stretch][key],
+      corners[stretch + 1][key],
+    ];
     return from + share * (to - from);
   }
   function reaches(stretch: number, share: number, depth: number): boolean {
     const own: number = depth - read(stretch, share, "depth");
-    return share >= -NONE && share <= 1 + NONE && own >= -NONE && own <= 1 + NONE;
+    return share >= -NONE &&
+      share <= 1 + NONE &&
+      own >= -NONE &&
+      own <= 1 + NONE;
   }
 
   return {

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
   IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareSurfaceMarks } from "../internal/surface-marks/prepareSurfaceMarks";

@@ -39,9 +39,10 @@ export function crossLoftSolid(
   const ix: number = 1 / dx;
   const iy: number = 1 / dy;
   const iz: number = 1 / dz;
-  const ixFinite: boolean = Number.isFinite(ix);
-  const iyFinite: boolean = Number.isFinite(iy);
-  const izFinite: boolean = Number.isFinite(iz);
+  // Reciprocals of tiny nonzero direction components can overflow.
+  const ixFinite: boolean = Math.abs(ix) !== Infinity;
+  const iyFinite: boolean = Math.abs(iy) !== Infinity;
+  const izFinite: boolean = Math.abs(iz) !== Infinity;
   const fastSlab: boolean =
     dx !== 0 && dy !== 0 && dz !== 0 && ixFinite && iyFinite && izFinite;
   const xPos: boolean = ix > 0;

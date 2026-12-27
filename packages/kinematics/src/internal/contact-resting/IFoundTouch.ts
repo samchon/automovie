@@ -11,6 +11,21 @@ export interface IFoundTouch extends Pick<ITouch, "second" | "a" | "b"> {
    */
   readonly moment: string | null;
 
-  /** The second at which the pull between two that stuck together parts them, or `null` when none does. */
+  /** End of the observed bracket for a touch accepted before the zero. A response can shift that zero. */
+  readonly through?: number;
+
+  /**
+   * The second at which the pull between two that stuck together parts them, or from which on the way
+   * of two solid ones leads apart again, or `null` when none does.
+   */
   readonly until: number | null;
+
+  /**
+   * The side that carries the plane of the touch, before which the point on the other side stays. Absent
+   * for two that stick, and where no joint can give way.
+   *
+   * It is one point of each side. Where a side turns another corner into the other one, that corner is
+   * a further touch.
+   */
+  readonly outside?: "a" | "b";
 }

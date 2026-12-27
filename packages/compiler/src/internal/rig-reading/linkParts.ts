@@ -18,8 +18,7 @@ export function linkParts(
   ]);
   for (const joint of source.joints) parts.set(joint.id, new Set(joint.parts));
   for (const body of source.entity?.bodies ?? [])
-    for (const part of body.parts)
-      parts.get(body.link)?.add(part);
+    for (const part of body.parts) parts.get(body.link)?.add(part);
   return new Map(
     [...parts].map(([link, own]): [string, readonly string[]] => [
       link,

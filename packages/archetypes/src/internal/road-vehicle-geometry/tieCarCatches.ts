@@ -31,7 +31,11 @@ export function tieCarCatches(
     l.body.rows === 1
       ? ["driver", "passenger"]
       : ["driver", "passenger", "rearLeft", "rearRight"];
-  const lids = ["bonnet", ...(l.body.sliding ? ["slidingDoor"] : []), ...REAR[l.body.rear]];
+  const lids = [
+    "bonnet",
+    ...(l.body.sliding ? ["slidingDoor"] : []),
+    ...REAR[l.body.rear],
+  ];
   const pulled = scaled(l.build.latch.release, l.d.latchPull);
   const brake =
     cockpit === undefined

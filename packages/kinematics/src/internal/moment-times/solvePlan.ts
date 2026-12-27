@@ -6,19 +6,19 @@ import type {
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IGivenBound } from "./IGivenBound";
+import type { IMomentAsking } from "./IMomentAsking";
 import type { IMomentEdge } from "./IMomentEdge";
+import type { IMomentGround } from "./IMomentGround";
 import type { IMomentNetwork } from "./IMomentNetwork";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentRing } from "./IMomentRing";
 import type { IMomentRow } from "./IMomentRow";
 import type { IMomentSolution } from "./IMomentSolution";
 import type { MomentAnswer } from "./MomentAnswer";
-import { askingRows } from "./askingRows";
+import { classifyRows } from "./classifyRows";
 import { earlyMoments } from "./earlyMoments";
 import { holdRows } from "./holdRows";
-import { isOwnDuration } from "./isOwnDuration";
 import { loosenRows } from "./loosenRows";
-import { neverMoments } from "./neverMoments";
 import { ringFinding } from "./ringFinding";
 import { shiftMoments } from "./shiftMoments";
 import { solveShares } from "./solveShares";
@@ -37,20 +37,25 @@ const SLACK_SHARE = 1 / 1024;
  * A moment that is counted back from one that an event or a call-off decided may be due
  * before the present second. It cannot be made up for, so its duration asks nothing any
  * more and the moment comes as early as it still may. The first plan has no such second.
+ *
+ * @param ground What the staging says, by `prepareGround`.
+ * @param asking What the plan asks for, by `prepareAsking`.
  */
 export function solvePlan(
   props: AutoMovieKinematicsMomentTimes.IProps,
+  ground: IMomentGround,
   plan: IMomentPlan,
+  asking: IMomentAsking,
 ): IMomentSolution {
   const { moments, durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
-  const never: readonly boolean[] = neverMoments(props, plan);
-  const rows: readonly IMomentRow[] = askingRows(props, plan, never);
+  const { never }: IMomentAsking = asking;
+  const rows: readonly IMomentRow[] = classifyRows(props, ground, asking);
   const held: readonly IMomentRow[] = holdRows(rows, plan.before, tolerance);
   const late: Set<number> = new Set(plan.late);
-  const isBack = ({ duration, tail }: IMomentEdge): boolean => {
+  const isBack = ({ duration, upper }: IMomentEdge): boolean => {
     if (duration < 0 || late.has(duration)) return false;
     const bound: IAutoMovieResolvedDuration = durations[duration];
-    return tail === bound.to && bound.most < 0 && isOwnDuration(moments, bound);
+    return upper === true && bound.most < 0 && ground.own[duration];
   };
   const early: ReadonlySet<number> = earlyMoments(moments, plan, never);
   const given: IGivenBound[] = [...plan.given];
@@ -123,7 +128,7 @@ export function solvePlan(
       );
       return {
         seconds: seconds.map((second: number, moment: number): number =>
-          never[moment] ? Number.NaN : second,
+          never[moment] ? Infinity : second,
         ),
         rows,
         late,
@@ -134,7 +139,8 @@ export function solvePlan(
     }
     if (answer.type === "coarse") {
       tell(unsettledFinding("coarse", tolerance));
-      slack *= 2;
+      // A positive tolerance divided among the rows can underflow.
+      slack = Math.max(answer.required ?? 0, Number.MIN_VALUE, slack * 2);
       continue;
     }
     const { edges }: IMomentRing = answer.ring;
@@ -170,7 +176,7 @@ export function solvePlan(
       duration,
       from,
       to,
-      side: isNeed ? null : left.tail === from ? "least" : "most",
+      side: isNeed ? null : left.upper ? "most" : "least",
       finding,
     });
   }

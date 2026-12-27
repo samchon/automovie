@@ -2,7 +2,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieQuaternion,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySurfaceMarks } from "../../space/AutoMovieGeometrySurfaceMarks";
@@ -10,12 +9,13 @@ import { missGeometry } from "../geometry-result/missGeometry";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { subtract } from "../vectors/vector3/subtract";
+import type { ICorners } from "./ICorners";
 import type { INearSolid } from "./INearSolid";
 import { depthAlong } from "./depthAlong";
 import { divideNear } from "./divideNear";
-import { holdsPoint } from "./holdsPoint";
 import { joinSpans } from "./joinSpans";
 import { listNearSolids } from "./listNearSolids";
+import { prepareCorners } from "./prepareCorners";
 import { readCorner } from "./readCorner";
 import { spanPoints } from "./spanPoints";
 
@@ -73,25 +73,28 @@ export function prepareSurfaceMarks({
 
   /** The greatest depth of each corner in each row in which it is pressed. */
   const rows: Map<number, Map<number, number>> = new Map();
+  const corners: ICorners = prepareCorners(divided.positions);
   for (const { body, place, row, span } of near) {
     const back: IAutoMovieQuaternion = inverse(place.rotation);
-    for (let corner: number = 0; corner < count; ++corner) {
-      const point: IAutoMovieVector3 = readCorner(divided.positions, corner);
-      if (!holdsPoint(span, point, greatest)) continue;
+    corners.within(span, greatest, (corner, point) => {
       const depth: number = depthAlong(
         body,
         rotateVector(back, subtract(point, place.position)),
         rotateVector(back, readCorner(outward, corner)),
         greatest,
       );
-      if (depth === 0) continue;
+      if (depth === 0) return;
       const own: Map<number, number> = rows.get(corner) ?? new Map();
       rows.set(corner, own);
       own.set(row, Math.max(own.get(row) ?? 0, depth));
-    }
+    });
   }
-  const moved: Uint32Array = Uint32Array.from([...rows.keys()].sort((a, b) => a - b));
-  const tracks: readonly ITrack[] = Array.from(moved, (corner) => trackOf(rows.get(corner)!));
+  const moved: Uint32Array = Uint32Array.from(
+    [...rows.keys()].sort((a, b) => a - b),
+  );
+  const tracks: readonly ITrack[] = Array.from(moved, (corner) =>
+    trackOf(rows.get(corner)!),
+  );
   const secondCount: number = seconds.length;
 
   const value: AutoMovieGeometrySurfaceMarks.IPrepared = {

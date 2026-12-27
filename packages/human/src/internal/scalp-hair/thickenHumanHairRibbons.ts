@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 /**
@@ -19,7 +20,7 @@ export function thickenHumanHairRibbons(mesh: IAutoMovieMesh): IAutoMovieMesh {
     const at: number = 3 * corner;
     // The two corners of a station follow each other.
     const other: number = 3 * (corner ^ 1);
-    const half: number = Math.hypot(
+    const half: number = AutoMovieGeometryMath.hypot(
       positions[at]! - positions[other]!, positions[at + 1]! - positions[other + 1]!, positions[at + 2]! - positions[other + 2]!,
     ) / 2;
     for (let axis: number = 0; axis < 3; ++axis)

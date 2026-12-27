@@ -252,7 +252,7 @@ function build(
   const radius: number = extent.getSize(new THREE.Vector3()).length() / 2;
   const distance: number =
     (FRAMING * radius) /
-    Math.sin(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
+    AutoMovieGeometryMath.sin(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
     FIELD_OF_VIEW,
     1,
@@ -325,13 +325,13 @@ function buildCaptureMember(
  * length on a logarithmic scale.
  */
 function roundLength(length: number): number {
-  const decade: number = AutoMovieGeometryMath.pow(10, Math.floor(Math.log10(length)));
+  const decade: number = AutoMovieGeometryMath.pow(10, Math.floor(AutoMovieGeometryMath.log(length) / Math.LN10));
   return [1, 2.5, 5, 10]
     .map((step: number): number => step * decade)
     .reduce(
       (best: number, candidate: number): number =>
-        Math.abs(Math.log(candidate / length)) <
-        Math.abs(Math.log(best / length))
+        Math.abs(AutoMovieGeometryMath.log(candidate / length)) <
+        Math.abs(AutoMovieGeometryMath.log(best / length))
           ? candidate
           : best,
     );

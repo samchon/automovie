@@ -39,6 +39,21 @@ describe("The inertia of what flies as one stiff thing", (): void => {
     compare(read([CART, BOX]), [2 * CUBE, 2 * CUBE + apart, 2 * CUBE + apart, 0, 0, 0]);
   });
 
+  test("each body is swept once for all three axes", (): void => {
+    withTimed(createDrive([]), ({ passes, staging }) => {
+      const pose: IAutoMovieResolvedPose = valueOf(placeStarts({ passes, staging }));
+      const swept: number[] = [];
+      const counting: Pick<typeof passes, "sweepTree"> = {
+        sweepTree: (asked) => {
+          swept.push(asked.pose.body);
+          return passes.sweepTree(asked);
+        },
+      };
+      valueOf(inertiaOf(counting, staging, pose, CART));
+      assert.deepEqual(swept, pose.bodies.map(({ body }) => body));
+    });
+  });
+
   test("it is told in the axes of the root, however that is turned", (): void => {
     const half: number = Math.SQRT1_2;
     const quarter = { x: 0, y: half, z: 0, w: half };

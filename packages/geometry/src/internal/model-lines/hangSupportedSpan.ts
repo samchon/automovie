@@ -36,8 +36,13 @@ export function hangSupportedSpan(
       if (near.distance < body.radius) continue;
       free ??= hangSpan(span.from, span.to, length, within);
       if (roundDistance(body, free.points).distance >= body.radius) continue;
-      const point: IAutoMovieVector3 = addScaled(near.point, near.radial, body.radius / near.distance - 1);
-      if (distance(point, held.at(-1)!.point) && distance(point, last.point)) held.push({ point, body });
+      const point: IAutoMovieVector3 = addScaled(
+        near.point,
+        near.radial,
+        body.radius / near.distance - 1,
+      );
+      if (distance(point, held.at(-1)!.point) && distance(point, last.point))
+        held.push({ point, body });
     }
   }
   if (held.length === 1 && !before && !after)
@@ -53,7 +58,8 @@ export function hangSupportedSpan(
   }
   // A prescribed order can require more than the available slack.
   // Keep the original line so the clearance check can report its witness.
-  if (total >= length) return [free ?? hangSpan(span.from, span.to, length, within)];
+  if (total >= length)
+    return [free ?? hangSpan(span.from, span.to, length, within)];
   for (let i: number = 0; i < lengths.length; ++i) {
     const start: IHangingContact = held[i]!;
     const end: IHangingContact = held[i + 1]!;
@@ -66,20 +72,34 @@ export function hangSupportedSpan(
       const a: IAutoMovieVector3 = left?.to ?? start.point;
       const b: IAutoMovieVector3 = right?.to ?? end.point;
       left = extendContact(start, b, budget - (right?.length ?? 0));
-      right = extendContact(end, left?.to ?? start.point, budget - (left?.length ?? 0));
+      right =
+        extendContact(end, left?.to ?? start.point, budget - (left?.length ?? 0));
       if (!start.body || !end.body || (!left && !right)) break;
-      const change: number = distance(a, left?.to ?? start.point) + distance(b, right?.to ?? end.point);
+      const change: number = distance(a, left?.to ?? start.point) +
+        distance(b, right?.to ?? end.point);
       if (change <= roundingBound(16, budget)) break;
     }
     const from: IHangingContact = { ...start, point: left?.to ?? start.point };
     const to: IHangingContact = { ...end, point: right?.to ?? end.point };
-    const remaining: number = budget - (left?.length ?? 0) - (right?.length ?? 0);
+    const remaining: number = budget -
+      (left?.length ??
+      0) -
+      (right?.length ??
+      0);
     if (left) result.push(left);
-    result.push(contactTangent(from, to, hangSpan(from.point, to.point, remaining, within)));
+    result.push(
+      contactTangent(
+        from,
+        to,
+        hangSpan(from.point, to.point, remaining, within),
+      ),
+    );
     if (right) {
       const arc: ILineContact = right;
       result.push({
-        ...arc, from: arc.to, to: arc.from,
+        ...arc,
+        from: arc.to,
+        to: arc.from,
         at: (share, radius) => arc.at(1 - share, radius),
         tangent: (share) => scale(arc.tangent(1 - share), -1),
       });

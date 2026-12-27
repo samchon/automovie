@@ -1,7 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { roundingBound } from "../scalar-arithmetic/roundingBound";
-import { addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  addScaled,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { IHangingContact } from "./IHangingContact";
 import type { IHangingSpan } from "./IHangingSpan";
 import { roundDistance } from "./roundDistance";
@@ -33,33 +41,45 @@ export function contactTangent(
   for (const { n, threshold } of limits) {
     if (Math.abs(threshold) > 1) continue;
     const along: IAutoMovieVector3 = scale(n, threshold);
-    const side: IAutoMovieVector3 = scale(cross(u, n), Math.sqrt(1 - threshold * threshold));
+    const side: IAutoMovieVector3 = scale(
+      cross(u, n),
+      Math.sqrt(1 - threshold * threshold),
+    );
     for (const sign of [-1, 1]) {
       const candidate: IAutoMovieVector3 = addScaled(along, side, sign);
-      if (accepted(candidate) && (!best || dot(candidate, d) > dot(best, d))) best = candidate;
+      if (accepted(candidate) && (!best ||
+        dot(candidate, d) > dot(best, d)))
+        best = candidate;
     }
   }
   if (!best) return hung;
   const delta: IAutoMovieVector3 = subtract(best, d);
   return {
-    points: hung.points.map((p, i, list) => i === 0 || i === list.length - 1
-      ? p
-      : addScaled(p, delta, dot(subtract(p, start.point), d))),
+    points: hung.points.map((p, i, list) =>
+      i === 0 || i === list.length - 1
+        ? p
+        : addScaled(p, delta, dot(subtract(p, start.point), d)),
+    ),
     from: addScaled(hung.from, delta, dot(hung.from, d)),
     to: addScaled(hung.to, delta, dot(hung.to, d)),
   };
 
   function constrain(contact: IHangingContact, way: IAutoMovieVector3): void {
     if (!contact.body) return;
-    const normal: IAutoMovieVector3 = normalize(roundDistance(contact.body, [contact.point]).radial);
+    const normal: IAutoMovieVector3 = normalize(
+      roundDistance(contact.body, [contact.point]).radial,
+    );
     const along: number = dot(normal, u);
     const transverse: IAutoMovieVector3 = addScaled(normal, u, -along);
     const side: number = dot(way, d) * length(transverse);
-    if (side > 0) limits.push({ n: normalize(transverse), threshold: -along * dot(way, u) / side });
+    if (side > 0)
+      limits.push({ n: normalize(transverse), threshold: -along * dot(way, u) / side });
   }
 
   function accepted(direction: IAutoMovieVector3): boolean {
     // Each unit-vector projection uses two normalizations and four dot products.
-    return limits.every(({ n, threshold }) => dot(n, direction) >= threshold - roundingBound(32, 1));
+    return limits.every(
+      ({ n, threshold }) => dot(n, direction) >= threshold - roundingBound(32, 1),
+    );
   }
 }

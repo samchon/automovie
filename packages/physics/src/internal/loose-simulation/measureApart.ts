@@ -1,6 +1,7 @@
 import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
+import { squared } from "./squared";
 
 /** Measure how far any point is in one state from where it is in another, metres. Of a rigid body a turn counts at its reach. */
 export function measureApart(
@@ -17,8 +18,7 @@ export function measureApart(
   ): number {
     let square: number = 0;
     for (let k: number = at; k < at + count; ++k)
-      square += (now[k] -
-      sign * then[k]) ** 2;
+      square += squared(now[k] - sign * then[k]);
     return Math.sqrt(square);
   }
   let most: number = 0;

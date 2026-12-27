@@ -1,10 +1,14 @@
-import { AutoMovieGeometrySparseQuadratic as Quadratic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySparseQuadratic as Quadratic,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedSystem } from "./IBoundedSystem";
 import type { IMassCscPlan } from "./IMassCscPlan";
 import { buildBoundedSystem } from "./buildBoundedSystem";
+import { measureSupportRows } from "./measureSupportRows";
 import { prepareMassCsc } from "./prepareMassCsc";
 
 /**
@@ -75,14 +79,17 @@ export function findBoundedFeasiblePlace(
   if (result.success) {
     const px: number = result.value.x[0]! * length;
     const pz: number = result.value.x[1]! * length;
+    // Restoring the length unit can overflow either coordinate.
     if (
-      Math.abs(px) < Infinity &&
-      Math.abs(pz) < Infinity &&
-      verifyPrimal(csc.matrix, result.value.x, system.lower, system.upper)
+      !AutoMovieGeometryMath.overflowsBinary64(px) &&
+      !AutoMovieGeometryMath.overflowsBinary64(pz) &&
+      measureSupportRows(csc.matrix, result.value.x, system.lower, system.upper) !== null
     )
       return { type: "found", x: px, z: pz };
   } else if (
-    result.errors.some(({ quadraticStatus }) => quadraticStatus === "infeasible")
+    result.errors.some(
+      ({ quadraticStatus }) => quadraticStatus === "infeasible",
+    )
   ) {
     return { type: "empty" };
   }
@@ -229,10 +236,11 @@ function solvePhaseOneFeasibility(
       const raw: readonly number[] = solved.value.x;
       const px: number = raw[0]! * length;
       const pz: number = raw[1]! * length;
+      // Restoring the length unit can overflow either coordinate.
       if (
-        Math.abs(px) < Infinity &&
-        Math.abs(pz) < Infinity &&
-        verifyPrimal(origMatrix, raw, system.lower, system.upper)
+        !AutoMovieGeometryMath.overflowsBinary64(px) &&
+        !AutoMovieGeometryMath.overflowsBinary64(pz) &&
+        measureSupportRows(origMatrix, raw, system.lower, system.upper) !== null
       )
         return { type: "found", x: px, z: pz };
     }
@@ -368,11 +376,13 @@ function certifyFarkasEmpty(
   const colScale: Float64Array = new Float64Array(n);
   for (let k: number = 0; k < dualCols; ++k) {
     const wk: number = raw[k]!;
-    if (!(Math.abs(wk) < Infinity)) return false;
-    const wPlus: number = wk > 0 ? wk : 0;
+    const wPlus = Math.max(0, wk);
     if (wPlus === 0) continue;
     sumWeight += wPlus;
     gap += dualBounds[k]! * wPlus;
+    // Accumulating the dual bound can overflow before a later term of opposite sign.
+    if (sumWeight === Infinity || AutoMovieGeometryMath.overflowsBinary64(gap))
+      return false;
     const r: number = dualRowMap[k]!;
     const sign: number = dualSigns[k]!;
     const begin: number = rowOffsets[r]!;
@@ -385,10 +395,9 @@ function certifyFarkasEmpty(
       stationarity[col] = stationarity[col]! + sign * val * wPlus;
     }
   }
-  if (!(sumWeight > 0 && sumWeight < Infinity) || !(gap > 0 && gap < Infinity))
-    return false;
+  if (sumWeight <= 0 || gap <= 0) return false;
   const dualLower: number = gap / sumWeight;
-  if (!(dualLower > PHASE_ONE_EMPTY)) return false;
+  if (dualLower <= PHASE_ONE_EMPTY) return false;
   for (let j: number = 0; j < n; ++j) {
     const res: number = Math.abs(stationarity[j]!) / sumWeight;
     // Dimensionless Farkas stationarity tolerance: bounded by both 1e-8 per unit column scale
@@ -397,62 +406,8 @@ function certifyFarkasEmpty(
       1e-8 * Math.max(1, colScale[j]!),
       1e-4 * dualLower,
     );
-    if (!(res <= tol)) return false;
-  }
-  return true;
-}
-
-function verifyPrimal(
-  matrix: Quadratic.IMatrix,
-  x: readonly number[],
-  lower: readonly number[],
-  upper: readonly number[],
-): boolean {
-  const ax: Float64Array = new Float64Array(matrix.rows);
-  const rowMax: Float64Array = new Float64Array(matrix.rows);
-  const { start, index, value } = matrix;
-  for (let col: number = 0; col < matrix.columns; ++col) {
-    const xVal: number = x[col]!;
-    if (!(Math.abs(xVal) < Infinity)) return false;
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
-      const r: number = index[at]!;
-      const a: number = value[at]!;
-      const absA: number = Math.abs(a);
-      if (absA > rowMax[r]!) rowMax[r] = absA;
-      if (xVal !== 0) ax[r] = ax[r]! + a * xVal;
-    }
-  }
-  const rowNormSq: Float64Array = new Float64Array(matrix.rows);
-  for (let col: number = 0; col < matrix.columns; ++col) {
-    for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
-      const r: number = index[at]!;
-      const mVal: number = rowMax[r]!;
-      if (mVal > 0) {
-        const s: number = value[at]! / mVal;
-        rowNormSq[r] = rowNormSq[r]! + s * s;
-      }
-    }
-  }
-  for (let r: number = 0; r < matrix.rows; ++r) {
-    const v: number = ax[r]!;
-    const lo: number = lower[r]!;
-    const hi: number = upper[r]!;
-    const mVal: number = rowMax[r]!;
-    const boundScale: number = Math.max(
-      lo > -Infinity ? Math.abs(lo) : 0,
-      hi < Infinity ? Math.abs(hi) : 0,
-    );
-    if (mVal === 0) {
-      // Dimensionless binary64 zero-row feasibility floor (~50 * EPSILON) on scaled bounds.
-      if (!(0 >= lo - 1e-14 && 0 <= hi + 1e-14)) return false;
-      continue;
-    }
-    // IEEE 754 binary64 subnormal safety floor (`1e-290` > 2^-1022) preventing underflow in `rowNorm`.
-    if (mVal < 1e-290) return false;
-    const rowNorm: number = mVal * Math.sqrt(rowNormSq[r]!);
-    // Dimensionless Clarabel primal feasibility verification margin (1e-7 of scaled row/bound norm).
-    const tol: number = 1e-7 * Math.max(rowNorm, boundScale);
-    if (!(v >= lo - tol && v <= hi + tol)) return false;
+    if (res <= tol) continue;
+    return false;
   }
   return true;
 }

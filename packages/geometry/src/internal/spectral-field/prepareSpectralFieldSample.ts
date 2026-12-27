@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieGeometrySpectralField } from "../../random/AutoMovieGeometrySpectralField";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
-import type { AutoMovieGeometrySpectralField } from "../../random/AutoMovieGeometrySpectralField";
 import type { IPreparedSpectralWave } from "./IPreparedSpectralWave";
 
 // Tessendorf 2004, "Simulating Ocean Water", section 3.

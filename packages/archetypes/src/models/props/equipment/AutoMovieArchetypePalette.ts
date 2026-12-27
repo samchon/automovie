@@ -5,9 +5,12 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PALETTE_FORMS } from "../../../internal/handheld-accessories/PALETTE_FORMS";
 import { PALETTE_KINDS } from "../../../internal/handheld-accessories/PALETTE_KINDS";
 import { createPaletteArchetype } from "../../../internal/handheld-accessories/createPaletteArchetype";
+import { drawPaletteBoard } from "../../../internal/handheld-accessories/drawPaletteBoard";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A flat board held by one edge, on the thumb through a hole or pinched. */
 export namespace AutoMovieArchetypePalette {
@@ -22,6 +25,9 @@ export namespace AutoMovieArchetypePalette {
    * the working surface, `width` along `X` and `depth` along `Z` a hand's
    * breadth in from the hold.
    *
+   * Use `detail: "high"` to show a painter's palette oval, with the hollow for the fingers
+   * beside its thumb hole. Cloth and ribbon stay as they are.
+   *
    * @param params Source location, kind, own sizes and optional scene id.
    * @returns The board declaration and its contacts in metres.
    */
@@ -31,7 +37,9 @@ export namespace AutoMovieArchetypePalette {
     AutoMovieArchetypePalette.Affordance,
     AutoMovieArchetypePalette.Dimension
   > {
-    return createPaletteArchetype(params);
+    const { detail, ...board } = params;
+    const model = createPaletteArchetype(board);
+    return dressModel(model, detail, [], () => drawPaletteBoard(model.parts));
   }
 
   /**
@@ -85,7 +93,7 @@ export namespace AutoMovieArchetypePalette {
   export type Dimension = keyof ISize;
 
   /** Source location, kind and scene id. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

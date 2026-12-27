@@ -35,6 +35,13 @@ const ox = (equipment: AutoMovieArchetypeQuadrupedEquipment.IParams) =>
     ...AutoMovieArchetypeOx.REFERENCE, mass: 450, equipment,
   }));
 
+/** The measures of one piece of equipment that the ox reports, in order. */
+const faulty = (equipment: AutoMovieArchetypeQuadrupedEquipment.IParams, piece: string): string[] =>
+  requireDrawnFaults(ox(equipment))
+    .map(({ segments }) => String(segments.at(-1)))
+    .filter((name) => name.startsWith(piece))
+    .sort();
+
 describe("an ox's yoke and pack", (): void => {
   test("adds the yoke's hitch and the pack's load hooks, and nothing unnamed", (): void => {
     const bare = requireArchetypeFixture(ox({})).model;
@@ -59,23 +66,12 @@ describe("an ox's yoke and pack", (): void => {
       assert.ok(at(id).y > at("pack-left-rail").y - PACK.railRadius, id);
   });
 
-  test("reports a yoke the neck cannot carry, naming the field", (): void => {
-    for (const [yoke, field] of [
-      [{ ...YOKE, width: 0.05 }, "width"],
-      [{ ...YOKE, neckAt: 100 }, "neckAt"],
-      // The beam's rear edge would pass behind the neck root.
-      [{ ...YOKE, neckAt: 0.02 }, "neckAt"],
-      [{ ...YOKE, hook: { ...HOOK, radius: 0.05 } }, "hook.radius"],
-      [{ ...YOKE, width: 0 }, "width"],
-      [{ ...YOKE, clearance: -1e-9 }, "clearance"],
-    ] as const) {
-      const result = ox({ yoke });
-      const faults = requireDrawnFaults(result, field);
-      assert.ok(
-        faults.some(({ segments }) => segments.at(-1) === `yoke.${field}`),
-        `${field}: ${faults.map(({ path }) => path)}`,
-      );
-    }
+  test("names each measure of a yoke that the neck cannot carry", (): void => {
+    // Narrower than the neck, beyond the neck's end, sunk into it, and hung on a hook thicker than the beam.
+    assert.deepEqual(
+      faulty({ yoke: { ...YOKE, width: 0.05, neckAt: 100, clearance: -1e-9, hook: { ...HOOK, radius: 0.05 } } }, "yoke."),
+      ["yoke.clearance", "yoke.hook.radius", "yoke.neckAt", "yoke.width"],
+    );
   });
 
   test("carries a yoke down to the least neck place its fault states", (): void => {
@@ -117,23 +113,13 @@ describe("an ox's yoke and pack", (): void => {
     );
   });
 
-  test("reports a pack the barrel cannot carry, naming the field", (): void => {
-    for (const [pack, field] of [
-      [{ ...PACK, width: 10 }, "width"],
-      [{ ...PACK, length: 10 }, "length"],
-      // Longer than the barrel holds between the neck and the hindquarters.
-      [{ ...PACK, length: 0.6 }, "length"],
-      [{ ...PACK, railRadius: 0.031 }, "railRadius"],
-      [{ ...PACK, hook: { ...HOOK, opening: 0.57 } }, "hook.opening"],
-      [{ ...PACK, thickness: 0 }, "thickness"],
-    ] as const) {
-      const result = ox({ pack });
-      const faults = requireDrawnFaults(result, field);
-      assert.ok(
-        faults.some(({ segments }) => segments.at(-1) === `pack.${field}`),
-        `${field}: ${faults.map(({ path }) => path)}`,
-      );
-    }
+  test("names each measure of a pack that the barrel cannot carry", (): void => {
+    // Longer than the barrel holds between the neck and the hindquarters, a rail wider than its pad of
+    // 0.06 m, and a hook wider than the 0.56 m between the pad's ends.
+    assert.deepEqual(
+      faulty({ pack: { ...PACK, length: 0.6, railRadius: 0.031, hook: { ...HOOK, opening: 0.57 } } }, "pack."),
+      ["pack.hook.opening", "pack.length", "pack.railRadius"],
+    );
   });
 
   test("moves the head forward when rig.neck is longer", (): void => {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -29,8 +30,8 @@ function tube(offset: number = 0): { positions: number[]; normals: number[]; ind
   for (let i: number = 0; i <= ALONG; ++i)
     for (let j: number = 0; j < AROUND; ++j) {
       const angle: number = (2 * Math.PI * j) / AROUND;
-      positions!.push(0.05 * Math.cos(angle), 0.1 + (0.8 * i) / ALONG, offset + 0.05 * Math.sin(angle));
-      normals!.push(Math.cos(angle), 0, Math.sin(angle));
+      positions!.push(0.05 * AutoMovieGeometryMath.cos(angle), 0.1 + (0.8 * i) / ALONG, offset + 0.05 * AutoMovieGeometryMath.sin(angle));
+      normals!.push(AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle));
       const [a, b]: [number, number] = [AROUND * i + j, AROUND * i + ((j + 1) % AROUND)];
       if (i < ALONG) indices!.push(a, a + AROUND, b, b, a + AROUND, b + AROUND);
     }
@@ -61,7 +62,7 @@ test("the open side of a bent hinge fills the corners of its drum and keeps brea
     // Only the open side moves, near the joint, and never beyond the depth or the breadth.
     assert.ok(x! < 0 && Math.abs(y! - 0.5) < 1.5 * 0.05 && shift[1] === 0);
     assert.ok(x! + shift[0]! > -0.0501 && Math.abs(z! + shift[2]!) < 0.0501);
-    most = Math.max(most, Math.hypot(...shift));
+    most = Math.max(most, AutoMovieGeometryMath.hypot(shift[0]!, shift[1]!, shift[2]!));
   }
   // At 45 degrees the drum lies 0.0095 m outside the circle.
   assert.ok(most > 0.007 && most < 0.0095);

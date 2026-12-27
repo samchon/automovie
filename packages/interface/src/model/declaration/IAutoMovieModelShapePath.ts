@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieModelBow } from "./IAutoMovieModelBow";
 import type { IAutoMovieModelEllipticArc } from "./IAutoMovieModelEllipticArc";
 import type { IAutoMovieModelPoint } from "./IAutoMovieModelPoint";
 
@@ -18,7 +19,7 @@ export interface IAutoMovieModelShapePath {
    *
    * @minItems 1
    */
-  points: readonly (IAutoMovieModelPoint | IAutoMovieModelEllipticArc)[];
+  points: readonly (IAutoMovieModelPoint | IAutoMovieModelEllipticArc | IAutoMovieModelBow)[];
 
   /**
    * Radius of round bars in metres. State this or `section`.

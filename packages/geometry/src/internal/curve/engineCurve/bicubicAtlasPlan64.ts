@@ -29,7 +29,6 @@ export function bicubicAtlasPlan64(
   const vertexOffset: number = input.vertexOffset ?? 0;
   if (
     !input.topologyDomain.trim() ||
-    !Number.isFinite(input.toleranceMm) ||
     input.toleranceMm <= 0 ||
     !Number.isSafeInteger(input.maxCells) ||
     input.maxCells < 1 ||

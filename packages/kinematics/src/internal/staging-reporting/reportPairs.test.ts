@@ -1,3 +1,4 @@
+import { ulps } from "@automovie/config";
 import type {
   IAutoMovieRig,
   IAutoMovieRigLink,
@@ -10,10 +11,11 @@ import { describe, test, vi } from "vitest";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { createContext } from "../motion-measuring/createContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
-import { viewPieces } from "../motion-measuring/viewPieces";
 import { playStated } from "../test/playStated";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
@@ -26,8 +28,8 @@ import { findRigRules } from "./findRigRules";
 import { joinPairs } from "./joinPairs";
 import { listedGap } from "./listedGap";
 import { placeUnits } from "./placeUnits";
+import { preparePairRecall } from "./preparePairRecall";
 import { readPairs } from "./readPairs";
-import { recallPair } from "./recallPair";
 import { reportPairs } from "./reportPairs";
 
 function makeBoxRig(
@@ -92,14 +94,7 @@ function toContext(
       clearance,
     },
   };
-  return {
-    staging,
-    schedule: played.schedule,
-    pieces: viewPieces(staging, played.motion),
-    motion: played.motion,
-    laid: null,
-    tracks: [],
-  };
+  return createContext({ staging, schedule: played.schedule, motion: played.motion }, null);
 }
 
 /** Exhaustive U*(U-1)/2 reference implementation for exact parity comparison. */
@@ -171,7 +166,7 @@ function exhaustiveReportPairs(
               law.type === "inside" ||
               (law.type === "solid" && law.statement >= 0)
                 ? null
-                : recallPair(measured, law, one, other, interval);
+                : preparePairRecall(measured)(law, one, other, interval);
             if (known === null) asked.push({ a, b: a + 1 + step, law });
             else
               recalled.push(
@@ -191,7 +186,7 @@ function exhaustiveReportPairs(
     return [
       ...missing,
       ...recalled,
-      ...readPairs(placed, asked, interval, near).map(
+      ...readPairs(placed, asked, interval, near, time).map(
         ({ pair, ...found }): IPairFinding => ({
           a: units[pair.a]!.body,
           b: units[pair.b]!.body,
@@ -360,10 +355,12 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         assert.ok(narrowCalls <= 2 * seenSeconds(ctxPass.motion.interval, []).length);
         const passageCalls: number = narrowCalls;
         const passageShapes: number = shapeReads;
+        // Each box gives its extents to validation and to preparation, once per context.
+        assert.equal(passageShapes, 2 * 2 * unitCount);
         const collectedPass = collectPairFindings(ctxPass, false, []);
         assert.deepEqual(collectedPass.passages, passage);
         assert.equal(narrowCalls, 2 * passageCalls);
-        assert.equal(shapeReads, 2 * passageShapes);
+        assert.equal(shapeReads, passageShapes);
         assert.equal(collectedPass.findings.length, 0);
         assert.equal(collectedPass.lawProbes, 0);
         assert.equal(boundCalls, 0);
@@ -379,12 +376,21 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
           { value: passage[0]!.least, unit: "m" },
         ]);
         assert.equal(narrowCalls, 3 * passageCalls);
-        assert.equal(shapeReads, 3 * passageShapes);
+        assert.equal(shapeReads, passageShapes);
         console.info({
           linksPerBody: unitCount, standaloneAndBothReports: {
             solidReads, shapeReads, directCalls: narrowCalls, directProducts: products, toleranceReads,
           },
         });
+        // Keep the declaration objects themselves. Neither report may retain
+        // preparation from a different context, even for the same addresses.
+        const collectedAgain = collectPairFindings(createContext(ctxPass, null), false, []);
+        assert.deepEqual(collectedAgain, collectedPass);
+        assert.equal(shapeReads, 2 * passageShapes);
+        assert.deepEqual(reportPairs(createContext(ctxPass, null), false, []), reportedPass);
+        assert.equal(shapeReads, 3 * passageShapes);
+        assert.equal(narrowCalls, 5 * passageCalls);
+        assert.equal(boundCalls, 0);
       } finally {
         boundSpy.mockRestore();
         narrowSpy.mockRestore();
@@ -778,4 +784,64 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
       `expected penetration depth near -1 m, got ${breach.least?.value}`,
     );
   });
+});
+
+test("reports the analytic passage minimum across odd branch counts and reversed declarations", () => {
+  for (const count of [3, 17]) {
+    const line = makeBoxRig("chain", count);
+    const base = makeBoxRig("fan", count);
+    // A star and a chain place their boxes on the same half-metre grid.
+    // Shift the star up one step so all closest pairs have different indices.
+    const star: IAutoMovieRig = {
+      ...base,
+      joints: base.joints!.map((joint, index) => ({
+        ...joint,
+        parent: "link-0",
+        frame: {
+          ...joint.frame,
+          position: { x: 0, y: (index + 1) / 4, z: 0 },
+        },
+      })),
+    };
+    for (const initial of [1, 1 / 32]) {
+      const answers: IAutoMovieStagingReportPair[] = [];
+      for (const reverse of [false, true]) {
+        const { staging, schedule, motion } = playStated({
+          end: 1,
+          bodies: [
+            { id: "row", rig: line, place: [[0, 1 / 8], 0, 0] },
+            { id: "rack", rig: star, place: [[initial, 5 / 32], 0.5, 0] },
+          ],
+          statements: [{
+            type: "meeting",
+            id: "cross",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+            a: { bodies: [reverse ? "rack" : "row"] },
+            b: { bodies: [reverse ? "row" : "rack"] },
+            law: { type: "pass" },
+          }],
+        });
+        const report = AutoMovieKinematicsStagingReporting.report({
+          staging, schedule, motion, laid: null, masses: [], held: [], rounds: [],
+          untested: [], assumed: [],
+        });
+        assert.ok(report.success, JSON.stringify(report));
+        const pairs = report.value.pairs;
+        assert.equal(pairs.length, 1);
+        const pair = pairs[0]!;
+        answers.push(pair);
+        assert.deepEqual([pair.a, pair.b, pair.meeting], [
+          "row", "rack", { path: ["cross"], passes: [] },
+        ]);
+        // The relative x speed is +1/32 m/s. The overlapping variant
+        // stays inside throughout, so both minima occur at the start.
+        assert.equal(pair.least?.unit, "m");
+        assert.ok(Math.abs(pair.least.value - (initial - 0.1)) <= ulps(1, 4));
+        assert.equal(pair.answer.worst, 0);
+        assert.deepEqual(pair.answer.interval, { start: 0, end: 1 });
+        assert.equal(pair.answer.outcome.type, "met");
+      }
+      assert.deepEqual(answers[0], answers[1]);
+    }
+  }
 });

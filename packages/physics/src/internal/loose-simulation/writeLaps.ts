@@ -71,7 +71,7 @@ export function writeLaps(
 ): IWritten {
   const { props: { gravity }, cords, owners, masses, radii, pieces, lengths, distance: tolerance } = one;
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   function gripsOf({ points, shares }: ILooseFoot): readonly ILooseGrip[] {
     return points.map((point, k) => ({
@@ -161,7 +161,7 @@ export function writeLaps(
     }
     const slip: readonly [number, number, number] = apart(from.speeds);
     const meets: number = weight * length +
-      (sticks ? Math.sqrt(slip[0] ** 2 + slip[1] ** 2 + slip[2] ** 2) : -(up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]));
+      (sticks ? Math.sqrt(slip[0] * slip[0] + slip[1] * slip[1] + slip[2] * slip[2]) : -(up[0] * slip[0] + up[1] * slip[1] + up[2] * slip[2]));
     const strikes: boolean = mark === 0 &&
       !middle &&
       !isSoft(rule) &&
@@ -186,7 +186,7 @@ export function writeLaps(
       for (let axis: number = 0; axis < 3; ++axis)
         force[axis] = spring.force[axis];
       for (let k: number = 0; k < 9; ++k) stiffness[k] = spring.stiffness[k];
-      depth = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+      depth = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
       anchor = kept;
     } else {
       const [radius, other]: readonly number[] = [

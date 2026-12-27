@@ -5,11 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { THROWING_CIRCLE_BANDS } from "../../../internal/sport-implements/THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_UNITS } from "../../../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../../../internal/sport-implements/createThrowingCircleArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The circle or the runway a shot, discus, hammer or javelin is thrown from. */
 export namespace AutoMovieArchetypeThrowingCircle {
@@ -118,7 +121,9 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * `diameter` or the runway's `length`.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, Derived>, number>> {
+    extends
+      Partial<Record<Exclude<Dimension, Derived>, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -154,6 +159,8 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * width the runway's and its depth the arc's radius, whose centre lies that
    * far back along `-Z`.
    *
+   * Use `detail: "high"` for the broken edges of the rim and of the stop board's foot.
+   *
    * @param params The event and any figure the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -165,7 +172,12 @@ export namespace AutoMovieArchetypeThrowingCircle {
     AutoMovieArchetypeThrowingCircle.Affordance,
     AutoMovieArchetypeThrowingCircle.Dimension
   > {
-    return createThrowingCircleArchetype(params, seed);
+    const { detail, ...circle } = params;
+    return dressModel(
+      createThrowingCircleArchetype(circle, seed),
+      detail,
+      SPORT_DRESSES.throwingCircle,
+    );
   }
 
   /** Each dimension's unit. */

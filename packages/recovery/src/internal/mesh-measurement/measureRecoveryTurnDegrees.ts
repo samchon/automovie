@@ -10,7 +10,8 @@ export function measureRecoveryTurnDegrees(
   a: readonly number[],
   b: readonly number[],
 ): number | null {
-  const lengths: number = Math.hypot(...a) * Math.hypot(...b);
+  const lengths: number = AutoMovieGeometryMath.hypot(a[0]!, a[1]!, a[2]) *
+    AutoMovieGeometryMath.hypot(b[0]!, b[1]!, b[2]);
   if (lengths === 0 || lengths === Infinity) return null;
   const cosine: number =
     a.reduce((sum: number, x: number, k: number): number => sum + x * b[k]!, 0) /

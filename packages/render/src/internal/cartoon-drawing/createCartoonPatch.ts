@@ -52,10 +52,14 @@ export function createCartoonPatch(
 ): IAutoMovieRenderMaterialShaderPatch {
   const count: number = cells.automovieCartoonStops?.value.length ?? 0;
   const highlight: boolean = cells.automovieCartoonSpecular !== undefined;
-  const shines: boolean = (form === "surface" || form === "flat") && !noHighlight;
+  const shines: boolean = (form === "surface" ||
+    form === "flat") &&
+    !noHighlight;
   const rim: boolean = cells.automovieCartoonRim !== undefined;
   const paint: ReturnType<typeof cartoonIllustrationGlsl> | undefined =
-    illustration === undefined ? undefined : cartoonIllustrationGlsl(illustration.uniforms, hatch);
+    illustration === undefined
+      ? undefined
+      : cartoonIllustrationGlsl(illustration.uniforms, hatch);
   const normal: string = form === "mass" ? "vCartoonNormal" : "normal";
   const light: string =
     illustration?.uniforms.automovieMatcap !== undefined
@@ -73,8 +77,10 @@ export function createCartoonPatch(
     revision,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, cells);
-      if (illustration !== undefined) Object.assign(shader.uniforms, illustration.uniforms);
-      if (screen !== undefined) shader.uniforms.automoviePrintFrame = { value: screen };
+      if (illustration !== undefined)
+        Object.assign(shader.uniforms, illustration.uniforms);
+      if (screen !== undefined)
+        shader.uniforms.automoviePrintFrame = { value: screen };
       if (hatch)
         shader.vertexShader = editShader(shader.vertexShader, [
           { place: "main", before: "varying vec2 vHatchUv;", after: "vHatchUv = uv;" },
@@ -191,7 +197,9 @@ const COLORS: string = `
  */
 function highlightGlsl(declared: boolean): string {
   const angle: string = declared ? "automovieCartoonSpecular" : "cartoonSpot";
-  const gloss: string = declared ? "" : ` * ${glsl(TONES.shine)} * cartoonGloss`;
+  const gloss: string = declared
+    ? ""
+    : ` * ${glsl(TONES.shine)} * cartoonGloss`;
   return `
   ${declared ? "" : `#ifdef STANDARD
   float cartoonGloss = 1.0 - smoothstep( ${glsl(TONES.gloss[0])}, ${glsl(TONES.gloss[1])}, roughnessFactor );

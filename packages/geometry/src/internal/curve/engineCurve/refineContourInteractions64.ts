@@ -30,9 +30,7 @@ export function refineContourInteractions64<
   ) => IAutoMovieContourLoftCurves64.ILeaf | undefined,
   register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
   toleranceMm: number,
-  observeWork: boolean = false,
 ): IAutoMovieRefineContourInteractions64.IResult {
-  const started: number | null = observeWork ? performance.now() : null;
   const diagnostics: string[] = [];
   let qualified: boolean = true;
   let refinements: number = 0,
@@ -45,7 +43,6 @@ export function refineContourInteractions64<
       refinements,
       chordPairs,
       exactOrientationTests,
-      elapsedMs: started === null ? null : performance.now() - started,
     };
   const points: AutoMovieVector3Tuple[] = rings[selection[0]].points;
   const origin: AutoMovieVector3Tuple = points[0];
@@ -274,6 +271,5 @@ export function refineContourInteractions64<
     refinements,
     chordPairs,
     exactOrientationTests,
-    elapsedMs: started === null ? null : performance.now() - started,
   };
 }

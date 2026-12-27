@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import type { prepareHumanFeatures } from "../../profile-loft/face/prepareHumanFeatures";
 import type { IHumanMouthConstruction } from "../IHumanMouthConstruction";
 import type { IHumanTongueSupportQuery } from "../mouth-construction/IHumanTongueSupportQuery";
 import { findHumanArchTurns } from "../mouth-construction/findHumanArchTurns";
@@ -23,9 +24,6 @@ import { humanMouthAccuracy } from "./humanMouthAccuracy";
 import { placeHumanMouthTeeth } from "./placeHumanMouthTeeth";
 import { sampleHumanMouthContact } from "./sampleHumanMouthContact";
 
-/** The smallest way that two decimals of a millimetre show. */
-const SHOWN: number = 0.005;
-
 /**
  * Place the mouth's teeth, lining and tongue from the head.
  *
@@ -35,9 +33,18 @@ const SHOWN: number = 0.005;
 export function humanMouthCreate(
   inputs: IHumanMouthConstruction.IInputs,
   notes: IAutoMovieConstructionDiagnostic[] = [],
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanMouthConstruction.IOutput {
   const accuracy: number = humanMouthAccuracy(inputs.accuracy);
-  const contact: number[] = sampleHumanMouthContact(inputs.contact, accuracy);
+  const contact: number[] = sampleHumanMouthContact(inputs.contact, accuracy, (
+    distance,
+  ) => {
+    notes.push({
+      node: "mouth.contact",
+      contract: "the lip contact line within the skin's accuracy",
+      detail: `The greatest remaining midpoint error is ${distance} mm, above ${accuracy} mm.`,
+    });
+  });
   const front: number = inputs.front(inputs.stomion, 0);
   const labrale: number = inputs.front(inputs.stomion + inputs.upper, 0);
 
@@ -64,10 +71,15 @@ export function humanMouthCreate(
   });
 
   // The wall wraps the front teeth and the attached gum, both sides as one.
-  const [upperRow, lowerRow] = [foldHumanArch(teeth, "upper"), foldHumanArch(teeth, "lower")];
+  const [upperRow, lowerRow] = [
+    foldHumanArch(teeth, "upper"),
+    foldHumanArch(teeth, "lower"),
+  ];
   const { corner } = findHumanArchTurns(upperRow);
   const canine: IAutoMovieHumanToothPlacement = upperRow[corner]!;
-  const lowerMolar: IAutoMovieHumanToothPlacement = lowerRow[findHumanArchTurns(lowerRow).molar]!;
+  const lowerMolar: IAutoMovieHumanToothPlacement = lowerRow[findHumanArchTurns(
+    lowerRow,
+  ).molar]!;
   const lowerIncisor: IAutoMovieHumanToothPlacement = lowerRow[0]!;
   const upperIncisor: IAutoMovieHumanToothPlacement = upperRow[0]!;
   function outer(t: IAutoMovieHumanToothPlacement): number {
@@ -94,7 +106,8 @@ export function humanMouthCreate(
   function gum(t: IAutoMovieHumanToothPlacement): [number, number] {
     const d: number = (t.crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
     const z: number = t.neck[2] + t.out[2] * d;
-    return [t.neck[0] + t.out[0] * d, (z / vestibuleWidth) ** 2];
+    const share: number = z / vestibuleWidth;
+    return [t.neck[0] + t.out[0] * d, share * share];
   }
   const [labialGum, shareSquared] = gum(upperIncisor);
   const reach: number = Math.max(
@@ -107,7 +120,8 @@ export function humanMouthCreate(
     sweep =
       Math.min(sweep, (reach - x - HUMAN_MOUTH_PRIOR_MUCOSA) / (q - shareSquared));
     for (const [lx, lz] of humanMouthCrownLabialSupport(tooth)) {
-      const lq: number = (lz / vestibuleWidth) ** 2;
+      const share: number = lz / vestibuleWidth;
+      const lq: number = share * share;
       if (lq > shareSquared)
         sweep = Math.min(
           sweep,
@@ -128,7 +142,7 @@ export function humanMouthCreate(
   // central incisors' lingual faces (`humanMouthLingualCurve`) and a mucosa
   // under their edges, its height follows its length, and each section's half
   // width is bounded by the crowns beside it (`humanMouthCrownLingualBounds`).
-  const lingualCurve: [number, number][] = humanMouthLingualCurve(teeth);
+  const lingualCurve: [number, number][] = humanMouthLingualCurve(lowerRow);
   const lowerEdge: number = lowerIncisor.neck[1] +
     lowerIncisor.axis[1] * humanCrownReach(lowerIncisor.crown);
   const tongueTipTop: number = lowerEdge - HUMAN_MOUTH_PRIOR_MUCOSA;
@@ -163,12 +177,13 @@ export function humanMouthCreate(
     teeth,
     supportQueries,
   );
+  // The tongue stations arrive from the root to the tip.
+  let k = 0;
   const lingualAt = (x: number): number => {
     const first: [number, number] = lingualCurve[0]!;
     const last: [number, number] = lingualCurve.at(-1)!;
     if (x <= first[0]) return first[1];
     if (x >= last[0]) return last[1];
-    let k: number = 0;
     while (k + 2 < lingualCurve.length && lingualCurve[k + 1]![0] < x) ++k;
     const [x0, z0]: [number, number] = lingualCurve[k]!;
     const [x1, z1]: [number, number] = lingualCurve[k + 1]!;
@@ -177,7 +192,7 @@ export function humanMouthCreate(
   const margin: [number, number][] = [];
   const firstLingual: [number, number] = lingualCurve[0]!;
   if (tongueStations.every(
-    (x: number): boolean => x > firstLingual[0] || !Number.isFinite(supportBounds[tongueStations.indexOf(x)]!),
+    (x: number, i: number): boolean => x > firstLingual[0] || supportBounds[i] === Infinity,
   )) {
     margin.push([firstLingual[0], firstLingual[1]]);
   }
@@ -189,14 +204,14 @@ export function humanMouthCreate(
     const bound: number = inArch
       ? Math.min(crownBound, lingualAt(x))
       : crownBound;
-    if (Number.isFinite(bound) && bound > HUMAN_MOUTH_PRIOR_MUCOSA) {
+    if (bound !== Infinity && bound > HUMAN_MOUTH_PRIOR_MUCOSA) {
       if (margin.length === 0 || x > margin.at(-1)![0] + 1e-6)
         margin.push([x, bound]);
       else if (Math.abs(x - margin.at(-1)![0]) <= 1e-6)
         margin[margin.length - 1]![1] = Math.min(margin.at(-1)![1], bound);
     }
   }
-  const tongue: IAutoMovieHumanTongueRest = {
+  const measured: IAutoMovieHumanTongueRest = {
     tip: tongueTip,
     back: tongueBack,
     tipTop: tongueTipTop,
@@ -205,6 +220,28 @@ export function humanMouthCreate(
     margin: margin.length >= 2 ? margin : lingualCurve,
     molars: tongueMolars,
   };
+  const tongue: typeof measured = features?.draw("tongue", undefined, { teeth }, (): typeof measured => measured, (
+    part: typeof measured,
+  ): boolean =>
+    part.tip === measured.tip && part.back === measured.back && part.molars === measured.molars &&
+    part.dorsum > part.floor && part.tipTop > part.floor && part.margin.length === measured.margin.length &&
+    part.margin.every((
+      [x, half]: typeof measured.margin[number],
+      i: number,
+    ): boolean => x === measured.margin[i]![0] && half > HUMAN_MOUTH_PRIOR_MUCOSA && half <= measured.margin[i]![1]),
+  ) ?? measured;
+  const lining: () => ReturnType<typeof humanOralCavity> = (): ReturnType<typeof humanOralCavity> =>
+    humanOralCavity(upperRow, tongue, dentition.palatalIndex);
+  const cavity: ReturnType<typeof humanOralCavity> = features?.draw("mouth", undefined, { teeth, tongue }, lining, (
+    part: ReturnType<typeof humanOralCavity>,
+  ): boolean =>
+    part.cavity.length >= 2 && part.cavity.at(-1)!.x === tongue.back && part.pharynx[0] < tongue.back &&
+    part.cavity.every((
+      section: typeof part.cavity[number],
+      i: number,
+    ): boolean => section.width > 0 && section.up > 0 && section.down > 0 &&
+      (i === 0 || section.x <= part.cavity[i - 1]!.x)),
+  ) ?? lining();
   const mouth: IAutoMovieHumanOralAnatomy = {
     stomion: inputs.stomion,
     width: inputs.width,
@@ -221,7 +258,7 @@ export function humanMouthCreate(
     cant,
     jaw: [inputs.jaw[0], inputs.jaw[1]],
     vestibule,
-    ...humanOralCavity(upperRow, tongue, dentition.palatalIndex),
+    ...cavity,
     ridge: [
       upperIncisor.neck[0] - upperIncisor.crown.depth,
       upperIncisor.neck[1] - HUMAN_MOUTH_PRIOR_MUCOSA,
@@ -230,3 +267,6 @@ export function humanMouthCreate(
   };
   return { mouth };
 }
+
+/** The smallest way that two decimals of a millimetre show. */
+const SHOWN: number = 0.005;

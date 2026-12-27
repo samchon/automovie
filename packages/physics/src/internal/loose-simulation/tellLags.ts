@@ -17,8 +17,10 @@ export function tellLags(
         continue;
       }
       const last: ILag | undefined = open ? lags.pop() : undefined;
-      const wanted: number = readDrive(drive, second)?.wanted ?? state.turns[drive.number];
-      const size: number = Math.abs(state.turns[drive.number] - wanted) / drive.unit;
+      const wanted: number = readDrive(drive, second)?.wanted ??
+        state.turns[drive.number];
+      const size: number = Math.abs(state.turns[drive.number] - wanted) /
+        drive.unit;
       lags.push({
         start: last?.start ?? second - length,
         end: second,

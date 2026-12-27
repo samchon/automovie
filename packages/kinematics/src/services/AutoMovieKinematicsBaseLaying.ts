@@ -5,11 +5,19 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IKeyedCurves } from "../internal/least-work/IKeyedCurves";
 import { layBases } from "../internal/least-work/layBases";
+import { writeKeyed } from "../internal/least-work/writeKeyed";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Turn the declared base movements into curves. */
 export namespace AutoMovieKinematicsBaseLaying {
+  /** The keyed cubics carried from one edition into the next one. */
+  export interface IEdition {
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+    readonly curves: readonly IKeyedCurves.IWay[];
+  }
+
   /** What is asked. */
   export interface IProps {
     /** The staging that was read. */
@@ -89,5 +97,18 @@ export namespace AutoMovieKinematicsBaseLaying {
     props: IProps,
   ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
     return layBases(props);
+  }
+
+  /** Lay the same bases, handing the next edition just the finished curves. */
+  export function revise(
+    props: IProps,
+    before: IEdition | undefined,
+  ): IAutoMovieStagingResult<IEdition, IEdition> {
+    const writer = writeKeyed(before?.curves ?? []);
+    const answer = layBases(props, writer.write);
+    return {
+      ...answer,
+      value: { pieces: answer.value, curves: writer.finish() },
+    };
   }
 }

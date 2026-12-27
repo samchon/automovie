@@ -23,7 +23,9 @@ export function stepCount(
   if (steps.rises && !rises)
     tell("Every stated step needs a height above 0 m, so the steps are laid alike");
   const least: number = Math.ceil(rise / maximumRiser);
-  const asked: number = rises?.length ?? steps.count ?? Math.max(minimumCount, least);
+  const asked: number = rises?.length ??
+    steps.count ??
+    Math.max(minimumCount, least);
   const count: number = Math.min(0xffffffff, Math.max(1, Math.round(asked)));
   const riser: number = rise / count;
   // Riser quotient rise / count can overflow to Infinity.
@@ -36,11 +38,17 @@ export function stepCount(
     tell(`Infeasible stair count ${asked} or riser ${riser} m`);
   if (rises) {
     const total: number = rises.reduce((sum, height) => sum + height, 0);
-    const met: boolean = Math.abs(total - rise) <= placeWeldDistance([{ x: 0, y: 0, z: 0 }, { x: 0, y: rise, z: 0 }]);
-    if (!met) tell(`The stated steps climb ${total} m and the flight ${rise} m, so each is stretched alike`);
+    const met: boolean = Math.abs(total - rise) <=
+      placeWeldDistance([{ x: 0, y: 0, z: 0 }, { x: 0, y: rise, z: 0 }]);
+    if (!met)
+      tell(`The stated steps climb ${total} m and the flight ${rise} m, so each is stretched alike`);
     const stretch: number = met ? 1 : rise / total;
-    for (const height of [Math.min(...rises) * stretch, Math.max(...rises) * stretch])
-      if (height < minimumRiser || height > maximumRiser) tell(`Infeasible riser ${height} m`);
+    for (
+      const height of
+      [Math.min(...rises) * stretch, Math.max(...rises) * stretch]
+    )
+      if (height < minimumRiser || height > maximumRiser)
+        tell(`Infeasible riser ${height} m`);
   }
   if (run !== undefined) {
     const going: number = run / count;

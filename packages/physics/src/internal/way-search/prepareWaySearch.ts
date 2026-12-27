@@ -4,17 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWaySearch } from "../../services/AutoMoviePhysicsWaySearch";
+import type { IClearanceGrounds } from "../clearance/IClearanceGrounds";
 import type { IClearancePart } from "../clearance/IClearancePart";
 import { clearanceFault } from "../clearance/clearanceFault";
 import { clearanceFinding } from "../clearance/clearanceFinding";
-import { createClearanceWorkspace } from "../clearance/createClearanceWorkspace";
-import { prepareClearancePart } from "../clearance/prepareClearancePart";
+import { prepareClearanceGrounds } from "../clearance/prepareClearanceGrounds";
 import { walkToCommonLink } from "../clearance/walkToCommonLink";
 import type { IWayPair } from "./IWayPair";
 import type { IWaySearch } from "./IWaySearch";
-
-/** Slack of a request without one, metres. */
-const SLACK: number = 0.001;
 
 /**
  * Take the solids of all pairs, each pair with the seconds in which it counts.
@@ -26,12 +23,21 @@ export function prepareWaySearch(
 ): { readonly search: IWaySearch; readonly errors: readonly IFinding[] } {
   const { bodies, freedoms, stages } = props;
   const errors: IFinding[] = [];
-  const slack: number = Number.isFinite(props.slack) && props.slack > 0 ? props.slack : SLACK;
+  const slack: number = Number.isFinite(props.slack) && props.slack > 0
+    ? props.slack
+    : SLACK;
   if (slack !== props.slack)
     refuse("range", ["slack"], props.slack, "A finite length above 0", `The slack is ${props.slack}. ${SLACK} m is taken.`, "Give a finite slack above 0.");
   const ease: Float64Array = Float64Array.from(freedoms, ({ cost }, k) => {
     if (Number.isFinite(cost) && cost > 0) return 1 / cost;
-    refuse("range", ["freedoms", k, "cost"], cost, "A finite number above 0", `Freedom ${k} costs ${cost}, so nothing says how far it goes. It costs 1 here.`, "Give a finite cost above 0.");
+    refuse(
+      "range",
+      ["freedoms", k, "cost"],
+      cost,
+      "A finite number above 0",
+      `Freedom ${k} costs ${cost}, so nothing says how far it goes. It costs 1 here.`,
+      "Give a finite cost above 0.",
+    );
     return 1;
   });
 
@@ -44,8 +50,13 @@ export function prepareWaySearch(
     refuse("range", ["seconds"], seconds.length, "Two seconds at which the declared way has a pose", `The declared way has a pose at ${seconds.length} of the ${props.seconds.length} seconds, which leaves no time to leave it.`, "Give a time in which all bodies stand somewhere.");
 
   const parents: readonly number[] = bodies.links.map(({ parent }) => parent);
-  const parts: Map<number, IClearancePart> = new Map();
-  const pairs: readonly IWayPair[] = stages.flatMap(({ until, pairs: list }, stage) =>
+  const { partOf, workspace }: IClearanceGrounds = prepareClearanceGrounds()(
+    bodies,
+  );
+  const pairs: readonly IWayPair[] = stages.flatMap((
+    { until, pairs: list },
+    stage,
+  ) =>
     list.flatMap((asked, number): readonly IWayPair[] => {
       const lost: number | undefined = [asked.a, asked.b].find(
         (link) => bodies.links[link] === undefined,
@@ -69,8 +80,8 @@ export function prepareWaySearch(
         return [];
       }
       const [a, b]: readonly [IClearancePart, IClearancePart] = [
-        partOf(asked.a),
-        partOf(asked.b),
+        partOf(asked.a, slack),
+        partOf(asked.b, slack),
       ];
       return [
         {
@@ -97,19 +108,9 @@ export function prepareWaySearch(
     ease,
     slack,
     places,
-    work: createClearanceWorkspace(
-      [...parts.values()].flatMap(({ solids }) => solids),
-    ),
+    work: workspace(),
   };
   return { search, errors };
-
-  function partOf(link: number): IClearancePart {
-    const known: IClearancePart | undefined = parts.get(link);
-    if (known !== undefined) return known;
-    const part: IClearancePart = prepareClearancePart(bodies, link, slack);
-    parts.set(link, part);
-    return part;
-  }
 
   function refuse(
     kind: AutoMovieStagingFindingKind,
@@ -131,5 +132,8 @@ export function prepareWaySearch(
     );
   }
 }
+
+/** Slack of a request without one, metres. */
+const SLACK: number = 0.001;
 
 type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;

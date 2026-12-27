@@ -35,7 +35,10 @@ export function planFilmGlareImplementation(
     throw new Error(
       `A glare plan needs a positive whole frame height, got ${height}`,
     );
-  const levels: number[] = AutoMovieGeometryFilmPassOperations.filmGlareLevels(height, kernels);
+  const levels: number[] = AutoMovieGeometryFilmPassOperations.filmGlareLevels(
+    height,
+    kernels,
+  );
   return AutoMovieGeometryFilmPassOperations.filmGlareBlurs(height, kernels).map(
     (blurs, index: number): IAutoMovieRenderFilmGlareKernel => ({
       weight: kernels[index]!.weight,

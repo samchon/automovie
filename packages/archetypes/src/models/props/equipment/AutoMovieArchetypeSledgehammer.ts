@@ -5,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SLEDGEHAMMER_COLORS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_COLORS";
 import { SLEDGEHAMMER_FORMS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_FORMS";
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../../internal/hand-tool-geometry/createSledgehammerArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A sledgehammer, a pickaxe or another tool swung in two hands. */
 export namespace AutoMovieArchetypeSledgehammer {
@@ -41,7 +44,12 @@ export namespace AutoMovieArchetypeSledgehammer {
     AutoMovieArchetypeSledgehammer.Affordance,
     AutoMovieArchetypeSledgehammer.Dimension
   > {
-    return createSledgehammerArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createSledgehammerArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.sledgehammer,
+    );
   }
 
   /**
@@ -112,7 +120,7 @@ export namespace AutoMovieArchetypeSledgehammer {
   export const COLORS: Readonly<Record<Colored, string>> = SLEDGEHAMMER_COLORS;
 
   /** Source location, kind, optional scene id and required dimensions. */
-  export type IParams = ISledgehammerParams | IPickaxeParams | IFormedParams;
+  export type IParams = Detail.IOptions & (ISledgehammerParams | IPickaxeParams | IFormedParams);
 
   /**
    * A tool by its own form. Its author states every size of the head; the

@@ -3,8 +3,8 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { soundLayoutFault } from "../spatial-sound/soundLayoutFault";
 import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
+import { soundLayoutFault } from "../spatial-sound/soundLayoutFault";
 import { productionSoundFinding } from "./productionSoundFinding";
 
 /**
@@ -23,12 +23,16 @@ export function settleSoundPlan(
   const fault: string | null = layout ? soundLayoutFault(layout) : null;
   if (fault)
     errors.push(productionSoundFinding(
-      "range", "$input.plan.layout.speakers", layout!.speakers.map(({ label }): string => label),
+      "range", "$input.plan.layout.speakers", layout!.speakers.map((
+        { label },
+      ): string => label),
       "Loudspeakers with a label each, of which one or more take the whole range of frequencies",
       `${fault} The layout is left out, and the film is mixed for a stereo pair.`,
       "Correct the layout, or leave it out for stereo.",
     ));
-  const channels: number = layout && !fault ? layout.speakers.length : STEREO_STAGE.channels;
+  const channels: number = layout && !fault
+    ? layout.speakers.length
+    : STEREO_STAGE.channels;
   if (plan.channels !== channels && !fault)
     errors.push(productionSoundFinding(
       "range", "$input.plan.channels", plan.channels, `${channels}, one for each loudspeaker`,

@@ -36,6 +36,8 @@ export function garmentWearer(
   )
     return refuseGarmentWearer("bodyMesh", positions.length, "Expected an indexed skin with source coordinates.");
   const allowed = garmentWearerOwners(skin.owners);
+  const owner = (vertex: number): string => skin.owners[skin.coordinates[3 *
+    vertex]!]!;
   function joints(
     bones: readonly IAutoMovieResolvedBone[],
   ): IAutoMovieGarmentWearer["joints"] {
@@ -45,7 +47,10 @@ export function garmentWearer(
       [bone.bone,{ ...bone.worldPosition }]));
   }
   const { physicalVertices } = skin.bodyMesh;
-  const physical = skin.model.rig?.rig.links.filter(({ solids }) => solids.some(({ kind }) => kind === "mesh")) ?? [];
+  const physical = skin.model.rig?.rig.links.filter(({ solids }) => solids.some((
+    { kind },
+  ) => kind === "mesh")) ??
+    [];
   const landmarks: IAutoMovieGarmentWearer["joints"] = joints(skin.restBones);
   const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
   // Tapes go round the trunk, so its joints carry their cuts.
@@ -60,7 +65,9 @@ export function garmentWearer(
     indices,
     joints: landmarks,
     pairs: HUMAN_GARMENT_PAIRS,
-    orientation: Object.fromEntries(segments.map(({ bone }) => [bone, Q.identity()])),
+    orientation: Object.fromEntries(
+      segments.map(({ bone }) => [bone, Q.identity()]),
+    ),
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
     accepts: (i: number): boolean => allowed[skin.coordinates[i * 3]!] === true,
   };
@@ -82,20 +89,27 @@ export function garmentWearer(
           piece.mesh.positions.length !== solid.positions.length ||
           triangles?.length !== solid.indices.length ||
           solid.indices.some((row, i) => row !== triangles[i])) {
-        const reason: string = piece === undefined ? "missing drawing"
-          : piece === null || used.has(id) ? "ambiguous drawing"
-          : piece.bone !== link.id ? "different carrier" : "different vertex or triangle binding";
-        errors.push(...refuseGarmentWearer("mouthMeshes", id, `Invalid garment obstacle ${id}: ${reason}.`).errors);
+        const reason: string = piece === undefined
+          ? "missing drawing"
+          : piece === null || used.has(id)
+            ? "ambiguous drawing"
+            : piece.bone !== link.id
+              ? "different carrier"
+              : "different vertex or triangle binding";
+        errors.push(
+          ...refuseGarmentWearer("mouthMeshes", id, `Invalid garment obstacle ${id}: ${reason}.`).errors,
+        );
       }
       used.add(id);
     }
     if (errors.length) return { success: false, value: null, errors };
-    obstacles = figureBranchObstacles(physical, (part) => pieces.get(part)!.mesh.positions);
+    obstacles =
+      figureBranchObstacles(physical, (part) => pieces.get(part)!.mesh.positions);
   }
   const neutral: IAutoMovieGarmentWearer = {
     ...bare,
     ...obstacles,
-    rings: stateGarmentRings(bare, () => FRONT),
+    rings: stateGarmentRings(bare, () => FRONT, owner),
   };
   return {success: true,value: {
     neutral,
@@ -134,7 +148,17 @@ export function garmentWearer(
             )
           : FRONT;
       };
-      return { success: true, value: { ...moved, rings: stateGarmentRings(moved, front) } };
+      // Projection reports strain only after placing the corresponding mesh.
+      // Another consumer may already have posed an unrelated mouth part.
+      const warnings: readonly IAutoMovieGeometryError[] = instance.missed().filter((
+        { path },
+      ) =>
+        path === "$skin.body" || moved.obstacles?.some(({ id }) => path === `$skin.${id}`));
+      return {
+        success: true,
+        value: { ...moved, rings: stateGarmentRings(moved, front, owner) },
+        ...(warnings.length && { warnings }),
+      };
     },
   }};
 }

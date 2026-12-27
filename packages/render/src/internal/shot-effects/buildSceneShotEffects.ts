@@ -1,17 +1,17 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieFluidFeatureFrame } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderShotEffects } from "../../film/IAutoMovieRenderShotEffects";
 import type { IAutoMovieRenderEffectViewerObject } from "../../scene/viewer/IAutoMovieRenderEffectViewerObject";
 import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
+import { statelessMotion } from "../compiler-services/statelessMotion";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildInstancedEffect } from "../formation-instancing/buildInstancedEffect";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import type { IMountedShotEffects } from "./IMountedShotEffects";
 import type { IMountedFluidFeature } from "./IMountedFluidFeature";
+import type { IMountedShotEffects } from "./IMountedShotEffects";
 import type { ISceneShotEffects } from "./ISceneShotEffects";
 import type { IShotEffectPlacement } from "./IShotEffectPlacement";
 import { mountFluidFeature } from "./mountFluidFeature";
@@ -30,18 +30,13 @@ export function buildSceneShotEffects(
   bindCollisionIntangible(group);
   const mounted: Map<string, IMountedShotEffects> = new Map();
   const retirements: (() => void)[] = [];
-  let compiler: AutoMovieCompiler | undefined;
+  const { physics }: ReturnType<typeof statelessMotion> = statelessMotion();
   try {
     for (const [shot, declared] of Object.entries(shots)) {
       const effects: IAutoMovieRenderEffectViewerObject[] = [];
       for (const effect of declared.effects ?? []) {
-        compiler ??= new AutoMovieCompiler();
         const built: IAutoMovieRenderEffectViewerObject =
-          buildInstancedEffect(
-            compiler.motion.physics,
-            effect,
-            declared.materials?.resolve,
-          );
+          buildInstancedEffect(physics, effect, declared.materials?.resolve);
         retirements.push(built.dispose);
         built.object.visible = false;
         group.add(built.object);
@@ -49,10 +44,9 @@ export function buildSceneShotEffects(
       }
       const fluid: IMountedFluidFeature[] = [];
       for (const feature of declared.fluidFeatures ?? []) {
-        compiler ??= new AutoMovieCompiler();
         const drawn: IMountedFluidFeature | null =
           mountFluidFeature(
-            compiler.motion.physics,
+            physics,
             shot,
             feature,
             declared,
@@ -64,9 +58,7 @@ export function buildSceneShotEffects(
       mounted.set(shot, { effects, fluid });
     }
   } catch (error) {
-    restoreRenderModeState([...retirements, (): void => compiler?.close()], {
-      error,
-    });
+    restoreRenderModeState(retirements, { error });
   }
   scene.add(group);
   let closed: boolean = false;
@@ -84,6 +76,7 @@ export function buildSceneShotEffects(
           for (const effect of effects) {
             effect.object.visible = false;
             clearDrawFaults(effect.object, "effect-unsampled");
+            clearDrawFaults(effect.object, "effect-sample");
           }
           for (const feature of fluid) {
             feature.surface.object.visible = false;
@@ -133,7 +126,6 @@ export function buildSceneShotEffects(
       restoreRenderModeState([
         (): void => void scene.remove(group),
         ...retirements,
-        (): void => compiler?.close(),
       ]);
     }),
   };

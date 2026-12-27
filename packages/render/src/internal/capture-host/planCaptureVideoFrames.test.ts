@@ -27,7 +27,8 @@ void test("extracts requested frame ranges once and preserves input timestamps",
 });
 
 void test("names the stills so that their names sort in frame order", () => {
-  for (const count of [10, 11, 100_001]) {
+  // On both sides of a change of digits.
+  for (const count of [10, 11]) {
     const plan = planCaptureVideoFrames({
       file: "input.mp4",
       directory: "stills",

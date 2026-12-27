@@ -15,7 +15,7 @@ import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { decodeDelivery } from "./decodeDelivery";
-import { runDeliveryReferenceDecode } from "./runDeliveryReferenceDecode";
+import { readDeliveryDecode } from "./readDeliveryDecode";
 
 describe("decodeDelivery", () => {
   const thresholds: IAutoMovieDeliveryContentAudit.IThresholds = {
@@ -293,14 +293,17 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
     file: string,
     source: string,
     policy: Partial<IAutoMovieDeliveryContentAudit.IPropsExpected> = {},
-    reference: typeof runFfmpeg = replay,
+    drawn: string | null = recordings[`src-${source}/frame_%05d.png`]!,
   ): Promise<IAutoMovieDeliveryContentAudit.IResult> {
+    const video: IAutoMovieDeliveryContentAudit.IStream = drawn === null
+      ? { success: false, type: "uncovered", reason: "The drawn frames were already removed" }
+      : (await readDeliveryDecode(drawn, expected)).video;
     return AutoMovieRenderDelivery.auditContent({
       source: { file, sha256: "ab".repeat(32) },
       expected: { ...expected, audioRequired: false, contentRequired: false, ...policy },
       thresholds,
       streams: await decodeDelivery("ffmpeg", file, expected, thresholds, replay),
-      reference: await runDeliveryReferenceDecode("ffmpeg", { picture: `src-${source}/frame_%05d.png`, audio: [] }, expected, thresholds, reference),
+      reference: { video, audio: [] },
     });
   }
   const mp4 = (frame: number): IAutoMovieDeliveryContentAudit.ITimestamp => ({ ticks: frame * 1024, timeBase: [1, 10_240] });
@@ -346,9 +349,7 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
     assert.deepEqual(long.findings.map(({ kind, blocking, media }) => [kind, blocking, media]), [["timing-mismatch", true, "video"]]);
     const silent = await deliver("ok.mp4", "plain", { audioRequired: true });
     assert.deepEqual(silent.findings.map(({ kind, media }) => [kind, media]), [["missing-stream", "audio"]]);
-    const lost = await deliver("black.mp4", "plain", {}, async (): Promise<string> => {
-      throw new Error("The drawn frames were already removed");
-    });
+    const lost = await deliver("black.mp4", "plain", {}, null);
     assert.deepEqual(content(lost).map(([detector, outcome, blocking]) => [detector, outcome, blocking]), [
       ["black", "unclassified", true],
       ["frozen", "unclassified", true],

@@ -36,12 +36,14 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { compileStaging } from "./compileStaging";
-import { plannedHorizon } from "./plannedHorizon";
+import { compileStagingMotion } from "./compileStagingMotion";
+import { draftWindow } from "./draftWindow";
+import { keepDraft } from "./keepDraft";
 import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
 import { preparePlannedHorizon } from "./preparePlannedHorizon";
 import { registerPasses } from "./registerPasses";
+import { reportPlayed } from "./reportPlayed";
 
 type Played = ReturnType<typeof playInLegs>;
 
@@ -114,6 +116,38 @@ describe("A loose run across a cancellation", (): void => {
     };
   }
 
+  test("what it could meet begins anew only when it is pushed", (): void => {
+    const base = falling(true);
+    const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    const whole = spanOf(atMoment("begin"), atMoment("end"));
+    // The stone floats until the cut. Then it falls onto the stand, or beside it.
+    const legsOf = (x: number): Played["legs"] => {
+      const place = { position: { x, y: 4.7, z: 0 }, rotation: TRIAL_ORIGIN.rotation };
+      const pin = { ...rig, id: "support", links: rig.links.map((link) => ({ ...link, solids: [] })) };
+      return playInLegs({
+        ...base,
+        bodies: [
+          placeBody("stone", rig, { place: { position: { x: 0, y: 5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+          placeBody("pin", pin, { place }, true), placeBody("stand", rig, { place }),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("cut", 0.5), momentAt("end", 1),
+          {
+            type: "group", id: "first", until: atMoment("cut"),
+            statements: [{
+              type: "influence", id: "floats", when: whole,
+              law: { type: "field", on: { bodies: ["stone"] }, in: TRIAL_WORLD, even: { x: 0, y: 9.80665, z: 0 } },
+            }],
+          },
+          { type: "relation", id: "holds", during: whole, a: onBody("pin"), b: onBody("stand"), meet: "frames" },
+          { type: "meeting", id: "lands", during: whole, a: { bodies: ["stand"] }, b: { bodies: ["stone"] }, law: { type: "solid", rebound: 0, friction: 0.5 } },
+        ],
+      }).legs.slice(1);
+    };
+    assert.deepEqual(legsOf(3), [{ second: 0.5, bodies: ["stone"] }]);
+    assert.deepEqual(legsOf(0), [{ second: 0.5, bodies: ["stone"] }, { second: 0.5, bodies: ["stone", "stand"] }]);
+  });
+
   test("a cut reports only the chosen intervals at the declared body, once and in order", (): void => {
     const db = createDatabase();
     try {
@@ -125,37 +159,39 @@ describe("A loose run across a cancellation", (): void => {
       };
       const calls: string[] = [];
       const result = read(db, (context) => {
-        const passes = register(context);
-        return compileStaging({
-          staging, continues: null,
+        const services = register(context);
+        const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+          ...services,
+          simulateLoose: (unit, props) => {
+            const played = services.simulateLoose(unit, props);
+            assert.ok(played.success);
+            const { start, end } = props.interval;
+            const reason = `Played ${start} to ${end}`;
+            calls.push(reason);
+            const error = AutoMovieKinematicsFindingPlacing.write({
+              kind: "undecided", segments: [], value: 1, expected: "One answer", reason, fix: "Resolve it.",
+            });
+            return {
+              success: false, value: played.value, errors: [error, { ...error, value: 2 }, { ...error }],
+              warnings: [{ ...error, kind: "missing", severity: "warning" }],
+            };
+          },
+        };
+        const compiled = compileStagingMotion({
+          passes, staging, continues: null,
           rig: () => ({
             success: false, value: null,
             errors: [AutoMovieKinematicsFindingPlacing.write({
               kind: "reference", segments: [], value: "absent", reason: "Missing rig", expected: "A rig", fix: "Supply it.",
             })],
           }),
-          passes: {
-            ...passes,
-            simulateLoose: (unit, props) => {
-              const played = passes.simulateLoose(unit, props);
-              assert.ok(played.success);
-              const { start, end } = props.interval;
-              const reason = `Played ${start} to ${end}`;
-              calls.push(reason);
-              const error = AutoMovieKinematicsFindingPlacing.write({
-                kind: "undecided", segments: [], value: 1, expected: "One answer", reason, fix: "Resolve it.",
-              });
-              return {
-                success: false, value: played.value, errors: [error, { ...error, value: 2 }],
-                warnings: [{ ...error, kind: "missing", severity: "warning" }],
-              };
-            },
-          },
         });
+        assert.ok(!compiled.success && compiled.value !== null);
+        const { report, findings } = reportPlayed(passes, compiled.value);
+        return { motion: compiled.value.motion, report, findings: [...AutoMovieKinematicsFindingPlacing.read(compiled), ...findings] };
       });
-      assert.ok(!result.success && result.value !== null);
+      const { motion, report, findings } = result;
       assert.deepEqual(calls, ["Played 0 to 1", "Played 0 to 0.5", "Played 0.5 to 1"]);
-      const findings = AutoMovieKinematicsFindingPlacing.read(result);
       assert.deepEqual(
         findings.filter(({ kind }) => kind === "reference").map(({ segments, reason }) => [segments, reason]),
         [
@@ -165,13 +201,13 @@ describe("A loose run across a cancellation", (): void => {
       );
       assert.deepEqual(
         findings.filter(({ kind }) => kind !== "reference")
-          .map(({ kind, segments, reason, value }) => [kind, segments, reason, value]),
+          .map(({ kind, severity, segments, reason, value }) => [kind, severity, segments, reason, value]),
         [
-          ["missing", ["bodies", 0, "start"], 'Nothing places "absent".', "absent"],
-          ...["undecided", "missing"].flatMap((kind) => calls.slice(1).map((reason) => [kind, ["bodies", 1], reason, 1])),
+          ["missing", "error", ["bodies", 0, "start"], 'Nothing places "absent".', "absent"],
+          ...calls.slice(1).flatMap((reason) => [1, 2].map((value) => ["undecided", "error", ["bodies", 1], reason, value])),
+          ...calls.slice(1).map((reason) => ["missing", "warning", ["bodies", 1], reason, 1]),
         ],
       );
-      const { motion, report } = result.value.compilation;
       assert.equal(report.motion, motion.digest);
       assert.deepEqual(motion.interval, { start: 0, end: 1 });
     } finally {
@@ -219,6 +255,42 @@ describe("A loose run across a cancellation", (): void => {
 
 describe("A staging that is played from one decision to the next", (): void => {
   const plain: Played = playInLegs(stage([]));
+
+  test("a forward draft keeps the preceding piece and leaves the full movement intact", () => {
+    const { timed, played: { movement } } = plain;
+    const pieces = movement.pieces.flatMap((piece) =>
+      [0, 1, 2, 3].map((start) => AutoMovieKinematicsMovementJoining.cut(piece, { start, end: start + 1 })),
+    );
+    const result = draftWindow(timed, pieces, 3);
+    assert.ok(result);
+    assert.equal(result.timed.schedule.seconds[0], 2);
+    assert.equal(timed.schedule.seconds[0], 0);
+    assert.deepEqual(result.pieces, pieces.filter((piece) => piece.interval.start >= 2));
+    const writes: number[][] = [];
+    const draft = keepDraft((at, value, loose, end) => {
+      writes.push([at.schedule.seconds[0]!, end ?? at.schedule.seconds[1]!, value.pieces.length]);
+      return AutoMovieKinematicsMovementWriting.write(at, value, { name: null, loose, ...(end === undefined ? {} : { end }) });
+    });
+    const divided = { ...movement, pieces };
+    const short = draft(timed, divided, [], 3.5, 3);
+    assert.ok(short.success && short.value);
+    assert.equal(draft(timed, divided, [], 3.5, 3), short);
+    const longer = draft(timed, divided, [], 4, 3);
+    const whole = draft(timed, divided, [], 4);
+    assert.ok(longer.success && longer.value && whole.success && whole.value);
+    assert.deepEqual(writes, [[2, 3.5, result.pieces.length], [2, 4, result.pieces.length], [0, 4, pieces.length]]);
+    for (const second of [3, 3.25, 3.5, 4])
+      for (const side of ["left", "right"] as const) {
+        const expected = AutoMovieKinematicsMotionPlaying.state({ motion: whole.value, second, side });
+        assert.ok(expected.success);
+        assert.deepEqual(AutoMovieKinematicsMotionPlaying.state({ motion: longer.value, second, side }), expected);
+        if (second < 3.5 || (second === 3.5 && side === "left"))
+          assert.deepEqual(AutoMovieKinematicsMotionPlaying.state({ motion: short.value, second, side }), expected);
+      }
+    assert.equal(draftWindow(timed, pieces, 0), null);
+    assert.equal(draftWindow(timed, pieces.map((piece, i) => i ? piece : { ...piece, holder: 1 }), 3), null);
+    assert.equal(draftWindow(timed, movement.pieces, 3), null);
+  });
   const half: readonly IAutoMovieStagingStatement[] = [comes("half way", 2)];
   const far: Played = playInLegs(stage([...half, goes("reaches", "box", atMoment("half way", 1), 3)]));
   const event: number = far.legs[1]!.second;
@@ -264,6 +336,43 @@ describe("A staging that is played from one decision to the next", (): void => {
     // Nothing follows on them, so nobody begins anew.
     assert.deepEqual(played.legs.slice(1).map(({ bodies }) => bodies), names.map(() => []));
     assert.deepEqual(played.played.movement.pieces, plain.played.movement.pieces);
+  });
+
+  test("a choice reads the original rig again when a later body repeats its name", (): void => {
+    const drive = stage([{
+      type: "choice", id: "chooses", at: atMoment("half"),
+      groups: [{ id: "far", when: beyond(1), statements: [goes("reaches", "box", atMoment("half", 1), 2)] }],
+    }]);
+    const [cart, box, other] = drive.bodies;
+    const duplicate = { ...other!, id: "cart" };
+    const staging = { ...drive, bodies: [cart!, duplicate, box!, other!] };
+    const db = createDatabase();
+    try {
+      const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      const readings: string[][] = [];
+      const compiled = read(db, (context) => {
+        const original = register(context);
+        return compileStagingMotion({
+          staging, continues: null, rig: () => assert.fail("All rigs are inline."),
+          passes: {
+            ...original,
+            readStaging(unit, props) {
+              const result = original.readStaging(unit, props);
+              assert.ok(result.value);
+              readings.push(result.value.bodies.map(({ rig }) => rig.rig.id));
+              return result;
+            },
+          },
+        });
+      });
+      assert.ok(!compiled.success && compiled.value !== null);
+      assert.deepEqual(readings, [["cart", "box", "other"], ["cart", "box", "other"]]);
+      assert.deepEqual(compiled.errors.filter(({ kind }) => kind === "duplicate").map(({ segments }) => segments),
+        [["bodies", 1, "id"]]);
+      assert.deepEqual(compiled.value.motion.bodies.map(({ id }) => id), ["cart", "box", "other"]);
+    } finally {
+      db.close();
+    }
   });
 
   test("a choice takes its group when its moment comes, and nothing of it happens before", (): void => {
@@ -318,7 +427,7 @@ describe("A staging that is played from one decision to the next", (): void => {
         const baseStaging = opened.value.staging;
 
         // Wrap static collections with counting getters to prove `preparePlannedHorizon` reads them ONCE
-        // across repeated per-step `read()` calls while matching `plannedHorizon` identically.
+        // across repeated per-step `read()` calls while a plan that is made anew answers the same.
         let choiceReads: number = 0;
         let cycleReads: number = 0;
         let durationReads: number = 0;
@@ -349,7 +458,7 @@ describe("A staging that is played from one decision to the next", (): void => {
 
         for (let step: number = 0; step < 10; ++step) {
           const got = plan.read({ timed, cut: null });
-          const expected = plannedHorizon({ staging: baseStaging, timed, cut: null, leg, horizon: 10 });
+          const expected = preparePlannedHorizon({ staging: baseStaging, leg, horizon: 10 }).read({ timed, cut: null });
           assert.deepEqual(got, expected);
           assert.equal(got.hasDynamic, false);
         }
@@ -359,7 +468,7 @@ describe("A staging that is played from one decision to the next", (): void => {
         assert.equal(durationReads, 1);
 
         // End-to-end playLegs guard: static choice leg skips draft on repeated `ends` calls,
-        // while dynamic event leg still drafts & re-evaluates on every `ends` call.
+        // while a leg with an event drafts each state once, however often its end is asked.
         for (const [label, stmts, expectDrafts] of [
           ["static-choice", [choice], false],
           ["dynamic-event", [...half, goes("reaches", "box", atMoment("half way", 1), 3)], true],
@@ -388,6 +497,7 @@ describe("A staging that is played from one decision to the next", (): void => {
           const legResult = playLegs({
             passes,
             read: readLeg,
+            edition: [],
             play: (asked) =>
               playLeg({
                 ...asked,
@@ -416,7 +526,7 @@ describe("A staging that is played from one decision to the next", (): void => {
           assert.ok(legResult.success);
           assert.ok(extraEndsCalls > 0);
           if (!expectDrafts) assert.equal(endsDrafts, 0);
-          else assert.ok(endsDrafts >= 3);
+          else assert.ok(endsDrafts > 0 && endsDrafts <= extraEndsCalls, `${endsDrafts} drafts of ${extraEndsCalls} states`);
         }
       });
     } finally {

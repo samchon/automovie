@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,8 +10,8 @@ test("the net of a ball is closed, lies on it and faces out", (): void => {
   const middle: number = 9.3;
   const radius: number = 6;
   // The field falls by one for each cell away from the middle.
-  const field: Float32Array = Float32Array.from({ length: size ** 3 }, (_: unknown, i: number): number =>
-    Math.max(0, 10 - Math.hypot(i % size - middle, Math.floor(i / size) % size - middle, Math.floor(i / size ** 2) - middle)));
+  const field: Float32Array = Float32Array.from({ length: size * size * size }, (_: unknown, i: number): number =>
+    Math.max(0, 10 - AutoMovieGeometryMath.hypot(i % size - middle, Math.floor(i / size) % size - middle, Math.floor(i / (size * size)) - middle)));
   const { points, cells, peaks, indices }: ReturnType<typeof netHumanHairCore> =
     netHumanHairCore(field, [size, size, size], 10 - radius);
   assert.equal(points.length, 3 * cells.length);
@@ -18,7 +19,7 @@ test("the net of a ball is closed, lies on it and faces out", (): void => {
   cells.forEach((cell: number, i: number): void => {
     // The mean of the crossings of one cell lies under the ball by less than the sag over its diagonal.
     const sag: number = 3 / (8 * radius);
-    const away: number = Math.hypot(...far(i));
+    const away: number = Math.sqrt(far(i).reduce((sum, value) => sum + value * value, 0));
     assert.ok(away < radius + 1e-3 && away > radius - 2 * sag, `${away}`);
     assert.ok(peaks[i]! >= 10 - radius && field[cell]! === peaks[i]!);
   });
@@ -46,7 +47,7 @@ test("the chart of a core runs once around the head and down without a step", ()
   // From behind on the left, around the front, to behind on the right.
   const around: number[] = Array.from({ length: 101 }, (_: unknown, i: number): number => {
     const turn: number = (i / 100 - 0.5) * 2 * Math.PI * 0.999;
-    return chartHumanHairCore(0.1 * Math.cos(turn), 0.02, 0.1 * Math.sin(turn))[0];
+    return chartHumanHairCore(0.1 * AutoMovieGeometryMath.cos(turn), 0.02, 0.1 * AutoMovieGeometryMath.sin(turn))[0];
   });
   around.slice(1).forEach((u: number, i: number): void => assert.ok(u > around[i]!));
   assert.ok(around[0]! < 0.01 && around[100]! > 0.99);

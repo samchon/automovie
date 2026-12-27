@@ -24,6 +24,9 @@ export interface IRecoveryLeastSquaresProblem<
   /** Move a state by one increment, or `null` where it leaves the numbers. */
   readonly move: (state: State, step: Step) => State | null;
 
-  /** Interrupt before a linearization or before a trial is evaluated. */
-  readonly poll?: (stage: "model" | "trial") => Interruption | undefined;
+  /** Interrupt at the last accepted state, before a linearization or a trial. */
+  readonly poll?: (
+    stage: "model" | "trial",
+    state: State,
+  ) => Interruption | undefined;
 }

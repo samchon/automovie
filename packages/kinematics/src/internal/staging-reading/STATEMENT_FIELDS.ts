@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { StatementField } from "./StatementField";
 import type { StatementFields } from "./StatementFields";
 
@@ -369,7 +370,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
       }),
     ),
     law: union({
-      wave: { period: scalar(above0), sines: value },
+      wave: { period: scalar(above0), phase: number(), sines: value },
       noise: {
         seed: value,
         frequency: number(above0),

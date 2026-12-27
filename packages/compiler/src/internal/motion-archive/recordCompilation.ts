@@ -30,7 +30,8 @@ export function recordCompilation(
   >({
     name: COMPILATION,
     frozen: true,
-    identity: ({ id, scope }) => JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
+    identity: ({ id, scope }) =>
+      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
     compute(context, { id, scope, continues, demand }) {
       const found: ReturnType<typeof findStaging> = findStaging(
         context,

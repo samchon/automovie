@@ -27,10 +27,9 @@ describe("renderScreenplay", (): void => {
     assert.equal(renderScreenplay(script()), renderScreenplay(script(null)));
   });
 
-  test("walks the tree depth-first in declared child order", (): void => {
+  test("walks the tree depth-first in declared child order, and skips a node without its parent", (): void => {
+    // A parent may be declared after its children, and siblings apart.
     const tree: IAutoMovieScriptNode[] = [
-      { ...base, id: "i", parent: null, kind: "intent", payload: { logline: "Tree logline", theme: "Tree theme" } },
-      { ...base, id: "a", parent: "i", kind: "act", payload: { purpose: "Setup" } },
       {
         ...base,
         id: "s",
@@ -38,7 +37,7 @@ describe("renderScreenplay", (): void => {
         kind: "scene",
         payload: { interiorExterior: "INT", location: "Kitchen", timeOfDay: "night", description: "Steam." },
       },
-      { ...base, id: "g", parent: "s", kind: "group", payload: { rationale: "The search" } },
+      { ...base, id: "o", parent: "missing", kind: "act", payload: { purpose: "Lost" } },
       {
         ...base,
         id: "x",
@@ -54,6 +53,9 @@ describe("renderScreenplay", (): void => {
           caption: "Wide",
         },
       },
+      { ...base, id: "i", parent: null, kind: "intent", payload: { logline: "Tree logline", theme: "Tree theme" } },
+      { ...base, id: "a", parent: "i", kind: "act", payload: { purpose: "Setup" } },
+      { ...base, id: "g", parent: "s", kind: "group", payload: { rationale: "The search" } },
       {
         ...base,
         id: "y",
@@ -97,6 +99,20 @@ describe("renderScreenplay", (): void => {
         "EXT. YARD - DAY",
         "",
       ].join("\n"),
+    );
+  });
+
+  test("finishes the first act even when the second act's beat is declared first", (): void => {
+    const tree: IAutoMovieScriptNode[] = [
+      { ...base, id: "y", parent: "b", kind: "beat", payload: { beat: "b2", direction: "She stops.", dialogue: [], caption: null } },
+      { ...base, id: "a", parent: "i", kind: "act", payload: { purpose: "One" } },
+      { ...base, id: "x", parent: "a", kind: "beat", payload: { beat: "b1", direction: "She looks.", dialogue: [], caption: null } },
+      { ...base, id: "i", parent: null, kind: "intent", payload: { logline: "Gone.", theme: "Loss" } },
+      { ...base, id: "b", parent: "i", kind: "act", payload: { purpose: "Two" } },
+    ];
+    assert.equal(
+      renderScreenplay(script(tree)),
+      "LOGLINE: Gone.\nTHEME: Loss\n\nACT, One\n\nBEAT, Search\nShe looks.\n\nACT, Two\n\nBEAT, Find\nShe stops.\n",
     );
   });
 

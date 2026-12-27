@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -26,7 +27,7 @@ const swungStone = (
   degrees: number,
 ): number =>
   (stoneDiameter / 2 + dropLength + wire / 2) *
-  Math.sin((degrees * Math.PI) / 180);
+  AutoMovieGeometryMath.sin((degrees * Math.PI) / 180);
 const earring = (
   changes: Partial<typeof REFERENCE.earring> = {},
   side: "left" | "right" = "left",

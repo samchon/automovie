@@ -1,11 +1,16 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { bendingFromMoments as transferBending } from "../internal/cord-mechanics/bendingFromMoments";
 import { catenaryCurvatureBound } from "../internal/cord-mechanics/catenaryCurvatureBound";
 import { chordDeviationError } from "../internal/cord-mechanics/chordDeviationError";
 import { chordPieceForDeviation } from "../internal/cord-mechanics/chordPieceForDeviation";
 import { cordPieceLengthForBending } from "../internal/cord-mechanics/cordPieceLengthForBending";
+import { divideCord } from "../internal/cord-mechanics/divideCord";
 import { elastogravitationalLength } from "../internal/cord-mechanics/elastogravitationalLength";
+import { fitCordLength } from "../internal/cord-mechanics/fitCordLength";
 import { rectangularEquivalentRadius } from "../internal/cord-mechanics/rectangularEquivalentRadius";
 import { rectangularInPlaneBending } from "../internal/cord-mechanics/rectangularInPlaneBending";
 
@@ -16,6 +21,77 @@ import { rectangularInPlaneBending } from "../internal/cord-mechanics/rectangula
  * Omitted gravity direction and sampling counts produce warnings.
  */
 export namespace AutoMoviePhysicsCordMechanics {
+  /** A line with two holds and free ends beyond them. All lengths are metres. */
+  export interface IFitLengthProps {
+    /** Unstretched length including both free ends. */
+    readonly length: number;
+    /** Length before the first hold. */
+    readonly before: number;
+    /** Length beyond the last hold. */
+    readonly after: number;
+    /** Separation of the holds at rest. */
+    readonly apart: number;
+    /** Whether the line can stretch between the holds. */
+    readonly stretchable: boolean;
+  }
+
+  /** Lengths in metres, retaining the original shortfall for the caller's finding. */
+  export interface IFit {
+    /** Whether the holds require a replacement length. */
+    readonly short: boolean;
+    /** Original length between holds. */
+    readonly left: number;
+    /** Adopted length between holds. */
+    readonly free: number;
+    /** Adopted length including both free ends. */
+    readonly whole: number;
+  }
+
+  /** Mass distributed over an unstretched cord. */
+  export interface IDensityProps {
+    /** Bare mass in kilograms. */
+    readonly mass: number;
+    /** Additional mass in kilograms distributed for this calculation. */
+    readonly spread: number;
+    /** Unstretched length in metres. */
+    readonly length: number;
+  }
+
+  /** Spans to divide at the stricter of two segment lengths. */
+  export interface IDivideProps {
+    /** A line has a leading end, a held span and a trailing end in that order. */
+    readonly type: "line" | "open" | "closed";
+    /** Span lengths in metres, in path order. */
+    readonly lengths: readonly number[];
+    /** Segment length for bending, metres. */
+    readonly bending: number;
+    /** Segment length for deviation, metres, or infinity without a bound. */
+    readonly limit: number;
+  }
+
+  /** A division before any particles are allocated. */
+  export interface IDivision {
+    /** Number of segments along each span. */
+    readonly counts: readonly number[];
+    /** Number of distinct particles, counting a closed seam once. */
+    readonly points: number;
+  }
+
+  /** Fit an admitted line to its holds, preserving any positive stretchable length. */
+  export function fitLength(props: IFitLengthProps): IFit {
+    return fitCordLength(props);
+  }
+
+  /** Kilograms per metre of a cord with positive rest length. */
+  export function density({ mass, spread, length }: IDensityProps): number {
+    return (mass + spread) / length;
+  }
+
+  /** Count particles for the caller to check before expanding the spans. */
+  export function divide(props: IDivideProps): IDivision {
+    return divideCord(props);
+  }
+
   /** Inputs for bounding the vertex curvature of a hanging inextensible catenary. */
   export interface ICatenaryProps {
     /** First anchor point, m. */

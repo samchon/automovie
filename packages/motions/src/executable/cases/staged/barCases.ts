@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeParallelBars, AutoMovieArchetypePullUpBar, AutoMovieArchetypeStillRings } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -20,6 +21,7 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { raisedAbout } from "./raisedAbout";
 import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
@@ -43,7 +45,7 @@ export function barCases(): readonly IStagedCase[] {
 function pullUp(name: string, { width = 0.5, turn, height, ...hold }: { readonly width?: number; readonly turn?: number; readonly height?: number } & Partial<IHold>): IStagedCase {
   const rises: number = 0.56;
   // The body goes up behind the bar, so that the face clears it.
-  const top: setCase.IPose = { hips: limbs.metres({ y: rises, z: 0.12 }), chest: limbs.metres({ z: -0.05 }), arms: setCase.REACHED, hands: onSides.GRIPPED, feet: hanging(rises, 0.1) };
+  const top: setCase.IPose = { hips: limbs.metres({ y: rises, z: 0.12 }), chest: limbs.metres({ z: -0.05 }), arms: setCase.REACHED, feet: hanging(rises, 0.1) };
   return hung(name, { ...gym(width, { turn, height }), ...hold }, setCase.TWICE.flatMap((n) => [{ ...top, name: `top${n}`, arrives: 1.1 }, { ...HUNG, name: `bottom${n}`, arrives: 1.1 }]), {
     also: (bar) => setCase.TWICE.flatMap((n) => [
       seen.past("chin", bar("left"), AXES.up, `set/top${n}`, { least: 0 }), seen.past("chin", bar("left"), AXES.up, `set/bottom${n}`, { most: limbs.metre(-0.2) }),
@@ -64,9 +66,8 @@ function kneeRaise(): IStagedCase {
 
 /** Both straight legs come up ahead, to some degrees over the level. */
 function legRaise(name: string, over: number): IStagedCase {
-  const angle: number = (over * Math.PI) / 180;
   const top: setCase.IPose = {
-    ...HUNG, hips: limbs.metres({ y: 0.05, z: 0 }), chest: limbs.metres({ z: 0.02 }), feet: SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.99 + LEG * Math.sin(angle), z: LEG * Math.cos(angle) }))),
+    ...HUNG, hips: limbs.metres({ y: 0.05, z: 0 }), chest: limbs.metres({ z: 0.02 }), feet: SIDES.map((side) => raisedAbout(`${side}Foot`, limbs.metres({ y: 0.99 }), limbs.metre(LEG), over)),
   };
   return hung(`hang-leg-raise-${name}`, gym(0.5), setCase.TWICE.flatMap((n) => [{ ...top, name: `top${n}`, arrives: 1.2 }, { ...top, name: `held${n}`, arrives: 0.4 }, { ...HUNG, name: `bottom${n}`, arrives: 1.6 }]), {
     also: () => setCase.TWICE.flatMap((n) => SIDES.flatMap((side) => [
@@ -88,7 +89,7 @@ function hangs(name: string, seconds: number, hold: IHold = gym(0.6)): IStagedCa
 /** The long body swings under the bar, ahead and back, farther each time, until it reaches some degrees. */
 function swing(amplitude: number, degrees: readonly number[]): IStagedCase {
   const outs: readonly setCase.IPosition[] = degrees.map((angle, index) => {
-    const [ahead, up] = [Math.sin((angle * Math.PI) / 180), 1 - Math.cos((angle * Math.PI) / 180)];
+    const [ahead, up] = [AutoMovieGeometryMath.sin((angle * Math.PI) / 180), 1 - AutoMovieGeometryMath.cos((angle * Math.PI) / 180)];
     return {
       ...HUNG, name: `out${index}`, arrives: index === 0 ? 0.8 : 1.13, hips: limbs.metres({ y: 0.05 + 1.09 * up, z: 0.1 + 1.09 * ahead }), chest: limbs.metres({ z: 0.1 + 0.78 * ahead }),
       feet: SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.13 + 1.94 * up, z: 0.12 + 1.94 * ahead }))),
@@ -102,7 +103,7 @@ function swing(amplitude: number, degrees: readonly number[]): IStagedCase {
 
 /** From a support on straight arms the elbows bend square between two bars, and press the body up again. */
 function dip(): IStagedCase {
-  const bottom: setCase.IPose = { hips: limbs.metres({ y: 0.04, z: -0.05 }), chest: limbs.metres({ z: 0.1 }), arms: HANGING, hands: onSides.GRIPPED, feet: SIDES.map((side) => footRaised(side, limbs.metres({ y: 0.25, z: -0.3 }))) };
+  const bottom: setCase.IPose = { hips: limbs.metres({ y: 0.04, z: -0.05 }), chest: limbs.metres({ z: 0.1 }), arms: HANGING, feet: SIDES.map((side) => footRaised(side, limbs.metres({ y: 0.25, z: -0.3 }))) };
   return supported("bar-dip", setCase.TWICE.flatMap((n) => [{ ...bottom, name: `bottom${n}`, arrives: 0.8 }, { ...SUPPORT, name: `top${n}`, arrives: 0.7 }]), setCase.TWICE.flatMap((n) => [
     ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, 70, 110), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]), seen.moved("neck", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.1) }, AXES.up),
   ]));
@@ -121,9 +122,10 @@ function supportedKneeRaise(): IStagedCase {
 /** Under a low bar, on the heels alone, the arms draw the straight body up to it. */
 function invertedRow(): IStagedCase {
   const down: floorWay.IWay = floorWay.seated();
-  const bottom: setCase.IPose = { hips: limbs.metres({ y: -0.77, z: -0.535 }), chest: limbs.metres({ z: -0.8 }), arms: HANGING, hands: onSides.GRIPPED, feet: [floorWay.chestUp(limbs.metre(0.19))] };
-  const top: setCase.IPose = { hips: limbs.metres({ y: -0.545, z: -0.475 }), chest: limbs.metres({ z: -0.73 }), arms: HANGING, hands: onSides.GRIPPED, feet: [floorWay.chestUp(limbs.metre(0.49))] };
-  const leans: setCase.IPose = { hips: limbs.metres({ y: -0.82, z: -0.5 }), chest: limbs.metres({ z: -0.775 }), arms: HANGING, hands: onSides.GRIPPED };
+  const hands = onSides.round(THICK / 2);
+  const bottom: setCase.IPose = { hips: limbs.metres({ y: -0.77, z: -0.535 }), chest: limbs.metres({ z: -0.8 }), arms: HANGING, hands, feet: [floorWay.chestUp(limbs.metre(0.19))] };
+  const top: setCase.IPose = { hips: limbs.metres({ y: -0.545, z: -0.475 }), chest: limbs.metres({ z: -0.73 }), arms: HANGING, hands, feet: [floorWay.chestUp(limbs.metre(0.49))] };
+  const leans: setCase.IPose = { hips: limbs.metres({ y: -0.82, z: -0.5 }), chest: limbs.metres({ z: -0.775 }), arms: HANGING, hands };
   return setCase("hang-inverted-row", {
     positions: [
       ...down.positions, { ...leans, name: "leans", arrives: 0.8, hands: onSides.EASED }, { ...leans, name: "steps", arrives: 0.4, feet: SIDES.map((side) => footRaised(side, limbs.metres({ y: 0.06, z: 0.18 }))) }, { ...leans, name: "planted", arrives: 0.4 },
@@ -150,13 +152,14 @@ interface IHold {
   readonly beside: () => readonly IPlacedModel[];
 }
 
-/** Up on the toes, grip and hang, some moves, and back down on the feet unless the person stays there. */
+/** Up on the toes, grip and hang, some moves with the hands closed on what they hold, and back down on the feet unless the person stays there. */
 function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosition[], { stays = false, also }: { readonly stays?: boolean; readonly also: (bar: (side: AutoMovieBodySide) => seen.IPart) => setCase.ISeen }): IStagedCase {
   const last: string = moves.at(-1)!.name;
+  const hands = onSides.round(on("left").radius);
   return setCase(name, {
     positions: [
-      { ...setCase.TIPTOE, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...setCase.TIPTOE, name: "grips", arrives: 0.3, hands: onSides.GRIPPED }, { ...HUNG, name: "hang", arrives: 0.5 }, ...moves,
-      ...(stays ? [] : [{ ...setCase.TIPTOE, name: "lands", arrives: 0.5, hands: onSides.GRIPPED }, { ...setCase.TIPTOE, name: "lets", arrives: 0.3, hands: onSides.EASED }, { name: "rest", arrives: 0.8, ...setCase.STANDS }]),
+      { ...setCase.TIPTOE, name: "reaches", arrives: 0.8, hands: onSides.EASED }, { ...setCase.TIPTOE, name: "grips", arrives: 0.3, hands }, { ...HUNG, name: "hang", arrives: 0.5, hands }, ...moves.map((move) => ({ ...move, hands })),
+      ...(stays ? [] : [{ ...setCase.TIPTOE, name: "lands", arrives: 0.5, hands }, { ...setCase.TIPTOE, name: "lets", arrives: 0.3, hands: onSides.EASED }, { name: "rest", arrives: 0.8, ...setCase.STANDS }]),
     ],
     contacts: [
       ...SIDES.flatMap((side) => [
@@ -172,22 +175,24 @@ function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosi
   });
 }
 
-/** Between two bars, up into a support on straight arms, some moves, and back down on the feet. */
+/** Between two bars, up into a support on straight arms, some moves with the hands closed on the bars, and back down on the feet. */
 function supported(name: string, moves: readonly setCase.IPosition[], also: setCase.ISeen): IStagedCase {
   const last: string = moves.at(-1)!.name;
+  const radius: number = 0.02;
+  const hands = onSides.round(radius);
   return setCase(name, {
     positions: [
-      { name: "reaches", arrives: 0.7, ...setCase.STANDS, hands: onSides.EASED }, { name: "grips", arrives: 0.3, hips: limbs.metres({ y: -0.05, z: -0.03 }), arms: HANGING, hands: onSides.GRIPPED },
-      { ...SUPPORT, name: "support", arrives: 0.7 }, ...moves, { name: "lands", arrives: 0.6, hips: limbs.metres({ y: -0.04, z: -0.02 }), arms: HANGING, hands: onSides.GRIPPED }, { name: "stood", arrives: 0.5, ...setCase.STANDS, hands: onSides.EASED }, { name: "rest", arrives: 0.5, ...setCase.STANDS },
+      { name: "reaches", arrives: 0.7, ...setCase.STANDS, hands: onSides.EASED }, { name: "grips", arrives: 0.3, hips: limbs.metres({ y: -0.05, z: -0.03 }), arms: HANGING, hands },
+      { ...SUPPORT, name: "support", arrives: 0.7, hands }, ...moves.map((move) => ({ ...move, hands })), { name: "lands", arrives: 0.6, hips: limbs.metres({ y: -0.04, z: -0.02 }), arms: HANGING, hands }, { name: "stood", arrives: 0.5, ...setCase.STANDS, hands: onSides.EASED }, { name: "rest", arrives: 0.5, ...setCase.STANDS },
     ],
     contacts: SIDES.flatMap((side) => [
       footing(`${side}Heel`, {}, { from: "begin", to: "grips", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "grips", sets: null }),
       // The palm lies on the bar from its inner side, with the fingers over the outer one.
-      barGrip.touch(side, { on: onPart(APPARATUS, `${side}Grip`), turn: side === "left" ? 180 : 0, radius: 0.02 }, { from: "reaches", to: "stood", sets: "still" }),
+      barGrip.touch(side, { on: onPart(APPARATUS, `${side}Grip`), turn: side === "left" ? 180 : 0, radius }, { from: "reaches", to: "stood", sets: "still" }),
       footing(`${side}ToePads`, {}, { from: "lands", to: null, sets: last }), footing(`${side}Heel`, {}, { from: "stood", to: null, sets: "lands" }),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "grips" }, { bodies: ["a"], from: "stood", to: null }],
-    beside: () => [twoBars(1.05, 0.55, 0.04, [0.6, 0.4])], also,
+    beside: () => [twoBars(1.05, 0.55, 2 * radius, [0.6, 0.4])], also,
   });
 }
 
@@ -226,7 +231,7 @@ const THICK: number = 0.031;
 const RING: number = 0.028;
 
 /** The whole body under the bar with long arms, its feet a hand's breadth off the ground. */
-const HUNG: setCase.IPose = { hips: limbs.metres({ y: 0.05, z: 0.1 }), arms: setCase.REACHED, hands: onSides.GRIPPED, feet: hanging(0.05, 0.1) };
+const HUNG: setCase.IPose = { hips: limbs.metres({ y: 0.05, z: 0.1 }), arms: setCase.REACHED, feet: hanging(0.05, 0.1) };
 
 /** The body over both hands with long arms, and the shanks back. */
-const SUPPORT: setCase.IPose = { hips: limbs.metres({ y: 0.19, z: -0.02 }), chest: limbs.metres({ z: 0.02 }), arms: HANGING, hands: onSides.GRIPPED, feet: SIDES.map((side) => footRaised(side, limbs.metres({ y: 0.4, z: -0.3 }))) };
+const SUPPORT: setCase.IPose = { hips: limbs.metres({ y: 0.19, z: -0.02 }), chest: limbs.metres({ z: 0.02 }), arms: HANGING, feet: SIDES.map((side) => footRaised(side, limbs.metres({ y: 0.4, z: -0.3 }))) };

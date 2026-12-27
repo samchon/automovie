@@ -17,9 +17,10 @@ import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
  * warnings, at every opening of the take, since each one builds its source again.
  */
 export function resolveMotionTakeCut(
-  compiler: AutoMovieCompiler,
+  compiler: ICutCompiler,
   source: Pick<IAutoMovieHostMotionTakeSource, "declarations" | "sequence">,
   selection: IMotionTakeSelection,
+  mode: "select" | "reopen" = "select",
 ): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieCompilerFinding, AutoMovieHostMotionTake.ICutTimeline | null> {
   const submitted: ReturnType<AutoMovieCompiler["replace"]> =
     compiler.replace(source.declarations);
@@ -35,17 +36,32 @@ export function resolveMotionTakeCut(
   const cut: AutoMovieHostMotionTake.ICutTimeline = {
     production: prepared.value,
   };
-  const anchored: ReturnType<IAutoMovieCompilerFilm["anchor"]> =
-    compiler.film.anchor(
+  function select(
+    at: IMotionTakeSelection,
+  ): ReturnType<IAutoMovieCompilerFilm["anchor"]> {
+    const result: ReturnType<IAutoMovieCompilerFilm["anchor"]> = compiler.film.anchor(
       {
         type: "selection",
-        production: prepared.value,
-        ...(selection.entry === undefined ? {} : { entry: selection.entry }),
+        production: cut.production,
+        ...(at.entry === undefined ? {} : { entry: at.entry }),
       },
-      selection.outputSeconds,
-      selection.side,
+      at.outputSeconds,
+      at.side,
     );
-  warnings.push(...(anchored.warnings ?? []));
+    warnings.push(...(result.warnings ?? []));
+    return result;
+  }
+  let anchored: ReturnType<IAutoMovieCompilerFilm["anchor"]> = select(
+    selection,
+  );
+  if (!anchored.success && mode === "reopen") {
+    // A changed edit may no longer contain the saved occurrence.
+    warnings.push(...anchored.errors);
+    const { duration } = cut.production;
+    anchored = select(selection.outputSeconds < duration
+      ? { outputSeconds: selection.outputSeconds, side: "after" }
+      : { outputSeconds: duration, side: "before" });
+  }
   return anchored.success
     ? {
         success: true,
@@ -57,4 +73,8 @@ export function resolveMotionTakeCut(
         warnings,
       }
     : { ...anchored, value: cut, warnings };
+}
+
+interface ICutCompiler extends Pick<AutoMovieCompiler, "replace"> {
+  readonly film: Pick<IAutoMovieCompilerFilm, "prepare" | "anchor">;
 }

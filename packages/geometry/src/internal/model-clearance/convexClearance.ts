@@ -23,7 +23,10 @@ export function convexClearance(
   moving: IClearanceSolid, fixed: IClearanceSolid, direction: IAutoMovieVector3,
   gap: number, [low, high]: readonly [low: number, high: number],
 ): number | null {
-  const work: ISeparationWorkspace = createSeparationWorkspace([moving.core, fixed.core]);
+  const work: ISeparationWorkspace = createSeparationWorkspace([
+    moving.core,
+    fixed.core,
+  ]);
   const found: ISeparation = createSeparation();
   const still: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
   const place: Float64Array = Float64Array.from(still);
@@ -37,7 +40,17 @@ export function convexClearance(
     place[0] = x;
     place[1] = y;
     place[2] = z;
-    separateCores(fixed.core, still, 0, moving.core, place, 0, Infinity, work, found);
+    separateCores(
+      fixed.core,
+      still,
+      0,
+      moving.core,
+      place,
+      0,
+      Infinity,
+      work,
+      found,
+    );
     const left: number = found.distance - gap;
     if (left <= rounding) return travel;
     const slope: number = dot(found.normal, direction);

@@ -24,27 +24,36 @@ for (const kind of ["low", "full"] as const)
     const p = wall.geometry.mesh.positions;
     const ledge = site("top").y;
     let front = 0;
+    const groove: number[] = [];
+    for (let i = 0; i < p.length; i += 3) {
+      const height = (p[i + 1]! + wall.transform!.translation.y) / ledge;
+      if (height > 0.895 && height < 0.92) groove.push(Math.abs(p[i + 2]!));
+    }
+    assert.ok(Math.abs(2 * Math.max(...groove) - 0.96 * params.thickness) <= 1e-12);
     for (let i = 0; i < p.length; i += 3)
       if (Math.abs(p[i + 1]! + wall.transform!.translation.y - ledge) <= 1e-12)
         front = Math.max(front, p[i + 2]!);
     assert.ok(Math.abs(front - params.thickness / 2) <= 1e-12);
   });
 
-test("high detail preserves the loose blocks of a breached wall", () => {
-  const build = (detail: "low" | "high") => prepareArchetype(
-    AutoMovieArchetypeWall.create({ ...BREACHING, detail }, 11),
-    { tables: ["broken"] },
-  );
+test("high detail preserves the loose blocks of a breached wall and chips each by itself", () => {
+  const declare = (detail: "low" | "high") => AutoMovieArchetypeWall.create({ ...BREACHING, detail }, 11);
+  const { detailed, base } = assertArchetypeDetail(declare("low"), declare("high"));
+  for (const [i, { id, geometry }] of detailed.entries())
+    assert.notDeepEqual(geometry, base[i]!.geometry, id);
+  const build = (detail: "low" | "high") => prepareArchetype(declare(detail), { tables: ["broken"] });
   const low = build("low");
   const high = build("high");
-  assert.deepEqual(high.model, low.model);
   const hit = { energy: BREACHING.fractureEnergy, momentum: { x: 0, y: 0, z: -400 } };
   const split = (wall: typeof low) => requireArchetypeFixture(
     wall.reader.read({ type: "broken", state: {}, hit }),
   ).split;
   const pieces = split(high);
   assert.ok(pieces && pieces.fragments.length === 10);
-  assert.deepEqual(pieces, split(low));
+  // Each piece takes its own chipped surface with it, and all else is as without the detail.
+  const physical = (of: typeof pieces | null): unknown =>
+    JSON.parse(JSON.stringify(of, (key, value: unknown) => key === "geometry" ? undefined : value));
+  assert.deepEqual(physical(pieces), physical(split(low)));
 });
 
 /** A production can give the lintel an arched soffit and the piers turned shafts. */

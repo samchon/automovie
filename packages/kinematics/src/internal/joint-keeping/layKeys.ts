@@ -14,15 +14,19 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
-import { listKeys } from "./listKeys";
+import { prepareKeyed } from "./prepareKeyed";
 import { sharePace } from "./sharePace";
 
 /**
  * Lay coordinates from key to key by the pace that their row of keys states.
  *
  * What the solve found at the seconds of the keys is given as a base of the body alone, so a
- * pace runs between wanted values as it runs between stated ones. Behind the last key a
+ * pace runs between wanted values as it runs between stated ones. A target between two keys takes
+ * the rate that the row has there, so it does not change the way. Behind the last key a
  * coordinate that still moves runs on as its pace leads it.
+ *
+ * Where a target gives a key its rate, because the end that the coordinate moves has a stated speed there, the
+ * share at which the pace passes that key follows from the rate. Every other key keeps the stated share.
  *
  * Keys that cannot follow each other by their pace in the time between them are told, and are
  * met in that time all the same.
@@ -34,7 +38,7 @@ import { sharePace } from "./sharePace";
  * @param props.part What the name of the answer ends with.
  */
 export function layKeys(
-  { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
+  { passes, staging, schedule, replay }: Pick<ITimed, "passes" | "staging" | "schedule" | "replay">,
   props: {
     readonly statement: number;
     readonly coordinates: readonly number[];
@@ -50,14 +54,43 @@ export function layKeys(
   const resolved: IAutoMovieResolvedStatement = staging.statements[props.statement]!;
   const { address, location } = resolved;
   const { pace } = resolved.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>;
-  const keys: ReturnType<typeof listKeys> = listKeys(resolved);
+  const prepared = prepareKeyed(resolved, schedule.seconds);
+  const first = new Map<number, (typeof prepared.keys)[number]["use"]>();
+  for (const { use } of prepared.keys)
+    for (const coordinate of use.coordinates)
+      if (!first.has(coordinate)) first.set(coordinate, use);
+  const wants = new Map<number, ReturnType<typeof prepared.read>>();
+  const added = new Map<number, ReturnType<typeof sumAdded>>();
   const rateAt = (second: number, coordinate: number): number | null => {
-    const rate: number | null = keys
-      .filter(({ moment, use }) => schedule.seconds[moment] === second && use.coordinates.length === 1 && use.coordinates[0] === coordinate)
-      .at(-1)?.rate ?? null;
-    return rate === null
-      ? null
-      : rate - (sumAdded(props.added, now.body, second, "left")?.rates[coordinate] ?? 0);
+    let row = wants.get(second);
+    if (!row) {
+      row = prepared.read(second);
+      wants.set(second, row);
+    }
+    const rate = row.get(coordinate)?.rate;
+    if (rate === undefined || rate === null) return null;
+    if (!added.has(second))
+      added.set(second, sumAdded(props.added, now.body, second, "left"));
+    return rate - (added.get(second)?.rates[coordinate] ?? 0);
+  };
+  const poses = targets.map(({ knot }) =>
+    (knot.before ?? knot.pose).bodies.find((one) => one.body === now.body)!);
+  const hasRates = poses.some((one) => one.rates !== null);
+
+  /** The rate with which an eased pace passes a key at its own share. The rate at the key before runs out evenly beside the way. */
+  const sharedRate = (
+    { peak = 0.5, passes: share = 1 }: { readonly peak?: number; readonly passes?: number },
+    way: number,
+    left: number,
+    time: number,
+  ): number | null => {
+    const step: ReturnType<typeof passes.shapeStep> = passes.shapeStep({
+      peak,
+      meets: { type: "share", share },
+    });
+    return step.success
+      ? (step.value.product * (way - (left * time) / 2)) / time
+      : null;
   };
 
   const body = staging.bodies[now.body]!;
@@ -67,15 +100,21 @@ export function layKeys(
     coordinate,
   ) => {
     const { of, axis } = body.rig.coordinates[coordinate]!;
-    const states: readonly (readonly [value: number, rate: number | null])[] = [
+    const own: typeof pace = sharePace(pace, first.get(coordinate)!, coordinate);
+    // Where a target states a rate, each key gets the one of its share, because the pace states one share for all of them.
+    const asked = own.type === "eased" && own.passes !== undefined && hasRates ? own : null;
+    const states: (readonly [value: number, rate: number | null])[] = [
       [now.values[coordinate]!, rateAt(start, coordinate)],
-      ...targets.map(({ second, knot }) => {
-        const posed: IAutoMovieResolvedPose.IBody = knot.pose.bodies.find((
-          one,
-        ) => one.body === now.body)!;
-        return [posed.values[coordinate]!, posed.rates?.[coordinate] ?? rateAt(second, coordinate)] as const;
-      }),
     ];
+    for (const [index, target] of targets.entries()) {
+      const { values, rates } = poses[index]!;
+      const value: number = values[coordinate]!;
+      const stated: number | null = rates?.[coordinate] ?? rateAt(target.second, coordinate);
+      const [last, left] = states[index]!;
+      states.push([value, stated ?? (asked === null
+        ? null
+        : sharedRate(asked, value - last, left ?? now.rates?.[coordinate] ?? 0, target.second - (index === 0 ? start : targets[index - 1]!.second)))]);
+    }
     return {
       address,
       location,
@@ -85,7 +124,7 @@ export function layKeys(
         location,
         body: body.id,
         during: { type: "interval", from: at, to: at },
-        pace: sharePace(pace, keys.find(({ use }) => use.coordinates.includes(coordinate))!.use, coordinate),
+        pace: asked === null ? own : { type: "eased", ...(asked.peak === undefined ? {} : { peak: asked.peak }) },
         keys: states.map(([value, rate]) => ({
           at,
           values: [{ of, ...(axis === null ? {} : { axis }), value, ...(rate === null ? {} : { rate }) }],
@@ -115,7 +154,7 @@ export function layKeys(
       if (rate !== null) rates[coordinate] = rate;
     }
   const laid = passes.layBase(
-    `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule }, start)}/${props.coordinates.join()}${props.part}`,
+    `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule, replay }, start)}/${props.coordinates.join()}${props.part}`,
     {
       staging: {
         ...staging,

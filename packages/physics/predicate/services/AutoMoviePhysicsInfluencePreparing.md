@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The stream shear cites NREL (`prepareStream.ts:15`), `fitForces.ts:10-37` cites Burden & Faires (9th ed., ch. 3.4 & ch. 4.1) for cubic Hermite fitting and optimal `ε_mach^(1/3)` finite-difference step (`STEP = 1/8192 s`) with `SIGN_SHORTEST = 1/4096 s`, `MAX_SIGN_SPLITS = 64`, `MAX_DEPTH = 10` returning `IForceFit.miss` on budget exhaustion, `findTurn.ts:3-18` cites Brent (1973, ch. 5), and `prepareFluidLaw.ts:20-26` cites Rao (*Mechanical Vibrations*, 6th ed., ch. 2) for dimensionless `SETTLES = 1/4` (`ζ = 0.25`, `exp(-δ) ≈ 0.20`).
+The stream shear cites NREL (`prepareStream.ts:15`), `fitForces.ts:10-37` cites Burden & Faires (9th ed., ch. 3.4 & ch. 4.1) for cubic Hermite fitting and optimal `ε_mach^(1/3)` finite-difference step (`STEP = 1/8192 s`) with `SIGN_SHORTEST = 1/4096 s`, `MAX_SIGN_SPLITS = 64`, `MAX_DEPTH = 10` returning `IForceFit.miss` on budget exhaustion, `findTurn.ts:3-18` cites Brent (1973, ch. 5), and `SETTLES.ts:1-8` cites Rao (*Mechanical Vibrations*, 6th ed., ch. 2) for dimensionless `SETTLES = 1/4` (`ζ = 0.25`, `exp(-δ) ≈ 0.20`).
 
 - satisfied: true
 
@@ -20,9 +20,9 @@ No module-level cache. All workspaces are made per call or per reader.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`prepareFluidLaw.ts:216` takes `SETTLES` when the caller states none and tells no finding. Assumed mass, solids, drag (`DRAG.ts:5`) and depth (`prepareInfluence.ts:41`) are told. Repair: tell this choice too.
+Every assumption is told: mass, open solids, drag (`DRAG.ts:5`), the share of settling (`SETTLES.ts:8`, told in `prepareInfluences.ts` for each link that displaces some of a fluid with a surface and states none) and depth (`prepareInfluence.ts:41`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
@@ -52,9 +52,9 @@ The callback is the caller's. The package keeps no record of it between requests
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`:110` says that without this callback nobody is told, while the rule assumes a frame (`prepareMade.ts:43`). The assumption then has no finding. Repair: tell it in the findings whether or not the callback is given.
+With the callback each such second is handed on with its doubt (`prepareMade.ts`). Without it `isUnheard.ts:9-18` finds a frame whose rule may leave it open, by itself or inside of another, and `prepare` warns once for each statement that a frame is assumed there. The reading of a frame costs the same either way.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

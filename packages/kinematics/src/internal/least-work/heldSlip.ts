@@ -10,7 +10,9 @@ import { weighRows } from "./weighRows";
 export function heldSlip(samples: readonly ISampled[]): ISampled | null {
   if (samples.every(({ weight }) => weight <= 0.5)) return null;
   const fixed = (row: ISampledRow): boolean =>
-    row.unit === "m" && (row.part === "x" || row.part === "y" || row.part === "z") &&
+    row.unit === "m" && (row.part === "x" ||
+      row.part === "y" ||
+      row.part === "z") &&
     row.least === row.most && row.leastRate === 0 && row.mostRate === 0;
   const same = (a: ISampledRow, b: ISampledRow): boolean =>
     a.part === b.part && a.pair === b.pair && a.least === b.least &&
@@ -39,12 +41,28 @@ export function heldSlip(samples: readonly ISampled[]): ISampled | null {
   }
   if (diagonal <= 1) return null;
 
+  // Repeated positions have the same distance to every other sample.
+  // Keep the first occurrence so a tied diameter still names the same second.
+  const seen = new Set<string>();
+  const distinct: number[] = [];
+  for (const [i, { rows }] of samples.entries()) {
+    let key: string = "";
+    for (const [k, row] of rows.entries())
+      if (fixed(row))
+        key +=
+          `/${k}:${row.part}:${row.pair}:${row.least}:${row.tolerance}:${row.value}`;
+    if (key === "" || seen.has(key)) continue;
+    seen.add(key);
+    distinct.push(i);
+  }
+
   // A point cannot reach farther than the opposite corner of the enclosing box.
   // Compare only the remaining pairs whose radii can beat the best displacement.
   let best: number = 1;
   let far: number = -1;
   let other: number = -1;
-  for (let i: number = 0; i + 1 < samples.length; ++i) {
+  for (let left: number = 0; left + 1 < distinct.length; ++left) {
+    const i: number = distinct[left]!;
     const a = samples[i]!.rows;
     let limit: number = 0;
     for (let k: number = 0; k < a.length; ++k) {
@@ -55,7 +73,8 @@ export function heldSlip(samples: readonly ISampled[]): ISampled | null {
       limit += span * span;
     }
     if (limit <= best) continue;
-    for (let j: number = i + 1; j < samples.length; ++j) {
+    for (let right: number = left + 1; right < distinct.length; ++right) {
+      const j: number = distinct[right]!;
       const reach: number = radii[i]! + radii[j]!;
       if (reach * reach <= best) continue;
       const b = samples[j]!.rows;

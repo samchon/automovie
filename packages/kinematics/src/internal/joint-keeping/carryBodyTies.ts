@@ -6,8 +6,6 @@ import type {
 
 import { missesOf } from "../finding-placing/missesOf";
 
-type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;
-
 /**
  * What the ties of a body remember where its coordinates have some values.
  *
@@ -30,3 +28,5 @@ export function carryBodyTies(
     missesOf(rig, tolerance),
   );
 }
+
+type ITieState = AutoMovieGeometryRigRoomOperations.ITieState;

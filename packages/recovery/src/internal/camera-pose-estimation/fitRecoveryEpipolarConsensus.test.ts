@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryEpipolarConsensusFitting,
 } from "@automovie/interface";
 
+import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { fitRecoveryEpipolarConsensus } from "./fitRecoveryEpipolarConsensus";
@@ -55,6 +56,16 @@ describe("fitRecoveryEpipolarConsensus", (): void => {
     );
     const result: IAutoMovieRecoveryEpipolarConsensusFitting.IResult = fit(fixture.pixels[0], moved);
     assert.deepEqual(result.score.indices, fixture.points.slice(5).map((_: unknown, at: number): number => at + 5));
+    const precise = requireRecoveryValue(fitRecoveryEpipolarConsensus(
+      fixture.pixels[0], moved, first, second, fixture.input.seedPolicy, fixture.input.seedBudget,
+      (): undefined => undefined,
+      () => RECOVERY_LEAST_SQUARES_RULES,
+    ));
+    assert.equal(result.trials, precise.trials);
+    assert.equal(result.numericalRefusals, precise.numericalRefusals);
+    assert.deepEqual(result.score, precise.score);
+    assert.deepEqual(result.matrix, precise.matrix);
+    assert.equal(result.conditionalTrialTargetMet, precise.conditionalTrialTargetMet);
   });
 
   test("finds the exact pairs when every third one is wrong", (): void => {

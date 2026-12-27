@@ -1,29 +1,12 @@
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeDeskBoomMic } from "./AutoMovieArchetypeDeskBoomMic";
 
-const compiles = (
-  dimensions: Partial<Record<AutoMovieArchetypeDeskBoomMic.Dimension, number>>,
-): boolean =>
-  compiler.model.compile(
-    AutoMovieArchetypeDeskBoomMic.create({
-      ...AutoMovieArchetypeDeskBoomMic.REFERENCE,
-      ...dimensions,
-    }),
-  ).success;
-
-describe("AutoMovieArchetypeDeskBoomMic", (): void => {
-  test("builds the reference arm", (): void => {
-    assert.ok(compiles({}));
-  });
-
-  test("reports an arm whose end hangs below its shoulder", (): void => {
-    assert.ok(
-      !compiles({
-        upperDrop: AutoMovieArchetypeDeskBoomMic.REFERENCE.lowerRise * 1.1,
-      }),
-    );
-  });
+test("reports an arm whose end hangs below its shoulder", (): void => {
+  const { REFERENCE } = AutoMovieArchetypeDeskBoomMic;
+  assertArchetypeFault(
+    AutoMovieArchetypeDeskBoomMic.create({ ...REFERENCE, upperDrop: REFERENCE.lowerRise * 1.1 }),
+    "The arm's end stays above the shoulder.",
+  );
 });

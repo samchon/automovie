@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-
 /** Test whether the points of a hull span a volume. */
 export function checkHull(
   report: Reading.IReadingReport,
@@ -27,7 +26,10 @@ export function checkHull(
   const high: IAutoMovieVector3 = farthest((way: IAutoMovieVector3): number =>
     Math.abs(V.dot(side, way)),
   );
-  if (Math.abs(V.dot(side, high)) > Reading.ROUNDING * V.length(side) * V.length(long))
+  if (
+    Math.abs(V.dot(side, high)) >
+    Reading.ROUNDING * V.length(side) * V.length(long)
+  )
     return;
   Reading.addFinding(report, {
     kind: "range",

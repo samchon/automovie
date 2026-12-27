@@ -1,3 +1,4 @@
+import type { IAutoMovieModelRepeat } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -70,6 +71,85 @@ test("renames a part and a contact whatever field names them", (): void => {
     [["post-0", "post-0", "post-0"], ["post-1", "post-1", "post-1"]]);
   assert.deepEqual(model.sites.map(({ id, gate }) => [id, gate]),
     [["room0", "lid0"], ["hall0", "door"], ["room1", "lid1"], ["hall1", "door"]]);
+});
+
+/**
+ * 1. All doors follow the first one, which has no coupling of its own.
+ * 2. Each slat lifts the next one, and the last lifts none. On a closed course it lifts the
+ *    first one.
+ * 3. The number of the copy stands in its formula, and no `copy` is left in what a rig reads.
+ * 4. A copy of a joint that the repeat does not make is told.
+ */
+test("a coupling names a joint of another copy", (): void => {
+  const door = { id: "door", kind: "hinge", at: { part: "post" }, carries: ["post"], rides: null, travel: 90 } as const;
+  const couple = (coupling: IAutoMovieModelRepeat.ICoupling, closed: boolean = false, issues: ModelIssues = none()): readonly object[] =>
+    expandModel({
+      ...BASE, parts: [POST],
+      repeats: [{
+        parts: ["post"], count: 3, joints: [door], couplings: [coupling],
+        ...(closed ? { course: { type: "circle" } } : { spacing: 2, course: { type: "line", along: "x", align: "min" } }),
+      }],
+    }, issues).model.rig?.couplings ?? [];
+  const lift = { type: "stroke", id: "lift", leader: { of: "door" }, follower: { of: "door", copy: "next" } } as const;
+  const lifted = (id: number, follower: number): object =>
+    ({ type: "stroke", id: `lift${id}`, leader: { of: `door${id}` }, follower: { of: `door${follower}` } });
+  assert.deepEqual(couple(lift), [lifted(0, 1), lifted(1, 2)]);
+  assert.deepEqual(couple(lift, true), [lifted(0, 1), lifted(1, 2), lifted(2, 0)]);
+  const fan = { type: "formula", id: "fan", leader: { of: "door", copy: "last" }, follower: { of: "door" } } as const;
+  assert.deepEqual(couple({ ...fan, value: { type: "*", left: "leader", right: { type: "/", left: "copy", right: 2 } } }), [0, 1].map((copy) => ({
+    type: "formula", id: `fan${copy}`, leader: { of: "door2" }, follower: { of: `door${copy}` },
+    value: { type: "*", left: "leader", right: { type: "/", left: copy, right: 2 } },
+  })));
+  const issues = new ModelIssues();
+  assert.deepEqual(couple({ ...lift, leader: { of: "handle", copy: "first" } }, false, issues), []);
+  assert.deepEqual(issues.errors.map(({ segments }) => segments), [["repeats", 0, "couplings", 0]]);
+});
+
+test("reads an immutable row of a hundred corners once and keeps mutable copies independent", () => {
+  let reads: number = 0;
+  const fixed = Object.freeze(Array.from({ length: 100 }, (_, x) => Object.freeze({ x, y: 0, z: 0 })));
+  const points = new Proxy(fixed, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const { model } = expandModel({
+    ...BASE,
+    parts: [
+      { id: "wire", shape: { type: "path", points, radius: 0.01 } },
+      { id: "other", shape: { type: "path", points: [...fixed], radius: 0.01 } },
+    ],
+    repeats: [{ parts: ["wire", "other"], count: 10, spacing: 2, course: { type: "line", along: "y", align: "min" } }],
+  }, none());
+  assert.equal(model.parts.length, 20);
+  const corners = (index: number) => {
+    const { shape } = model.parts[index]!;
+    assert.ok(shape.type === "path");
+    return shape.points;
+  };
+  assert.equal(reads, 100);
+  assert.equal(corners(0), corners(9));
+  assert.notEqual(corners(10), corners(19));
+  assert.deepEqual(corners(10), fixed);
+});
+
+/**
+ * 1. Two colors go on in turn over three copies, and a part without any keeps its own.
+ * 2. A color of a part that the repeat does not hold is told.
+ */
+test("copies take their colors in turn", (): void => {
+  const issues = new ModelIssues();
+  const { model } = expandModel({
+    ...BASE, parts: [{ ...POST, color: "#ffffff" }, { ...POST, id: "rail", color: "#777777" }],
+    repeats: [{
+      parts: ["post", "rail"], count: 3, spacing: 2, course: { type: "line", along: "x", align: "min" },
+      colors: { post: ["#110000", "#220000"], ghost: ["#330000"] },
+    }],
+  }, issues);
+  assert.deepEqual(model.parts.map(({ color }) => color),
+    ["#110000", "#220000", "#110000", "#777777", "#777777", "#777777"]);
+  assert.deepEqual(issues.errors.map(({ segments }) => segments), [["repeats", 0, "colors", "ghost"]]);
 });
 
 /**

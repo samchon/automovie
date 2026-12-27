@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Smooth noise in `[-1, 1]` that shifts the outline of a mark.
  *
@@ -17,7 +19,7 @@ export function rippleHumanSkinMark(x: number, y: number, z: number): number {
   let sum: number = 0;
   for (let w: number = 0; w < WAVES.length; w += 4)
     sum += WAVES[w + 3]! *
-      Math.sin(WAVES[w]! * x + WAVES[w + 1]! * y + WAVES[w + 2]! * z);
+      AutoMovieGeometryMath.sin(WAVES[w]! * x + WAVES[w + 1]! * y + WAVES[w + 2]! * z);
   return sum;
 }
 

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
@@ -8,18 +9,19 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { listUnknowns } from "../staging-reading/listUnknowns";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import type { IFinding } from "./IFinding";
 import type { IOpenSet } from "./IOpenSet";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
+import type { IPreparedCheck } from "./IPreparedCheck";
 import type { ISpanDraft } from "./ISpanDraft";
 import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
+import { linkDrafts } from "./linkDrafts";
+import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
-import { placedUnknowns } from "./placedUnknowns";
-import { priceSpan } from "./priceSpan";
-import { statementInterval } from "./statementInterval";
-import { targetSeconds } from "./targetSeconds";
+import { prepareGraph } from "./prepareGraph";
+import { prepareTargets } from "./prepareTargets";
+import { reachEdge } from "./reachEdge";
 
 /**
  * Choose which solves mend the violations of a movement.
@@ -32,47 +34,69 @@ import { targetSeconds } from "./targetSeconds";
  */
 export function chooseSpans(
   props: AutoMovieKinematicsBaseChecking.IProps,
-  findings: readonly IFinding[],
+  missed: readonly IFinding[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedSpan[]> {
-  if (findings.length === 0) return { success: true, value: [] };
+  if (missed.length === 0) return { success: true, value: [] };
+  const findings: readonly IFinding[] = missed.map(reachEdge(props));
   const { staging } = props;
-  const roots: Int32Array = numberUnknowns(staging);
-  const found = placedUnknowns(props, roots);
-  if (!found.success) return found;
-  const placed: readonly IPlacedUnknown[] = found.value;
-  const graph: growOpenSet.IIndex = growOpenSet.prepare(props, roots);
-  const heldByAll: Map<number, { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]> = new Map();
-  for (const one of placed) {
-    if (one.holder === undefined) continue;
-    let list = heldByAll.get(one.unknown);
-    if (list === undefined) {
-      list = [];
-      heldByAll.set(one.unknown, list);
-    }
-    list.push({ relation: one.holder, interval: one.interval });
-  }
+  const plan: IPreparedCheck.IGraph =
+    props.prepared?.graph() ?? prepareGraph(props);
+  const { roots, index: graph, placed: declared, holders: heldByAll } = plan;
+  if (!declared.success) return declared;
+  // The movement of a common mass decides the roots of its bodies, unless it only shares their weight.
+  const placed: readonly IPlacedUnknown[] = [
+    ...declared.value,
+    ...props.masses.flatMap((
+      { bodies, interval, leads },
+    ): readonly IPlacedUnknown[] =>
+      leads === false ? [] : Array.from(bodies, (
+        body: number,
+      ): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
+  ];
 
-  const drafts: ISpanDraft[] = [];
-  for (let index: number = 0; index < findings.length; ++index) {
-    let draft: ISpanDraft = settle([index]);
-    if (draft.open.unknowns.size === 0) continue;
-    for (let other: number = 0; other < drafts.length; ) {
-      if (!touches(draft, drafts[other]!)) ++other;
-      else {
-        // A joined span may reach others that neither of both had reached.
-        draft =
-          settle([...draft.findings, ...drafts.splice(other, 1)[0]!.findings].sort(rising));
-        other = 0;
-      }
-    }
-    drafts.push(draft);
+  const byUnknown: Map<number, IPlacedUnknown[]> = new Map();
+  for (const row of placed) {
+    const previous = byUnknown.get(row.unknown);
+    if (previous === undefined) byUnknown.set(row.unknown, [row]);
+    else previous.push(row);
   }
-  drafts.sort(
+  const targetsOf: ReturnType<typeof prepareTargets> = prepareTargets(props);
+  const grow: ReturnType<typeof growOpenSet> = growOpenSet(
+    props,
+    graph,
+    heldByAll,
+  );
+
+  let drafts: readonly ISpanDraft[] = findings
+    .map((_, index: number): ISpanDraft => settle([index]))
+    .filter(({ open }: ISpanDraft): boolean => open.unknowns.size > 0);
+  // A joined span may reach others that none of its parts had reached, so it is looked at again until none touch.
+  for (let apart: ReadonlySet<ISpanDraft> = new Set(); ;) {
+    const count: number = drafts.length;
+    const edges = linkDrafts(drafts, apart);
+    if (edges.length === 0) break;
+    apart = new Set(drafts);
+    const groups: Map<number, ISpanDraft[]> = new Map();
+    for (
+      const [index, group] of
+      AutoMovieGeometryDependency.group(count, edges).entries()
+    ) {
+      const own: ISpanDraft[] | undefined = groups.get(group);
+      if (own === undefined) groups.set(group, [drafts[index]!]);
+      else own.push(drafts[index]!);
+    }
+    drafts = [...groups.values()].map((
+      own: readonly ISpanDraft[],
+    ): ISpanDraft => (own.length === 1
+      ? own[0]!
+      : settle(own.flatMap((draft: ISpanDraft): readonly number[] => draft.findings).sort(rising))));
+  }
+  const ordered: readonly ISpanDraft[] = [...drafts].sort(
     (a: ISpanDraft, b: ISpanDraft): number => a.interval.start - b.interval.start || a.findings[0]! - b.findings[0]!,
   );
 
   const spans: IAutoMovieResolvedSpan[] = [];
-  for (const { findings: own, violated, interval, open } of drafts) {
+  for (const { findings: own, violated, interval, open } of ordered) {
     const unknowns: readonly IAutoMovieResolvedPart.IUnknown[] = listUnknowns(
       roots,
       open.unknowns,
@@ -80,8 +104,6 @@ export function chooseSpans(
     const wrong: readonly IFinding[] = own.map(
       (index: number): IFinding => findings[index]!,
     );
-    const price = priceSpan(props, unknowns, open, wrong, interval);
-    if (!price.success) return price;
     const statements: Int32Array = Int32Array.from(open.statements).sort(
       rising,
     );
@@ -89,13 +111,13 @@ export function chooseSpans(
       (a: IFinding, b: IFinding): IFinding => (b.weight > a.weight ? b : a),
     );
     const targets: number[] = Array.from(statements)
-      .flatMap((number: number): readonly number[] => targetSeconds(props, staging.statements[number]!, number))
+      .flatMap(targetsOf)
       .filter((second: number): boolean => second >= violated.start && second <= violated.end);
     // Include target moments of goals, keys, and point paths acting on coordinates or attachment
     // chains read by this span (including transitive holders, rig couplings, and mass/carried
     // dependencies of its open statements), without admitting unrelated limbs of the same body.
+    const affectedUnknowns: Set<number> = new Set(open.unknowns);
     if (statements.length > 0) {
-      const affectedUnknowns: Set<number> = new Set(open.unknowns);
       const affectedQueue: number[] = [...affectedUnknowns];
       const visitedTies: Set<number> = new Set();
       const visitedHeld: Set<number> = new Set();
@@ -115,14 +137,15 @@ export function chooseSpans(
             for (const u of unknownNumbers(roots, one)) addUnknown(u);
       for (const number of statements) {
         const read = props.reads.statements[number]!;
-        for (const one of read.unknowns)
-          for (const u of unknownNumbers(roots, one)) addUnknown(u);
+        for (const u of read.reads) addUnknown(u);
         for (const body of read.masses) addBodyAll(body);
         for (const body of read.carried) addUnknown(roots[body]!);
       }
       for (let cursor: number = 0; cursor < affectedQueue.length; ++cursor) {
         const u: number = affectedQueue[cursor]!;
-        const tieIds: readonly number[] | undefined = graph.tiesByUnknown.get(u);
+        const tieIds: readonly number[] | undefined = graph.tiesByUnknown.get(
+          u,
+        );
         if (tieIds !== undefined) {
           for (let i: number = 0; i < tieIds.length; ++i) {
             const tieId: number = tieIds[i]!;
@@ -138,19 +161,17 @@ export function chooseSpans(
             for (let i: number = 0; i < holders.length; ++i) {
               const { relation, interval: holdSpan } = holders[i]!;
               if (!meetsTime(holdSpan, violated)) continue;
-              for (const one of props.reads.statements[relation]!.unknowns)
-                for (const member of unknownNumbers(roots, one))
-                  addUnknown(member);
+              for (const member of props.reads.statements[relation]!.reads)
+                addUnknown(member);
             }
           }
         }
       }
-      const placedDuringViolated: ReadonlySet<number> = new Set(
-        placed
-          .filter((one: IPlacedUnknown): boolean => meetsTime(one.interval, violated))
-          .map((one: IPlacedUnknown): number => one.unknown),
-      );
-      for (let number: number = 0; number < staging.statements.length; ++number) {
+      const candidates: Set<number> = new Set();
+      for (const unknown of affectedUnknowns)
+        for (const slot of graph.statementsByUnknown.get(unknown) ?? [])
+          candidates.add(graph.statements[slot]!.number);
+      for (const number of candidates) {
         if (open.statements.has(number)) continue;
         const one = staging.statements[number]!;
         const { statement } = one;
@@ -175,63 +196,22 @@ export function chooseSpans(
             return (
               coordinates.length === 0 ||
               explicitRoots ||
-              !placedDuringViolated.has(rootId)
+              !byUnknown.get(rootId)?.some((row) => meetsTime(row.interval, violated))
             );
           },
         );
         if (!affects) continue;
-        for (const second of targetSeconds(props, one, number))
+        for (const second of targetsOf(number))
           if (second >= violated.start && second <= violated.end)
             targets.push(second);
       }
     }
-    // Include ramp corners and bounded wave/key bends of overlapping coordinate additions on
-    // open unknowns so span refinement can track overlaid waves without exhausting HALVINGS.
-    for (const one of staging.statements) {
-      if (one.statement.type !== "addition") continue;
-      const affectsOpen: boolean = one.coordinates.some((use) =>
-        Array.from(use.coordinates).some((coord) =>
-          open.unknowns.has(roots[use.body]! + 1 + coord),
-        ),
-      );
-      if (!affectsOpen) continue;
-      const addSpan: IAutoMovieMotionInterval | null = statementInterval(
-        one,
-        props.schedule,
-      );
-      if (addSpan === null || !meetsTime(addSpan, violated)) continue;
-      const pushIn = (second: number): void => {
-        if (second >= violated.start && second <= violated.end)
-          targets.push(second);
-      };
-      const { start: aStart, end: aEnd } = addSpan;
-      const { ramp, law } = one.statement;
-      pushIn(aStart);
-      pushIn(aEnd);
-      if (ramp > 0 && aStart + ramp < aEnd) {
-        pushIn(aStart + ramp);
-        pushIn(aEnd - ramp);
-      }
-      if (law.type === "keys") {
-        for (const m of one.moments) pushIn(props.schedule.seconds[m]!);
-      } else if (
-        law.type === "wave" &&
-        typeof law.period === "number" &&
-        law.period > 0
-      ) {
-        const half: number = law.period / 2;
-        const firstStep: number = Math.max(
-          1,
-          Math.ceil((Math.max(aStart, violated.start) - aStart) / half),
-        );
-        const lastStep: number = Math.min(
-          firstStep + MAX_ADDITION_BENDS - 1,
-          Math.floor((Math.min(aEnd, violated.end) - aStart) / half),
-        );
-        for (let k: number = firstStep; k <= lastStep; ++k)
-          pushIn(aStart + k * half);
-      }
-    }
+    const bends: ReturnType<typeof listBends> = listBends(
+      props,
+      roots,
+      affectedUnknowns,
+      interval,
+    );
     spans.push({
       interval,
       violated,
@@ -241,7 +221,7 @@ export function chooseSpans(
       seconds: Float64Array.from(targets.length === 0 ? [worst] : new Set(targets)).sort(
         rising,
       ),
-      price: price.value,
+      ...(bends.length === 0 ? {} : { bends }),
       unknowns,
     });
   }
@@ -251,25 +231,21 @@ export function chooseSpans(
     const own: readonly IFinding[] = indexes.map(
       (index: number): IFinding => findings[index]!,
     );
-    const violated: IAutoMovieMotionInterval = {
-      start: Math.min(...own.map((one: IFinding): number => one.interval.start)),
-      end: Math.max(...own.map((one: IFinding): number => one.interval.end)),
+    const violated = { start: Infinity, end: -Infinity };
+    for (const { interval } of own) {
+      violated.start = Math.min(violated.start, interval.start);
+      violated.end = Math.max(violated.end, interval.end);
+    }
+    const decided = {
+      has: (unknown: number): boolean =>
+        byUnknown.get(unknown)?.some((one) => one.holder === undefined && meetsTime(one.interval, violated)) === true ||
+        plan.carried(unknown, violated),
     };
-    const decided: Set<number> = new Set(
-      placed
-        .filter((one: IPlacedUnknown): boolean => one.holder === undefined && meetsTime(one.interval, violated))
-        .map((one: IPlacedUnknown): number => one.unknown),
-    );
-    // A common mass can decide a carried root while the joints of its holder still move it.
-    // Keep the relation traversable even where the root itself cannot open.
-    for (const [unknown, list] of heldByAll)
-      if (!decided.has(unknown) && isHeldAcross(list, violated, bodyLifeOf(unknown)))
-        decided.add(unknown);
     const seeds: readonly number[] = own.flatMap(
-      ({ statement, reads }: IFinding): number[] =>
-        (statement < 0 ? reads : props.reads.statements[statement]!.may).flatMap(
-          (unknown) => unknownNumbers(roots, unknown),
-        ),
+      ({ statement, reads }: IFinding) =>
+        statement < 0
+          ? reads.flatMap((unknown) => unknownNumbers(roots, unknown))
+          : Array.from(props.reads.statements[statement]!.moves),
     );
     const initialStatements: Set<number> = new Set(
       own.map((one: IFinding): number => one.statement).filter(
@@ -287,79 +263,30 @@ export function chooseSpans(
         )
           initialStatements.add(relation);
     }
-    let open: IOpenSet = {
+    let interval: IAutoMovieMotionInterval = violated;
+    let open: IOpenSet = grow(decided, interval, {
       unknowns: new Set(
         seeds.filter((number: number): boolean => !decided.has(number)),
       ),
       statements: initialStatements,
-    };
-    let interval: IAutoMovieMotionInterval = violated;
+    });
+    // The time follows from what is open and what is open from the time, until neither changes the other.
     for (
       let size: number = -1;
       size < open.unknowns.size + open.statements.size;
     ) {
       size = open.unknowns.size + open.statements.size;
-      open = growOpenSet(props, roots, decided, interval, open, graph, heldByAll);
-      interval = correctionTime(props, roots, placed, violated, own, open);
-      open = growOpenSet(props, roots, decided, interval, open, graph, heldByAll);
+      const before: IAutoMovieMotionInterval = interval;
+      interval =
+        correctionTime(props, plan, byUnknown, violated, own, open, targetsOf);
+      if (interval.start === before.start && interval.end === before.end) break;
+      open = grow(decided, interval, open);
     }
     return { findings: indexes, violated, interval, open };
   }
 
-  function bodyLifeOf(unknown: number): IAutoMovieMotionInterval {
-    for (let body: number = 0; body < staging.bodies.length; ++body) {
-      if (roots[body] === unknown) {
-        const { from, to } = staging.bodies[body]!;
-        return {
-          start: props.schedule.seconds[from]!,
-          end: props.schedule.seconds[to]!,
-        };
-      }
-    }
-    return { start: props.schedule.seconds[0]!, end: props.schedule.seconds[1]! };
-  }
 }
-
-/**
- * Whether holding intervals cover `violated` without bordering an unheld phase at its edges.
- * At a handoff boundary adjacent to an unheld rest section, the root must remain open so
- * both sides move together without a seam jump.
- */
-function isHeldAcross(
-  holders: readonly { readonly interval: IAutoMovieMotionInterval }[],
-  violated: IAutoMovieMotionInterval,
-  life: IAutoMovieMotionInterval,
-): boolean {
-  const sorted: readonly IAutoMovieMotionInterval[] = holders
-    .map(({ interval }) => interval)
-    .filter(({ start, end }) => start < end)
-    .sort((a, b) => a.start - b.start || a.end - b.end);
-  if (sorted.length === 0) return false;
-  const merged: { start: number; end: number }[] = [];
-  for (const one of sorted) {
-    const last = merged.at(-1);
-    if (last !== undefined && one.start <= last.end)
-      last.end = Math.max(last.end, one.end);
-    else merged.push({ start: one.start, end: one.end });
-  }
-  return merged.some(
-    ({ start, end }) =>
-      (start < violated.start || (start === violated.start && violated.start === life.start)) &&
-      (violated.end < end || (violated.end === end && violated.end === life.end)),
-  );
-}
-
-/** Maximum number of wave half-period seed knots added per overlapping coordinate addition. */
-const MAX_ADDITION_BENDS: number = 64;
 
 function rising(a: number, b: number): number {
   return a - b;
-}
-
-/** Whether two corrections would move one thing at one time. */
-function touches(one: ISpanDraft, other: ISpanDraft): boolean {
-  return meetsTime(one.interval, other.interval) &&
-    [...one.open.unknowns].some((
-    number: number,
-  ): boolean => other.open.unknowns.has(number));
 }

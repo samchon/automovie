@@ -25,7 +25,9 @@ export function readCartoonLine(
   const view = isPerspectiveCamera(camera) || isOrthographicCamera(camera)
     ? camera.view
     : null;
-  const full: number = view?.enabled ? height * view.fullHeight / view.height : height;
+  const full: number = view?.enabled
+    ? height * view.fullHeight / view.height
+    : height;
   const pixel: number = 2 / (elements[5]! * height);
   const perspective: boolean = elements[15] === 0;
   return new THREE.Vector4(

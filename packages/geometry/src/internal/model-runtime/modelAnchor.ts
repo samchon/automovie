@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IModelForm } from "../model-form/IModelForm";
 import { readTrackAt } from "../model-form/readTrackAt";
@@ -40,12 +41,12 @@ import { extrusionEdge } from "./extrusionEdge";
 import { extrusionLimb } from "./extrusionLimb";
 import { floorContact } from "./floorContact";
 import { loftStation } from "./loftStation";
+import { mirrorFrame } from "./mirrorFrame";
 import { modelPartForms } from "./modelPartForms";
 import { modelPartName } from "./modelPartName";
 import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { placementExtent } from "./placementExtent";
 import { turnToPlane } from "./turnToPlane";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The frame an anchor names. Its place and its axes are kept apart until its last reach is
@@ -69,6 +70,20 @@ export function modelAnchor(
   const placed: IModelPlacement | undefined = name === null
     ? undefined
     : part(name);
+  if (placed?.image && (anchor.limb || anchor.station)) {
+    const { mirror, of } = placed.image;
+    const source: IAutoMovieModelAnchor = {
+      ...anchor,
+      part: typeof anchor.part === "object" && anchor.part
+        ? { ...anchor.part, path: [of, ...anchor.part.path.slice(1)] }
+        : of,
+    };
+    return mirrorFrame(
+      modelAnchor(source, part, contact, all, copy, measure, tell, unknown),
+      mirror,
+      "x",
+    );
+  }
   let frame: IAutoMovieTransform = placed?.frame ??
     copy?.(anchor, resolve) ??
     identity();
@@ -96,22 +111,26 @@ export function modelAnchor(
     ? placementExtent([{ ...placed, frame: identity(), forms }])
     : placementExtent(all());
   if (anchor.align) {
-    const { min, max } = bounds();
+    // A bar is as long as its line, so its extent is measured only for the other axes.
+    let extent: IAutoMovieModelProducts.IExtent | undefined;
+    const measured = (): IAutoMovieModelProducts.IExtent => {
+      extent ??= bounds();
+      return extent;
+    };
+    let height: number | undefined;
     const shape = placed?.element.shape;
     if (shape && (shape.type === "strut" || shape.type === "oval" ||
       (shape.type === "strap" && "radius" in shape && forms.length === 1))) {
       const geometry = forms[0]!.geometry;
-      const height = geometry.type === "primitive" && "height" in geometry.shape
+      height = geometry.type === "primitive" && "height" in geometry.shape
         ? geometry.shape.height
         : shape.type === "strap"
-          ? max.y - min.y
+          ? measured().max.y - measured().min.y
           : hypotBinary64(
               (shape.to.offset?.x ?? 0) - (shape.from.offset?.x ?? 0),
               (shape.to.offset?.y ?? 0) - (shape.from.offset?.y ?? 0),
               (shape.to.offset?.z ?? 0) - (shape.from.offset?.z ?? 0),
             );
-      min.y = -height / 2;
-      max.y = height / 2;
     }
     for (const axis of ["x", "y", "z"] as const) {
       const select = anchor.align[axis];
@@ -137,7 +156,10 @@ export function modelAnchor(
               : select.share;
         if (t < 0 || t > 1)
           throw new RangeError("Alignment share outside the part");
-        base[axis] = min[axis] + t * (max[axis] - min[axis]);
+        const [low, high]: [number, number] = axis === "y" && height !== undefined
+          ? [-height / 2, height / 2]
+          : [measured().min[axis], measured().max[axis]];
+        base[axis] = low + t * (high - low);
       }
     }
   } else if (anchor.cast) {
@@ -327,6 +349,15 @@ export function modelAnchor(
   return of(position, rotation);
 
   function resolve(input: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(input, part, contact, all, copy, undefined, tell, unknown);
+    return modelAnchor(
+      input,
+      part,
+      contact,
+      all,
+      copy,
+      undefined,
+      tell,
+      unknown,
+    );
   }
 }

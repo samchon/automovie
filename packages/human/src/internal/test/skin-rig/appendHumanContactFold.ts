@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations,
 } from "@automovie/geometry";
 import type {
@@ -59,8 +60,10 @@ export function appendHumanContactFold(
     const child: number = AutoMovieGeometryUnitStepOperations.smoothstep(t);
     for (let side: number = 0; side < SIDES; ++side) {
       const angle: number = (2 * Math.PI * side) / SIDES;
-      mesh.positions.push(0.2 * Math.cos(angle), FOOT + height, 0.2 * Math.sin(angle));
-      normals.push(Math.cos(angle), 0, Math.sin(angle));
+      const x: number = AutoMovieGeometryMath.cos(angle);
+      const z: number = AutoMovieGeometryMath.sin(angle);
+      mesh.positions.push(0.2 * x, FOOT + height, 0.2 * z);
+      normals.push(x, 0, z);
       skin.boneIndices.push(hips, spine, 0, 0);
       skin.weights.push(1 - child, child, 0, 0);
       mesh.colors?.push(1, 1, 1);

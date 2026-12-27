@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanMouthArch } from "../IHumanMouthArch";
 import type { IHumanMouthArchPoint } from "./IHumanMouthArchPoint";
 import { humanMouthArchFrame } from "./humanMouthArchFrame";
@@ -64,11 +66,17 @@ function distance(
   from: IHumanMouthArchPoint,
   to: IHumanMouthArchPoint,
 ): number {
-  const [x, y]: [number, number] = [to.lateral - from.lateral, to.depth - from.depth];
-  const [u, v]: [number, number] = [place.lateral - from.lateral, place.depth - from.depth];
+  const [x, y]: [number, number] = [
+    to.lateral - from.lateral,
+    to.depth - from.depth,
+  ];
+  const [u, v]: [number, number] = [
+    place.lateral - from.lateral,
+    place.depth - from.depth,
+  ];
   const square: number = x * x + y * y;
   const share: number = square > 0
     ? Math.max(0, Math.min(1, (u * x + v * y) / square))
     : 0;
-  return Math.hypot(u - share * x, v - share * y);
+  return AutoMovieGeometryMath.hypot(u - share * x, v - share * y);
 }

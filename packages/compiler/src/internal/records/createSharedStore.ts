@@ -2,7 +2,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
-import type { ISharedEntry } from "./ISharedEntry";
 import type { ISharedStore } from "./ISharedStore";
 import { SHARED_STORE } from "./SHARED_STORE";
 
@@ -14,26 +13,14 @@ import { SHARED_STORE } from "./SHARED_STORE";
 const DEFAULT_CAPACITY: number = AutoMovieGeometryMath.pow(2, 28);
 
 /**
- * Minimum charge per stored entry, 8 bytes (one 64-bit reference slot), so even
- * zero-byte scalar answers consume budget and cannot grow unboundedly under a finite
- * capacity.
- */
-const MIN_ENTRY_BYTES: number = 8;
-
-/** Maximum composite key code units carried inside the base entry charge before charging key bytes explicitly. */
-const INLINE_KEY_LIMIT: number = 128;
-
-/**
  * Create a caller-owned bounded shared store for pure invariant compiler queries
  * (`edges.length === 0`).
  *
- * Uses single-hand SIEVE eviction to enforce `capacity` in bytes, partitions all
- * entries by `version` plus any session bundle digest, and releases every entry on
- * `close()`. An entry whose measured size exceeds `capacity` is not stored and leaves
- * existing entries untouched; `capacity: 0` disables retention.
+ * An entry belongs to the caller and stays until `close()`, because it is right for every
+ * session. All entries are partitioned by `version` plus any session bundle digest. One that
+ * does not fit into what is left of `capacity` is not stored and leaves the others untouched;
+ * `capacity: 0` disables retention.
  *
- * @reference [SIEVE (Zhang et al., NSDI 2024)](https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo):
- *   single-hand FIFO eviction with visited bits.
  * @reference [Salsa](https://github.com/salsa-rs/salsa): durability-gated cross-session
  *   sharing of invariant query results.
  */
@@ -47,12 +34,11 @@ export function createSharedStore(
   )
     throw new RangeError("Expected a nonnegative byte capacity");
   const version: string = props.version ?? "";
-  const entries: Map<string, ISharedEntry> = new Map();
+  const entries: Map<string, IAnswer> = new Map();
+  /** The objects that hold the bytes of the answers. One that several of them hold counts once. */
+  const charged: Set<object> = new Set();
   let bytes: number = 0;
   let closed: boolean = false;
-  let newest: ISharedEntry | undefined;
-  let oldest: ISharedEntry | undefined;
-  let hand: ISharedEntry | undefined;
 
   function compositeKey(
     name: string,
@@ -62,51 +48,12 @@ export function createSharedStore(
     return `${name.length}:${name}|${version.length}:${version}|${codeVersion.length}:${codeVersion}|${inputVersion}`;
   }
 
-  function insert(entry: ISharedEntry): void {
-    entry.visited = false;
-    entry.newer = undefined;
-    entry.older = newest;
-    if (newest) newest.newer = entry;
-    else oldest = entry;
-    newest = entry;
-  }
-
-  function remove(entry: ISharedEntry): void {
-    if (hand === entry) hand = entry.newer;
-    if (entry.newer) entry.newer.older = entry.older;
-    else newest = entry.older;
-    if (entry.older) entry.older.newer = entry.newer;
-    else oldest = entry.newer;
-    entry.newer = undefined;
-    entry.older = undefined;
-  }
-
-  function evictOne(): boolean {
-    let cursor: ISharedEntry | undefined = hand ?? oldest;
-    while (cursor?.visited) {
-      cursor.visited = false;
-      cursor = cursor.newer ?? oldest;
-    }
-    if (!cursor) return false;
-    hand = cursor.newer;
-    remove(cursor);
-    entries.delete(cursor.key);
-    bytes -= cursor.bytes;
-    return true;
-  }
-
   function read(
     name: string,
     codeVersion: string,
     inputVersion: string,
   ): IAnswer | undefined {
-    if (closed || capacity === 0) return undefined;
-    const entry: ISharedEntry | undefined = entries.get(
-      compositeKey(name, codeVersion, inputVersion),
-    );
-    if (!entry) return undefined;
-    entry.visited = true;
-    return entry.answer;
+    return entries.get(compositeKey(name, codeVersion, inputVersion));
   }
 
   function write(
@@ -114,40 +61,28 @@ export function createSharedStore(
     codeVersion: string,
     inputVersion: string,
     answer: IAnswer,
-    chargeBytes: number,
+    owners: ReadonlyMap<object, number>,
   ): void {
     if (closed || capacity === 0) return;
     const key: string = compositeKey(name, codeVersion, inputVersion);
-    const keyBytes: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
-    const size: number =
-      (chargeBytes > MIN_ENTRY_BYTES ? chargeBytes : MIN_ENTRY_BYTES) + keyBytes;
-    if (size > capacity) return;
-    const existing: ISharedEntry | undefined = entries.get(key);
-    if (existing) {
-      existing.visited = true;
-      return;
+    if (entries.has(key)) return;
+    let owned: number = 0;
+    let added: number = key.length > INLINE_KEY_LIMIT ? 2 * key.length : 0;
+    for (const [owner, size] of owners) {
+      owned += size;
+      if (!charged.has(owner)) added += size;
     }
-    while (bytes + size > capacity && evictOne()) {
-      // SIEVE sweep until within budget.
-    }
-    if (bytes + size > capacity) return;
-    const entry: ISharedEntry = {
-      key,
-      answer,
-      bytes: size,
-      visited: false,
-    };
-    entries.set(key, entry);
-    insert(entry);
-    bytes += size;
+    if (owned < MIN_ENTRY_BYTES) added += MIN_ENTRY_BYTES - owned;
+    if (bytes + added > capacity) return;
+    for (const owner of owners.keys()) charged.add(owner);
+    bytes += added;
+    entries.set(key, answer);
   }
 
   function close(): void {
     closed = true;
     entries.clear();
-    newest = undefined;
-    oldest = undefined;
-    hand = undefined;
+    charged.clear();
     bytes = 0;
   }
 
@@ -171,3 +106,13 @@ export function createSharedStore(
     },
   };
 }
+
+/**
+ * Minimum charge per stored entry, 8 bytes (one 64-bit reference slot), so even
+ * zero-byte scalar answers consume budget and cannot grow unboundedly under a finite
+ * capacity.
+ */
+const MIN_ENTRY_BYTES: number = 8;
+
+/** Maximum composite key code units carried inside the base entry charge before charging key bytes explicitly. */
+const INLINE_KEY_LIMIT: number = 128;

@@ -26,7 +26,7 @@ export function projectPhotoPartSpan(
       AutoMovieGeometryMath.hypot(x!, y!),
     ) * degrees;
   if (rotation === null)
-    return { pixels: null, foreshortening: 0, tilt: NaN, lean };
+    return { pixels: null, foreshortening: 0, tilt: null, lean };
   const [u, v, w]: number[] = rotation.map(
     (row: readonly number[]): number => row[0]! * x! + row[1]! * y! + row[2]! * z!,
   );
@@ -56,12 +56,12 @@ export function projectPhotoPartSpan(
   }
   const from: IPhotoFacePoint | null = farthest(span.from, -1);
   const to: IPhotoFacePoint | null = farthest(span.to, 1);
-  const pixels: number = from && to
+  const pixels = from && to && foreshortening > 0
     ? AutoMovieGeometryMath.hypot(to.x - from.x, to.y - from.y) / foreshortening
-    : NaN;
+    : null;
   // Plain positive acceptance rejects a missing end, a direction toward the camera and overflow.
   return {
-    pixels: pixels >= 0 && pixels < Infinity ? pixels : null,
+    pixels: pixels !== null && pixels >= 0 && pixels < Infinity ? pixels : null,
     foreshortening,
     tilt,
     lean,

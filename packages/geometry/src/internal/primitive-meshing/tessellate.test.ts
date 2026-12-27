@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMoviePrimitiveShape, IAutoMovieTessellation } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
+import { circleDirections } from "./circleDirections";
 import { tessellate } from "./tessellate";
 
 // Vertex count and the low and high y of a tessellation.
@@ -23,6 +25,27 @@ function sidesWithin(radius: number, within: number): number {
 }
 
 describe("tessellate", (): void => {
+  test("welds a full turn exactly on both caps, the wall and round latitudes", (): void => {
+    for (const sides of [20, 40]) {
+      const turns = circleDirections(sides);
+      assert.equal(turns.length, sides + 1);
+      assert.equal(turns.at(-1), turns[0]);
+      assert.equal(new Set(turns).size, sides);
+    }
+    for (const shape of SHAPES) {
+      if (shape.type === "plane" || shape.type === "box") continue;
+      const { positions, indices } = tessellate(shape);
+      assert.ok(isClosedOrientedMesh(positions, indices), shape.type);
+      if (shape.type === "cylinder") {
+        // A crack much smaller than the rounding grid in watertight() is still open.
+        const torn: number[] = positions.slice();
+        torn[2] = Number.EPSILON * shape.radius;
+        assert.equal(isClosedOrientedMesh(torn, indices), false);
+        assert.equal(isClosedOrientedMesh(positions, indices.slice(3)), false);
+      }
+    }
+  });
+
   test("meshes a box as 24 flat-shaded corners and a plane as a zero-height box", (): void => {
     assert.deepEqual(shape(tessellate({ type: "box", width: 2, height: 4, depth: 6 })), [24, -2, 2]);
     const plane: IAutoMovieTessellation = tessellate({ type: "plane", width: 2, depth: 6 });

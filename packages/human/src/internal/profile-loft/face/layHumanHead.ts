@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryScatteredFieldOperations,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
@@ -9,191 +10,346 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
-import { prepareHumanThinPlateSpline } from "../../thin-plate-spline/prepareHumanThinPlateSpline";
+import type { IHumanHeadLandmarks } from "../../head/IHumanHeadLandmarks";
+import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
+import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
+import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
+import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmarksOf";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
 import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
-import { placeHumanNeckMiddle } from "../limb/placeHumanNeckMiddle";
+import type { IHumanNeck } from "../limb/IHumanNeck";
 import { prepareHumanLimbTube } from "../limb/prepareHumanLimbTube";
 import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
 import type { IHumanHead } from "./IHumanHead";
+import type { IHumanNose } from "./IHumanNose";
+import { closeHumanHead } from "./closeHumanHead";
+import { layHumanNose } from "./layHumanNose";
+import { layHumanSkull } from "./layHumanSkull";
 import { measureHumanHead } from "./measureHumanHead";
+import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
 
-type ISites = IHumanHead["landmarks"];
-type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple];
+type ISites = Omit<IHumanHead["landmarks"], "pronasale" | "alare">;
+/** `along` places it on the outline of the median plane, up the front and down the back. A place beside that plane has none. */
+type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, along?: number];
 
-/** Millimetres to the third power would leave the spline's system badly scaled. */
-const METRES: number = 0.001;
-/** Cervical stations held to the trunk's `[neck, neckMiddle]` axis across the lower `seatHead` mating band, leaving an elastic sub-jaw TPS buffer below `menton`. */
-const HELD: readonly number[] = [-0.1, 0.25, 0.55];
-/** Minimum vertical clearance below `menton` as a share of `head.height` before a cervical anchor ring is placed, leaving an elastic sub-jaw TPS buffer. */
-const JAW_BUFFER_SHARE: number = 0.1;
-const ROUND: readonly number[] = [-90, -30, 30, 90];
-/** Upper bound on forward cervical pitch relative to the Frankfort base so extreme neck tilt never folds the throat. */
-const MAX_FORWARD_PITCH_DELTA: number = 0.25;
+/**
+ * How far a held place moves the skin round it, as a share of the widest gap between two that
+ * follow each other on the median outline.
+ *
+ * Halfway across that gap each of the two then still moves the skin by a third of its own way, so
+ * that it runs over from one to the other. A shorter reach would leave the skin between them where
+ * it was and bend it at both. No skin turns over while the longest way stays below 0.23 of the reach.
+ */
+const REACH: number = 1.5;
+/** Place of the form between the pogonion and the menton, and the drop of a circle's 45-degree point under its foremost one, per radius. */
+const CHIN: { readonly place: number; readonly drop: number } = {
+  place: 1.38,
+  drop: 1 - Math.SQRT1_2,
+};
+/**
+ * Directions and places at which the form lies on the person's own skin already and stays there, so that the ways of the face do not
+ * reach it: the neck up to the throat, to the angle of the jaw and to the nape, the side from the tragion up, the head behind the ears,
+ * the forehead, and a ring halfway between the widest place and the vertex. The opisthocranion closes it behind.
+ */
+const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
+  [90, [2.306, 2.45, 2.6]],
+  [69, [2.306]],
+  [60, [0, 0.35, 0.7]],
+  [45, [2.306, 2.6]],
+  [30, [0, 0.5, 1, 1.2]],
+  [0, [0, 0.5, 1, 1.2, 1.98, 2.1, 2.2, 2.26, 2.4, 2.6]],
+  ...[-30, -60].map((turn) => [turn, [0, 0.5, 1, 1.3, 1.6, 1.9, 2.2]] as const),
+  [-45, [2.6]],
+  [-90, [0, 0.3, 0.6, 0.9, 1.2, 1.52]],
+];
+/**
+ * How much longer than the skin a tape over the top of the head is, women then men. It is drawn over the pressed hair and the roots of the
+ * ears (NATICK/TR-88/043).
+ *
+ * ESTIMATE: the mean tapes of 336.4 and 353.3 mm (Gordon et al. 1989) less the 330.3 and 348.9 of the skin that `layHumanSkull` draws with
+ * its usual fullness over a head with the mean breadth and height. Nobody measured both on the same people.
+ */
+const HAIR: readonly [women: number, men: number] = [6.1, 4.4];
 
-/** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
-const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
-const BESIDE: INet = { from: 1, to: 2.4, step: 0.05, turns: [-60, 44], turn: 4 };
-interface INet {
-  readonly from: number;
-  readonly to: number;
-  readonly step: number;
-  readonly turns: readonly [number, number];
-  readonly turn: number;
-}
-const ROUNDS: number = 12;
+/** Precision in bones of a section at a given height. */
+const SECTION: number = 1e-6;
 /** Half the way over which the slope of the face is read at the reference head height, and the steepest one that counts: the side of the nose. */
 const REF_HEIGHT: number = 220;
 const SPAN_SHARE: number = 0.5 / REF_HEIGHT;
 const SPAN_BOUNDS: readonly [min: number, max: number] = [0.3, 0.8];
-const STEEPEST: number = 4;
-
 /**
  * Lay the head of one person on the neck's joints and the eyes.
  *
- * The cranial form is built in the person's Frankfort frame (anchored by the
- * eyes, head height and head length) so cervical posture or thickness can never
- * pitch the chin above the mandibular angle. A single C² triharmonic thin-plate
- * spline carries cranial landmarks to the person's own facial and vault
- * measures while anchoring lower cervical sections onto the person's actual
- * `[neck, neckMiddle]` axis wherever those sections stay clear of the chin and
- * jaw, eliminating mid-neck collar steps and cranial TPS neck distortion.
+ * The form is built in the person's Frankfort frame, from the eyes and the glabella by the
+ * height and the length of the head, so the posture of the neck never tilts the face. One
+ * smooth map takes its landmarks to the person's own ones, and its skin below the jaw to
+ * that of the person's neck.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
+ * @param neck Skin of the person's neck, which the head follows up to the jaw.
  * @param notes Takes what the head does not reach.
  */
 export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
-  notes: IAutoMovieConstructionDiagnostic[], form: IHumanLimbForm = HUMAN_HEAD_FORM,
+  neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], form: IHumanLimbForm = HUMAN_HEAD_FORM,
 ): IHumanHead {
-  const neck: AutoMovieVector3Tuple = readHumanJoint(joints, "neck");
-  const neckMiddle: AutoMovieVector3Tuple = placeHumanNeckMiddle(neck, readHumanJoint(joints, "atlas"));
   const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
-  const inside = ({ up, ahead }: { readonly up: number; readonly ahead: number }): AutoMovieVector3Tuple =>
-    [0, eye[1] + up * head.height, eye[2] + ahead * head.length];
-  const tube: IHumanLimbTube = prepareHumanLimbTube(
+  const skeleton: IHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
+  // The eyes divide the height of each head in their own way, a child's far lower than an adult's.
+  const above: number = skeleton.crown[1] - skeleton.eyes.left.centre[1];
+  const below: number = head.height - above;
+  const points: IHumanHeadLandmarks = humanHeadLandmarksOf(
+    measures,
+    head,
+    skeleton,
+  );
+  const brow: AutoMovieVector3Tuple = [
+    0,
+    eye[1] + points.glabella[1] - skeleton.eyes.left.centre[1],
+    eye[2] + points.glabella[0] - skeleton.eyes.left.centre[0],
+  ];
+  const inside = (
+    { left = 0, up, ahead }: { readonly left?: number; readonly up: number; readonly ahead: number },
+  ): AutoMovieVector3Tuple =>
+    [
+      left * head.length,
+      eye[1] + up * (up > 0 ? above : below),
+      brow[2] + ahead * head.length,
+    ];
+  const { neck: root, neckMiddle, sella, crown } = HUMAN_HEAD_SITES;
+  const bones: AutoMovieVector3Tuple[] = [root, neckMiddle, sella, crown].map(
+    inside,
+  );
+  const { cervicalArrowApexBelowTragion: deepBelow, cervicalArrowApexBehindTragion: deepBehind, bitragionCoronalArc: arc }: IAutoMovieHumanHeadIdentity = head;
+  const ear: AutoMovieVector3Tuple = [
+    humanBitragionBreadth(measures.sex, head) / 2,
+    brow[1] + points.tragion[1] - points.glabella[1],
+    brow[2] + points.tragion[0] - points.glabella[0],
+  ];
+  const { laid, vault, back, widest }: ReturnType<typeof layHumanSkull> = layHumanSkull(
     form,
-    [inside(HUMAN_HEAD_SITES.neck), inside(HUMAN_HEAD_SITES.neckMiddle), inside(HUMAN_HEAD_SITES.sella), inside(HUMAN_HEAD_SITES.crown)],
+    bones,
+    brow,
+    eye[1] + above,
+    head,
+    neck,
+    measures.sex,
+    {
+      ...(deepBelow !== undefined && { up: ear[1] - deepBelow }),
+      ...(deepBehind !== undefined && { ahead: ear[2] - deepBehind }),
+    },
+    ear,
+    arc === undefined
+      ? undefined
+      : arc - HAIR[measures.sex === "female" ? 0 : 1],
+  );
+  const sections: IHumanLimbTube = prepareHumanLimbTube(
+    laid,
+    bones,
     [0, 0, 1],
     { ...measures, headCircumference: head.circumference },
     noteHumanGirths(notes, "head"),
   );
-  const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
-    .map(([name, { place, direction }]) => [name, tube.at(place, direction)])) as ISites;
-  const { goals, stomion, tragion } = measureHumanHead(own, eye, measures, head);
-  const pairs: IPair[] = Object.entries(goals)
-    .map(([name, goal]) => [own[name as keyof ISites], goal]);
-  pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);
-
-  // Anchor the lower neck cross-sections onto the person's actual `[neck, neckMiddle]`
-  // trunk axis across the `seatHead` mating band so cranial TPS anisotropy never
-  // stretches the throat forward or pinches the neck sides inside the trunk.
-  // Skip any pin that would intrude into the chin/mandibular region on short or
-  // backward-tilted necks (e.g. child, high-BMI builds).
-  const cervPitch: number = AutoMovieGeometryMath.atan2(neckMiddle[2] - neck[2], Math.max(1e-3, neckMiddle[1] - neck[1]));
-  const cranPitch0: number = AutoMovieGeometryMath.atan2(tube.frame(0).along[2], tube.frame(0).along[1]);
-  const safePitch: number = Math.max(Math.min(0, cranPitch0), Math.min(cervPitch, cranPitch0 + MAX_FORWARD_PITCH_DELTA));
-  const [cosP, sinP]: [number, number] = [AutoMovieGeometryMath.cos(safePitch), AutoMovieGeometryMath.sin(safePitch)];
-  const mentonY: number = goals.menton![1];
-  const gonionY: number = goals.gonion![1];
-  const jawBuffer: number = Math.min(JAW_BUFFER_SHARE * head.height, 0.35 * Math.max(0, mentonY - neck[1]));
-  for (const place of HELD) {
-    const cFrame = tube.frame(place);
-    const oy: number = neck[1] + place * (neckMiddle[1] - neck[1]);
-    if (oy > mentonY - jawBuffer) continue;
-    const oz: number = neck[2] + place * (neckMiddle[2] - neck[2]);
-    const ring: IPair[] = [];
-    for (const turn of ROUND) {
-      const raw: AutoMovieVector3Tuple = tube.at(place, turn);
-      const [dx, dy, dz]: [number, number, number] = [raw[0] - cFrame.origin[0], raw[1] - cFrame.origin[1], raw[2] - cFrame.origin[2]];
-      const localSide: number = dx * cFrame.side[0] + dy * cFrame.side[1] + dz * cFrame.side[2];
-      const localFront: number = dx * cFrame.front[0] + dy * cFrame.front[1] + dz * cFrame.front[2];
-      const target: AutoMovieVector3Tuple = [Math.abs(turn) === 90 ? 0 : localSide, oy - localFront * sinP, oz + localFront * cosP];
-      if (turn > -90 && target[1] >= mentonY) continue;
-      if (turn === -90 && target[1] >= gonionY) continue;
-      ring.push([[Math.abs(turn) === 90 ? 0 : raw[0], raw[1], raw[2]], target]);
-    }
-    // Only commit a cervical anchor ring when it stays balanced across both
-    // anterior/lateral and posterior faces; a posterior-only partial ring on a
-    // short/backward-tilted neck (e.g. high-BMI or child builds) introduces an
-    // asymmetric TPS dipole that warps the mastoid and ear region.
-    if (ring.length >= 3) pairs.push(...ring);
+  const skin: IHumanLimbTube["at"] = (place, turn) => vault(
+    sections.at(place, turn),
+  );
+  // The bone ends behind the centre of the vault. Hold the ellipsoid's
+  // pole, rather than the point on a fixed section close to that pole.
+  const vertex: AutoMovieVector3Tuple = [0, eye[1] + above, back.middle];
+  const sitesOn = (at: IHumanLimbTube["at"]): ISites =>
+    Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map((
+      [name, { place, direction }],
+    ) =>
+      [name, name === "vertex" ? vertex : at(place, direction)])) as ISites;
+  const { goals, stomion, pronasale, tragion, throat: throatPlace } = measureHumanHead(
+    sitesOn(skin),
+    eye,
+    readHumanJoint(joints, "rightEye"),
+    skeleton,
+    points,
+    neck,
+    measures,
+    head,
+    notes,
+  );
+  const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, {
+    tragion,
+    gonion: goals.gonion!,
+    menton: goals.menton!,
+    cervical: goals.cervical!,
+    throatPlace,
+  });
+  const tube: IHumanLimbTube = { ...sections, at: closed((point) => point) };
+  const own: ISites = sitesOn(tube.at);
+  const along = (place: number, turn: number): number | undefined =>
+    turn === 90
+      ? place
+      : turn === -90 || turn === 270
+        ? 2 * tube.reach.to - place
+        : undefined;
+  const pairs: IPair[] = Object.entries(goals).map(([name, goal]) => {
+    const { place, direction } = HUMAN_HEAD_SITES.landmarks[name as keyof ISites];
+    return [own[name as keyof ISites], goal, along(place, direction)];
+  });
+  pairs.push([inside(HUMAN_HEAD_SITES.eye), eye]);
+  // The throat is already the neck up to the measured cervical point.
+  // Its extra fixed samples support the surrounding field only. Where
+  // that interval collapses, three near-identical zero shifts can make
+  // the whole fit singular. Keep the measured point unconditionally.
+  const span: number = Math.max(
+    SPAN_BOUNDS[0],
+    Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height),
+  );
+  const throat = (place: number): AutoMovieVector3Tuple => median(
+    tube.at(place, 90),
+    90,
+  );
+  const low: AutoMovieVector3Tuple = throat(0);
+  const high: AutoMovieVector3Tuple = throat(0.7);
+  // ESTIMATE: sample stationary skin no more closely than the span
+  // of one slope reading. Below that scale the cervical landmark alone
+  // represents the throat. Neither the section grid nor the solve's
+  // accuracy changes when the neck is short.
+  const room: number = own.cervical[1] - low[1];
+  const rise: number = Math.min(room, high[1] - low[1]);
+  if (room >= span) pairs.push([low, low, 0]);
+  if (rise >= span && room - rise >= span) pairs.push([high, high, 0.7]);
+  for (const [turn, places] of STAY) for (const place of places) {
+    const at: AutoMovieVector3Tuple = median(tube.at(place, turn), turn);
+    pairs.push([at, at, along(place, turn)]);
   }
-  const carry: IHumanHead["carry"] = prepareCarry(pairs);
-  const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));
-  const front: IHumanHead["front"] = prepareLook(tube, carry, NET, [0, 1, 2]);
+  if (rise >= 2 * span) {
+    const middle: number = (low[1] + Math.min(own.cervical[1], high[1])) / 2;
+    const held: number = AutoMovieGeometryMath.bracketedRoot(
+      (place) => throat(place)[1] - middle,
+      0,
+      0.7,
+      SECTION,
+    );
+    const point: AutoMovieVector3Tuple = throat(held);
+    pairs.push([point, point, held]);
+  }
+  // The chin turns from the pogonion to the menton in a quarter circle.
+  const [, chinUp, chinAhead] = goals.pogonion!;
+  const radius: number = chinUp - goals.menton![1];
+  pairs.push([
+    tube.at(CHIN.place, 90),
+    [0, chinUp - (1 - CHIN.drop) * radius, chinAhead - CHIN.drop * radius],
+    along(CHIN.place, 90),
+  ]);
+  // closeHumanHead draws the median floor between the measured endpoints
+  // after mapping the chin. Its interior has no independent shifts. On a
+  // short floor, sampling it again here makes the field nearly singular.
+  const carry: IHumanHead["carry"] = prepareCarry(
+    pairs,
+    REACH * widestGap(pairs),
+    notes,
+  );
+  const at: IHumanHead["at"] = closed(carry);
+  const front: IHumanHead["front"] = prepareHumanHeadLookup(at, "front");
+  // Keep the support of the form at the base of the vault. The eurion
+  // itself lies on the finished side at the height used by the skull,
+  // which changes with the height of the ear on this person.
+  const level = (place: number): number => at(place, 0)[1] - widest;
+  const side: number = AutoMovieGeometryMath.bracketedRoot(
+    level,
+    2,
+    tube.reach.to,
+    SECTION,
+  );
+  const heldSites: ISites = Object.fromEntries(
+    Object.entries(own).map(([name, place]) => [name, carry(place)]),
+  ) as ISites;
+  const landmarks: ISites = { ...heldSites, eurion: at(side, 0) };
+  const nose: IHumanNose = layHumanNose(
+    { ...landmarks, pronasale },
+    measures.sex,
+    head.face.nose,
+    front,
+  );
   return {
-    tube, carry, stomion, tragion, front,
-    steep: (left, height) => Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1,
-      (front(left + span, height) - front(Math.max(0, left - span), height)) / (2 * span),
-      (front(left, height + span) - front(left, height - span)) / (2 * span))),
-    side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
-    landmarks: Object.fromEntries(Object.entries(own).map(([name, place]) => [name, carry(place)])) as ISites,
+    tube,
+    carry,
+    at,
+    stomion,
+    tragion,
+    front,
+    nose,
+    landmarks: { ...landmarks, pronasale, alare: nose.alare },
+    steep: (left, height) =>
+      Math.min(
+        STEEPEST,
+        AutoMovieGeometryMath.hypot(
+          1,
+          (front(left + span, height) - front(Math.max(0, left - span), height)) / (2 * span),
+          (front(left, height + span) - front(left, height - span)) / (2 * span),
+        ),
+      ),
+    side: prepareHumanHeadLookup(at, "side"),
   };
 }
 
-/** The smooth map that takes the first place of each pair and its reflection to the second one. */
-function prepareCarry(pairs: readonly IPair[]): IHumanHead["carry"] {
-  const source: AutoMovieVector3Tuple[] = [];
-  const target: AutoMovieVector3Tuple[] = [];
-  for (const [from, to] of pairs) for (const side of Math.abs(from[0]) < 1e-6 ? [1] : [1, -1]) {
-    source.push([side * METRES * from[0], METRES * from[1], METRES * from[2]]);
-    target.push([side * METRES * to[0], METRES * to[1], METRES * to[2]]);
-  }
-  const { map } = prepareHumanThinPlateSpline(source, target, 3);
-  return (point) => {
-    const [x, y, z] = map(V.scale(point, METRES), [0, 0, 0]);
-    return [x! / METRES, y! / METRES, z! / METRES];
-  };
+const STEEPEST: number = 4;
+
+/** A point before or behind the bones lies on the median plane, without what rounding leaves of its side. */
+function median(
+  point: AutoMovieVector3Tuple,
+  turn: number,
+): AutoMovieVector3Tuple {
+  return Math.abs(turn) === 90 ? [0, point[1], point[2]] : point;
 }
 
-/**
- * Look for the skin along one axis from a place on the other two: Newton's
- * method on the place and the direction, from the nearest point of a net.
- */
-function prepareLook(
-  tube: IHumanLimbTube, carry: IHumanHead["carry"], net: INet, [a, b, along]: readonly [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2],
-): (first: number, second: number) => number {
-  // Reading landmarks alone needs neither search net. Each direction
-  // samples its own section grid once when a surface point is requested.
-  type INode = { readonly place: number; readonly turn: number; readonly at: AutoMovieVector3Tuple };
-  function sample(): INode[] {
-    const grid: INode[] = [];
-    for (let place: number = net.from; place < net.to; place += net.step)
-      for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn)
-        grid.push({ place, turn, at: carry(tube.at(place, turn)) });
-    return grid;
+/** Widest way between two held places that follow each other on the median outline of the form. */
+function widestGap(pairs: readonly IPair[]): number {
+  const outline: AutoMovieVector3Tuple[] = pairs
+    .flatMap(([from, , along]) => along === undefined ? [] : [{ from, along }])
+    .sort((a, b) => a.along - b.along).map(({ from }) => from);
+  return Math.max(
+    ...outline.slice(1).map((from, i) => V.norm(V.sub(from, outline[i]!))),
+  );
+}
+
+/** The smooth map that takes the first place of each pair and its reflection to the second one, and nothing beyond the reach. */
+function prepareCarry(
+  pairs: readonly IPair[],
+  reach: number,
+  notes: IAutoMovieConstructionDiagnostic[],
+): IHumanHead["carry"] {
+  const places: AutoMovieVector3Tuple[] = [];
+  const shifts: AutoMovieVector3Tuple[] = [];
+  for (const [from, to] of pairs) {
+    const [x, y, z]: AutoMovieVector3Tuple = V.sub(to, from);
+    for (const side of Math.abs(from[0]) < 1e-6 ? [1] : [1, -1]) {
+      places.push([side * from[0], from[1], from[2]]);
+      shifts.push([side * x, y, z]);
+    }
   }
-  let grid: INode[] | undefined;
-  return (first, second) => {
-    grid ??= sample();
-    const nodes: INode[] = grid;
-    const away = (at: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(at[a] - first, at[b] - second);
-    let best: INode = nodes[0]!;
-    let bestAway: number = away(best.at);
-    for (let i: number = 1; i < nodes.length; ++i) {
-      const node: INode = nodes[i]!;
-      const dist: number = away(node.at);
-      if (dist < bestAway) {
-        best = node;
-        bestAway = dist;
-      }
+  const prepared = AutoMovieGeometryScatteredFieldOperations.prepareScatteredField(
+    { places, reach },
+  );
+  const indices = places.map((_, i) => i);
+  const solved = prepared.success
+    ? prepared.value.solve(indices, shifts)
+    : prepared;
+  if (solved.success) return (point) => V.add(point, solved.value.at(point));
+  // Only a refused solve needs the closest pair. Record the requested
+  // shifts too, since coincident sites can prescribe different motions.
+  let closest: number = Infinity;
+  let pair: string = "";
+  for (let i = 1; i < places.length; ++i) for (let j = 0; j < i; ++j) {
+    const gap = V.norm(V.sub(places[i]!, places[j]!));
+    if (gap < closest) {
+      closest = gap;
+      pair =
+        `#${j} ${places[j]} and #${i} ${places[i]}, shifts ${shifts[j]} and ${shifts[i]}`;
     }
-    let { place, turn, at } = best;
-    for (let round: number = 0; round < ROUNDS && bestAway > 1e-4; ++round) {
-      const byPlace: AutoMovieVector3Tuple = V.scale(V.sub(carry(tube.at(place + 1e-4, turn)), at), 1e4);
-      const byTurn: AutoMovieVector3Tuple = V.scale(V.sub(carry(tube.at(place, turn + 1e-2)), at), 1e2);
-      const [x, y]: [number, number] = [first - at[a], second - at[b]];
-      const area: number = byPlace[a] * byTurn[b] - byPlace[b] * byTurn[a];
-      if (Math.abs(area) < 1e-9) break;
-      place += Math.max(-net.step, Math.min(net.step, (x * byTurn[b] - y * byTurn[a]) / area));
-      turn += Math.max(-net.turn, Math.min(net.turn, (byPlace[a] * y - byPlace[b] * x) / area));
-      at = carry(tube.at(place, turn));
-      bestAway = away(at);
-    }
-    return at[along];
-  };
+  }
+  notes.push(...solved.errors.map(({ reason }) => ({
+    node: "head", contract: "a map from the form to the person",
+    detail: `${reason} The form is drawn without the map. Reach ${reach} mm, closest sites ${closest} mm apart: ${pair}.`,
+  })));
+  return (point) => point;
 }

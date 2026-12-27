@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { createStatedProduction } from "../test/engine/createStatedProduction";
 import { createDrawPlacement } from "./createDrawPlacement";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { placeDrawPlacementSecond } from "./placeDrawPlacementSecond";
@@ -32,14 +32,11 @@ test("one planned placement serves repeated guide passes until the edit changes"
   let plans = 0;
   const journal: string[] = [];
   function edit(start: number) {
-    return new Proxy(createTestProduction([
-      { shot: "street", start, duration: 1, dissolve: 0.5 },
-      { shot: "door", duration: 1 },
-    ]), {
-      get(target, key) {
-        if (key === "plan") ++plans;
-        return Reflect.get(target, key);
-      },
+    return createStatedProduction({
+      duration: 2,
+      shots: ["street", "door"],
+      seconds: { 1.125: { live: 1, shown: 0, layers: [[0, start + 1.125, 0.75], [1, 0.125, 0.25]] } },
+      asked: () => { ++plans; },
     });
   }
   const at = createDrawPlacement("hero", {

@@ -68,7 +68,9 @@ export function prepareFlameSurface(
   const widths: Float64Array = new Float64Array(RINGS);
   // Closer rings near the ends, where the outline turns fastest.
   for (let i: number = 1; i < RINGS; ++i) {
-    const s: number = (1 - AutoMovieGeometryMath.cos((Math.PI * i) / RINGS)) / 2;
+    const s: number = (1 -
+      AutoMovieGeometryMath.cos((Math.PI * i) / RINGS)) /
+      2;
     levels[i - 1] = s;
     // The widest place is 1 / e of the height.
     widths[i - 1] = Math.sqrt(-Math.E * s * AutoMovieGeometryMath.log(s));
@@ -84,7 +86,11 @@ export function prepareFlameSurface(
     const positions: number[] = new Array<number>(TONGUE_FLOATS);
     const normals: number[] = new Array<number>(TONGUE_FLOATS);
     const indices: number[] = buildFlameIndices(1);
-    const gain: number = 0.6 * AutoMovieGeometryGravity.STANDARD * gravity * (1500 / 300 - 1);
+    const gain: number = 0.6 *
+      AutoMovieGeometryGravity.STANDARD *
+      gravity *
+      (1500 / 300 -
+      1);
     for (let i: number = 0; i < RINGS; ++i) {
       const s: number = levels[i]!;
       const y: number = s * height;

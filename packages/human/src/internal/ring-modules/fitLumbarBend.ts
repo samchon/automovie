@@ -1,4 +1,8 @@
-import { AutoMovieGeometryVector3, AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 
 import type { ISection } from "./ISection";
 import { halfFacetSupport } from "./halfFacetSupport";
@@ -44,23 +48,23 @@ export function fitLumbarBend(
     const shift: number = (u * ahead + v * aside) / height;
 
     function support(w: number): number {
-      const sagittal: number = Math.hypot(u, w);
-      const lateral: number = v / Math.hypot(sagittal, v);
+      const sagittal: number = AutoMovieGeometryMath.hypot(u, w);
+      const lateral: number = v / AutoMovieGeometryMath.hypot(sagittal, v);
       // Reflection covers the signs of both horizontal coordinates.
       // Twist first. The absolute lateral coordinate moves on [lo, hi].
       // Pitch then sweeps the remaining radius in the sagittal plane.
       function vertex(x: number, y: number, z: number): number {
-        const radial: number = Math.hypot(x, z);
+        const radial: number = AutoMovieGeometryMath.hypot(x, z);
         const lo: number = Math.max(0, z * cos - x * sin);
         const hi: number = x * cos <= z * sin ? radial : z * cos + x * sin;
-        const target: number = lateral * Math.hypot(radial, y);
+        const target: number = lateral * AutoMovieGeometryMath.hypot(radial, y);
         const side: number = Math.max(lo, Math.min(hi, target));
         const fore: number = Math.sqrt((radial - side) * (radial + side));
         // If the normal and sagittal radius align within half a facet,
         // the unconstrained support is attained. Otherwise a pitch
         // endpoint binds. Maximize the remaining planar turn there.
         if (Math.abs(u * y - w * fore) <= tangent * (u * fore + w * y))
-          return sagittal * Math.hypot(fore, y) + v * side;
+          return sagittal * AutoMovieGeometryMath.hypot(fore, y) + v * side;
         function endpoint(s: number): number {
           const a: number = Math.abs(u * cos + w * s);
           const b: number = w * cos - u * s;
@@ -94,7 +98,11 @@ export function fitLumbarBend(
     wall(tangent / shoulders.depth, 1 / shoulders.breadth),
   );
   return {
-    centre: AutoMovieGeometryVector3.addScaled(ribs.centre, AutoMovieGeometryVectorsOperations.UP, scale * rise),
+    centre: AutoMovieGeometryVector3.addScaled(
+      ribs.centre,
+      AutoMovieGeometryVectorsOperations.UP,
+      scale * rise,
+    ),
     depth: scale * socket.depth,
     breadth: scale * socket.breadth,
   };

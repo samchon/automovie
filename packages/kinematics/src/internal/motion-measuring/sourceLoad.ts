@@ -34,12 +34,17 @@ import { sourceOpen } from "./sourceOpen";
  *
  * It is what the contacts have to give for the played movement, so it is read from that movement
  * at the seconds that are asked, and nothing bounds it between two of them.
+ *
+ * @param measure Reads what the contacts bear.
  */
 export function sourceLoad(
   context: IMeasureContext,
   statement: number,
   part: "normal" | "across",
   interval: IAutoMovieMotionInterval,
+  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(
+    context,
+  ),
 ): IMeasureSource {
   const resolved: IAutoMovieResolvedStatement | undefined = context.staging.statements[statement];
   if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
@@ -50,19 +55,26 @@ export function sourceLoad(
   );
   if (!relation)
     return sourceOpen("N", `relation ${nameStatement(resolved.address)}`);
-  const player: IFramePlayer = prepareFramePlayer(context, [relation.a]);
-  const measure = prepareBearingMeasure(context);
+  const normal = [relation.a];
+  const player: IFramePlayer = prepareFramePlayer(context, normal);
   const { address, frames } = resolved;
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
-    frameBodies(frames[0]!).filter((body) => !context.staging.bodies[body]!.fixed),
-    frameBodies(frames[1]!).filter((body) => !context.staging.bodies[body]!.fixed),
+    frameBodies(frames[0]!).filter(
+      (body) => !context.staging.bodies[body]!.fixed,
+    ),
+    frameBodies(frames[1]!).filter(
+      (body) => !context.staging.bodies[body]!.fixed,
+    ),
   ];
   const distance: number = context.staging.staging.tolerance.distance;
   const sides: readonly (readonly [readonly number[], readonly number[], 1 | -1])[] = [
     [bBodies, aBodies, 1],
     [aBodies, bBodies, -1],
   ];
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
     const absent = missingRelation(relation, second, side);
     if (absent) return absent;
     let missing: IMeasureOpen | null = null;
@@ -75,7 +87,6 @@ export function sourceLoad(
         second,
         side,
         distance,
-        true,
       );
       if ("type" in found) {
         missing ??= found;
@@ -91,14 +102,14 @@ export function sourceLoad(
         }
         continue;
       }
-      if (!found.support.loads)
+      if (!found.loads)
         return {
           type: "open",
           missing: `contacts that can bear what relation ${nameStatement(address)} holds`,
           halve: false,
         };
       force = AutoMovieGeometryVector3.scale(
-        found.support.loads[contactIndex]!.force,
+        found.loads[contactIndex]!.force,
         sign,
       );
       break;
@@ -110,7 +121,7 @@ export function sourceLoad(
         missing: `force of relation ${nameStatement(address)}`,
         halve: false,
       };
-    const placed = player.place([relation.a], second, side);
+    const placed = player.place(normal, second, side);
     if ("type" in placed) return placed;
     const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       AutoMovieGeometryQuaternion.inverse(placed[0]!.at.rotation),
@@ -122,8 +133,12 @@ export function sourceLoad(
     start: Math.max(relation.interval.start, interval.start),
     end: Math.min(relation.interval.end, interval.end),
   };
-  const fixed: IMeasureRange | IMeasureOpen | null = hasStandingLoads(context, active)
-    ? read(active.start, "right") : null;
+  const fixed: IMeasureRange | IMeasureOpen | null = hasStandingLoads(
+    context,
+    active,
+  )
+    ? read(active.start, "right")
+    : null;
   return {
     unit: "N",
     cuts: [

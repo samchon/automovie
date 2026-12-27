@@ -20,9 +20,11 @@ export function readClearanceEnd(
   work: IClearanceWorkspace,
 ): IClearanceEnd {
   const { best, trial } = work;
+  const atA: number = 7 * a.link;
+  const atB: number = 7 * b.link;
   if (read !== null) {
     const distance: number = read(places);
-    readBallDistance("apart", balls, 0, 1, ends(), best);
+    readBallDistance("apart", balls, 0, 1, places, atA, atB, work, best);
     const valid: number = Number.isFinite(distance) ? distance : NaN;
     best.near = valid;
     best.far = valid;
@@ -30,11 +32,11 @@ export function readClearanceEnd(
   } else {
     const between: number = type === "inside"
       ? -Infinity
-      : readBallDistance("apart", balls, 0, 1, ends(), trial);
+      : readBallDistance("apart", balls, 0, 1, places, atA, atB, work, trial);
     if (between >= gap + enough)
       return { near: between - gap, far: Infinity, normal: directionOf(trial), breach: null };
     if (
-      !readLinkDistance(type === "inside" ? "inside" : "apart", a.solids, 7 * a.link, b.solids, 7 * b.link, places, gap + enough, work)
+      !readLinkDistance(type === "inside" ? "inside" : "apart", a.solids, atA, b.solids, atB, places, gap + enough, work)
     )
       return { near: Math.max(enough, between - gap), far: Infinity, normal: directionOf(trial), breach: null };
   }
@@ -55,13 +57,6 @@ export function readClearanceEnd(
       : null,
   };
 
-  /** The places of both links alone, in the order in which their balls stand. */
-  function ends(): Float64Array {
-    const two: Float64Array = new Float64Array(14);
-    two.set(places.subarray(7 * a.link, 7 * a.link + 7));
-    two.set(places.subarray(7 * b.link, 7 * b.link + 7), 7);
-    return two;
-  }
   function directionOf(
     { normal: { x, y, z } }: IClearanceReadout,
   ): Float64Array {

@@ -1,5 +1,6 @@
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IGearTie } from "./IGearTie";
+import type { prepareTransfers } from "./prepareTransfers";
 import { shareTied } from "./shareTied";
 
 /**
@@ -10,14 +11,17 @@ import { shareTied } from "./shareTied";
 export function directEffort(
   loads: Float64Array,
   { alone, together, ties }: IWorking,
+  transfers?: ReturnType<typeof prepareTransfers>,
 ): number {
-  return Math.max(
-    together.length > 0 ? shareTied(loads, together, ties) : 0,
-    ...alone.map(({ coordinate, raising, lowering }) => {
-      const load: number = loads[coordinate]!;
-      return load === 0 ? 0 : Math.abs(load) / (load > 0 ? raising : lowering);
-    }),
-  );
+  let share = together.length > 0
+    ? shareTied(loads, together, ties, transfers)
+    : 0;
+  for (const { coordinate, raising, lowering } of alone) {
+    const load = loads[coordinate]!;
+    if (load !== 0)
+      share = Math.max(share, Math.abs(load) / (load > 0 ? raising : lowering));
+  }
+  return share;
 }
 
 /** What the asked coordinates can give. */

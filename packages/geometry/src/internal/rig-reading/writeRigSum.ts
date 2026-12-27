@@ -15,15 +15,20 @@ export function writeRigSum(
   counted: readonly writeRigSum.ICounted[],
   holds: number | null,
 ): IAutoMovieResolvedRig.ISum {
-  const tables: readonly (IAutoMovieResolvedRig.IRows | null)[] = terms.map(({ table }) =>
-    table
-      ? {
-          rows: Float64Array.from(
-            table.rows.flatMap(({ at, value }): readonly number[] => [at, value]),
-          ),
-          repeats: table.repeats ?? false,
-        }
-      : null);
+  const tables: readonly (IAutoMovieResolvedRig.IRows | null)[] = terms.map(
+    ({ table }) =>
+      table
+        ? {
+            rows: Float64Array.from(
+              table.rows.flatMap(({ at, value }): readonly number[] => [
+                at,
+                value,
+              ]),
+            ),
+            repeats: table.repeats ?? false,
+          }
+        : null,
+  );
   return {
     type: "sum",
     coordinates: Int32Array.from(counted, ({ number }) => number),

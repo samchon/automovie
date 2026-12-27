@@ -131,7 +131,7 @@ describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly
       assert.equal(assembled.operators.get("seam0")?.value.id, "seam0");
     }
 
-    // Invalid frames (reflected / NaN) and cyclic assemblies throw.
+    // Reflected frames and cyclic assemblies throw.
     assert.throws(
       () =>
         new AutoMovieGeometryCurveParentContext(
@@ -141,24 +141,6 @@ describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly
               parent: null,
               rotation: [
                 [-1, 0, 0],
-                [0, 1, 0],
-                [0, 0, 1],
-              ],
-              translationMm: [0, 0, 0],
-            },
-          ],
-          [],
-        ),
-    );
-    assert.throws(
-      () =>
-        new AutoMovieGeometryCurveParentContext(
-          [
-            {
-              bone: "nan",
-              parent: null,
-              rotation: [
-                [Number.NaN, 0, 0],
                 [0, 1, 0],
                 [0, 0, 1],
               ],

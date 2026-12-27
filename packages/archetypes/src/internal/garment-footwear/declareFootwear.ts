@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeFootwear as Foot } from "../../models/garment/AutoMovieArchetypeFootwear";
 import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
@@ -8,21 +11,33 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 
 /** On the right quarter X runs back from the toe, on the left it runs forward. */
-export function declareFootwear(location: IAutoMovieCompilerLocation | undefined, params: Foot.IParams): D {
+export function declareFootwear(
+  location: IAutoMovieCompilerLocation | undefined,
+  params: Foot.IParams,
+): D {
   const { length, width, height, vamp, tongue, allowance, density, fabric, spacing } = params;
-  const strip = (id: string, depth: number, cloth?: D.IPiece["fabric"], free?: G.IStrip["free"]): G.IBlock =>
+  const strip = (
+    id: string,
+    depth: number,
+    cloth?: D.IPiece["fabric"],
+    free?: G.IStrip["free"],
+  ): G.IBlock =>
     declareStrip({ id, width, length: depth, allowance, fabric: cloth, free });
   const quarter = (id: "left" | "right"): D.IPiece => {
     const right: boolean = id === "right";
     const throat = { id: "throat", allowance, opening: "mouth" };
     const roof = { id: "vamp", allowance };
     return {
-      id, grain: { x: 1, y: 0 },
+      id,
+      grain: { x: 1, y: 0 },
       runs: [
         { id: "sole", from: { x: 0, y: 0 }, allowance },
         { id: right ? "heel" : "toe", from: { x: length, y: 0 }, allowance },
         { ...right ? throat : roof, from: { x: length, y: height } },
-        { ...right ? roof : throat, from: { x: right ? vamp : length - vamp, y: height } },
+        {
+          ...right ? roof : throat,
+          from: { x: right ? vamp : length - vamp, y: height },
+        },
         { id: right ? "toe" : "heel", from: { x: 0, y: height }, allowance },
       ],
     };

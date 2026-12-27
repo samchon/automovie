@@ -27,7 +27,10 @@ const SIDES = [
 ] as const;
 
 /** The collar, the pockets and the places of a coat on the shirt's cut. */
-export function coatStyle(params: Coat.IParams, attachedWaist: boolean): IShirtStyle {
+export function coatStyle(
+  params: Coat.IParams,
+  attachedWaist: boolean,
+): IShirtStyle {
   const {
     pocket, zip, stations, button = GARMENT_FASTENERS.coatButton, slider = GARMENT_FASTENERS.slider,
   } = params;
@@ -122,7 +125,7 @@ function pocketLimits(
         reason: "the pocket lies outside the facing",
       },
       ...SIDES.flatMap(([side]) =>
-        ["hem", ...sideLevels(params).map(({ id }) => id)].map(
+        sideLevels(params).map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.centre",
             value: outer,

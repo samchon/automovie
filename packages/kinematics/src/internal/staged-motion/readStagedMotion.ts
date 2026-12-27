@@ -14,8 +14,9 @@ export function readStagedMotion(
   side: AutoMovieCompilerSide,
   rated: boolean,
   cursor?: Int32Array,
+  firstOf?: (body: number) => number,
 ): IAutoMovieStagedSample {
-  const played = playMoment(playback, second, side, rated, cursor);
+  const played = playMoment(playback, second, side, rated, cursor, firstOf);
   return {
     second,
     side,

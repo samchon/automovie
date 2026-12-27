@@ -1,4 +1,3 @@
-import type { ILineDrive } from "./ILineDrive";
 import {
   acosBinary64,
   atan2Binary64,
@@ -6,6 +5,7 @@ import {
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import type { ILineDrive } from "./ILineDrive";
 
 /** Angle in radians on the circle-sphere intersection branch through rest. */
 export function lineTurn(drive: ILineDrive, at: number): number {

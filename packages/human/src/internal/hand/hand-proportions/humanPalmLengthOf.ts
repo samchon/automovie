@@ -9,8 +9,14 @@ import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE"
  *
  * @param length Hand length from stylion to the tip of the middle finger, mm.
  */
-export function humanPalmLengthOf(length: number, sex: AutoMovieHumanSex): number {
+export function humanPalmLengthOf(
+  length: number,
+  sex: AutoMovieHumanSex,
+): number {
   const { handLength, palmLength } = HUMAN_MEASURE_TABLE[sex];
-  const past = (measure: number): number => measure - HUMAN_ARM_BONES_STYLION_WRIST;
-  return HUMAN_ARM_BONES_STYLION_WRIST + (past(length) * past(palmLength[0]!)) / past(handLength[0]!);
+  const past = (measure: number): number => measure -
+    HUMAN_ARM_BONES_STYLION_WRIST;
+  return HUMAN_ARM_BONES_STYLION_WRIST +
+    (past(length) *
+    past(palmLength[0]!)) / past(handLength[0]!);
 }

@@ -2,6 +2,7 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieGarmentCoverage } from "@automovie/interface";
 
 import { garmentProjectionGrid } from "./garmentProjectionGrid";
+import { prepareGarmentPlace } from "./prepareGarmentPlace";
 
 /**
  * Project one cloth triangle along a skin face normal. The side of an edge
@@ -9,16 +10,45 @@ import { garmentProjectionGrid } from "./garmentProjectionGrid";
  * Use one dyadic grid for the six vertices and both metric distances.
  * Clip tilted panels to the standoff slab. Enclose each irrational cut
  * between adjacent grid planes so only their difference remains uncertain.
+ *
+ * Most cloth triangles lie beside the face or over all of it. Binary64 tells these by more
+ * than its rounding, and only the others are cut on the grid.
+ *
+ * @returns Reads the nine coordinates of a cloth triangle, and its grid only for a cut. It
+ *   gives null for one that covers nothing.
  */
 export function garmentProjection(
   skin: readonly number[],
   range: IAutoMovieGarmentCoverage["standoff"],
+): (cloth: readonly number[], grid: () => Grid) => IProjection | null {
+  const place = prepareGarmentPlace(skin, range);
+  let cut: ReturnType<typeof prepareCut> | undefined;
+  return (cloth, grid) => {
+    const placed: "none" | "all" | "unsure" = place(cloth);
+    if (placed === "none") return null;
+    if (placed === "all") return { planes: [] };
+    cut ??= prepareCut(skin, range);
+    return cut(grid());
+  };
+}
+
+/** Cut a skin face by cloth triangles on their common grid. */
+function prepareCut(
+  skin: readonly number[],
+  range: IAutoMovieGarmentCoverage["standoff"],
 ): (cloth: Grid) => IProjection | null {
-  const grid: Grid = garmentProjectionGrid([...skin, range.minimum, range.maximum]);
+  const grid: Grid = garmentProjectionGrid([
+    ...skin,
+    range.minimum,
+    range.maximum,
+  ]);
   const first: Point = point(grid, 0);
   const second: Point = point(grid, 3);
   const third: Point = point(grid, 6);
-  const direction: Point = cross(subtract(second, first), subtract(third, first));
+  const direction: Point = cross(
+    subtract(second, first),
+    subtract(third, first),
+  );
   const square: bigint = dot(direction, direction);
   const lower: bigint = grid.values[9]! * grid.values[9]! * square;
   const upper: bigint = grid.values[10]! * grid.values[10]! * square;
@@ -27,9 +57,11 @@ export function garmentProjection(
     // Use precisely the common exponent of this pair. A finer global grid
     // would change the two integer square roots bounding an irrational cut.
     const skinShift: bigint = cloth.exponent < grid.exponent
-      ? BigInt(grid.exponent - cloth.exponent) : 0n;
+      ? BigInt(grid.exponent - cloth.exponent)
+      : 0n;
     const clothShift: bigint = grid.exponent < cloth.exponent && cloth.exponent !== Infinity
-      ? BigInt(cloth.exponent - grid.exponent) : 0n;
+      ? BigInt(cloth.exponent - grid.exponent)
+      : 0n;
     const a: Point = shift(first, skinShift);
     const b: Point = shift(second, skinShift);
     const c: Point = shift(third, skinShift);

@@ -55,7 +55,13 @@ export function prepareHumanOralTransfer(
     if (outside >= reach) continue;
     row[v] = nodes.length;
     nodes.push(v);
-    blend.push(attached[v] ? 0 : AutoMovieGeometryUnitStepOperations.smootherstepClamped(1 - outside / reach));
+    blend.push(
+      attached[v]
+        ? 0
+        : AutoMovieGeometryUnitStepOperations.smootherstepClamped(
+            1 - outside / reach,
+          ),
+    );
   }
   if (nodes.length === 0) return null;
   const area: Float64Array = new Float64Array(nodes.length);
@@ -74,7 +80,7 @@ export function prepareHumanOralTransfer(
     const v: number = positions[3 * c + 1]! - positions[3 * a + 1]!;
     const w: number = positions[3 * c + 2]! - positions[3 * a + 2]!;
     // Six times the barycentric area. The common factor cancels.
-    const mass: number = Math.hypot(
+    const mass: number = AutoMovieGeometryMath.hypot(
       y * w - z * v,
       z * u - x * w,
       x * v - y * u,

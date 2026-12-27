@@ -1,12 +1,16 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { underFeet } from "../../../internal/whole-body/underFeet";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 /**
  * A body that stands crouches, or kneels on one knee, on both or back over the heels, and stands up
@@ -35,8 +39,12 @@ export namespace AutoMovieMotionKneel {
    * @returns The act with the moments `begin`, `still`, `lowest`, `kept` where the body rests, `stood`
    *   where it rises, and `end`.
    */
-  export function crouch({ low, braced, seconds, ...who }: ICrouch): IAutoMovieStagingGroup {
-    return goes(who, ({ crouch: way }) => way({ low, seconds, ...(braced === undefined ? {} : { braced }) }));
+  export function crouch(
+    { low, braced, seconds, ...who }: ICrouch,
+  ): IAutoMovieStagingGroup {
+    return goes(who, ({ crouch: way }) =>
+      way({ low, seconds, ...(braced === undefined ? {} : { braced }) }),
+    );
   }
 
   /**
@@ -46,17 +54,38 @@ export namespace AutoMovieMotionKneel {
    *   at which the other one does, `settled`, `kept` where the body rests, `up` and `rest` where it
    *   rises, and `end`.
    */
-  export function kneel({ side, on, leans, braced, seconds, rises, ...who }: IKneel): IAutoMovieStagingGroup {
-    return goes(who, ({ kneel: way }) => way({
-      side, on, seconds, ...(leans === undefined ? {} : { leans }), ...(braced === undefined ? {} : { braced }), ...(rises === undefined ? {} : { rises }),
-    }));
+  export function kneel(
+    { side, on, leans, braced, seconds, rises, ...who }: IKneel,
+  ): IAutoMovieStagingGroup {
+    return goes(who, ({ kneel: way }) =>
+      way({
+        side,
+        on,
+        seconds,
+        ...(leans === undefined ? {} : { leans }),
+        ...(braced === undefined ? {} : { braced }),
+        ...(rises === undefined ? {} : { rises }),
+      }),
+    );
   }
 
-  function goes({ body, ground, ...start }: IWho, write: (ways: ReturnType<typeof kneelWays>) => kneelWays.IWay): IAutoMovieStagingGroup {
+  function goes(
+    { body, ground, ...start }: IWho,
+    write: (ways: ReturnType<typeof kneelWays>) => kneelWays.IWay,
+  ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = start.from;
-    const { positions, contacts, balanced } = write(kneelWays({ body, stood, ground: ground ?? underFeet(body, stood), act: start.id }));
+    const { positions, contacts, balanced } = write(
+      kneelWays({
+        body,
+        stood,
+        ground: ground ?? underFeet(body, stood),
+        act: start.id,
+      }),
+    );
     return AutoMovieMotionPassage.course({
-      ...start, contacts, balanced,
+      ...start,
+      contacts,
+      balanced,
       beats: [beat("still", 0.3), ...beatsOf({ body, stood }, positions)],
     });
   }

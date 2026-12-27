@@ -7,9 +7,6 @@ import type { IBoxRow } from "./IBoxRow";
 import { UPRIGHT } from "./UPRIGHT";
 import { VEHICLE_LENSES } from "./VEHICLE_LENSES";
 
-type Dimension = AutoMovieArchetypeMotorcycle.Dimension;
-type Box = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
-
 /**
  * The head lamp ahead of the handlebar, or on the shield of a machine that has one, the
  * tail lamp behind the seat, and an indicator at either side of both.
@@ -41,7 +38,12 @@ export function declareMotorcycleLamps(shielded: boolean, color: string, lamps: 
       id: "headlamp-shell",
       size: lamps.shell,
       on: shielded
-        ? { part: "shield", align: { y: "max", z: "max" }, offset: { y: -lamps.underShield }, ...UPRIGHT }
+        ? {
+            part: "shield",
+            align: { y: "max", z: "max" },
+            offset: { y: -lamps.underShield },
+            ...UPRIGHT,
+          }
         : {
             part: "handlebar",
             offset: {
@@ -77,6 +79,14 @@ export function declareMotorcycleLamps(shielded: boolean, color: string, lamps: 
     boxes,
     steered: shielded
       ? []
-      : ["headlamp-shell", "headlamp", "indicator-front-left", "indicator-front-right"],
+      : [
+          "headlamp-shell",
+          "headlamp",
+          "indicator-front-left",
+          "indicator-front-right",
+        ],
   };
 }
+type Dimension = AutoMovieArchetypeMotorcycle.Dimension;
+
+type Box = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;

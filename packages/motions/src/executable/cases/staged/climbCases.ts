@@ -19,6 +19,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
+import type { fingerBends } from "./fingerBends";
 import { footing } from "./footing";
 import { gripWay } from "./gripWay";
 import { limbs } from "./limbs";
@@ -205,19 +206,19 @@ const GROUNDED: readonly IMove[] = [
 
 function treeCase(name: string, moves: readonly IMove[]): IStagedCase {
   const returns: boolean = moves.length > BRANCHED.length;
-  return climbCase(name, { x: BEFORE.x, y: 0, z: BEFORE.z }, -90, () => [tree()], moves, returns ? moves.length - 2 : undefined, returns ? [UPRIGHT] : []);
+  return climbCase(name, { x: BEFORE.x, y: 0, z: BEFORE.z }, -90, () => [tree()], moves, returns ? moves.length - 2 : undefined, returns ? [UPRIGHT] : [], FINGERS.rounded);
 }
 
 /** The body stands upright at the end. */
 const UPRIGHT: IAutoMovieStagingStatement = seen.leans("hips", "neck", AXES.up, "climbs/rested", { most: 15 });
 
-/** The climb of who stands at a place. Each hand is closed while it has a hold. */
-function climbCase(name: string, place: IAutoMovieVector3, facing: number, things: NonNullable<companyCase.ICompany["things"]>, moves: readonly IMove[], stands: number | undefined, also: readonly IAutoMovieStagingStatement[]): IStagedCase {
+/** The climb of who stands at a place. Each hand is closed while it has a hold, round a bar of a ladder where nothing else is stated. */
+function climbCase(name: string, place: IAutoMovieVector3, facing: number, things: NonNullable<companyCase.ICompany["things"]>, moves: readonly IMove[], stands: number | undefined, also: readonly IAutoMovieStagingStatement[], fingers: fingerBends.IFingers = barGrip.closed(ROUND)): IStagedCase {
   return companyCase(name, {
     seconds: gripWay.lasts(moves), persons: [{ id: "a", at: place, facing, moves: true }], things,
     does: () => [
       gripWay.climbs({ facing, moves, begins: Object.fromEntries(gripWay.LIMBS.map((limb) => [limb, limb.endsWith("Hand") ? null : stood(limb === "leftFoot" ? "left" : "right")])) as Record<gripWay.Limb, gripWay.IHold>, ...(stands === undefined ? {} : { stands }) }),
-      ...SIDES.map((side) => propAct.shapes(`${side} hand closes`, STAGE_START, side, FINGERS.gripped, 0.8, null)), ...also,
+      ...SIDES.map((side) => propAct.shapes(`${side} hand closes`, STAGE_START, side, fingers, 0.8, null)), ...also,
     ],
   });
 }

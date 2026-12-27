@@ -23,4 +23,7 @@ export interface IRegionContactTopology {
 
   /** Triangles grouped by their dominant region. */
   readonly regionTriangles: readonly Int32Array[];
+
+  /** One for each triangle of a connected surface that bounds a volume, else zero. */
+  readonly closed: Uint8Array;
 }

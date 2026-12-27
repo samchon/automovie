@@ -8,13 +8,17 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PET_BOWL_BANDS } from "../../../internal/pet-bowl/PET_BOWL_BANDS";
 import { PET_BOWL_COLORS } from "../../../internal/pet-bowl/PET_BOWL_COLORS";
+import { PET_BOWL_DRESS } from "../../../internal/pet-bowl/PET_BOWL_DRESS";
 import { PET_BOWL_REFERENCE } from "../../../internal/pet-bowl/PET_BOWL_REFERENCE";
 import { PET_BOWL_UNITS } from "../../../internal/pet-bowl/PET_BOWL_UNITS";
 import { createBowlArchetype } from "../../../internal/pet-bowl/createBowlArchetype";
 import { createFoodBagArchetype } from "../../../internal/pet-bowl/createFoodBagArchetype";
 import { createScoopArchetype } from "../../../internal/pet-bowl/createScoopArchetype";
+import { detailPetBowl } from "../../../internal/pet-bowl/detailPetBowl";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePourVessel } from "../container/AutoMovieArchetypePourVessel";
 
 /** Declares a weighted floor bowl, its food scoop and an open bag of food. */
@@ -38,15 +42,19 @@ export namespace AutoMovieArchetypePetBowl {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypePetBowl.IParams,
+    { detail, ...params }: AutoMovieArchetypePetBowl.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePetBowl.Affordance,
     AutoMovieArchetypePetBowl.Dimension
   > {
-    if (params.kind === "bowl") return createBowlArchetype(params, seed);
-    if (params.kind === "foodBag") return createFoodBagArchetype(params, seed);
-    return createScoopArchetype(params, seed);
+    const model = createKind(params, seed);
+    // A bag is a film that yields, so it shows nothing more.
+    return params.kind === "foodBag"
+      ? model
+      : dressModel(model, detail, PET_BOWL_DRESS, () =>
+          detailPetBowl(model, params.kind),
+        );
   }
 
   /**
@@ -146,7 +154,7 @@ export namespace AutoMovieArchetypePetBowl {
    * - `fill`: the food's depth above the bag's floor.
    * - `mass`: the empty bag. Its food weighs by `foodDensity`.
    */
-  export type IParams = IBowlParams | IScoopParams | IFoodBagParams;
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IBowlParams | IScoopParams | IFoodBagParams);
 
   /** The weighted floor bowl's parameters. */
   export interface IBowlParams extends Record<BowlDimension, number> {
@@ -219,6 +227,18 @@ export namespace AutoMovieArchetypePetBowl {
    * scoop's `cup` and `handle`, a `bag` and its `food`.
    */
   export type Colored<Name extends Kind> = keyof (typeof PET_BOWL_COLORS)[Name];
+
+  function createKind(
+    params: AutoMovieArchetypePetBowl.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypePetBowl.Affordance,
+    AutoMovieArchetypePetBowl.Dimension
+  > {
+    if (params.kind === "bowl") return createBowlArchetype(params, seed);
+    if (params.kind === "foodBag") return createFoodBagArchetype(params, seed);
+    return createScoopArchetype(params, seed);
+  }
 
   /** The authored colors of each kind. */
   export const COLORS: {

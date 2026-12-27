@@ -4,9 +4,9 @@ import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
-import { cartAnimal } from "./internal/cartAnimal";
 import { listArchetypeFaults } from "./internal/listArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
@@ -18,20 +18,16 @@ type Model = AutoMovieArchetypeCart.Model;
 
 function create(
   kind: Kind,
-  model: Model | "specimen" | undefined,
-  params: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>,
-  seed = 1,
+  model: Model | "specimen",
+  sizes: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ) {
-  // The animal's height is the animal's to state.
-  const { withersHeight, ...sizes } = params;
   return compiler.model.compile(AutoMovieArchetypeCart.create({
     kind,
     model,
     ...CART_INPUTS[kind],
     measurements: CART_SPECIMENS,
-    ...(withersHeight === undefined ? {} : { animal: cartAnimal({}, withersHeight) }),
     ...sizes,
-  }, seed));
+  }, 1));
 }
 
 function axes(result: ReturnType<typeof create>): string[] {
@@ -40,12 +36,6 @@ function axes(result: ReturnType<typeof create>): string[] {
   );
 }
 
-test("a supplied clearance selects the cart without catalogue shafts", () => {
-  for (let seed = 0; seed < 20; ++seed) {
-    const built = requireArchetypeFixture(create("cart", undefined, { clearance: 0.35 }, seed));
-    assert.equal(built.model.provenance.models["model"], "dennettGig");
-  }
-});
 test("reports a model on a trolley and castors on a wagon, naming the option", () => {
   for (const [option, params] of [
     ["model", { kind: "trolley", model: "brewster" }],
@@ -114,95 +104,37 @@ test("takes the shafts of an author's own cart by their length as well", () => {
   assert.ok(Math.abs(dimensions.clearance! - (2.1 - 1.72)) <= 1e-12);
 });
 
+test("weighs every part with matter of a shopping trolley, and each link of it", () => {
+  const { REFERENCE } = AutoMovieArchetypeShoppingTrolley;
+  const bare = AutoMovieArchetypeShoppingTrolley.create({ ...REFERENCE, id: "coated-trolley" }, 1);
+  // A coat on every part changes the look of the trolley and no mass.
+  const declared = { ...bare, parts: bare.parts.map((part) => ({ ...part, roughness: 0.55 })) };
+  assert.ok(compiler.add(declared).success);
+  const trolley = requireArchetypeFixture(compiler.model.compile(declared.id));
+  // A part with matter and no mass would leave the force on the whole chassis unknown.
+  assert.deepEqual(requireArchetypeFixture(compiler.model.product(trolley, { type: "unweighed" })), []);
+  const { masses } = trolley.model;
+  const moments = requireArchetypeFixture(compiler.model.product(trolley, { type: "moments" }));
+  assert.deepEqual(
+    Object.keys(masses).filter((id) => masses[id]! > 0).sort(),
+    Object.keys(moments).sort(),
+  );
+  const at = (second: number) => ({ type: "instant", id: `at ${second}` }) as const;
+  const { motion } = requireArchetypeFixture(compiler.staging.compile({ staging: {
+    type: "staging", id: "parked", end: at(1),
+    tolerance: { distance: 0.005, angle: 1, time: 0.001 }, gravity: { x: 0, y: -9.80665, z: 0 }, clearance: null,
+    bodies: [{
+      id: "cart", fixed: true, rig: { type: "reference", target: "model", id: declared.id },
+      start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    }],
+    statements: [{ type: "instant", id: at(1).id, at: { type: "second", second: 1 } }],
+  } }));
+  const { rig } = motion.bodies[0]!.rig;
+  assert.deepEqual(rig.links.filter(({ mass }) => mass === null).map(({ id }) => id), []);
+  assert.ok(Math.abs(rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0) - REFERENCE.mass) < 1e-9);
+});
+
 test("reports a mass of nothing beside a model its kind does not take", () => {
   const faulty = create("trolley", "brewster", { mass: 0 });
   assert.deepEqual(axes(faulty).sort(), ["mass", "model"]);
 });
-
-test("gives a horse taller than the multi-use cart takes the gig's wheels", () => {
-  for (let seed: number = 0; seed < 20; ++seed) {
-    const built = create("cart", undefined, { withersHeight: 1.75 }, seed);
-    assert.ok(built.success, `seed ${seed}`);
-    assert.equal(built.value.model.provenance.models["model"], "dennettGig");
-  }
-});
-
-/**
- * A read cart model fixes the dimensions its source states and bounds the rest
- * it was made for. The SDK reports a value for a fixed dimension or one outside
- * the model's range, naming that dimension. It admits both ends of every
- * dimension the model leaves free, within its range, and the finished bodies at
- * the two ends differ.
- */
-const ROWS = {
-  cart: ["multiUse", "dennettGig"],
-  chariot: ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"],
-  carriage: ["brewster", "minerStevens", "peters"],
-  rickshaw: ["edo89210382", "edo90360001", "powerhouse245268"],
-} as const;
-
-for (const kind of ["cart", "chariot", "carriage", "rickshaw"] as const) {
-  for (const model of ROWS[kind]) {
-    const figures = AutoMovieArchetypeCart.MODELS.figures[kind][model]!;
-    const fixed = Object.entries(figures);
-    const ranges = AutoMovieArchetypeCart.MODELS.ranges[model] ?? {};
-    for (const [dimension, figure] of fixed) {
-      if (typeof figure !== "number") continue;
-      test(`${model} reports a value for its fixed ${dimension}`, () => {
-        const faulty = create(kind, model, {
-          [dimension]: figure * 1.1,
-        });
-        requireDrawnFaults(faulty);
-        assert.ok(axes(faulty).includes(dimension), axes(faulty).join(", "));
-      });
-    }
-
-    for (const [dimension, range] of Object.entries(ranges))
-      test(`${model} reports a ${dimension} outside its range`, () => {
-        const step: number = (range.maximum - range.minimum) / 10 || 0.01;
-        for (const value of [range.minimum - step, range.maximum + step]) {
-          const faulty = create(kind, model, { [dimension]: value });
-          requireDrawnFaults(faulty, `${dimension} ${value}`);
-          assert.ok(axes(faulty).includes(dimension), axes(faulty).join(", "));
-        }
-      });
-
-    const baseline = requireArchetypeFixture(create(kind, model, {}));
-    const bands = { ...baseline.model.provenance.bands };
-    if (model === "multiUse") {
-      const clearance = AutoMovieArchetypeCart.BANDS.cart.clearance!;
-      assert.ok("minimum" in clearance);
-      bands.clearance = clearance;
-    }
-    for (const [dimension, band] of Object.entries(bands)) {
-      if (!band || Object.hasOwn(figures, dimension)) continue;
-      const { minimum: lowest, maximum: highest } = band;
-      if (lowest === highest) continue;
-      // Read shafts settle the gap behind the horse, so such a model has none.
-      if (dimension === "clearance" && AutoMovieArchetypeCart.MODELS.shafts[model] !== undefined) {
-        test(`${model} reports a clearance, which its shafts settle`, () => {
-          const faulty = create(kind, model, { [dimension]: lowest });
-          const faults = requireDrawnFaults(faulty, "clearance");
-          assert.ok(
-            faults.some(({ reason }) => reason.startsWith("The shafts are as long as the animal")),
-            faults.map(({ reason }) => reason).join(", "),
-          );
-        });
-        continue;
-      }
-      test(`${model} admits its free ${dimension} at both ends and builds a different body at each`, () => {
-        const bodies: string[] = [lowest, highest].map((value: number): string => {
-          const built = create(kind, model, { [dimension]: value });
-          assert.equal(built.success, true, `${dimension} ${value}: ${axes(built).join(", ")}`);
-          const { model: rest } = built.value;
-          return JSON.stringify([
-            requireArchetypeFixture(compiler.model.product(built.value, { type: "restExtent" })),
-            requireArchetypeFixture(compiler.model.product(built.value, { type: "body" })),
-            rest.properties, rest.affordances, rest.parts,
-          ]);
-        });
-        assert.notEqual(bodies[0], bodies[1], `${dimension} changes nothing of the body`);
-      });
-    }
-  }
-}

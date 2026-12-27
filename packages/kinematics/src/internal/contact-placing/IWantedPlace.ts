@@ -13,6 +13,6 @@ export interface IWantedPlace {
   /** The first joint of the chain at the begin, in the middle and at the end, over the ground's own plane. */
   readonly spots: readonly IReachSpot[];
 
-  /** The value of each coordinate in the middle. */
+  /** The value of each coordinate from the root to the end in the middle. The others are not read. */
   readonly values: Float64Array;
 }

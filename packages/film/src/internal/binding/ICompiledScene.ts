@@ -1,0 +1,21 @@
+import type {
+  IAutoMovieCompilerSelection,
+  IAutoMovieCompilerStaging,
+} from "@automovie/interface";
+
+import type { IFilmFinding } from "../diagnostics/IFilmFinding";
+
+/** A scene as it was compiled once, for every shot that shows it or a later one. */
+export interface ICompiledScene {
+  readonly staging: IAutoMovieCompilerSelection<"staging">;
+  /** What the compiler was asked, with the motion at whose state the scene begins. */
+  readonly asked: IAutoMovieCompilerStaging.IRequest;
+  readonly result: ReturnType<IAutoMovieCompilerStaging["compile"]>;
+  /** The scene right before it. Null where nothing went before. */
+  readonly earlier: ICompiledScene | null;
+  /** What is wrong with the moment of the earlier scene at which it begins. */
+  readonly faults: readonly Pick<
+    IFilmFinding,
+    "value" | "expected" | "reason" | "fix"
+  >[];
+}

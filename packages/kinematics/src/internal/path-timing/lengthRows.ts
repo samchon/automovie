@@ -25,7 +25,7 @@ export function lengthRows(
 ): readonly ITimingRow[] {
   const { index, knots, cubics, squares, speed, gain, braking }: ITimingTrack = track;
   const width: number = to - from;
-  const piece: number = trackPiece(knots, from + width / 2);
+  const piece: number = trackPiece(knots, from);
   const [k0, k1, k2, k3]: Float64Array = cubics.subarray(
     4 * piece,
     4 * piece + 4,
@@ -73,8 +73,7 @@ export function lengthRows(
     square,
     ...Array.from(change, (term: number, power: number): number => (2 * width * term) / (power + 1)),
   ]);
-  const hang: number = (width ** 2 /
-    8) *
+  const hang: number = ((width * width) / 8) *
     Math.max(Math.abs(third.least), Math.abs(third.greatest));
   const ends: readonly [number, number] = [
     Math.sqrt(wide[0]) - hang,

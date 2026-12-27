@@ -20,9 +20,9 @@ import type {
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
-import { finiteInputs } from "../family/finiteInputs";
 import type { IModelDraw } from "./IModelDraw";
 import type { IModelMeasure } from "./IModelMeasure";
+import type { IModelRow } from "./IModelRow";
 import type { IRounded } from "./IRounded";
 import { chooseModelOptions } from "./chooseModelOptions";
 import { constrainDraw } from "./constrainDraw";
@@ -52,10 +52,8 @@ export function drawModel(
 ): IAutoMovieResult<
   IModelDraw, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, IModelDraw | null
 > {
-  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] =
-    finiteInputs("model.draw", draw);
+  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const warnings: typeof errors = [];
-  if (errors.length) return { success: false, value: null, errors };
   const options: Map<string, string> = new Map();
   const values: Map<string, number> = new Map();
   const figures: Map<string, string> = new Map();
@@ -80,7 +78,8 @@ export function drawModel(
   const unavailable: Set<string> = new Set();
   for (const [key, source] of Object.entries(draw.wearer ?? {}).sort(compare)) {
     const measure = source !== undefined && measured && Object.hasOwn(measured, source)
-      ? measured[source] : undefined;
+      ? measured[source]
+      : undefined;
     if (!measure)
       tell(["wearer", key], `What carries the model has no measure ${source}.`,
         "Mount it on what has this measure, or state the dimension.");
@@ -153,9 +152,7 @@ export function drawModel(
       if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
   }
   for (const [name, unit] of Object.entries(draw.units).sort(compare)) {
-    const spec: Spec | undefined = raw.get(
-      name,
-    );
+    const spec: Spec | undefined = raw.get(name);
     const limit: IAutoMovieModelLimit | undefined = bounds.get(name);
     const fixed: number | undefined = authored.get(name);
     if (
@@ -194,13 +191,21 @@ export function drawModel(
       figure === undefined && !spec && !limit && !laws.has(name) &&
       !activeInputs.has(name) && inactive(draw.choices ?? {}, name)
     ) {
-      tell(["fixed", name], "Only an option that is not chosen has this measurement.");
+      tell(
+        ["fixed", name],
+        "Only an option that is not chosen has this measurement.",
+      );
       blocked.add(name);
       continue;
     }
-    const counter = limit?.whole ? limit.source : band?.whole ? band.source : undefined;
+    const counter = limit?.whole
+      ? limit.source
+      : band?.whole
+        ? band.source
+        : undefined;
     const counted: string | undefined = counter && sourceText(counter);
-    const broken: boolean = counted !== undefined && !Number.isSafeInteger(fixed);
+    const broken: boolean = counted !== undefined &&
+      !Number.isSafeInteger(fixed);
     if (broken)
       tell(["fixed", name], `Not a whole number, which ${counted} asks for`, undefined, fixed);
     // The laws read the value that is drawn.
@@ -209,19 +214,31 @@ export function drawModel(
     if (figure !== undefined && figure !== fixed) {
       const model: string = figures.get(name)!;
       figures.delete(name);
-      warn(name, fixed, `Value differs from the one of ${model}`, figure, figure, unit);
+      warn(
+        name,
+        fixed,
+        `Value differs from the one of ${model}`,
+        figure,
+        figure,
+        unit,
+      );
     }
     if (band && (fixed < band.minimum || fixed > band.maximum)) {
       const reason: string = `Value outside ${sourceText(band.source)}`;
       if (wrongSide(fixed, band.minimum))
         tell(["fixed", name], reason, undefined, fixed,
           { kind: "range", minimum: band.minimum, maximum: band.maximum, unit });
-      else if (!spec || !("value" in spec)) warn(name, fixed, reason, band.minimum, band.maximum, unit);
+      else if (!spec || !("value" in
+        spec))
+        warn(name, fixed, reason, band.minimum, band.maximum, unit);
     }
   }
-  const rows: IAutoMovieModelConstraint[] = (draw.constraints ?? []).filter(
-    (row: IAutoMovieModelConstraint): boolean =>
-      Object.keys(row.terms).every(
+  const constraints: readonly (IModelRow | null)[] = (draw.constraints ?? []).map(
+    numeric,
+  );
+  const rows: IModelRow[] = constraints.filter(
+    (row: IModelRow | null): row is IModelRow =>
+      row !== null && Object.keys(row.terms).every(
         (key: string): boolean => values.has(key) || bands.has(key),
       ),
   );
@@ -304,7 +321,8 @@ export function drawModel(
       tell(["limits", name], error.message);
     }
   }
-  for (const [index, row] of (draw.constraints ?? []).entries()) {
+  for (const [index, row] of constraints.entries()) {
+    if (row === null) continue;
     const terms = Object.entries(row.terms).sort(compare);
     // A row about a size that is left out says nothing about the others.
     if (
@@ -333,9 +351,11 @@ export function drawModel(
       );
       // What rounding alone holds off an excluded bound lies on it.
       const above: boolean = row.open === "minimum" || row.open === "both"
-        ? total > least + error : total >= least - error;
+        ? total > least + error
+        : total >= least - error;
       const below: boolean = row.open === "maximum" || row.open === "both"
-        ? total < most - error : total <= most + error;
+        ? total < most - error
+        : total <= most + error;
       if (above && below) continue;
     }
     tell(
@@ -358,11 +378,36 @@ export function drawModel(
     ? { success: false, value, errors, ...beside }
     : { success: true, value, ...beside };
 
+  /** A row with the number of each coefficient, or null after a finding on one without a value. */
+  function numeric(row: Constraint, index: number): IModelRow | null {
+    const terms: Record<string, number | undefined> = {};
+    let read: boolean = true;
+    for (const [name, term] of Object.entries(row.terms).sort(compare))
+      try {
+        terms[name] = typeof term === "object"
+          ? modelArithmetic(term, (): never => {
+              throw new RangeError("A coefficient reads no dimension");
+            }).value
+          : term;
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        tell(
+          ["constraints", index, "terms", name],
+          error.message,
+          `Correct the coefficient of ${name} in ${draw.family}.`,
+        );
+        read = false;
+      }
+    return read ? { ...row, terms } : null;
+  }
+
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
   function narrowed(
     name: string, unit: AutoMovieModelUnit, spec: Spec,
   ): IAutoMovieModelBand | undefined {
-    const stated: IAutoMovieModelBand | undefined = "rows" in spec ? undefined : modelBand(spec);
+    const stated: IAutoMovieModelBand | undefined = "rows" in spec
+      ? undefined
+      : modelBand(spec);
     let band: IAutoMovieModelBand | undefined = stated && stated.minimum <= stated.maximum && stated.unit === unit
       ? {
           unit,
@@ -453,10 +498,17 @@ export function drawModel(
         throw new RangeError("Draw arithmetic only reads local dimensions");
       return resolve(q.dimension);
     };
-    return "source" in law ? modelLaw(law, resolve)
-      : !("type" in law) ? modelArithmetic(law, read)
-      : law.type === "distance" ? modelMeasure(law, resolve)
-      : modelSolve(law, { name, unit: draw.units[name]!, limit: bounds.get(name) }, read);
+    return "source" in law
+      ? modelLaw(law, resolve)
+      : !("type" in law)
+        ? modelArithmetic(law, read)
+        : law.type === "distance"
+          ? modelMeasure(law, resolve)
+          : modelSolve(
+              law,
+              { name, unit: draw.units[name]!, limit: bounds.get(name) },
+              read,
+            );
   }
 
   /** How far rounding alone may have moved a size. Only a size that seems to miss is asked. */
@@ -528,7 +580,10 @@ export function drawModel(
 
   /** Tell the inputs of a measured relation that lie beyond what its publication measured. */
   function extrapolated(name: string, law: Relation): void {
-    for (const { dimension, minimum = -Infinity, maximum = Infinity, unit } of law.inputs) {
+    for (
+      const { dimension, minimum = -Infinity, maximum = Infinity, unit } of
+      law.inputs
+    ) {
       const value: number = values.get(dimension)!;
       if (value >= minimum && value <= maximum) continue;
       warnings.push({
@@ -555,6 +610,7 @@ export function drawModel(
 }
 type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
 type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+type Constraint = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelConstraint>;
 type Spec = IAutoMovieModelBand | IAutoMovieModelValue | IAutoMovieModelFigures;
 type Relation = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelLaw>;
 type Law =

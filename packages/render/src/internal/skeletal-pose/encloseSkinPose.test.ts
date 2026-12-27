@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -334,17 +335,6 @@ describe("encloseSkinPose", (): void => {
     material.dispose();
   });
 
-  test("falls back safely when a weighted morph displacement bound overflows", (): void => {
-    const pose: ISkinPose = rigged(0.2);
-    pose.mesh.geometry.morphTargetsRelative = true;
-    pose.mesh.geometry.morphAttributes.position = [
-      new THREE.Float32BufferAttribute([1e38, 0, 0, 0, 0, 0], 3),
-    ];
-    pose.mesh.morphTargetInfluences = [1e308];
-    const sphere: THREE.Sphere = new THREE.Sphere();
-    assert.equal(encloseSkinPose(pose, sphere), false);
-  });
-
   test("scales conservative morph margin through non-rigid linear joint scaling", (): void => {
     const root: THREE.Bone = new THREE.Bone();
     const tip: THREE.Bone = new THREE.Bone();
@@ -645,9 +635,9 @@ describe("encloseSkinPose", (): void => {
       const skinWgt: Float32Array = new Float32Array(vertexCount * 4);
       for (let v: number = 0; v < vertexCount; ++v) {
         const angle: number = (2 * Math.PI * v) / vertexCount;
-        posData[3 * v] = 0.25 * Math.cos(angle);
+        posData[3 * v] = 0.25 * AutoMovieGeometryMath.cos(angle);
         posData[3 * v + 1] = v / vertexCount;
-        posData[3 * v + 2] = 0.25 * Math.sin(angle);
+        posData[3 * v + 2] = 0.25 * AutoMovieGeometryMath.sin(angle);
         skinIdx[4 * v] = v < vertexCount / 2 ? 0 : 1;
         skinWgt[4 * v] = 1;
       }

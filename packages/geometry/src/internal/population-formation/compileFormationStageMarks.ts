@@ -25,9 +25,7 @@ export function compileFormationStageMarks(
   sets: readonly IAutoMovieFormationStageMarkSet[],
   tell: TellPopulation = refusePopulation,
 ): IAutoMovieFormationSlotMotion[] {
-  const heroes: Set<number> = new Set(
-    design.heroes?.map((hero) => hero.slot),
-  );
+  const heroes: Set<number> = new Set(design.heroes?.map((hero) => hero.slot));
   const slots: Map<number, IFormationStageMarkSlot> = new Map();
   const ids: Set<string> = new Set();
   const motions: IAutoMovieFormationSlotMotion[] = [];

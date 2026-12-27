@@ -4,13 +4,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { IStageBladeProfile } from "../../../internal/stage-prop-geometry/IStageBladeProfile";
+import { STAGE_BLADE_COLORS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_COLORS";
 import { STAGE_BLADE_LENGTHS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_LENGTHS";
 import { STAGE_BLADE_PROFILES } from "../../../internal/stage-prop-geometry/STAGE_BLADE_PROFILES";
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../../../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
-import { STAGE_BLADE_COLORS } from "../../../internal/stage-prop-geometry/STAGE_BLADE_COLORS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a padded sword, for sport or the stage: a fencing foil, épée or
@@ -42,7 +45,12 @@ export namespace AutoMovieArchetypeStageBladeProp {
     AutoMovieArchetypeStageBladeProp.Affordance,
     AutoMovieArchetypeStageBladeProp.Dimension
   > {
-    return createStageBladePropArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createStageBladePropArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.stageBladeProp,
+    );
   }
 
   /** Ordered silhouette names in the digital prop catalogue. */
@@ -137,7 +145,8 @@ export namespace AutoMovieArchetypeStageBladeProp {
   export const LENGTHS: Readonly<Record<Kind, number>> = STAGE_BLADE_LENGTHS;
 
   /** A stage silhouette, specified size and model identity. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

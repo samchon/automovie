@@ -12,11 +12,16 @@ export function humanResult<Value>(
   producer: string,
   result: IAutoMovieResult<Value, IAutoMovieHumanError, null>,
 ): IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
-  if (result.success) return {
-    success: true, value: result.value,
-    ...(result.warnings?.length ? { warnings: result.warnings.map(locate) } : {}),
+  const notices = result.warnings?.length
+    ? { warnings: result.warnings.map(locate) }
+    : {};
+  if (result.success) return { success: true, value: result.value, ...notices };
+  return {
+    success: false,
+    value: null,
+    errors: result.errors.map(locate),
+    ...notices,
   };
-  return { success: false, value: null, errors: result.errors.map(locate) };
 
   function locate(
     error: IAutoMovieHumanError,
@@ -34,7 +39,7 @@ export function humanResult<Value>(
       ...humanFinding(
         producer, error.kind === "measurement" ? "range" : "unsupported",
         segments, error.expected, error.reason,
-        typeof error.value === "number" && Number.isFinite(error.value) ? error.value : null,
+        typeof error.value === "number" ? error.value : null,
       ),
       severity: error.severity,
     };

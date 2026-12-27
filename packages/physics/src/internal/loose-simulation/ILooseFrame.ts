@@ -20,7 +20,7 @@ export interface ILooseFrame {
 
   /**
    * The state at the begin and after each step. An impact leaves two of one second, before
-   * and after it. All of them have the points that there are at the end.
+   * and after it. All of them have the points that there are at the end. The way to a rest has none.
    */
   readonly states: readonly ILooseSample[];
 

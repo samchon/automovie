@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
-import { after as later } from "./after";
 import { at } from "./at";
 import { comes } from "./comes";
 
@@ -15,12 +14,5 @@ export function lasts(
 ): { readonly moments: readonly Omit<IAutoMovieStagingInstant, "location">[]; readonly end: IAutoMovieInstantReference | null } {
   return when === null
     ? { moments: [], end: null }
-    : {
-        moments: [
-          when === 0
-            ? later("end", at(after), 0)
-            : comes("end", at(after), when),
-        ],
-        end: at("end"),
-      };
+    : { moments: [comes("end", at(after), when)], end: at("end") };
 }

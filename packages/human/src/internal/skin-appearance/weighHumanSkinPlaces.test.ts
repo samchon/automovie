@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieHumanSkinSites } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -74,7 +75,7 @@ test("every joint's skin lies on its own place of the body", (): void => {
 test("the landmarks part the face and every vertex is shared out whole", (): void => {
   function on(across: number, up: number): readonly [number, number, number] {
     const angle: number = across / 90;
-    return [0.09 * Math.cos(angle), up / 1000, 0.09 * Math.sin(angle)];
+    return [0.09 * AutoMovieGeometryMath.cos(angle), up / 1000, 0.09 * AutoMovieGeometryMath.sin(angle)];
   }
   const cases: readonly [number, number, IPlace][] = [
     [0, 1700, "forehead"], [-35, 1700, "forehead"], [0, 1645, "nose"], [14, 1630, "nose"], [-40, 1640, "cheeks"],

@@ -123,7 +123,7 @@ describe("prepareFilmResponseTargets", (): void => {
     prepareFilmResponseTargets(stage, 8, 8, { ev100: 2, toneMapping: "none" });
     assert.ok(brighter.some((value: number): boolean => value !== 0));
     stage.response.elements.forEach((value: number, index: number): void => {
-      assert.ok(Math.abs(2 * value - (brighter[index] ?? Number.NaN)) < 1e-12);
+      assert.ok(Math.abs(2 * value - brighter[index]!) < 1e-12);
     });
   });
 });

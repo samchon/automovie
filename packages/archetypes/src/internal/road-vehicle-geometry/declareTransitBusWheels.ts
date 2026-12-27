@@ -10,7 +10,7 @@ import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/Au
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
-import { steeredWheelTable } from "./steeredWheelTable";
+import { steerWheel } from "./steerWheel";
 
 type Affordance = AutoMovieArchetypeTransitBus.Affordance;
 type Joint = IAutoMovieModelDeclaration.IBind<IAutoMovieModelJoint<Affordance>, never>;
@@ -120,18 +120,12 @@ export function declareTransitBusWheels(
       steer === null
         ? []
         : [
-            {
-              type: "table" as const,
-              id: `${steer}Steering`,
-              leader: { of: "wheel" },
-              follower: { of: steer },
-              rows: steeredWheelTable<never>({
-                lock: cab.lock * cab.ratio,
-                ratio: cab.ratio,
-                wheelbase,
-                offset: side * pivot,
-              }),
-            },
+            steerWheel<never>({
+              id: steer,
+              ratio: cab.ratio,
+              wheelbase,
+              offset: side * pivot,
+            }),
           ],
     ),
   };

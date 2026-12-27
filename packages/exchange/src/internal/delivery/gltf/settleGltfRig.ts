@@ -45,7 +45,10 @@ export function settleGltfRig(
   const free: string | undefined = names.find((name) => !joints.has(name));
   const root: string | undefined = free ?? names[0];
   if (root !== undefined && free === undefined) {
-    tell(root, "Every link hangs from another one. This one is written as the root.");
+    tell(
+      root,
+      "Every link hangs from another one. This one is written as the root.",
+    );
     joints.delete(root);
   }
   const rooted: Set<string> = new Set(root === undefined ? [] : [root]);
@@ -60,9 +63,18 @@ export function settleGltfRig(
         continue;
       }
       tell(id, `${fault(joint)} It hangs from the root.`);
-      joints.set(id, joint
-        ? { ...joint, parent: root! }
-        : { id, parent: root!, child: id, frame: STILL, motion: { type: "axes", axes: [] } });
+      joints.set(
+        id,
+        joint
+          ? { ...joint, parent: root! }
+          : {
+              id,
+              parent: root!,
+              child: id,
+              frame: STILL,
+              motion: { type: "axes", axes: [] },
+            },
+      );
       break;
     }
     for (const id of branch) rooted.add(id);
@@ -70,7 +82,11 @@ export function settleGltfRig(
   return {
     ...skin,
     root: direct(skin.root, root ?? skin.rig.id),
-    rig: { ...skin.rig, links: [...links.values()], joints: [...joints.values()] },
+    rig: {
+      ...skin.rig,
+      links: [...links.values()],
+      joints: [...joints.values()],
+    },
   };
 
   function fault(joint: IAutoMovieRigJoint | undefined): string {
@@ -80,11 +96,18 @@ export function settleGltfRig(
       : `Its parent "${joint.parent}" is missing.`;
   }
 
-  function direct(frame: IAutoMovieRigidTransform, link: string): IAutoMovieRigidTransform {
+  function direct(
+    frame: IAutoMovieRigidTransform,
+    link: string,
+  ): IAutoMovieRigidTransform {
     const { position, rotation } = frame;
     const scale = { x: 1, y: 1, z: 1 };
-    if (levelGltfTransform({ translation: position, rotation, scale })) return frame;
-    tell(link, "Its rotation at rest has no direction. The link is written unturned.");
+    if (levelGltfTransform({ translation: position, rotation, scale }))
+      return frame;
+    tell(
+      link,
+      "Its rotation at rest has no direction. The link is written unturned.",
+    );
     return { position, rotation: STILL.rotation };
   }
 }

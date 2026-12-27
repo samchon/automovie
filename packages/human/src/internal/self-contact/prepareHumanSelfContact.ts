@@ -1,4 +1,6 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -120,11 +122,14 @@ export function prepareHumanSelfContact(
     sources: [],
     vertices: [],
   };
-  humanSkinPhysicalRows(prepared, (_mesh, rows): void => {
-    const offset: number = physicalVertices.sources.length;
+  let offset: number = 0;
+  humanSkinPhysicalRows(prepared, (_mesh, rows, count): void => {
+    if (count > Number.MAX_SAFE_INTEGER - offset)
+      throw new Error("Too many physical sources for the joined skin.");
     for (const source of rows.sources) physicalVertices.sources.push(source);
     for (const row of rows.vertices)
       physicalVertices.vertices.push(offset + row!);
+    offset += count;
   });
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,
@@ -170,17 +175,19 @@ export function prepareHumanSelfContact(
     },
     inspect(
       instance: IAutoMovieHumanSkinInstance,
+      observe?: Parameters<IHumanSelfContact["inspect"]>[1],
     ): IHumanContactInspection | { readonly kind: "unknown" } {
       if (instance.prepared !== prepared) return { kind: "unknown" };
-      const start: number = performance.now();
+      observe?.("placing");
       const posed: Float64Array = place(instance);
-      const placement: number = performance.now() - start;
+      observe?.("placed");
       const snapshot: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
+      observe?.("measuring");
       const measurement: AutoMovieGeometryMeshInspectionOperations.IRegionContactMeasurement = surface.measure(posed);
+      observe?.("measured");
       return {
         kind: "placed",
         positions: posed,
-        placement,
         measurement,
         model: {
           pose: JSON.stringify(snapshot.pose),

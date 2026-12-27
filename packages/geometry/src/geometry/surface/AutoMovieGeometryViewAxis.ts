@@ -9,8 +9,7 @@ import type { IAutoMovieLoftSectionFrame } from "../loft/IAutoMovieLoftSectionFr
 import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
 
 /**
- * Source section planes of the view-to-section operator
- * (`AutoMovieCoreViewLoft`). Straight/horizontal axes have fixed chart
+ * Section planes along the axis of a loft. Straight/horizontal axes have fixed chart
  * directions; level planes remain horizontal while their origins drift. Jointed
  * planes follow their path's quintic-angle turns. Each analytic owner
  * provides derivatives of that same frame in station or an explicitly selected
@@ -18,11 +17,8 @@ import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
  *
  * A section lies square to the part's axis: its origin on the axis, its chart
  * axes `u` and `v` orthonormal in the plane, and the axis direction their frame
- * normal `v x u` (up for a horizontal layer, as
- * `IAutoMovieLoftChain.ILayer.lift` reads it). Where an axis supplies
- * {@link IAxis.jet}, the operator reads the plane's first and second station
- * derivatives, so the chain's quintic station rule reproduces a straight run
- * exactly and follows a turn or a curve by its own derivatives.
+ * normal `v x u` (up for a horizontal layer). {@link IAxis.jet} gives the
+ * plane's first and second station derivatives where an axis supplies it.
  *
  * Minimal transport supplies frame values through Wang, Juttler, Zheng and
  * Liu's double-reflection method (ACM TOG 27(1), 2008), with its stated
@@ -48,8 +44,7 @@ export namespace AutoMovieGeometryViewAxis {
   }
 
   /**
-   * The level plane at each world height, the station: the framed twin of an
-   * unframed chain's layer (`AutoMovieGeometryLoftFrame.horizontal`).
+   * The level plane at each world height, the station.
    *
    * @returns The axis.
    */

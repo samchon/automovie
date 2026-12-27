@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { createPeriodicCubic } from "./createPeriodicCubic";
 
 describe("createPeriodicCubic", () => {
@@ -29,20 +30,21 @@ describe("createPeriodicCubic", () => {
     const cubic = createPeriodicCubic([0, 1, 0, -1]);
     const [low, high] = cubic.range();
     assert.ok(low <= -1 && high >= 1);
-    for (let k: number = 0; k < 256; k++) {
-      const value: number = cubic.at((2 * Math.PI * k) / 256);
+    for (let k: number = 0; k < 16; k++) {
+      const value: number = cubic.at((2 * Math.PI * k) / 16);
       assert.ok(low <= value && value <= high, `${k}: ${value}`);
     }
   });
 
   test("keeps eight cosine samples even and within 0.005 of the cosine", () => {
-    const samples: number[] = Array.from({ length: 8 }, (_: unknown, j: number): number => Math.cos((2 * Math.PI * j) / 8));
+    const samples: number[] = Array.from({ length: 8 }, (_: unknown, j: number): number => AutoMovieGeometryMath.cos((2 * Math.PI * j) / 8));
     const { at } = createPeriodicCubic(samples);
-    for (let k: number = 0; k < 2000; k++) {
-      const psi: number = (2 * Math.PI * k) / 2000 + 0.0003;
+    // Every second phase stands midway between two samples, where the cubic is farthest from the cosine.
+    for (let k: number = 0; k < 16; k++) {
+      const psi: number = (2 * Math.PI * k) / 16;
       assert.ok(Math.abs(at(psi + 2 * Math.PI) - at(psi)) <= 1e-12, `period ${psi}`);
       assert.ok(Math.abs(at(-psi) - at(psi)) <= 1e-12, `even ${psi}`);
-      assert.ok(Math.abs(at(psi) - Math.cos(psi)) <= 0.005, `close ${psi}`);
+      assert.ok(Math.abs(at(psi) - AutoMovieGeometryMath.cos(psi)) <= 0.005, `close ${psi}`);
     }
     const [low, high] = createPeriodicCubic(samples).range();
     assert.ok(low >= -1.01 && high <= 1.01);

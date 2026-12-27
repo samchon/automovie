@@ -11,8 +11,6 @@ import { CUE_SHAFTS } from "./CUE_SHAFTS";
 import { CUE_UNITS } from "./CUE_UNITS";
 import { declareCue } from "./declareCue";
 
-type Dimension = AutoMovieArchetypeCue.Dimension;
-
 /** Declare a two-piece pool cue. */
 export function createCueArchetype(
   params: AutoMovieArchetypeCue.IParams,
@@ -53,3 +51,5 @@ export function createCueArchetype(
     { ...params, piece },
   );
 }
+
+type Dimension = AutoMovieArchetypeCue.Dimension;

@@ -2,10 +2,32 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IForceFit } from "./IForceFit";
 import { fitForces } from "./fitForces";
 
-describe("fitForces bounded monotone Hermite fitting", (): void => {
-  test("fits a smooth cubic force in one piece without subdivision", (): void => {
+/** A force along one axis with the number of its readings. */
+const counted = (force: (second: number) => number): { read: (second: number, out: Float64Array) => void; reads: number } => {
+  const own = {
+    reads: 0,
+    read: (second: number, out: Float64Array): void => {
+      ++own.reads;
+      out[0] = force(second);
+      out[1] = 0;
+      out[2] = 0;
+    },
+  };
+  return own;
+};
+
+/** The first number of a fit at a second, from the piece that begins there at the latest. */
+const valueAt = ({ times, coefficients }: IForceFit, second: number): number => {
+  let piece: number = 0;
+  while (piece + 1 < coefficients.length && second >= times[piece + 1]!) ++piece;
+  return Cubic.cubicValue(coefficients[piece]!, 0, second - times[piece]!);
+};
+
+describe("fitForces", (): void => {
+  test("writes a cubic force in one piece from its ends, thirds and three looks", (): void => {
     let reads: number = 0;
     const fit = fitForces(
       (t, out) => {
@@ -16,79 +38,71 @@ describe("fitForces bounded monotone Hermite fitting", (): void => {
       },
       3,
       [0, 2],
-      [],
+      null,
       [1e-6],
     );
     assert.equal(fit.coefficients.length, 1);
     assert.deepEqual(fit.times, [0, 2]);
     assert.equal(fit.miss, null);
-    assert.ok(reads <= 12, `expected <= 12 reads for exact cubic, got ${reads}`);
+    assert.equal(reads, 7);
+    assert.deepEqual([...fit.coefficients[0]!.subarray(8)], [5, 0, 0, 0]);
+  });
+
+  test("does not take a force that is odd about the middle of its time for a cubic", (): void => {
+    // The ends, thirds and middle of a whole turn lie on one cubic, which misses it by a fifth at a sixth of the time.
+    const force = (second: number): number => Math.sin(2 * Math.PI * second);
+    const own = counted(force);
+    const fit = fitForces(own.read, 3, [0, 1], null, [1e-3]);
+    assert.equal(fit.miss, null);
+    assert.ok(fit.coefficients.length > 1, "one piece");
+    for (let i: number = 0; i <= 500; ++i)
+      assert.ok(Math.abs(valueAt(fit, i / 500) - force(i / 500)) <= 1.001e-3, `missed at ${i / 500}`);
+    // Seven for the first piece, six for each split and one for the end of a first half that was split again.
+    const splits: number = fit.coefficients.length - 1;
+    assert.ok(own.reads >= 7 + 6 * splits && own.reads < 7 + 7 * splits, `${own.reads} readings for ${splits} splits`);
+  });
+
+  test("ends its pieces on both sides of each change of sign", (): void => {
+    // It pushes from 0.3 s on and is let go at 0.7 s, where it jumps.
+    const force = (second: number): number => (second <= 0.3 || second >= 0.7 ? 0 : 1 + 10 * (second - 0.3));
+    const own = counted(force);
+    const asked: number[] = [];
+    const fit = fitForces(own.read, 3, [0, 1], (second) => {
+      asked.push(second);
+      return [second - 0.3, 0.7 - second];
+    }, [1e-6]);
+    assert.equal(fit.miss, null);
+    assert.equal(fit.coefficients.length, 3);
+    for (const [index, wanted] of [0, 0.3, 0.7, 1].entries())
+      assert.ok(Math.abs(fit.times[index]! - wanted) <= 1e-9, `${fit.times[index]} instead of ${wanted}`);
+    assert.equal(new Set(asked).size, asked.length, "a second was asked twice");
+    for (const [second, wanted] of [[0.2999, 0], [0.3001, 1.001], [0.6999, 4.999], [0.7001, 0]] as const)
+      assert.ok(Math.abs(valueAt(fit, second) - wanted) <= 1e-6, `${valueAt(fit, second)} at ${second} s`);
   });
 
   test("caps pieces and read evaluations on a non-dyadic un-signaled step discontinuity without runaway bisection", (): void => {
-    let reads: number = 0;
-    const fit = fitForces(
-      (t, out) => {
-        ++reads;
-        out[0] = t < 0.3 ? 0 : 100;
-        out[1] = 0;
-        out[2] = 0;
-      },
-      3,
-      [0, 1],
-      [],
-      [1e-3],
-    );
+    const own = counted((second) => (second < 0.3 ? 0 : 100));
+    const fit = fitForces(own.read, 3, [0, 1], null, [1e-3]);
     assert.ok(fit.coefficients.length <= 128, `expected bounded piece count, got ${fit.coefficients.length}`);
-    assert.ok(reads <= 600, `expected bounded reads on discontinuity, got ${reads}`);
+    assert.ok(own.reads <= 600, `expected bounded reads on discontinuity, got ${own.reads}`);
     assert.ok(fit.miss !== null && fit.miss.error > 1);
   });
 
-  test("handles a dyadic midpoint step jump cleanly without Hermite overshoot", (): void => {
-    const fit = fitForces(
-      (t, out) => {
-        out[0] = t < 0.5 ? 0 : 100;
-        out[1] = 0;
-        out[2] = 0;
-      },
-      3,
-      [0, 1],
-      [],
-      [1e-3],
-    );
+  test("handles a dyadic midpoint step jump cleanly without overshoot", (): void => {
+    const fit = fitForces(counted((second) => (second < 0.5 ? 0 : 100)).read, 3, [0, 1], null, [1e-3]);
     assert.equal(fit.miss, null);
     for (let i: number = 0; i <= 100; ++i) {
-      const t: number = i / 100;
-      let piece: number = 0;
-      while (piece + 1 < fit.coefficients.length && t >= fit.times[piece + 1]!)
-        ++piece;
-      const approx: number = Cubic.cubicValue(fit.coefficients[piece]!, 0, t - fit.times[piece]!);
-      assert.ok(approx >= -1e-6 && approx <= 100 + 1e-6, `overshoot at t=${t}: ${approx}`);
+      const approx: number = valueAt(fit, i / 100);
+      assert.ok(approx >= -1e-6 && approx <= 100 + 1e-6, `overshoot at t=${i / 100}: ${approx}`);
     }
   });
 
   test("converges within tolerance on a smooth narrow peak without false stall termination", (): void => {
     const peak = (t: number): number => 1 / ((t - 0.3) * (t - 0.3) + 0.0005);
-    const fit = fitForces(
-      (t, out) => {
-        out[0] = peak(t);
-        out[1] = 0;
-        out[2] = 0;
-      },
-      3,
-      [0, 1],
-      [],
-      [0.5],
-    );
+    const fit = fitForces(counted(peak).read, 3, [0, 1], null, [0.5]);
     assert.equal(fit.miss, null);
     assert.ok(fit.coefficients.length <= 512);
-    for (let i: number = 0; i <= 200; ++i) {
-      const t: number = i / 200;
-      let piece: number = 0;
-      while (piece + 1 < fit.coefficients.length && t >= fit.times[piece + 1]!)
-        ++piece;
-      const approx: number = Cubic.cubicValue(fit.coefficients[piece]!, 0, t - fit.times[piece]!);
-      assert.ok(Math.abs(approx - peak(t)) <= 0.5, `miss at t=${t}: ${approx} vs ${peak(t)}`);
-    }
+    for (let i: number = 0; i <= 200; ++i)
+      assert.ok(Math.abs(valueAt(fit, i / 200) - peak(i / 200)) <= 0.5, `miss at t=${i / 200}`);
   });
 });

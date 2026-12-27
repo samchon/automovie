@@ -22,19 +22,32 @@ export function wayTurn(
   { radius, landing = 0 }: { readonly radius?: number | undefined; readonly landing?: number | undefined },
   tell: (field: "radius" | null, reason: string) => void,
 ): IWayTurn {
-  const corner: IWayTurn = { skew: 0, tangent: 0, radius: 0, angle: 0, side: 0, level: landing / 2 };
+  const corner: IWayTurn = {
+    skew: 0,
+    tangent: 0,
+    radius: 0,
+    angle: 0,
+    side: 0,
+    level: landing / 2,
+  };
   if (!before || !after) return corner;
   const opening: number = 1 + before.x * after.x + before.z * after.z;
   const across: number = before.z * after.x - before.x * after.z;
   if (opening <= 0) {
-    tell(null, "The way turns back on itself. State a second place beside this one.");
+    tell(
+      null,
+      "The way turns back on itself. State a second place beside this one.",
+    );
     return corner;
   }
   if (radius !== undefined && across !== 0) {
     if (radius > half)
       return { ...corner, tangent: radius * Math.abs(across) / opening, radius,
         angle: atan2Binary64(Math.abs(across), opening), side: Math.sign(across) };
-    tell("radius", `A bend of ${radius} m lies inside the half width of ${half} m, so the way has a corner here`);
+    tell(
+      "radius",
+      `A bend of ${radius} m lies inside the half width of ${half} m, so the way has a corner here`,
+    );
   }
   // Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270: borders drawn out to their meeting.
   const skew: number = half * across / opening;

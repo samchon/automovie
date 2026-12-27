@@ -81,6 +81,57 @@ describe("The measures of two frames", (): void => {
     }
   });
 
+  test("a distant origin cannot turn uniform motion into acceleration", () => {
+    const rest = wheel(0, 0).read(0, "right") as ITrackEnd;
+    for (const origin of [0, 2 ** 40, -(2 ** 40)]) {
+      const seen: string[] = [];
+      const track: ITrack = {
+        cuts: [0, 1, 2],
+        read: (second, side) => {
+          seen.push(`${second}/${side}`);
+          // Constant speed to the cut, then a displacement of 2t² + t³ beyond it.
+          const t = Math.max(0, second - 1);
+          return {
+            ...rest,
+            place: Float64Array.of(origin + 0.1 * second + (2 + t) * t * t, 0, 0),
+            placeRate: Float64Array.of(0.1 + (4 + 3 * t) * t, 0, 0),
+          };
+        },
+      };
+      const source = sourceTrack(track, { type: "distance", ...between, along: X }, 2, "m/s2", null, 1 / 256);
+      for (const [second, side, expected] of [
+        [0, "right", 0], [2, "left", 10], [1, "left", 0],
+        [1, "right", 4], [1.5, "right", 7], [0, "right", 0],
+      ] as const) {
+        const result = source.read(second, side);
+        assert.ok(result.type === "range");
+        assert.ok(Math.abs(result.first - expected) < 1e-10, `${origin} at ${second} ${side}: ${result.first}`);
+      }
+      assert.equal(seen.length, 15);
+      assert.equal(new Set(seen).size, seen.length);
+    }
+  });
+
+  test("track requests distinguish both signs of zero on both sides", () => {
+    const rest = wheel(0, 0).read(0, "right") as ITrackEnd;
+    let calls = 0;
+    const source = sourceTrack({
+      cuts: [],
+      read: (second, side) => {
+        ++calls;
+        return { ...rest, place: Float64Array.of((Object.is(second, -0) ? 2 : 4) + (side === "left" ? 1 : 0), 0, 0) };
+      },
+    }, { type: "distance", ...between, along: X }, 0, "m", null, 1 / 256);
+    for (const [second, side, expected] of [
+      [-0, "right", 2], [0, "left", 5], [-0, "left", 3],
+      [0, "right", 4], [0, "left", 5], [-0, "right", 2],
+    ] as const) {
+      const result = source.read(second, side);
+      assert.ok(result.type === "range" && result.first === expected);
+    }
+    assert.equal(calls, 4);
+  });
+
   test("a second rate beside a cut reads its own side of it", (): void => {
     // The place is at rest up to 1 s and falls from there on.
     const track: ITrack = {
@@ -103,6 +154,18 @@ describe("The measures of two frames", (): void => {
       const spans = known(halveMeasure(sourceTrack(wheel((degrees * Math.PI) / 180, 0.4), reader, 0, "deg", null, 1e-3), { start: 0, end: 1 }, null, 1, 1e-3));
       assert.ok(Math.abs(spans.at(-1)!.last - degrees) < 1e-6);
       assert.ok(spans.every(({ by }) => by === "samples"));
+    }
+  });
+
+  test("no second is read twice from the same side, however often a span is halved", (): void => {
+    for (const order of [0, 1, 2] as const) {
+      const asked: string[] = [];
+      const { cuts, read } = wheel(1, 0.4);
+      const track: ITrack = { cuts, read: (second, side) => { asked.push(`${second}/${side}`); return read(second, side); } };
+      const source = sourceTrack(track, { type: "distance", ...between, along: X }, order, "m", null, 1e-3);
+      halveMeasure(source, { start: 0, end: 1 }, { least: null, most: boundNumber(0.3), tolerance: 0 }, 1e-3, 1e-3);
+      assert.ok(asked.length > 0);
+      assert.equal(asked.length, new Set(asked).size);
     }
   });
 

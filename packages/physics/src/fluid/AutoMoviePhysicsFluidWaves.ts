@@ -1,10 +1,10 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type {
+  IAutoMovieFluidWavesGerstner,
+  IAutoMovieFluidWavesSea,
   IAutoMovieMotionGround,
   IAutoMovieResult,
   IAutoMovieVector3,
-  IAutoMovieFluidWavesGerstner,
-  IAutoMovieFluidWavesSea,
 } from "@automovie/interface";
 
 import { prepareFluidWaves } from "../internal/fluid-waves/prepareFluidWaves";
@@ -28,19 +28,20 @@ export namespace AutoMoviePhysicsFluidWaves {
     velocity: IAutoMovieVector3;
   }
 
-  /** One film second bound for closed-form Lagrangian surface evaluation from rest plan coordinates. */
+  /** The particles of prepared rest places at one film second. */
   export interface ILagrangianFrame {
     /**
-     * Evaluate the displaced surface position at rest plan coordinates `(x, z)`,
+     * Evaluate the displaced position of the particle whose rest place has the given index,
      * writing `(px, py, pz)` into `position` at `positionOffset` (default 0) and,
      * when `normal` is supplied, writing the unit upward analytical surface normal
-     * into `normal` at `normalOffset` (default 0).
+     * into `normal` at `normalOffset` (default 0). Metres beyond 3.4e38 fit a
+     * `Float64Array` alone.
      *
-     * @throws RangeError If the phase, horizontal position, or upward normal is unrepresentable.
+     * @throws RangeError If the position or upward normal in the format of its
+     *   buffer is unrepresentable. Nothing is written then.
      */
     sampleInto: (
-      x: number,
-      z: number,
+      place: number,
       position: Float64Array | Float32Array,
       positionOffset?: number,
       normal?: Float64Array | Float32Array | null,
@@ -74,13 +75,14 @@ export namespace AutoMoviePhysicsFluidWaves {
     particle: (x: number, z: number, t: number) => IAutoMovieVector3;
 
     /**
-     * Bind one film second for closed-form Lagrangian displaced position and
-     * analytical surface normal evaluation from rest plan coordinates `(x, z)`
-     * without per-vertex Eulerian inversion.
+     * Prepare the particles of rest places, X and Z of each in turn, for many film
+     * seconds, and answer what binds one second. The angle of every wave at every
+     * place is turned once, so a second asks one sine and cosine for each wave.
      *
-     * @throws RangeError If the time phase is unrepresentable.
+     * @throws RangeError If the phase at a place, or of the bound second, is
+     *   unrepresentable.
      */
-    lagrangian: (t: number) => ILagrangianFrame;
+    lagrangian: (plan: ArrayLike<number>) => (t: number) => ILagrangianFrame;
 
     /**
      * Bind one film second for repeated world horizontal surface queries.
@@ -126,8 +128,11 @@ export namespace AutoMoviePhysicsFluidWaves {
    * @see {@link https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models | Finch, GPU Gems (2004), §1.2.3}
    * Wind seas use the Phillips long-wave cutoff, the fully developed sea
    * tail coefficient 0.0081, and forward cosine-squared directional energy.
-   * The shortest wavelength truncates the band. Choppiness scales horizontal
-   * displacement, limited to keep the horizontal map invertible.
+   * The shortest wavelength truncates the band. Choppiness scales the horizontal
+   * displacement of each wave, which is as great as its amplitude at 1. Where
+   * the steepnesses would sum to more than a half, it is limited to that sum,
+   * which keeps the horizontal map invertible. A warning then names the
+   * greatest choppiness that this sea can have.
    */
   export function prepare(
     sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,

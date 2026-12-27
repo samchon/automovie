@@ -22,7 +22,9 @@ export function prepareFluidSurfaceIndex(
       attribute.usage === THREE.StaticDrawUsage &&
       attribute.gpuType === THREE.FloatType &&
       attribute.array instanceof
-        (needsUint32Index(values) ? Uint32Array : Uint16Array)
+        (needsUint32Index(values, geometry.getAttribute("position")?.count)
+          ? Uint32Array
+          : Uint16Array)
     ) {
       if (values !== null && count !== 0) attribute.copyArray(values);
       // An empty range list uploads the entire buffer after this full copy.

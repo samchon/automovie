@@ -42,11 +42,19 @@ export function readDeclaration(props: {
   const { passes } = props;
   const findings: IPasses.IFinding[] = [];
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
+  const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(
+    props.staging,
+  );
   props.staging.bodies.forEach((
     body: IAutoMovieStagingBody,
     index: number,
   ): void => {
-    rigs[body.id] = null;
+    // Admission still reports every declaration. Only the first can survive a duplicate.
+    const first: boolean = !Object.hasOwn(rigs, body.id);
+    if (first)
+      Object.defineProperty(rigs, body.id, {
+        value: null, writable: true, enumerable: true, configurable: true,
+      });
     const here: readonly (string | number)[] = ["bodies", index, "rig"];
     const inPlace: boolean = body.rig.type === "rig";
     // A fault inside another declaration lies there. The body names it as its cause.
@@ -62,7 +70,7 @@ export function readDeclaration(props: {
       `${props.staging.id}/${body.id}`,
       {
         rig: found.value,
-        keep: AutoMovieKinematicsRigAdmission.named({ rig: found.value, staging: props.staging }),
+        keep: named(found.value),
       },
     );
     // The answer of another declaration holds the errors of its rig already.
@@ -70,12 +78,16 @@ export function readDeclaration(props: {
       { severity },
     ) => inPlace || severity !== "error");
     findings.push(...own.map(place));
-    rigs[body.id] = admitted.value;
+    if (first) rigs[body.id] = admitted.value;
   });
 
   const staging: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> = passes.readStaging(
     props.staging.id,
-    { staging: props.staging, rigs, ...goingOn(rigs, adoptState(props.continues ?? null, rigs)) },
+    {
+      staging: props.staging,
+      rigs,
+      ...goingOn(rigs, adoptState(props.continues ?? null, rigs)),
+    },
   );
   findings.push(...findingsOf(staging));
   let value: IRead | null = null;

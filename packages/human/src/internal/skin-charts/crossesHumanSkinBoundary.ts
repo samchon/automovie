@@ -35,10 +35,26 @@ export function crossesHumanSkinBoundary(
     const b: number = corners[3 * t + ((edge + 1) % 3)]!;
     const a3: number = 3 * a;
     const b3: number = 3 * b;
-    const ax: number = positions[a3]! * p0 + positions[a3 + 1]! * p1 + positions[a3 + 2]! * p2;
-    const ay: number = positions[a3]! * p3 + positions[a3 + 1]! * p4 + positions[a3 + 2]! * p5;
-    const bx: number = positions[b3]! * p0 + positions[b3 + 1]! * p1 + positions[b3 + 2]! * p2;
-    const by: number = positions[b3]! * p3 + positions[b3 + 1]! * p4 + positions[b3 + 2]! * p5;
+    const ax: number = positions[a3]! * p0 +
+      positions[a3 +
+      1]! * p1 +
+      positions[a3 +
+      2]! * p2;
+    const ay: number = positions[a3]! * p3 +
+      positions[a3 +
+      1]! * p4 +
+      positions[a3 +
+      2]! * p5;
+    const bx: number = positions[b3]! * p0 +
+      positions[b3 +
+      1]! * p1 +
+      positions[b3 +
+      2]! * p2;
+    const by: number = positions[b3]! * p3 +
+      positions[b3 +
+      1]! * p4 +
+      positions[b3 +
+      2]! * p5;
     segments[i] = {
       from: physical[a]!,
       to: physical[b]!,

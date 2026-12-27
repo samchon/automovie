@@ -12,10 +12,14 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 /** What the layout asks of one kind of content. It knows no kind by its name. */
 export interface IEnvironmentKind<Body> {
   /** Every face that a finish covers. */
-  finishes?(body: IAutoMovieCompilerQueryContext.IData<Body>): readonly IEnvironmentKind.IFace[];
+  finishes?(
+    body: IAutoMovieCompilerQueryContext.IData<Body>,
+  ): readonly IEnvironmentKind.IFace[];
 
   /** Every model that it places, as often as it states how one stands. */
-  models?(body: IAutoMovieCompilerQueryContext.IData<Body>): readonly IEnvironmentKind.IUse[];
+  models?(
+    body: IAutoMovieCompilerQueryContext.IData<Body>,
+  ): readonly IEnvironmentKind.IUse[];
 
   /** Whether its models are placed at rest, and their joints are not read. */
   readonly still?: true;
@@ -28,17 +32,30 @@ export interface IEnvironmentKind<Body> {
    *
    * @param asked Whether its place names one.
    */
-  anchors?(builder: IEnvironmentBuilder, id: string, body: Body, asked: boolean): ReadonlyMap<string, IAutoMovieRigidTransform>;
+  anchors?(
+    builder: IEnvironmentBuilder,
+    id: string,
+    body: Body,
+    asked: boolean,
+  ): ReadonlyMap<string, IAutoMovieRigidTransform>;
 
   /** The rooms that it can mean where a room places it, or nothing where its own place does. */
-  rooms?(body: Body, entries: Iterable<IAutoMovieEnvironmentEntry>): readonly IAutoMovieEnvironmentAnchor["path"][] | undefined;
+  rooms?(
+    body: Body,
+    entries: Iterable<IAutoMovieEnvironmentEntry>,
+  ): readonly IAutoMovieEnvironmentAnchor["path"][] | undefined;
 
   /**
    * Publish the anchors of a placed content.
    *
    * @returns What draws it once every entry has its anchors.
    */
-  lay?(builder: IEnvironmentBuilder, id: string, body: Body, placed: IEnvironmentKind.IPlaced): () => void;
+  lay?(
+    builder: IEnvironmentBuilder,
+    id: string,
+    body: Body,
+    placed: IEnvironmentKind.IPlaced,
+  ): () => void;
 }
 
 export namespace IEnvironmentKind {

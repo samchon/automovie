@@ -1,4 +1,10 @@
-import type { IAutoMovieRig, IAutoMovieStagingRelation } from "@automovie/interface";
+import type {
+  IAutoMovieDirections,
+  IAutoMovieRig,
+  IAutoMovieStagingGoal,
+  IAutoMovieStagingRelation,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,6 +13,7 @@ import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createCartRig } from "../test/trial/createCartRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
@@ -42,6 +49,49 @@ test("a rigid load is led by its mass only outside its sliding guide", (): void 
   assert.deepEqual(moving(guide, after), [{ start: 0, end: 0.5 }]);
   assert.deepEqual(moving(guide), [{ start: 0, end: 0.5 }, { start: 1.5, end: 2 }]);
   assert.deepEqual(moving({ ...guide, a: guide.b, b: guide.a, lead: 0 }), moving(guide));
+});
+
+test("a borne root whose goals state its whole way is not led by its mass", (): void => {
+  const place = { x: 0, y: 0.5, z: 0 };
+  const block = createBlockRig({ id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [] });
+  for (const id of ["cart", "someone"]) {
+    const rig: IAutoMovieRig = { ...createCartRig(id, [{ id: "front", steers: false }]), id };
+    const wheel: IAutoMovieStagingRelation = {
+      type: "relation", id: "wheel", meet: "frames", during: spanOf(atMoment("begin")),
+      a: onBody("ground", "floor"), b: onBody(id, "frontWheel"),
+    };
+    const end: IAutoMovieStagingGoal = goalOnPlace("ends", atMoment("end"), onBody(id), place);
+    const middle: IAutoMovieStagingGoal = goalOnPlace("passes", atMoment("middle"), onBody(id), place);
+    const holding = (hold: IAutoMovieDirections): IAutoMovieStagingGoal => {
+      assert.ok(end.aim.type === "frame");
+      return { ...end, aim: { ...end.aim, hold: { ...end.aim.hold, ...hold } } };
+    };
+    const moving = (...statements: readonly IAutoMovieStagingStatement[]) => {
+      const timed = timeStaging({
+        ...TRIAL_SETTING, id: "stated", end: atMoment("end"),
+        bodies: [placeBody(id, rig), placeGround(), placeBody("partner", { ...rig, id: "partner" }), placeBody("block", block)],
+        statements: [momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2), ...statements],
+      });
+      return findLed(timed).filter(({ body }) => body === 0).map(({ interval }) => interval);
+    };
+    const free = [{ start: 0, end: 2 }];
+    assert.deepEqual(moving(wheel, end), [], "its start and one goal");
+    assert.deepEqual(moving(end, middle, wheel), [], "statements in another order");
+    assert.deepEqual(moving(wheel, holding({ turnY: { type: "held", value: 0 } })), [], "an attitude beside the place");
+    assert.deepEqual(moving(wheel, middle), free, "nothing states where it ends");
+    assert.deepEqual(moving(wheel, holding({ y: { type: "open" } })), free, "an open height");
+    assert.deepEqual(moving(wheel, holding({ x: { type: "bounded", least: -1, most: 1 } })), free, "a side within bounds");
+    assert.deepEqual(moving(wheel, holding({ z: { type: "kept", at: atMoment("middle") } })), free, "a side kept from a place that nothing states");
+    assert.deepEqual(moving(wheel, { ...end, aim: { ...end.aim, in: onBody(id, "frontWheel") } as typeof end.aim }), free, "a place on its own wheel");
+    assert.deepEqual(moving(end), free, "a flight");
+    const half: IAutoMovieStagingRelation = { ...wheel, id: "half", during: spanOf(atMoment("begin"), atMoment("middle")) };
+    assert.deepEqual(moving(half, end), free, "a flight behind its contact");
+    assert.deepEqual(moving(wheel, half, end), free, "another contact that ends on the way");
+    const load: IAutoMovieStagingRelation = { ...wheel, id: "load", a: onBody(id), b: onBody("block") };
+    assert.deepEqual(moving(wheel, load, end), [], "a load that hangs on it alone");
+    assert.deepEqual(moving(wheel, load, { ...load, id: "both", a: onBody("partner") }, end), free, "a load that a partner holds too");
+    assert.deepEqual(moving(wheel, { ...wheel, id: "grip", a: onBody("partner") }, end), free, "a partner that moves by itself");
+  }
 });
 
 test("a fixed root stays on its support when another contact acts through a joint", (): void => {

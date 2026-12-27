@@ -22,13 +22,16 @@ import { partPlace } from "./partPlace";
 export function carriedParts(
   source: Pick<IModelSource, "features" | "masses" | "moments" | "solids">,
   parts: readonly string[],
-  pointsAt: (place: IAutoMovieVector3) => readonly IAutoMovieRigSiteOnLoose.IPoint[],
+  pointsAt: (
+    place: IAutoMovieVector3,
+  ) => readonly IAutoMovieRigSiteOnLoose.IPoint[],
 ): ICarriedParts {
   const carries: IAutoMovieRigLooseMatter.ICarried[] = [];
   let spread: number = 0;
   for (const part of parts) {
     const place: IAutoMovieVector3 | null = partPlace(source, part);
-    const solids: readonly IAutoMoviePhysicalShape[] = source.solids[part] ?? [];
+    const solids: readonly IAutoMoviePhysicalShape[] = source.solids[part] ??
+      [];
     const mass: number = source.masses[part] ?? 0;
     const stiff: boolean = place !== null && solids.length > 0;
     if (!stiff) spread += mass;

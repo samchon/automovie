@@ -8,18 +8,19 @@ import { DQ_SKINNING_POSITION_GLSL } from "./DQ_SKINNING_POSITION_GLSL";
  * Replace a vertex shader's linear blend skinning with dual quaternion
  * skinning, the formula `skinMesh` evaluates in the engine.
  *
- * Three's bone matrix for joint `j` is `G P_j R_j^-1`, with `G` the model's
+ * Three's bone matrix for joint `j` is `B_j = G P_j R_j^-1`, with `G` the model's
  * world placement at draw time, and its attached bind gives `bindMatrixInverse
- * = (G T)^-1` for the part transform `T`. The shader therefore blends `K_j =
- * bindMatrixInverse * boneMatrix_j * bindMatrix = T^-1 P_j R_j^-1 T`, which
- * cancels `G` and stays rigid for a rigid or uniformly scaled `T`. Each `K_j`
- * becomes a unit dual quaternion through Shepperd's matrix-to-quaternion
- * method, or takes its rotation, sign and all, from a `DualQuaternionSkeleton`;
- * the influences are summed by weight, divided by the length of the
- * rotation part and applied to the morphed position. Normals and tangents turn
- * by the blended rotation, to which `skinNormalVertex` adds what the changing
- * weights do. The result is already in the part's frame, so no
- * `bindMatrixInverse` follows.
+ * = (G T)^-1` for the part transform `T`. The skin is the blend of `K_j =
+ * bindMatrixInverse * B_j * bindMatrix = T^-1 P_j R_j^-1 T`, which cancels `G`
+ * and stays rigid for a rigid or uniformly scaled `T`. All `B_j` share the scale
+ * of `G`, and a common rigid change of frame passes through the blend, so the
+ * shader blends the `B_j` over their scale and applies the two bind matrices once
+ * to the result. A `DualQuaternionSkeleton` states each `B_j` as a unit dual
+ * quaternion with its sign. A plain skeleton's come from its matrices through
+ * Shepperd's method. The influences are summed by weight, divided by the length
+ * of the rotation part and applied to the morphed position. Normals and tangents
+ * turn by the blended rotation, to which `skinNormalVertex` adds what the changing
+ * weights do.
  *
  * The blend is computed once after `skinbase_vertex` and read by the normal and
  * position chunks, so depth and distance shaders, which skip the normal chunk,

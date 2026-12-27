@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshRayQueryOperations as Ray } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,
@@ -9,13 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_SURFACE_PARTS } from "../skin-rig/HUMAN_SURFACE_PARTS";
 import type { IHumanHairCranium } from "./IHumanHairCranium";
 import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 
 /**
  * Index the head, ears and neck once for the hair on them.
  *
- * Every triangle that reaches above the neck's base joint takes part, the ears
+ * Every head or trunk triangle above the neck's base joint takes part, the ears
  * included. The eye centres give the height of the centre, and the
  * skin met fore, aft and to each side at that height gives its place and the
  * two half widths. The vertex is the highest point of the head wall.
@@ -46,10 +50,20 @@ export function prepareHumanHairCranium(
     throw new Error("Draped hair requires indexed skin and material coordinates.");
 
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
+  const parts = new Set(Object.values(HUMAN_SURFACE_PARTS)
+    .filter(({ region }) => region === "head" || region === "ear" || region === "trunk")
+    .flatMap(({ owners }) => owners));
+  const belongs = skin.owners.map((name) => parts.has(name));
   const compact: Map<number, number> = new Map();
   const xyz: number[] = [];
   const faces: number[] = [];
   let crown: number = -Infinity;
+  let extent = 0;
+  const middle: AutoMovieVector3Tuple = [
+    joint("head").x,
+    (left.y + right.y) / 2,
+    (left.z + right.z) / 2,
+  ];
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
@@ -60,6 +74,9 @@ export function prepareHumanHairCranium(
       positions[3 * c + 1]! <= neck
     )
       continue;
+    if (!belongs[skin.coordinates[3 * a]!] &&
+        !belongs[skin.coordinates[3 * b]!] &&
+        !belongs[skin.coordinates[3 * c]!]) continue;
     for (let k: number = 0; k < 3; ++k) {
       const raw: number = k === 0 ? a : k === 1 ? b : c;
       let id: number | undefined = compact.get(raw);
@@ -69,6 +86,8 @@ export function prepareHumanHairCranium(
         const r3: number = 3 * raw;
         const py: number = positions[r3 + 1]!;
         xyz.push(positions[r3]!, py, positions[r3 + 2]!);
+        extent = Math.max(extent, Math.abs(positions[r3]! - middle[0]) +
+          Math.abs(py - middle[1]) + Math.abs(positions[r3 + 2]! - middle[2]));
         if (charts.has(skin.coordinates[r3]!) && py > crown) crown = py;
       }
       faces.push(id);
@@ -99,11 +118,6 @@ export function prepareHumanHairCranium(
       throw new Error("Draped hair requires a closed head at eye height.");
     return hit.distance;
   }
-  const middle: AutoMovieVector3Tuple = [
-    joint("head").x,
-    (left.y + right.y) / 2,
-    (left.z + right.z) / 2,
-  ];
   const front: number = reach(middle, [1, 0, 0]);
   const rear: number = reach(middle, [-1, 0, 0]);
   const centre: AutoMovieVector3Tuple = [
@@ -111,18 +125,37 @@ export function prepareHumanHairCranium(
     middle[1],
     middle[2],
   ];
+  // Cast towards the head from beyond its outermost possible point.
+  // The L1 radius encloses the compact wall about the eye midpoint.
+  // The eye measurements above still use the first wall from the inside.
+  const span = extent + Math.abs(centre[0] - middle[0]);
+  function outer(
+    height: number,
+    [x, y, z]: AutoMovieVector3Tuple,
+  ): number | null {
+    const far = 2 * (span + Math.abs(height));
+    const hit = caster.nearestDetailed(
+      [centre[0] + far * x, centre[1] + height + far * y, centre[2] + far * z],
+      [-x, -y, -z],
+      far,
+    );
+    return hit ? far - hit.distance : null;
+  }
   return {
-    centre, neck,
+    centre,
+    neck,
     breadth: (reach(centre, [0, 0, 1]) + reach(centre, [0, 0, -1])) / 2,
     depth: (front + rear) / 2,
     height: crown - centre[1],
     radius(direction: AutoMovieVector3Tuple): number | null {
-      return caster.nearestDetailed(centre, direction, Infinity)?.distance ?? null;
+      return outer(0, direction);
     },
     girth(height: number, azimuth: number): number | null {
-      return caster.nearestDetailed(
-        [centre[0], centre[1] + height, centre[2]], [Math.cos(azimuth), 0, Math.sin(azimuth)], Infinity,
-      )?.distance ?? null;
+      return outer(height, [
+        AutoMovieGeometryMath.cos(azimuth),
+        0,
+        AutoMovieGeometryMath.sin(azimuth),
+      ]);
     },
   };
 }

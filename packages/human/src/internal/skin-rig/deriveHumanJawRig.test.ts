@@ -50,6 +50,22 @@ describe("deriveHumanJawRig", (): void => {
     close(moved.map((value, k): number => value + left.residual[k]!), condyle, 1e-12, "condyle");
   });
 
+  test.each(["left", "right"])("the remaining lower %s incisor travels nine millimetres either way", (side) => {
+    const teeth = mouth.teeth.filter(({ name }) => name !== `lower.${side === "left" ? "right" : "left"}.centralIncisor`);
+    const one = deriveHumanJawRig({ ...mouth, teeth }, LIMITS);
+    for (const sign of [-1, 1]) {
+      const row = channel(one, sign < 0 ? "jawLeft" : "jawRight");
+      assert.ok(Math.abs(1000 * row.incisorShift[2] - sign * 9) < 1e-9);
+      const pivot: AutoMovieVector3Tuple = [0, 0, sign * 0.049];
+      close(Q.rotate(row.rotation, pivot).map((v, i) => v + row.residual[i]!), pivot, 1e-12, "fixed condyle");
+    }
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const limited = deriveHumanJawRig({ ...mouth, teeth }, { ...LIMITS, mandibularLaterotrusion: 400 }, undefined, notes);
+    assert.deepEqual(notes.map((note) => note.contract), ["the lateral travel of the incisors"]);
+    for (const name of ["jawLeft", "jawRight"] as const)
+      assert.ok(Math.abs(1000 * Math.abs(channel(limited, name).incisorShift[2]) - limited.metric.lateral) < 1e-9);
+  });
+
   test("splits each turn into the jaw's angles in the engine's order", (): void => {
     for (const { flexion, abduction, twist, rotation, channel: name } of rig.channels) {
       const q: AutoMovieQuaternionTuple = Q.multiply(

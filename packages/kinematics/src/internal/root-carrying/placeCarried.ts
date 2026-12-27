@@ -20,10 +20,12 @@ import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { restMotion } from "../frame-moving/restMotion";
 import type { IPasses } from "../leg-solving/IPasses";
+import { borderSpeed } from "../schedule-setting/borderSpeed";
 
 /**
  * Put every body that one relation places whole onto its holder, a holder before what it
- * holds. No solve is needed: the place is a product of three known frames.
+ * holds. No solve is needed: the place is a product of three known frames. On the outer side of the border of
+ * the relation the body has the speed with which it is stated to come or to go.
  *
  * @param pose Every body, with the holders where they are now.
  */
@@ -91,7 +93,15 @@ export function placeCarried(props: {
       AutoMovieKinematicsFrameReading.IPlaced,
       AutoMovieKinematicsFrameReading.IPlaced,
     ];
-    const held: IMoving = hold.at(props.second, props.side);
+    const held: IMoving = closing(
+      hold.at(props.second, props.side),
+      borderSpeed(
+        staging.statements[statement]!,
+        seconds,
+        props.second,
+        props.side,
+      ),
+    );
     const target: IMoving = carryMotion(
       {
         at: holder.at,
@@ -110,4 +120,18 @@ export function placeCarried(props: {
     };
   }
   return { success: true, value: pose };
+}
+
+/** A held place whose second frame also goes along the normal of the first one. */
+function closing(
+  { at, velocity: { linear, angular } }: IMoving,
+  speed: number | null,
+): IMoving {
+  return {
+    at,
+    velocity: {
+      linear: speed === null ? linear : { ...linear, y: linear.y + speed },
+      angular,
+    },
+  };
 }

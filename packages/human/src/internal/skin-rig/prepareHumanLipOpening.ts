@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanOralAnatomy,
@@ -18,9 +21,9 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  * past that turn, leaves the centre of the upper lip on the maxilla and moves
  * the corners by their shares of the lower lip's travel (`HUMAN_LIP_OPENING`).
  *
- * From centre to corner each half-lip follows one cubic Hermite in its
- * resting lateral share. It leaves the centre with zero slope, so the two
- * halves join smoothly, and ends with the slope of `HUMAN_LIP_OPENING`.
+ * Each half-lip starts with the Hermite curve of `HUMAN_LIP_OPENING`.
+ * Towards the corner the two rims come to share the corner's motion.
+ * They retain their resting separation along the joined edge.
  *
  * ESTIMATE: narrowing is odd and linear in the lateral share.
  * What the lower lip sinks past the mandible changes linearly from the free
@@ -112,7 +115,7 @@ export function prepareHumanLipOpening(
     const x: number = 1000 * positions[3 * v]!;
     const z: number = 1000 * lateral(v);
     const lateralDistance: number = Math.abs(z);
-    const radial: number = Math.hypot(
+    const radial: number = AutoMovieGeometryMath.hypot(
       Math.max(0, lateralDistance - width),
       Math.max(0, rear - x),
     ) / width;
@@ -163,9 +166,9 @@ export function prepareHumanLipOpening(
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
     const { corner: [forward, up, outward], edge, border } = HUMAN_LIP_OPENING;
     const rad: number = (motion.flexion * Math.PI) / 180;
-    const rotSin: number = Math.sin(rad);
-    const rotCos: number = Math.cos(rad) - 1;
-    const travel: number = Math.hypot(retreat, fall);
+    const rotSin: number = AutoMovieGeometryMath.sin(rad);
+    const rotCos: number = AutoMovieGeometryMath.cos(rad) - 1;
+    const travel: number = AutoMovieGeometryMath.hypot(retreat, fall);
     /** Shift of the lower lip in the median plane, from its place. */
     function sink(
       x: number,
@@ -185,7 +188,20 @@ export function prepareHumanLipOpening(
       : [retreat, fall];
     const cornerX: number = forward * lowerX;
     const cornerY: number = up * lowerY;
-    const cornerZ: number = outward * Math.hypot(lowerX, lowerY);
+    const cornerZ: number = outward *
+      AutoMovieGeometryMath.hypot(lowerX, lowerY);
+    // ESTIMATE from the unrounded vowels of Bonneau et al. (2009), Table 1.
+    // doi:10.21437/Interspeech.2009-167. For the height B over the
+    // corner distance, the open part falls as B - (B + 0.26) s³.
+    // This is a speech contour. A wide gape stretches the full arc.
+    // ESTIMATE: release the lateral contact between one and one and
+    // a half times the combined height of the two vermilions.
+    const gap: number = Math.max(0, -lowerY) * 1000;
+    const height: number = gap / (2 * width);
+    const contact: number = fade(
+      Math.max(0, Math.min(1, 2 * (gap / (mouth.upper + mouth.lower) - 1))),
+    );
+    const spread: number = height > 0 ? (height + 0.26) / height : 0;
 
     return (
       v: number,
@@ -197,14 +213,23 @@ export function prepareHumanLipOpening(
       if (slot < 0) return;
       const isUpper: boolean = sampleUpper[slot] === 1;
       const w: number = sampleWeight[slot]!;
-      const c: number = sampleCorner[slot]!;
+      const lateral: number = Math.abs(sampleLateral[slot]!);
+      const arc: number = sampleCorner[slot]!;
+      const speech: number = height > 0
+        ? Math.min(1, spread * lateral * lateral * lateral)
+        : arc;
+      const c: number = arc + contact * (speech - arc);
       let dx: number;
       let dy: number;
       if (isUpper) {
         dx = c * cornerX;
         dy = c * cornerY;
       } else {
-        const [baseX, baseY]: [number, number] = sink(rest[0]!, rest[1]!, sampleDepth[slot]!);
+        const [baseX, baseY]: [number, number] = sink(
+          rest[0]!,
+          rest[1]!,
+          sampleDepth[slot]!,
+        );
         dx = baseX + c * (cornerX - baseX);
         dy = baseY + c * (cornerY - baseY);
       }

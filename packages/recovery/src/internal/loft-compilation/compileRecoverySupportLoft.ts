@@ -1,4 +1,7 @@
-import { AutoMovieGeometryConvexSupportLoft } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConvexSupportLoft,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMoviePhysicalYInterval,
@@ -10,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
@@ -36,7 +40,14 @@ export function compileRecoverySupportLoft(
     const budget: IAutoMovieRecoverySupportLoftBudget = settleRecoverySettings(
       given,
       "$input.budget",
-      ["tolerance", "minimumDirectionSine", "maxPlanes", "maxEvents", "maxCells", "maxVertices"],
+      [
+        "tolerance",
+        "minimumDirectionSine",
+        "maxPlanes",
+        "maxEvents",
+        "maxCells",
+        "maxVertices",
+      ],
       findings,
     );
     if (
@@ -52,7 +63,7 @@ export function compileRecoverySupportLoft(
         "invalid-support-recipe: support spans, independent scales and a plane budget required",
       );
     if (
-      recipe.loft.planes.some(({ normal }): boolean => Math.hypot(...normal) === 0)
+      recipe.loft.planes.some(({ normal }): boolean => recoveryNorm(normal) === 0)
     )
       throw new Error("invalid-support-recipe: a plane without a normal has no direction");
     const named: IRecoveryCaptureName = nameRecoveryCapture(
@@ -67,7 +78,7 @@ export function compileRecoverySupportLoft(
     );
     const lengths: number[] = recipe.loft.planes.map(
       (plane: IAutoMovieConvexSupportLoft["planes"][number]): number =>
-        Math.hypot(
+        AutoMovieGeometryMath.hypot(
           plane.normal[0] / recipe.dimensions.widthScale,
           plane.normal[1] / recipe.dimensions.depthScale,
         ),

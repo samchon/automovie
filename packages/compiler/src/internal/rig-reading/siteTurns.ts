@@ -21,9 +21,11 @@ export function siteTurns(
   const about: IAutoMovieVector3 = surface?.type === "line" || aperture !== undefined
     ? { x: 1, y: 0, z: 0 }
     : { x: 0, y: 1, z: 0 };
-  if (surface?.frame === undefined)
-    return { about, count: 2 };
+  if (surface?.frame === undefined) return { about, count: 2 };
   const projected: IAutoMovieVector3 | null =
-    AutoMovieGeometryRigReadingOperations.projectHalfTurnAxis(about, surface.frame);
+    AutoMovieGeometryRigReadingOperations.projectHalfTurnAxis(
+      about,
+      surface.frame,
+    );
   return projected === null ? null : { about: projected, count: 2 };
 }

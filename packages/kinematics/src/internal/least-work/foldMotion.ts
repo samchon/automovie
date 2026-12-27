@@ -7,41 +7,58 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieKinematicsMotionFolding";
+import { standCurve } from "../curve-writing/standCurve";
+import { groupPieces } from "../piece-joining/groupPieces";
+import { indexOverlays } from "../piece-joining/indexOverlays";
 import { correctCurve } from "./correctCurve";
 import { foldCurve } from "./foldCurve";
+import { meetsCorrection } from "./meetsCorrection";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
 import { unitAttitude } from "./unitAttitude";
-import { standCurve } from "../curve-writing/standCurve";
 
 /**
  * Fold the corrections into the movement of every body and write each curve with the
  * knots that it needs.
  *
  * Only equal numbers are joined, so the movement does not change and no tolerance is
- * spent. A root or a coordinate that the demand names at no time has no curve, and a
- * coordinate then keeps the value with which its body begins.
+ * spent. What the demand names at no time takes no correction: a root keeps its curves,
+ * because a body is somewhere at every second, and a coordinate has none and keeps the
+ * value with which its body begins.
+ *
+ * A curve that stays as it is keeps its identity, and so does a body with such curves alone.
  */
 export function foldMotion({
   pieces,
   corrections,
   demand,
   last = false,
+  replay,
 }: AutoMovieKinematicsMotionFolding.IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-  const fault: string | null = findFault(pieces, corrections);
+  const byBody = indexBodies(corrections);
+  const fault: string | null = findFault(pieces, corrections, byBody);
   if (fault !== null)
     return refuseLeastWork("AutoMovieKinematicsMotionFolding.fold", {
       kind: "conflict",
       value: corrections.length,
-      expected: "Corrections of one body that follow each other, each in the frame of the movement that it lies on",
+      expected: "Corrections of one body that follow each other or move unlike joints, each in the frame of the movement that it lies on",
       reason: fault,
-      fix: "Join the corrections that overlap, and state each in the frame of its movement.",
+      fix: "Join the corrections that change one number at one time, and state each in the frame of its movement.",
     });
+  const read = readOf(demand);
   return {
     success: true,
     value: pieces.map((one: IAutoMovieResolvedPieces) =>
-      foldBody(one, corrections, readOf(demand, one), last),
+      foldBody(
+        one,
+        byBody.get(one.body)?.(one.interval).sort(indexOverlays.byPriority).map((
+          { piece },
+        ) => piece) ?? [],
+        read(one.body),
+        last,
+        replay,
+      ),
     ),
   };
 }
@@ -54,18 +71,23 @@ interface IRead {
 
 function readOf(
   demand: AutoMovieKinematicsMotionFolding.IProps["demand"],
-  { body }: IAutoMovieResolvedPieces,
-): IRead {
-  if (demand === null) return { root: true, coordinate: (): boolean => true };
-  const own = demand.unknowns.filter(({ unknown }): boolean => unknown.body === body).map(
-    ({ unknown }) => unknown,
-  );
-  const coordinates: ReadonlySet<number> = new Set(
-    own.flatMap((one): number[] => Array.from(one.coordinates)),
-  );
-  return {
-    root: own.some(({ root }): boolean => root),
-    coordinate: (number: number): boolean => coordinates.has(number),
+): (body: number) => IRead {
+  const all: IRead = { root: true, coordinate: () => true };
+  const none: IRead = { root: false, coordinate: () => false };
+  if (demand === null) return () => all;
+  const byBody: Map<number, { root: boolean; coordinates: Set<number> }> = new Map();
+  for (const { unknown: { body, root, coordinates } } of demand.unknowns) {
+    let own = byBody.get(body);
+    if (own === undefined)
+      byBody.set(body, own = { root, coordinates: new Set() });
+    own.root ||= root;
+    for (const coordinate of coordinates) own.coordinates.add(coordinate);
+  }
+  return (body) => {
+    const own = byBody.get(body);
+    return own === undefined
+      ? none
+      : { root: own.root, coordinate: (number) => own.coordinates.has(number) };
   };
 }
 
@@ -74,6 +96,7 @@ function foldBody(
   corrections: readonly IAutoMovieResolvedPieces[],
   read: IRead,
   last: boolean,
+  replay: AutoMovieKinematicsMotionFolding.IProps["replay"],
 ): IAutoMovieResolvedPieces {
   const { interval } = piece;
   const once = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => (last
@@ -94,7 +117,7 @@ function foldBody(
       const added: IAutoMovieStagedCurve | null = partOf(correction);
       if (added !== null) sum = correctCurve(sum, added, common);
     }
-    return sum.repeats === undefined ? foldCurve(sum) : sum;
+    return sum.repeats === undefined ? foldCurve(sum, replay) : sum;
   };
 
   const still: Float64Array = piece.still.slice();
@@ -121,7 +144,7 @@ function foldBody(
   );
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
-    if (curve === null || !read.root) return null;
+    if (curve === null || !read.root) return curve;
     const hasCorrection: boolean = own.some(
       ({ correction }) => correction[name] !== null,
     );
@@ -152,11 +175,19 @@ function foldBody(
       }
       return standCurve(name, folded, interval);
     }
-    return once(name === "attitude" && hasCorrection ? unitAttitude(folded) : folded);
+    return once(
+      name === "attitude" && hasCorrection ? unitAttitude(folded) : folded,
+    );
   };
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(
     [root("place"), root("attitude"), ...coordinates],
   );
+  if (
+    place === piece.place && attitude === piece.attitude &&
+    shared.every((curve, index) => curve === piece.coordinates[index]) &&
+    still.every((value, index) => Object.is(value, piece.still[index]))
+  )
+    return piece;
   return {
     ...piece,
     place: place!,
@@ -166,21 +197,40 @@ function foldBody(
   };
 }
 
-/** Say which correction has no movement to lie on, or lies on another correction. */
+/** Keep input priority for both the first conflict witness and the addition order. */
+function indexBodies(pieces: readonly IAutoMovieResolvedPieces[]) {
+  return new Map(
+    [...groupPieces(pieces)].map(([body, list]) => [body, indexOverlays(list)]),
+  );
+}
+
+/** Say which correction has no movement to lie on, or changes what another one changes. */
 function findFault(
   pieces: readonly IAutoMovieResolvedPieces[],
   corrections: readonly IAutoMovieResolvedPieces[],
+  byBody: ReturnType<typeof indexBodies>,
 ): string | null {
-  for (const [index, correction] of corrections.entries()) {
+  const cursor: Map<number, number> = new Map();
+  const moved = corrections.length === 0 ? null : indexBodies(pieces);
+  for (const correction of corrections) {
+    const index = cursor.get(correction.body) ?? 0;
+    cursor.set(correction.body, index + 1);
     const { start, end } = correction.interval;
-    const other: IAutoMovieResolvedPieces | undefined = corrections
-      .slice(index + 1)
-      .find((one: IAutoMovieResolvedPieces): boolean => overlap(one, correction) !== null);
-    if (other !== undefined)
-      return `Two corrections of body ${correction.body} overlap, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
-    for (const piece of pieces) {
+    const own = byBody.get(correction.body)!(correction.interval);
+    for (const { priority, piece: other } of own.sort(
+      indexOverlays.byPriority,
+    )) {
+      if (priority <= index) continue;
+      if (meetsCorrection(other, correction))
+        return `Two corrections of body ${correction.body} change one number at one time, from ${start} to ${end} s and from ${other.interval.start} to ${other.interval.end} s.`;
+    }
+    if (correction.place === null && correction.attitude === null) continue;
+    for (
+      const { piece } of
+      moved!.get(correction.body)?.(correction.interval).sort(indexOverlays.byPriority) ??
+      []
+    ) {
       if (overlap(piece, correction) === null) continue;
-      if (correction.place === null && correction.attitude === null) continue;
       if (piece.holder !== correction.holder)
         return `The correction of body ${correction.body} from ${start} to ${end} s states its root in another frame than the movement.`;
       if (

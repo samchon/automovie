@@ -139,8 +139,8 @@ export function buildCarriedSurfaceMeshes(props: {
         );
         if (!props.isFeed)
           sealMesh.onBeforeRender = (): void => {
-            sealMaterial.map = layerMaterial.map;
-          };
+          sealMaterial.map = layerMaterial.map;
+        };
         sealMesh.renderOrder = props.sealOrder;
         seals.push(sealMesh);
       }
@@ -174,8 +174,8 @@ export function buildCarriedSurfaceMeshes(props: {
         > = new THREE.Mesh(sliceGeometry, sealMaterial);
         if (!props.isFeed)
           sealMesh.onBeforeRender = (): void => {
-            sealMaterial.map = layerMaterial.map;
-          };
+          sealMaterial.map = layerMaterial.map;
+        };
         fixShadowRole(sealMesh, { cast: false, receive: false });
         sealMesh.renderOrder = props.sealOrder;
         seals.push(sealMesh);

@@ -8,8 +8,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
-import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 import { makeupCoat } from "./makeupCoat";
 
@@ -37,23 +37,15 @@ export function createMakeupBrush(
   const buttRadius = scaled(0.5, quantity<Dimension>("buttDiameter"));
   const belly = quantity<Dimension>("bristleBelly");
   const restSpan = sum<Dimension>(sum(handleLength, ferruleLength), belly);
-  const cosTilt = {
-    function: "cos" as const,
-    of: {
-      function: "atan" as const,
-      of: {
-        operator: "/" as const,
-        left: difference<Dimension>(bristleRadius, buttRadius),
-        right: restSpan,
-      },
-    },
-  };
   const head = {
     type: "loft",
     outer: [
       { y: 0, radius: ferruleRadius },
       { y: belly, radius: bristleRadius },
-      { y: bristleLength, radius: scaled(0.5, quantity<Dimension>("bristleTip")) },
+      {
+        y: bristleLength,
+        radius: scaled(0.5, quantity<Dimension>("bristleTip")),
+      },
     ],
   } as const;
   const coat =
@@ -165,20 +157,16 @@ export function createMakeupBrush(
     ],
     connections: [
       {
-        // The butt and the widest bristles lie on the table, so the axis runs
-        // from the one's radius to the other's.
+        // The lower edge of the butt lies on the table, and the axis rises toward
+        // the widest bristles by as much as they are wider.
         parent: {
           part: null,
-          offset: { y: { operator: "*", left: buttRadius, right: cosTilt } },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
               to: {
                 part: null,
-                offset: {
-                  y: { operator: "*", left: bristleRadius, right: cosTilt },
-                  z: { operator: "*", left: restSpan, right: cosTilt },
-                },
+                offset: { y: difference(bristleRadius, buttRadius), z: restSpan },
               },
             },
           },
@@ -186,6 +174,7 @@ export function createMakeupBrush(
         child: {
           part: "handle",
           align: { y: "min" },
+          offset: { z: scaled(-1, buttRadius) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },

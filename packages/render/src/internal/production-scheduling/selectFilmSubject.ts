@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieFilmOptics,
@@ -16,7 +15,10 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { bindDrawnSources } from "../drawn-sources/bindDrawnSources";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
@@ -50,7 +52,7 @@ import { refuseFilmMount } from "./refuseFilmMount";
 export function selectFilmSubject(
   name: string,
   film: IAutoMovieRenderFilm,
-  readEvents: (film: IAutoMovieCompilerFilm, reader: IAutoMovieProductionReader) =>
+  readEvents: (film: IStatelessCompilerFilm, reader: IAutoMovieProductionReader) =>
     ReturnType<IAutoMovieCompilerFilm["events"]> = (film, reader) => film.events(
       reader,
     ),
@@ -81,14 +83,19 @@ export function selectFilmSubject(
       let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
         production.events;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
+      let layout: IAutoMovieProductionReader["layout"] | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
+      let playAt: ReturnType<typeof preparePlacedPlay> | undefined;
       let bodies: IFilmBodies | undefined;
       if (reader !== undefined) {
-        const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
-          timeline = productionTimeline(reader.layout);
-          bodies = prepareFilmBodies(reader, playback?.bodies);
-          const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
+          layout = reader.layout;
+          timeline = productionTimeline(layout);
+          let index: ReturnType<typeof preparePlacedPlay> | undefined;
+          playAt = (seconds, shot) =>
+            (index ??= preparePlacedPlay(reader, layout))(seconds, shot);
+          bodies = prepareFilmBodies(reader, playback?.bodies, layout, playAt);
+          const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
@@ -104,8 +111,6 @@ export function selectFilmSubject(
             error,
             "Played cue projection and film disposal both failed",
           );
-        } finally {
-          compiler.close();
         }
       }
 
@@ -132,7 +137,7 @@ export function selectFilmSubject(
         reader === undefined
           ? undefined
           : (filmTime, window, exact): ReturnType<IReadDiagnostics> =>
-              (missed ??= prepareStagingReports(reader, diagnosticFrame))(filmTime, window, exact);
+              (missed ??= prepareStagingReports(reader, diagnosticFrame, layout))(filmTime, window, exact);
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
@@ -279,10 +284,11 @@ export function selectFilmSubject(
                 shot: string,
                 time: number,
                 seconds: number,
+                entryId?: string,
               ): Promise<void> => {
                 await production.ready?.(clamp(seconds));
                 seekShot(shot, time, clamp(seconds));
-                bodies?.place(clamp(seconds), { shot, time });
+                bodies?.place(clamp(seconds), { shot, time, ...(entryId === undefined ? {} : { entryId }) });
               },
             }),
         dispose: (): void => production.dispose(),
@@ -290,7 +296,7 @@ export function selectFilmSubject(
       const mounted: IAutoMovieRenderDrawScene =
         production.drawn === undefined
           ? subject
-          : bindDrawnSources(subject, production.drawn, clamp);
+          : bindDrawnSources(subject, production.drawn, clamp, playAt);
       // Only the stock observer with its automatic layers and checks may
       // serve a second draw from the same settled placement.
       if (

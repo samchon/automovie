@@ -1,7 +1,9 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
+  IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
+  IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type {
@@ -71,6 +73,8 @@ export interface IPasses {
   readonly readHolders: typeof AutoMovieKinematicsHolderReading.read;
   readonly orderStretches: typeof AutoMovieKinematicsStretchOrder.order;
   readonly orderSolve: typeof AutoMovieKinematicsSolveOrder.order;
+  /** Prepare an order reader for one play. Absent, use the local reader. */
+  readonly bindOrder?: () => IPasses["orderSolve"];
   readonly readContacts: typeof AutoMovieKinematicsContactReading.read;
   readonly measureSupport: typeof AutoMovieKinematicsMassSupport.measure;
   readonly boundReach: typeof AutoMovieKinematicsReach.bound;
@@ -90,6 +94,14 @@ export interface IPasses {
   readonly prepareSurfaces: <Stage extends { readonly bodies: readonly { readonly rig: IAutoMovieResolvedRig }[] }>(
     stage: Stage,
   ) => Stage;
+
+  /**
+   * Gives where the bodies of a staging begin, kept by a play for everything that asks in it.
+   * Absent, `placeStarts` places them for each question.
+   */
+  readonly startsOf?: (
+    staging: IAutoMovieResolvedStaging,
+  ) => IAutoMovieStagingResult<IAutoMovieResolvedPose>;
 
   /**
    * Names something that is played otherwise than it was declared, at its place in the

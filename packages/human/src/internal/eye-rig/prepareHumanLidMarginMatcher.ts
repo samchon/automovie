@@ -216,15 +216,27 @@ export function prepareHumanLidMarginMatcher(
       const s2: number = partnerShares[base + 2]!;
       const { rest, gap }: IHumanLidPoint = points.get(v)!;
       const way: number = isUpper[i] === 1 ? blink : 1 - blink;
-      const mix0: number = (0 + s0 * p0.rest[0] + s1 * p1.rest[0]) + s2 * p2.rest[0];
-      const mix1: number = (0 + s0 * p0.rest[1] + s1 * p1.rest[1]) + s2 * p2.rest[1];
-      const mix2: number = (0 + s0 * p0.rest[2] + s1 * p1.rest[2]) + s2 * p2.rest[2];
+      const mix0: number = (0 +
+        s0 * p0.rest[0] +
+        s1 * p1.rest[0]) +
+        s2 * p2.rest[0];
+      const mix1: number = (0 +
+        s0 * p0.rest[1] +
+        s1 * p1.rest[1]) +
+        s2 * p2.rest[1];
+      const mix2: number = (0 +
+        s0 * p0.rest[2] +
+        s1 * p1.rest[2]) +
+        s2 * p2.rest[2];
       const met0: number = rest[0] + way * (mix0 - rest[0]);
       const met1: number = rest[1] + way * (mix1 - rest[1]);
       const met2: number = rest[2] + way * (mix2 - rest[2]);
       const size: number = hypot(met0, met1, met2);
       const mixGap: number = (0 + s0 * p0.gap + s1 * p1.gap) + s2 * p2.gap;
-      const scale: number = (radius(met0 / size, met1 / size, met2 / size) + (gap + mixGap) / 2) / size;
+      const scale: number = (radius(met0 / size, met1 / size, met2 / size) +
+        (gap +
+        mixGap) / 2) /
+        size;
       const weight: number = weights[i]!;
       const closedV: AutoMovieVector3Tuple = closed.get(v)!;
       result.set(v, [
@@ -253,5 +265,6 @@ function share(station: number, cos: (radians: number) => number): number {
 
 /** The shorter way round the ring, in stations. */
 function turn(way: number): number {
-  return way - HUMAN_LID_RING.stations * Math.round(way / HUMAN_LID_RING.stations);
+  return way -
+    HUMAN_LID_RING.stations * Math.round(way / HUMAN_LID_RING.stations);
 }

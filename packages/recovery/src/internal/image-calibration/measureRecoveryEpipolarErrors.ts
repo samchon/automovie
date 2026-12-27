@@ -55,7 +55,9 @@ export function measureRecoveryEpipolarErrors(
       const denom: number = AutoMovieGeometryMath.hypot(norm1, norm2);
       const signedSampsonPx: number = incidence / denom;
       const absInc: number = Math.abs(incidence);
-      const symmetricPointLinePx: number = (absInc / norm1 + absInc / norm2) / 2;
+      const symmetricPointLinePx: number = (absInc / norm1 +
+        absInc / norm2) /
+        2;
       if (
         signedSampsonPx > -Infinity &&
         signedSampsonPx < Infinity &&

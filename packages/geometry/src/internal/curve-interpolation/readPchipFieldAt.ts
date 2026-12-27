@@ -1,3 +1,4 @@
+import { locateSpan } from "../sorted-search/locateSpan";
 import { evaluatePchipPowers } from "./evaluatePchipPowers";
 
 /**
@@ -11,8 +12,7 @@ export function readPchipFieldAt(
   value: number,
   order: 0 | 1 | 2,
 ): number[] {
-  let i: number = 0;
-  while (i < x.length - 2 && value >= x[i + 1]!) i++;
+  const i: number = locateSpan(x, value);
   const offset: number = value - x[i]!;
   return coefficients[i]!.map((c: readonly number[]): number =>
     evaluatePchipPowers(c, offset, order),

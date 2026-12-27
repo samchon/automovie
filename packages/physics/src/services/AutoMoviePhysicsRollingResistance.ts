@@ -27,7 +27,9 @@ export namespace AutoMoviePhysicsRollingResistance {
    * that generates the rolling-resistance moment `M_rr = leverArm * N`.
    * Zero resistance is valid. Invalid measurements have no lever arm.
    */
-  export function leverArm(props: ILeverArmProps): IAutoMovieStagingResult<number> {
+  export function leverArm(
+    props: ILeverArmProps,
+  ): IAutoMovieStagingResult<number> {
     return rollingLeverArm(props);
   }
 }

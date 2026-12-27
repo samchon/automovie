@@ -46,8 +46,7 @@ export const BED_BANDS: Readonly<
       BED_HEIGHT,
     ),
   },
-  mattress: {
-  },
+  mattress: {},
   hospital: {
     width: AutoMovieArchetypeBand.value(
       "m",
@@ -110,7 +109,10 @@ export const BED_BANDS: Readonly<
     rail: AutoMovieArchetypeBand.value(
       "m",
       26 * AutoMovieArchetypeUnits.INCH,
-      noted(BED_CRIB, "the rail's top above the support at its lowest; the model takes the least"),
+      noted(
+        BED_CRIB,
+        "the rail's top above the support at its lowest; the model takes the least",
+      ),
     ),
     height: AutoMovieArchetypeBand.value(
       "m",
@@ -120,12 +122,23 @@ export const BED_BANDS: Readonly<
     thickness: AutoMovieArchetypeBand.value(
       "m",
       6 * AutoMovieArchetypeUnits.INCH,
-      noted(BED_CRIB, "the mattress's greatest thickness, which the model takes"),
+      noted(
+        BED_CRIB,
+        "the mattress's greatest thickness, which the model takes",
+      ),
     ),
   },
   bunk: {
-    width: AutoMovieArchetypeBand.value("m", 0.9, noted(BED_MYDAL, "the mattress")),
-    length: AutoMovieArchetypeBand.value("m", 2, noted(BED_MYDAL, "the mattress")),
+    width: AutoMovieArchetypeBand.value(
+      "m",
+      0.9,
+      noted(BED_MYDAL, "the mattress"),
+    ),
+    length: AutoMovieArchetypeBand.value(
+      "m",
+      2,
+      noted(BED_MYDAL, "the mattress"),
+    ),
     overallLength: AutoMovieArchetypeBand.value("m", 2.06, BED_MYDAL),
     overallWidth: AutoMovieArchetypeBand.value("m", 0.97, BED_MYDAL),
     height: AutoMovieArchetypeBand.value("m", 1.57, BED_MYDAL),

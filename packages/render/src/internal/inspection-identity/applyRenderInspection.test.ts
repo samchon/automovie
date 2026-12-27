@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
-  IAutoMovieConstructionCurve,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
@@ -20,9 +18,10 @@ import {
 import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import { readMarkPolyline } from "../test/render/readMarkPolyline";
 import { singleMaterial } from "../test/render/singleMaterial";
+import { isDrawn } from "../three-kinds/isDrawn";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
+import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
 import { applyRenderInspection } from "./applyRenderInspection";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 
@@ -75,7 +74,7 @@ describe("applyRenderInspection", (): void => {
   function close(actual: readonly number[], expected: readonly number[], name: string): void {
     assert.equal(actual.length, expected.length, name);
     for (const [index, value] of actual.entries())
-      assert.ok(Math.abs(value - (expected[index] ?? NaN)) <= TOLERANCE, `${name}: ${actual.join(",")}`);
+      assert.ok(Math.abs(value - expected[index]!) <= TOLERANCE, `${name}: ${actual.join(",")}`);
   }
 
   test("draws a floor grid's lines, axes and origin, one path per line named by its coordinate", (): void => {
@@ -213,6 +212,50 @@ describe("applyRenderInspection", (): void => {
     }
   });
 
+  test("draws another pass as if it were applied anew, over the same marks", (): void => {
+    const request: IAutoMovieInspectionRequest = InspectionScene.ask({
+      parts: ["left", "joint"],
+      marks: ["edge", "joint"],
+      color: [{ pattern: "left", color: 0x336699 }],
+      section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+      layers: ["left"],
+    });
+    const marks: IAutoMovieMark[] = [
+      // In the colour the faces pass reserves for the front of a surface.
+      InspectionScene.mark("joint", "joint", INSPECTION_PALETTE.front, { type: "segments", points: [0, 0, 0, 1, 0, 0] }),
+    ];
+    function build(shade: string): { scene: THREE.Scene; own: unknown[]; handle: IAutoMovieRenderInspectionHandle } {
+      const scene: THREE.Scene = InspectionScene.scene(InspectionScene.quad("left"), InspectionScene.quad("right", 2));
+      const own: unknown[] = scene.children.map((object): unknown => (object as THREE.Mesh).material);
+      return { scene, own, handle: applyRenderInspection({ scene, request: { ...request, shade }, marks }) };
+    }
+    function look({ scene, handle }: ReturnType<typeof build>): unknown {
+      const drawn: unknown[] = [];
+      scene.traverse((object: THREE.Object3D): void => {
+        if (!isDrawn(object)) return;
+        const material: THREE.Material = singleMaterial(object.material);
+        drawn.push([object.name, object.type, object.layers.mask, material.type, material.clippingPlanes?.length ?? 0]);
+      });
+      return { drawn, legend: handle.legend, selected: handle.selected, effects: handle.effects };
+    }
+    const kept: ReturnType<typeof build> = build("beauty");
+    const strokes: readonly THREE.Object3D[] = InspectionScene.strokes(kept.scene);
+    assert.ok(strokes.length !== 0);
+    for (const shade of ["faces", "clay", "depth", "outline", "beauty"]) {
+      const anew: ReturnType<typeof build> = build(shade);
+      kept.handle.shade(shade);
+      assert.deepEqual(look(kept), look(anew), shade);
+      const now: ReadonlySet<THREE.Object3D> = new Set(InspectionScene.strokes(kept.scene));
+      assert.ok(strokes.every((line): boolean => now.has(line)), `${shade} built its marks again`);
+      assert.throws((): void => kept.handle.shade("no such pass"));
+      assert.deepEqual(look(kept), look(anew), `${shade} after a refused pass`);
+      anew.handle.restore();
+    }
+    kept.handle.restore();
+    assert.deepEqual(kept.scene.children.map((object): unknown => (object as THREE.Mesh).material), kept.own);
+    assert.equal(kept.handle.effects, 0);
+  });
+
   test("paints flags separately from their recoloured kind as a new mark set is applied", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const mark = (path: string, flagged: boolean): IAutoMovieMark => ({
@@ -284,21 +327,10 @@ describe("selection", (): void => {
   test("selects objects and marks by one path grammar", (): void => {
     const hero: THREE.Mesh = InspectionScene.quad("hero");
     const stage: THREE.Scene = InspectionScene.scene(hero);
-    function ring(n: number, z: number) {
-      return {
-        id: `torso/section/${n}`,
-        kind: "section" as const,
-        part: "torso",
-        closed: true,
-        points: [0, 0, z, 1, 0, z, 0, 1, z],
-        flagged: false,
-      };
-    }
-    const marks: IAutoMovieMark[] =
-      AutoMovieGeometryConstruction.markConstructionCurves(
-        [ring(0, 0), ring(1, 1), ring(2, 2)],
-        "hero",
-      );
+    const marks: IAutoMovieMark[] = [0, 1, 2].map((n: number): IAutoMovieMark => ({
+      path: `hero/torso/section/${n}`, kind: "curve/section", label: "section curve", color: 0x59a0f4, flagged: false,
+      anchor: "hero", shape: { type: "polyline", closed: true, points: [0, 0, n, 1, 0, n, 0, 1, n] },
+    }));
 
     // 1. One curve.
     const one: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply(
@@ -1318,117 +1350,33 @@ describe("curves and defects", (): void => {
    *
    * Scenarios:
    *
-   * 1. `markConstructionCurves` turns a closed section ring, an open guide and a
-   *    flagged axis of a form built into `panel` into marks of kinds
-   *    `curve/section`, `curve/guide` and `curve/axis` at paths `panel/<id>`,
-   *    anchored to `panel`, sharing the curves' points, flagged where the curve
-   *    was.
-   * 2. Drawn under `marks=curve`, the ring's four sides, the guide's one segment and
-   *    the axis's one segment lie at the authored points carried by `panel`'s
-   *    placement, in blue `59a0f4`, green `59cb89` and the flag magenta, and the
-   *    legend counts one section curve, one guide curve and one flagged axis
-   *    curve.
-   * 3. A two-metre quad under `marks=defect/open` has four open edges, drawn as four
+   * 1. Drawn under `marks=curve`, the four sides of a closed section ring, the one
+   *    segment of an open guide and that of a flagged axis lie at the authored
+   *    points carried by `panel`'s placement, in blue `59a0f4`, green `59cb89`
+   *    and the flag magenta, and the legend counts one section curve, one guide
+   *    curve and one flagged axis curve.
+   * 2. A two-metre quad under `marks=defect/open` has four open edges, drawn as four
    *    segments on its boundary in red `ff3b30`, at paths `open/defect/open/0` to
    *    `3`, counted as four `open edge`.
-   * 4. After the quad's first vertex moves and `update` runs, the edge marks at that
+   * 3. After the quad's first vertex moves and `update` runs, the edge marks at that
    *    vertex follow it.
-   * 5. Only the asked kinds are measured: `defect/degenerate` on the same quad draws
+   * 4. Only the asked kinds are measured: `defect/degenerate` on the same quad draws
    *    nothing and adds no legend entry.
    *
    */
   test("draws construction curves and measured mesh defects at their positions and colours", (): void => {
-    // 1. The producer.
-    function curve(
-      id: string,
-      kind: IAutoMovieConstructionCurve.Kind,
-      closed: boolean,
-      points: number[],
-      flagged: boolean = false,
-    ): IAutoMovieConstructionCurve {
+    // 1. Drawn curves.
+    function curve(kind: string, color: number, points: number[], closed: boolean, flagged: boolean): IAutoMovieMark {
       return {
-        id,
-        kind,
-        part: "torso",
-        closed,
-        points,
-        flagged,
+        path: `panel/torso/${kind}`, kind: `curve/${kind}`, label: `${kind} curve`, color, flagged,
+        anchor: "panel", shape: { type: "polyline", points, closed },
       };
     }
-    const ring: IAutoMovieConstructionCurve = curve(
-      "torso/section/0",
-      "section",
-      true,
-      [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
-    );
-    const guide: IAutoMovieConstructionCurve = curve(
-      "torso/guide/0",
-      "guide",
-      false,
-      [0, 0, 0, 0, 1, 0],
-    );
-    const axis: IAutoMovieConstructionCurve = curve(
-      "torso/axis",
-      "axis",
-      false,
-      [0, 0, -1, 0, 0, 1],
-      true,
-    );
-    const marks: IAutoMovieMark[] =
-      AutoMovieGeometryConstruction.markConstructionCurves(
-        [ring, guide, axis],
-        "panel",
-      );
-    assert.deepEqual(marks.map((mark: IAutoMovieMark) => [
-        mark.path,
-        mark.kind,
-        mark.label,
-        mark.color,
-        mark.flagged,
-        mark.anchor,
-        mark.shape.type,
-      ]),
-      [
-        [
-          "panel/torso/section/0",
-          "curve/section",
-          "section curve",
-          0x59a0f4,
-          false,
-          "panel",
-          "polyline",
-        ],
-        [
-          "panel/torso/guide/0",
-          "curve/guide",
-          "guide curve",
-          0x59cb89,
-          false,
-          "panel",
-          "polyline",
-        ],
-        [
-          "panel/torso/axis",
-          "curve/axis",
-          "axis curve",
-          0x00e5ff,
-          true,
-          "panel",
-          "polyline",
-        ],
-      ],
-    );
-    assert.ok(readMarkPolyline(marks[0]).points === ring.points &&
-        readMarkPolyline(marks[0]).closed &&
-        !readMarkPolyline(marks[1]).closed,
-    );
-    assert.deepEqual(AutoMovieGeometryConstruction.markConstructionCurves([guide], "").map(
-        (mark: IAutoMovieMark) => [mark.path, mark.anchor],
-      ),
-      [["torso/guide/0", ""]],
-    );
-
-    // 2. Drawn curves.
+    const marks: IAutoMovieMark[] = [
+      curve("section", 0x59a0f4, [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], true, false),
+      curve("guide", 0x59cb89, [0, 0, 0, 0, 1, 0], false, false),
+      curve("axis", 0x00e5ff, [0, 0, -1, 0, 0, 1], false, true),
+    ];
     const panel: THREE.Mesh = InspectionScene.quad("panel", 3);
     const form: THREE.Scene = InspectionScene.scene(panel);
     const curves: IAutoMovieRenderInspectionHandle =
@@ -1457,7 +1405,7 @@ describe("curves and defects", (): void => {
     ]);
     curves.restore();
 
-    // 3. Measured open edges.
+    // 2. Measured open edges.
     const open: THREE.Mesh = InspectionScene.quad("open");
     const torn: THREE.Scene = InspectionScene.scene(open);
     const edges: IAutoMovieRenderInspectionHandle =
@@ -1500,7 +1448,7 @@ describe("curves and defects", (): void => {
       ],
     );
 
-    // 4. The marks follow a moved vertex.
+    // 3. The marks follow a moved vertex.
     const position: THREE.BufferAttribute = open.geometry.getAttribute(
       "position",
     ) as THREE.BufferAttribute;
@@ -1519,7 +1467,7 @@ describe("curves and defects", (): void => {
     );
     edges.restore();
 
-    // 5. Only asked kinds.
+    // 4. Only asked kinds.
     const absent: IAutoMovieRenderInspectionHandle =
       AutoMovieRenderInspection.apply({
         scene: torn,
@@ -1975,6 +1923,8 @@ describe("restore", (): void => {
       ],
       [2, true, true, 1, 1, true, null, false],
     );
+    // The shade's materials wait for its next picture, and go with the scene's own.
+    for (const material of own.flat()) material.dispose();
     assert.deepEqual(disposed.size,
       watched.size,
     );

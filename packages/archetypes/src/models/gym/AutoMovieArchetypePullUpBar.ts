@@ -6,10 +6,13 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
-import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A bar on two posts to hang or swing from: a pull-up bar or a horizontal bar. */
 export namespace AutoMovieArchetypePullUpBar {
@@ -27,6 +30,9 @@ export namespace AutoMovieArchetypePullUpBar {
    * stated. The channel `barSag` says how many metres the middle then lies below its
    * place at rest, up to `sag`. The staging sets it.
    *
+   * Use `detail: "high"` for a bar with beads at its fixings, capped posts and bolted floor
+   * plates.
+   *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.
    * @returns A model declaration for the compiler.
@@ -38,7 +44,12 @@ export namespace AutoMovieArchetypePullUpBar {
     AutoMovieArchetypePullUpBar.Affordance,
     AutoMovieArchetypePullUpBar.Dimension
   > {
-    return createPullUpBarArchetype(params, seed);
+    const { detail, ...bar } = params;
+    return dressModel(
+      createPullUpBarArchetype(bar, seed),
+      detail,
+      TRAINING_DRESSES.pullUpBar,
+    );
   }
 
   /**
@@ -99,7 +110,7 @@ export namespace AutoMovieArchetypePullUpBar {
    * The norm's measure holds for each size of a horizontal bar left out. Its
    * height is stated by the bar's axis or by its upper edge.
    */
-  export type IParams = Partial<Record<Dimension, number>> & {
+  export type IParams = Partial<Record<Dimension, number>> & AutoMovieArchetypeDetail.IOptions & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

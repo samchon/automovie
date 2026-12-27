@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { mergeMeshes } from "../mesh-building/mergeMeshes";
 import { transformMesh } from "../mesh-building/transformMesh";
 import type { IModelForm } from "../model-form/IModelForm";
@@ -18,7 +19,6 @@ import { growthPlan } from "../model-vegetation/growthPlan";
 import { growthTwigs } from "../model-vegetation/growthTwigs";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add, distance } from "../vectors/vector3";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Stretch a copy of the element over every section of every limb.

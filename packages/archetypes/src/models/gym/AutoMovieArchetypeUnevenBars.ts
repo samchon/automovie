@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
+import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
 import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "../../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
 import { createUnevenBarsArchetype } from "../../internal/suspended-apparatus/createUnevenBarsArchetype";
-import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The uneven bars of women's gymnastics: a low and a high rail on guyed posts. */
 export namespace AutoMovieArchetypeUnevenBars {
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeUnevenBars {
    * The channels `lowBarSag` and `highBarSag` say how many metres the middle of each
    * rail lies below its place at rest, up to `sag`. The staging sets them.
    *
+   * Use `detail: "high"` for foot plates that bolts hold down.
+   *
    * @param params Installed mass, regulation dimensions and source.
    * @param seed Selects unspecified dimensions within their tolerances.
    * @returns A model declaration for the compiler.
@@ -32,7 +37,12 @@ export namespace AutoMovieArchetypeUnevenBars {
     AutoMovieArchetypeUnevenBars.Affordance,
     AutoMovieArchetypeUnevenBars.Dimension
   > {
-    return createUnevenBarsArchetype(params, seed);
+    const { detail, ...bars } = params;
+    return dressModel(
+      createUnevenBarsArchetype(bars, seed),
+      detail,
+      SUSPENDED_DRESSES.unevenBars,
+    );
   }
 
   /* The competition uneven bars dimensions and named grips. */
@@ -86,7 +96,10 @@ export namespace AutoMovieArchetypeUnevenBars {
   export const COLORS: Readonly<Record<Colored, string>> = SUSPENDED_COLORS.unevenBars;
 
   /** Fixed dimension overrides and the scene model id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

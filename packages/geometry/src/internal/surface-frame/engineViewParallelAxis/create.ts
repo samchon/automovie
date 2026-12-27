@@ -30,15 +30,11 @@ export function create(
   const tolerance: number = 64 * Number.EPSILON;
   const normU: number = hypotBinary64(U[0], U[1], U[2]);
   const normV: number = hypotBinary64(V[0], V[1], V[2]);
+  // Check unit lengths first so products in the dot cannot overflow.
+  if (Math.abs(normU - 1) > tolerance || Math.abs(normV - 1) > tolerance)
+    return refuseGeometry("surface", "parallel chart directions must be unit and perpendicular");
   const dotUV: number = U[0] * V[0] + U[1] * V[1] + U[2] * V[2];
-  if (
-    !Number.isFinite(normU) ||
-    !Number.isFinite(normV) ||
-    !Number.isFinite(dotUV) ||
-    Math.abs(normU - 1) > tolerance ||
-    Math.abs(normV - 1) > tolerance ||
-    Math.abs(dotUV) > tolerance
-  )
+  if (Math.abs(dotUV) > tolerance)
     return refuseGeometry("surface", "parallel chart directions must be unit and perpendicular");
   const curves: IAutoMovieViewOutline.IOutline[] = [];
   for (const coordinate of ["x", "y", "z"] as const) {

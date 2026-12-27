@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 
 import { readDigest } from "../motion-archive/readDigest";
 import type { IArchiveRow } from "./IArchiveRow";
@@ -8,7 +11,10 @@ import type { IRead } from "./IRead";
 export function readArchive(bytes: Uint8Array): readonly IArchiveRow[] {
   if (bytes.length < 32) return [];
   const rows: Uint8Array = bytes.subarray(32);
-  if (AutoMovieGeometryPicture.digestAutoMovieBytes(rows) !== readDigest(bytes, 0))
+  if (
+    AutoMovieGeometryPicture.digestAutoMovieBytes(rows) !==
+    readDigest(bytes, 0)
+  )
     return [];
   let decoded: unknown;
   try {
@@ -52,7 +58,9 @@ function isArchiveRead(value: unknown): value is IRead {
     (read.id === undefined || typeof read.id === "string") &&
     Array.isArray(read.path) &&
     everyDense(read.path, isReadStep) &&
-    (read.mode === "index" || read.mode === "presence" || read.mode === "value") &&
+    (read.mode === "index" ||
+      read.mode === "presence" ||
+      read.mode === "value") &&
     (read.digest === undefined || typeof read.digest === "string")
   );
 }

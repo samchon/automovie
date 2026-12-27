@@ -10,7 +10,7 @@ import {
 } from "@automovie/motions";
 
 import { frame } from "./frame";
-import { FLOOR, type ISpot, START, UNSTATED } from "./stage";
+import { FLOOR, START, UNSTATED } from "./stage";
 
 /**
  * A person walks through stated places and stands again.
@@ -22,14 +22,12 @@ import { FLOOR, type ISpot, START, UNSTATED } from "./stage";
  */
 export function walks(props: IWalk): IAutoMovieStagingGroup {
   const { person, places, first, arms, ...walk } = props;
-  const [stands, ...others] = places;
-  const landings: readonly ISpot[] = [...others, others.at(-1)!];
   return AutoMovieMotionWalk.walk({
     ...walk,
     body: person,
     by: "scene",
-    steps: landings.map((place, index) => ({
-      ...seenFrom(stands, place),
+    steps: [...places, places.at(-1)!].map((place, index) => ({
+      ...place,
       side: (index % 2 === 0) === (first === "left") ? "left" : "right",
     })),
     // The weight leaves the first foot at once, and at the end the person rises.
@@ -58,8 +56,14 @@ export interface IWalk {
   /** When a further act takes over both feet. Absent, none does. */
   readonly until?: IAutoMovieInstantReference;
 
-  /** The place where the person stands, and then one for each landing. */
-  readonly places: readonly [ISpot, ISpot, ...ISpot[]];
+  /**
+   * A place for each landing, as the person sees it from where they stood: metres
+   * to the left and ahead, and degrees to the left.
+   */
+  readonly places: readonly [
+    AutoMovieMotionWalk.IPlace,
+    ...AutoMovieMotionWalk.IPlace[],
+  ];
 
   /** Seconds from one landing to the next. */
   readonly seconds: number;
@@ -71,21 +75,15 @@ export interface IWalk {
   readonly arms: { readonly swings: number; readonly out?: number } | null;
 }
 
-/** Even places on a straight way ahead along `+Z`. */
-export function ahead(
-  { x, z, facing: turned }: ISpot,
-  to: number,
-  count: number,
-): readonly [ISpot, ISpot, ...ISpot[]] {
+/** Landings that share a straight way ahead evenly. */
+export function ahead(metres: number, count: number): IWalk["places"] {
   const [first, ...others] = Array.from(
     { length: count },
-    (_, index): ISpot => ({
-      x,
-      z: z + ((to - z) * (index + 1)) / count,
-      facing: turned,
+    (_, index): AutoMovieMotionWalk.IPlace => ({
+      z: (metres * (index + 1)) / count,
     }),
   );
-  return [{ x, z, facing: turned }, first!, ...others];
+  return [first!, ...others];
 }
 
 /** A person stands in balance on the places that both feet have. */
@@ -112,19 +110,4 @@ export function stands(
 function keptFrom(at: IAutoMovieInstantReference): IAutoMovieDirections {
   const kept = { type: "kept", at } as const;
   return { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept };
-}
-
-/** A place on the floor as somebody on another one sees it: metres to the left and ahead, and degrees to the left. */
-function seenFrom(
-  from: ISpot,
-  to: ISpot,
-): { readonly x: number; readonly z: number; readonly turn: number } {
-  const [x, z] = [to.x - from.x, to.z - from.z];
-  const angle: number = (from.facing * Math.PI) / 180;
-  const [sine, cosine] = [Math.sin(angle), Math.cos(angle)];
-  return {
-    x: x * cosine - z * sine,
-    z: x * sine + z * cosine,
-    turn: to.facing - from.facing,
-  };
 }

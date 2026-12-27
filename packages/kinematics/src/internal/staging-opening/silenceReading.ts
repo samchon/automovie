@@ -13,10 +13,11 @@ import { silenceStatements } from "./silenceStatements";
  */
 export function silenceReading(
   passes: Pick<IPasses, "findReads" | "tell">,
-  { staging, reads }: ILegRead,
+  { staging, reads, demand }: ILegRead,
   silent: ReadonlySet<number>,
 ): ILegRead {
-  if (silent.size === 0) return { staging, reads };
+  const kept: Pick<ILegRead, "demand"> = demand === undefined ? {} : { demand };
+  if (silent.size === 0) return { staging, reads, ...kept };
   const left: ILegRead["staging"] = silenceStatements(staging, silent);
   return {
     staging: left,
@@ -26,5 +27,6 @@ export function silenceReading(
       passes.findReads(`${staging.staging.id}/silent`, { staging: left }),
       reads,
     ),
+    ...kept,
   };
 }

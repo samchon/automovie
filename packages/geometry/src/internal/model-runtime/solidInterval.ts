@@ -5,6 +5,7 @@ import type {
 
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 
 /**
@@ -43,7 +44,7 @@ export function solidInterval(
       for (const t of quadraticRoots(
         x * x + z * z,
         2 * (origin.x * x + origin.z * z),
-        origin.x ** 2 + origin.z ** 2 - radius2,
+        squareOf(origin.x) + squareOf(origin.z) - radius2,
       )) {
         const p = add(origin, scale(direction, t));
         if (Math.abs(p.y) <= half) keep(t, { ...p, y: 0 });

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { nclose } from "@automovie/config";
 import * as THREE from "three";
 
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
@@ -68,13 +67,7 @@ test("lowers authored vertex RGB and white identity channels into separate mater
     ...colored.colors!,
     ...new Array<number>(9).fill(1),
   ];
-  const mixedColors: ArrayLike<number> =
-    mixed.geometry.getAttribute("color").array;
-  assert.ok(mixedColors.length === expectedMixed.length &&
-      Array.from(mixedColors).every((value: number, index: number): boolean =>
-        nclose(value, expectedMixed[index]!, 0),
-      ),
-  );
+  assert.deepEqual(Array.from(mixed.geometry.getAttribute("color").array), expectedMixed);
   assert.deepEqual(mixed.geometry.groups, [
     { start: 0, count: 3, materialIndex: 0 },
     { start: 3, count: 3, materialIndex: 1 },
@@ -82,25 +75,15 @@ test("lowers authored vertex RGB and white identity channels into separate mater
   assert.deepEqual(mixed.materials.map((m: THREE.Material): boolean => m.vertexColors),
     [true, false],
   );
-  assert.ok(JSON.stringify(model) === JSON.stringify(before),
-  );
-  assert.ok(model.parts[0]!.geometry === firstGeometry &&
-      model.parts[1]!.geometry === secondGeometry &&
-      firstGeometry.type === "mesh" &&
-      firstGeometry.mesh === colored &&
-      secondGeometry.type === "mesh" &&
-      secondGeometry.mesh === bare,
-  );
+  assert.deepEqual(model, before);
+  assert.equal(model.parts[0]!.geometry, firstGeometry);
+  assert.equal(model.parts[1]!.geometry, secondGeometry);
+  assert.equal(firstGeometry.type === "mesh" && firstGeometry.mesh, colored);
+  assert.equal(secondGeometry.type === "mesh" && secondGeometry.mesh, bare);
   const all: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(
     vertexColourModel([colored, colored]),
   );
-  const expectedAll: number[] = [...colored.colors!, ...colored.colors!];
-  const allColors: ArrayLike<number> = all.geometry.getAttribute("color").array;
-  assert.ok(allColors.length === expectedAll.length &&
-      Array.from(allColors).every((value: number, index: number): boolean =>
-        nclose(value, expectedAll[index]!, 0),
-      ),
-  );
+  assert.deepEqual(Array.from(all.geometry.getAttribute("color").array), [...colored.colors!, ...colored.colors!]);
   const empty: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(
     vertexColourModel([bare, bare]),
   );

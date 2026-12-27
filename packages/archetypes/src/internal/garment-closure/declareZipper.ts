@@ -5,7 +5,9 @@ import { declareHardware } from "./declareHardware";
 import { declarePairs } from "./declarePairs";
 
 /** ESTIMATE for the default slider's dimensions, mass and finish. */
-export function declareZipper({ id, teeth, at, body = GARMENT_FASTENERS.slider }: C.IZipper): G.IPart {
+export function declareZipper(
+  { id, teeth, at, body = GARMENT_FASTENERS.slider }: C.IZipper,
+): G.IPart {
   const pairs: G.IPart = declarePairs({ id, pairs: teeth });
   return {
     ...pairs,

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { firstExistence } from "../frame-reading/firstExistence";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IPlayback } from "./IPlayback";
@@ -38,6 +39,7 @@ export function prepareMotionReader(
       }));
 
   const playback: IPlayback = prepareStagedMotion(props.motion, asked);
+  const firstOf = firstExistence(props.motion);
   const read = (
     request: AutoMovieKinematicsMotionPlaying.IRead,
   ): IAutoMovieStagedSample =>
@@ -46,6 +48,8 @@ export function prepareMotionReader(
       request.second,
       request.side ?? "right",
       request.rates ?? false,
+      undefined,
+      request.stated ? firstOf : undefined,
     );
   const batch = (
     requests: readonly AutoMovieKinematicsMotionPlaying.IRead[],
@@ -58,6 +62,7 @@ export function prepareMotionReader(
         request.side ?? "right",
         request.rates ?? false,
         cursor,
+        request.stated ? firstOf : undefined,
       ),
     );
   };

@@ -57,18 +57,35 @@ export function findContactSpans(
       centre,
       ...beside.map((seconds: number): Float64Array => read!(second + seconds)),
     ];
-    return slow(measureClipRate(
-      (at: number): Float64Array => rows[at]!,
-      3,
-      beside.map((seconds: number, order: number): IClipNeighbour => ({ index: order + 1, from: 0, seconds })),
-    ));
+    return slow(
+      measureClipRate(
+        (at: number): Float64Array => rows[at]!,
+        3,
+        beside.map(
+          (seconds: number, order: number): IClipNeighbour => ({
+            index: order + 1,
+            from: 0,
+            seconds,
+          }),
+        ),
+      ),
+    );
   }
   // Only the fitted pieces need rates at both ends, including the end far from the support.
-  const rates: readonly Float64Array[] | null = read ? null : frames.map((_: IClipFrame, index: number): Float64Array =>
-    measureClipRate((at: number): Float64Array => seen[at]!, 3, findClipNeighbours(frames, index, false)),
-  );
-  const near: readonly boolean[] = frames.map((frame: IClipFrame, index: number): boolean =>
-    rates ? close(seen[index]![1]!) && slow(rates[index]!) : recorded(frame.time, seen[index]!),
+  const rates: readonly Float64Array[] | null = read
+    ? null
+    : frames.map((_: IClipFrame, index: number): Float64Array =>
+        measureClipRate(
+          (at: number): Float64Array => seen[at]!,
+          3,
+          findClipNeighbours(frames, index, false),
+        ),
+      );
+  const near: readonly boolean[] = frames.map(
+    (frame: IClipFrame, index: number): boolean =>
+      rates
+        ? close(seen[index]![1]!) && slow(rates[index]!)
+        : recorded(frame.time, seen[index]!),
   );
 
   function edge(index: number): number {

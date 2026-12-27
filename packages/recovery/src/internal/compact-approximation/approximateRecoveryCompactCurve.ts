@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieCompactCurveApproximation,
@@ -182,7 +183,7 @@ export function approximateRecoveryCompactCurve(
     side: "left" | "right",
   ): Readonly<AutoMovieVector2Tuple> | null {
     const d: Readonly<AutoMovieVector2Tuple> = observe(t, 1, side);
-    const length: number = Math.hypot(d[0], d[1]);
+    const length: number = AutoMovieGeometryMath.hypot(d[0], d[1]);
     return length === 0 ? null : [d[0] / length, d[1] / length];
   }
 

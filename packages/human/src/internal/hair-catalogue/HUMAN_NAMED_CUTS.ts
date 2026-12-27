@@ -1,4 +1,7 @@
-import type { AutoMovieHumanHairStyle, IAutoMovieHumanHairDesign } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairStyle,
+  IAutoMovieHumanHairDesign,
+} from "@automovie/interface";
 
 import { HUMAN_NAMED_HAIR } from "./HUMAN_NAMED_HAIR";
 

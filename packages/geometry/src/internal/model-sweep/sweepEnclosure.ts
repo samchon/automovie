@@ -4,8 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { sumGjkUpper as upper } from "../physical-shape/gjk/sumGjkUpper";
-
 // The local box contains the entire shape. Only a strict separating
 // projection can decide a pair that uses one of these enclosures.
 export function sweepEnclosure(
@@ -23,7 +21,7 @@ export function sweepEnclosure(
     halfExtents.x = shape.radius;
     halfExtents.z = shape.radius;
     halfExtents.y =
-      shape.kind === "sphere" ? shape.radius : upper(shape.radius, shape.halfLength);
+      shape.kind === "sphere" ? shape.radius : shape.radius + shape.halfLength;
   }
   if (
     !(Math.min(halfExtents.x, halfExtents.y, halfExtents.z) > 0 &&

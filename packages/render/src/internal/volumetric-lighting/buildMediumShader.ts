@@ -1,5 +1,6 @@
 import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
 import type { IMediumLight } from "./IMediumLight";
+import { KRONROD_RULES } from "./KRONROD_RULES";
 import { MEDIUM_SHADOWS } from "./MEDIUM_SHADOWS";
 import { writeMediumWay } from "./writeMediumWay";
 
@@ -35,15 +36,17 @@ import { writeMediumWay } from "./writeMediumWay";
  * Light from a place is sampled at equal angles about it, so the samples stand
  * as `1 / d²` does (Kulla and Fajardo 2012). Light that falls alike everywhere
  * is sampled by the share `exp(−σt × s)` of it that arrives through a medium
- * that fills the scene, and evenly over a medium with a place. The samples of
- * one estimate stand for equal parts of that range.
+ * that fills the scene, and evenly over a medium with a place.
  *
- * A light without a shadow varies smoothly over its range: it is sampled in the
- * middle of each part, 4 parts doubled until two estimates differ by less than
- * 1/255 of the pixel's own linear light, at most 64. A shadow's edge can hide
- * between few samples, so a shadowed light always takes 64, each shifted within
- * its part by a fixed fraction from the 4 × 4 ordered-dither matrix of Bayer
- * (1973) and by `uShift`, the accumulation sample's golden-ratio offset.
+ * A light without a shadow varies smoothly over its range, so seven points of
+ * {@link KRONROD_RULES} sum it, and fifteen where the two sums of those seven
+ * differ by more than 1/255 of the pixel's own linear light. Where the fifteen
+ * differ as well, the middles of 32 and then of 64 equal parts are taken. A
+ * pattern has edges, so its light begins with the fifteen. A shadow's edge can
+ * hide between few samples, so a shadowed light always takes `uSteps`, one for each
+ * equal part, shifted there by a fixed fraction from the 4 × 4 ordered-dither matrix of Bayer
+ * (1973) and by `uShift`, the accumulation sample's golden-ratio offset. These offsets
+ * let the samples of a picture share its steps (`buildFilmMediumUniforms`).
  *
  * A panel's `E` faces its centre and is not clipped to a horizon, since a plane
  * facing the panel's centre sees all of it unless it stands within the panel's
@@ -94,7 +97,7 @@ export function buildMediumShader(
         `uniform float uBias#;\nuniform ${sampler} uShadow#;\n${uniforms(shadow.views.length)}\nfloat shadow#(vec3 x) {\n  ${visible(shadow.views.length)}\n}`,
       ));
     }
-    const { reach, source, statements } = kind.medium;
+    const { reach, source, statements, edged } = kind.medium;
     // `share` runs over [0, 1); `weight` is the metres of ray that one sample
     // stands for.
     const place: string = source === null
@@ -117,21 +120,37 @@ export function buildMediumShader(
   float from = atan((near - foot) / spread);
   float to = atan((far - foot) / spread);`}
   vec3 mean = vec3(0.0);
-  for (int count = ${shadow === null ? 4 : 64}; count <= 64; count *= 2) {
+  ${
+    shadow === null
+      ? `for (int level = ${edged === undefined ? "0" : `${edged} ? 1 : 0`}; level < 4; ++level) {
     vec3 last = mean;
     vec3 light = vec3(0.0);
+    vec3 rough = vec3(0.0);
+    int count = level == 0 ? 7 : level == 1 ? 15 : level == 2 ? 32 : 64;
     for (int n = 0; n < count; ++n) {
-      float share = (float(n) + ${shadow === null ? "0.5" : "jitter"}) / float(count);
+      vec3 point = level < 2 ? CLEAR_POINTS[7 * level + n] : vec3((float(n) + 0.5) / float(count), 1.0 / float(count), 0.0);
+      float share = point.x;
       ${place}
       vec3 x = origin + ray * s;
       ${statements}
-      float visible = ${shadow === null ? "1.0" : "shadow#(x)"};
-      light += visible * phase(uAnisotropy[k], dot(-toward, -ray)) * weight * density(k, s) * hazeArriving(s) * e;
+      vec3 part = phase(uAnisotropy[k], dot(-toward, -ray)) * weight * density(k, s) * hazeArriving(s) * e;
+      light += point.y * part;
+      rough += point.z * part;
     }
-    mean = uScattering[k] * light / float(count);
-    if (count > 4 && peak(abs(mean - last)) * 255.0 <= behind + peak(mean)) break;
+    mean = uScattering[k] * light;
+    if (level < 2) last = uScattering[k] * rough;
+    if (peak(abs(mean - last)) * 255.0 <= behind + peak(mean)) break;
   }
-  return mean;
+  return mean;`
+      : `for (int n = 0; n < uSteps; ++n) {
+    float share = (float(n) + jitter) / float(uSteps);
+    ${place}
+    vec3 x = origin + ray * s;
+    ${statements}
+    mean += shadow#(x) * phase(uAnisotropy[k], dot(-toward, -ray)) * weight * density(k, s) * hazeArriving(s) * e;
+  }
+  return uScattering[k] * mean / float(uSteps);`
+  }
 }`));
     terms.push(`    inscatter += scatter${i}(k, origin, ray, dist, jitter, peak(surface));`);
   });
@@ -144,6 +163,7 @@ uniform sampler2D tDepth;
 uniform float uScattering[${media}];
 uniform float uAnisotropy[${media}];
 uniform float uShift;
+uniform int uSteps;
 uniform int uMatte;
 ${declarations.join("\n")}
 in vec2 vUv;
@@ -168,6 +188,12 @@ float phase(float g, float cosTheta) {
 float peak(vec3 c) {
   return max(max(c.r, c.g), c.b);
 }
+
+// Place, share in the sum and share in the rougher sum: 7 points, then 15.
+const vec3 CLEAR_POINTS[22] = vec3[22](${KRONROD_RULES.flat().map(
+    ({ at, weight, rough }): string =>
+      `vec3(${[at, weight, rough].map((value): string => value.toFixed(10)).join(", ")})`,
+  ).join(", ")});
 
 ${[...functions, ...marches].join("\n\n")}
 

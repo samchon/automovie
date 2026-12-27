@@ -51,14 +51,12 @@ import { placedModelPath } from "./placedModelPath";
  *
  * @reference [SDFormat](https://github.com/gazebosim/sdformat): the resolution of
  * frames before their poses
- * @param broken Indices of the entries that hold no number to place them by, which are
- *   told already.
  */
 export function environmentLayout(
   { source, scope, models, unavailable }: IEnvironmentInput, digest: (
     value: unknown,
   ) => string,
-  tell: (fault: EnvironmentFault) => void, broken: ReadonlySet<number> = new Set(),
+  tell: (fault: EnvironmentFault) => void,
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
@@ -77,6 +75,7 @@ export function environmentLayout(
     patches: [],
     grounds: [],
     collisions: [],
+    worldKey: "",
     lights: [],
     sets: [],
     drawings: [],
@@ -102,9 +101,10 @@ export function environmentLayout(
   const builder: IEnvironmentBuilder = {
     state,
     seed: source.seed,
-    digest,
     unit,
-    record: (placement) => { placements.push(placement); },
+    record: (placement) => {
+      placements.push(placement);
+    },
     qualify,
     anchor,
     publish,
@@ -121,7 +121,7 @@ export function environmentLayout(
     report,
     attempt,
   };
-  for (const [index, data] of source.entries.entries()) {
+  for (const data of source.entries) {
     if (entries.has(data.id) || !data.id.trim()) {
       report(
         new EnvironmentFault(
@@ -131,23 +131,6 @@ export function environmentLayout(
       );
       continue;
     }
-    if (broken.has(index)) {
-      failures.set(
-        data.id,
-        new EnvironmentFault(
-          ["entries", data.id],
-          "A scalar of it is not finite",
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          true,
-        ),
-      );
-      continue;
-    }
-    // A broken entry of the same name gives way to this one.
-    failures.delete(data.id);
     entries.set(data.id, detachModelData<IAutoMovieEnvironmentEntry>(data));
   }
   for (const id of entries.keys()) resolve(id);
@@ -162,8 +145,10 @@ export function environmentLayout(
   if (state.props.length)
     attempt(["entries"], () => environmentProps(state, report));
   environmentLights(source, state, report);
+  const worldKey: string = digest(state.collisions);
   return {
     ...state,
+    worldKey,
     layout: {
       ...state.layout,
       key: digest({
@@ -175,7 +160,7 @@ export function environmentLayout(
         })),
         spaces,
         anchors: state.anchors,
-        collisions: state.collisions,
+        collisions: worldKey,
         lights: state.lights,
         sets: state.sets,
         portals: state.portals,
@@ -439,7 +424,11 @@ export function environmentLayout(
     const bounds: IAutoMovieWorldBounds | null = extent
       ? placedExtent(extent, transform)
       : null;
-    if (extent && bounds && environmentKind(entries.get(path[0])!.content.type).obstacle) {
+    if (
+      extent &&
+      bounds &&
+      environmentKind(entries.get(path[0])!.content.type).obstacle
+    ) {
       const { min, max } = extent;
       const center = {
         x: min.x / 2 + max.x / 2,
@@ -469,7 +458,6 @@ export function environmentLayout(
       iterations,
       frame,
       model: model.publication,
-      formKey: model.publication.key,
       bounds,
       anchored,
       anchoredParts: fixed,
@@ -502,13 +490,20 @@ export function environmentLayout(
       iterations: [],
       frame,
       model: null,
-      formKey: digest(scene),
       bounds,
       anchored: true,
       anchoredParts: scene.parts.map((part) => part.id),
     });
     for (const shape of shapes) {
-      const solid = environmentShape(id, shape.id, 0, frame, shape, true, material ?? null);
+      const solid = environmentShape(
+        id,
+        shape.id,
+        0,
+        frame,
+        shape,
+        true,
+        material ?? null,
+      );
       state.collisions.push(solid);
       state.sweeps.obstacles.push({
         node: id,

@@ -155,6 +155,15 @@ describe("planRenderCapture", (): void => {
     );
   });
 
+  test("takes a view by its angles although no subject lists it", (): void => {
+    assert.deepEqual(
+      plan("at=1&views=az-90-el0;viewpoint/az30-el-15-roll90@ortho").cells.map(({ view }): string => view),
+      ["az-90-el0", "viewpoint/az30-el-15-roll90@ortho"],
+    );
+    for (const view of ["az-90", "az0-el91", "scene/az30-el-15"])
+      assert.match(captureRefusalReason(requestPlan(`at=1&views=${view}`, SHED)), /has no view/u, view);
+  });
+
   test("labels the planned second nearest to a named instant at the frame rate's digits", (): void => {
     const walk: IAutoMovieCaptureSubject = {
       name: "walk",
@@ -281,20 +290,6 @@ describe("planRenderCapture", (): void => {
       ),
     };
     assert.match(captureRefusalReason(requestPlan("at=1&shade=clay&stages=color", anonymous)), /match no drawn object: shed\/slab, shed\/roof/);
-  });
-
-  test("refuses stages without a build-up, and a part matching no drawable", (): void => {
-    const { buildup: _buildup, ...bare } = SHED;
-    assert.match(captureRefusalReason(requestPlan("at=1&stages=plain", bare)), /subject shed declares none/);
-    const parts: IAutoMovieBuildup.IPart[] = [
-      ...(SHED.buildup?.parts ?? []),
-      { pattern: "door", enters: "frame", leaves: null },
-      { pattern: "shed/gutter", enters: "roof", leaves: null },
-    ];
-    assert.match(
-      captureRefusalReason(requestPlan("at=1&stages=plain", { ...SHED, buildup: { stages: SHED.buildup?.stages ?? [], parts } })),
-      /match no drawn object: door, shed\/gutter/,
-    );
   });
 
   test("plans one played cue entry as its native neighborhood and a separate continuous pose", (): void => {

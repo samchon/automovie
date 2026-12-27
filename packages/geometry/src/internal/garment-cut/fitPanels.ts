@@ -8,8 +8,6 @@ import { cutAmount } from "./cutAmount";
 import { cutPresent } from "./cutPresent";
 import { draftPanel } from "./draftPanel";
 
-const MAX_FIT_ITERATIONS: number = 64;
-
 // SciPy e29dcb65a204 scipy/optimize/_zeros_py.py:300-336. Use damped Newton steps
 // with a finite-difference Jacobian for coupled length constraints. Halve any
 // step that achieves less than half of its linearized reduction (Dennis and
@@ -71,13 +69,17 @@ export function fitPanels(
       (step.first ? names.length !== 1 : names.length !== step.lengths.length)
     ) {
       failed.add(step);
-      faults.push("A fitting needs as many equations as unknowns, or one first-fit variable");
+      faults.push(
+        "A fitting needs as many equations as unknowns, or one first-fit variable",
+      );
       continue;
     }
     const again: string[] = names.filter((name) => !pending.delete(name));
     if (again.length) {
       failed.add(step);
-      faults.push(...again.map((name) => `Unknown ${name} must be solved exactly once`));
+      faults.push(
+        ...again.map((name) => `Unknown ${name} must be solved exactly once`),
+      );
       continue;
     }
     let iteration: number = 0;
@@ -127,7 +129,9 @@ export function fitPanels(
       }
       if (stuck) {
         failed.add(step);
-        faults.push(`Cannot fit ${names.join(", ")}: residuals ${errors.join(", ")} m`);
+        faults.push(
+          `Cannot fit ${names.join(", ")}: residuals ${errors.join(", ")} m`,
+        );
         break;
       }
     }
@@ -138,7 +142,9 @@ export function fitPanels(
       if (!finalDone) {
         failed.add(step);
         const remaining: number[] = residuals(step);
-        faults.push(`Cannot fit ${names.join(", ")} within ${MAX_FIT_ITERATIONS} iterations: residuals ${remaining.join(", ")} m`);
+        faults.push(
+          `Cannot fit ${names.join(", ")} within ${MAX_FIT_ITERATIONS} iterations: residuals ${remaining.join(", ")} m`,
+        );
       }
     }
 
@@ -237,6 +243,8 @@ export function fitPanels(
     return [low > 0 ? low : high < 0 ? high : 0];
   }
 }
+
+const MAX_FIT_ITERATIONS: number = 64;
 
 function largest(errors: readonly number[]): number {
   return errors.reduce((most, error) => Math.max(most, Math.abs(error)), 0);

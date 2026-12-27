@@ -14,9 +14,9 @@ import type { IHumanParameterRig } from "../internal/model/IHumanParameterRig";
 import type { IHumanPlacedSite } from "../internal/model/IHumanPlacedSite";
 import type { IHumanPolygonContactProfile } from "../internal/model/IHumanPolygonContactProfile";
 import type { IHumanPolygonContacts } from "../internal/model/IHumanPolygonContacts";
+import type { IHumanRigPlacement } from "../internal/model/IHumanRigPlacement";
 import type { IHumanRings } from "../internal/model/IHumanRings";
 import type { IHumanSites } from "../internal/model/IHumanSites";
-import type { IHumanRigPlacement } from "../internal/model/IHumanRigPlacement";
 import type { IPrepareHumanParameterRigRequest } from "../internal/model/IPrepareHumanParameterRigRequest";
 import type { IPrepareHumanParameterRigResult } from "../internal/model/IPrepareHumanParameterRigResult";
 import { decodeHumanParameterRig } from "../internal/model/decodeHumanParameterRig";
@@ -205,7 +205,8 @@ export namespace AutoMovieHumanModel {
         dressing: HUMAN_PRODUCTS,
       },
       archives: ["skin"],
-      install: (registry) => installHumanModel(registry, solver, factories?.human),
+      install: (registry) =>
+        installHumanModel(registry, solver, factories?.human),
     };
   }
 }

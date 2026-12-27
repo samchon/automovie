@@ -1,3 +1,5 @@
+import type { ILooseEndParts } from "./ILooseEndParts";
+
 /** Where an end of a hold is. */
 export interface ILooseEndReading {
   /** Metres in the world. */
@@ -11,4 +13,7 @@ export interface ILooseEndReading {
 
   /** Metres over which its points tell its attitude. Infinite where none do. */
   readonly reach: number;
+
+  /** What the others do for it, of an end that a rule places from them. */
+  readonly parts?: ILooseEndParts;
 }

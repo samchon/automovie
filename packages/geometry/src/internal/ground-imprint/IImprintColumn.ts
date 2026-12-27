@@ -21,4 +21,7 @@ export interface IImprintColumn {
 
   /** Height above the undisturbed ground from each second on. */
   history: [time: number, displacement: number][];
+
+  /** The four columns beside it, from the time at which they are first asked for. */
+  beside?: readonly IImprintColumn[];
 }

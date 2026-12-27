@@ -10,7 +10,7 @@ import {
   AutoMovieArchetypeSwing,
   AutoMovieArchetypeWallClock,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -103,17 +103,17 @@ function standing(declaration: IAutoMovieModelDeclaration): IPlacedModel {
 
 /** Eight values for each swing about a middle, whose angle shrinks by a share from one swing to the next. */
 function swinging(degrees: number, period: number, swings: number, keeps: number): readonly (readonly [number, number])[] {
-  return Array.from({ length: swings * 8 + 1 }, (_, index) => [(period * index) / 8, degrees * keeps ** (index / 8) * Math.cos((Math.PI * index) / 4)] as const);
+  return Array.from({ length: swings * 8 + 1 }, (_, index) => [(period * index) / 8, degrees * AutoMovieGeometryMath.pow(keeps, index / 8) * AutoMovieGeometryMath.cos((Math.PI * index) / 4)] as const);
 }
 
 /** A turn that begins fast and runs out evenly to rest. */
 function ending(degrees: number, seconds: number, count: number): readonly (readonly [number, number])[] {
-  return Array.from({ length: count + 1 }, (_, index) => [(seconds * index) / count, degrees * (1 - (1 - index / count) ** 2)] as const);
+  return Array.from({ length: count + 1 }, (_, index) => [(seconds * index) / count, degrees * (index / count) * (2 - index / count)] as const);
 }
 
 /** Seconds and values of a joint that swings about its rest and comes to it slowly. */
 function dying(degrees: number, period: number, swings: number, keeps: number, from: number = 0): readonly (readonly [number, number])[] {
-  return Array.from({ length: swings * 2 + 1 }, (_, index) => [from + (period * index) / 2, index === swings * 2 ? 0 : degrees * keeps ** (index / 2) * (index % 2 === 0 ? 1 : -1)] as const);
+  return Array.from({ length: swings * 2 + 1 }, (_, index) => [from + (period * index) / 2, index === swings * 2 ? 0 : degrees * AutoMovieGeometryMath.pow(keeps, index / 2) * (index % 2 === 0 ? 1 : -1)] as const);
 }
 
 const AXLES: readonly string[] = ["frontTruckFrontAxle", "frontTruckRearAxle", "rearTruckFrontAxle", "rearTruckRearAxle"];

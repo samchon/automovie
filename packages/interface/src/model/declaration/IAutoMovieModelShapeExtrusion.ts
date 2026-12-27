@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieMotionSpatialPath } from "../../motion/command/movement/IAutoMovieMotionSpatialPath";
 import type { IAutoMovieModelCoursePath } from "./IAutoMovieModelCoursePath";
+import type { IAutoMovieModelEdge } from "./IAutoMovieModelEdge";
 import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 
@@ -39,6 +40,13 @@ export interface IAutoMovieModelShapeExtrusion {
    * @exclusiveMinimum 0
    */
   depth?: number;
+
+  /**
+   * Rounds the edges between the outline and both flat ends, those of its holes and its wall
+   * too. The corners of the outline round by its own arcs. Beside a `depth` more than twice
+   * its radius, and not beside a `weight`. Absent, these edges are sharp.
+   */
+  edge?: IAutoMovieModelEdge;
 
   /** The line the outline runs along, in place of `depth`. */
   course?: IAutoMovieModelShapeExtrusion.ICourse;

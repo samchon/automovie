@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeat, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
-import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -110,7 +110,7 @@ function turned(): IStagedCase {
     const angle: number = round * share * share * (3 - 2 * share);
     return {
       at: begins + share * lasts, ...(share === 0 || share === 1 ? { speed: 0 } : {}),
-      place: { x: (TRACK / 2) * (1 - Math.cos(angle)), y: 0, z: (TRACK / 2) * Math.sin(angle) }, turned: turnedBy("y", (angle * 180) / Math.PI),
+      place: { x: (TRACK / 2) * (1 - AutoMovieGeometryMath.cos(angle)), y: 0, z: (TRACK / 2) * AutoMovieGeometryMath.sin(angle) }, turned: turnedBy("y", (angle * 180) / Math.PI),
     };
   });
   return ridden("wheelchair-turn", {
@@ -200,7 +200,7 @@ function sweepsCane(): IStagedCase {
     seconds: lasts + 0.2, free: true, things: () => [longCane()],
     does: () => [
       goesWay("chair", { type: "world" }, [{ at: 0, place: ORIGIN, speed }, { at: lasts + 0.2, place: { x: 0, y: 0, z: speed * (lasts + 0.2) }, speed }]),
-      inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", FINGERS.gripped, 0.3, null),
+      inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", barGrip.closed(longCane.GRIP), 0.3, null),
       propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), limbs.arms({ x: -0.14, y: 0.25, z: 0.6 })), 0.5, { ...propAct.ANYHOW, x: bounded(0.12), y: bounded(0.12), z: bounded(0.12) })),
       propAct.slides({ id: "sweeps", from: BEGIN, on: GROUND_TOP, end: tip, arrives: 0.8, tilt: 75, points: [point(0), point(1), ...Array.from({ length: sweeps - 1 }, (_, index) => point(index + 2))] }),
       ...Array.from({ length: sweeps }, (_, index) => seen.past(tip, onPart("chair"), index % 2 === 0 ? AXES.left : AXES.right, at("sweeps/contact", (index + 1) * sweep), { least: 0.8 * aside })),

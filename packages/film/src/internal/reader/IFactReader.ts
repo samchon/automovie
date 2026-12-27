@@ -11,7 +11,9 @@ export interface IFactReader {
   point(selector: IAutoMovieShotSpatialSelector): IAutoMovieVector3 | string;
 
   /** Value of a coordinate of a body. A share has the sum of its parts. */
-  coordinate(reference: IAutoMovieCoordinateReference): IFactReader.IMeasure | string;
+  coordinate(
+    reference: IAutoMovieCoordinateReference,
+  ): IFactReader.IMeasure | string;
 }
 export namespace IFactReader {
   /** A number with its unit. */

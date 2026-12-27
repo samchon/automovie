@@ -16,10 +16,6 @@ import { prepareReflectionLoss } from "./prepareReflectionLoss";
 
 const { addScaled } = AutoMovieGeometryVector3;
 
-/** Whether a place lies in an outline, whose edge belongs to it. */
-const holds = (outline: readonly IAutoMovieVector2[], place: IAutoMovieVector2): boolean =>
-  AutoMovieGeometryPlanarGeometry.placeInRing(place, outline) >= 0;
-
 /**
  * Prepare the first reflections in a room from its faces.
  *
@@ -147,6 +143,13 @@ export function prepareRoomEchoes(
         };
   };
 }
+
+/** Whether a place lies in an outline, whose edge belongs to it. */
+const holds = (
+  outline: readonly IAutoMovieVector2[],
+  place: IAutoMovieVector2,
+): boolean =>
+  AutoMovieGeometryPlanarGeometry.placeInRing(place, outline) >= 0;
 
 /**
  * Metres from a face within which a source stands on it, or sinks into it as a

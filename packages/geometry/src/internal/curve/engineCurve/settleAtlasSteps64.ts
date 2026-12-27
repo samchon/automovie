@@ -7,9 +7,6 @@ import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
 
-/** Ways across a chart, with the count that is not stated along each. */
-type Axis = "u" | "v";
-
 /**
  * Count the lattice intervals of one chart, along each way as stated or as few
  * as keep a permitted deviation.
@@ -90,3 +87,6 @@ export function settleAtlasSteps64(
     }
   }
 }
+
+/** Ways across a chart, with the count that is not stated along each. */
+type Axis = "u" | "v";

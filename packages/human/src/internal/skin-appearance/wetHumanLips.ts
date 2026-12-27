@@ -36,14 +36,15 @@ export function wetHumanLips(
   const wet: Float32Array = new Float32Array(positions.length / 3);
   for (let v: number = 0; v < wet.length; ++v) {
     if (!lined(v)) continue;
-    let near: number = Infinity;
-    for (const r of rim)
-      near = Math.min(near, Math.hypot(
-        positions[3 * v]! - positions[3 * r]!,
-        positions[3 * v + 1]! - positions[3 * r + 1]!,
-        positions[3 * v + 2]! - positions[3 * r + 2]!,
-      ));
-    wet[v] = 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(WHOLE, GONE, near);
+    let square: number = Infinity;
+    for (const r of rim) {
+      const x: number = positions[3 * v]! - positions[3 * r]!;
+      const y: number = positions[3 * v + 1]! - positions[3 * r + 1]!;
+      const z: number = positions[3 * v + 2]! - positions[3 * r + 2]!;
+      square = Math.min(square, x * x + y * y + z * z);
+    }
+    wet[v] =
+      1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(WHOLE, GONE, Math.sqrt(square));
   }
   return wet;
 }

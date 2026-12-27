@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypePackLoad } from "../../models/animals/equid/AutoMovieArchetypePackLoad";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 
 /** Declare one asset for both sides, bounded by the same pad measurements. */
 export function preparePackLoadArchetype(
@@ -60,5 +62,6 @@ export function preparePackLoadArchetype(
     sites: touching([{ id: "rest", at: { part: null } }]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
-  return { models: { leftLoad: box, rightLoad: box } };
+  const bound = dressModel(box, load.detail, TACK_DRESSES.load);
+  return { models: { leftLoad: bound, rightLoad: bound } };
 }

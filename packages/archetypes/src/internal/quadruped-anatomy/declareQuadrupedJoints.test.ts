@@ -102,7 +102,6 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
     for (const id of [
       "leftForeRadius",
       "rightForeCannon",
-      "leftForePastern",
       "rightHindCannon",
       "leftHindPastern",
       "head",

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSpec } from "../../../photo/runtime/structures/IPhotoDetectorSpec";
 import type { IPhotoEngineInstance } from "../../../photo/runtime/structures/IPhotoEngineInstance";
@@ -23,7 +25,7 @@ import type { IPhotoSize } from "../photo-image/IPhotoSize";
  * @param region The region that was read.
  * @param size The size at which it was read.
  * @returns The instance at the photo's pixel centres, or a failure when a
- * described point is absent or a coordinate is not finite.
+ * described point is absent or its pixel position overflows.
  */
 export function readPhotoInstance(
   spec: IPhotoDetectorSpec,
@@ -44,11 +46,11 @@ export function readPhotoInstance(
   const points: IPhotoInstancePoint[] = [];
   for (const [name, index] of named) {
     const point: IPhotoEnginePoint | undefined = raw.points[index];
-    if (
-      point === undefined ||
-      !Number.isFinite(point.x) ||
-      !Number.isFinite(point.y)
-    )
+    const x = point && region.left + point.x * scaleX - 0.5;
+    const y = point && region.top + point.y * scaleY - 0.5;
+    // Detect overflow mapping detector coordinates back to the original pixel centres.
+    if (!point || x === undefined || y === undefined ||
+      AutoMovieGeometryMath.overflowsBinary64(x) || AutoMovieGeometryMath.overflowsBinary64(y))
       return {
         success: false,
         reason: "detector",
@@ -56,8 +58,8 @@ export function readPhotoInstance(
       };
     points.push({
       name,
-      x: region.left + point.x * scaleX - 0.5,
-      y: region.top + point.y * scaleY - 0.5,
+      x,
+      y,
       confidence: point.confidence,
     });
   }

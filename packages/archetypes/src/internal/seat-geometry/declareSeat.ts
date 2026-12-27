@@ -7,20 +7,16 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
-import { roundSection } from "../container-geometry/roundSection";
-import { roundedPanel } from "../table-geometry/roundedPanel";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { SEAT_COLORS } from "./SEAT_COLORS";
 import { declareOfficeBase } from "./declareOfficeBase";
-import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -56,7 +52,6 @@ export function declareSeat(
   params: AutoMovieArchetypeSeat.IParams,
   form: AutoMovieArchetypeSeat.IForm,
   places: number,
-  detail?: Detail.TMode,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> {
   const height = quantity<Dimension>("seatHeight");
   const slab = quantity<Dimension>("slab");
@@ -108,16 +103,14 @@ export function declareSeat(
   } as const;
   // Beside steel tubes the slab, the back and the legs are wooden boards.
   const wooden =
-    base === "column" || footrest
-      ? { density: MATERIAL_DENSITIES.birch }
-      : {};
+    base === "column" || footrest ? { density: MATERIAL_DENSITIES.birch } : {};
   const board = {
     ...(soft ? cloth : wood),
     ...wooden,
   };
   const backHeight = sum(quantity<Dimension>("backHeight"), held);
   const armHeight = posts ? panel : difference(sum(height, arm), foot);
-  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> = {
+  return {
     type: "model",
     id: params.id ?? "seat",
     location: params.location,
@@ -133,7 +126,7 @@ export function declareSeat(
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...(form.base === "column"
-        ? declareOfficeBase(colors.metal, form.spokes).map((part) => ({ roughness, ...part }))
+        ? declareOfficeBase(colors.metal).map((part) => ({ roughness, ...part }))
         : []),
       ...(base === "plinth"
         ? [
@@ -276,25 +269,17 @@ export function declareSeat(
           : []),
       ]),
     ],
+    ...(form.base === "column"
+      ? {
+          repeats: [
+            { parts: ["spoke", "caster"], course: { type: "circle" as const }, count: form.spokes },
+          ],
+        }
+      : {}),
     // Bars and spokes end in the axes of the bars that carry them, and what is screwed
     // to the seat stands in its edge.
     fits: [
-      ...(form.base === "column"
-        ? [
-            {
-              parts: ["column", ...Array.from({ length: form.spokes }, (_, k) => `spoke-${k}`)],
-              depth: {
-                operator: "max" as const,
-                left: scaled(0.5, quantity<Dimension>("column")),
-                right: scaled(0.5, quantity<Dimension>("spoke")),
-              },
-            },
-            ...Array.from({ length: form.spokes }, (_, k) => ({
-              parts: [`spoke-${k}`, `caster-${k}`],
-              depth: scaled(0.5, quantity<Dimension>("spoke")),
-            })),
-          ]
-        : []),
+      ...(form.base === "column" ? [{ parts: ["column", "spoke", "caster"] }] : []),
       ...(raised
         ? [{ parts: [...BOARDS.map(([id]) => id), ...LEGS.map(([id]) => `foot-${id}`)], depth: radius }]
         : []),
@@ -410,39 +395,6 @@ export function declareSeat(
         : { outcome: { fracture: params.fractureEnergy } }),
     },
   };
-  if (detail !== "high") return model;
-  // Upholstery rolls farther around the corner than a routed wooden edge.
-  const roll: number = soft ? 0.42 : 0.18;
-  const edge = base === "legs" ? scaled(0.3, radius) : scaled(0.03, width);
-  const pan = round
-    ? Sketch.loft([
-        roundSection(scaled(-0.5, slab), difference(scaled(0.5, width), edge)),
-        roundSection(0, difference(scaled(0.5, width), scaled(0.3, edge))),
-        roundSection(scaled(0.5, slab), scaled(0.5, width)),
-      ])
-    : roundedPanel(width, slab, depth, roll);
-  return Detail.apply(model, {
-    detail,
-    drawings: [
-      { part: "seat", form: pan },
-      ...(round ? legs.map(([part]) => {
-        const half = scaled(0.5, difference(height, slab));
-        return {
-          part,
-          form: Sketch.loft([
-            roundSection(scaled(-1, half), scaled(0.8, radius)),
-            roundSection(0, radius),
-            roundSection(half, difference(radius, edge)),
-          ]),
-        };
-      }) : []),
-      ...(backed ? [{ part: "back", form: roundedPanel(width, backHeight, panel, roll) }] : []),
-      ...arms.map(([side]) => ({
-        part: `arm-${side}`,
-        form: roundedPanel(quantity<Dimension>("arm"), armHeight, quantity<Dimension>("armLength"), roll),
-      })),
-    ],
-  });
 }
 
 /** The bar a sitter's feet rest on and each foot's half of it. */

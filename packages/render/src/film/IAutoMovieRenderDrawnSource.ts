@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMovieProductionReader,
+  IAutoMovieSequenceDisplay,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 /**
@@ -32,6 +35,12 @@ export namespace IAutoMovieRenderDrawnSource {
 
     /** The edit of the film. Absent for a film without `playback`. */
     readonly production?: IAutoMovieProductionReader;
+
+    /** The selected play's span on the mounted edit, or null in a gap. */
+    readonly playAt?: (
+      seconds: number,
+      shot?: IShot,
+    ) => IAutoMovieSequenceDisplay.ISpan | null;
   }
 
   /** A source in the scene of one mount. */
@@ -62,5 +71,7 @@ export namespace IAutoMovieRenderDrawnSource {
   export interface IShot {
     readonly shot: string;
     readonly time: number;
+    /** The selected occurrence when the same shot plays more than once. */
+    readonly entryId?: string;
   }
 }

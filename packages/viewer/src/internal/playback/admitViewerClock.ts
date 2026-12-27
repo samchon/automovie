@@ -2,7 +2,6 @@ import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 import type { IViewerClock } from "./IViewerClock";
 import type { ViewerClockChange } from "./ViewerClockChange";
-import { closeViewerClock } from "./closeViewerClock";
 import { readViewerClock } from "./readViewerClock";
 
 /**
@@ -21,38 +20,28 @@ export function admitViewerClock(
   const { placed, ...kept }: IAutoMovieCompilerFilm.ITransport =
     clock.transport;
   const changed: IAutoMovieCompilerFilm.ITransport = { ...kept, ...change };
-  if (!Number.isFinite(changed.rate) || changed.rate <= 0)
+  if (changed.rate <= 0)
     throw new RangeError(
-      `The transport cannot advance: playback rate must be finite and positive, got ${changed.rate}.`,
+      `The transport cannot advance: playback rate must be positive, got ${changed.rate}.`,
     );
-  if (
-    !Number.isFinite(changed.interval[0]) ||
-    !Number.isFinite(changed.interval[1]) ||
-    changed.interval[1] <= changed.interval[0]
-  )
+  if (changed.interval[1] <= changed.interval[0])
     throw new RangeError(
-      `The transport cannot advance: playback interval must have finite ordered bounds, got [${changed.interval[0]}, ${changed.interval[1]}].`,
+      `The transport cannot advance: playback interval must have ordered bounds, got [${changed.interval[0]}, ${changed.interval[1]}].`,
     );
   if (
     changed.grid !== null &&
-    (!Number.isFinite(changed.grid.origin) ||
-      !Number.isFinite(changed.grid.rate.numerator) ||
-      !Number.isFinite(changed.grid.rate.denominator) ||
-      changed.grid.rate.numerator <= 0 ||
-      changed.grid.rate.denominator <= 0)
+    (changed.grid.rate.numerator <= 0 || changed.grid.rate.denominator <= 0)
   )
     throw new RangeError(
-      `The transport cannot advance: playback grid must have a finite origin and positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
+      `The transport cannot advance: playback grid must have a positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
     );
-  const probe: IViewerClock = {
-    transport: { ...changed, second: changed.interval[0], playing: false },
-    jump: 0,
-  };
-  try {
-    readViewerClock(probe, 0);
-  } finally {
-    closeViewerClock(probe);
-  }
+  readViewerClock(
+    {
+      transport: { ...changed, second: changed.interval[0], playing: false },
+      jump: 0,
+    },
+    0,
+  );
   // A placement belongs to the domain, grid and interval it was made in.
   return placed === undefined ||
     change.clock !== undefined ||

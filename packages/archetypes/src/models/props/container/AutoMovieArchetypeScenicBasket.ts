@@ -5,6 +5,9 @@ import type { IScenicContainerInputs } from "../../../internal/container-geometr
 import { SCENIC_BASKET_BUILDS } from "../../../internal/container-geometry/SCENIC_BASKET_BUILDS";
 import { SCENIC_BASKET_COLORS } from "../../../internal/container-geometry/SCENIC_BASKET_COLORS";
 import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -27,7 +30,12 @@ export namespace AutoMovieArchetypeScenicBasket {
     AutoMovieArchetypeScenicBasket.Affordance,
     AutoMovieArchetypeScenicBasket.Dimension
   > {
-    return createScenicBasketArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createScenicBasketArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.scenicBasket,
+    );
   }
 
   /** Selects a `coilBasket` with a lid or an open `woodenFishBasket`. */
@@ -128,7 +136,7 @@ export namespace AutoMovieArchetypeScenicBasket {
   export const COLORS: Readonly<IColors> = SCENIC_BASKET_COLORS;
 
   /** The basket by its kind. */
-  export type IParams = ICoilBasket | IFishBasket;
+  export type IParams = Detail.IOptions & (ICoilBasket | IFishBasket);
 
   /** Sizes and mass of a coil basket, all of them needed, and its build. */
   export interface ICoilBasket extends IScenicContainerInputs {

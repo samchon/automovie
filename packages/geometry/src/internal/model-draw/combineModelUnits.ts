@@ -11,7 +11,9 @@ export function combineModelUnits(
   operator: "*" | "/",
 ): string {
   const other: readonly number[] = readUnitPowers(right);
-  return nameUnitPowers(readUnitPowers(left).map((power, i) =>
-    operator === "*" ? power + other[i]! : power - other[i]!,
-  ));
+  return nameUnitPowers(
+    readUnitPowers(left).map((power, i) =>
+      operator === "*" ? power + other[i]! : power - other[i]!,
+    ),
+  );
 }

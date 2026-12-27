@@ -13,8 +13,8 @@ import type { ISurfaceMoment } from "./ISurfaceMoment";
 import { sameRecord } from "./sameRecord";
 
 /**
- * Own the samples of a surface at the given seconds. The bytes of each are charged before
- * the next one is read. A span ends where the connections of the surface change, since
+ * Own the samples of a surface at the given seconds. The bytes copied of each are charged
+ * before the next one is read. A span ends where the connections of the surface change, since
  * morph targets move the vertices of one mesh and cannot change what connects them.
  *
  * A second without a sample is told and left out, so the surface moves straight between
@@ -40,7 +40,6 @@ export function captureSurface(
       second,
     );
     if (!sample) missing.push([time, second]);
-    else if (!checkFiniteSample(sample, second)) continue;
     else if (!own(time, sample)) return null;
   }
   const gap: [number, number] | undefined = missing[0];
@@ -58,7 +57,7 @@ export function captureSurface(
         const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(
           second,
         );
-        if (!sample || !checkFiniteSample(sample, second)) continue;
+        if (!sample) continue;
         if (!own(time, sample)) return null;
         stand = second;
         break;
@@ -84,36 +83,27 @@ export function captureSurface(
     );
   return spans;
 
-  /** Reject a sample whose positions contain a non-finite vertex coordinate. */
-  function checkFiniteSample(
-    sample: AutoMovieExport.ISurfaceSample,
-    second: number,
-  ): boolean {
-    const positions: ArrayLike<number> = sample.mesh.positions;
-    for (let i: number = 0; i < positions.length; ++i) {
-      if (Number.isFinite(positions[i]!)) continue;
-      const vertex: number = Math.floor(i / 3);
-      fault(
-        `Finite vertex positions at second ${second}.`,
-        `Surface "${surface.id}" has a non-finite position at second ${second}, vertex ${vertex}. The sample was left out.`,
-        "Produce finite vertex coordinates for every captured sample.",
-      );
-      return false;
-    }
-    return true;
-  }
-
   /** False when the budget is spent. */
   function own(time: number, sample: AutoMovieExport.ISurfaceSample): boolean {
     const { mesh } = sample;
-    if (mesh.skin || mesh.targets?.length || mesh.contact)
-      deformed = true;
-    if (!charge(countMeshStreamBytes(mesh))) return false;
-    // A producer can reuse its arrays on the next read.
-    const moment: ISurfaceMoment = { time, mesh: copyMeshStreams(mesh) };
+    if (mesh.skin || mesh.targets?.length || mesh.contact) deformed = true;
     const span: ISurfaceMoment[] | undefined = spans.at(-1);
-    if (span && sameTopology(span[0]!.mesh, mesh)) span.push(moment);
-    else spans.push([moment]);
+    const first: IAutoMovieMesh | undefined = span?.[0]?.mesh;
+    const same: boolean = first !== undefined && sameTopology(first, mesh);
+    // Later moments of a span share what cannot move with its first one.
+    const { positions, normals }: IAutoMovieMesh = mesh;
+    const streams: IAutoMovieMesh = same
+      ? { positions, normals, uvs: null, indices: null, skin: null }
+      : mesh;
+    if (!charge(countMeshStreamBytes(streams))) return false;
+    // A producer can reuse its arrays on the next read.
+    const copy: IAutoMovieMesh = copyMeshStreams(streams);
+    if (same)
+      span!.push({
+        time,
+        mesh: { ...first!, positions: copy.positions, normals: copy.normals },
+      });
+    else spans.push([{ time, mesh: copy }]);
     for (const outcome of sample.lost ?? [])
       if (!lost.some((entry: IAutoMovieExportOutcome): boolean =>
         entry.feature === outcome.feature && sameRecord(entry.source, outcome.source)))

@@ -44,7 +44,13 @@ export function projectRecoveryMapPoint(
     Math.abs(q2) === Infinity
   )
     throw new RecoverySolverRefusal("nonfinite", "camera-map: nonrepresentable camera coordinates");
-  if (q0 > -Infinity && q0 < Infinity && q1 > -Infinity && q1 < Infinity && q2 > 0) {
+  if (
+    q0 > -Infinity &&
+    q0 < Infinity &&
+    q1 > -Infinity &&
+    q1 < Infinity &&
+    q2 > 0
+  ) {
     // Finite camera coordinates in front of the camera.
   } else return null;
   const { pixel, gradient }: IRecoveryMapProjectionChart =

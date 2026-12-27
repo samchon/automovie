@@ -109,28 +109,51 @@ export interface ICarBuild {
   /** A wheel's hub cap outside its tyre: thickness, height as a share of the radius, width. */
   hub: { cap: number; share: number; width: number };
 
-  /** A side door's leaf, its glass, and its outside handle's rod and stand-off. */
+  /** A side door's leaf, flush with the body's side, its glass, and its outside handle's rod. */
   door: {
+    /** The leaf's thickness, and its outer sheet's, which closes over the shut line. */
     panel: number;
+    skin: number;
     glass: number;
 
     /** The glass inside the leaf's edges. */
     inset: number;
 
+    /** The shut line behind the leaf, to the edge of its opening. */
+    gap: number;
+
+    /** The leaf inside its outer sheet ends this far ahead of it, so that it swings out past the opening. */
+    rebate: number;
+
     /** The handle's radius. */
     rod: number;
 
-    /** The handle outside the body's side. */
-    standoff: number;
+    /** The pocket in a leaf's outer face that holds the handle: how deep and how high. */
+    pocket: { depth: number; height: number };
   };
 
   /** An outside handle's drop below the belt, its place ahead of the door's edge and its length. */
   handle: ICarRecipeHandle;
 
-  /** A van's sliding leaf off the body's side, and the returns of its opening. */
-  sliding: { stand: number; trim: number };
+  /** A van's sliding leaf, flush with the body's side, and what guides it. */
+  sliding: {
+    /** The leaf's thickness, less than the wall's by the seal's and more than the depth of its handle's pocket. */
+    panel: number;
 
-  /** A van's rear door handles: their mounts' width and depth, and the rod off the leaf. */
+    /** The seal behind the leaf's edges: its thickness and how far it laps over the opening. */
+    seal: { thickness: number; lap: number };
+
+    /** The first way back, over which the leaf comes out of its opening. */
+    release: number;
+
+    /** The height of the groove in the wall behind the opening. */
+    groove: number;
+
+    /** The arm on the leaf's rear edge that runs in the groove. */
+    arm: { depth: number; height: number; length: number };
+  };
+
+  /** The handles on a van's rear doors: their mounts' width and depth, and the rod off the leaf. */
   cargoHandle: { mount: number; depth: number; standoff: number };
 
   /** How far a van's rear doors and a pickup's tailgate open, degrees. */

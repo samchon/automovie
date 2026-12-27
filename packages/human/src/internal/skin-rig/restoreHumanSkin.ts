@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
+import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 
 /**
@@ -24,13 +25,18 @@ export function restoreHumanSkin(
     bodyMesh.indices;
   if (bodyIndices === null)
     throw new Error("A prepared Human skin needs indexed body triangles.");
+  let solver: IAutoMovieMesh | undefined;
+  const solveBody = (): IAutoMovieMesh => {
+    solver ??= identifyHumanBodyRows(bodyMesh);
+    return solver;
+  };
   function lazyProjection(
     mesh: IAutoMovieMesh,
   ): () => AutoMovieGeometryImplicitSkinning.IMeshPlacement {
     let shared: AutoMovieGeometryImplicitSkinning.IMeshContact | undefined;
     return (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => {
       shared ??= AutoMovieGeometryImplicitSkinning.prepareMeshContact(
-        mesh,
+        mesh === bodyMesh ? solveBody() : mesh,
         data.restBones,
       );
       return shared.instantiatePositions();
@@ -41,8 +47,10 @@ export function restoreHumanSkin(
       ? undefined
       : lazyProjection(bodyMesh);
   const strained: ReadonlyMap<string, ReturnType<typeof lazyProjection>> = new Map(
-    data.mouthMeshes.flatMap(({ name, mesh }): [string, ReturnType<typeof lazyProjection>][] =>
-      mesh.skin?.strain === undefined ? [] : [[name, lazyProjection(mesh)]]),
+    data.mouthMeshes.flatMap(
+      ({ name, mesh }): [string, ReturnType<typeof lazyProjection>][] =>
+        mesh.skin?.strain === undefined ? [] : [[name, lazyProjection(mesh)]],
+    ),
   );
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
@@ -68,7 +76,7 @@ export function restoreHumanSkin(
             indices: bodyIndices,
           }),
     instantiate(): IAutoMovieHumanSkinInstance {
-      return createHumanSkinInstance(prepared, contact, strained);
+      return createHumanSkinInstance(prepared, contact, strained, solveBody);
     },
   };
   return prepared;

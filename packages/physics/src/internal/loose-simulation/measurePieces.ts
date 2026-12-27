@@ -1,3 +1,5 @@
+import { squared } from "./squared";
+
 /** Read how long each piece is, metres. */
 export function measurePieces(
   pieces: ArrayLike<number>,
@@ -9,7 +11,7 @@ export function measurePieces(
       3 * pieces[2 * piece + 1],
     ];
     return Math.sqrt(
-      (places[b] - places[a]) ** 2 + (places[b + 1] - places[a + 1]) ** 2 + (places[b + 2] - places[a + 2]) ** 2,
+      squared(places[b] - places[a]) + squared(places[b + 1] - places[a + 1]) + squared(places[b + 2] - places[a + 2]),
     );
   });
 }

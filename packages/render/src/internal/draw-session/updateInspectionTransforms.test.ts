@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieInspectionRequest, IAutoMovieMark } from "@automovie/interface";
@@ -31,7 +32,7 @@ test("fits the camera aspect to the picture and settles every world matrix", () 
   updateInspectionTransforms(drawn);
   assert.equal(camera.aspect, 1920 / 1080);
   // Element 0 of the projection is 1 / (aspect * tan(fov / 2)).
-  assert.ok(Math.abs(drawn.camera.projectionMatrix.elements[0]! - 1 / ((1920 / 1080) * Math.tan((25 * Math.PI) / 180))) < 1e-12);
+  assert.ok(Math.abs(drawn.camera.projectionMatrix.elements[0]! - 1 / ((1920 / 1080) * AutoMovieGeometryMath.tan((25 * Math.PI) / 180))) < 1e-12);
   assert.deepEqual(new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld).toArray(), [1, 2, 3]);
   assert.deepEqual(new THREE.Vector3().setFromMatrixPosition(drawn.camera.matrixWorld).toArray(), [0, 0, 5]);
 });

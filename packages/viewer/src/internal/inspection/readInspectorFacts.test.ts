@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieRenderPass,
   AutoMovieRenderSubjectViewpoint,
   type IAutoMovieRenderDrawView,
   type IAutoMovieRenderViewerViewpoint,
@@ -61,7 +60,6 @@ describe("readInspectorFacts", (): void => {
     assert.deepEqual(facts.paths, ["only"]);
     assert.deepEqual(facts.marks, []);
     assert.deepEqual(facts.markKinds, []);
-    assert.deepEqual(facts.passes, AutoMovieRenderPass.describe());
     assert.deepEqual(facts.views, ["wide", "close", ...named]);
     assert.deepEqual(facts.viewOptions, [
       { kind: "film" },

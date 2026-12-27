@@ -32,7 +32,7 @@ export namespace IAutoMovieGarmentSite {
    * from the cloth and `+Z` out of the stated side.
    */
   export interface ILedge extends IBase<"ledge"> {
-    readonly at: IRun | ILine;
+    readonly at: IRun | ILine | IMark;
 
     /**
      * Further places of the site in order of closing, each reached when its closure is shut.
@@ -49,7 +49,7 @@ export namespace IAutoMovieGarmentSite {
   export interface IStop {
     /** Id of one of the garment's closures. */
     readonly closure: string;
-    readonly at: IRun | ILine;
+    readonly at: IRun | ILine | IMark;
   }
 
   /**
@@ -120,6 +120,20 @@ export namespace IAutoMovieGarmentSite {
      * @minItems 2
      */
     readonly points: readonly IAutoMovieGarmentDeclaration.Point[];
+  }
+
+  /**
+   * One point of a piece, before any mirror, where something small sits, such as
+   * a button or the slider at a tooth. The frame lies at the point, and the
+   * cloth it belongs to lies to the left of the way toward the second point.
+   */
+  export interface IMark {
+    readonly type: "mark";
+    readonly piece: string;
+    readonly point: IAutoMovieGarmentDeclaration.Point;
+
+    /** Another point on the piece. Only its direction from `point` counts. */
+    readonly toward: IAutoMovieGarmentDeclaration.Point;
   }
 
   /**

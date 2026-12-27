@@ -11,7 +11,9 @@ import { prepareGroundAxes } from "./prepareGroundAxes";
  * frames and is then cut by others. A cut at a slant of one in sixteen
  * multiplies the error of its lines by sixteen.
  */
-export function groundClipDistance(extent: IAutoMovieHeightRule.IExtent): number {
+export function groundClipDistance(
+  extent: IAutoMovieHeightRule.IExtent,
+): number {
   const { along, width, depth } = extent;
   const { world } = prepareGroundAxes(extent, along);
   return 16 * nestedCoordinateRounding(

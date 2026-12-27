@@ -30,8 +30,9 @@ describe("Loose parts that follow what holds them", (): void => {
     };
   }
   function tipOf(props: IProps): readonly number[] {
-    const { value } = AutoMoviePhysicsLooseFollowing.follow(props);
-    return [...value.end[0].places.slice(-3)];
+    const answer = AutoMoviePhysicsLooseFollowing.follow(props);
+    assert.ok(answer.success, answer.success ? "" : JSON.stringify(answer.errors));
+    return [...answer.value.end[0].places.slice(-3)];
   }
 
   test("a limp cord hangs down however its root is turned, and a stiff one goes with it", (): void => {
@@ -51,7 +52,9 @@ describe("Loose parts that follow what holds them", (): void => {
   test("a stated lag counts in place of the weight, and nearer points have less of it", (): void => {
     const [gain, lag]: readonly number[] = [0.4, 1];
     const props: IProps = { ...hang([[0, 0, gain / 2], [0], [0]], [0, 0, 0, 1], { lag }), gravity: zero };
-    const { places } = AutoMoviePhysicsLooseFollowing.follow(props).value.end[0];
+    const answer = AutoMoviePhysicsLooseFollowing.follow(props);
+    assert.ok(answer.success, answer.success ? "" : JSON.stringify(answer.errors));
+    const { places } = answer.value.end[0];
     // Each point stays behind by the gain over its squared rate, which is 2 / lag at the end and grows inwards.
     for (const point of [2, 4]) {
       const [x, y] = [places[3 * point], places[3 * point + 1]];
@@ -87,7 +90,6 @@ describe("Loose parts that follow what holds them", (): void => {
     const places: Float64Array = Float64Array.from([0, 1, 2, 3, 4].flatMap((k) => [0, k / 4, 0]));
     const handed: IProps = { ...free({}), start: [{ part: { body: 0, link: null, loose: 0 }, places, speeds: new Float64Array(15), rest: null, memory: new Float64Array(0) }] };
     for (const [props, wanted] of [[free({}), [6, 0, 0]], [free({ begin }), [5, 0, 1]], [handed, [5, 1, 0]]] as const) {
-      assert.ok(AutoMoviePhysicsLooseFollowing.follow(props).success);
       for (const [axis, found] of tipOf(props).entries()) assert.ok(Math.abs(found - wanted[axis]) < 1e-3, `axis ${axis}: ${found} instead of ${wanted[axis]}`);
     }
   });

@@ -15,6 +15,7 @@ import type {
   IAutoMovieModelJoint,
   IAutoMovieModelLight,
   IAutoMovieModelLine,
+  IAutoMovieModelMirror,
   IAutoMovieModelOutput,
   IAutoMovieModelPhysics,
   IAutoMovieModelReader,
@@ -49,6 +50,7 @@ export interface IModelInput extends IModelDraw {
     | "joints"
     | "lights"
     | "lines"
+    | "mirrors"
     | "outputs"
     | "relations"
     | "repeats"
@@ -68,6 +70,7 @@ export interface IModelInput extends IModelDraw {
   readonly equations?: readonly IAutoMovieModelEquation[];
   readonly joints: readonly IAutoMovieModelJoint[];
   readonly repeats?: readonly IAutoMovieModelRepeat[];
+  readonly mirrors?: readonly IAutoMovieModelMirror[];
   readonly bends?: readonly IAutoMovieModelBend[];
   readonly formings?: readonly IAutoMovieModelForming[];
   readonly relations?: readonly IAutoMovieModelRelation[];

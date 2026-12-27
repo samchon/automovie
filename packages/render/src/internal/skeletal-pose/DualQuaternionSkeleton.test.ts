@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { Quaternion, type Skeleton, Vector3 } from "three";
+import { Group, Matrix4, type Object3D, Quaternion, type Skeleton, Vector3, Vector4 } from "three";
 import { test } from "vitest";
 
 import type {
@@ -77,6 +77,7 @@ const TURNED: IAutoMovieRigPose = {
 
 interface IFixture {
   drawn: PosedSkinnedMesh;
+  stage: Object3D;
   pose(pose: IAutoMovieRigPose): Float64Array;
   dispose(): void;
 }
@@ -121,6 +122,7 @@ function fixture(method: "linear" | "dual-quaternion"): IFixture {
   const positions: Float64Array = new Float64Array(mesh.positions.length);
   return {
     drawn,
+    stage: instance.model.object,
     pose(pose: IAutoMovieRigPose): Float64Array {
       instance.applyPose(pose);
       instance.model.object.updateMatrixWorld(true);
@@ -157,28 +159,59 @@ for (const method of ["linear", "dual-quaternion"] as const)
     }
   });
 
-test("the texture holds each joint's turn from bind after the matrices, and each matrix names its texel", (): void => {
+test("the texture ends with each joint as a dual quaternion that moves a point as its matrix does", (): void => {
   const sample: IFixture = fixture("dual-quaternion");
   try {
     const skeleton: Skeleton = sample.drawn.skeleton;
     const count: number = skeleton.bones.length;
     assert.ok(skeleton instanceof DualQuaternionSkeleton);
-    skeleton.computeBoneTexture();
-    const matrices: Float32Array = skeleton.boneMatrices!;
-    assert.equal(skeleton.boneTexture!.image.data, matrices);
-    assert.ok(matrices.length >= 20 * count);
-    // The arm keeps still, so the joint across it turns by its own tilt about -x.
-    for (const [pose, degrees] of [[TILTED, 40], [NEUTRAL, 0], [TILTED, 40]] as const) {
+    // With the arm still, the joint across it tilts forty degrees about -x.
+    const tilt: Quaternion = new Quaternion(-0.3420201433256687, 0, 0, 0.9396926207859084);
+    for (const pose of [TILTED, NEUTRAL, TILTED]) {
       sample.pose(pose);
       skeleton.update();
-      for (let j: number = 0; j < count; ++j) {
-        assert.equal(matrices[16 * j + 3], 0);
-        assert.equal(matrices[16 * j + 7], 4 * count + j);
-      }
-      const half: number = (degrees * Math.PI) / 360;
-      const turn: Quaternion = new Quaternion().fromArray(matrices, 4 * matrices[16 + 7]!);
-      assert.ok(turn.angleTo(new Quaternion(-Math.sin(half), 0, 0, Math.cos(half))) < 1e-3);
+      const data: Float32Array = skeleton.boneMatrices!;
+      assert.ok(data.length >= 24 * count + 4);
+      const turn: Quaternion = new Quaternion().fromArray(data, data.length - 16);
+      assert.ok(turn.angleTo(pose === TILTED ? tilt : new Quaternion()) < 1e-3);
       assert.ok(Math.abs(turn.length() - 1) < 1e-6);
+    }
+    // The model stands twice as large in a mirror, away from the origin.
+    const place: Group = new Group();
+    place.position.set(3, 0, 1);
+    place.scale.set(-2, 2, 2);
+    place.add(sample.stage);
+    place.updateMatrixWorld();
+    // Three asks for the texture after the first update.
+    sample.pose(NEUTRAL);
+    skeleton.update();
+    skeleton.computeBoneTexture();
+    const numbers: Float32Array = skeleton.boneMatrices!;
+    assert.equal(skeleton.boneTexture!.image.data, numbers);
+    const texel = (fromEnd: number): Vector4 =>
+      new Vector4().fromArray(numbers, numbers.length - 4 * (fromEnd + 1));
+    for (const pose of [NEUTRAL, TILTED, TURNED]) {
+      sample.pose(pose);
+      skeleton.update();
+      const { x: scale, w: mark }: Vector4 = texel(0);
+      assert.equal(mark, 2);
+      assert.ok(Math.abs(scale + 2) < 1e-6);
+      for (let j: number = 0; j < count; ++j) {
+        assert.equal(numbers[16 * j + 3], 0);
+        assert.equal(numbers[16 * j + 7], 0);
+        const r: Vector4 = texel(2 * j + 1);
+        const d: Vector4 = texel(2 * j + 2);
+        const turn: Quaternion = new Quaternion(r.x, r.y, r.z, r.w);
+        // A unit dual quaternion has a rotation of length one, square to its dual part.
+        assert.ok(Math.abs(turn.length() - 1) < 1e-6);
+        assert.ok(Math.abs(r.dot(d)) < 1e-6);
+        const way: Quaternion = new Quaternion(2 * d.x, 2 * d.y, 2 * d.z, 2 * d.w).multiply(turn.clone().conjugate());
+        const point: Vector3 = new Vector3(0.5, 1.25, -0.75);
+        const moved: Vector3 = point.clone().applyQuaternion(turn)
+          .add(new Vector3(way.x, way.y, way.z)).multiplyScalar(scale);
+        const expected: Vector3 = point.clone().applyMatrix4(new Matrix4().fromArray(numbers, 16 * j));
+        assert.ok(moved.distanceTo(expected) < 1e-5, `joint ${j}: ${moved.toArray()} instead of ${expected.toArray()}`);
+      }
     }
   } finally {
     sample.dispose();

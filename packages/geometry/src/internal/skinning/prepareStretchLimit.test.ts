@@ -343,3 +343,17 @@ test("preserves independently rotated islands across a large solve and a change 
     return shift;
   }
 });
+
+test("a fixed edge beyond the limit stays reported even when the free column fits", () => {
+  const ids = Int32Array.of(0, 1, 2);
+  const limit = prepareStretchLimit(
+    ids, Float64Array.of(1, 0, 1), Float64Array.of(0.5),
+    Int32Array.of(2), Float64Array.of(0, 0, 1), ids, new Float64Array(3), 1,
+  )();
+  for (const span of [2, 1, 0.5, 2]) {
+    const shift = new Float64Array(9);
+    const result = limit(Float64Array.of(0, 0, 0, span, 0, 0, 0, 0.5, 0), shift, new Float64Array(9));
+    assert.deepEqual(result, { stretched: span > 1, leaned: false });
+    assertIdenticalShift(shift, new Float64Array(9));
+  }
+});

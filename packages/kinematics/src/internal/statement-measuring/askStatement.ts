@@ -1,8 +1,10 @@
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { frameSlots } from "../frame-adding/frameSlots";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
+import { borderSpeed } from "../schedule-setting/borderSpeed";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { askTie } from "../stated-ties/askTie";
 import type { AskedDirection } from "./AskedDirection";
@@ -44,19 +46,17 @@ export function askStatement(
       axis: number,
     ): AskedDirection =>
       (one?.type === "range" ? { type: "range", ...orderBounds(one, axis < 3 ? met.distance : met.angle, number, findings) } : one));
-    // Where the surfaces begin to lie on each other they have not slipped yet, wherever that is.
+    // Where the surfaces begin to lie on each other they have not slipped yet, wherever that is. So only
+    // those that rest at a chosen place ask for it there, and from then on for no slip like all others.
     const begins: boolean = meets && seconds[resolved.from] === second;
-    // Just before it begins and just after it ends, both sides close in or part with the stated speed.
-    const speed: number = statement.type !== "relation"
-      ? 0
-      : side === "left" && seconds[resolved.from] === second
-        ? -(statement.begin?.speed ?? 0)
-        : side === "right" && seconds[resolved.to] === second
-          ? (statement.end?.speed ?? 0)
-          : 0;
+    const rests = begins ? (resolved.rests ?? null) : null;
+    const speed: number = borderSpeed(resolved, seconds, second, side) ?? 0;
     const wanted: readonly AskedDirection[] = asked.map(
       (one, axis: number): AskedDirection => {
-        if (begins && (axis === 0 || axis === 2)) return null;
+        if (
+          begins && (axis === 0 || axis === 2) && (rests?.[axis === 0 ? 0 : 1] ?? null) === null
+        )
+          return null;
         if (speed === 0 || axis !== 1 || one?.type !== "range") return one;
         return {
           ...one,
@@ -73,6 +73,7 @@ export function askStatement(
           wanted,
           props.rolled ?? [],
           findings,
+          rests,
         )
       : { surfaces: null, directions: wanted };
     return [
@@ -141,17 +142,38 @@ export function askStatement(
         },
       ];
     }
-    case "addition":
-      return props.moved.filter((one) => one.statement === number).map((
-        { target, at, velocity, shift, turn },
-      ): StatementAsk => {
+    case "addition": {
+      const moved = props.moved.filter((one) => one.statement === number);
+      const slot = frameSlots(statement.on);
+      const placeOf = (
+        { target, at, velocity }: AutoMovieKinematicsStatementMeasuring.IMoved,
+      ) => {
         // Each frame of the list stands before the one whose axes its shift has.
-        const before: number = statement.on.slice(0, target).filter((one) => one.type === "frame").length;
         return {
-          type: "place", frame: frames[2 * before]!, at, velocity, shift, turn, tolerance,
-          in: { type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-        };
-      });
+          type: "place",
+          frame: frames[slot(target)]!,
+          at,
+          velocity,
+          tolerance,
+          in: {
+            type: "fixed",
+            body: -1,
+            link: -1,
+            site: -1,
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        } as const;
+      };
+      return [
+        ...moved.map((one): StatementAsk => ({ ...placeOf(one), shift: one.shift, turn: one.turn })),
+        ...moved.filter(({ keeps }) => keeps === true).map((
+          one,
+        ): StatementAsk => ({ ...placeOf(one), shift: !one.shift, turn: !one.turn, kept: true })),
+      ];
+    }
     case "meeting":
       // Solids that may pass through each other keep no distance.
       return statement.law.type === "pass"

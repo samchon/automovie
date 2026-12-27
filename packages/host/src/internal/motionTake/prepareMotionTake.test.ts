@@ -160,6 +160,34 @@ describe("prepareMotionTake", () => {
       assert.deepEqual([entry, shot, outputSeconds, side], [0, "A", 2, "before"]);
       assert.ok(opened.warnings?.some(({ path: at }): boolean => at === "$artifact.source.module"));
       assert.ok(opened.warnings?.some(({ domain }): boolean => domain === "compiler"));
+      assert.deepEqual(opened.warnings?.flatMap((finding) =>
+        finding.domain === "compiler" ? [finding.producer] : []), ["film.anchor"]);
+    });
+  });
+
+  test("a file difference does not explain a changed take name or a changed branch prefix", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const source = "src/take.mjs";
+      const artifact = "takes/take.json";
+      const saved = await prepare({ root, source, artifact, create: { mode: "save", outputSeconds: 3 } });
+      await publish(root, artifact, saved.take);
+      const branch = await prepare({
+        root, source: "src/branch.mjs", artifact: "takes/branch.json", create: { mode: "branch" },
+      });
+      await publish(root, "takes/branch.json", branch.take);
+      const changed = { ...takeSequence(), rate: { numerator: 25, denominator: 1 } };
+      for (const [module, file, recipe, reason] of [
+        ["src/renamed.mjs", artifact, takeSource("renamed"), "take-provenance: replay inputs or anchor changed"],
+        ["src/new.mjs", "takes/branch.json", takeSource("take-2", { source, artifact }, changed),
+          "take-provenance: changed staging or event before the join"],
+      ] as const) {
+        await fs.writeFile(path.join(root, module), recipe);
+        const result = await prepareMotionTake({ root, source: module, artifact: file });
+        assert(result.success);
+        assert.ok(result.warnings?.some(({ path: at }) => at === "$artifact.source.module"));
+        assert.deepEqual(result.warnings?.flatMap((finding) =>
+          finding.domain === "compiler" ? [finding.reason] : []), [reason]);
+      }
     });
   });
 

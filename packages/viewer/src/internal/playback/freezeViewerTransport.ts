@@ -18,13 +18,15 @@ export function freezeViewerTransport(
   state: IViewerTransportState,
 ): (resume: boolean) => void {
   assertViewerTransport(state);
+  const playing: boolean = state.clock.transport.playing || state.starting;
+  // A sound that cannot be silenced gives no release, so nothing is held before.
+  stopViewerTransport(state);
   const held: IViewerTransportHold = (state.held ??= {
     count: 0,
-    playing: state.clock.transport.playing || state.starting,
+    playing,
     resume: true,
   });
   ++held.count;
-  stopViewerTransport(state);
   publishViewerTransport(state);
   let released: boolean = false;
   return (resume: boolean): void => {

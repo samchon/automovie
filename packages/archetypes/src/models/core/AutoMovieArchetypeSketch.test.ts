@@ -48,16 +48,7 @@ test("lofts an unlisted column through symbolic cross sections at two aspect rat
 });
 
 function columnDrawings(): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IForm, Dimension>[] {
-  const outline = (value: number) => ({ knots: [
-    { site: "base", station: -0.5, value }, { site: "top", station: 0.5, value },
-  ] });
-  const pair = { positive: outline(0.5), negative: outline(-0.5) };
   return [
-    Sketch.views({
-      name: "shaft", axis: { type: "level", origin: null }, stations: [-0.5, 0.5],
-      front: pair, side: pair, pole: "open",
-      fullness: { type: "shoulder", shoulder: outline(Math.sqrt(2) - 1), departures: null },
-    }),
     Sketch.sweep({
       correspondence: "parameter",
       spine: { points: [{ x: 0, y: -0.5, z: 0 }, { x: 0, y: 0.5, z: 0 }], normal: { x: 1, y: 0, z: 0 } },
@@ -72,6 +63,72 @@ function columnDrawings(): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawi
     }),
   ];
 }
+
+const WIDTH = { dimension: "width" } as const;
+const HEIGHT = { dimension: "height" } as const;
+
+/** Points that the surface shows on the column's only part, for two sizes of it. */
+function drawn(form: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IForm, Dimension>): [number, number, number[][]][] {
+  return ([[0.4, 1], [0.8, 0.5]] as const).map(([width, height]) => {
+    const model = column(width, height, 5);
+    const { detailed } = assertArchetypeDetail(model, Detail.apply(model, { detail: "high", drawings: [{ part: "stone", form }] }));
+    const { geometry } = detailed[0]!;
+    assert.ok(geometry.type === "mesh");
+    const p = Array.from(geometry.mesh.positions);
+    return [width, height, p.flatMap((_, i) => i % 3 ? [] : [p.slice(i, i + 3)])];
+  });
+}
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
+
+test("a padded block may lie along X with corners of their own radius", () => {
+  const form = Sketch.padded<Dimension>({ width: HEIGHT, height: WIDTH, depth: 0.2, along: "x", round: 0.02, corner: 0.05 });
+  for (const [width, height, points] of drawn(form)) {
+    const at = (x: number) => points.filter((point) => near(point[0]!, x));
+    assert.ok(near(Math.max(...at(height / 2).map(([, y]) => y!)), width / 2 - 0.02));
+    // Its corners turn about the same axes there, so 0.03 is left of their radius.
+    for (const [, y, z] of at(height / 2))
+      assert.ok(Math.abs(Math.hypot(Math.max(0, Math.abs(y!) - width / 2 + 0.05), Math.max(0, Math.abs(z!) - 0.05)) - 0.03) <= 1e-9);
+    // Behind the rounded end the section has its whole size and corners of 0.05.
+    const middle = at(height / 2 - 0.02);
+    assert.ok(near(Math.max(...middle.map(([, y]) => y!)), width / 2) && near(Math.max(...middle.map(([, , z]) => z!)), 0.1));
+    for (const [, y, z] of middle)
+      assert.ok(Math.abs(Math.hypot(Math.max(0, Math.abs(y!) - width / 2 + 0.05), Math.max(0, Math.abs(z!) - 0.05)) - 0.05) <= 1e-9);
+  }
+});
+
+test("a padded block fills its size, rounds its edges and rises to its crown", () => {
+  const form = Sketch.padded<Dimension>({ width: WIDTH, height: 0.12, depth: scaled(0.5, WIDTH), round: 0.03, crown: 0.04 });
+  for (const [width, , points] of drawn(form)) {
+    const most = (axis: number, level: (y: number) => boolean) =>
+      Math.max(...points.filter(([, y]) => level(y!)).map((point) => Math.abs(point[axis]!)));
+    assert.ok(near(most(0, () => true), width / 2) && near(most(2, () => true), width / 4));
+    // The top edge of the wall lies a crown under the top, inset by the radius of the edge.
+    assert.ok(near(most(0, (y) => near(y, 0.02)), width / 2 - 0.03));
+    assert.ok(near(most(0, (y) => near(y, -0.06)), width / 2 - 0.03));
+    assert.ok(near(Math.max(...points.map(([, y]) => y!)), 0.06));
+    assert.ok(most(0, (y) => near(y, 0.06)) < 0.02 * width);
+  }
+});
+
+test("a tube keeps its radius along straight runs and round a bend", () => {
+  const form = Sketch.tube<Dimension>({
+    start: { x: 0, y: scaled(-0.5, HEIGHT), z: 0 }, radius: 0.01, setback: 0.05,
+    runs: [{ toward: { x: 0, y: 1, z: 0 }, length: HEIGHT }, { toward: { x: 0.6, y: 0, z: 0.8 }, length: WIDTH }],
+  });
+  for (const [width, height, points] of drawn(form)) {
+    const top = height / 2;
+    for (const [x, y, z] of points as [number, number, number][]) {
+      const out = 0.6 * x + 0.8 * z;
+      const side = 0.8 * x - 0.6 * z;
+      // Distance from the axis: the upright, the level run or the arc of 0.05 between them.
+      const away = y <= top - 0.05 ? Math.hypot(out, side) : out >= 0.05 ? Math.hypot(y - top, side)
+        : Math.hypot(Math.hypot(out - 0.05, y - top + 0.05) - 0.05, side);
+      assert.ok(Math.abs(away - 0.01) <= 0.001, `${away} at ${[x, y, z]}`);
+      assert.ok(out <= width + 1e-9);
+    }
+    assert.ok(points.some(([x, y]) => near(x!, 0.6 * width) && near(y!, top + 0.01)));
+  }
+});
 
 for (const form of columnDrawings())
   test(`${form.type} preserves the column's rigid contract`, () => {

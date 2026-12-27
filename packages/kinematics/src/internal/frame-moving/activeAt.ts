@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import { keyedAt } from "../joint-keeping/keyedAt";
+import { prepareKeyed } from "../joint-keeping/prepareKeyed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 
 /**
@@ -23,7 +23,7 @@ export function activeAt(
     staging.statements.flatMap((resolved, number): readonly number[] => {
       const { statement } = resolved;
       if (statement.type === "keys")
-        return keyedAt(resolved, seconds, second).size > 0 ? [number] : [];
+        return prepareKeyed(resolved, seconds).has(second) ? [number] : [];
       if (
         statement.type !== "relation" && statement.type !== "coupling" && statement.type !== "goal" && statement.type !== "path"
       )

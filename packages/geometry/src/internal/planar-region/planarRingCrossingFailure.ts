@@ -14,5 +14,6 @@ export function planarRingCrossingFailure(
     planarRounding(ring, "x", "y"),
     (left, right) => !neighbouringRingEdges(ring.length, left, right),
   );
-  return found && `${label} crosses itself between edge ${found[0]} and edge ${found[1]}`;
+  return found &&
+    `${label} crosses itself between edge ${found[0]} and edge ${found[1]}`;
 }

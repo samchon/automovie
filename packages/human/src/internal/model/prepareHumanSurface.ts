@@ -38,8 +38,14 @@ export function prepareHumanSurface(
   if (!resolved.success && !human.child("parameters")) return resolved;
   const rest = calibration.stations(context, human, "T");
   const original = calibration.stations(context, human, "bind");
+  const warnings = [
+    ...resolved.warnings ?? [],
+    ...rest.warnings ?? [],
+    ...original.warnings ?? [],
+  ];
   if (!rest.success || !original.success) return {
     success: false, value: null,
+    ...(warnings.length && { warnings }),
     errors: [...(!resolved.success ? resolved.errors : []), ...(!rest.success ? rest.errors : []),
       ...(!original.success ? original.errors : [])],
   };
@@ -56,6 +62,7 @@ export function prepareHumanSurface(
     ? humanBindPaths(native)
     : undefined;
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+  if (rig?.warnings) warnings.push(...rig.warnings);
   if (bind && !bind.success) {
     const failure: ReturnType<typeof humanResult<never>> = humanResult<never>(
       producer,
@@ -67,7 +74,7 @@ export function prepareHumanSurface(
   if (rig && !rig.success) errors.push(...rig.errors);
   errors.push(...admitSkinConstruction(construction));
   if ((rig && !rig.success) || !resolved.success || errors.length)
-    return { success: false, value: null, errors };
+    return { success: false, value: null, errors, ...(warnings.length && { warnings }) };
   let parameters = resolved.value;
   let registration: Pick<IAutoMovieModelProducts.ISkinPreparation, "skeleton" | "bind">;
   if (rig)
@@ -75,7 +82,9 @@ export function prepareHumanSurface(
       { skeleton: rig.value, ...(bind?.success ? { bind: bind.value } : {}) };
   else {
     const generated = calibration.generate(context, resolved.value);
-    if (!generated.success) return generated;
+    if (generated.warnings) warnings.push(...generated.warnings);
+    if (!generated.success)
+      return { ...generated, ...(warnings.length && { warnings }) };
     // Keep the detached construction on the same resolved calipers as its
     // generated stations. A measured rig still requires its own observations.
     parameters =
@@ -85,13 +94,17 @@ export function prepareHumanSurface(
   }
   readAppearance?.(human.child("parameters")!);
   const branches = human.field("branches")?.value;
-  const parts = branches?.length ? admitFigureBranches(
-    branches,
-    new Set(humanHumanoid(registration.skeleton).bones.map(({ bone }) => bone)),
-    producer,
-    path,
-  ) : undefined;
-  const warnings = [...resolved.warnings ?? [], ...parts?.warnings ?? []];
+  const parts = branches?.length
+    ? admitFigureBranches(
+        branches,
+        new Set(
+          humanHumanoid(registration.skeleton).bones.map(({ bone }) => bone),
+        ),
+        producer,
+        path,
+      )
+    : undefined;
+  if (parts?.warnings) warnings.push(...parts.warnings);
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
     construction,
     parameters,

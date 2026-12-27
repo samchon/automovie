@@ -194,6 +194,7 @@ export namespace AutoMovieArchetypeShirt {
 
   /** How many cloths lie on each other, an interlining counted as one. */
   export interface IPlies {
+    /** The cuffs, the armholes without a sleeve and the neck without a collar. */
     readonly cuff: number;
     /** The facing down each front. */
     readonly placket: number;
@@ -275,8 +276,11 @@ export namespace AutoMovieArchetypeShirt {
      * chest it also shapes the armhole's hollow.
      */
     readonly depth: number;
-    /** Measured degrees the shoulder falls from the neck to its tip, below 90. */
-    readonly slope: number;
+    /**
+     * Degrees below 90 by which the shoulder seam of each face falls from the neck to its tip on the flat cloth, such as
+     * `shoulderSlopeFront` and `shoulderSlopeBack` of a person's measures.
+     */
+    readonly slope: { readonly front: number; readonly back: number };
     readonly halfNeck: number;
     /**
      * Neck depth at centre front, below the sides of the neck. Or the length of the whole

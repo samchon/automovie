@@ -1,8 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
-import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import type { IFullFrame } from "../raster-processing/IFullFrame";
+import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { createFullFrame } from "../raster-processing/createFullFrame";
 import { OUTLINE_SHADERS } from "./OUTLINE_SHADERS";
 
@@ -78,7 +79,7 @@ export function createOutlineDrawer(): IAutoMovieRenderPass.IDrawer {
       lines.uniforms.uBodies!.value = values.bodies;
       lines.uniforms.uSteps!.value = values.steps;
       lines.uniforms.uFolds!.value = values.folds;
-      lines.uniforms.uTurn!.value = Math.cos(THREE.MathUtils.degToRad(Number(values.angle)));
+      lines.uniforms.uTurn!.value = AutoMovieGeometryMath.cos(THREE.MathUtils.degToRad(Number(values.angle)));
       reach.value = Math.ceil(0.5 * width + 0.5);
       strokes.uniforms.uWidth!.value = width;
       strokes.uniforms.uOrigin!.value.set(view.x, view.y);

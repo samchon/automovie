@@ -37,7 +37,9 @@ export function judgeHumanSelfContact(
   }
   const met: Set<string> = new Set();
   const verdicts: IHumanSelfContactVerdict[] = pairs.map(
-    (pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair): IHumanSelfContactVerdict => {
+    (
+      pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair,
+    ): IHumanSelfContactVerdict => {
       const at: string = key(pair.regions);
       met.add(at);
       const kind: "touch" | "press" | null = declared.get(at)?.kind ?? null;

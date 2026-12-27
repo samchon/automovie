@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieColor } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -23,7 +24,10 @@ test("either pigment darkens hair from white, eumelanin evenly and pheomelanin t
     assert.ok(nclose(bare[channel], white[channel], 1e-12));
     assert.ok(mix(0.2, 0)[channel] < white[channel] && mix(3, 0)[channel] < mix(0.2, 0)[channel]);
     // Absorption adds, so the squared depth of both is the sum of their squared depths.
-    const depth = (color: IAutoMovieColor): number => Math.log(white[channel] / color[channel]) ** 2;
+    const depth = (color: IAutoMovieColor): number => {
+      const absorption: number = AutoMovieGeometryMath.log(white[channel] / color[channel]);
+      return absorption * absorption;
+    };
     assert.ok(nclose(depth(mix(1, 2)), depth(mix(1, 0)) + depth(mix(0, 2)), 1e-9));
   }
   const [dark, red]: IAutoMovieColor[] = [mix(1, 0), mix(0, 1)];

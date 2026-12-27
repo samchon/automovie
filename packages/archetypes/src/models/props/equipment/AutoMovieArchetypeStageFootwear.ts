@@ -3,10 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { STAGE_FOOTWEAR_COLORS } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_COLORS";
 import { STAGE_FOOTWEAR_KINDS } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_KINDS";
 import { STAGE_FOOTWEAR_REFERENCE } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_REFERENCE";
 import { createStageFootwearArchetype } from "../../../internal/wearable-geometry/createStageFootwearArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an open shoe for the stage that a foot goes into. */
 export namespace AutoMovieArchetypeStageFootwear {
@@ -29,7 +32,12 @@ export namespace AutoMovieArchetypeStageFootwear {
     AutoMovieArchetypeStageFootwear.Affordance,
     AutoMovieArchetypeStageFootwear.Dimension
   > {
-    return createStageFootwearArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createStageFootwearArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.stageFootwear,
+    );
   }
 
   /** The fixed profile identifiers. */
@@ -130,7 +138,8 @@ export namespace AutoMovieArchetypeStageFootwear {
   export interface IParams
     extends
       Record<Measure, number>,
-      Partial<Record<Exclude<Dimension, Measure>, number>> {
+      Partial<Record<Exclude<Dimension, Measure>, number>>,
+      Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

@@ -55,17 +55,9 @@ export function createPlankCofferArchetype(
     y: difference<Dimension>(scaled(body, height), scaled(barrel, depth)),
     z: scaled<Dimension>(-(build.bodyDepth / 2 + barrel), depth),
   };
-  const courses = Array.from({ length: build.courses }, (_, index) => ({
-    id: `plank-${index}`,
-    color: colors.planks[index % colors.planks.length]!,
-    y: scaled<Dimension>(course * index, height),
-  }));
-  const walls = courses.flatMap(({ id }) => [
-    id,
-    `${id}-rear`,
-    `${id}-left`,
-    `${id}-right`,
-  ]);
+  /** The four boards of one course. */
+  const walls = ["plank", "plank-rear", "plank-left", "plank-right"] as const;
+  const [plank] = colors.planks;
   const barrels = [
     { id: "hinge-left", side: 1 },
     { id: "hinge-right", side: -1 },
@@ -77,32 +69,17 @@ export function createPlankCofferArchetype(
     name: SCENIC_CONTAINER_NAMES.plankCoffer,
     draw: drawScenicContainer("plankCoffer", params, seed),
     parts: [
-      ...courses.flatMap(({ id, color }) => [
-        ...[id, `${id}-rear`].map((plank) =>
-          boxPart<Dimension>(
-            plank,
-            bodyWidth,
-            scaled(course, height),
-            board,
-            color,
-          ),
-        ),
-        ...[`${id}-left`, `${id}-right`].map((plank) =>
-          boxPart<Dimension>(
-            plank,
-            board,
-            scaled(course, height),
-            between(bodyDepth),
-            color,
-          ),
-        ),
-      ]),
+      ...walls.map((id, index) =>
+        index < 2
+          ? boxPart<Dimension>(id, bodyWidth, scaled(course, height), board, plank)
+          : boxPart<Dimension>(id, board, scaled(course, height), between(bodyDepth), plank),
+      ),
       boxPart<Dimension>(
         "bottom",
         between(bodyWidth),
         board,
         between(bodyDepth),
-        colors.planks[0],
+        plank,
       ),
       ...CORNERS.map(({ id }) =>
         boxPart<Dimension>(
@@ -133,29 +110,21 @@ export function createPlankCofferArchetype(
         }),
       ),
     ],
+    // The courses from the floor up, their colors in turn.
+    repeats: [
+      {
+        parts: walls,
+        course: { type: "line", along: "y", align: "min" },
+        count: build.courses,
+        spacing: scaled(course, height),
+        colors: Object.fromEntries(walls.map((id) => [id, colors.planks])),
+      },
+    ],
     connections: [
-      ...courses.flatMap(({ id, y }) => [
-        placeAt<Dimension>(
-          id,
-          { y, z: scaled(0.5, bodyDepth) },
-          { y: "min", z: "max" },
-        ),
-        placeAt<Dimension>(
-          `${id}-rear`,
-          { y, z: scaled(-0.5, bodyDepth) },
-          { y: "min", z: "min" },
-        ),
-        placeAt<Dimension>(
-          `${id}-left`,
-          { x: scaled(0.5, bodyWidth), y },
-          { x: "max", y: "min" },
-        ),
-        placeAt<Dimension>(
-          `${id}-right`,
-          { x: scaled(-0.5, bodyWidth), y },
-          { x: "min", y: "min" },
-        ),
-      ]),
+      placeAt<Dimension>("plank", { z: scaled(0.5, bodyDepth) }, { y: "min", z: "max" }),
+      placeAt<Dimension>("plank-rear", { z: scaled(-0.5, bodyDepth) }, { y: "min", z: "min" }),
+      placeAt<Dimension>("plank-left", { x: scaled(0.5, bodyWidth) }, { x: "max", y: "min" }),
+      placeAt<Dimension>("plank-right", { x: scaled(-0.5, bodyWidth) }, { x: "min", y: "min" }),
       placeAt<Dimension>("bottom", {}, { y: "min" }),
       ...CORNERS.map(({ id, x, z }) =>
         placeAt<Dimension>(

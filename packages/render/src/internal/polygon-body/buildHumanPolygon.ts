@@ -272,7 +272,9 @@ export function buildHumanPolygon(
       groups.set(bone.bone, joint);
       bindings.set(bone.bone, [joint]);
     }
-    const physical = options.profile && options.attachments?.length ? new Map(partMeshes) : partMeshes;
+    const physical = options.profile && options.attachments?.length
+      ? new Map(partMeshes)
+      : partMeshes;
     for (const { bone, decorative, surfaces } of options.attachments ?? []) {
       const joint = new THREE.Group();
       joint.name = bone;
@@ -286,7 +288,10 @@ export function buildHumanPolygon(
       for (const { id, positions, indices, closed } of surfaces) {
         const geometry = new THREE.BufferGeometry();
         geometries.push(geometry);
-        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(positions, 3),
+        );
         geometry.setIndex([...indices]);
         geometry.computeVertexNormals();
         const part = new THREE.Mesh(geometry, material);

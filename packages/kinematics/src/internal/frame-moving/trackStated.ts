@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
@@ -16,6 +17,7 @@ import { followLoose } from "../loose-running/followLoose";
 import { listMatter } from "../loose-running/listMatter";
 import type { IMoving } from "./IMoving";
 import { frameMotion } from "./frameMotion";
+import { frameSecond } from "./frameSecond";
 import { trackFrames } from "./trackFrames";
 
 /**
@@ -47,62 +49,68 @@ export function trackStated(props: {
   readonly tell: IPasses["tell"];
 }): IRootCurves | null {
   const { timed, pieces, runs, finds, begin, interval, name, segments } = props;
-  const { staging, schedule: { seconds } } = timed;
+  const { staging } = timed;
   const tell = (finding: IPasses.IFinding): void =>
     props.tell({ ...finding, segments });
 
-  /** What a frame names at another second that is only being found, or `null`. */
-  const waitsFor = (
+  // Follow the clock all the way to the part. A delay can lead to a known
+  // second inside a hold, and a hold inside a delay can still look ahead.
+  const isFound = (
     frame: IAutoMovieResolvedFrame,
-  ): IAutoMovieResolvedFrame | null => {
-    if (frame.type !== "derived") return null;
-    const { rule, of, moment } = frame;
-    if (rule.type !== "held" && rule.type !== "delayed") return null;
-    const last: number =
-      rule.type === "held" ? seconds[moment]! : interval.end - rule.seconds;
-    const inner: IAutoMovieResolvedFrame = of[0]!;
-    return last > begin && isFound(inner) ? inner : null;
-  };
-  /** Whether something that is found only now places a frame. */
-  const isFound = (frame: IAutoMovieResolvedFrame): boolean => {
-    const { body } = frame.type === "derived" ? { body: -1 } : frame;
+    at: number,
+    side: AutoMovieCompilerSide,
+  ): boolean => {
     if (frame.type === "loose") {
+      const { body } = frame;
       const { loose } = staging.bodies[body]!.rig.sites[frame.site]!;
-      return finds({ body, link: null, loose });
+      return at > begin && finds({ body, link: null, loose });
     }
     if (frame.type === "fixed")
-      return body !== -1 && finds({ body, link: frame.link, loose: null });
+      return at > begin &&
+        frame.body !== -1 &&
+        finds({ body: frame.body, link: frame.link, loose: null });
     if (frame.rule.type === "base") return false;
-    if (frame.rule.type === "held" || frame.rule.type === "delayed")
-      return waitsFor(frame) !== null;
-    return (
-      frame.of.some(isFound) ||
-      Array.from(frame.bodies).some((one) =>
-        finds({ body: one, link: null, loose: null }),
-      )
-    );
+    const then = frameSecond(timed, frame, at, side);
+    if (then) return isFound(frame.of[0]!, then.second, then.side);
+    return frame.of.some((inner) => isFound(inner, at, side)) ||
+      (at > begin && Array.from(frame.bodies).some((body) =>
+        finds({ body, link: null, loose: null }),
+      ));
   };
 
   let { frame } = props;
-  let isEarly: boolean = false;
-  for (let next = waitsFor(frame); next !== null; next = waitsFor(frame)) {
-    frame = next;
-    isEarly = true;
-  }
+  if (frame.type === "derived" && (frame.rule.type === "held" ||
+    frame.rule.type === "delayed") &&
+      isFound(frame, interval.end, "left"))
+    while (
+      frame.type === "derived" &&
+      (frame.rule.type === "held" ||
+      frame.rule.type === "delayed")
+    )
+      frame = frame.of[0]!;
   const followed: ReturnType<typeof followLoose> = followLoose(
     timed,
     { pieces, masses: [], runs },
     listMatter(frame),
   );
-  if (!followed.success) {
-    followed.errors.forEach(tell);
-    return null;
-  }
+  followed.warnings?.forEach(tell);
+  if (!followed.success) followed.errors.forEach(tell);
+  if (followed.value === null) return null;
   const loose = followed.value;
-  if (!isEarly) {
+  if (frame === props.frame) {
     const tracks: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames(
-      { timed, pieces, frames: [frame], within: null, interval, loose, name, tell },
+      {
+        timed,
+        pieces,
+        frames: [frame],
+        within: null,
+        interval,
+        loose,
+        name,
+        tell,
+      },
     );
+    tracks.warnings?.forEach(tell);
     if (tracks.success) return tracks.value[0]!;
     tracks.errors.forEach(tell);
     return null;
@@ -115,6 +123,7 @@ export function trackStated(props: {
     "left",
     loose.placeAt,
   );
+  placed.warnings?.forEach(tell);
   if (!placed.success) {
     placed.errors.forEach(tell);
     return null;

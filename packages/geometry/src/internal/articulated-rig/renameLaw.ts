@@ -14,8 +14,11 @@ export function renameLaw<From, To>(
     const { times: by, ...read } = term;
     const id: To | undefined = name(read.id);
     const times: To | undefined = by === undefined ? undefined : name(by);
-    if (id === undefined || (by !== undefined && times === undefined)) return [];
+    if (id === undefined || (by !== undefined && times === undefined))
+      return [];
     return [{ ...read, id, ...(times === undefined ? {} : { times }) }];
   });
-  return own !== undefined && terms.length === law.terms.length ? { ...law, id: own, terms } : undefined;
+  return own !== undefined && terms.length === law.terms.length
+    ? { ...law, id: own, terms }
+    : undefined;
 }

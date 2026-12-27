@@ -6,11 +6,15 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_PROP_DRAW_BANDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import { LIPSTICK_COLORS } from "../../../internal/handheld-accessories/LIPSTICK_COLORS";
+import { LIPSTICK_DRESS } from "../../../internal/handheld-accessories/LIPSTICK_DRESS";
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
+import { drawBullet } from "../../../internal/handheld-accessories/drawBullet";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
 export namespace AutoMovieArchetypeLipstick {
@@ -21,6 +25,9 @@ export namespace AutoMovieArchetypeLipstick {
    * extends beyond the measured case and its tip is the axial `face`; turning
    * `twist` through its travel draws it down into the case. A stated `capLength`
    * adds a cap over the bullet, which slides off by `cap`.
+   *
+   * Use `detail: "high"` to show the bullet's slanted face and the worked rims of ring,
+   * case and cap.
    *
    * @param params Source and specimen measurements in metres, kilograms and degrees.
    * @param seed Optional stream for catalogue choices and tube length.
@@ -33,7 +40,13 @@ export namespace AutoMovieArchetypeLipstick {
     AutoMovieArchetypeLipstick.Affordance,
     GroomingPropDrawDimension
   > {
-    return createLipstickArchetype(params, seed);
+    const { detail, ...lipstick } = params;
+    return dressModel(
+      createLipstickArchetype(lipstick, seed),
+      detail,
+      LIPSTICK_DRESS,
+      drawBullet,
+    );
   }
 
   /**
@@ -72,7 +85,7 @@ export namespace AutoMovieArchetypeLipstick {
   export const COLORS: Readonly<Record<Colored, string>> = LIPSTICK_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;

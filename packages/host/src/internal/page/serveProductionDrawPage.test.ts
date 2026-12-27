@@ -7,6 +7,8 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { resolvePageArchive } from "./resolvePageArchive";
 import { serveProductionDrawPage } from "./serveProductionDrawPage";
 
 describe("serveProductionDrawPage", () => {
@@ -261,8 +263,9 @@ describe("serveProductionDrawPage", () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "c".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 17);
-      const locate = await AutoMovieHostPage.archiveLocator(root, "skin");
-      const storedPath: string = locate(hash);
+      const storedPath: string = resolvePageArchive(
+        root, "skin", hash, await readProductionSdkIdentity(root, "process"),
+      ).file;
       const mountSkinGet = async (
         reuseArchives: boolean | undefined,
       ): Promise<{

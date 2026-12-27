@@ -14,16 +14,21 @@ import type { IHumanBrowSurface } from "./IHumanBrowSurface";
  * @param places Distance from the midline, height and stand of each vertex.
  * @param sign Side of the midline, 1 for the wearer's right.
  * @param front Depth of the eye's centre, metres.
+ * @param breadth Width of the whole brow when the samples cover only part of it.
  * @returns The support. A vertex that no skin backs takes that of the nearest one.
  */
 export function bindHumanBrowHairs(
-  surface: Pick<IHumanBrowSurface, "indices" | "positions">,
+  surface: Pick<IHumanBrowSurface, "indices" | "positions" | "ranges">,
   places: Float64Array,
   sign: number,
   front: number,
+  breadth?: number,
 ): IHumanBrowSupport {
   const { positions, indices }: typeof surface = surface;
   const count: number = places.length / 3;
+  if (!count) return {
+    corners: new Uint32Array(), weights: new Float64Array(), offsets: new Float64Array(), missing: 0,
+  };
   let left: number = Infinity;
   let right: number = -Infinity;
   let low: number = Infinity;
@@ -34,48 +39,49 @@ export function bindHumanBrowHairs(
     low = Math.min(low, places[i + 1]!);
     high = Math.max(high, places[i + 1]!);
   }
-  const width: number = right - left;
+  const width: number = breadth ?? (right - left);
   // Every cell of the brow's box lists the triangles that cross it.
-  const cell: number = width / CELLS;
+  const cell: number = Math.max(right - left, high - low) / CELLS || 1;
   const levels: number = Math.floor((high - low) / cell) + 1;
   const cells: number[][] = Array.from(
     { length: (CELLS + 1) * levels },
     (): number[] => [],
   );
-  for (let offset: number = 0; offset < indices.length; offset += 3) {
-    const a: number = 3 * indices[offset]!;
-    const b: number = 3 * indices[offset + 1]!;
-    const c: number = 3 * indices[offset + 2]!;
-    if (Math.abs(positions[a]! - front) >= 1.15 * width) continue;
-    const az: number = sign * positions[a + 2]!;
-    const bz: number = sign * positions[b + 2]!;
-    const cz: number = sign * positions[c + 2]!;
-    const from: number = Math.min(az, bz, cz);
-    const to: number = Math.max(az, bz, cz);
-    if (to < left || from > right) continue;
-    const under: number = Math.min(
-      positions[a + 1]!,
-      positions[b + 1]!,
-      positions[c + 1]!,
-    );
-    const over: number = Math.max(
-      positions[a + 1]!,
-      positions[b + 1]!,
-      positions[c + 1]!,
-    );
-    if (over < low || under > high) continue;
-    for (
-      let y: number = Math.max(0, Math.floor((under - low) / cell));
-      y <= Math.min(levels - 1, (over - low) / cell);
-      ++y
-    )
+  const ranges = surface.ranges?.(low, high) ?? [[0, indices.length] as const];
+  for (const [start, stop] of ranges)
+    for (let offset: number = start; offset < stop; offset += 3) {
+      const a: number = 3 * indices[offset]!;
+      const b: number = 3 * indices[offset + 1]!;
+      const c: number = 3 * indices[offset + 2]!;
+      const az: number = sign * positions[a + 2]!;
+      const bz: number = sign * positions[b + 2]!;
+      const cz: number = sign * positions[c + 2]!;
+      const from: number = Math.min(az, bz, cz);
+      const to: number = Math.max(az, bz, cz);
+      if (to < left || from > right) continue;
+      const under: number = Math.min(
+        positions[a + 1]!,
+        positions[b + 1]!,
+        positions[c + 1]!,
+      );
+      const over: number = Math.max(
+        positions[a + 1]!,
+        positions[b + 1]!,
+        positions[c + 1]!,
+      );
+      if (over < low || under > high) continue;
       for (
-        let z: number = Math.max(0, Math.floor((from - left) / cell));
-        z <= Math.min(CELLS, (to - left) / cell);
-        ++z
+        let y: number = Math.max(0, Math.floor((under - low) / cell));
+        y <= Math.min(levels - 1, (over - low) / cell);
+        ++y
       )
-        cells[(CELLS + 1) * y + z]!.push(offset);
-  }
+        for (
+          let z: number = Math.max(0, Math.floor((from - left) / cell));
+          z <= Math.min(CELLS, (to - left) / cell);
+          ++z
+        )
+          cells[(CELLS + 1) * y + z]!.push(offset);
+    }
 
   const corners: Uint32Array = new Uint32Array(3 * count);
   const weights: Float64Array = new Float64Array(3 * count);
@@ -108,7 +114,12 @@ export function bindHumanBrowHairs(
         s) * positions[a]! +
         r * positions[b]! +
         s * positions[c]!;
-      if (depth <= foremost) continue;
+      if (
+        depth <= foremost ||
+        (width > 0 &&
+        Math.abs(depth - front) >= 1.15 * width)
+      )
+        continue;
       foremost = depth;
       const first: number = Math.max(0, 1 - r - s);
       const total: number = first + Math.max(0, r) + Math.max(0, s);
@@ -128,8 +139,9 @@ export function bindHumanBrowHairs(
       let least: number = Infinity;
       for (let other: number = 0; other < count; ++other) {
         if (lost.has(other)) continue;
-        const apart: number = (places[3 * other]! - places[3 * point]!) ** 2 +
-          (places[3 * other + 1]! - places[3 * point + 1]!) ** 2;
+        const dx: number = places[3 * other]! - places[3 * point]!;
+        const dy: number = places[3 * other + 1]! - places[3 * point + 1]!;
+        const apart: number = dx * dx + dy * dy;
         if (apart >= least) continue;
         least = apart;
         nearest = other;

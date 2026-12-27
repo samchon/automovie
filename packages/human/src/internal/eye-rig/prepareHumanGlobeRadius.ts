@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
 
@@ -21,12 +23,15 @@ export function prepareHumanGlobeRadius(
   const rings: Map<string, [number, number]> = new Map();
   for (let v: number = 0; v < positions.length; v += 3) {
     const x: number = positions[v]!;
-    const rho: number = Math.hypot(positions[v + 1]!, positions[v + 2]!);
+    const rho: number = AutoMovieGeometryMath.hypot(
+      positions[v + 1]!,
+      positions[v + 2]!,
+    );
     rings.set(`${Math.round(x * 1e8)},${Math.round(rho * 1e8)}`, [x, rho]);
   }
   const meridian: [number, number, number][] = [...rings.values()]
     .map(([x, rho]: [number, number]): [number, number, number] => [
-      Math.atan2(rho, x),
+      AutoMovieGeometryMath.atan2(rho, x),
       x,
       rho,
     ])
@@ -52,8 +57,8 @@ export function prepareHumanGlobeRadius(
     segNegDr[i] = negDr;
     segNegDx[i] = negDx;
     segNum[i] = x0 * negDr - r0 * negDx;
-    const rad0: number = Math.hypot(x0, r0);
-    const rad1: number = Math.hypot(x1, r1);
+    const rad0: number = AutoMovieGeometryMath.hypot(x0, r0);
+    const rad1: number = AutoMovieGeometryMath.hypot(x1, r1);
     segFallback[i] = rad0;
     const sm: number = rad0 > rad1 ? rad0 : rad1;
     segMaxR[i] = sm;
@@ -66,9 +71,9 @@ export function prepareHumanGlobeRadius(
     firstAngle === 0 && lastAngle === Math.PI;
   let lastLo: number = 0;
   function radius(x: number, y: number, z: number): number {
-    const rho: number = Math.hypot(y, z);
-    const length: number = Math.hypot(x, rho);
-    const a: number = Math.atan2(rho, x);
+    const rho: number = AutoMovieGeometryMath.hypot(y, z);
+    const length: number = AutoMovieGeometryMath.hypot(x, rho);
+    const a: number = AutoMovieGeometryMath.atan2(rho, x);
     // The segment whose end angles bracket `a`, clamped to the meridian.
     let lo: number;
     if (a <= firstAngle) {
@@ -95,8 +100,8 @@ export function prepareHumanGlobeRadius(
   }
   function radiusAt(angle: number, segment: number): number {
     const det: number =
-      Math.cos(angle) * segNegDr[segment]! -
-        Math.sin(angle) * segNegDx[segment]!;
+      AutoMovieGeometryMath.cos(angle) * segNegDr[segment]! -
+        AutoMovieGeometryMath.sin(angle) * segNegDx[segment]!;
     return Math.abs(det) < 1e-18 ? segMaxR[segment]! : segNum[segment]! / det;
   }
   const bound: IHumanGlobeRadiusBound = {
@@ -113,16 +118,16 @@ export function prepareHumanGlobeRadius(
       // distances to both ends sum to alpha. Adding the two triangle
       // inequalities for the polar angle gives the interval below.
       // atan2 retains the small separation of nearly parallel directions.
-      const cross: number = Math.hypot(
+      const cross: number = AutoMovieGeometryMath.hypot(
         py * qz - pz * qy,
         pz * qx - px * qz,
         px * qy - py * qx,
       );
       const dot: number = px * qx + py * qy + pz * qz;
       if (dot <= 0) return closedMeridian ? meridianMaxR : Infinity;
-      const alpha: number = Math.atan2(cross, dot);
-      const aP: number = Math.atan2(Math.hypot(py, pz), px);
-      const aQ: number = Math.atan2(Math.hypot(qy, qz), qx);
+      const alpha: number = AutoMovieGeometryMath.atan2(cross, dot);
+      const aP: number = AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(py, pz), px);
+      const aQ: number = AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(qy, qz), qx);
       // Pad outwards by a picoradian. Extrapolated segments have no
       // endpoint bound. On an interpolated segment the norm is convex.
       const aLo: number = Math.max(0, 0.5 * (aP + aQ - alpha) - 1e-12);

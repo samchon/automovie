@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingCycle, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 /**
  * Follow the ids of one occurrence to the declared statement, or `null` where one of
@@ -13,28 +13,62 @@ import type { IAutoMovieStagingCycle, IAutoMovieStagingStatement } from "@automo
  */
 export function findDeclared(
   statements: readonly IAutoMovieStagingStatement[],
-  path: readonly string[],
-  generates?: (statement: IAutoMovieStagingStatement, rest: readonly string[]) => boolean,
-): IAutoMovieStagingStatement | null {
-  const [id, ...rest] = path;
-  for (const statement of statements) {
-    if (statement.id !== id) continue;
-    if (rest.length === 0) return statement;
-    if (statement.type === "group") {
-      const child: IAutoMovieStagingStatement | null = findDeclared(statement.statements, rest, generates);
-      if (child !== null) return child;
-    }
-    if (statement.type === "cycle")
-      return findDeclared(statement.members.flatMap((member: IAutoMovieStagingCycle.IMember): readonly IAutoMovieStagingStatement[] => member.statements), rest, generates);
-    if (statement.type !== "choice") return generates?.(statement, rest) ? statement : null;
-    for (const group of statement.groups) {
-      const found: IAutoMovieStagingStatement | null =
-        group.id === rest[0] && rest.length > 1
-          ? findDeclared(group.statements, rest.slice(1), generates)
-          : findDeclared(group.statements, rest, generates);
-      if (found !== null) return found;
-    }
-    return null;
+  generates?: (
+    statement: IAutoMovieStagingStatement,
+    rest: readonly string[],
+  ) => boolean,
+): (path: readonly string[]) => IAutoMovieStagingStatement | null {
+  type Statement = IAutoMovieStagingStatement;
+  type Lookup = (path: readonly string[], at: number) => Statement | null;
+  // Each authored list is shared by all passes. Index a nested list only
+  // when an occurrence actually asks for something within it.
+  function index(lists: readonly (readonly Statement[])[]): Lookup {
+    const named = new Map<string, Statement>();
+    for (const list of lists)
+      for (const one of list) {
+        const { id } = one;
+        if (!named.has(id)) named.set(id, one);
+      }
+    const children = new Map<Statement, Lookup>();
+    return (path, at) => {
+      const statement = named.get(path[at]!);
+      if (!statement) return null;
+      if (at + 1 === path.length) return statement;
+      let below = children.get(statement);
+      if (!below) {
+        below = descend(statement);
+        children.set(statement, below);
+      }
+      return below(path, at + 1);
+    };
   }
-  return null;
+
+  function descend(statement: Statement): Lookup {
+    if (statement.type === "cycle")
+      return index(statement.members.map((member) => member.statements));
+    if (statement.type === "choice") {
+      const groups = statement.groups.map(({ id, statements }) => ({
+        id,
+        find: index([statements]),
+      }));
+      return (path, at) => {
+        for (const { id, find } of groups) {
+          const found = find(
+            path,
+            id === path[at] && at + 1 < path.length ? at + 1 : at,
+          );
+          if (found) return found;
+        }
+        return null;
+      };
+    }
+    const authored = statement.type === "group"
+      ? index([statement.statements])
+      : null;
+    return (path, at) => authored?.(path, at) ??
+      (generates?.(statement, path.slice(at)) ? statement : null);
+  }
+
+  const lookup = index([statements]);
+  return (path) => lookup(path, 0);
 }

@@ -36,7 +36,9 @@ export function cutSpans(
 ): readonly IAutoMovieResolvedSpan[] {
   const { staging, schedule, steps, rolling } = timed;
   const simulated: ReturnType<typeof simulatedIn> = simulatedIn(timed);
-  const released: ReturnType<typeof releasedCoordinates> = releasedCoordinates(timed);
+  const released: ReturnType<typeof releasedCoordinates> = releasedCoordinates(
+    timed,
+  );
   const timesOf = (from: number, to: number): readonly IOpen[] =>
     steps.slice(from, to).flatMap(({ stretches }) =>
       stretches.map((one) => ({
@@ -70,7 +72,9 @@ export function cutSpans(
     const cut: number = Math.min(span.interval.end, ...own.map((one) => one.end));
     if (cut < start) return [];
     const window: IAutoMovieMotionInterval = { start, end: cut };
-    const candidates: Int32Array = span.violations.filter((index: number): boolean => {
+    const candidates: Int32Array = span.violations.filter((
+      index: number,
+    ): boolean => {
       const miss: AutoMovieKinematicsBaseChecking.IViolation = violations[index]!;
       return start <= miss.worst && miss.worst <= cut && !needsTime(miss);
     });
@@ -81,7 +85,9 @@ export function cutSpans(
     }
     const pending: number[] = [];
     for (const { body } of span.unknowns)
-      if (!moves(body) && later.some((one: IOpen): boolean => one.body === body && overlapInTime(one, window)))
+      if (
+        !moves(body) && later.some((one: IOpen): boolean => one.body === body && overlapInTime(one, window))
+      )
         pending.push(body);
     const waits: ReadonlySet<number> | null = pending.length === 0
       ? null
@@ -171,17 +177,29 @@ function waitingBodies(
   for (const index of span.statements) {
     const may: readonly IAutoMovieResolvedPart.IUnknown[] = reads.statements[index]!.may;
     if (may.length < 2) continue;
-    const active: IAutoMovieMotionInterval | null = statementInterval(staging.statements[index]!, schedule);
+    const active: IAutoMovieMotionInterval | null = statementInterval(
+      staging.statements[index]!,
+      schedule,
+    );
     if (active !== null && overlapInTime(active, window))
       join(may.map(({ body }: IAutoMovieResolvedPart.IUnknown): number => body));
   }
   for (const index of span.violations) {
     const miss: AutoMovieKinematicsBaseChecking.IViolation = violations[index]!;
-    if (miss.statement < 0 && miss.bodies.length > 1 && overlapInTime(miss.interval, window))
+    if (
+      miss.statement < 0 &&
+      miss.bodies.length > 1 &&
+      overlapInTime(miss.interval, window)
+    )
       join(miss.bodies);
   }
-  const group: readonly number[] = AutoMovieGeometryDependency.group(slots.size, edges);
-  const blocked: Set<number> = new Set(pending.map((body: number): number => group[slots.get(body)!]!));
+  const group: readonly number[] = AutoMovieGeometryDependency.group(
+    slots.size,
+    edges,
+  );
+  const blocked: Set<number> = new Set(
+    pending.map((body: number): number => group[slots.get(body)!]!),
+  );
   const waits: Set<number> = new Set();
   for (const [body, slot] of slots)
     if (blocked.has(group[slot]!)) waits.add(body);

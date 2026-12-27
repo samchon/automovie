@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
@@ -50,7 +51,7 @@ export function frameInspectionCamera(
     y: record.target.y - record.position.y,
     z: record.target.z - record.position.z,
   };
-  const length: number = Math.hypot(sight.x, sight.y, sight.z);
+  const length: number = AutoMovieGeometryMath.hypot(sight.x, sight.y, sight.z);
   const orthographic: boolean = record.projection === "orthographic";
   const back: IAutoMovieVector3 = {
     x: -sight.x / length,

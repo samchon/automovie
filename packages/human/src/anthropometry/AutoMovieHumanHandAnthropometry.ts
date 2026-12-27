@@ -1,4 +1,3 @@
-
 import { HAND_DIGIT_JOINTS } from "../internal/hand-anthropometry/HAND_DIGIT_JOINTS";
 import { HAND_LENGTH as HAND_LENGTHOwner } from "../internal/hand-anthropometry/HAND_LENGTH";
 import type { IAutoMovieHumanDigitJoint } from "../typings/IAutoMovieHumanDigitJoint";

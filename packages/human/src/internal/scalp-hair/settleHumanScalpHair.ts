@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanScalpHair, IAutoMovieHumanScalpPoint } from "@automovie/interface";
+import type {
+  IAutoMovieHumanScalpHair,
+  IAutoMovieHumanScalpPoint,
+} from "@automovie/interface";
 
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
@@ -35,12 +38,21 @@ export function settleHumanScalpHair(input: IAutoMovieHumanScalpHair): {
   );
   const hair: IAutoMovieHumanScalpHair = {
     ...drawn,
-    style: typeof drawn.style === "object" ? settleHumanHairDesign(drawn.style, findings) : drawn.style,
+    style: typeof drawn.style === "object"
+      ? settleHumanHairDesign(drawn.style, findings)
+      : drawn.style,
     color: settleHumanHairColor("hair.color", drawn.color, findings),
     curl: typeof drawn.curl === "object"
-      ? settleHumanFields("hair.curl", drawn.curl, { diameterMm: [1, 200], pitchMm: [1, 500] }, findings)
+      ? settleHumanFields(
+          "hair.curl",
+          drawn.curl,
+          { diameterMm: [1, 200], pitchMm: [1, 500] },
+          findings,
+        )
       : drawn.curl,
-    hairline: typeof drawn.hairline === "object" ? settleLine(drawn.hairline) : drawn.hairline,
+    hairline: typeof drawn.hairline === "object"
+      ? settleLine(drawn.hairline)
+      : drawn.hairline,
   };
   return { hair: findings.length === 0 ? input : hair, findings };
 
@@ -49,7 +61,10 @@ export function settleHumanScalpHair(input: IAutoMovieHumanScalpHair): {
   ): IAutoMovieHumanScalpHair["hairline"] {
     const taken: Set<number> = new Set();
     const places: readonly IAutoMovieHumanScalpPoint[] = line.map(
-      (place: IAutoMovieHumanScalpPoint, i: number): IAutoMovieHumanScalpPoint => settleHumanFields(
+      (
+        place: IAutoMovieHumanScalpPoint,
+        i: number,
+      ): IAutoMovieHumanScalpPoint => settleHumanFields(
         `hair.hairline[${i}]`, place, { bearing: [-180, 180], elevation: [-90, 90] }, findings,
       ),
     ).filter(({ bearing }: IAutoMovieHumanScalpPoint, i: number): boolean => {
@@ -59,7 +74,10 @@ export function settleHumanScalpHair(input: IAutoMovieHumanScalpHair): {
       return false;
     });
     if (places.length > 0) return places;
-    findings.push({ path: "hair.hairline", reason: "A line needs a place. The round one is drawn." });
+    findings.push({
+      path: "hair.hairline",
+      reason: "A line needs a place. The round one is drawn.",
+    });
     return "round";
   }
 }

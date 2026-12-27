@@ -1,7 +1,10 @@
 import type { IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
 
 /** Section and arc names belong to the dressing. */
-export function scopeFormula(value: D.Formula, name: (id: string) => string): D.Formula {
+export function scopeFormula(
+  value: D.Formula,
+  name: (id: string) => string,
+): D.Formula {
   if (typeof value === "number") return value;
   if (typeof value === "string") return name(value);
   const visit = (child: D.Formula): D.Formula => scopeFormula(child, name);
@@ -12,7 +15,13 @@ export function scopeFormula(value: D.Formula, name: (id: string) => string): D.
     case "tan":
       return { ...value, degrees: visit(value.degrees) };
     case "leastBy":
-      return { ...value, values: value.values.map((item) => ({ by: visit(item.by), value: visit(item.value) })) };
+      return {
+        ...value,
+        values: value.values.map((item) => ({
+          by: visit(item.by),
+          value: visit(item.value),
+        })),
+      };
     case "least":
     case "most":
     case "product":

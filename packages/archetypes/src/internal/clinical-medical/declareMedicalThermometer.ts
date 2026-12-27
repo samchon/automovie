@@ -86,7 +86,10 @@ export function declareMedicalThermometer(
             scaled(window.corner, width),
             { x: windowX, y: 0 },
           ),
-          circleOutline(scaled(build.keyhole / 2, buttonSize), { x: keyX, y: 0 }),
+          circleOutline(scaled(build.keyhole / 2, buttonSize), {
+            x: keyX,
+            y: 0,
+          }),
         ],
       ),
       {

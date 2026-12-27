@@ -69,6 +69,7 @@ export namespace AutoMovieArchetypeCrib {
     IBedInputs,
     | "location"
     | "id"
+    | "detail"
     | "width"
     | "length"
     | "height"

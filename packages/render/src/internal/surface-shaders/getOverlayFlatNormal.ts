@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-
 /**
  * Return the module's one flat normal texel.
  *

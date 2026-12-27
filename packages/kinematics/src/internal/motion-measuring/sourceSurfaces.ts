@@ -105,9 +105,7 @@ export function sourceSurfaces(
     const less = (
       value: IMeasureRange | IMeasureOpen,
     ): IMeasureRange | IMeasureOpen =>
-      value.type === "open"
-        ? value
-        : scaleRange(value, 1, -begun.first);
+      value.type === "open" ? value : scaleRange(value, 1, -begun.first);
     return {
       ...plain,
       enclose: (start, end) => less(plain.enclose(start, end, null)),

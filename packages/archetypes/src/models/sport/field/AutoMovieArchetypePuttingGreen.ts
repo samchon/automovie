@@ -3,7 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
+import{ createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A golf green with its hole. */
 export namespace AutoMovieArchetypePuttingGreen {
@@ -16,6 +19,8 @@ export namespace AutoMovieArchetypePuttingGreen {
    * with a bottom at the rule's depth. `green` is the putting surface and `cup`
    * the hole's centre on it.
    *
+   * Use `detail: "high"` for the rim of the cup's bottom.
+   *
    * @param params The model's id.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -24,7 +29,12 @@ export namespace AutoMovieArchetypePuttingGreen {
     params: AutoMovieArchetypePuttingGreen.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
-    return createPuttingGreenArchetype(params, seed);
+    const { detail, ...green } = params;
+    return dressModel(
+      createPuttingGreenArchetype(green, seed),
+      detail,
+      COURT_DRESSES.puttingGreen,
+    );
   }
 
   /** `green`, the putting surface at Y = 0; `cup`, the hole's centre on it. */
@@ -41,7 +51,7 @@ export namespace AutoMovieArchetypePuttingGreen {
   }
 
   /** The author states the green's extent and mass; the rules fix a golf hole. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

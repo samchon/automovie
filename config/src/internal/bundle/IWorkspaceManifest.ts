@@ -1,3 +1,5 @@
+import type { ISdkManifest } from "../surface/ISdkManifest";
+
 /** The manifest fields that name a workspace package's sources and links. */
 export interface IWorkspaceManifest {
   /** The name other packages import. */
@@ -8,6 +10,9 @@ export interface IWorkspaceManifest {
 
   /** The source behind each public path, alone or by the condition that asks for it. */
   exports?: Record<string, string | Record<string, string>>;
+
+  /** The public paths that replace the source entries at pack time. */
+  publishConfig?: Pick<ISdkManifest["publishConfig"], "exports">;
 
   /** The packages its sources need when they run. */
   dependencies?: Record<string, string>;

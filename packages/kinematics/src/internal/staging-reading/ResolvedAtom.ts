@@ -5,7 +5,6 @@ import type {
   IAutoMovieResolvedSet,
 } from "@automovie/interface";
 
-
 /** What a statement names, with the field and the record in which it stands. */
 export type ResolvedAtom = Named & {
   /** The field, from the statement on. */

@@ -2,7 +2,8 @@ import type { IHumanJointTurn } from "./IHumanJointTurn";
 
 /** Degrees inward at each tenth degree of bend. */
 const INWARD: readonly number[] = [
-  0, 3.41, 6.27, 8.63, 10.54, 12.04, 13.18, 14, 14.55, 14.88, 15.04, 15.06, 14.99,
+  0, 3.41, 6.27, 8.63, 10.54, 12.04, 13.18, 14, 14.55, 14.88, 15.04, 15.06,
+  14.99,
 ];
 
 /**

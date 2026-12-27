@@ -147,12 +147,19 @@ describe("Versions of one identity", (): void => {
     }
     assert.deepEqual(runs.splice(0), ["sum", "square 5", "square 4", "square 3", "sum", "sum"]);
 
-    // A request for another version alone leaves room for that one only.
-    assert.equal(read(db, (context) => square(context, { input: 6 }).value), 36);
-    assert.equal(db.store.beside.size, 0);
-    assert.equal(db.store.records.size, 2);
-    assert.equal(read(db, (context) => square(context, { input: 4 }).value), 16);
-    assert.deepEqual(runs, ["square 6", "square 4"]);
+    const ask = (...inputs: readonly number[]): number => {
+      for (const input of inputs)
+        assert.equal(read(db, (context) => square(context, { input }).value), input * input);
+      return db.store.records.size;
+    };
+    // Beside the sum stand the version that a request asks for and all that the one before it asked for.
+    assert.equal(ask(6), 5);
+    assert.deepEqual(runs.splice(0), ["square 6"]);
+    assert.equal(ask(4), 3);
+    assert.equal(ask(6, 4, 6), 3);
+    assert.deepEqual(runs, []);
+    assert.equal(ask(3), 3);
+    assert.deepEqual(runs, ["square 3"]);
     db.close();
   });
 

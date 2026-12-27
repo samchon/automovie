@@ -70,7 +70,7 @@ describe("boundCameraSubject", (): void => {
     for (const d of [1, 2]) {
       bone.position.x = d;
       skin.updateMatrixWorld(true);
-      const pad: number = (d + 1) * 2 ** -18;
+      const pad: number = (d + 1) * (1 / 262144);
       const box: THREE.Box3 | undefined = boundCameraSubject([skin]);
       assert.deepEqual(box?.min.toArray(), [10 + (d - 1 - pad), -pad, -pad]);
       assert.deepEqual(box?.max.toArray(), [10 + (d + 1 + pad), pad, pad]);

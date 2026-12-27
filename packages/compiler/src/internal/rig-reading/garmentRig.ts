@@ -90,17 +90,18 @@ export function garmentRig(
   const clothErrors: readonly IRigFinding[] = prepared === null
     ? []
     : errorsOf(prepared).map((finding) =>
-        finding.segments.length === 0 ? { ...finding, segments: ["density"] } : finding,
+        finding.segments.length === 0
+          ? { ...finding, segments: ["density"] }
+          : finding,
       );
   const clothWarnings: readonly IRigFinding[] = prepared === null
     ? []
     : (prepared.warnings ?? []).map((finding) =>
-        finding.segments.length === 0 ? { ...finding, segments: ["density"] } : finding,
+        finding.segments.length === 0
+          ? { ...finding, segments: ["density"] }
+          : finding,
       );
-  const warnings: IRigFinding[] = [
-    ...clothWarnings,
-    ...rigLosses(losses),
-  ];
+  const warnings: IRigFinding[] = [...clothWarnings, ...rigLosses(losses)];
   // Pieces that lie on each other are apart by the thickness anyway.
   if (laid.gap.distance > cloth.thickness)
     warnings.push(

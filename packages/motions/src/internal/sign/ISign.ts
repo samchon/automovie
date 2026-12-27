@@ -1,4 +1,7 @@
-import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieDirections,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IShown } from "../expression/IShown";
@@ -36,8 +39,16 @@ export namespace ISign {
     /** Until it stands. */
     readonly arrives: AutoMovieMotionWhen;
 
-    /** How often it goes to the far pose and comes back. After a half one it stands there at last, such as a hand that sweeps something away. 0 when absent. */
-    readonly count?: number;
+    /**
+     * How often it goes to the far pose and comes back. 0 when absent.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly passes?: number;
+
+    /** With `far`, it goes to the far pose once more and stands there at last, such as a hand that sweeps something away. It stands at the near one when absent. */
+    readonly ends?: "far";
 
     /** Seconds there and back. Half a second when absent. */
     readonly cycle?: number;
@@ -120,6 +131,9 @@ export namespace ISign {
   /** The name of a part for the side that leads. */
   export function named(name: string, side: AutoMovieBodySide): string {
     const other: AutoMovieBodySide = otherOf(side);
-    return name.replace(/^lead(?=[A-Z])/, side).replace(/^other(?=[A-Z])/, other);
+    return name.replace(/^lead(?=[A-Z])/, side).replace(
+      /^other(?=[A-Z])/,
+      other,
+    );
   }
 }

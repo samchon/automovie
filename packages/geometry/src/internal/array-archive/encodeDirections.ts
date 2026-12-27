@@ -9,7 +9,9 @@
  * @reference [A Survey of Efficient Representations for Independent Unit
  * Vectors](https://jcgt.org/published/0003/02/01/): the octahedral mapping
  */
-export function encodeDirections(directions: ArrayLike<number>): Int16Array<ArrayBuffer> {
+export function encodeDirections(
+  directions: ArrayLike<number>,
+): Int16Array<ArrayBuffer> {
   const pairs: Int16Array<ArrayBuffer> = new Int16Array(
     2 * Math.floor(directions.length / 3),
   );
@@ -22,8 +24,12 @@ export function encodeDirections(directions: ArrayLike<number>): Int16Array<Arra
     const u: number = x / sum;
     const v: number = y / sum;
     const below: boolean = z < 0;
-    let first: number = whole(below ? (1 - Math.abs(v)) * (u >= 0 ? 1 : -1) : u);
-    let second: number = whole(below ? (1 - Math.abs(u)) * (v >= 0 ? 1 : -1) : v);
+    let first: number = whole(
+      below ? (1 - Math.abs(v)) * (u >= 0 ? 1 : -1) : u,
+    );
+    let second: number = whole(
+      below ? (1 - Math.abs(u)) * (v >= 0 ? 1 : -1) : v,
+    );
     if (Math.abs(first) === 32767) second = Math.abs(second);
     if (Math.abs(second) === 32767) first = Math.abs(first);
     pairs[at] = first;

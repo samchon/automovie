@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
 import type { IFluidAxis } from "./IFluidAxis";
@@ -46,16 +47,39 @@ export function pushFluidFaces(
         if (
           (depthBefore > dry || levelAfter > levelBefore) &&
           (depthAfter > dry || levelBefore > levelAfter)
-        )
-          speed =
-            (velocity[face] - (pull * (levelAfter - levelBefore)) / width) / damping;
+        ) {
+          // Opposing overflows in the pressure gradient or damping can erase the sign.
+          if (
+            AutoMovieGeometryMath.overflowsBinary64(levelBefore) ||
+            AutoMovieGeometryMath.overflowsBinary64(levelAfter)
+          )
+            return false;
+          const difference = levelAfter - levelBefore;
+          if (
+            AutoMovieGeometryMath.overflowsBinary64(difference) ||
+            AutoMovieGeometryMath.overflowsBinary64(pull)
+          )
+            return false;
+          const driven = velocity[face] - (pull * difference) / width;
+          if (AutoMovieGeometryMath.overflowsBinary64(driven)) return false;
+          speed = driven / damping;
+        }
       }
-      if (!Number.isFinite(speed)) return false;
+      if (axis.unchanged && !Object.is(speed, velocity[face]))
+        axis.unchanged = false;
       velocity[face] = speed;
       const from: number = speed > 0 ? before : speed < 0 ? after : -1;
       donor[face] = from;
-      const fluxVal: number = from >= 0 ? speed * depth[from]! * across : 0;
-      if (!Number.isFinite(fluxVal)) return false;
+      // Detect flux overflow before multiplying an underflowed factor by infinity.
+      const flow = from >= 0 ? speed * depth[from]! : 0;
+      if (
+        from >= 0 &&
+        (AutoMovieGeometryMath.overflowsBinary64(flow) ||
+        AutoMovieGeometryMath.overflowsBinary64(across))
+      )
+        return false;
+      const fluxVal: number = from >= 0 ? flow * across : 0;
+      if (AutoMovieGeometryMath.overflowsBinary64(fluxVal)) return false;
       flux[face] = fluxVal;
     }
   return true;

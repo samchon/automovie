@@ -3,8 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { DRUMSTICK_COLOR } from "../../internal/percussion-geometry/DRUMSTICK_COLOR";
 import { createDrumstick } from "../../internal/percussion-geometry/createDrumstick";
+import { drumstickDress } from "../../internal/percussion-geometry/drumstickDress";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs a wooden drumstick. */
 export namespace AutoMovieArchetypeDrumstick {
@@ -20,7 +23,7 @@ export namespace AutoMovieArchetypeDrumstick {
   export type Affordance = "grip" | "face";
 
   /** Construction sizes in metres, mass in kilograms and ratios without units. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
@@ -62,7 +65,12 @@ export namespace AutoMovieArchetypeDrumstick {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, never> {
-    return createDrumstick(params);
+    const { detail, ...stick } = params;
+    return dressModel(
+      createDrumstick(stick),
+      detail,
+      drumstickDress(stick.neckRatio),
+    );
   }
 
   /** Reference measurements in metres and kilograms. */

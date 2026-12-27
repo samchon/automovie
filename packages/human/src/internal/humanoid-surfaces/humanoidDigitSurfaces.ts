@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import { DIGITS } from "./DIGITS";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
@@ -61,7 +61,8 @@ export function humanoidDigitSurfaces(
           ? distal
           : `${side}Hand`;
         // A returned frame also needs its own carrier bounds to measure its extent.
-        if (missing && phalanx !== distal) throw new Error(`Missing surface bounds on ${distal}.`);
+        if (missing && phalanx !== distal)
+          throw new Error(`Missing surface bounds on ${distal}.`);
         const tip: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
           phalanx,
           joint,
@@ -75,7 +76,9 @@ export function humanoidDigitSurfaces(
 
         // The pad: from the phalanx's middle toward the side it closes to.
         const unit: IAutoMovieVector3 = normalize(along);
-        const hinge: IAutoMovieVector3 | undefined = profile.closing?.get(distal);
+        const hinge: IAutoMovieVector3 | undefined = profile.closing?.get(
+          distal,
+        );
         const closing: IAutoMovieVector3 | undefined =
           hinge &&
           cross(

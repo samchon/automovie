@@ -7,11 +7,6 @@ import type { IBoundedWriter } from "./IBoundedWriter";
 import { isScalarNormalContact } from "./isScalarNormalContact";
 import { stateContactRows } from "./stateContactRows";
 
-interface IEntries {
-  readonly rows: number[];
-  readonly columns: number[];
-}
-
 /**
  * Write directly into the prepared CSC slots. Each row names a column at most
  * once. On first use record the coordinates in the same declaration order.
@@ -95,7 +90,6 @@ export function writeBoundedSystem(
     rowStart = cursor;
   }
 
-
   const writer: IBoundedWriter = { term, finish };
   if (farthest !== null && farthest < Infinity) {
     term(0, 1);
@@ -119,8 +113,7 @@ export function writeBoundedSystem(
       contact.normal && contact.pull && contact.pull < Infinity && count > 1
         ? units.length
         : null;
-    if (parts !== null)
-      for (let i: number = 0; i < count; ++i) units.push(1);
+    if (parts !== null) for (let i: number = 0; i < count; ++i) units.push(1);
     stateContactRows(contact, first, count, parts, size, scalar, writer);
     if (contact.share !== null) {
       for (let i: number = 0; i < count; ++i) {
@@ -167,7 +160,21 @@ export function writeBoundedSystem(
     const turned: number = twist * V.dot(along, axis);
     finish(turned, turned, size * length);
   }
-  return { rows: lower.length, columns: units.length, lower, upper, units, size, corners, blocks };
+  return {
+    rows: lower.length,
+    columns: units.length,
+    lower,
+    upper,
+    units,
+    size,
+    corners,
+    blocks,
+  };
+}
+
+interface IEntries {
+  readonly rows: number[];
+  readonly columns: number[];
 }
 
 const AXES: readonly Vector[] = [

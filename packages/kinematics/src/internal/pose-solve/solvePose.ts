@@ -1,17 +1,27 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { sameValue } from "../motion-measuring/sameValue";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
+import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
 import { answerPose } from "./answerPose";
+import { beginPose } from "./beginPose";
 import { boundFlags } from "./boundFlags";
+import { compareMisses } from "./compareMisses";
 import { holdPose } from "./holdPose";
+import { isWished } from "./isWished";
 import { listLimits } from "./listLimits";
 import { rateOfPose } from "./rateOfPose";
+import { readState } from "./readState";
 import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
+import { turnNearer } from "./turnNearer";
 
 /**
  * Solve one part at one moment: state it, search the pose, and read from the finished pose what
@@ -20,17 +30,84 @@ import { stateProblem } from "./stateProblem";
  */
 export function solvePose(
   props: AutoMovieKinematicsPoseSolve.IProps,
-  holdOf: typeof holdPose = holdPose,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.ISolved, AutoMovieKinematicsPoseSolve.ISolved> {
-  const problem: IPoseProblem = stateProblem(props);
-  const searched: ISolvedSteps = searchPose(problem);
-  const { eased, state, rounds, settled } = searched;
+  return perform(props);
+}
+
+type Props = AutoMovieKinematicsPoseSolve.IProps;
+interface IReading {
+  readonly problem: IPoseProblem;
+  readonly state: IPoseState;
+}
+
+export namespace solvePose {
+  /** Keep just the last complete reading in this play, outside recorded inputs and answers. */
+  export function prepare(): (props: Props) => ReturnType<typeof solvePose> {
+    let last: IReading | undefined;
+    let busy = false;
+    return (props) => {
+      if (busy) return solvePose(props);
+      const previous = last;
+      busy = true;
+      last = undefined;
+      try {
+        return perform(props, previous, (reading) => {
+          last = reading;
+        });
+      } finally {
+        busy = false;
+      }
+    };
+  }
+}
+
+/** A change of side, carrier, costs, rates in the pose or any reading can
+ * change the drift or the rows. Only bounds on the requested rates and
+ * their passing flags may differ. Guesses must still give the same pose.
+ */
+function reuse(
+  props: Props,
+  { problem, state }: IReading,
+): IPoseProblem | null {
+  const before = problem.props;
+  if (props.staging !== before.staging || props.side !== before.side ||
+      !Object.is(props.second, before.second) ||
+      props.boundReach !== before.boundReach) return null;
+  const inputs = (
+    { guess: _guess, former: _former, rounds: _rounds, passing: _passing, rates: _rates, ...rest }: Props,
+  ) => rest;
+  if (!sameValue(inputs(props), inputs(before))) return null;
+  const next = { ...problem, props, findings: [] };
+  return sameValue(beginPose(next), state.pose) ? next : null;
+}
+
+function perform(
+  props: Props,
+  previous?: IReading,
+  save?: (reading: IReading) => void,
+): ReturnType<typeof solvePose> {
+  const reused = props.rounds === 0 && previous !== undefined
+    ? reuse(props, previous)
+    : null;
+  const problem: IPoseProblem = reused ?? stateProblem(props);
+  const searched: ISolvedSteps = reused === null
+    ? searchPose(problem)
+    : { state: previous!.state, rounds: 0, stopped: "settled", eased: true };
+  const { rounds } = searched;
+  const pose: IAutoMovieResolvedPose = turnNearer(problem, searched.state.pose);
+  const turned: IPoseState = pose === searched.state.pose
+    ? searched.state
+    : readState(problem, pose, undefined, true);
+  const state: IPoseState = compareMisses(turned.misses, searched.state.misses, 0) < 0
+    ? searched.state
+    : turned;
+  const eased: boolean = searched.eased && state === searched.state;
 
   const meets: boolean = state.misses.every(({ most }) => most <= 1);
   const rests: boolean = meets && eased;
   // The loads have a size only where every row is met and the pose is at rest; otherwise compute only the box-bound flags.
   const hold: IPoseHold = rests
-    ? holdOf(problem, state)
+    ? holdPose(problem, state)
     : {
         rows: [],
         pressed: new Int8Array(problem.freedoms.length),
@@ -38,13 +115,20 @@ export function solvePose(
       };
 
   const wishes: boolean = state.misses.every(
-    ({ most }, rank: number): boolean => most <= 1 || problem.ranks[rank]!.phase > 2,
+    ({ most }, rank: number): boolean => most <= 1 || (problem.ranks[rank]!.phase > 0 && !isWished(problem.ranks[rank]!)),
   );
-  const stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"] = wishes || settled
+  const stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"] = wishes
     ? "settled"
-    : "rounds";
-  const answers = answerPose(problem, state, settled);
+    : searched.stopped;
+  const answers = answerPose(problem, state, searched.stopped);
   const rated = rateOfPose(problem, state, hold, rests);
+  if (
+    save &&
+    meets &&
+    state.findings.length === 0 &&
+    problem.findings.length === 0
+  )
+    save({ problem, state });
   return answerWith(
     {
       pose: {
@@ -57,6 +141,9 @@ export function solvePose(
       rounds,
       stopped,
       eased: eased && rated.settled,
+      ...(rated.yields.length === 0 ? {} : { yields: Int32Array.from(rated.yields) }),
+      ...(rated.freeRates === undefined ? {} : { freeRates: rated.freeRates }),
+      ...(rated.rateTies === undefined ? {} : { rateTies: rated.rateTies }),
     },
     [...problem.findings, ...state.findings],
   );

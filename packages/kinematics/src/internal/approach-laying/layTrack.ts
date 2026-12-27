@@ -5,9 +5,11 @@ import type { ICurveTerm } from "./ICurveTerm";
 import type { ILaidTrack } from "./ILaidTrack";
 import type { ITrack } from "./ITrack";
 import { bowTurn } from "./bowTurn";
+import { buildStepSystem } from "./buildStepSystem";
 import { earlyLead } from "./earlyLead";
 import { meetTurn } from "./meetTurn";
 import { passThrough } from "./passThrough";
+import { placeEarlyStep } from "./placeEarlyStep";
 import { placeRate } from "./placeRate";
 import { placeRunOut } from "./placeRunOut";
 import { placeStep } from "./placeStep";
@@ -65,8 +67,9 @@ export function layTrack(
     ...track.over,
     ...targets.flatMap((target) => target.beside),
   ];
-  if (track.rate.some((rate) => rate !== 0))
+  if (track.rate.some((rate) => rate !== 0)) {
     known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
+  }
   const met = targets.map((target) =>
     sumTerms(known, width, target.second, "left"),
   );
@@ -91,12 +94,23 @@ export function layTrack(
     sumTerms(track.over, width, start, "right").values,
   );
 
-  const begins: number[] = targets.map((target) => target.time.begin);
+  // A plain rest cannot give any of its distance to a later step. Keep later
+  // starts behind it too. A stated rate, passage or running term may require motion.
+  let wait = start;
+  const begins: number[] = targets.map((target, k) => {
+    const begin = Math.max(wait, target.time.begin);
+    if (known.length === 0 && target.through.length === 0 &&
+        !target.rate?.some((rate) => rate !== 0) &&
+        !targets[k - 1]?.rate?.some((rate) => rate !== 0) &&
+        (targets[k - 1]?.time.share ?? 1) === 1 && ways[k]!.every((value) => value === 0))
+      wait = target.second;
+    return begin;
+  });
   for (const k of every) {
     const { number, rate, second } = targets[k]!;
     const along: number = rate
       ? dot(
-          rate.map((value, c) => value - running[k]!.rates[c]!),
+          rate.map((value, c) => value - met[k]!.rates[c]!),
           plain[k]!,
         )
       : 0;
@@ -110,7 +124,7 @@ export function layTrack(
       continue;
     const share: number = (BELOW * MOST_SPEED * length) / (along * seconds);
     targets[k] =
-      { ...targets[k]!, rate: rate.map((value, c) => running[k]!.rates[c]! + share * (value - running[k]!.rates[c]!)) };
+      { ...targets[k]!, rate: rate.map((value, c) => met[k]!.rates[c]! + share * (value - met[k]!.rates[c]!)) };
     findings.push(tellApproach({
       kind: "missed",
       value: along / Math.sqrt(length),
@@ -125,13 +139,14 @@ export function layTrack(
   );
   const leads: readonly number[] = every.map((k) =>
     k + 1 < targets.length && !held.has(k)
-      ? Math.max(0, targets[k]!.second - targets[k + 1]!.time.begin)
+      ? Math.max(0, targets[k]!.second - begins[k + 1]!)
       : 0,
   );
   for (const k of held)
     begins[k +
     1] =
     Math.max(begins[k + 1]!, targets[k]!.second);
+  const turning = new Set(turns);
   const shares: number[] = targets.map((target) => target.time.share ?? 1);
   const asked: (Float64Array | null)[] = targets.map(
     (target, k) => target.rate && target.rate.map((value, c) => value - met[k]!.rates[c]!),
@@ -139,12 +154,18 @@ export function layTrack(
   let sizes: readonly Float64Array[] = ways;
   let extra: (Float64Array | null)[] = every.map(() => null);
   let terms: ICurveTerm[] = [];
-  for (let round: number = 0; round < ROUNDS; ++round) {
+  // Without a turn, a requested rate or an early start, no solved size changes the next system.
+  const rounds: number = turns.length === 0 && asked.every((rate) => rate === null) && leads.every((
+    lead,
+  ) => lead === 0)
+    ? 1
+    : ROUNDS;
+  for (let round: number = 0; round < rounds; ++round) {
     for (const k of every) {
       const { second, step, time } = targets[k]!;
       const seconds: number = second - begins[k]!;
       const next = targets[k + 1];
-      if (turns.includes(k)) {
+      if (turning.has(k)) {
         const busy: boolean = known.some(
           (term) => !track.over.includes(term) && term.times[0]! < second && term.times.at(-1)! > second,
         );
@@ -175,23 +196,28 @@ export function layTrack(
           round === 0
             ? asked[k]!.map((rate) => rate * seconds)
             : sizes[k]!.map((size, c) => size * stepProduct(step, shares[k]!) + (extra[k]?.[c] ?? 0)),
+          time.least,
         );
-      if (next && leads[k]! > 0)
+      if (next && leads[k]! > 0) {
+        const square = dot(ways[k]!, ways[k]!);
+        const ratio = square === 0 ? 0 : dot(ways[k]!, ways[k + 1]!) / square;
         begins[k +
           1] =
-          second - earlyLead(next.step, shares[k + 1]!, next.second - second, leads[k]!, dot(ways[k]!, ways[k + 1]!) / dot(ways[k]!, ways[k]!));
+          second - earlyLead(next.step, shares[k + 1]!, next.second - second, leads[k]!, ratio);
+      }
     }
 
     // One unknown for each size and one for each rate, in the order of the targets.
     const one: Float64Array = Float64Array.of(1);
     const columns = every.flatMap((k) => {
-      const { step, second } = targets[k]!;
+      const { step, second, time } = targets[k]!;
+      const place: typeof placeStep = time.least !== undefined && shares[k]! < step.low
+        ? placeEarlyStep
+        : placeStep;
       const move = {
         k,
         rate: false,
-        parts: [
-          placeStep(step, begins[k]!, second - begins[k]!, shares[k]!, one),
-        ],
+        parts: [place(step, begins[k]!, second - begins[k]!, shares[k]!, one)],
       };
       return asked[k]
         ? [
@@ -204,23 +230,14 @@ export function layTrack(
           ]
         : [move];
     });
-    const rows: number[][] = [];
-    const right: Float64Array[] = [];
-    let before: readonly number[] = columns.map(() => 0);
-    for (const k of every) {
-      const read = columns.map(({ parts }) =>
-        sumTerms(parts, 1, targets[k]!.second, "left"),
-      );
-      const values: readonly number[] = read.map((state) => state.values[0]!);
-      rows.push(values.map((value, column) => value - before[column]!));
-      right.push(ways[k]!.slice());
-      before = values;
-      if (!asked[k]) continue;
-      const seconds: number = targets[k]!.second - begins[k]!;
-      rows.push(read.map((state) => state.rates[0]! * seconds));
-      right.push(asked[k]!.map((rate) => rate * seconds));
-    }
-    const solved = solveSizes(rows, right);
+    const { rows, right, band, index } = buildStepSystem(
+      targets,
+      columns,
+      begins,
+      ways,
+      asked,
+    );
+    const solved = solveSizes(rows, right, band);
     if (typeof solved === "number") {
       const { number, second } = targets[columns[solved]!.k]!;
       // Movements that follow one another always decide their sizes, at the latest without a speed.
@@ -245,8 +262,7 @@ export function layTrack(
       );
     }
     extra = every.map(() => null);
-    sizes =
-      every.map((k) => solved[columns.findIndex((column) => column.k === k)]!);
+    sizes = index.map((row) => solved[row]!);
     terms = [...known];
     columns.forEach(({ k, rate, parts }, column) => {
       const size: Float64Array = solved[column]!;
@@ -300,13 +316,22 @@ export function layTrack(
         fix: "Begin its movement earlier, or leave it in that pose where it is.",
       }, number));
     const passed = missing.filter((one) => one.second > from);
-    if (passed.some((one) => one.value.some((part) => part !== 0)))
-      terms.push(...passThrough(
-        from, passed.map((one) => one.second), second,
-        [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!], passed.map((
-          one,
-        ) => one.value),
-      ));
+    if (!passed.some((one) => one.value.some((part) => part !== 0))) continue;
+    const spline = passThrough(
+      from,
+      passed.map((one) => one.second),
+      second,
+      [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!],
+      passed.map((one) => one.value),
+    );
+    if (spline.length !== 0) terms.push(...spline);
+    else findings.push(tellApproach({
+      kind: "undecided",
+      value: passed.map((one) => one.second),
+      expected: "Space for a distinct bend on either side of the intermediate poses and finite cubic pieces",
+      reason: `${track.name} cannot represent the bends of its passage from ${from} to ${second} s at this precision. It keeps the two targets without the passage.`,
+      fix: "Move the intermediate poses farther apart and away from the ends.",
+    }, number));
   }
   const moving: boolean = terms.some(
     (term) => term.times.at(-1)! > start && term.sizes.some((size) => size !== 0),

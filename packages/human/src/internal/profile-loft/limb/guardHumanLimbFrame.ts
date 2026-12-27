@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -20,14 +20,6 @@ import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 const CURVATURE_LIMIT: number = 0.82;
 const SAMPLES: readonly number[] = [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9];
 
-interface IBendGuard {
-  readonly joint: number;
-  readonly axis: AutoMovieVector3Tuple;
-  readonly angle: number;
-  readonly from: number;
-  readonly to: number;
-}
-
 /**
  * Guard a limb's cross-section frames against slice overlap on the concave side of
  * bent joints. Returns the raw frame function unchanged when every joint already
@@ -41,9 +33,16 @@ export function guardHumanLimbFrame(
   reach: Pick<IHumanLimbForm.IReach, "from" | "to">,
 ): (place: number) => IHumanRigFrame {
   if (joints.length < 3) return raw;
-  const boneVecs: AutoMovieVector3Tuple[] = joints.slice(1).map((joint, i) => V.sub(joint, joints[i]!));
+  const boneVecs: AutoMovieVector3Tuple[] = joints.slice(1).map((joint, i) =>
+    V.sub(joint, joints[i]!),
+  );
   const bones: AutoMovieVector3Tuple[] = boneVecs.map((v) => V.unit(v)!);
-  const firstFront: AutoMovieVector3Tuple = V.unit(V.combine([[1, front], [-V.dot(front, bones[0]!), bones[0]!]]))!;
+  const firstFront: AutoMovieVector3Tuple = V.unit(
+    V.combine([
+      [1, front],
+      [-V.dot(front, bones[0]!), bones[0]!],
+    ]),
+  )!;
   const bends: IBendGuard[] = [];
   let needsGuard: boolean = false;
 
@@ -82,8 +81,16 @@ export function guardHumanLimbFrame(
     const wideFrom: number = Math.max(reach.from, i - 1);
     const wideTo: number = Math.min(reach.to, i + 1);
     const spreadK: number = maxK(wideFrom, wideTo);
-    const damp: number = spreadK > CURVATURE_LIMIT ? CURVATURE_LIMIT / spreadK : 1;
-    bends.push({ joint: i, axis, angle: angle * damp, from: wideFrom, to: wideTo });
+    const damp: number = spreadK > CURVATURE_LIMIT
+      ? CURVATURE_LIMIT / spreadK
+      : 1;
+    bends.push({
+      joint: i,
+      axis,
+      angle: angle * damp,
+      from: wideFrom,
+      to: wideTo,
+    });
   }
 
   if (!needsGuard) return raw;
@@ -94,8 +101,11 @@ export function guardHumanLimbFrame(
     let ahead: AutoMovieVector3Tuple = firstFront;
     for (const bend of bends) {
       if (place <= bend.from) continue;
-      const u: number = place >= bend.to ? 1 : (place - bend.from) / (bend.to - bend.from);
-      const turn: number = bend.angle * AutoMovieGeometryUnitStepOperations.smoothstep(u);
+      const u: number = place >= bend.to
+        ? 1
+        : (place - bend.from) / (bend.to - bend.from);
+      const turn: number = bend.angle *
+        AutoMovieGeometryUnitStepOperations.smoothstep(u);
       along = V.rotate(along, bend.axis, turn);
       ahead = V.rotate(ahead, bend.axis, turn);
     }
@@ -103,15 +113,32 @@ export function guardHumanLimbFrame(
   };
 }
 
+interface IBendGuard {
+  readonly joint: number;
+  readonly axis: AutoMovieVector3Tuple;
+  readonly angle: number;
+  readonly from: number;
+  readonly to: number;
+}
+
 /** Speed `|d(origin)/d(place)|` along the quadratic B-spline centerline, in millimetres per bone. */
-function centerlineSpeed(boneVecs: readonly AutoMovieVector3Tuple[], place: number): number {
+function centerlineSpeed(
+  boneVecs: readonly AutoMovieVector3Tuple[],
+  place: number,
+): number {
   const joint: number = Math.round(place);
   if (joint >= 1 && joint < boneVecs.length) {
     const t: number = place - joint + 0.5;
-    const deriv: AutoMovieVector3Tuple = V.combine([[1 - t, boneVecs[joint - 1]!], [t, boneVecs[joint]!]]);
+    const deriv: AutoMovieVector3Tuple = V.combine([
+      [1 - t, boneVecs[joint - 1]!],
+      [t, boneVecs[joint]!],
+    ]);
     return V.norm(deriv);
   }
-  const bone: number = Math.min(boneVecs.length - 1, Math.max(0, Math.floor(place)));
+  const bone: number = Math.min(
+    boneVecs.length - 1,
+    Math.max(0, Math.floor(place)),
+  );
   return V.norm(boneVecs[bone]!);
 }
 
@@ -128,6 +155,10 @@ function concaveReach(
   const length: number = AutoMovieGeometryMath.hypot(inSide, inFront);
   if (length <= 1e-9) return 0;
   const [mx, my] = skin.middle(place);
-  const direction: number = AutoMovieGeometryMath.atan2(inFront, inSide) * 180 / Math.PI;
-  return Math.max(0, (mx * inSide + my * inFront) / length + skin.radius(place, direction));
+  const direction: number = AutoMovieGeometryMath.atan2(inFront, inSide) * 180 /
+    Math.PI;
+  return Math.max(
+    0,
+    (mx * inSide + my * inFront) / length + skin.radius(place, direction),
+  );
 }

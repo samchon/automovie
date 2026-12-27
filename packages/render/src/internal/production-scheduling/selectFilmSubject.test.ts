@@ -28,6 +28,7 @@ import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
@@ -282,7 +283,8 @@ describe("selectFilmSubject", (): void => {
     };
     const { film: source, record } = film({ playback });
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
-      "f", source, (compiler) => compiler.events("missing"),
+      // A copy of a production has no retained events, so the film refuses it.
+      "f", source, (compiler, reader) => compiler.events({ ...reader }),
     ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);
@@ -346,22 +348,20 @@ describe("selectFilmSubject", (): void => {
   });
 
   test("lists every event its sequence plays, whatever happens at it, beside the production's own", async (): Promise<void> => {
-    const production = createTestProduction([{
-      shot: "yard", start: 1, duration: 2, rate: 2,
-      events: [{ id: "before-trim", seconds: 0.5 }, { id: "thunder", seconds: 2 }],
-    }]);
+    const production = createTestProduction([{ shot: "yard", start: 1, duration: 2, rate: 2 }]);
     const own: IAutoMovieRenderDrawScene.IEvent = { id: "slate", seconds: 0, label: "Slate" };
-    let seen: IAutoMovieCompilerFilm.IEvent[] = [];
+    const seen: IAutoMovieCompilerFilm.IEvent[] = [{
+      id: "thunder", entryId: "play-0", shotId: "yard", shotSecond: 2,
+      filmSecond: 2, productionSecond: 0.5, frame: 12,
+    }];
     const mounted = await selectFilmSubject(
       "film", film({ playback: { production }, events: [own] }).film,
-      (compiler, reader) => {
-        const events = compiler.events(reader);
-        if (events.success) seen = [...events.value];
-        return events;
+      (_compiler, reader) => {
+        assert.equal(reader, production);
+        return { success: true, value: seen };
       },
     ).create();
     try {
-      assert.deepEqual(seen.map(({ id }) => id), ["thunder"]);
       assert.deepEqual(mounted.events, [
         own,
         { id: "thunder", seconds: 0.5, source: `${seen[0]!.entryId}/yard`, label: "thunder" },
@@ -377,20 +377,15 @@ describe("selectFilmSubject", (): void => {
       second: 2, statement: { path: ["offer"], passes: [] }, kind: "begin", bodies: Int32Array.of(0),
       relation: -1, normal: null, point: { x: 1, y: 2, z: 3 }, impulse: null, speed: null,
     };
-    const production = createTestProduction([{
-      shot: "handoff", start: 1, duration: 2, rate: 2,
-      events: [{ id: "before-trim", seconds: 0.5 }, { id: "offer", seconds: staged.second }],
-    }]);
+    const production = createTestProduction([{ shot: "handoff", start: 1, duration: 2, rate: 2 }]);
     const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
       [{ shot: "handoff", seconds: 1.625 }];
     const mounted = await selectFilmSubject(
       "film", film({ playback: { production, discontinuities } }).film,
-      (compiler, reader) => {
-        const events = compiler.events(reader);
-        if (!events.success) return events;
-        assert.deepEqual(events.value.map((event) => event.id), ["offer"]);
-        return { success: true, value: events.value.map((event) => ({ ...event, staged })) };
-      },
+      () => ({ success: true, value: [{
+        id: "offer", entryId: "play-0", shotId: "handoff", shotSecond: 2,
+        filmSecond: 2, productionSecond: 0.5, frame: 12, staged,
+      }] }),
     ).create();
     try {
       assert.deepEqual(mounted.playedCues, [
@@ -541,7 +536,7 @@ describe("selectFilmSubject", (): void => {
       film({
         eventSound: true,
         playback: {
-          production: createTestProduction([{ ...source, start: 1, duration: 2, rate: 2 }]),
+          production: compileTestProduction([{ ...source, start: 1, duration: 2, rate: 2 }]),
         },
       }).film,
     ).create();
@@ -566,7 +561,7 @@ describe("selectFilmSubject", (): void => {
       "film",
       film({
         eventSound: true,
-        playback: { production: createTestProduction([{ ...source, duration: 4 }]) },
+        playback: { production: compileTestProduction([{ ...source, duration: 4 }]) },
       }).film,
     ).create();
     try {

@@ -70,26 +70,10 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /**
      * Places of the centre of mass that the bodies' own movement gives, over all phases, or
-     * absent. The answer departs from it only where the contacts do not bear it.
+     * absent. The answer is this way where the contacts bear all of it. Else it leans beside it by
+     * what they ask for, from some time before they would lose it.
      */
     readonly base?: IAutoMovieStagedCurve;
-
-    /**
-     * Metres and degrees about the vertical by which the last phase lies further
-     * than the first one, for a movement that repeats. The speeds of `start` and `end` then
-     * count for nothing, and the state at the end is that at the begin moved on. Absent, it
-     * does not repeat.
-     */
-    readonly repeats?: IRepeat;
-  }
-
-  /** The step from one pass to the next. */
-  export interface IRepeat {
-    /** Metres in the world. */
-    readonly shift: IAutoMovieVector3;
-
-    /** Degrees about the direction against the weight. */
-    readonly turn: number;
   }
 
   /** One phase with everything that acts in it. */
@@ -117,16 +101,61 @@ export namespace AutoMovieKinematicsMassMovement {
     readonly inner: IAutoMovieStagedCurve | null;
 
     /**
-     * Least and greatest height of the centre of mass that the chains to the
-     * contacts allow, metres in the world, or absent when nothing bounds it.
+     * From the root of the body to the centre of mass, metres in the world. Where nothing wants a
+     * height of a mass that is borne, the root keeps its own and the centre goes with this one.
+     * Absent, the centre itself keeps its height.
      */
-    readonly heights?: readonly [least: number, most: number];
+    readonly rise?: IAutoMovieStagedCurve;
+
+    /** How far the chains to the contacts let the centre of mass go. Absent, nothing bounds it. */
+    readonly reaches?: readonly IReach[];
+
+    /**
+     * Ways that contacts without a joint between themselves and the root give the centre of mass, the
+     * strongest last. A mass that is borne keeps to them, whatever is wished, and comes to their begin at
+     * their place and speed. Out of the air it arrives as it falls, and has their speed right behind that. Absent, none does.
+     */
+    readonly leads?: readonly ILead[];
 
     /** Masses that join or leave at the begin of the phase. Absent, none. */
     readonly joins?: readonly IJoin[];
 
     /** Pushes at the begin of the phase. Absent, none. */
     readonly pushes?: readonly IPush[];
+  }
+
+  /** The ball in which one chain to a contact keeps the centre of mass. */
+  export interface IReach {
+    /** Middle of the ball over the phase, metres in the world: the centre of mass over a chain without length. */
+    readonly middle: IAutoMovieStagedCurve;
+
+    /** Its radius, the greatest length of the chain, metres. */
+    readonly span: number;
+
+    /**
+     * The least length to which the chain folds, metres, where its first joint is over the last one through
+     * the phase. A landing goes no deeper. Absent, nothing says so.
+     */
+    readonly folded?: number;
+
+    /**
+     * Whether the contact fixes the middle to the sides too. Where it does not, it slides along
+     * with the mass, and only the height is bounded.
+     */
+    readonly fixed: boolean;
+  }
+
+  /** The way of the centre of mass with which one contact keeps its place, as the root turns over it. */
+  export interface ILead {
+    /** Metres in the world over the phase. */
+    readonly way: IAutoMovieStagedCurve;
+
+    /**
+     * Unit directions in the world along which the contact lets the body go, at right angles to each other.
+     *
+     * @maxItems 2
+     */
+    readonly open: readonly IAutoMovieVector3[];
   }
 
   /** A mass that is taken up or let go, with its motion at that second. */
@@ -264,6 +293,9 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Distance from the origin of the world along it, metres. */
     readonly place: number;
+
+    /** Wanted terminal velocity along the same direction, metres per second. Absent, only the place is stated. */
+    readonly rate?: number;
   }
 
   /** The movements that were found. */
@@ -276,7 +308,7 @@ export namespace AutoMovieKinematicsMassMovement {
   export interface IMovement {
     /**
      * The records in order of time, one or several for each phase. Place and
-     * velocity are continuous except where a mass joins or a push acts. Empty for a group
+     * velocity are continuous except where a mass joins, a push acts or it falls on a contact at its root. Empty for a group
      * without a mass or without a phase that has a length.
      */
     readonly masses: readonly IAutoMovieResolvedMass[];

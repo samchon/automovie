@@ -17,6 +17,7 @@ import { LONG_GUN_LOCK_SIZES } from "../../internal/stage-mechanisms/LONG_GUN_LO
 import { LONG_GUN_NAMES } from "../../internal/stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_UNITS } from "../../internal/stage-mechanisms/LONG_GUN_UNITS";
 import { createLongGunArchetype } from "../../internal/stage-mechanisms/createLongGunArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Carbines, pump shotguns, muskets, bolt-action rifles and lever actions. */
 export namespace AutoMovieArchetypeLongGun {
@@ -371,7 +372,7 @@ export namespace AutoMovieArchetypeLongGun {
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
-  > {
+  >, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

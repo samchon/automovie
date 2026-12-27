@@ -94,14 +94,12 @@ test("reports staged load findings on the first requested pass and keeps partial
   } as const;
   const error = { ...warning, severity: "error", reason: "No solution." } as const;
   const reads: number[] = [];
-  const staging: Pick<IAutoMovieProductionReader, "layer" | "stagingLoads"> = {
-    layer: (entryId, seconds) => {
-      const result = base.layer(entryId, seconds);
+  const staging: Pick<IAutoMovieProductionReader, "layerStaged" | "stagingLoads"> = {
+    layerStaged: (entryId, seconds) => {
+      const result = base.layerStaged(entryId, seconds);
       assert.ok(result.success);
-      const { view } = result.value;
-      const staged = view.staged!;
-      const sample = { ...staged.sample, relations: Int32Array.of(0) };
-      return { success: true, value: { ...result.value, view: { ...view, staged: { ...staged, sample } } } };
+      const { motion, sample } = result.value;
+      return { success: true, value: { motion, sample: { ...sample, relations: Int32Array.of(0) } } };
     },
     stagingLoads: (entryId, seconds, side) => {
       assert.equal(entryId, "play-0");

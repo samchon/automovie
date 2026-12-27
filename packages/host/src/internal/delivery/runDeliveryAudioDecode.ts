@@ -7,6 +7,7 @@ import type {
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryAudioTrack } from "./IDeliveryAudioTrack";
+import type { PendingAudioBudget } from "./PendingAudioBudget";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 import { planDeliveryAudioDecode } from "./planDeliveryAudioDecode";
 
@@ -25,6 +26,7 @@ import { planDeliveryAudioDecode } from "./planDeliveryAudioDecode";
  *   consumers.
  * @param meter Creates the render's loudness meter, when the decoded loudness
  *   and true peak are measured.
+ * @param pending The PCM allowance shared by the tracks in this audit.
  * @returns Audio evidence or a reason decoded content is uncovered.
  */
 export async function runDeliveryAudioDecode(
@@ -34,6 +36,7 @@ export async function runDeliveryAudioDecode(
   thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
   meter?: DeliveryLoudnessMeter,
+  pending?: PendingAudioBudget,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   if (!track.success || track.value === null)
     return {
@@ -53,6 +56,7 @@ export async function runDeliveryAudioDecode(
       run,
       presented,
       meter,
+      pending,
     );
   return stream.success
     ? {

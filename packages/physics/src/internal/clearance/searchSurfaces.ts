@@ -1,19 +1,19 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySeparationOperations as Separation,
-  AutoMovieGeometrySurfaceGapOperations,
 } from "@automovie/geometry";
 
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { readSurfaceBalls } from "./readSurfaceBalls";
 import { readSurfaceTriangle } from "./readSurfaceTriangle";
 
 /**
  * Find the two nearest triangles of two surfaces by walking both trees together.
  *
- * Node bounding spheres are evaluated lazily in frame A through one relative
- * rigid transform `B -> A`, avoiding eager per-node world transforms and heap
- * allocations while preserving O(1) root rejection.
+ * The ball around a node stays in the frame of its tree and is worked out at its first visit. One
+ * relative rigid transform `B -> A` takes the centres of B into the frame of A, so nothing is placed
+ * before it is asked, and two roots that lie far apart ask for nothing else.
  *
  * @param within Give up beyond this distance. It lies above `touch`.
  * @param touch Search no further once they are as near as this.
@@ -29,7 +29,6 @@ export function searchSurfaces(
   within: number,
   touch: number,
   work: IClearanceWorkspace,
-  fill: typeof AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle = AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle,
 ): number {
   const { separation, found } = work;
   const cornersA: number = SURFACE_TREE_HEADER + 8 * a[0]!;
@@ -84,19 +83,12 @@ export function searchSurfaces(
   const tz: number = dpz + qaw * uz + cax * uy - cay * ux;
 
   let least: number = Infinity;
-  if (between(0, 0) < within) descend(0, 0);
+  // The header of a tree has the ball of its root behind the number of its nodes.
+  if (!(between(a, 1, b, 1) < within)) return least;
+  const ballsA: Float64Array = readSurfaceBalls(work, a);
+  const ballsB: Float64Array = readSurfaceBalls(work, b);
+  descend(0, 0);
   return least;
-
-  function radiusOf(tree: Float64Array, node: number, from: number): number {
-    if (node === 0) return tree[4]!;
-    return (
-      AutoMovieGeometryMath.hypot(
-        tree[from + 3]! - tree[from]!,
-        tree[from + 4]! - tree[from + 1]!,
-        tree[from + 5]! - tree[from + 2]!,
-      ) * 0.5
-    );
-  }
 
   function descend(nodeA: number, nodeB: number): void {
     if (least <= touch) return;
@@ -108,9 +100,19 @@ export function searchSurfaces(
       const firstIndexA: number = a[fromA + 6]!;
       const firstIndexB: number = b[fromB + 6]!;
       for (let i: number = 0; i < countA; ++i) {
-        const triangleA = readSurfaceTriangle(work, a, cornersA, firstIndexA + i, fill);
+        const triangleA = readSurfaceTriangle(
+          work,
+          a,
+          cornersA,
+          firstIndexA + i,
+        );
         for (let j: number = 0; j < countB; ++j) {
-          const triangleB = readSurfaceTriangle(work, b, cornersB, firstIndexB + j, fill);
+          const triangleB = readSurfaceTriangle(
+            work,
+            b,
+            cornersB,
+            firstIndexB + j,
+          );
           if (
             Separation.separateCores(
               triangleA,
@@ -131,13 +133,26 @@ export function searchSurfaces(
     }
     const splitA: boolean =
       countB > 0 ||
-      (countA === 0 && radiusOf(a, nodeA, fromA) >= radiusOf(b, nodeB, fromB));
+      (countA === 0 &&
+        ballsA[ballOf(a, ballsA, nodeA) +
+        3]! >= ballsB[ballOf(b, ballsB, nodeB) +
+        3]!);
     const firstNodeA: number = splitA ? nodeA + 1 : nodeA;
     const firstNodeB: number = splitA ? nodeB : nodeB + 1;
     const secondNodeA: number = splitA ? a[fromA + 6]! : nodeA;
     const secondNodeB: number = splitA ? nodeB : b[fromB + 6]!;
-    const one: number = between(firstNodeA, firstNodeB);
-    const other: number = between(secondNodeA, secondNodeB);
+    const one: number = between(
+      ballsA,
+      ballOf(a, ballsA, firstNodeA),
+      ballsB,
+      ballOf(b, ballsB, firstNodeB),
+    );
+    const other: number = between(
+      ballsA,
+      ballOf(a, ballsA, secondNodeA),
+      ballsB,
+      ballOf(b, ballsB, secondNodeB),
+    );
     if (one <= other) {
       if (one < Math.min(within, least)) descend(firstNodeA, firstNodeB);
       if (other < Math.min(within, least)) descend(secondNodeA, secondNodeB);
@@ -147,54 +162,40 @@ export function searchSurfaces(
     }
   }
 
-  function between(nodeA: number, nodeB: number): number {
-    let ax: number;
-    let ay: number;
-    let az: number;
-    let rA: number;
-    if (nodeA === 0) {
-      ax = a[1]!;
-      ay = a[2]!;
-      az = a[3]!;
-      rA = a[4]!;
-    } else {
-      const fromA: number = SURFACE_TREE_HEADER + 8 * nodeA;
-      ax = (a[fromA]! + a[fromA + 3]!) * 0.5;
-      ay = (a[fromA + 1]! + a[fromA + 4]!) * 0.5;
-      az = (a[fromA + 2]! + a[fromA + 5]!) * 0.5;
-      rA =
-        AutoMovieGeometryMath.hypot(
-          a[fromA + 3]! - a[fromA]!,
-          a[fromA + 4]! - a[fromA + 1]!,
-          a[fromA + 5]! - a[fromA + 2]!,
-        ) * 0.5;
-    }
-
-    let bx: number;
-    let by: number;
-    let bz: number;
-    let rB: number;
-    if (nodeB === 0) {
-      bx = b[1]!;
-      by = b[2]!;
-      bz = b[3]!;
-      rB = b[4]!;
-    } else {
-      const fromB: number = SURFACE_TREE_HEADER + 8 * nodeB;
-      bx = (b[fromB]! + b[fromB + 3]!) * 0.5;
-      by = (b[fromB + 1]! + b[fromB + 4]!) * 0.5;
-      bz = (b[fromB + 2]! + b[fromB + 5]!) * 0.5;
-      rB =
-        AutoMovieGeometryMath.hypot(
-          b[fromB + 3]! - b[fromB]!,
-          b[fromB + 4]! - b[fromB + 1]!,
-          b[fromB + 5]! - b[fromB + 2]!,
-        ) * 0.5;
-    }
-
+  /** The distance of two balls, each of four numbers: centre and radius. */
+  function between(
+    ofA: Float64Array,
+    ballA: number,
+    ofB: Float64Array,
+    ballB: number,
+  ): number {
+    const bx: number = ofB[ballB]!;
+    const by: number = ofB[ballB + 1]!;
+    const bz: number = ofB[ballB + 2]!;
     const bxA: number = m00 * bx + m01 * by + m02 * bz + tx;
     const byA: number = m10 * bx + m11 * by + m12 * bz + ty;
     const bzA: number = m20 * bx + m21 * by + m22 * bz + tz;
-    return AutoMovieGeometryMath.hypot(ax - bxA, ay - byA, az - bzA) - rA - rB;
+    return AutoMovieGeometryMath.hypot(ofA[ballA]! - bxA, ofA[ballA + 1]! - byA, ofA[ballA + 2]! - bzA) -
+      ofA[ballA + 3]! - ofB[ballB + 3]!;
   }
+}
+
+/** Where the ball of a node stands in the list of its tree, written there when nobody asked for it before. */
+function ballOf(tree: Float64Array, balls: Float64Array, node: number): number {
+  const at: number = 4 * node;
+  if (balls[at + 3]! >= 0) return at;
+  if (node === 0) {
+    for (let k: number = 0; k < 4; ++k) balls[k] = tree[1 + k]!;
+    return at;
+  }
+  const from: number = SURFACE_TREE_HEADER + 8 * node;
+  for (let axis: number = 0; axis < 3; ++axis)
+    balls[at + axis] = (tree[from + axis]! + tree[from + axis + 3]!) * 0.5;
+  balls[at + 3] =
+    AutoMovieGeometryMath.hypot(
+      tree[from + 3]! - tree[from]!,
+      tree[from + 4]! - tree[from + 1]!,
+      tree[from + 5]! - tree[from + 2]!,
+    ) * 0.5;
+  return at;
 }

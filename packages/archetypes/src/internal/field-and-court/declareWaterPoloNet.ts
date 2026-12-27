@@ -118,7 +118,9 @@ export function declareWaterPoloNet({ mesh, color, twine, rear, deep, post }: {
     sites: [
       netHem("hemCrossbar", { x: post(-1), y: height, z: behind }, { x: post(1), y: height, z: behind }, { x: 0, y: 1, z: 0 }, deep),
       netHem("hemRail", { x: post(-1), y: rear, z: back }, { x: post(1), y: rear, z: back }, { x: 0, y: 1, z: -1 }, deep),
-      ...sides.flatMap(([, name, sign]): Node<IAutoMovieModelSite<AutoMovieArchetypeWaterPoloGoal.Hem>>[] => [
+      ...sides.flatMap((
+        [, name, sign],
+      ): Node<IAutoMovieModelSite<AutoMovieArchetypeWaterPoloGoal.Hem>>[] => [
         netHem(`hemPost${name}`, { x: post(sign), y: 0, z: behind }, { x: post(sign), y: height, z: behind }, { x: sign, y: 0, z: 0 }, deep),
         netHem(`hemTop${name}`, { x: post(sign), y: height, z: behind }, { x: post(sign), y: rear, z: back }, { x: sign, y: 1, z: 0 }, deep),
         netHem(`hemRear${name}`, { x: post(sign), y: 0, z: back }, { x: post(sign), y: rear, z: back }, { x: sign, y: 0, z: -1 }, deep),

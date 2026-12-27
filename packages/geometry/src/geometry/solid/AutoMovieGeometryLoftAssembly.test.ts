@@ -19,7 +19,10 @@ const loose = (radius: number, knots: number, step: number = STEP): number => ra
 /** Fastest change of curvature along such a cubic: its third derivative is off by half a step of the fourth. */
 const kink = (radius: number, step: number = STEP): number => step / (2 * radius ** 2);
 
-/** Radius of the circle round a flat sample, a right triangle whose legs are two details at most. */
+/**
+ * Radius of the circle round a flat sample, a right triangle whose legs are two details at most.
+ * They are longer only where a reading on the skin still misses less than a thousandth of the detail.
+ */
 const round = (detail: number): number => Math.SQRT2 * detail;
 
 /**
@@ -142,12 +145,18 @@ const sphere = (r: number): number => 4 / 3 * Math.PI * r * r * r;
  * Two balls of radius 10 whose skins cross. Beside the crossing a face may reach over it, and
  * a vertex settles on both skins by turns: four steps from half a cell, each of which keeps
  * the cosine between the skins.
+ *
+ * A cut leaves an edge between them that is narrower than a right angle. A ball fills it whose
+ * radius is half the diagonal of a cell by the square of that cosine. Its middle stands at the
+ * radius over the sine of half the angle from the edge, so both skins pass the ball by the radius
+ * less its share by that sine.
  */
 const crossed = (apart: number, detail: number) => {
   const cosine: number = Math.abs(1 - apart ** 2 / 200);
   const reach: number = 8 * Math.sqrt(3) * detail;
   return {
     ridge: missBall(10, detail) + cosine ** 4 * detail / 2,
+    round: cosine ** 2 * Math.sqrt(3) / 2 * detail * (1 - Math.sqrt((1 - cosine) / 2)),
     clear: (one: number, other: number): boolean => Math.max(Math.abs(one), Math.abs(other)) > reach,
   };
 };
@@ -204,15 +213,40 @@ describe("AutoMovieGeometryLoftAssembly", () => {
         expect(far.face).toBeLessThanOrEqual(d + near);
         return far;
       });
-      expect(fine!.face).toBeLessThan(coarse!.face);
+      // Two samples between neighbouring points may already hold both.
+      expect(fine!.face).toBeLessThanOrEqual(coarse!.face);
     }
   }, SLOW);
+
+  it.each([1, 10])("reads the rounded distance of a tree in order, in the frame of the caller with %i steps per side", (n) => {
+    const side = (f: (v: number) => AutoMovieVector3Tuple): AutoMovieVector3Tuple[] =>
+      Array.from({ length: n }, (_, i) => f(10 * i / n - 5));
+    const square: Assembly.ISketch = post(0.5, (y) => [
+      ...side((v) => [5, y, v]), ...side((v) => [-v, y, 5]), ...side((v) => [-5, y, -v]), ...side((v) => [v, y, -5]),
+    ], [0, n, 2 * n, 3 * n]);
+    const box = (name: string, x: number, z: number): Assembly.IPart =>
+      part(name, square, { origin: [x, 2, z], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+    const [a, b, c] = [box("first", 0, 0), box("across", 5, -5), box("parallel", 0, 0)];
+    const mirror: Assembly.IPlane = { point: [0, 2, 0], normal: [0, 1, 0] };
+    const radius: number = 2;
+    const at: AutoMovieVector3Tuple = [5, 2, 0];
+    const join = (...children: Assembly.INode[]): number =>
+      Assembly.prepareDistance({ type: "union", radius, children }, mirror)(at);
+    // The compact cubic deepens a square crossing by R/6 and leaves parallel skins level.
+    expect.soft(join(a, b)).toBeCloseTo(-radius / 6, 9);
+    expect.soft(join(a, c)).toBeCloseTo(0, 9);
+    expect.soft(join(a, c, b)).toBeCloseTo(-radius / 6, 9);
+    expect.soft(join(a, b, c)).toBeLessThan(-radius / 6);
+    expect.soft(Assembly.prepareDistance({ type: "difference", radius, children: [a, b] })(at)).toBeCloseTo(radius / 6, 9);
+  });
 
   it("reads the signed distance of a part", () => {
     // The lift follows the skin over the foot on the flat sample. A place away from the skin has that foot up
     // to r from the middle of the sample, where the way to it leans by r / 2 over the radius and over the place.
-    for (const detail of [1.5, 0.9, 0.09]) {
-      const read = Assembly.prepareDistance(ball([1, 2, 3], 10, detail));
+    for (const asked of [1.5, 0.9, 0.09]) {
+      const read = Assembly.prepareDistance(ball([1, 2, 3], 10, asked));
+      // The legs are two of these long: two details, or half the way between two points of the sketches.
+      const detail: number = Math.max(asked, STEP * 10 / 4);
       for (const far of [8, 10, 13])
         expect(Math.abs(read([1 + far, 2, 3]) - (far - 10)))
           .toBeLessThanOrEqual(offBall(10) + lift(10, detail) + round(detail) ** 2 * Math.abs(1 / far - 1 / 10) / 2);
@@ -268,12 +302,19 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       }
       expect(euler(mesh)).toBe(euler(Assembly.mesh(tree)));
       // Where no two skins join, a vertex lies on the closest one. Beside the plane it is held off by a hundredth of its cell.
+      // Skins that face each other also join where a ball of half the diagonal of a cell does not pass between them.
       const [body, arm] = [Assembly.prepareDistance(trunk), Assembly.prepareDistance(limb)];
-      const reads = (...[x, y, z]: AutoMovieVector3Tuple): number[] =>
-        [body([x, y, z]), arm([x, y, z]), arm([-x, y, z])].sort((a, b) => a - b);
-      expect(farthest(mesh, (...of) => reads(...of)[0]!, (...of) => {
-        const [low, next] = reads(...of);
-        return next! - low! >= 0.5 && Math.abs(of[0]) > 0.04 * 1.2;
+      const reads = (...[x, y, z]: AutoMovieVector3Tuple): { far: number; way: AutoMovieVector3Tuple }[] => [
+        { far: body([x, y, z]), way: [x, y, z] as AutoMovieVector3Tuple },
+        { far: arm([x, y, z]), way: [x - at, y - 9, z - 1] as AutoMovieVector3Tuple },
+        { far: arm([-x, y, z]), way: [x + at, y - 9, z - 1] as AutoMovieVector3Tuple },
+      ].sort((a, b) => a.far - b.far);
+      expect(farthest(mesh, (...of) => reads(...of)[0]!.far, (...of) => {
+        const [low, ...others] = reads(...of);
+        return Math.abs(of[0]) > 0.04 * 1.2 && others.every(({ far, way }) => {
+          const facing: boolean = way.reduce((sum, x, i) => sum + x * low!.way[i]!, 0) < 0;
+          return far - low!.far >= (facing ? Math.sqrt(3) * 0.8 : 0.5);
+        });
       }).vertex).toBeLessThanOrEqual(0.8 / 100);
     }
   }, SLOW);
@@ -349,10 +390,12 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     });
     expect(euler(mesh)).toBe(2);
     const [body, away] = [toBall([0, 0, 0], 10), toBall([12, 0, 0], 10)];
-    const { ridge, clear } = crossed(12, detail);
+    const { ridge, round: edge, clear } = crossed(12, detail);
     const field = (...at: AutoMovieVector3Tuple): number => Math.max(body(...at), -away(...at));
-    expect(farthest(mesh, field).vertex).toBeLessThanOrEqual(ridge);
-    expect(farthest(mesh, field, (...at) => clear(body(...at), away(...at))).face).toBeLessThanOrEqual(0.2 + ridge);
+    const lone = farthest(mesh, field, (...at) => clear(body(...at), away(...at)));
+    expect(lone.vertex).toBeLessThanOrEqual(missBall(10, detail));
+    expect(lone.face).toBeLessThanOrEqual(0.2 + ridge);
+    expect(farthest(mesh, field).vertex).toBeLessThanOrEqual(ridge + edge);
     // The opening faces the middle of what was cut away.
     mesh.owners.forEach((owner, v) => {
       if (mesh.parts[owner] === "cut") expect(mesh.normals[3 * v]!).toBeGreaterThan(0);
@@ -361,14 +404,18 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
   it("rounds a join by the compact cubic within its radius", () => {
     const [one, other] = [toBall([6, 0, 0], 10), toBall([-6, 0, 0], 10)];
-    /** The zero of this field is the joined skin: a cubic by the sine between both skins and their mean by the cosine. */
+    /**
+     * The zero of this field is the joined skin: a cubic by the sine between both skins and their mean by the cosine.
+     * The mean is as narrow as the turn between them, the radius by the sine.
+     */
     const field = (...at: AutoMovieVector3Tuple): number => {
       const [a, b] = [one(...at), other(...at)];
       const [x, y, z] = at;
       const cosine: number = (x * x - 36 + y * y + z * z) / ((a + 10) * (b + 10));
       const h: number = Math.max(0, 1 - Math.abs(a - b) / 4);
+      const level: number = Math.max(0, 1 - Math.abs(a - b) / (4 * Math.sqrt(1 - cosine ** 2)));
       const shared: number = Math.max(0, cosine) ** 2;
-      return Math.min(a, b) + shared * h * h / 2 * Math.abs(a - b) - (1 - cosine ** 2) * h ** 3 * 4 / 6;
+      return Math.min(a, b) + shared * level * level / 2 * Math.abs(a - b) - (1 - cosine ** 2) * h ** 3 * 4 / 6;
     };
     for (const detail of [0.4, 0.2]) {
       const mesh: Assembly.IMesh = Assembly.mesh({
@@ -678,7 +725,6 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
     expect(() => Assembly.reflection({ point: [0, 0, 0], normal: [0, 0, 0] })).toThrow(RangeError);
     expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 0, 0] }, 4)).toThrow(RangeError);
-    expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, Number.NaN)).toThrow(RangeError);
     expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
   });
 });

@@ -3,6 +3,7 @@ import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
 import type { IPreparedSheetBend } from "./IPreparedSheetBend";
 import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
+import { readSheetGives } from "./readSheetGives";
 
 /**
  * Prepare fold indices, thread coefficients and triangle masks for one rest shape.
@@ -10,7 +11,6 @@ import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
 export function prepareSheetMatter(
   { fabrics }: Pick<ILooseMeshes.ISheet, "fabrics">,
   { areas, threads, single, first, folds, curvatures }: ILooseSheet,
-  onBuildThread?: () => void,
 ): IPreparedSheetMatter {
   const singleMask: Uint8Array = new Uint8Array(areas.length);
   const single0: readonly number[] = single[0];
@@ -20,7 +20,9 @@ export function prepareSheetMatter(
   for (let i: number = 0; i < single1.length; ++i)
     singleMask[single1[i]!] = singleMask[single1[i]!]! | 2;
 
-  const preparedThreads: (IPreparedSheetMatter.IThread | null)[] = new Array(threads.length);
+  const preparedThreads: (IPreparedSheetMatter.IThread | null)[] = new Array(
+    threads.length,
+  );
   const matters: (ILooseThreadMatter | null)[] = new Array(threads.length);
   for (let t: number = 0; t < threads.length; ++t) {
     const { across, facets } = threads[t]!;
@@ -39,7 +41,6 @@ export function prepareSheetMatter(
       matters[t] = null;
       continue;
     }
-    if (onBuildThread !== undefined) onBuildThread();
     const edgeCount: number = facets.length;
     const gives: Float64Array = new Float64Array(edgeCount);
     const retardations: Float64Array = new Float64Array(edgeCount);
@@ -84,7 +85,8 @@ export function prepareSheetMatter(
     shares: readonly ILooseSheet.ICurvature[],
     cell: number,
   ): IPreparedSheetBend | null => {
-    if (shares.length === 0 || fabrics[cell]!.bend <= 0 || areas[cell] === 0) return null;
+    if (shares.length === 0 || fabrics[cell]!.bend <= 0 || areas[cell] === 0)
+      return null;
     const points: number[] = [];
     const seats: number[] = new Array(4 * shares.length);
     let next: number = 0;
@@ -100,5 +102,11 @@ export function prepareSheetMatter(
       }
     return { points: points.slice(), seats };
   });
-  return { bends, singleMask, threads: preparedThreads, matters };
+  return {
+    bends,
+    gives: fabrics.map((fabric, cell) => readSheetGives(fabric, areas[cell]!)),
+    singleMask,
+    threads: preparedThreads,
+    matters,
+  };
 }

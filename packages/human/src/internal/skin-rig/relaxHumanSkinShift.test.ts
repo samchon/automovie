@@ -40,10 +40,11 @@ function springs3(
 function referenceRelaxHumanSkinShift(
   { from, to, weight, want }: IHumanSkinSprings,
   shift: Float64Array,
+  { diagonal, residual }: Pick<ReturnType<typeof prepareHumanSkinEdges>, "diagonal" | "residual"> = {
+    diagonal: new Float64Array(shift.length), residual: new Float64Array(shift.length),
+  },
 ): void {
   const length: number = shift.length;
-  const diagonal: Float64Array = new Float64Array(length);
-  const residual: Float64Array = new Float64Array(length);
   const step: Float64Array = new Float64Array(length);
   const image: Float64Array = new Float64Array(length);
   const edges: Map<number, number> = new Map();
@@ -148,40 +149,23 @@ function traceShift(
   return { final: backing, writes };
 }
 
-/** Count indexed Float64Array element reads inside internal buffers. */
-function countInternalReads(run: () => void): readonly number[] {
-  const Base: Float64ArrayConstructor = globalThis.Float64Array;
-  const counts: number[] = [];
-  function wrap(target: Float64Array): Float64Array {
-    const slot: number = counts.length;
-    counts.push(0);
-    return new Proxy(target, {
-      get(obj: Float64Array, prop: string | symbol): unknown {
-        if (typeof prop === "string") {
-          const idx: number = Number(prop);
-          if (Number.isInteger(idx) && idx >= 0 && idx < obj.length)
-            counts[slot] = counts[slot]! + 1;
-        }
-        const value: unknown = Reflect.get(obj, prop, obj);
-        return typeof value === "function" ? value.bind(obj) : value;
+/** Observe this patch alone, independently of buffer allocation order. */
+function countReads(
+  run: typeof relaxHumanSkinShift,
+  data: IHumanSkinSprings,
+  initial: Float64Array,
+): { diagonal: number; residual: number } {
+  const counts = { diagonal: 0, residual: 0 };
+  const edges = prepareHumanSkinEdges(data, initial.length);
+  for (const key of ["diagonal", "residual"] as const)
+    edges[key] = new Proxy(edges[key], {
+      get(target, prop) {
+        if (typeof prop === "string" && Number.isInteger(Number(prop))) ++counts[key];
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
       },
     });
-  }
-  const Instrumented: Float64ArrayConstructor = new Proxy(Base, {
-    construct(target, args): Float64Array {
-      return wrap(Reflect.construct(target, args) as Float64Array);
-    },
-    get(target, prop): unknown {
-      const value: unknown = Reflect.get(target, prop, target);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-  globalThis.Float64Array = Instrumented;
-  try {
-    run();
-  } finally {
-    globalThis.Float64Array = Base;
-  }
+  run(data, initial.slice(), edges);
   return counts;
 }
 
@@ -331,38 +315,26 @@ describe("relaxHumanSkinShift", (): void => {
     // fewer diagonal reads than the unfused reference.
     const solvedTrace = traceShift(relaxHumanSkinShift, data, solved);
     assert.equal(solvedTrace.writes.length, 0);
-    // Internal buffers allocated in order: [0] diagonal, [1] residual, [2] step, [3] image.
-    const solvedInputA: Float64Array = Float64Array.from(solved);
-    const solvedInputB: Float64Array = Float64Array.from(solved);
-    const solvedFused = countInternalReads((): void =>
-      relaxHumanSkinShift(data, solvedInputA),
-    );
-    const solvedRef = countInternalReads((): void =>
-      referenceRelaxHumanSkinShift(data, solvedInputB),
-    );
-    assert.equal(solvedRef[1]! - solvedFused[1]!, 2 * length, "already-solved residual reads");
-    assert.equal(solvedRef[0]! - solvedFused[0]!, length, "already-solved diagonal reads");
+    const solvedFused = countReads(relaxHumanSkinShift, data, solved);
+    const solvedRef = countReads(referenceRelaxHumanSkinShift, data, solved);
+    assert.equal(solvedRef.residual - solvedFused.residual, 2 * length, "already-solved residual reads");
+    assert.equal(solvedRef.diagonal - solvedFused.diagonal, length, "already-solved diagonal reads");
 
     // Active solve of k iterations: saves (k + 2) residual sweeps (initial rhs
     // reuse + initial check + each turn's fused check) and 1 diagonal sweep.
     const activeTrace = traceShift(relaxHumanSkinShift, data, new Float64Array(length));
     const turns: number = activeTrace.writes.length / length;
     assert.ok(turns > 0);
-    const activeInputA: Float64Array = new Float64Array(length);
-    const activeInputB: Float64Array = new Float64Array(length);
-    const activeFused = countInternalReads((): void =>
-      relaxHumanSkinShift(data, activeInputA),
-    );
-    const activeRef = countInternalReads((): void =>
-      referenceRelaxHumanSkinShift(data, activeInputB),
-    );
+    const initial: Float64Array = new Float64Array(length);
+    const activeFused = countReads(relaxHumanSkinShift, data, initial);
+    const activeRef = countReads(referenceRelaxHumanSkinShift, data, initial);
     assert.equal(
-      activeRef[1]! - activeFused[1]!,
+      activeRef.residual - activeFused.residual,
       (turns + 2) * length,
       `expected ${(turns + 2) * length} fewer residual reads over ${turns} turns`,
     );
     assert.equal(
-      activeRef[0]! - activeFused[0]!,
+      activeRef.diagonal - activeFused.diagonal,
       length,
       `expected ${length} fewer diagonal reads (initial fused first+size)`,
     );

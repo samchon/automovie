@@ -1,3 +1,4 @@
+import type { IAutoMovieProductionReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
@@ -61,10 +62,46 @@ describe("placeInspectorTransition", (): void => {
     };
   }
 
+  /** These placements consume only the edit clock. Mount and trail cases retain the film service. */
   function film(
-    kind: "fade" | "crossDissolve",
+    kind: "fade" | "crossDissolve" | null,
   ): createCutRecording.IRecording {
-    return createCutRecording({ kind, duration: 1 });
+    const start = kind ? 1 : 2;
+    const ids = ["play-shot:a", "play-shot:b"] as const;
+    const clock: Pick<IAutoMovieProductionReader, "duration" | "plan" | "entryIndex" | "playId"> = {
+      duration: start + 4,
+      entryIndex: (id) => id === ids[0] ? 0 : id === ids[1] ? 1 : undefined,
+      playId: (index, shot) => {
+        const id = ids[index];
+        return shot === undefined || id === "play-" + shot ? id : undefined;
+      },
+      plan: (second, side) => {
+        const outgoing = {
+          type: "play", entryId: ids[0], view: { shotId: "shot:a", shotSecond: second + 1 },
+        } as const;
+        const incoming = {
+          type: "play", entryId: ids[1], view: { shotId: "shot:b", shotSecond: second - start },
+        } as const;
+        if (second === start + 4) assert.equal(side, "left");
+        if (!kind || second < start || second >= 2) {
+          const picture = second < start ? outgoing : incoming;
+          return { success: true, value: {
+            productionSecond: second, live: picture.entryId, shown: picture.entryId, picture,
+          } };
+        }
+        const progress = second - start;
+        const weights: readonly [number, number] = kind === "fade"
+          ? [Math.max(0, 1 - 2 * progress), Math.max(0, 2 * progress - 1)]
+          : [1 - progress, progress];
+        return { success: true, value: {
+          productionSecond: second, live: ids[1], shown: progress < 0.5 ? ids[0] : ids[1],
+          picture: { type: "blend", kind, outgoing, incoming, weights },
+        } };
+      },
+    };
+    return createCutRecording(kind && { kind, duration: 1 }, {
+      production: clock as IAutoMovieProductionReader, start,
+    });
   }
 
   test("places the zero-weight live layer at a fade's midpoint and clears without a paint", async (): Promise<void> => {
@@ -223,7 +260,7 @@ describe("placeInspectorTransition", (): void => {
 
   test("rechecks the selected clock when a held picture replaces the edit", async () => {
     const cut = film("crossDissolve");
-    const replacement = createCutRecording(null);
+    const replacement = film(null);
     const counts = [0, 0];
     for (const [index, { subject }] of [cut, replacement].entries())
       subject.production = new Proxy(subject.production!, {

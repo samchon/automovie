@@ -116,7 +116,9 @@ export function openMesh(
             (corner) => cells[mesh.cells.indexOf(corner, width * cell)],
           ),
       );
-      if (others.some((other) => other.some((corner, k) => corner !== first[k])))
+      if (
+        others.some((other) => other.some((corner, k) => corner !== first[k]))
+      )
         return null;
       const [a, b, c]: readonly number[] = first;
       return { ...side, a, b, ...(c === undefined ? {} : { c }) };

@@ -7,6 +7,7 @@ import type {
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import type { IHumanSkinPivot } from "./IHumanSkinPivot";
+import type { IHumanSkinRings } from "./IHumanSkinRings";
 
 /** Everything that decides the binding of the body's skin. */
 export interface IHumanBodySkinInput extends Pick<
@@ -54,6 +55,9 @@ export interface IHumanBodySkinInput extends Pick<
 
   /** The slot that a vertex follows alone, by vertex. */
   readonly held: ReadonlyMap<number, number>;
+
+  /** Rings of skin at which the turns of the limbs end. */
+  readonly rings?: IHumanSkinRings;
 
   /** Per vertex, the number of the rigid plate to which it belongs, or -1. */
   readonly plates: Int32Array;

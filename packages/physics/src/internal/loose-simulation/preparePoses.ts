@@ -53,7 +53,11 @@ export function preparePoses(
         ? pieces.still.slice()
         : Float64Array.from(rig.coordinates, ({ rest }) => rest),
       led: [],
-      slack: rig.couplings.flatMap((coupling, number) => (chooseFollower(coupling, isLoose) === null && coordinatesOfTie(coupling).some(isLoose) ? [number] : [])),
+      slack: rig.couplings.flatMap(
+        (coupling, number) => (chooseFollower(coupling, isLoose) === null && coordinatesOfTie(coupling).some(isLoose)
+          ? [number]
+          : []),
+      ),
       units: Float64Array.from(rig.coordinates, ({ unit }) => (unit === "deg"
         ? Math3.radians(1)
         : 1)),
@@ -109,7 +113,9 @@ export function preparePoses(
     else
       report.tell("reference", [statement, body, coordinate], "a coordinate of a loose joint of this request", `Lock ${statement} names coordinate ${coordinate} of body ${body}, which is not moved here. Nothing is locked.`, "Name a coordinate of a joint that is listed as loose.", [statement]);
   }
-  const drives: readonly ILooseDrive[] = (driven ?? []).flatMap((drive): readonly ILooseDrive[] => {
+  const drives: readonly ILooseDrive[] = (driven ?? []).flatMap((
+    drive,
+  ): readonly ILooseDrive[] => {
     const { body, coordinate, during, wanted, raising, lowering, yields } = drive;
     const pose: ILoosePose | undefined = known.get(body);
     const number: number = pose?.numbers[coordinate] ?? -1;

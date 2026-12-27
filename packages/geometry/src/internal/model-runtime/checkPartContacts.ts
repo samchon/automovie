@@ -38,7 +38,14 @@ export function checkPartContacts(input: IModelInput, issues: ModelIssues): {
       else {
         siteIds ??= new Set(input.sites.map((site) => site.id));
         partIds ??= new Set(input.parts.map((one) => one.id));
-        const give = checkYield(part, part.yields, siteIds, partIds, [...path, "yields"], issues);
+        const give = checkYield(
+          part,
+          part.yields,
+          siteIds,
+          partIds,
+          [...path, "yields"],
+          issues,
+        );
         if (give) yields.set(part.id, give);
       }
     }
@@ -66,17 +73,33 @@ function checkYield(
     value: string | number | null = null,
   ): void =>
     issues.tell("model.yields", kind, [...path, ...at], reason, value);
-  const sited = (held: readonly string[]): string[] => held.filter((id, index) => {
-    if (siteIds.has(id)) return true;
-    tell("reference", ["held", index], `The ${give.type} is held at an unknown site.`, id);
-    return false;
-  });
-  const carried = (carries: readonly string[] | undefined): { readonly carries?: readonly string[] } => {
-    const known: readonly string[] | undefined = carries?.filter((id, index) => {
-      if (id !== part.id && partIds.has(id)) return true;
-      tell("reference", ["carries", index], `The ${give.type} carries no other part of this name.`, id);
+  const sited = (held: readonly string[]): string[] => held.filter(
+    (id, index) => {
+      if (siteIds.has(id)) return true;
+      tell(
+        "reference",
+        ["held", index],
+        `The ${give.type} is held at an unknown site.`,
+        id,
+      );
       return false;
-    });
+    },
+  );
+  const carried = (
+    carries: readonly string[] | undefined,
+  ): { readonly carries?: readonly string[] } => {
+    const known: readonly string[] | undefined = carries?.filter(
+      (id, index) => {
+        if (id !== part.id && partIds.has(id)) return true;
+        tell(
+          "reference",
+          ["carries", index],
+          `The ${give.type} carries no other part of this name.`,
+          id,
+        );
+        return false;
+      },
+    );
     return known?.length ? { carries: known } : {};
   };
   if (give.type === "cord") {
@@ -92,7 +115,9 @@ function checkYield(
       tell("range", ["deviation"], "Expected a distance above 0.", deviation);
     const held: readonly string[] = sited(give.held);
     // A cord that has lost every place where it was fast stays rigid, and does not fall.
-    if (!isLong || !isMade || (give.held.length > 0 && held.length === 0)) return undefined;
+    if (!isLong || !isMade || (give.held.length > 0 &&
+      held.length === 0))
+      return undefined;
     return {
       ...rest,
       held,

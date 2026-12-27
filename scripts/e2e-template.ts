@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { packedEntryErrors } from "@automovie/config/packed-entry-errors";
 import { sdkArchiveErrors } from "@automovie/config/sdk-archive";
 
 type IPackageManifest = Parameters<typeof sdkArchiveErrors>[0] & { private?: boolean };
@@ -100,6 +101,7 @@ function checkStandaloneLauncher(
 /* Use each public package's normal publish configuration. */
 function pack(packages: string, destination: string): Map<string, string> {
   const archives: Map<string, string> = new Map();
+  const errors: string[] = [];
   fs.mkdirSync(destination);
   for (const entry of fs.readdirSync(packages, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -113,21 +115,22 @@ function pack(packages: string, destination: string): Map<string, string> {
     const filename: string = `${manifest.name.replace(/^@/u, "").replace("/", "-")}.tgz`;
     const archive: string = path.join(destination, filename);
     pnpm(directory, ["pack", "--silent", "--out", archive]);
+    const entries: string[] = tar(["-tzf", archive]).trimEnd().split(/\r?\n/u)
+      .map((file: string): string => file.replace(/^package\//u, ""));
+    const packed: Parameters<typeof packedEntryErrors>[1] = JSON.parse(
+      tar(["-xOzf", archive, "package/package.json"]),
+    );
+    const disk: string[] = ["src", "lib"].flatMap((root: string): string[] =>
+      fs.readdirSync(path.join(directory, root), { recursive: true, withFileTypes: true })
+        .filter((file) => file.isFile())
+        .map((file) => path.relative(directory, path.join(file.parentPath, file.name)).split(path.sep).join("/")),
+    );
+    for (const error of [
+      ...packedEntryErrors(manifest, packed),
+      ...sdkArchiveErrors(manifest, disk, entries),
+    ])
+      errors.push(`${manifest.name}: ${error}`);
     if (manifest.name === "@automovie/human" || manifest.name === "@automovie/interface") {
-      const listing = spawnSync("tar", ["-tzf", archive], {
-        encoding: "utf8",
-        maxBuffer: 16 * 1024 * 1024,
-      });
-      if (listing.error) throw listing.error;
-      assert.equal(listing.status, 0, listing.stderr);
-      const entries = listing.stdout.trimEnd().split(/\r?\n/u)
-        .map((file) => file.replace(/^package\//u, ""));
-      const disk = ["src", "lib"].flatMap((root) =>
-        fs.readdirSync(path.join(directory, root), { recursive: true, withFileTypes: true })
-          .filter((entry) => entry.isFile())
-          .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")),
-      );
-      assert.deepEqual(sdkArchiveErrors(manifest, disk, entries), []);
       // Remove a transitive module from an in-memory copy of this exact
       // archive listing. Never alter the tarball installed by the smoke test.
       const child = manifest.name === "@automovie/human" ? "generation/anatomy" : "human/parameters";
@@ -138,7 +141,19 @@ function pack(packages: string, destination: string): Map<string, string> {
     }
     archives.set(manifest.name, `file:${archive.split(path.sep).join("/")}`);
   }
+  assert.deepEqual(errors, []);
   return archives;
+}
+
+/** Read the member names or one manifest without unpacking files to disk. */
+function tar(args: string[]): string {
+  const result = spawnSync("tar", args, {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
 }
 
 /* Force transitive AutoMovie dependencies to use this checkout's tarballs too. */

@@ -36,7 +36,9 @@ export function modelSites(
   tree: IModelTree,
   report: IRigFinding[],
 ): readonly IAutoMovieRigSite[] {
-  const joints: ReadonlySet<string> = new Set(source.joints.map(({ id }) => id));
+  const joints: ReadonlySet<string> = new Set(
+    source.joints.map(({ id }) => id),
+  );
   const parts: ReadonlyMap<string, string> = new Map(
     source.contacts.map((contact): [string, string] => [
       contact.id,
@@ -55,7 +57,7 @@ export function modelSites(
       return [];
     if (stated === null) assumed.push(contact.id);
     const frame: IAutoMovieRigidTransform = frameOf(contact);
-    const link: string = contactLink(contact, source.joints, tree);
+    const link: string = contactLink(contact, joints, tree);
     const part: string | undefined = parts.get(contact.id) ?? contact.materialPart;
     const solids: readonly IAutoMovieRigSolid[] = part === undefined ? [] : (source.solids[part] ?? []);
     const turns: IAutoMovieRigSite.ITurns | null = siteTurns(contact);

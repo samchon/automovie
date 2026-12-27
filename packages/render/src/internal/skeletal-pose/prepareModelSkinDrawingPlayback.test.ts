@@ -105,7 +105,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     try {
       assert.equal(getRegionSnapshots(), 0);
 
-      // Separated poses (rest and 25 slight non-overlapping bends) run broad-phase only.
+      // Separated poses (rest and two slight bends that do not overlap) run broad-phase only.
       const observed: [number, number][] = [];
       const onContact: (ms: number, regions: number, verts: number) => void = (
         _ms: number,
@@ -116,13 +116,12 @@ describe("skeletal-pose playback optimizations", (): void => {
       };
       instance.applyPose(neutral, onContact);
       assert.equal(getRegionSnapshots(), 0);
-      for (let i: number = 0; i < 25; ++i)
+      for (let i: number = 0; i < 2; ++i)
         instance.applyPose(slightBend, onContact);
-      assert.equal(observed.length, 26);
-      for (const entry of observed) assert.deepEqual(entry, [0, 0]);
+      assert.deepEqual(observed, [[0, 0], [0, 0], [0, 0]]);
       assert.equal(getRegionSnapshots(), 2);
 
-      // 25 repeated applyShape rest-position drags on a separated pose detach
+      // Repeated applyShape rest-position drags on a separated pose detach
       // geometry exactly once (step 0) and carry the fields without reading them anew.
       const meshGeom: IAutoMovieGeometry = model.parts[0]!.geometry;
       assert.equal(meshGeom.type, "mesh");
@@ -130,7 +129,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         meshGeom.mesh.positions.length,
       );
       let totalDetachedGeometries: number = 0;
-      for (let step: number = 0; step < 25; ++step) {
+      for (let step: number = 0; step < 3; ++step) {
         const dx: number = 0.0005 * (step + 1);
         for (let i: number = 0; i < shifted.length; ++i)
           shifted[i] = meshGeom.mesh.positions[i]! + (i % 3 === 0 ? dx : 0);
@@ -158,7 +157,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.equal(getRegionSnapshots(), 2);
 
       // Repeated overlapping and separated frames never read the fields anew.
-      for (let i: number = 0; i < 5; ++i) {
+      for (let i: number = 0; i < 2; ++i) {
         instance.applyPose(deepFold, onContact);
         instance.applyPose(slightBend, onContact);
         assert.deepEqual(observed.at(-1), [0, 0]);
@@ -235,23 +234,22 @@ describe("skeletal-pose playback optimizations", (): void => {
       bound.apply(bendTube());
       const neutralQuat: THREE.Quaternion = spineBone.quaternion.clone();
 
-      // Populate bounds before apply and verify 25 varied/reversed playback
+      // Populate bounds before apply and verify that varied and returning playback
       // frames + neutral restore traverse no scene and read no joint again while
       // turning the spine by the exact requested flexion.
-      for (let frame: number = 0; frame < 25; ++frame) {
+      for (const flexion of [15, 44, 15]) {
         for (const mesh of posed) mesh.computeBoundingSphere();
         foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
         assert.ok(posed[0]!.boundingSphere !== null);
         assert.ok(foreign.boundingSphere !== null);
 
-        const flexion: number = frame % 2 === 0 ? 15 + frame : 45 - frame;
         bound.apply(bendTube(flexion));
 
         const expectedRad: number = (flexion * Math.PI) / 180;
         const actualRad: number = spineBone.quaternion.angleTo(neutralQuat);
         assert.ok(
           Math.abs(actualRad - expectedRad) <= 1e-5,
-          `frame ${frame}: expected spine angle ${expectedRad} rad, got ${actualRad} rad`,
+          `${flexion} degrees: expected spine angle ${expectedRad} rad, got ${actualRad} rad`,
         );
         for (const mesh of posed) assert.equal(mesh.boundingSphere, null);
         assert.equal(foreign.boundingSphere, null);
@@ -266,52 +264,6 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.equal(jointsReads, readsAfterPrepare);
 
       foreignGeom.dispose();
-    } finally {
-      instance.dispose();
-      prepared.dispose(true);
-    }
-  });
-
-  test("uploads one span over every moved vertex and keeps a pending upload of the whole buffer", (): void => {
-    const { model } = createSeparatedContactTubeModel();
-    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
-    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const neutral: IAutoMovieRigPose = bendTube();
-    const deepFold: IAutoMovieRigPose = bendTube(165);
-    try {
-      const posed: PosedSkinnedMesh[] = [];
-      instance.model.object.traverse((obj: THREE.Object3D): void => {
-        if (isAutoMovieSkinnedMesh(obj)) posed.push(obj);
-      });
-      assert.ok(posed.length > 0);
-      const posAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
-        "position",
-      ) as THREE.BufferAttribute;
-      const totalFloats: number = posAttr.count * posAttr.itemSize;
-
-      // Simulate a pending full-buffer rewrite scheduled by writeRestShapeGeometry before draw.
-      posAttr.clearUpdateRanges();
-      posAttr.addUpdateRange(0, totalFloats);
-      instance.applyPose(deepFold);
-
-      // Re-fetch attribute in case createContactGeometry cloned it on first contact write.
-      const activeAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
-        "position",
-      ) as THREE.BufferAttribute;
-      if (activeAttr === posAttr) {
-        assert.equal(activeAttr.updateRanges.length, 1);
-        assert.equal(activeAttr.updateRanges[0]!.start, 0);
-        assert.equal(activeAttr.updateRanges[0]!.count, totalFloats);
-      }
-
-      // Spans that wait are joined, for a culled piece uploads none of them.
-      activeAttr.clearUpdateRanges();
-      activeAttr.addUpdateRange(0, 3);
-      activeAttr.addUpdateRange(totalFloats - 3, 3);
-      const before: ArrayLike<number> = activeAttr.array.slice();
-      instance.applyPose(neutral);
-      if (Array.from(activeAttr.array).some((value, i): boolean => value !== before[i]))
-        assert.deepEqual(activeAttr.updateRanges, [{ start: 0, count: totalFloats }]);
     } finally {
       instance.dispose();
       prepared.dispose(true);

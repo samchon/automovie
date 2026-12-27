@@ -13,6 +13,35 @@ interface IPrepared {
   readonly own: Float64Array;
 }
 
+test("a kept answer is encoded once for all inputs that hold it, and a copy of it each time", (): void => {
+  const db = createDatabase();
+  try {
+    const prepare = db.register<null, Float64Array, never>({
+      name: "prepare", execute: () => ({ success: true, value: Float64Array.from({ length: 200 }, (_, i) => i) }),
+    });
+    const consume = db.register<{ readonly data: Float64Array; readonly step: number }, number, never>({
+      name: "consume", execute: (_context, { input }) => ({ success: true, value: input.data[0]! + input.step }),
+    });
+    // Only a query sees kept answers. A request is given a copy.
+    const check = db.register<null, readonly (number | null)[], never>({
+      name: "check",
+      execute(context) {
+        const { value: kept } = prepare(context, { input: null });
+        assert.ok(kept !== null);
+        const copy = kept.slice();
+        const ask = (): readonly (number | null)[] => [kept, copy].map((data) => consume(context, { input: { data, step: 1 } }).value);
+        assert.deepEqual(ask(), [1, 1]);
+        // Nobody writes to a kept answer. A write shows here who reads the bytes again.
+        for (const data of [kept, copy]) data[0] = 10;
+        return { success: true, value: ask() };
+      },
+    });
+    assert.deepEqual(read(db, (context) => check(context, { input: null })).value, [1, 11]);
+  } finally {
+    db.close();
+  }
+});
+
 for (const capacity of [Infinity, 0])
   test(`retained inputs share nested digests until release at capacity ${capacity}`, (): void => {
     const db = createDatabase({ capacity });

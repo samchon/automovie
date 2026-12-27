@@ -11,8 +11,10 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
-import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
+import { AHEAD } from "../../internal/statement/AHEAD";
+import { LEVEL } from "../../internal/statement/LEVEL";
 import { OPEN_PLACE } from "../../internal/statement/OPEN_PLACE";
+import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
@@ -153,7 +155,7 @@ export namespace AutoMovieMotionStrike {
     readonly in: IAutoMovieFrameReference;
   }
 
-  /** The thing reaches a place. The speed with which it leaves follows. */
+  /** The thing reaches a place. The speed with which it leaves follows. A place that it misses fails the compilation. */
   export interface ILeavesPlace {
     /** The variant. */
     readonly type: "place";
@@ -216,7 +218,7 @@ export namespace AutoMovieMotionStrike {
             ? wound(windup.joints, "release")
             : [{ ...placed("back", at("turn"), thrown, shifted(held(windup.release, at("release")), windup.turn)), approach: { from: at("begin") } }]),
           ...(windup.release === undefined ? [] : [{ ...placed("leaves", at("release"), thrown, windup.release), approach }]),
-          leaves.type === "speed" ? { ...leaving(thrown, at("release"), leaves), approach } : placed("arrives", at("arrival"), thrown, leaves.target, leaves.hold),
+          leaves.type === "speed" ? { ...leaving(thrown, at("release"), leaves), approach } : reached("arrival", thrown, leaves),
           ...posed(at("release"), given, "", at("begin")),
         ],
       };
@@ -235,8 +237,9 @@ export namespace AutoMovieMotionStrike {
   /**
    * Say with which speed, or to which place, a thing leaves what has met it.
    *
-   * What strikes it then gets the speed that this needs, so its own act states `speed: null`.
-   * A ball that is stopped dead leaves with the speed 0.
+   * It leaves as stated, and what strikes it keeps the way that its own act gives it. So state a
+   * leaving that this blow can give. The report warns of another one, and what leaves more slowly
+   * than the striking side goes on is run into. A ball that is stopped dead leaves with the speed 0.
    *
    * @returns The act with the moments `begin` and `end`, which comes with the arrival where the
    *   thing reaches a place and with the touch where it leaves with a speed.
@@ -249,7 +252,7 @@ export namespace AutoMovieMotionStrike {
         }
       : {
           moments: [comes("end", at("begin"), leaves.arrives)],
-          way: [placed("arrives", at("end"), thing, leaves.target, leaves.hold)],
+          way: [reached("end", thing, leaves)],
         }));
   }
 
@@ -322,13 +325,17 @@ export namespace AutoMovieMotionStrike {
       return outward.statements(outward.statements(statements, [own]), [own]);
     };
     return stated({
-      type: "group" as const, id, location,
+      type: "group" as const,
+      id,
+      location,
       statements: located(location, [
         after("begin", outward(from), 0),
         {
-          type: "instant", id: "met",
+          type: "instant",
+          id: "met",
           at: {
-            type: "event", after: at("begin"),
+            type: "event",
+            after: at("begin"),
             that: {
               type: "any",
               of: [
@@ -339,7 +346,9 @@ export namespace AutoMovieMotionStrike {
           },
         },
         {
-          type: "choice", id: "outcome", at: at("met"),
+          type: "choice",
+          id: "outcome",
+          at: at("met"),
           groups: [
             ...cases.map(({ id: name, a, b, statements }: IOutcomes.ICase) => ({ id: name, when: touching(a, b), statements: answer(statements) })),
             { id: "otherwise", statements: answer(otherwise) },
@@ -387,15 +396,28 @@ export namespace AutoMovieMotionStrike {
         : [{ ...placed("back", at("turn"), end, shifted(held(target, at("contact")), windup.turn)), approach: { from: at("begin") } }]),
       stated({
         type: "goal" as const, id: "arrives", when: { type: "moment" as const, at: at("contact") },
-        approach: windup.type === "joints" ? { from: at("begin"), ...approach } : (approach ?? {}),
+        approach: { from: at(windup.type === "joints" ? "begin" : "turn"), ...approach },
         aim: { type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold } },
       }),
       ...(speed === null ? [] : [measured(
-        "speed", at("contact"), { type: "rate", of: { type: "distance", from: target, to: end, along: speed.along } },
+        // `along` may have any length, so the rate is read along +Z of the target turned that way.
+        "speed", at("contact"), { type: "rate", of: { type: "distance", from: shifted(target, undefined, { ...LEVEL, align: { ahead: speed.along, ...(speed.reflect === undefined ? {} : { reflect: speed.reflect }) } }), to: end, along: AHEAD } },
         { least: speed.value, most: speed.value }, speed.tolerance,
       )]),
       ...posed(at("contact"), stance, "", at("begin")),
     ];
+  }
+
+  /** The place to which a thing is sent. Its flight is found for it, so the place is a demand. */
+  function reached(
+    moment: string,
+    thing: IAutoMovieFrameReference,
+    { target, hold }: ILeavesPlace,
+  ): StatementDraft {
+    return {
+      ...placed("arrives", at(moment), thing, target, hold),
+      required: true,
+    };
   }
 
   function leaving(

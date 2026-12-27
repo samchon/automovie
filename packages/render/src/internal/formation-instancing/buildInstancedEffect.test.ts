@@ -1,37 +1,91 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
-import type { IAutoMovieCompiledEffect, IAutoMovieEffectSample } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledEffect,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotionPhysics,
+  IAutoMovieEffectSample,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderEffect } from "../../scene/assembly/AutoMovieRenderEffect";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { mistEffect as mist } from "../test/mistEffect";
 import { buildInstancedEffect } from "./buildInstancedEffect";
 
 type IPhysics = Pick<IAutoMovieCompilerMotion["physics"], "effect">;
 
 const CAMERA: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
 
-function mist(profile?: readonly { readonly radius: number; readonly cover: number }[]): IAutoMovieCompiledEffect {
-  return {
-    id: "mist", zone: "yard", kind: "particles", digest: "digest",
-    bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } },
-    recipe: { budget: { maxParticles: 3 }, motion: {}, particle: { color: "#ffffff", ...(profile && { profile }) } },
-  } as unknown as IAutoMovieCompiledEffect;
-}
-
 /** One particle at every second before 1, and no answer from then on. */
-function answering(): IPhysics {
-  const sample = {
-    active: true, intensity: 1,
-    particles: [{ position: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -10, z: 0 }, size: 1, opacity: 1 }],
-  } as unknown as IAutoMovieEffectSample;
-  return {
-    effect: () => ({ success: true, value: { read: ({ time }: { readonly time: number }) => time < 1
-      ? { success: true, value: sample } : { success: false, value: null, errors: [{ reason: "The clock has ended." }] } } }),
-  } as unknown as IPhysics;
+function answering(withWarnings: boolean = false): IPhysics {
+  const issue: IAutoMovieCompilerFinding = {
+    domain: "compiler", kind: "range", producer: "motion.effect", severity: "error",
+    path: "time", segments: ["time"], value: 1, sources: [], iterations: [],
+    expected: "a time below one", reason: "The clock has ended.", fix: "Ask for an earlier second.",
+  };
+  const warnings: IAutoMovieCompilerFinding[] = withWarnings
+    ? [{ ...issue, severity: "warning", reason: "Only the first particle is available." }] : [];
+  const read: IAutoMovieCompilerMotionPhysics.IEffectReader["read"] = ({ time }) => {
+    if (time >= 1) return { success: false, value: null, errors: [issue] };
+    const sample: IAutoMovieEffectSample = {
+      time, active: true, intensity: 1, omitted: 2,
+      particles: [{
+        index: 0, ageRatio: time, position: { x: 0, y: 0, z: 0 },
+        velocity: { x: 0, y: -10, z: 0 }, size: 1, opacity: 1,
+      }],
+    };
+    return { success: true, value: sample, warnings };
+  };
+  return { effect: () => ({
+    success: true, warnings,
+    value: { maxParticles: 3, capacity: 3, read, batch: (requests) => requests.map(read) },
+  }) };
 }
 
 describe("buildInstancedEffect", (): void => {
+  test("the preparation warning outlives the warning of one sample", (): void => {
+    const drawn = buildInstancedEffect(answering(true), mist());
+    try {
+      drawn.update(CAMERA, 0);
+      assert.deepEqual(readDrawFaults(drawn.object).map(({ code, category }) => [code, category]),
+        [["effect-preparation", "warning"], ["effect-sample", "warning"]]);
+      drawn.update(CAMERA, 1);
+      assert.deepEqual(readDrawFaults(drawn.object).map(({ code }) => code), ["effect-preparation", "effect-unsampled"]);
+    } finally {
+      drawn.dispose();
+    }
+  });
+
+  test("the public drawer uses the admitted budget and the number that can be emitted", (): void => {
+    for (const burst of [32, 64]) {
+      for (const [requested, cap] of [[-1, 1], [0, 1], [1.6, 2], [3, 3], [128, 128]] as const) {
+        const effect = mist();
+        effect.recipe.emission.burst = burst;
+        effect.recipe.budget.maxParticles = requested;
+        const drawn = AutoMovieRenderEffect.buildInstancedEffect(effect);
+        try {
+          drawn.update(CAMERA, 1);
+          const count: number = Math.min(cap, burst);
+          assert.deepEqual([drawn.object.count, drawn.stats.particles, drawn.stats.cap, drawn.stats.omitted],
+            [count, count, cap, burst - count]);
+          assert.equal(drawn.object.instanceMatrix.count, count);
+          assert.equal(drawn.object.geometry.getAttribute("automovieOpacity").count, count);
+          assert.deepEqual(readDrawFaults(drawn.object).map(({ code }) => code),
+            requested === cap ? [] : ["effect-preparation"]);
+          const first = drawn.object.instanceMatrix.array.slice();
+          drawn.update(CAMERA, 2);
+          assert.equal(drawn.object.visible, false);
+          drawn.update(CAMERA, 1);
+          assert.deepEqual(drawn.object.instanceMatrix.array, first);
+        } finally {
+          drawn.dispose();
+        }
+      }
+    }
+  });
+
   test("shows nothing of an effect that cannot be prepared, and says why", (): void => {
     const physics = { effect: () => ({ success: false, value: null, errors: [{ reason: "The zone is empty." }] }) } as unknown as IPhysics;
     const { object, stats, update, dispose } = buildInstancedEffect(physics, mist());
@@ -48,6 +102,8 @@ describe("buildInstancedEffect", (): void => {
     for (const [second, shown] of [[0, true], [1, false], [0.5, true]] as const) {
       update(CAMERA, second);
       assert.deepEqual([object.visible, stats.active, stats.particles], [shown, shown, shown ? 1 : 0]);
+      assert.equal(object.count, shown ? 1 : 0);
+      assert.equal(stats.omitted, shown ? 2 : undefined);
       assert.deepEqual(readDrawFaults(object).map(({ code }) => code), shown ? [] : ["effect-unsampled"]);
     }
     dispose();

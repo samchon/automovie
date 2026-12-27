@@ -65,7 +65,10 @@ export function prepareHumanLidSurface(
     const y: number = positions[3 * v + 1]! - side.centre[1];
     const z: number = positions[3 * v + 2]! - side.centre[2];
     const point: IHumanLidPoint = {
-      rest: [x, y, z], gap, turn: [0, 0, 0], lift: 0,
+      rest: [x, y, z],
+      gap,
+      turn: [0, 0, 0],
+      lift: 0,
     };
     if (lined) {
       points.set(v, point);
@@ -96,8 +99,7 @@ export function prepareHumanLidSurface(
     const c: number = indices[k + 2]!;
     if (liningMask[a] === 1 && liningMask[b] === 1 && liningMask[c] === 1)
       inner.push(a, b, c);
-    else if (skin[a] || skin[b] || skin[c])
-      exterior.push(a, b, c);
+    else if (skin[a] || skin[b] || skin[c]) exterior.push(a, b, c);
   }
   const shared: Set<number> = new Set(matched.keys());
   for (const [v] of splits) shared.add(v);
@@ -111,7 +113,8 @@ export function prepareHumanLidSurface(
   field.boundary.row.forEach((i: number, e: number): void => {
     const point: IHumanLidPoint = points.get(field.boundary.vertex[e]!)!;
     const weight: number = field.boundary.weight[e]!;
-    for (let k: number = 0; k < 3; ++k) load[3 * i + k]! += weight * point.turn[k]!;
+    for (let k: number = 0; k < 3; ++k)
+      load[3 * i + k]! += weight * point.turn[k]!;
   });
   const turns: Float64Array = field.solve(load, 3);
   for (const [v, point] of points) {
@@ -119,18 +122,27 @@ export function prepareHumanLidSurface(
     if (i < 0) continue;
     point.turn = [turns[3 * i]!, turns[3 * i + 1]!, turns[3 * i + 2]!];
   }
-  // Lid keys revisit the same three turn components and radial displacement.
-  // The scalar coordinate of the rest patch is solved only once.
   const cheek: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
-    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField(
-      { positions, indices: exterior, free: skin },
-      4,
-    );
-  for (const v of face)
-    if (cheek.row[v]! < 0) face.delete(v);
+    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+      positions,
+      indices: exterior,
+      free: skin,
+    });
+  for (const v of face) if (cheek.row[v]! < 0) face.delete(v);
   const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek.vertices.length === 0
     ? null
-    : prepareHumanLidExterior(side, positions, points, new Map([...face].map((v: number): [number, IHumanLidPoint] => [v, outside.get(v)!])), cheek);
+    : prepareHumanLidExterior(
+        side,
+        positions,
+        points,
+        new Map(
+          [...face].map((v: number): [number, IHumanLidPoint] => [
+            v,
+            outside.get(v)!,
+          ]),
+        ),
+        cheek,
+      );
   const pierced: Set<number> = new Set();
   const chords: ReturnType<typeof prepareHumanLidChords> =
     prepareHumanLidChords(points, inner, rim, side.radius, pierced);
@@ -188,7 +200,12 @@ export function prepareHumanLidSurface(
       if (closure === 1 && shared.has(v)) continue;
       const p: AutoMovieVector3Tuple = samples.get(v)!.point;
       const [x, y, z]: AutoMovieVector3Tuple =
-        turnHumanLidRay(point.rest, closure * point.turn[0], closure * point.turn[1], closure * point.turn[2]);
+        turnHumanLidRay(
+          point.rest,
+          closure * point.turn[0],
+          closure * point.turn[1],
+          closure * point.turn[2],
+        );
       const size: number = hypot(x, y, z);
       const angle: number = -common * turn(z / size);
       const [c, s]: [number, number] = [cos(angle) / size, sin(angle) / size];
@@ -245,7 +262,9 @@ export function prepareHumanLidSurface(
           const rSize: number = hypot(rx, ry, rz);
           const angle: number = rSize > 0 ? -common * turn(rz / rSize) : 0;
           const [c, s]: [number, number] = [cos(angle), sin(angle)];
-          const carriedShift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
+          const carriedShift: AutoMovieVector3Tuple | undefined = carried.get(
+            v,
+          )?.position;
           const sx: number = c * rx - s * ry + (carriedShift?.[0] ?? 0);
           const sy: number = s * rx + c * ry + (carriedShift?.[1] ?? 0);
           const sz: number = rz + (carriedShift?.[2] ?? 0);

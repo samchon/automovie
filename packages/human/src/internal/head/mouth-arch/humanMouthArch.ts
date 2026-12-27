@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
 
 import type { IHumanMouthArch } from "../IHumanMouthArch";
@@ -31,20 +32,25 @@ export function humanMouthArch(
     row.reduce((sum: number, { width }): number => sum + width, 0);
   const total: number = lengthOf(teeth);
   // Without a molar the last tooth takes its part.
-  const found: number = teeth.findIndex(({ kind }): boolean => kind === "molar");
+  const found: number = teeth.findIndex(
+    ({ kind }): boolean => kind === "molar",
+  );
   const molar: number = found < 0 ? teeth.length - 1 : found;
-  const cusp: number = lengthOf(teeth.slice(0, molar)) + teeth[molar]!.width / 4;
+  const cusp: number = lengthOf(teeth.slice(0, molar)) +
+    teeth[molar]!.width / 4;
   const buccal: number = teeth[molar]!.depth / 4;
 
   // Half an arch is at least half its width long, so no arch is wider than this.
   const widest: number = 2 * total;
   const sized = (ratio: number): IHumanMouthArch.IArch => {
     const line: IHumanMouthArchStep[] = humanMouthArchLine(
-      { width: 1, depth: ratio }, 0, accuracy / widest,
+      { width: 1, depth: ratio },
+      0,
+      accuracy / widest,
     );
     let length: number = 0;
     for (let i: number = 1; i < line.length; ++i)
-      length += Math.hypot(
+      length += AutoMovieGeometryMath.hypot(
         line[i]!.lateral - line[i - 1]!.lateral,
         line[i]!.depth - line[i - 1]!.depth,
       );
@@ -57,7 +63,10 @@ export function humanMouthArch(
     // Two neighbouring numbers have none between them.
     if (ratio === lo || ratio === hi) break;
     const step: IHumanMouthArchStep = humanMouthArchWalk(
-      sized(ratio), [cusp], 0, accuracy,
+      sized(ratio),
+      [cusp],
+      0,
+      accuracy,
     )[0]!;
     // A deeper arch for the same length is narrower at the molars.
     if ((step.lateral + buccal * step.out[0]) * 2 > intermolar) lo = ratio;

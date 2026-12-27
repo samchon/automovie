@@ -14,8 +14,9 @@ import { pixelSize } from "../camera/pixelSize";
 import { regionPoints } from "../camera/regionPoints";
 import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
+import type { ICameraLinks } from "../staged/ICameraLinks";
 import { namedBodies } from "../staged/namedBodies";
-import { sweepStagedCamera } from "../staged/sweepStagedCamera";
+import { prepareCameraSweep } from "../staged/prepareCameraSweep";
 
 /**
  * Decide one check at one instant.
@@ -75,7 +76,9 @@ export function inspectSample(
     if (!check.accuracy) return sample;
     const { height, pixels } = check.accuracy;
     // Nothing behind the camera shows an error.
-    const seen: boolean = points.map((point) => axialDepth(view.camera, point)).some((depth) =>
+    const seen: boolean = points.map((point) => axialDepth(view.camera, point)).some((
+      depth,
+    ) =>
       depth > 0 && staged.tolerance.distance > pixels * pixelSize(view, height, depth));
     return { ...sample, result: seen ? "violated" : "passed" };
   }
@@ -94,9 +97,19 @@ export function inspectSample(
       if (inside) ++framed;
       passed &&= !!inside && !!hard && !!dead;
     }
-    return { ...sample, result: passed ? "passed" : "violated", framed: framed / points.length };
+    return {
+      ...sample,
+      result: passed ? "passed" : "violated",
+      framed: framed / points.length,
+    };
   }
-  if (!staged.links) return sample;
+  const links: ICameraLinks | null = staged.links().value;
+  if (!links) return sample;
+  // The points of a region are looked at past the same places of the bodies.
+  const past: ReturnType<typeof prepareCameraSweep> = prepareCameraSweep(
+    links,
+    bodies,
+  );
   const time: number = productionSecond ?? filmSecond;
   function excepts(blocker: string): boolean {
     return check.check === "visibility" && !!check.occlusions?.some((
@@ -114,7 +127,7 @@ export function inspectSample(
   const allowed: Set<string> = new Set();
   for (const point of points)
     for (;;) {
-      sweep = sweepStagedCamera(staged.links, bodies, {
+      sweep = past({
         from: view.camera.position, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed, excluded,
       });
       if (sweep.type === "clear") break;

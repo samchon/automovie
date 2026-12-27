@@ -41,7 +41,7 @@ test("bakes a matrix for each part, joint and sample of each motion", (): void =
     for (const [at, value] of matrices.entries()) {
       const column: number = at % 4;
       const row: number = Math.floor(at / 16) % 3;
-      assert.ok(Math.abs(value - (row === column ? 1 : 0)) <= 2 ** -23, `${value} at ${at}`);
+      assert.ok(Math.abs(value - (row === column ? 1 : 0)) <= (1 / 8388608), `${value} at ${at}`);
     }
   } finally {
     for (const { texture } of cycle.takes.values()) texture.dispose();

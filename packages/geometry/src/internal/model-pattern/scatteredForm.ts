@@ -18,7 +18,6 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { oneSidedArea } from "./oneSidedArea";
 import { shadeCopies } from "./shadeCopies";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Draw the scattered copies of one element as one mesh, whose frame is the place that
@@ -72,7 +71,8 @@ export function scatteredForm(
   if (failure) throw new FormFailure("model.pattern", failure.errors);
   const own: ArrayLike<number> | null = element.normals;
   const positions: number[] = new Array<number>(3 * count * vertices);
-  const normals: number[] | null = own && new Array<number>(3 * count * vertices);
+  const normals: number[] | null = own &&
+    new Array<number>(3 * count * vertices);
   const indices: number[] = new Array<number>(count * faces.length);
   const tones: number[] = [];
   for (let i: number = 0; i < count; ++i) {
@@ -81,15 +81,21 @@ export function scatteredForm(
     const arc: number = bend * (Math.PI / 180);
     tones.push(tone);
     for (const [k, corner] of corners.entries()) {
-      const { x, y, z } = arc ? bendAlong(corner, height, arc) : corner;
-      const p: IAutoMovieVector3 = at({ x: x * size, y: y * size, z: z * size });
+      const bent = arc ? bendAlong(corner, height, arc) : undefined;
+      const { x, y, z } = bent ?? corner;
+      const p: IAutoMovieVector3 = at({
+        x: x * size,
+        y: y * size,
+        z: z * size,
+      });
       const to: number = 3 * (i * vertices + k);
       positions[to] = p.x;
       positions[to + 1] = p.y;
       positions[to + 2] = p.z;
       if (!own || !normals) continue;
-      const turn: number = arc * (corner.y / (height || 1));
-      const [sin, cos] = [sinBinary64(turn), cosBinary64(turn)];
+      // Preserve the sign of zero even on a horizontal, unbent element.
+      const sin = bent?.sin ?? arc * (corner.y / (height || 1));
+      const cos = bent?.cos ?? 1;
       const [up, out] = [own[3 * k + 1]!, own[3 * k + 2]!];
       const n: IAutoMovieVector3 = rotateVector(rotation, {
         x: own[3 * k]!,
@@ -103,7 +109,8 @@ export function scatteredForm(
     for (let k: number = 0; k < faces.length; ++k)
       indices[i * faces.length + k] = i * vertices + faces[k]!;
   }
-  if (shade) shadeCopies(tones, shade, { frame, positions, faces, corners, area });
+  if (shade)
+    shadeCopies(tones, shade, { frame, positions, faces, corners, area });
   const repeated = (values: ArrayLike<number>): number[] => {
     const all: number[] = new Array<number>(count * values.length);
     for (let i: number = 0; i < all.length; ++i)

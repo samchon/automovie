@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedMass,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedViolation,
@@ -31,12 +32,18 @@ export namespace AutoMovieKinematicsStagingReporting {
      */
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
+    /** Events proved false throughout the given time on this very staging and schedule. */
+    readonly missedEvents?: readonly {
+      readonly statement: number;
+      readonly interval: IAutoMovieMotionInterval;
+    }[];
+
     /** The movements of the common masses. */
     readonly masses: readonly IAutoMovieResolvedMass[];
 
     /**
-     * The motion before its corrections, or `null` for a staging without a base and
-     * without a way.
+     * The motion before its corrections, or `null` where nobody made it. What the staging asks for
+     * in `report` needs it, and so does a path that states the rate of a coordinate.
      */
     readonly laid: IAutoMovieStagedMotion | null;
 
@@ -48,9 +55,10 @@ export namespace AutoMovieKinematicsStagingReporting {
     readonly added?: Pick<AutoMovieKinematicsMotionAddition.IAdded, "parts" | "frames">;
 
     /**
-     * Where the additions on frames led these frames from the settled movement. What the
-     * played frame lacks of it was taken from the additions, and a correction below them is
-     * no part of it. Absent, no such place is known.
+     * Where the declared ways lead their frames, and where the additions on frames led these from
+     * the settled movement. How far a frame left its way is measured from there. What the played
+     * frame lacks of an addition was taken from it, and a correction below it is no part of that. A
+     * way that is missing here leaves its statement untested. Absent, no such place is known.
      */
     readonly wanted?: readonly AutoMovieKinematicsBaseChecking.IWanted[];
 
@@ -65,6 +73,9 @@ export namespace AutoMovieKinematicsStagingReporting {
      * from. A pair that it has read is not read again. Absent, all pairs are read here.
      */
     readonly measured?: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
+
+    /** Raw joint extrema of the last check, reused only on matching cubics. */
+    readonly ranges?: AutoMovieKinematicsBaseChecking.IChecked["ranges"];
 
     /** What could not be tested, for example because a rig lacks a number. */
     readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
@@ -105,9 +116,9 @@ export namespace AutoMovieKinematicsStagingReporting {
    * reached and whether that is proven.
    *
    * Each occurrence of a statement has an entry, in the author's order. One whose
-   * time never came has it too, with that reason. How far the motion left its base or
-   * the way that was laid is measured between the two motions, after all corrections of
-   * one coordinate have been summed.
+   * time never came has it too, with that reason. How far a frame left its declared way is measured
+   * from the way itself. How far the motion left its base or the stated rate of a coordinate is
+   * measured between the two motions, after all corrections of one coordinate have been summed.
    *
    * The place in the source of each statement is the one that the staging states.
    * `AutoMovieKinematicsReportLocating` puts in another one when lines have moved

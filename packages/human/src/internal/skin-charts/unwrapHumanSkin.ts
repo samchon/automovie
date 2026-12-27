@@ -32,6 +32,7 @@ export function unwrapHumanSkin(
   size: number,
   texel: number,
 ): IHumanSkinUnwrap {
+  if (size <= 0) throw new RangeError("A skin image needs a positive edge.");
   const charts: IHumanSkinCharts = segmentHumanSkinCharts(
     positions,
     corners,
@@ -95,7 +96,8 @@ export function unwrapHumanSkin(
       const d: number = fine[c] === 1 ? fineDensity : coarse;
       density[c] = d;
       widths[c] = Math.ceil((high[2 * c]! - low[2 * c]!) * d) + 2 * GUTTER;
-      heights[c] = Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * d) + 2 * GUTTER;
+      heights[c] =
+        Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * d) + 2 * GUTTER;
     }
   }
 
@@ -157,15 +159,14 @@ export function unwrapHumanSkin(
         upperHeights.set(heights);
       }
     }
-    if (!hasLower || !(lower > 0)) return false;
+    if (!hasLower || lower <= 0) return false;
     fillBoxes(lower);
     places.set(lowerPlaces);
     return true;
   }
   while (!lay()) {
     edge *= 2;
-    if (!(edge <=
-      LARGEST))
+    if (edge > LARGEST)
       throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
   }
 

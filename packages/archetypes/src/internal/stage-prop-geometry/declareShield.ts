@@ -6,8 +6,6 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -15,7 +13,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { SHIELD_COLORS } from "./SHIELD_COLORS";
+import { drawShieldBoss } from "./drawShieldBoss";
+import { drawShieldPlanks } from "./drawShieldPlanks";
+import { shieldDress } from "./shieldDress";
 
 type Affordance = AutoMovieArchetypeShield.Affordance;
 type Dimension = AutoMovieArchetypeShield.Dimension;
@@ -309,21 +311,8 @@ export function declareShield(
       acoustic: form.acoustic,
     },
   };
-  if (params.detail !== "high") return model;
-  // Keep the full bearing depth along local X while narrowing the sides for the fingers.
-  const section = (at: number, breadth: number) => {
-    const wide = scaled(breadth, bar);
-    return Sketch.section<Dimension>(scaled(at, gripLength), [
-      { point: [bar, 0] }, { point: [0, wide] },
-      { point: [scaled(-1, bar), 0] }, { point: [0, scaled(-1, wide)] },
-    ]);
-  };
-  const grip = Sketch.loft([
-    section(-0.5, 1), section(-0.3, 0.82), section(0, 0.95),
-    section(0.3, 0.82), section(0.5, 1),
+  return dressModel(model, params.detail, shieldDress(form), () => [
+    drawShieldBoss(form),
+    ...drawShieldPlanks(form),
   ]);
-  return Detail.apply(model, {
-    detail: params.detail,
-    drawings: [{ part: "grip", form: grip }],
-  });
 }

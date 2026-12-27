@@ -1,3 +1,7 @@
+import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate";
+import type { IAutoMovieRigCoupling } from "../../rig/IAutoMovieRigCoupling";
+import type { IAutoMovieRigCouplingSum } from "../../rig/IAutoMovieRigCouplingSum";
+import type { IAutoMovieRigCouplingTable } from "../../rig/IAutoMovieRigCouplingTable";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelCoupling } from "./IAutoMovieModelCoupling";
 import type { IAutoMovieModelCourseCircle } from "./IAutoMovieModelCourseCircle";
@@ -57,8 +61,20 @@ export interface IAutoMovieModelRepeat {
   /**
    * The couplings of one copy, which join those of the model's rig. Their ids are copied as
    * those of the joints, and a joint outside the repeat keeps its name.
+   *
+   * A coordinate may name a joint of another copy by its `copy`. A copy whose coupling then
+   * names a copy that does not exist, or would let a joint follow itself, has none. So all
+   * doors that follow `{ of: "door", copy: "first" }` need no door of their own to lead them,
+   * and a slat that lifts `{ of: "slat", copy: "next" }` lifts the whole stack.
    */
   couplings?: readonly IAutoMovieModelRepeat.ICoupling[];
+
+  /**
+   * Colors of the copies of a part by its id, one after the other and again from the start
+   * when they run out, each as `IAutoMovieModelElement.color`: the squares of a board or the
+   * stripes of an awning. A part that is not named keeps its own color.
+   */
+  colors?: Readonly<Record<string, readonly string[]>>;
 
   /** Where the course lies or starts; the model's own frame when absent. */
   at?: IAutoMovieModelAnchor;
@@ -174,10 +190,22 @@ export interface IAutoMovieModelRepeat {
 /** Limits that give the number of copies. */
 export namespace IAutoMovieModelRepeat {
   /** A tie between joints, in a form that names nothing of a rig but coordinates. */
-  export type ICoupling = Exclude<
-    IAutoMovieModelCoupling,
-    { readonly type: "latch" | "loop" | "rod" | "swing" }
-  >;
+  export type ICoupling =
+    | IAutoMovieRigCouplingSum<ICoordinate>
+    | IAutoMovieRigCouplingTable<ICoordinate>
+    | Copied<Exclude<IAutoMovieModelCoupling, IAutoMovieRigCoupling>>;
+
+  /** A coordinate of the model, or of one copy of a joint of the repeat. */
+  export interface ICoordinate extends IAutoMovieRigCoordinate {
+    /**
+     * Which copy of a joint of the repeat it names. Absent, that of the copy itself.
+     *
+     * - `"next"` is the copy after that one. On an `oval` or a `circle` the last copy's next
+     *   is the first, and on other courses it has none.
+     * - `"first"` and `"last"` are those of the course.
+     */
+    readonly copy?: "next" | "first" | "last";
+  }
 
   /** The fewest equal steps that are no longer than this. */
   export interface IMost {
@@ -198,4 +226,12 @@ export namespace IAutoMovieModelRepeat {
      */
     least: number;
   }
+
+  /** The same mechanism, whose coordinates may name other copies. */
+  type Copied<T> = T extends unknown
+    ? Omit<T, "leader" | "follower"> & {
+        readonly leader: ICoordinate;
+        readonly follower: ICoordinate;
+      }
+    : never;
 }

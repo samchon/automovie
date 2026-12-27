@@ -3,6 +3,9 @@ export interface ITrueTypeOptions {
   /** Wanted languages of names as BCP 47 tags, the best first. */
   readonly languages?: readonly string[];
 
+  /** The characters that will be set, in any order. Absent, the whole font is read. */
+  readonly characters?: string;
+
   /** OpenType tag of the script whose kerning applies, such as "latn". */
   readonly script?: string;
 

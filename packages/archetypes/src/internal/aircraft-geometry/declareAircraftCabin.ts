@@ -9,10 +9,10 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AircraftLength } from "./AircraftLength";
-import type { IAircraftPieces } from "./IAircraftPieces";
 import { sitting } from "../contact-surfaces/sitting";
 import { stroked } from "../rig-ties/stroked";
+import type { AircraftLength } from "./AircraftLength";
+import type { IAircraftPieces } from "./IAircraftPieces";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Outline = IAutoMovieModelDeclaration.IBind<
@@ -298,12 +298,14 @@ export function declareAircraftCabin(props: {
       { y: "min", z: "max" },
       cloth,
     );
-    sites.push(sitting({
-      id: `${side}Seat`,
-      at: { part: `${side}-seat`, align: { y: "max", z: "max" } },
-      width: seat.width,
-      depth: seat.depth,
-    }));
+    sites.push(
+      sitting({
+        id: `${side}Seat`,
+        at: { part: `${side}-seat`, align: { y: "max", z: "max" } },
+        width: seat.width,
+        depth: seat.depth,
+      }),
+    );
 
     // ---- the yoke
     const face = sum<Dimension>(front, panel.ahead);

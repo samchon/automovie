@@ -14,9 +14,9 @@ One course declares each leaving, passing and footfall by name with the passing 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionDance.test.ts` observes `air` timing and plays `steps` through the SDK with `by: "scene"`, `rises`, `hips`, `ball: true`, `closes: null`, `lift`, beat order, and join continuity. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionDance.test.ts` reads from the declaration the times of the steps and that a foot bears from its footfall to its next step, a ball step on its toes until the dance closes. No small case plays steps.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/performance/music/AutoMovieMotionDance.ts#AutoMovieMotionDance.sway
 
@@ -34,7 +34,7 @@ The cycle positions are data of the action scaled by the authored `aside` and `s
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionDance.test.ts` checks the declared cycle and plays `sway` through the SDK, asserting `aside`, `sinks`, `free`, `opens`, zero missed statements, and continuity across entry, cycle, and tail joins. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionDance.test.ts` reads from the declaration the cycle, the names of every beat and rise and which parts of the feet bear. No small case plays a sway.
 
-- satisfied: true
+- satisfied: false
 

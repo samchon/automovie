@@ -10,8 +10,12 @@ export function assertionNumbers(
 ): string[] {
   const oldSigns = new Map<number, string[]>();
   const newSigns = new Map<number, string[]>();
-  const left: Map<number, string[]> = before ? numericArguments(before, oldSigns) : new Map();
-  const right: Map<number, string[]> = after ? numericArguments(after, newSigns) : new Map();
+  const left: Map<number, string[]> = before
+    ? numericArguments(before, oldSigns)
+    : new Map();
+  const right: Map<number, string[]> = after
+    ? numericArguments(after, newSigns)
+    : new Map();
   function selection(
     values: Map<number, string[]>,
     start: string,
@@ -29,7 +33,10 @@ export function assertionNumbers(
     let old: Array<[number, string]> = selection(left, from, removed);
     let next: Array<[number, string]> = selection(right, to, added);
     // A change from < to <= can leave every number in this hunk unchanged.
-    if (old.length === next.length && old.every(([, value], i) => value === next[i][1])) {
+    if (
+      old.length === next.length &&
+      old.every(([, value], i) => value === next[i][1])
+    ) {
       old = selection(oldSigns, from, removed);
       next = selection(newSigns, to, added);
     }
@@ -42,7 +49,10 @@ export function assertionNumbers(
       old.pop();
       next.pop();
     }
-    for (const [sign, parts] of [["-", old], ["+", next]] as const) {
+    for (const [sign, parts] of [
+      ["-", old],
+      ["+", next],
+    ] as const) {
       let previous: number | undefined;
       for (let i: number = first; i < parts.length; ++i) {
         const [line, value] = parts[i];

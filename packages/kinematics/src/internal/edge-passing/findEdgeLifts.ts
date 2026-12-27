@@ -1,4 +1,8 @@
-import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryRigReadingOperations as Reading,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -20,6 +24,8 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isOnLoose } from "../loose-running/isOnLoose";
 import { standLooseFrame } from "../loose-running/standLooseFrame";
+import type { IRootSection } from "../root-carrying/IRootSection";
+import { rootSections } from "../root-carrying/rootSections";
 import { decidingSeconds } from "../schedule-setting/decidingSeconds";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { sharesUnknown } from "../span-correcting/sharesUnknown";
@@ -33,7 +39,8 @@ import { findEdgeMover } from "./findEdgeMover";
  *
  * The free frame has the stated height over the place at which it was held after a fixed share of the
  * time to the next second that decides it, as a foot is up early in its step. The other end
- * of that time has the same share, so a frame that is lifted at both is highest between them.
+ * of that time has the same share. What a frame that is lifted at both loses between them is read
+ * from the lifted movement, because a leg on hinges sinks there and a slider does not.
  *
  * The rise takes a share of the time of its own way, so it asks for accelerations of the size that
  * this way has.
@@ -42,17 +49,22 @@ import { findEdgeMover } from "./findEdgeMover";
  * later.
  *
  * @param step Number of the step whose bodies are looked at.
+ * @param keepClear Also return a zero lift where the height is met, to check the gap between two contacts.
  */
 export function findEdgeLifts(
   timed: ITimed,
   movement: Pick<IMovement, "pieces" | "runs">,
   step: number,
+  keepClear: boolean = false,
 ): IAutoMovieStagingResult<readonly IEdgeLift[], readonly IEdgeLift[]> {
   const { pieces } = movement;
   const { staging, schedule: { seconds }, steps } = timed;
   const { distance } = staging.staging.tolerance;
   const lifts: IEdgeLift[] = [];
   const findings: IPasses.IFinding[] = [];
+  let given: readonly IRootSection[] | undefined;
+  const sections = (): readonly IRootSection[] => (given ??=
+    rootSections(timed, true));
   for (const [number, { statement, frames }] of staging.statements.entries()) {
     if (statement.type !== "relation") continue;
     const during: IAutoMovieMotionInterval = statementInterval(
@@ -63,10 +75,14 @@ export function findEdgeLifts(
     for (const edge of ["begin", "end"] as const) {
       const clear: number = statement[edge]?.clear ?? 0;
       const contact: number = edge === "begin" ? during.start : during.end;
-      if (clear <= 0 || Number.isNaN(contact)) continue;
+      if (clear <= 0 || contact === undefined) continue;
       const pair: readonly IAutoMovieResolvedFrame[] = frames.slice(0, 2);
       const loose: number = pair.findIndex(isOnLoose);
-      const mover: IEdgeMover | null = findEdgeMover(timed, number);
+      const mover: IEdgeMover | null = findEdgeMover(timed, number, {
+        edge,
+        contact,
+        sections,
+      });
       if (mover === null) {
         // Two bodies of which none may move ask for nothing. What moves by itself goes where its laws lead it.
         if (loose !== -1)
@@ -83,7 +99,7 @@ export function findEdgeLifts(
           );
         continue;
       }
-      const { moving, body, last } = mover;
+      const { moving, body, last, held: holding } = mover;
       const gap: IAutoMovieMotionInterval | null = gapOf(
         number,
         edge,
@@ -136,8 +152,7 @@ export function findEdgeLifts(
         findings.push(...findingsOf(held));
         continue;
       }
-      const rise: number = RISE_SHARE * (gap.end - gap.start);
-      const second: number = edge === "end" ? gap.start + rise : gap.end - rise;
+      const second: number = riseIn(gap, edge);
       const there: IAutoMovieStagingResult<Float64Array> = placeAt(
         second,
         "left",
@@ -146,8 +161,9 @@ export function findEdgeLifts(
         findings.push(...findingsOf(there));
         continue;
       }
-      const height: number = Math.max(held.value[1]!, 0) + clear - there.value[1]!;
-      if (height <= distance) continue;
+      const level: number = Math.max(held.value[1]!, 0) + clear;
+      const height: number = level - there.value[1]!;
+      if (height <= distance && !keepClear) continue;
       lifts.push({
         statement: number,
         edge,
@@ -155,10 +171,12 @@ export function findEdgeLifts(
         frames: stood,
         interval: gap,
         second,
-        height,
+        height: height <= distance ? 0 : height,
+        level,
         lasts: edge === "end" && gap.end === seconds[staging.bodies[body]!.to]! && !decidingSeconds(timed, [last]).some((
           one,
         ) => one > contact),
+        held: holding,
       });
     }
   }
@@ -169,7 +187,7 @@ export function findEdgeLifts(
     relation: number,
     edge: "begin" | "end",
     contact: number,
-    { body, last }: IEdgeMover,
+    { moving, body, last }: IEdgeMover,
   ): IAutoMovieMotionInterval | null {
     const life: IAutoMovieMotionInterval | null = lifeOfFrames(
       staging,
@@ -189,7 +207,7 @@ export function findEdgeLifts(
     const approachFrom: number =
       approach !== null &&
       approach.from !== null &&
-      !Number.isNaN(seconds[approach.from]!)
+      seconds[approach.from]! < Infinity
         ? seconds[approach.from]!
         : -Infinity;
     const gap: IAutoMovieMotionInterval =
@@ -210,7 +228,7 @@ export function findEdgeLifts(
             end: contact,
           };
     if (gap.start >= gap.end) return null;
-    // Another relation that holds the frame in every direction leaves nothing to lift.
+    // Another relation of the same bodies that keeps the frame down leaves nothing to lift.
     const middle: number = (gap.start + gap.end) / 2;
     const isHeld: boolean = staging.statements.some((other, number) => {
       if (
@@ -218,21 +236,71 @@ export function findEdgeLifts(
       )
         return false;
       const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-      const hold: ReturnType<typeof holdOf> = holdOf(staging, number);
-      return start <= middle && middle <= end && holdsSame(number, relation) && Reading.DIRECTION_NAMES.every((
-        name,
-      ) => {
-        const type: string | undefined = hold[name]?.type;
-        return type === undefined || type === "held" || type === "kept";
-      });
+      return start <= middle && middle <= end && holdsSame(number, relation) &&
+        keepsDown(number, relation, moving, [[contact, edge === "end" ? "right" : "left"], [riseIn(gap, edge), "left"]]);
     });
     return isHeld ? null : gap;
+  }
+
+  /**
+   * Whether one relation leaves the frame of another one no way along the normal of that.
+   *
+   * One that holds place and turns does so wherever its own frame is. One that leaves a turn open
+   * does so only at the same point of the body, as a heel rises over toes that stay. Along the ground
+   * it may leave the place open, as long as both have the same normal at all these times.
+   */
+  function keepsDown(
+    one: number,
+    other: number,
+    moving: 0 | 1,
+    times: readonly (readonly [second: number, side: AutoMovieCompilerSide])[],
+  ): boolean {
+    const hold: ReturnType<typeof holdOf> = holdOf(staging, one);
+    const holds = (name: (typeof Reading.DIRECTION_NAMES)[number]): boolean => {
+      const type: string | undefined = hold[name]?.type;
+      return type === undefined || type === "held" || type === "kept";
+    };
+    if (Reading.DIRECTION_NAMES.every(holds)) return true;
+    if (!holds("y")) return false;
+    const body: number = bodyOf(staging.statements[other]!.frames[moving]!);
+    const [frames, theirs] = [one, other].map((number) =>
+      staging.statements[number]!.frames.slice(0, 2),
+    );
+    const own: IAutoMovieResolvedFrame | undefined = frames!.find(
+      (frame) => bodyOf(frame) === body,
+    );
+    const under: IAutoMovieResolvedFrame | undefined = frames!.find(
+      (frame) => frame !== own,
+    );
+    const point: IAutoMovieResolvedFrame = theirs![moving]!;
+    if (own?.type !== "fixed" || under === undefined || point.type !== "fixed")
+      return false;
+    if (
+      own.link !== point.link ||
+      AutoMovieGeometryVector3.distance(own.transform.position, point.transform.position) > distance
+    )
+      return false;
+    if (holds("x") && holds("z")) return true;
+    return times.every(([second, side]): boolean => {
+      const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+        timed,
+        pieces,
+        [under, theirs![1 - moving]!],
+        second,
+        side,
+      );
+      if (!read.success) return false;
+      const [mine, asked] = read.value.map(({ at: { rotation } }) =>
+        AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+      );
+      return (AutoMovieGeometryVector3.angleBetween(mine!, asked!) * 180) / Math.PI <= staging.staging.tolerance.angle;
+    });
   }
 
   /** Whether two relations are between the same bodies. What holds a carried thing elsewhere may lift it. */
   function holdsSame(one: number, other: number): boolean {
     const bodiesOf = (relation: number): readonly number[] =>
-      staging.statements[relation]!.frames.slice(0, 2).map((frame) => (frame.type === "derived" ? -2 : frame.body)).sort(
+      staging.statements[relation]!.frames.slice(0, 2).map(bodyOf).sort(
         (a, b) => a - b,
       );
     const [first, second]: readonly [readonly number[], readonly number[]] = [
@@ -241,6 +309,20 @@ export function findEdgeLifts(
     ];
     return first[0] === second[0] && first[1] === second[1];
   }
+}
+
+/** Number of the body of a frame, -1 for the world and -2 for one that is made of others. */
+function bodyOf(frame: IAutoMovieResolvedFrame): number {
+  return frame.type === "derived" ? -2 : frame.body;
+}
+
+/** The second at which a frame that leaves or comes in this time has its height. */
+function riseIn(
+  { start, end }: IAutoMovieMotionInterval,
+  edge: "begin" | "end",
+): number {
+  const rise: number = RISE_SHARE * (end - start);
+  return edge === "end" ? start + rise : end - rise;
 }
 
 /** Share of the time between two contacts after which the height is reached. ASSUMED: by then an eased way has covered less than a sixth. */

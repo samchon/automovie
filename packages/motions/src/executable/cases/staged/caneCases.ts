@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeKerb, AutoMovieArchetypeRamp } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { bounded } from "../../../internal/statement/bounded";
@@ -12,9 +13,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
+import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { inclined } from "./inclined";
@@ -44,7 +45,7 @@ export function caneCases(): readonly IStagedCase[] {
     }),
     walked("cane-bend", { walk: { ...WALK, course: bend, paces: [0.75, 0.65, 0.55, 0.45] }, does: swept }),
     walked("cane-ramp", {
-      walk: { ...WALK, course: (metres) => ({ x: 0, y: SLOPE * Math.max(0, metres - FOOT), z: metres, slope: metres > FOOT ? (Math.atan(SLOPE) * 180) / Math.PI : 0 }) }, does: (walk) => touched(walk),
+      walk: { ...WALK, course: (metres) => ({ x: 0, y: SLOPE * Math.max(0, metres - FOOT), z: metres, slope: metres > FOOT ? (AutoMovieGeometryMath.atan2(SLOPE, 1) * 180) / Math.PI : 0 }) }, does: (walk) => touched(walk),
       things: () => [placeModel({ declaration: AutoMovieArchetypeRamp.create({ location: here(), id: "ramp", slope: SLOPE, rise: 0.3, width: 1.2, mass: 300, rail: "none" }, 1), at: { x: 0, y: 0, z: FOOT }, fixed: true })],
     }),
   ];
@@ -68,7 +69,7 @@ function walked(name: string, { walk = WALK, after = 0.4, things = () => [], doe
     seconds: 0.3 + WALKS + goesAlong.lasts(walk) + after, persons: [{ id: "a", moves: true, values: [{ of: "rightLowerArm", axis: "flexion", value: 60 }] }],
     things: () => [...things(), longCane()],
     does: () => [
-      standsUntil("a", at("walks/begin")), inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", FINGERS.gripped, 0.3, null),
+      standsUntil("a", at("walks/begin")), inHand.round("right", "cane", "grip", longCane.GRIP, { turn: 180 }), propAct.shapes("right closes", STAGE_START, "right", barGrip.closed(longCane.GRIP), 0.3, null),
       // The hand is before the waist and gives way a little as the tip goes from side to side.
       propAct.keeps("hand stays ahead", BEGIN, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.08, y: 0.05, z: 0.3 }), 0.5, NEARBY)),
       goesAlong({ id: "walks", from: at(STAGE_START.id, 0.3 + WALKS), ...walk }), does(walk),
@@ -115,7 +116,7 @@ function middleOf({ course = (metres) => ({ x: 0, z: metres }), ...walk }: IWalk
 /** The place of the tip then: so far before the middle and to its side. */
 function tipAt(walk: IWalk, step: number): IAutoMovieVector3 {
   const { x, z, turn } = middleOf(walk, step);
-  const [sine, cosine] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+  const [sine, cosine] = [AutoMovieGeometryMath.sin((turn * Math.PI) / 180), AutoMovieGeometryMath.cos((turn * Math.PI) / 180)];
   return { x: x + side(step) * cosine + AHEAD * sine, y: middleOf(walk, step, AHEAD).y, z: z - side(step) * sine + AHEAD * cosine };
 }
 
@@ -128,7 +129,7 @@ function outward(walk: IWalk, step: number): IAutoMovieVector3 {
 /** Round a circle of 3 m to the left. */
 function bend(metres: number): goesAlong.IPlace {
   const angle: number = metres / 3;
-  return { x: 3 * (1 - Math.cos(angle)), z: 3 * Math.sin(angle), turn: (angle * 180) / Math.PI };
+  return { x: 3 * (1 - AutoMovieGeometryMath.cos(angle)), z: 3 * AutoMovieGeometryMath.sin(angle), turn: (angle * 180) / Math.PI };
 }
 
 function riser(): IAutoMovieFrameReference {

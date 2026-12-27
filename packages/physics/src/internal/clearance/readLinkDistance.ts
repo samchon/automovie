@@ -25,7 +25,7 @@ export function readLinkDistance(
   within: number,
   work: IClearanceWorkspace,
 ): boolean {
-  const { trial, best } = work;
+  const { trial, held, best } = work;
   best.near = Infinity;
   best.far = Infinity;
   best.exhausted = false;
@@ -45,23 +45,36 @@ export function readLinkDistance(
       }
     return known;
   }
-  for (const first of a) {
+  const convex: boolean = b.every((wall) => wall.type === "convex");
+  inner: for (const first of a) {
     let widest: number = -Infinity;
-    let holder: IClearanceSolid = b[0]!;
+    const bounded: boolean = convex && first.type === "convex";
+    const limit: number = bounded ? Math.min(within, best.near) : best.near;
     for (const second of b) {
       trial.exhausted = false;
-      readSolidDistance(type, first, atA, second, atB, places, Infinity, work);
+      readSolidDistance(
+        type,
+        first,
+        atA,
+        second,
+        atB,
+        places,
+        Infinity,
+        work,
+        undefined,
+        bounded ? widest : -Infinity,
+      );
+      // Another wall can only increase this maximum. An equal reading leaves the first witness.
+      if (bounded && trial.near >= limit) continue inner;
       if (trial.near <= widest) continue;
       widest = trial.near;
-      holder = second;
+      // The next solid writes over the reading of this one.
+      if (b.length > 1) copyReadout(trial, held);
     }
-    if (widest >= best.near) continue;
+    if (widest >= limit) continue;
     best.near = widest;
-    if (b.length > 1) {
-      trial.exhausted = false;
-      readSolidDistance(type, first, atA, holder, atB, places, Infinity, work);
-    }
-    take(trial, b.length > 1 ? Infinity : trial.far);
+    if (b.length > 1) take(held, Infinity);
+    else take(trial, trial.far);
   }
   return best.near < within;
 

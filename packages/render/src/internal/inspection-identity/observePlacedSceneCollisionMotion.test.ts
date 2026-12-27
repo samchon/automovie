@@ -181,7 +181,7 @@ test("finds the first contact between two placed instants within its replay and 
     const sphereGeometry = new THREE.SphereGeometry(1, 32, 16);
     const sought: number[] = [];
     let root = new THREE.Scene();
-    let finalX: number = NaN;
+    let finalX: number = 0;
     function place(seconds: number): void {
       sought.push(seconds);
       // Both the native scene and same-named mesh are replaced on every seek.

@@ -4,13 +4,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
+import { FISHING_ROD_COLORS } from "../../../internal/hand-tool-geometry/FISHING_ROD_COLORS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_MODELS";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import type { LongImplementDrawFigures } from "../../../internal/hand-tool-geometry/LongImplementDrawFigures";
-import { FISHING_ROD_COLORS } from "../../../internal/hand-tool-geometry/FISHING_ROD_COLORS";
 import { createFishingRodArchetype } from "../../../internal/hand-tool-geometry/createFishingRodArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a fishing rod standing on its butt, with a bending blank. */
 export namespace AutoMovieArchetypeFishingRod {
@@ -23,13 +26,17 @@ export namespace AutoMovieArchetypeFishingRod {
    * @returns The declaration and its named contacts.
    */
   export function create(
-    params: AutoMovieArchetypeFishingRod.IParams,
+    { detail, ...params }: AutoMovieArchetypeFishingRod.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFishingRod.Affordance,
     LongImplementDrawDimension
   > {
-    return createFishingRodArchetype(params, seed);
+    return dressModel(
+      createFishingRodArchetype(params, seed),
+      detail,
+      CUTLERY_DRESSES.fishingRod,
+    );
   }
 
   /**
@@ -84,7 +91,7 @@ export namespace AutoMovieArchetypeFishingRod {
   export const COLORS: Readonly<Record<Colored, string>> = FISHING_ROD_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "fishingRod" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<ILongImplementDrawParams, { kind: "fishingRod" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

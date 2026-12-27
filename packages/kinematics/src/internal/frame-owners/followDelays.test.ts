@@ -87,7 +87,7 @@ describe("A frame as it was some seconds ago", (): void => {
 
   test("a pose is given its place as something known, and reaches it", (): void => {
     drive([goes("follows", "box", late("cart", 1))], (timed, pieces) => {
-      const followed: ITimed = followDelays(timed, pieces, [FIRST], [2, 2, Number.NaN], "left");
+      const followed: ITimed = followDelays(timed, pieces, [FIRST], [2, 2], "left");
       assert.equal(followed.tracks.length, 1);
       const { frame, place, attitude } = followed.tracks[0]!;
       assert.equal(followed.staging.statements[FIRST]!.frames[0], frame);

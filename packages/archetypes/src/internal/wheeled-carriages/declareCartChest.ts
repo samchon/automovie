@@ -12,9 +12,6 @@ import type { ICartBody } from "./ICartBody";
 import type { ICartTerms } from "./ICartTerms";
 import { measureCartTerms } from "./measureCartTerms";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
-
 /**
  * A frame on the axle that carries a hollow chest over it, under a lid that opens at
  * its rear edge and is sat on while closed.
@@ -132,3 +129,6 @@ export function declareCartChest(axle: string): ICartBody {
     ],
   };
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;

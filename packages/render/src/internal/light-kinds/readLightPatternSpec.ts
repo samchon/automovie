@@ -7,40 +7,6 @@ import type * as THREE from "three";
 import type { ILightPatternSpec } from "./ILightPatternSpec";
 import { LIGHT_PATTERN_SPEC_KEY } from "./LIGHT_PATTERN_SPEC_KEY";
 
-type JsonNumber = number | "-0";
-
-interface IEncodedColor {
-  readonly r: JsonNumber;
-  readonly g: JsonNumber;
-  readonly b: JsonNumber;
-  readonly a: number | null;
-  readonly hex: string | null;
-}
-
-interface IEncodedPattern {
-  readonly distribution?: {
-    readonly polar: readonly JsonNumber[];
-    readonly azimuth?: readonly JsonNumber[];
-    readonly shares: readonly (readonly JsonNumber[])[];
-  };
-  readonly picture?: {
-    readonly halfAngle: JsonNumber;
-    readonly columns: number;
-    readonly colors: readonly IEncodedColor[];
-  };
-}
-
-interface IEncodedSpec {
-  readonly pattern: IEncodedPattern;
-  readonly reach: JsonNumber;
-  readonly baseDecay: JsonNumber;
-  readonly hasNegZero?: boolean;
-}
-
-function decodeNumber(value: JsonNumber): number {
-  return value === "-0" ? -0 : value;
-}
-
 /**
  * Read a light's JSON-cloneable pattern declaration from `userData`, restoring
  * any `"-0"` negative-zero sentinels survived across `JSON.parse(JSON.stringify(...))`.
@@ -51,7 +17,8 @@ export function readLightPatternSpec(
   const raw: unknown = light.userData[LIGHT_PATTERN_SPEC_KEY];
   if (raw === null || typeof raw !== "object") return undefined;
   const encoded: IEncodedSpec = raw as IEncodedSpec;
-  if (encoded.hasNegZero !== true) return encoded as unknown as ILightPatternSpec;
+  if (encoded.hasNegZero !== true)
+    return encoded as unknown as ILightPatternSpec;
   const { distribution, picture }: IEncodedPattern = encoded.pattern;
   const decodedPattern: IAutoMovieLightPattern = {
     ...(distribution === undefined
@@ -90,4 +57,38 @@ export function readLightPatternSpec(
     reach: decodeNumber(encoded.reach),
     baseDecay: decodeNumber(encoded.baseDecay),
   };
+}
+
+type JsonNumber = number | "-0";
+
+interface IEncodedColor {
+  readonly r: JsonNumber;
+  readonly g: JsonNumber;
+  readonly b: JsonNumber;
+  readonly a: number | null;
+  readonly hex: string | null;
+}
+
+interface IEncodedPattern {
+  readonly distribution?: {
+    readonly polar: readonly JsonNumber[];
+    readonly azimuth?: readonly JsonNumber[];
+    readonly shares: readonly (readonly JsonNumber[])[];
+  };
+  readonly picture?: {
+    readonly halfAngle: JsonNumber;
+    readonly columns: number;
+    readonly colors: readonly IEncodedColor[];
+  };
+}
+
+interface IEncodedSpec {
+  readonly pattern: IEncodedPattern;
+  readonly reach: JsonNumber;
+  readonly baseDecay: JsonNumber;
+  readonly hasNegZero?: boolean;
+}
+
+function decodeNumber(value: JsonNumber): number {
+  return value === "-0" ? -0 : value;
 }

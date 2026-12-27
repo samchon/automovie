@@ -52,8 +52,10 @@ export function buildHumanCaptureVisemeMatrix(figure: IHumanCaptureFigure): IHum
         scope: `${person}@viseme-matrix`,
         time: sample.time,
         findings,
-        coverage: findings.map(({ check, key }): IAutoMovieInspectionDiagnostics.ICoverage =>
-          ({ check, key, required: true, success: true })),
+        coverage: findings.map(({ check, key, code, message }): IAutoMovieInspectionDiagnostics.ICoverage =>
+          code === "viseme.lips.unavailable"
+            ? { check, key, required: true, success: false, type: "unsupported", code: "no-lip-rims", reason: message }
+            : { check, key, required: true, success: true }),
       };
     },
     dispose: (): void => {

@@ -67,9 +67,9 @@ function barPress(name: string, incline: number, top: IPlace, low: IPlace, [leas
 }
 
 /** One slow press on a flat bench, with a stop at the chest, where the bar lies on the skin. */
-function benchPress(name: string, shaft?: number): IStagedCase {
+function benchPress(name: string, shaft: number = weight.SHAFT): IStagedCase {
   const { positions, ...set } = lain({ incline: null, grip: 0.6, shaft });
-  const touches: setCase.IPose = { ...lying(0), arms: HANGING, hands: onSides.GRIPPED, feet: [chestOn(0)] };
+  const touches: setCase.IPose = { ...lying(0), arms: HANGING, hands: onSides.round(shaft / 2), feet: [chestOn(0)] };
   const long: setCase.IPose = { ...touches, feet: [chestOn(0), barOver(0.6, [0.67, -0.48])] };
   return setCase(name, {
     ...set,
@@ -123,11 +123,11 @@ function supportedRow(side: AutoMovieBodySide): IStagedCase {
   const [o, other]: readonly [number, AutoMovieBodySide] = side === "left" ? [1, "right"] : [-1, "left"];
   const hanging: handAt.IPlace = { out: limbs.metre(0.2), up: limbs.metre(0.2), ahead: limbs.metre(0.55), fingers: AXES.ahead, palm: handAt.INWARD };
   const body = { hips: limbs.metres({ x: -0.08 * o, y: -0.05, z: 0.05 }), chest: limbs.metres({ x: -0.08 * o, z: 0.35 }), arms: HANGING } as const;
-  const held = (place: handAt.IPlace): setCase.IPose => ({ ...body, hands: { [side]: { fingers: FINGERS.gripped, at: place }, [other]: { fingers: FINGERS.flat } }, feet: [floorWay.chestUp(limbs.metre(0.92))] });
+  const held = (place: handAt.IPlace): setCase.IPose => ({ ...body, hands: { [side]: { fingers: weight.FINGERS_ROUND, at: place }, [other]: { fingers: FINGERS.flat } }, feet: [floorWay.chestUp(limbs.metre(0.92))] });
   const [low, high]: readonly [setCase.IPose, setCase.IPose] = [held(hanging), held({ ...hanging, up: limbs.metre(-0.02), ahead: limbs.metre(0.2) })];
   return setCase(`bench-set-supported-row-${side}`, {
     positions: [
-      { hips: limbs.metres({ x: 0.04 * o, y: -0.05, z: -0.1 }), chest: limbs.metres({ x: -0.05 * o, z: 0.2 }), arms: HANGING, hands: { [side]: { fingers: FINGERS.gripped, at: hanging }, [other]: { fingers: FINGERS.flat } }, name: "props", arrives: 0.8 },
+      { hips: limbs.metres({ x: 0.04 * o, y: -0.05, z: -0.1 }), chest: limbs.metres({ x: -0.05 * o, z: 0.2 }), arms: HANGING, hands: { [side]: { fingers: weight.FINGERS_ROUND, at: hanging }, [other]: { fingers: FINGERS.flat } }, name: "props", arrives: 0.8 },
       { ...low, feet: [floorWay.chestUp(limbs.metre(0.92)), footRaised(other, { y: 0.45, z: -0.12 })], name: "lifts", arrives: 0.5 }, { ...low, name: "ready", arrives: 0.5 },
       ...setCase.TWICE.flatMap((n) => [{ ...high, name: `top${n}`, arrives: TEMPO.up }, { ...high, name: `held${n}`, arrives: TEMPO.pause }, { ...low, name: `bottom${n}`, arrives: TEMPO.down }, { ...low, name: `rest${n}`, arrives: TEMPO.stop }]),
     ],
@@ -173,14 +173,14 @@ function hipThrust(): IStagedCase {
 /** Two repetitions of one weight in both hands, from over the shoulders down to a place and back. */
 function barSet(name: string, bench: ILain, top: IPlace, low: IPlace, also: (n: number) => setCase.ISeen, arms: NonNullable<IPosition["feet"]> = []): IStagedCase {
   const { positions, ...set } = lain(bench);
-  const at = (place: IPlace): setCase.IPose => ({ ...lying(bench.incline ?? 0), hands: onSides.GRIPPED, feet: [chestOn(bench.incline ?? 0), barOver(bench.grip!, place), ...arms] });
+  const at = (place: IPlace): setCase.IPose => ({ ...lying(bench.incline ?? 0), hands: onSides.round((bench.shaft ?? weight.SHAFT) / 2), feet: [chestOn(bench.incline ?? 0), barOver(bench.grip!, place), ...arms] });
   return setCase(name, { ...set, positions: [...positions, ...repeated(at(top), at(low))], also: [...(set.also ?? []), ...lies(bench.incline ?? 0), ...setCase.TWICE.flatMap(also)] });
 }
 
 /** Two repetitions of a dumbbell in each hand. */
 function pairSet(name: string, incline: number, top: handAt.IPlace, low: handAt.IPlace, also: (n: number) => setCase.ISeen): IStagedCase {
   const { positions, ...set } = lain({ incline });
-  const at = (place: handAt.IPlace): setCase.IPose => ({ ...lying(incline), hands: onSides({ fingers: FINGERS.gripped, at: place }), feet: [chestOn(incline)] });
+  const at = (place: handAt.IPlace): setCase.IPose => ({ ...lying(incline), hands: onSides({ fingers: weight.FINGERS_ROUND, at: place }), feet: [chestOn(incline)] });
   return setCase(name, { ...set, positions: [...positions, ...repeated(at(top), at(low))], also: [...(set.also ?? []), ...lies(incline), ...setCase.TWICE.flatMap(also)] });
 }
 
@@ -207,8 +207,9 @@ interface ILain {
 }
 
 /** From standing over the weight to lying on the bench with it. */
-function lain({ incline, grip, load, shaft }: ILain): Omit<setCase.ISet, "fingers"> {
-  const lap: setCase.IPose = grip === undefined ? { ...SITS, arms: [60, 60], hands: onSides.GRIPPED } : { ...SITS, arms: HANGING, hands: onSides.GRIPPED, feet: [barOver(grip, [0.22, 0.22])] };
+function lain({ incline, grip, load, shaft = weight.SHAFT }: ILain): Omit<setCase.ISet, "fingers"> {
+  const hands = grip === undefined ? onSides({ fingers: weight.FINGERS_ROUND }) : onSides.round(shaft / 2);
+  const lap: setCase.IPose = grip === undefined ? { ...SITS, arms: [60, 60], hands } : { ...SITS, arms: HANGING, hands, feet: [barOver(grip, [0.22, 0.22])] };
   const onChest = grip === undefined ? [] : [barOver(grip, [chestOf(incline ?? 0) + 0.16, -0.3])];
   const pad = (part: string, span: Pick<IContact, "from" | "to" | "sets">): IContact => ({
     a: onPart("bench", part === "seat" ? "seat" : "top"), b: onPart("a", part), hold: { ...tilted(50), x: { type: "kept", at: at(`set/${span.from}`) }, y: ZERO, z: { type: "kept", at: at(`set/${span.from}`) } }, ...span,
@@ -216,9 +217,9 @@ function lain({ incline, grip, load, shaft }: ILain): Omit<setCase.ISet, "finger
   return {
     positions: [
       ...(grip === undefined ? [] : [
-        { ...BENT, hands: onSides.EASED, name: "bends", arrives: 1.1 }, { ...BENT, feet: [weight.barAt(grip, weight.DISC, AHEAD)], name: "grips", arrives: 0.4 }, { ...setCase.STANDS, hands: onSides.GRIPPED, feet: [weight.barAt(grip, limbs.metre(0.86), limbs.metre(0.14))], name: "stands", arrives: 1.1 },
+        { ...BENT, hands: onSides.EASED, name: "bends", arrives: 1.1 }, { ...BENT, hands, feet: [weight.barAt(grip, weight.DISC, AHEAD)], name: "grips", arrives: 0.4 }, { ...setCase.STANDS, hands, feet: [weight.barAt(grip, limbs.metre(0.86), limbs.metre(0.14))], name: "stands", arrives: 1.1 },
       ]),
-      { ...lap, name: "sits", arrives: 1.1 }, { ...lying(incline ?? 0), hands: onSides.GRIPPED, feet: [chestOn(incline ?? 0), ...onChest], name: "lies", arrives: 1.1 },
+      { ...lap, name: "sits", arrives: 1.1 }, { ...lying(incline ?? 0), hands, feet: [chestOn(incline ?? 0), ...onChest], name: "lies", arrives: 1.1 },
     ],
     contacts: [
       ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
@@ -293,4 +294,4 @@ const AHEAD: number = 0.12;
 const KEPT = { type: "kept", at: at("set/leans") } as const;
 
 /** Bent down to the bar with a long back. */
-const BENT: setCase.IPose = { hips: limbs.metres({ y: -0.38, z: -0.33 }), chest: limbs.metres({ z: -0.07 }), arms: HANGING, hands: onSides.GRIPPED };
+const BENT: setCase.IPose = { hips: limbs.metres({ y: -0.38, z: -0.33 }), chest: limbs.metres({ z: -0.07 }), arms: HANGING };

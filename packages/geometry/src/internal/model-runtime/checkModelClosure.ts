@@ -1,8 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { length } from "../vectors/vector3";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Compare all six constraints without imposing an artificial displacement on either endpoint. */
 export function checkModelClosure(

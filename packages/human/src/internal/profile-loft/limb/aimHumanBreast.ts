@@ -1,20 +1,70 @@
-import type { IHumanLimbSkin } from "./IHumanLimbSkin";
+import {
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
-const ROUNDS: number = 16;
-/** The points of the breasts stand no farther to the side than this cosine. */
-const SIDE: number = 0.95;
+import type { IHumanBreastBase } from "./IHumanBreastBase";
+import type { IHumanLimbSkin } from "./IHumanLimbSkin";
+import { moundHumanBreast } from "./moundHumanBreast";
+
+/** The points of the breasts stand no farther to the side than this direction, in degrees. */
+const SIDE: number = 18;
+/** ESTIMATE: the bust point lies no farther beside the middle of its breast than this share of the half width of the base. There it is nearly as steep as anywhere. */
+const FARTHEST: number = 0.5;
+/** Degrees to both sides over which a slope is read. */
+const NEAR: number = 0.25;
+/** The point stands as far out as it was asked for to this length, in millimetres, and its skin is level to this many of them on a degree. */
+const EXACT: number = 1e-7;
+const ROUNDS: number = 40;
+const DEGREE: number = Math.PI / 180;
 
 /**
- * Direction of the left breast's point from the middle of the chest, in degrees,
- * so that both points stand `width` apart on the drawn section. Where the chest
- * is too narrow for that, they stand at its sides.
+ * Direction of the middle of the left breast from the middle of the chest, in degrees, so that both bust points stand `width` apart on
+ * the drawn section.
+ *
+ * A bust point is the foremost point of its breast (ISO 8559-1, ANSUR 1988). There the skin runs level across the body. The ribs
+ * fall back to the side, so the foremost skin lies nearer to the median than the middle of the breast that lifts it, and the middle
+ * is laid as far outwards as makes the skin level at the point. Where the ribs fall back too fast for that, it is laid as far as a breast
+ * allows. Where the chest is too narrow, the points stand at its sides.
  *
  * @param ribs Skin of the chest without its breasts.
- * @param height How far the point stands out of that skin.
+ * @param height How far the middle of the breast stands out of that skin.
+ * @returns With the direction, how far the point stands before the middle of the chest, and by how many millimetres on a degree the skin
+ * still comes forward towards the median there.
  */
-export function aimHumanBreast(ribs: IHumanLimbSkin, place: number, width: number, height: number): number {
-  let direction: number = 45;
-  for (let round: number = 0; round < ROUNDS; ++round)
-    direction = Math.acos(Math.min(SIDE, width / 2 / (ribs.radius(place, direction) + height))) * 180 / Math.PI;
-  return direction;
+export function aimHumanBreast(
+  ribs: IHumanLimbSkin, { place, half, fold, upper }: IHumanBreastBase & { readonly place: number }, width: number, height: number,
+): { readonly direction: number; readonly ahead: number; readonly slant: number } {
+  const base: IHumanBreastBase = { half, fold, upper };
+  const lift = (off: number): number => height * moundHumanBreast(base, off, 0);
+  const steep = (read: (at: number) => number, at: number): number => (read(at + NEAR) -
+    read(at - NEAR)) /
+    (2 *
+    NEAR);
+  /** The skin at a direction, and how far beside it the middle of the breast has to lie. */
+  const stand = (
+    direction: number,
+  ): { readonly radius: number; readonly off: number; readonly slant: number } => {
+    const radius: number = ribs.radius(place, direction);
+    const turn: number = DEGREE * AutoMovieGeometryMath.cos(direction * DEGREE) /
+      AutoMovieGeometryMath.sin(direction * DEGREE);
+    const rise: number = steep((at) => ribs.radius(place, at), direction) +
+      radius * turn;
+    /** How much the skin still comes forward towards the median, on a degree. */
+    const ahead = (off: number): number => rise +
+      steep(lift, off) +
+      lift(off) * turn;
+    const most: number = FARTHEST * half;
+    const off: number = AutoMovieGeometryIllinois.root(ahead, -most, most, EXACT, ROUNDS) ??
+      (ahead(0) > 0 ? most : -most);
+    return { radius: radius + lift(off), off, slant: ahead(off) };
+  };
+  const point: number = AutoMovieGeometryIllinois.root(
+    (direction) => stand(direction).radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2, SIDE, 90, EXACT, ROUNDS) ?? SIDE;
+  const { radius, off, slant } = stand(point);
+  return {
+    direction: point - off,
+    ahead: radius * AutoMovieGeometryMath.sin(point * DEGREE),
+    slant,
+  };
 }

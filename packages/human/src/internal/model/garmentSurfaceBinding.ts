@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModelProducts,
   IAutoMovieVector3,
@@ -37,9 +40,10 @@ export function garmentSurfaceBinding(
       const x: number = vector.dot(displacement, dualU) / scale;
       const y: number = vector.dot(displacement, dualV) / scale;
       const h: number = vector.dot(displacement, normal);
-      if (!(x >= 0 && y >= 0 && x + y <= 1 && h > 0 && h <= best)) break;
-      rows.push(x, y, h);
-      maximum = Math.max(maximum, h);
+      if (x >= 0 && y >= 0 && x + y <= 1 && h > 0 && h <= best) {
+        rows.push(x, y, h);
+        maximum = Math.max(maximum, h);
+      } else break;
     }
     if (rows.length !== chart.length) continue;
     if (maximum === best) {

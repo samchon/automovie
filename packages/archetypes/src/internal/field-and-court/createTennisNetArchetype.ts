@@ -7,8 +7,6 @@ import { TENNIS_NET_BANDS } from "./TENNIS_NET_BANDS";
 import { TENNIS_NET_UNITS } from "./TENNIS_NET_UNITS";
 import { declareTennisNet } from "./declareTennisNet";
 
-type Dimension = AutoMovieArchetypeTennisNet.Dimension;
-
 /** Declare a tennis net, the rules' own or its author's. */
 export function createTennisNetArchetype(
   params: AutoMovieArchetypeTennisNet.IParams,
@@ -35,3 +33,5 @@ export function createTennisNetArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeTennisNet.Dimension;

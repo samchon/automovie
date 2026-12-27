@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanFaceCompression } from "./IHumanFaceCompression";
@@ -29,7 +32,10 @@ export function measureHumanFaceCompression(
   const vertexCount: number = positions.length / 3;
   const strain: Float32Array = new Float32Array(vertexCount);
   const axis: Float32Array = new Float32Array(3 * vertexCount);
-  if (targets === undefined || targets.length === 0 || indices.length === 0)
+  if (
+    !targets?.some((target) => target.weight === undefined) ||
+    indices.length === 0
+  )
     return { strain, axis, active: false, hasExpressions: false };
 
   const triangleCount: number = indices.length / 3;
@@ -39,13 +45,14 @@ export function measureHumanFaceCompression(
   // Symmetric 3x3 undirected structure tensor per vertex: [m00, m01, m02, m11, m12, m22] = sum w_i a_i a_i^T.
   // Outer products are strictly invariant to eigenvector sign and target order.
   const tensor: Float64Array = new Float64Array(6 * vertexCount);
-  const sumWeight: Float64Array = new Float64Array(vertexCount);
 
   // Build vertex -> incident triangles adjacency once so sparse targets scan only moved triangles.
   const degree: Uint32Array = new Uint32Array(vertexCount);
   for (let i: number = 0; i < indices.length; ++i) ++degree[indices[i]!]!;
   const offset: Uint32Array = new Uint32Array(vertexCount + 1);
-  for (let v: number = 0; v < vertexCount; ++v) offset[v + 1] = offset[v]! + degree[v]!;
+  for (let v: number = 0; v < vertexCount; ++v)
+    offset[v +
+    1] = offset[v]! + degree[v]!;
   const adj: Uint32Array = new Uint32Array(indices.length);
   const fill: Uint32Array = offset.slice();
   for (let t: number = 0; t < triangleCount; ++t) {
@@ -67,7 +74,9 @@ export function measureHumanFaceCompression(
     if (target.weight !== undefined) continue;
     const tPos: ArrayLike<number> = target.positions;
     const tIdx: ArrayLike<number> | null | undefined = target.indices;
-    const rows: number = tIdx ? tIdx.length : Math.min(vertexCount, tPos.length / 3);
+    const rows: number = tIdx
+      ? tIdx.length
+      : Math.min(vertexCount, tPos.length / 3);
     if (rows === 0) {
       hasExpressions = true;
       continue;
@@ -147,12 +156,18 @@ export function measureHumanFaceCompression(
         const daX: number = touchedMark[ia] === stamp ? disp[a3]! : 0;
         const daY: number = touchedMark[ia] === stamp ? disp[a3 + 1]! : 0;
         const daZ: number = touchedMark[ia] === stamp ? disp[a3 + 2]! : 0;
-        const d1x: number = e1x + (touchedMark[ib] === stamp ? disp[b3]! : 0) - daX;
-        const d1y: number = e1y + (touchedMark[ib] === stamp ? disp[b3 + 1]! : 0) - daY;
-        const d1z: number = e1z + (touchedMark[ib] === stamp ? disp[b3 + 2]! : 0) - daZ;
-        const d2x: number = e2x + (touchedMark[ic] === stamp ? disp[c3]! : 0) - daX;
-        const d2y: number = e2y + (touchedMark[ic] === stamp ? disp[c3 + 1]! : 0) - daY;
-        const d2z: number = e2z + (touchedMark[ic] === stamp ? disp[c3 + 2]! : 0) - daZ;
+        const d1x: number = e1x + (touchedMark[ib] === stamp ? disp[b3]! : 0) -
+          daX;
+        const d1y: number = e1y + (touchedMark[ib] === stamp ? disp[b3 + 1]! : 0) -
+          daY;
+        const d1z: number = e1z + (touchedMark[ib] === stamp ? disp[b3 + 2]! : 0) -
+          daZ;
+        const d2x: number = e2x + (touchedMark[ic] === stamp ? disp[c3]! : 0) -
+          daX;
+        const d2y: number = e2y + (touchedMark[ic] === stamp ? disp[c3 + 1]! : 0) -
+          daY;
+        const d2z: number = e2z + (touchedMark[ic] === stamp ? disp[c3 + 2]! : 0) -
+          daZ;
 
         // Columns of deformation gradient F = [d1, d2] * D_m^{-1}, where D_m = [[len1, proj], [0, len2]].
         const inv1: number = 1 / len1;
@@ -216,24 +231,39 @@ export function measureHumanFaceCompression(
           tensor[t6 + 3]! += wyy;
           tensor[t6 + 4]! += wyz;
           tensor[t6 + 5]! += wzz;
-          sumWeight[v]! += w;
         }
       }
-    }
-
-    for (let m: number = 0; m < movedVerts.length; ++m) {
-      const v3: number = 3 * movedVerts[m]!;
-      disp[v3] = 0;
-      disp[v3 + 1] = 0;
-      disp[v3 + 2] = 0;
     }
   }
 
   if (!anyActive) return { strain, axis, active: false, hasExpressions };
 
-  // Recover the principal undirected compression axis per active vertex via symmetric 3x3 Jacobi.
+  // Carry directions over the same one-ring as strain. Only directly
+  // compressed vertices contribute, so a borrowed axis cannot travel farther.
+  const neighborSum: Float64Array = new Float64Array(vertexCount);
+  function contribute(from: number, to: number): void {
+    neighborSum[to]! += peakStrain[from]!;
+    if (peakStrain[to] !== 0) return;
+    for (let k: number = 0; k < 6; ++k)
+      tensor[6 * to + k]! += tensor[6 * from + k]!;
+  }
   for (let v: number = 0; v < vertexCount; ++v) {
-    if (sumWeight[v]! <= 0) continue;
+    if (peakStrain[v] === 0) continue;
+    for (let e: number = offset[v]!; e < offset[v + 1]!; ++e) {
+      const base: number = 3 * adj[e]!;
+      for (let k: number = 0; k < 3; ++k) {
+        const other: number = indices[base + k]!;
+        if (other !== v) contribute(v, other);
+      }
+    }
+  }
+  const matrix = new Float64Array(9);
+  const vectors = new Float64Array(9);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const own: number = peakStrain[v]!;
+    const deg: number = 2 * degree[v]!;
+    strain[v] = deg > 0 ? 0.65 * own + 0.35 * (neighborSum[v]! / deg) : own;
+    if (strain[v] === 0) continue;
     const t6: number = 6 * v;
     const v3: number = 3 * v;
     principalAxis3x3(
@@ -245,30 +275,9 @@ export function measureHumanFaceCompression(
       tensor[t6 + 5]!,
       axis,
       v3,
+      matrix,
+      vectors,
     );
-  }
-
-  const neighborSum: Float64Array = new Float64Array(vertexCount);
-  const neighborCount: Uint32Array = new Uint32Array(vertexCount);
-  for (let t: number = 0; t < triangleCount; ++t) {
-    const base: number = 3 * t;
-    const a: number = indices[base]!;
-    const b: number = indices[base + 1]!;
-    const c: number = indices[base + 2]!;
-    const sa: number = peakStrain[a]!;
-    const sb: number = peakStrain[b]!;
-    const sc: number = peakStrain[c]!;
-    neighborSum[a]! += sb + sc;
-    neighborCount[a]! += 2;
-    neighborSum[b]! += sa + sc;
-    neighborCount[b]! += 2;
-    neighborSum[c]! += sa + sb;
-    neighborCount[c]! += 2;
-  }
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const own: number = peakStrain[v]!;
-    const deg: number = neighborCount[v]!;
-    strain[v] = deg > 0 ? 0.65 * own + 0.35 * (neighborSum[v]! / deg) : own;
   }
   return { strain, axis, active: true, hasExpressions };
 }
@@ -299,28 +308,37 @@ function principalAxis3x3(
   m22: number,
   out: Float32Array,
   offset: number,
+  a: Float64Array,
+  v: Float64Array,
 ): void {
   const trace: number = m00 + m11 + m22;
-  if (!(trace > 0)) {
+  if (trace <= 0) {
     out[offset] = 1;
     out[offset + 1] = 0;
     out[offset + 2] = 0;
     return;
   }
-  const a: Float64Array = new Float64Array([
-    m00, m01, m02,
-    m01, m11, m12,
-    m02, m12, m22,
-  ]);
-  const v: Float64Array = new Float64Array([
-    1, 0, 0,
-    0, 1, 0,
-    0, 0, 1,
-  ]);
+  a[0] = m00;
+  a[1] = m01;
+  a[2] = m02;
+  a[3] = m01;
+  a[4] = m11;
+  a[5] = m12;
+  a[6] = m02;
+  a[7] = m12;
+  a[8] = m22;
+  v.fill(0);
+  v[0] = 1;
+  v[4] = 1;
+  v[8] = 1;
   const eps: number = 1e-15 * trace;
   for (let sweep: number = 0; sweep < 8; ++sweep) {
     let changed: boolean = false;
-    for (const [p, q] of [[0, 1], [0, 2], [1, 2]] as const) {
+    for (const [p, q] of [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ] as const) {
       const apq: number = a[3 * p + q]!;
       if (Math.abs(apq) <= eps) continue;
       changed = true;

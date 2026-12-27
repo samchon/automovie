@@ -14,8 +14,6 @@ import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { StationeryDrawModel } from "./StationeryDrawModel";
 
-type Limit = IAutoMovieModelLimit<StationeryDrawDimension>;
-
 /**
  * The dimensions of a stationery item. A clipboard is one of Esselte's two,
  * whole, or its author's own; a map has a published footprint, and everything
@@ -163,3 +161,5 @@ export function drawStationery(
     },
   };
 }
+
+type Limit = IAutoMovieModelLimit<StationeryDrawDimension>;

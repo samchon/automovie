@@ -8,9 +8,9 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { sewMirrored } from "./sewMirrored";
 import { share } from "./share";
-import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
@@ -34,7 +34,10 @@ export function declareBoxerBriefs(
 ): IUnderwearPanels {
   const { measures } = params;
   const cut: Underwear.IBoxerBriefsCut = underwearCut(params, "boxerBriefs");
-  const block: Underwear.IBoxerBriefsBlock = underwearBlock(params, "boxerBriefs");
+  const block: Underwear.IBoxerBriefsBlock = underwearBlock(
+    params,
+    "boxerBriefs",
+  );
   // The inset and back keep one cut. Fit the outer panel twice only when
   // the two legs have separate measures.
   const { thighs }: Underwear.IMeasures = measures;
@@ -116,12 +119,10 @@ export function declareBoxerBriefs(
         below: 1,
         reason: "the front and the inset share the seam and the height",
       }),
-      ...garmentLimits("block.boxerBriefs.lift", block.lift, ["centre", "side", "front"], { reason: "a share is a finite number" }),
       ...garmentLimits("block.boxerBriefs.hips", block.hips, ["front", "back"], { above: 0, reason: "a piece has a width" }),
       { path: "block.boxerBriefs.hips", value: block.hips.front + block.hips.back, below: 1, reason: "both sides take the rest of the hips" },
       ...garmentLimits("block.boxerBriefs.leg", block.leg, ["inset", "back"], { above: 0, reason: "a piece has a width" }),
       { path: "block.boxerBriefs.leg", value: block.leg.inset + block.leg.back, below: 1, reason: "the side takes the rest of the leg" },
-      ...garmentLimits("block.boxerBriefs.curve", block.curve, ["front", "top", "tip", "slant"], { reason: "a share is a finite number" }),
       ...garmentLimits("cut.boxerBriefs", cut, ["hips", "leg", "gusset"], {
         above: 0,
         reason: "a piece has a width",
@@ -292,7 +293,9 @@ function pieces(
   const lifted = (share: number): Coordinate => of({ height: rise + share });
   const shared = { grain: { x: 0, y: 1 } };
   const around: string | undefined = params.rings?.[`${side}Leg`];
-  const ring: Pick<IAutoMovieGarmentDeclaration.IPlacement, "around"> = around === undefined ? {} : { around };
+  const ring: Pick<IAutoMovieGarmentDeclaration.IPlacement, "around"> = around === undefined
+    ? {}
+    : { around };
   // A single moving corner cannot reach a narrow hem. For individual thighs
   // centre the hem with equal side lengths before the waistband lifts.
   const origin: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };

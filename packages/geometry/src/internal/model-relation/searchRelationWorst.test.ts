@@ -20,15 +20,18 @@ import type { IRelationThing } from "./IRelationThing";
 import { checkModelRelations } from "./checkModelRelations";
 import { prepareRelationApart } from "./prepareRelationApart";
 import { prepareRelationKinematics } from "./prepareRelationKinematics";
+import { prepareRelationThings } from "./prepareRelationThings";
 import { relationMetres } from "./relationMetres";
 import { relationNames } from "./relationNames";
 import { relationStates } from "./relationStates";
-import { relationThing } from "./relationThing";
 import { searchRelationWorst } from "./searchRelationWorst";
 
 type Finding = ModelIssues["errors"][number];
 type Layout = Pick<IModelInput, "parts" | "connections"> &
   Partial<Pick<IModelInput, "joints" | "repeats" | "sites">>;
+
+const relationThing = (record: IModelRecord, thing: IAutoMovieModelRelation.Thing): IRelationThing =>
+  prepareRelationThings(record)(thing);
 
 const box = (
   id: string,

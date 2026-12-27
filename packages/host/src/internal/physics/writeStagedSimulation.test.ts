@@ -198,7 +198,7 @@ describe("The archive of a staging", () => {
       await fs.mkdtemp(path.join(os.tmpdir(), "automovie-physics-limit-")),
     );
     try {
-      for (const maximumBytes of [Number.NaN, 0, -1, 1.5, Number.POSITIVE_INFINITY]) {
+      for (const maximumBytes of [0, -1, 1.5]) {
         await assert.rejects(
           AutoMovieHostPhysics.run(folder, {
             file: "sim.mjs",

@@ -67,14 +67,29 @@ export function turnWay(
   const coefficients: number[] = [];
   let error: number = 0;
   let end: number = begin;
+  const clocks: IAutoMovieStagedCurve[] = turns.map(
+    ({ angle }: IWayTurn): IAutoMovieStagedCurve => angle,
+  );
+  if (support) clocks.push(support);
+  const next: number[] = clocks.map((): number => 0);
   for (
     const { pace, piece, from: first, to: last } of
     listWaySpans(attitude, progress)
   ) {
-    const knots: readonly number[] = Array.from(new Set([
-      first, ...[...(support ? [support] : []), ...turns.map(({ angle }) => angle)]
-        .flatMap(({ times: seconds }) => Array.from(seconds).filter((one) => one > first && one < last)), last,
-    ])).sort((a, b) => a - b);
+    // Spans arrive in time order. Each auxiliary knot belongs to at most one open span.
+    const cuts: Set<number> = new Set([first, last]);
+    for (let i: number = 0; i < clocks.length; ++i) {
+      const seconds: Float64Array = clocks[i]!.times;
+      let knot: number = next[i]!;
+      while (knot < seconds.length && seconds[knot]! < last) {
+        if (seconds[knot]! > first) cuts.add(seconds[knot]!);
+        ++knot;
+      }
+      next[i] = knot;
+    }
+    const knots: number[] = [...cuts].sort(
+      (a: number, b: number): number => a - b,
+    );
     for (let index: number = 0; index < knots.length - 1; ++index) {
       const [from, to]: readonly [number, number] = [
         knots[index]!,
@@ -84,7 +99,7 @@ export function turnWay(
       const factors: readonly IFactor[] = [
         ...(held ? [held] : []),
         along(pace, piece),
-        ...turns.map((turn) => about(turn, (from + to) / 2)),
+        ...turns.map((turn: IWayTurn): IFactor => about(turn, from)),
       ];
       const bound: Bounds = factors.map((one) => one.bound(from, to)).reduce(
         multiplyBounds,
@@ -98,17 +113,25 @@ export function turnWay(
         ? Infinity
         : Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(most / least / tolerance))));
       if (count + times.length > MOST_PIECES) return count + times.length;
-      error =
-        Math.max(error, most / least / AutoMovieGeometryMath.pow(count, 4));
+      const interpolation = most / least / AutoMovieGeometryMath.pow(count, 4);
       let before: ITurning = product(factors, from);
       for (let part: number = 0; part < count; ++part) {
         const [low, high]: readonly [number, number] = [
           from + ((to - from) * part) / count,
           part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
         ];
-        // A part that is shorter than a step of the clock is none.
-        if (begin + high <= begin + low) continue;
         const after: ITurning = product(factors, high);
+        const drift = Math.max(
+          Math.abs(begin + low - begin - low),
+          Math.abs(begin + high - begin - high),
+        );
+        const loss = interpolation + (drift * bound[1]) / least;
+        if (loss <= tolerance) error = Math.max(error, loss);
+        else return Infinity;
+        if (begin + high <= begin + low) {
+          before = after;
+          continue;
+        }
         times.push(begin + low);
         end = begin + high;
         const out: Float64Array = new Float64Array(16);
@@ -123,6 +146,7 @@ export function turnWay(
       }
     }
   }
+  if (!times.length) return Infinity;
   times.push(end);
   return {
     curve: {
@@ -185,7 +209,11 @@ export function turnWay(
 
   /** One piece of a turn that is written as four numbers over the seconds. */
   function hold(curve: IAutoMovieStagedCurve, from: number, to: number): IHeld {
-    const { piece } = locateCurvePiece(curve.times, (from + to) / 2, "right");
+    const { piece }: ReturnType<typeof locateCurvePiece> = locateCurvePiece(
+      curve.times,
+      from,
+      "right",
+    );
     const start: number = curve.times[piece]!;
     const pack = (
       read: (values: Float64Array, offset: number, at: number) => number,
@@ -214,14 +242,18 @@ export function turnWay(
       least: leastLength(
         begin.value,
         end.value,
-        ((to - from) ** 2 / 8) * bound(from, to)[2],
+        ((to - from) * (to - from) / 8) * bound(from, to)[2],
       ),
     };
   }
 
   /** Half of an angle turns a unit quaternion by itself, so its sizes are those of a unit circle. */
-  function about({ axis, angle }: IWayTurn, middle: number): IFactor {
-    const { piece } = locateCurvePiece(angle.times, middle, "right");
+  function about({ axis, angle }: IWayTurn, from: number): IFactor {
+    const { piece }: ReturnType<typeof locateCurvePiece> = locateCurvePiece(
+      angle.times,
+      from,
+      "right",
+    );
     const start: number = angle.times[piece]!;
     const half: number = AutoMovieGeometryMath.radians(1) / 2;
     return {
@@ -279,7 +311,7 @@ export function turnWay(
     return leastLength(
       read(low),
       read(high),
-      ((high - low) ** 2 / 8) * curveBounds(attitude, piece, COMPONENTS, low, high)[2],
+      ((high - low) * (high - low) / 8) * curveBounds(attitude, piece, COMPONENTS, low, high)[2],
     );
   }
 

@@ -58,7 +58,11 @@ export function movePose(
         }
       }
       const values: Float64Array = one.values.slice();
-      for (let coordinate: number = 0; coordinate < columns.length; ++coordinate) {
+      for (
+        let coordinate: number = 0;
+        coordinate < columns.length;
+        ++coordinate
+      ) {
         const unknown: number = columns[coordinate]!;
         if (unknown >= 0 && step[unknown] !== 0)
           values[coordinate] = values[coordinate]! + step[unknown]! * freedoms[unknown]!.scale;

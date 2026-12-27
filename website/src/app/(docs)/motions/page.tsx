@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import { SkipNavContent } from "nextra/components";
 import type { ReactElement } from "react";
 
-import { Showcase } from "../../../showcase/player/Showcase";
+import { MotionGallery } from "../../../showcase/player/MotionGallery";
 
 export const metadata: Metadata = {
-  title: "Motion studies",
-  description:
-    "Play a staged scene, step through its contacts and inspect the compiler’s findings.",
+  title: "Motions",
+  description: "Watch people walk, jump, dance and cheer in 3D, and look at each motion from any side.",
 };
 
-/** The catalogue exports as static HTML. Selecting a scene starts its inspector. */
+/** The gallery of motion examples. The cards export as static HTML and fetch their pictures later. */
 export default function MotionsPage(): ReactElement {
   return (
     <>
       <SkipNavContent />
-      <Showcase />
+      <MotionGallery />
     </>
   );
 }

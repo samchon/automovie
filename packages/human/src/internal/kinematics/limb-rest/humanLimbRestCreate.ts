@@ -1,4 +1,7 @@
-import type { AutoMovieBodySide, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import type { IHumanArmBones } from "../../arm/IHumanArmBones";
 import { humanArmBonesPlace } from "../../arm/arm-bones/humanArmBonesPlace";
@@ -116,6 +119,10 @@ function leg(
     hip: reflect(joints.hip),
     knee: reflect(joints.knee),
     ankle: reflect(joints.ankle),
-    shift: [joints.ankle[0], joints.ankle[1] - ankleHeight, sign * joints.ankle[2]],
+    shift: [
+      joints.ankle[0],
+      joints.ankle[1] - ankleHeight,
+      sign * joints.ankle[2],
+    ],
   };
 }

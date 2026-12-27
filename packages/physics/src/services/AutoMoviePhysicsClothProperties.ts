@@ -163,7 +163,9 @@ export namespace AutoMoviePhysicsClothProperties {
    * Compute flexural rigidity per unit width `B = density * gravity * bendingLength^3`
    * in N·m by Peirce's cantilever bending law.
    */
-  export function flexuralRigidity(props: IRigidityProps): IAutoMovieStagingResult<number> {
+  export function flexuralRigidity(
+    props: IRigidityProps,
+  ): IAutoMovieStagingResult<number> {
     return clothFlexuralRigidity(
       props.density,
       props.gravity,
@@ -175,7 +177,9 @@ export namespace AutoMoviePhysicsClothProperties {
    * Compute cantilever bending length `c = (bending / (density * gravity))^(1/3)`
    * in metres by the inverse of Peirce's law.
    */
-  export function bendingLength(props: IBendingLengthProps): IAutoMovieStagingResult<number> {
+  export function bendingLength(
+    props: IBendingLengthProps,
+  ): IAutoMovieStagingResult<number> {
     return clothBendingLength(props.density, props.gravity, props.bending);
   }
 

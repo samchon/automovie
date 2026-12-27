@@ -196,7 +196,7 @@ export function declarePackSaddle(
       {
         id: "tie",
         symmetry: "round",
-        at: placeTackBack(d.saddleBehind, {
+        at: placeTackBack({
           y: radius,
           z: -along / 2,
         }),

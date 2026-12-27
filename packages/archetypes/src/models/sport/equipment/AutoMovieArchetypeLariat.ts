@@ -7,8 +7,8 @@ import type {
 
 import { LARIAT_REFERENCE } from "../../../internal/sport-implements/LARIAT_REFERENCE";
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";
-import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
 
 /** A lariat, lasso or catch rope: a loop that runs through an eye, with its coiled tail. */
 export namespace AutoMovieArchetypeLariat {

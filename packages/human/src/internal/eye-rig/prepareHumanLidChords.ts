@@ -54,22 +54,25 @@ export function prepareHumanLidChords(
   ): AutoMovieGeometryMath.IBracketedMinimumResult {
     // Brent samples the interior. Include the two endpoints explicitly
     // as for Three.js Line3.closestPointToPointParameter with clamping.
-    const length: number = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const length: number = AutoMovieGeometryMath.hypot(
+      p[0] - q[0],
+      p[1] - q[1],
+      p[2] - q[2],
+    );
     if (length === 0) return { at: 0, value: start };
     function evalClearance(t: number): number {
       const u: number = 1 - t;
       const x: number = u * p[0] + t * q[0];
       const y: number = u * p[1] + t * q[1];
       const z: number = u * p[2] + t * q[2];
-      return Math.hypot(x, y, z) - surface(x, y, z);
+      return AutoMovieGeometryMath.hypot(x, y, z) - surface(x, y, z);
     }
-    // Convert the picometre depth resolution to a fraction of this edge.
     const inner: AutoMovieGeometryMath.IBracketedMinimumResult =
       AutoMovieGeometryMath.bracketedMinimum(
         evalClearance,
         0,
         1,
-        1e-12 / length,
+        PLACE / length,
       );
     if (start <= inner.value && start <= end) return { at: 0, value: start };
     if (end <= inner.value) return { at: 1, value: end };
@@ -98,7 +101,11 @@ export function prepareHumanLidChords(
       const raw: number = -(ax * dx + ay * dy + az * dz) / len2;
       t = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
     }
-    const nearestR: number = Math.hypot(ax + t * dx, ay + t * dy, az + t * dz);
+    const nearestR: number = AutoMovieGeometryMath.hypot(
+      ax + t * dx,
+      ay + t * dy,
+      az + t * dz,
+    );
     if (nearestR - bound.maxRadius >= floor) return true;
     if (nearestR - bound.maxAlongSegment(ax, ay, az, bx, by, bz) >= floor)
       return true;
@@ -114,7 +121,8 @@ export function prepareHumanLidChords(
       z === bz)
     )
       return false;
-    if (Math.hypot(x, y, z) - surface(x, y, z) < floor) return false;
+    if (AutoMovieGeometryMath.hypot(x, y, z) - surface(x, y, z) < floor)
+      return false;
     return (
       clears(ax, ay, az, x, y, z, floor, surface, bound) &&
       clears(x, y, z, bx, by, bz, floor, surface, bound)
@@ -160,7 +168,7 @@ export function prepareHumanLidChords(
   for (const [a, b, freeA, freeB] of restEdges) {
     const p: IHumanLidPoint = points.get(a)!;
     const q: IHumanLidPoint = points.get(b)!;
-    const floor: number = offset + 1e-12;
+    const floor: number = offset - DEPTH;
     if (
       radius.bound === undefined ||
       p.gap < floor ||
@@ -217,7 +225,8 @@ export function prepareHumanLidChords(
       const px: number = point[0];
       const py: number = point[1];
       const pz: number = point[2];
-      const value: number = Math.hypot(px, py, pz) - surface(px, py, pz);
+      const value: number = AutoMovieGeometryMath.hypot(px, py, pz) -
+        surface(px, py, pz);
       gaps[lv] = value;
       return value;
     }
@@ -243,9 +252,8 @@ export function prepareHumanLidChords(
       // A chord cannot leave the globe while its pinned end lies inside.
       // Its free end would take an arbitrarily long way for a small weight.
       if (target < 0) continue;
-      // A chord clear by one depth step more than the target needs no
-      // projection. Minimize the others.
-      const floor: number = target + 1e-12;
+      // A chord that meets the target needs no projection. Minimize the others.
+      const floor: number = target - DEPTH;
       if (
         bound !== undefined &&
         gap(la) >= floor &&
@@ -257,7 +265,7 @@ export function prepareHumanLidChords(
       for (;;) {
         const minimum: AutoMovieGeometryMath.IBracketedMinimumResult =
           nearest(p, q, gap(la), gap(lb), surface);
-        if (minimum.value >= target || minimum.value <= previous) break;
+        if (minimum.value >= floor || minimum.value - previous < DEPTH) break;
         previous = minimum.value;
         const t: number = minimum.at;
         const u: number = 1 - t;
@@ -265,7 +273,7 @@ export function prepareHumanLidChords(
         const y: number = u * p[1] + t * q[1];
         const z: number = u * p[2] + t * q[2];
         const mass: number = (freeA ? u * u : 0) + (freeB ? t * t : 0);
-        const distance: number = Math.hypot(x, y, z);
+        const distance: number = AutoMovieGeometryMath.hypot(x, y, z);
         if (mass === 0 || distance === 0) break;
         const scale: number = (target - minimum.value) / (distance * mass);
         if (freeA) {
@@ -284,3 +292,15 @@ export function prepareHumanLidChords(
     }
   };
 }
+/**
+ * Metres to which a chord meets its clearance: a nanometre, under which `prepareHumanLidTargets` keeps no shift of a lid, and a
+ * thousandth of the least depth that a picture could show.
+ */
+const DEPTH: number = 1e-9;
+
+/**
+ * Metres to which the nearest place of a chord is found. Beside it the clearance grows by the square of the way over the diameter of
+ * the globe, so on 11 mm this is the way over which it grows by `DEPTH`. At the edge of the cornea, where the globe has a bend, it
+ * grows by no more than the way itself.
+ */
+const PLACE: number = 4.7e-6;

@@ -80,15 +80,7 @@ export function observePlacedSceneCollisions(
     const own: IAutoMovieInspectionDiagnostics.IFinding[] = named
       ? []
       : findings;
-    observeLayer(
-      props,
-      layer,
-      budget,
-      own,
-      coverage,
-      collect,
-      onSettled,
-    );
+    observeLayer(props, layer, budget, own, coverage, collect, onSettled);
     if (named) findings.push(...nameFindingSubjects(own, layer.root, layer));
   }
   if (cache !== undefined)

@@ -42,9 +42,7 @@ export function prepareTrack(
     side: AutoMovieCompilerSide,
   ): ITrackEnd | IMeasureOpen => {
     const placed = player.place(pair, second, side);
-    return "type" in placed
-      ? placed
-      : relateFrames(placed[0]!, placed[1]!);
+    return "type" in placed ? placed : relateFrames(placed[0]!, placed[1]!);
   };
   // A frame of the motion before the corrections is smooth between the knots of that motion alone.
   const readsLaid: boolean = [from, to].flatMap(frameParts).some(isLaidFrame);

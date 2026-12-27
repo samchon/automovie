@@ -49,6 +49,21 @@ describe("planCaptureLayout", (): void => {
     assertWithinBudget(layout, 1568);
   });
 
+  test("counts the lines of the captions only for cells that may fit", (): void => {
+    // The area bound lowers the 13 rows of the first grid pixel by pixel. Their
+    // letters keep their size, so none of these cells needs a count before it fits
+    // with the lines of the wider one.
+    let counts: number = 0;
+    const captions: string[] = ["f30 1.000s"];
+    captions[Symbol.iterator] = function* (): ArrayIterator<string> {
+      ++counts;
+      yield "f30 1.000s";
+    };
+    const layout: IAutoMovieCaptureLayout = plan({ captions });
+    assert.deepEqual([layout.cell, layout.lines], [{ width: 366, height: 206 }, 1]);
+    assert.ok(counts <= 30, `${counts} counts`);
+  });
+
   test("never enlarges a still and keeps its proportions", (): void => {
     const lone: IAutoMovieCaptureLayout = plan({ width: 100, height: 50, count: 1, captions: [] });
     assert.deepEqual([lone.cell, lone.columns, lone.rows, lone.sheets], [{ width: 100, height: 50 }, 1, 1, 1]);

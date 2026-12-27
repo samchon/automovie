@@ -3,12 +3,16 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CHESS_PIECE_BUILD } from "../../../internal/handheld-accessories/CHESS_PIECE_BUILD";
 import { CHESS_PIECE_COLORS } from "../../../internal/handheld-accessories/CHESS_PIECE_COLORS";
+import { CHESS_PIECE_DRESS } from "../../../internal/handheld-accessories/CHESS_PIECE_DRESS";
 import { CHESS_PIECE_HEADS } from "../../../internal/handheld-accessories/CHESS_PIECE_HEADS";
 import { CHESS_PIECE_KINDS } from "../../../internal/handheld-accessories/CHESS_PIECE_KINDS";
 import { CHESS_PIECE_SIDES } from "../../../internal/handheld-accessories/CHESS_PIECE_SIDES";
 import { createChessPieceArchetype } from "../../../internal/handheld-accessories/createChessPieceArchetype";
+import { drawChessPiece } from "../../../internal/handheld-accessories/drawChessPiece";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an upright chess piece with a base socket and precision pinch. */
 export namespace AutoMovieArchetypeChessPiece {
@@ -22,6 +26,9 @@ export namespace AutoMovieArchetypeChessPiece {
    * selects a pale or dark finish; a knight looks toward the other side, `+Z`
    * for white. Set `rest` on a board square and grasp `grip` on the stem.
    *
+   * Use `detail: "high"` to show the turned rings of the foot, the hollow of the stem and
+   * the curved head.
+   *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
    */
@@ -31,7 +38,11 @@ export namespace AutoMovieArchetypeChessPiece {
     AutoMovieArchetypeChessPiece.Affordance,
     AutoMovieArchetypeChessPiece.Dimension
   > {
-    return createChessPieceArchetype(params);
+    const { detail, ...piece } = params;
+    const model = createChessPieceArchetype(piece);
+    return dressModel(model, detail, CHESS_PIECE_DRESS, () =>
+      drawChessPiece(model.parts),
+    );
   }
 
   /**
@@ -202,7 +213,7 @@ export namespace AutoMovieArchetypeChessPiece {
   export const HEADS: Readonly<Record<Kind, Readonly<Head>>> = CHESS_PIECE_HEADS;
 
   /** Piece kind, render side, mass, optional scene ID and sizes. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Selects the head and the tournament height. */

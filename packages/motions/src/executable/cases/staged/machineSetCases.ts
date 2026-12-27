@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeCableMachine, AutoMovieArchetypeLegPress, AutoMovieArchetypeLeverMachine } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -26,6 +27,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import { onSides } from "./onSides";
+import { raisedAbout } from "./raisedAbout";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
@@ -59,11 +61,11 @@ export function machineSetCases(): readonly IStagedCase[] {
 /** Under a high pulley the trunk leans back, and a wide bar comes down to the throat. */
 function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
   const hands = 0.9;
-  const body: setCase.IPose = { hips: {}, chest: leant(lean), arms: HANGING, hands: onSides.GRIPPED };
+  const body: setCase.IPose = { hips: {}, chest: leant(lean), arms: HANGING, hands: onSides.round(SHAFT / 2) };
   const at = (place: IPlace): setCase.IPose => ({ ...body, feet: [handleAt(hands, place, { y: 0.5 })] });
   const [low, high]: readonly [setCase.IPose, setCase.IPose] = [at(start), at(effort)];
   return satCase(`machine-set-pulldown-${lean}`, { on: { x: 0, y: 0.5, z: 0 } }, {
-    positions: [{ ...setCase.STANDS, hands: onSides.GRIPPED, name: "grips", arrives: 1 }, ...repeated(low, high)],
+    positions: [{ ...setCase.STANDS, hands: onSides.round(SHAFT / 2), name: "grips", arrives: 1 }, ...repeated(low, high)],
     contacts: [...sits(), ...gripped("grips", "still")], balanced: [], fingers: FINGERS.eased,
     beside: () => [cableMachine({
       height: 2.21, width: 1.067, depth: 0.75, mass: 230, selected: 45, ratio: 1, low: 2.05, high: 2.05, reach: 0.55, hang: 0.47, draw: 1, handleLength: 1.2, handleDiameter: SHAFT, hands, hand: 0.1,
@@ -81,10 +83,10 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
 
 /** From long arms to the abdomen over a trunk that stays upright, with the elbows close to it. */
 function seatedRow(): IStagedCase {
-  const at = (place: IPlace, elbow?: IPlace): setCase.IPose => ({ ...setCase.STANDS, hands: onSides.GRIPPED, feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [overSeat(0.4, `${side}LowerArm`, { y: elbow[0] - 0.4, z: elbow[1] })]))] });
+  const at = (place: IPlace, elbow?: IPlace): setCase.IPose => ({ ...setCase.STANDS, hands: onSides.round(SHAFT / 2), feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [overSeat(0.4, `${side}LowerArm`, { y: elbow[0] - 0.4, z: elbow[1] })]))] });
   return satCase("machine-set-seated-row", { on: { x: 0, y: 0.4, z: 0 } }, {
     // The handle hangs at the pulley beyond the knees, so the trunk goes to it first.
-    positions: [{ hips: {}, chest: limbs.metres({ z: 0.26 }), arms: HANGING, hands: onSides.GRIPPED, name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
+    positions: [{ hips: {}, chest: limbs.metres({ z: 0.26 }), arms: HANGING, hands: onSides.round(SHAFT / 2), name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
     contacts: [...sits(), ...gripped("grips", "still")], balanced: [], fingers: FINGERS.eased,
     beside: () => [cableMachine({
       height: 1.8, width: 0.7, depth: 0.75, mass: 170, selected: 40, ratio: 1, low: 0.65, high: 0.65, reach: 0.45, hang: 0.1, draw: 0.95, handleLength: 0.5, handleDiameter: SHAFT, hands: HANDS, hand: 0.1,
@@ -104,9 +106,9 @@ function seatedRow(): IStagedCase {
 
 /** The upper arms stay beside the trunk, and the forearms alone press the handle down. */
 function pushdown(): IStagedCase {
-  const at = (place: IPlace): setCase.IPose => ({ ...setCase.STANDS, hands: onSides.GRIPPED, feet: [handleAt(HANDS, place)] });
+  const at = (place: IPlace): setCase.IPose => ({ ...setCase.STANDS, hands: onSides.round(SHAFT / 2), feet: [handleAt(HANDS, place)] });
   return setCase("machine-set-pushdown", {
-    positions: [{ ...setCase.STANDS, hands: onSides.GRIPPED, name: "grips", arrives: 0.9 }, ...repeated(at([1.21, 0.31]), at([0.875, 0.13]))],
+    positions: [{ ...setCase.STANDS, hands: onSides.round(SHAFT / 2), name: "grips", arrives: 0.9 }, ...repeated(at([1.21, 0.31]), at([0.875, 0.13]))],
     contacts: [...stands("begin"), ...gripped("grips", "still")], balanced: ALWAYS, fingers: FINGERS.eased, beside: () => [column(2.05, 0.48)],
     also: [
       ...leaning(0),
@@ -120,12 +122,12 @@ function pushdown(): IStagedCase {
 /** Two steps back from the column with the handle, and then from long arms to the face, with the elbows out and level. */
 function facePull(): IStagedCase {
   const [back, bent] = [-0.65, { y: -0.012, z: -0.65 }];
-  const at = ([y, z]: IPlace, wide: boolean): setCase.IPose => ({ hips: bent, arms: HANGING, hands: onSides.GRIPPED, feet: [handleAt(HANDS, [y, z], { z: back }), ...(wide ? both((side) => [floorWay.raised(`${side}LowerArm`, limbs.metres({ x: 0.44 * outOf(side), y: 1.46 }))]) : [])] });
-  const way = stanceWay.into({ left: { z: back }, right: { z: back }, pose: { hips: bent, arms: HANGING, hands: onSides.GRIPPED } });
+  const at = ([y, z]: IPlace, wide: boolean): setCase.IPose => ({ hips: bent, arms: HANGING, hands: onSides.round(SHAFT / 2), feet: [handleAt(HANDS, [y, z], { z: back }), ...(wide ? both((side) => [floorWay.raised(`${side}LowerArm`, limbs.metres({ x: 0.44 * outOf(side), y: 1.46 }))]) : [])] });
+  const way = stanceWay.into({ left: { z: back }, right: { z: back }, pose: { hips: bent, arms: HANGING, hands: onSides.round(SHAFT / 2) } });
   const behind = ({ hips }: IPosition): number => (typeof hips?.z === "number" ? hips.z : 0);
   return setCase("machine-set-face-pull", {
     positions: [
-      { ...setCase.STANDS, hands: onSides.GRIPPED, name: "grips", arrives: 0.9 },
+      { ...setCase.STANDS, hands: onSides.round(SHAFT / 2), name: "grips", arrives: 0.9 },
       ...way.positions.map((position): IPosition => ({ ...position, feet: [...(position.feet ?? []), handleAt(HANDS, [1.42, 0.5], { z: behind(position) })] })), ...repeated(at([1.5, 0.55], false), at([1.58, 0.22], true)),
     ],
     contacts: [...way.contacts, ...way.on(null), ...gripped("grips", "still")], balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }], fingers: FINGERS.eased, beside: () => [column(1.6, 0.68)],
@@ -143,7 +145,7 @@ function facePull(): IStagedCase {
 
 /** Back against the pad and hands on the holds, one foot after the other goes on the plate, and both press the sled up its rails. */
 function legPress(): IStagedCase {
-  const lain: setCase.IPose = { hips: {}, chest: leant(40), arms: HANGING, hands: onSides.GRIPPED, feet: [overSeat(0.35, "chest", { y: 0.35 })] };
+  const lain: setCase.IPose = { hips: {}, chest: leant(40), arms: HANGING, hands: onSides.round(HOLD / 2), feet: [overSeat(0.35, "chest", { y: 0.35 })] };
   // The plate goes along rails that rise by 45 degrees, on a line through the joints of the hips. So its way is how far the legs reach.
   const pressed = (metres: number): setCase.IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: shifted({ type: "world" }, { y: 0.426 }), place: limbs.metres({ y: metres * Math.SQRT1_2, z: metres * Math.SQRT1_2 }), spread: { distance: 0.03, angle: 10 } }] });
   const raised = (side: AutoMovieBodySide): setCase.IPose => ({ ...lain, feet: [...lain.feet!, overSeat(0.35, `${side}Foot`, { y: 0.143, z: 0.273 })] });
@@ -237,7 +239,7 @@ function curl([y, z]: IPlace, way: 1 | -1, bends: readonly [number, number], pos
   const at = (degrees: number): setCase.IPose => ({
     ...pose, feet: [...(pose.feet ?? []), ...both((side) => [
       floorWay.raised(`${side}LowerLeg`, { y, z }),
-      { ...floorWay.raised(`${side}Foot`, limbs.metres({ y: way * SHANK * Math.sin(radians(degrees)), z: -way * SHANK * Math.cos(radians(degrees)) })), in: shifted(GROUND_TOP, { y, z }) },
+      raisedAbout(`${side}Foot`, { y, z }, limbs.metre(-way * SHANK), -degrees),
     ])],
   });
   return [at(bends[0]), at(bends[1])];
@@ -313,7 +315,7 @@ function overSeat(seat: number, part: string, { y, z }: { readonly y: number; re
 
 /** The chest behind the hips while the trunk leans back by so many degrees. */
 function leant(degrees: number): NonNullable<setCase.IPose["chest"]> {
-  return limbs.metres({ z: -LINK * Math.sin(radians(degrees)) });
+  return limbs.metres({ z: -LINK * AutoMovieGeometryMath.sin(radians(degrees)) });
 }
 
 /** A column with a short handle, whose pulley is at a height. */

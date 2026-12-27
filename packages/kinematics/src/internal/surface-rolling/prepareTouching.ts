@@ -48,7 +48,9 @@ export function prepareTouching({
   a,
   b,
   still,
-}: Props): (sample: IAutoMovieStagedSample) => IAutoMovieStagingResult<Touching, null> {
+}: Props): (
+  sample: IAutoMovieStagedSample,
+) => IAutoMovieStagingResult<Touching, null> {
   const read: Reader =
     a.type === "loose"
       ? b.type === "loose"

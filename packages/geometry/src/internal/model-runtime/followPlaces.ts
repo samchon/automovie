@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -12,7 +13,6 @@ import { dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IBentPart } from "./IBentPart";
 import type { IMadeJoint } from "./IMadeJoint";
 import { fewerRows } from "./fewerRows";
-import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Make the joints that carry a thing through stated places, straight from one to the next
@@ -63,7 +63,14 @@ export function followPlaces(
         : null,
       follows: {
         by,
-        rows: fewerRows(values.map((follower, i): IBentPart.IRow => ({ leader: places[i]!.leader, follower }))),
+        rows: fewerRows(
+          values.map(
+            (follower, i): IBentPart.IRow => ({
+              leader: places[i]!.leader,
+              follower,
+            }),
+          ),
+        ),
         ...(thing.repeats && { repeats: true }),
       },
       path,
@@ -84,8 +91,14 @@ export function followPlaces(
       places[i]!.frame.rotation,
     );
     const sine: number = hypotBinary64(x, y, z);
-    const degrees: number = 2 * atan2Binary64(sine, Math.abs(w)) * (180 / Math.PI) * (w < 0 ? -1 : 1);
-    turns.push(sine === 0 ? { x: 0, y: 0, z: 0 } : scale({ x, y, z }, degrees / sine));
+    const degrees: number = 2 *
+      atan2Binary64(sine, Math.abs(w)) *
+      (180 /
+      Math.PI) *
+      (w < 0 ? -1 : 1);
+    turns.push(
+      sine === 0 ? { x: 0, y: 0, z: 0 } : scale({ x, y, z }, degrees / sine),
+    );
   }
   const widest: IAutoMovieVector3 = turns.reduce(
     (most, turn) => length(turn) > length(most) ? turn : most,
@@ -94,14 +107,24 @@ export function followPlaces(
   if (length(widest) <= STILL) return joints;
   const direction: IAutoMovieVector3 = normalize(widest);
   // The direction reads alike at every place only where all of them turn about it.
-  if (turns.some((turn) => length(subtract(turn, scale(direction, dot(turn, direction)))) > ONE_WAY)) {
-    tell("The places turn about more than one direction, so what goes through them keeps its attitude.");
+  if (
+    turns.some(
+    (turn) => length(subtract(turn, scale(direction, dot(turn, direction)))) > ONE_WAY,
+  )
+  ) {
+    tell(
+      "The places turn about more than one direction, so what goes through them keeps its attitude.",
+    );
     return joints;
   }
   const angles: number[] = [0];
-  for (const turn of turns)
-    angles.push(angles.at(-1)! + dot(turn, direction));
-  push("turn", "hinge", direction, angles.map((angle) => angle - angles[still]!));
+  for (const turn of turns) angles.push(angles.at(-1)! + dot(turn, direction));
+  push(
+    "turn",
+    "hinge",
+    direction,
+    angles.map((angle) => angle - angles[still]!),
+  );
   return joints;
 }
 

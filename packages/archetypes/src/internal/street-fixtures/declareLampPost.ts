@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { STREET_COLORS } from "./STREET_COLORS";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 
 /**
  * A round base, a shaft that tapers up to the mounting height and a luminaire

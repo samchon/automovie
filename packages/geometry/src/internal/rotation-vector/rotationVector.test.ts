@@ -1,10 +1,23 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { inverseLeftJacobian } from "./inverseLeftJacobian";
 import { leftJacobian } from "./leftJacobian";
+import { leftJacobianOfTurn } from "./leftJacobianOfTurn";
 import { turnOfVector } from "./turnOfVector";
 import { vectorOfTurn } from "./vectorOfTurn";
+
+/** The angles whose quarter turns were taken out. */
+const REDUCED: number[] = vi.hoisted(() => []);
+vi.mock(import("../binary64/binary64Operations/reduceAngle"), async (load) => {
+  const { reduceAngle } = await load();
+  return {
+    reduceAngle(x: number, out: Float64Array): number {
+      REDUCED.push(x);
+      return reduceAngle(x, out);
+    },
+  };
+});
 
 const AXES: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, -1, 0], [0.6, 0, 0.8], [2 / 7, -3 / 7, 6 / 7]];
 
@@ -19,6 +32,26 @@ describe("Turns as rotation vectors", (): void => {
 
   test("a quarter turn about z", (): void => {
     near(turn(0, 0, Math.PI / 2), [0, 0, Math.SQRT1_2, Math.SQRT1_2], 2e-16);
+  });
+
+  test("the sine and the cosine of the half angle come from one reduction", (): void => {
+    REDUCED.length = 0;
+    turn(0.4, -2.1, 1.2);
+    // A vector of the length 7, whose half is 3.5.
+    turn(2, -3, 6);
+    assert.equal(REDUCED.length, 2);
+    assert.equal(REDUCED[1], 3.5);
+  });
+
+  test("the matrix is read from the turn without another angle", (): void => {
+    const [made, matrix]: Float64Array[] = [turn(2, -3, 6), new Float64Array(9)];
+    REDUCED.length = 0;
+    leftJacobianOfTurn(2, -3, 6, made!, 0, matrix!, 0);
+    assert.equal(REDUCED.length, 0);
+    // The turn about the vector leaves the vector as it is, and so does the matrix.
+    near([0, 3, 6].map((row) => 2 * matrix![row]! - 3 * matrix![row + 1]! + 6 * matrix![row + 2]!), [2, -3, 6], 1e-14);
+    leftJacobian(2, -3, 6, matrix!, 0);
+    assert.equal(REDUCED.length, 1);
   });
 
   test("a vector comes back from its turn up to half a turn, and from its other sign", (): void => {
@@ -65,4 +98,20 @@ describe("Turns as rotation vectors", (): void => {
         }
       }
   });
+});
+
+test("the supplied turn can overlap its Jacobian at either side of the series boundary", () => {
+  for (const z of [-0, 0, 0.1 - Number.EPSILON, 0.1, 0.1 + Number.EPSILON, Math.PI]) {
+    const together = new Float64Array(13).fill(42);
+    const separate = together.slice();
+    const turn = new Float64Array(4);
+    turnOfVector(-0, 0, z, together, 3);
+    turnOfVector(-0, 0, z, turn, 0);
+    leftJacobianOfTurn(-0, 0, z, together, 3, together, 2);
+    leftJacobianOfTurn(-0, 0, z, turn, 0, separate, 2);
+    assert.deepEqual(together, separate);
+    assert.equal(together[10], 1);
+    assert.equal(together[2], together[6]);
+    assert.ok(Math.abs(together[3]! + together[5]!) <= Number.EPSILON);
+  }
 });

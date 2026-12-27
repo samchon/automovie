@@ -88,7 +88,7 @@ The call closure (`periodic`, `createPeriodicCubic`, `enclosePeriodicCubicSpan`,
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`periodic`, `createPeriodicCubic`, `enclosePeriodicCubicSpan`, `periodicCubicAllowance`, `periodicCubicCell`, `encloseOutwardInterval` and outward-interval helpers, `adjacentFloat64`, `positiveModulo`) was read in full. Method: uniform-knot C2 periodic cubic spline solving `M_{i-1} + 4 M_i + M_{i+1} = 6 (y_{i-1} - 2 y_i + y_{i+1})` (Burden & Faires *Numerical Analysis*) via `64` diagonally dominant Jacobi sweeps (`2^-64 < 2^-53`), with outward Bernstein-basis range enclosure padded by Higham `gamma_7` (`periodicCubicAllowance.ts:26`, Higham *Accuracy and Stability of Numerical Algorithms*). Refusal: `range()` throws on `< 3` or non-finite samples.
+The call closure (`periodic`, `createPeriodicCubic`, `enclosePeriodicCubicSpan`, `periodicCubicAllowance`, `periodicCubicCell`, `encloseOutwardInterval` and outward-interval helpers, `adjacentFloat64`, `positiveModulo`) was read in full. Method: uniform-knot C2 periodic cubic spline solving `M_{i-1} + 4 M_i + M_{i+1} = 6 (y_{i-1} - 2 y_i + y_{i+1})` by one recursion forward and one back round the cycle (Unser 1999, *Splines: a perfect fit for signal and image processing*), with outward Bernstein-basis range enclosure padded by Higham `gamma_7` (`periodicCubicAllowance.ts:26`, Higham *Accuracy and Stability of Numerical Algorithms*). Refusal: `range()` throws on `< 3` or non-finite samples.
 
 - satisfied: true
 

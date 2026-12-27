@@ -7,10 +7,34 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { HUMAN_FACE_BASE_NAMES } from "../face-channels/HUMAN_FACE_BASE_NAMES";
+import { HUMAN_FACE_STAND_INS } from "../face-channels/HUMAN_FACE_STAND_INS";
 import { createHumanFaceSheet } from "../test/skin-rig/createHumanFaceSheet";
 import { HUMAN_FACE_MOTIONS } from "./HUMAN_FACE_MOTIONS";
-import { HUMAN_FACE_PLACES } from "./HUMAN_FACE_PLACES";
 import { moveHumanFaceSkin } from "./moveHumanFaceSkin";
+import { prepareHumanFaceSystems } from "./prepareHumanFaceSystems";
+
+test("two motions with the same ordered centres share one factorization and keep independent shifts", () => {
+  const a = [0, 0, 0, 0.1] as const;
+  const b = [0, 0, 0, -0.1] as const;
+  let entries = 0;
+  const system = prepareHumanFaceSystems((left, _, right) => {
+    ++entries;
+    return left === right ? 1 : 0.5;
+  });
+  const first = system([a, b]);
+  const shift = first([1, 0.5]);
+  const second = system([a, b]);
+  assert.equal(second, first);
+  near(second([0.5, 1]), [0, 1]);
+  near(shift, [1, 0]);
+  assert.equal(entries, 4);
+  assert.notEqual(system([b, a]), first);
+  assert.equal(entries, 8);
+  const c = [0, 0, 0, -0.2] as const;
+  assert.notEqual(system([a, c]), first);
+  assert.equal(entries, 12);
+});
 
 /** The distance between the eyes of the sheet's stations, metres. */
 const EYES: number = 0.064;
@@ -24,6 +48,29 @@ describe("moveHumanFaceSkin", (): void => {
     moveHumanFaceSkin({ ...sheet, mobility: whole }, notes),
   );
 
+  const rows = new Map<string, Int32Array>();
+  for (const [name, { indices }] of targets) {
+    const at = new Int32Array(count).fill(-1);
+    for (let n: number = 0; n < indices!.length; ++n) at[indices![n]!] = n;
+    rows.set(name, at);
+  }
+
+  test("carries every direct channel, and none that a joint or a law of its own moves", (): void => {
+    const others: RegExp = /^(jaw|eyeLook)|^(mouthClose|tongueOut)$/;
+    for (const name of HUMAN_FACE_BASE_NAMES)
+      assert.equal(targets.has(name), !others.test(name), name);
+  });
+
+  test("carries every further channel but those of the neck and the tongue", (): void => {
+    for (const name of Object.keys(HUMAN_FACE_STAND_INS))
+      assert.equal(targets.has(name), !/^(neck|tongue)/.test(name), name);
+  });
+
+  test("names no channel that the face does not have", (): void => {
+    const known: ReadonlySet<string> = new Set([...HUMAN_FACE_BASE_NAMES, ...Object.keys(HUMAN_FACE_STAND_INS)]);
+    assert.deepEqual([...targets.keys()].filter((name: string): boolean => !known.has(name)), []);
+  });
+
   test("bounds face scans by distinct places and reproduces all channel rows", (): void => {
     let reads: number = 0;
     const mobility: Float64Array = new Proxy(whole, {
@@ -34,8 +81,26 @@ describe("moveHumanFaceSkin", (): void => {
     });
     const repeated: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({ ...sheet, mobility }, []);
     assert.deepEqual(repeated, [...targets.values()]);
-    // One depth search and one basis column per place per side, then one scale per channel.
-    assert.ok(reads > 0 && reads <= 4 * Object.keys(HUMAN_FACE_PLACES).length + targets.size);
+    // Membership once and one scale per channel, independent of the number of places.
+    assert.equal(reads, 1 + targets.size);
+  });
+
+  test("an asymmetric sheet keeps ascending vertices and leaves distant rows out of later motions", (): void => {
+    const positions = sheet.positions.slice();
+    for (let v = 0; v < count; ++v)
+      if (positions[3 * v + 2]! < 0) positions[3 * v]! -= 0.003;
+    const told: IAutoMovieConstructionDiagnostic[] = [];
+    const actions = byName(moveHumanFaceSkin({ ...sheet, positions, mobility: whole }, told));
+    assert.deepEqual(told, []);
+    assert.deepEqual([...actions.keys()], [...targets.keys()]);
+    for (const { indices } of actions.values())
+      for (let i = 1; i < indices!.length; ++i) assert.ok(indices![i]! > indices![i - 1]!);
+    const brow = sheet.find(1600, 16);
+    const lip = sheet.find(1508, 0, 1);
+    assert.ok(actions.get("browInnerUp")!.indices!.includes(brow));
+    assert.ok(!actions.get("browInnerUp")!.indices!.includes(lip));
+    assert.ok(actions.get("mouthFunnel")!.indices!.includes(lip));
+    assert.ok(!actions.get("mouthFunnel")!.indices!.includes(brow));
   });
 
   test("moves the skin at a stated place by the stated shift", (): void => {
@@ -112,7 +177,7 @@ describe("moveHumanFaceSkin", (): void => {
       mobility: new Float64Array(rows.length).fill(1),
     }, []);
     assert.equal(coarse.length, targets.size);
-    for (const { positions } of coarse) assert.ok(Array.from(positions).every(Number.isFinite));
+    bounded(coarse);
   });
 
   test("takes places that are one on a face as one and names them", (): void => {
@@ -124,18 +189,29 @@ describe("moveHumanFaceSkin", (): void => {
     assert.equal(moved.length, targets.size);
     assert.deepEqual(told.map(({ node }): string => node).sort(), ["chinDimple", "lipBiteLower", "mouthLowerDownLeft", "mouthLowerDownRight", "mouthRollLower"]);
     for (const { detail } of told) assert.match(detail, /^sublabial and chin are one place/u);
-    for (const { positions } of moved) assert.ok(Array.from(positions).every(Number.isFinite));
+    bounded(moved);
   });
 
   test("leaves what the skin may not follow at rest", (): void => {
     const held: Float64Array = Float64Array.from(whole, (_: number, v: number): number => (v % 2 === 0 ? 1 : 0));
-    for (const { indices } of moveHumanFaceSkin({ ...sheet, mobility: held }, []))
+    let reads: number = 0;
+    const positions = new Proxy(sheet.positions, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) {
+          assert.equal(Math.floor(Number(key) / 3) % 2, 0);
+          ++reads;
+        }
+        return Reflect.get(target, key, target);
+      },
+    });
+    for (const { indices } of moveHumanFaceSkin({ ...sheet, positions, mobility: held }, []))
       assert.ok(Array.from(indices!).every((v: number): boolean => v % 2 === 0));
+    assert.equal(reads, 3 * Math.ceil(count / 2));
   });
 
   function shiftOf(name: string, v: number): AutoMovieVector3Tuple {
-    const { indices, positions }: IAutoMovieMeshMorphTarget = targets.get(name)!;
-    const n: number = Array.from(indices!).indexOf(v);
+    const { positions }: IAutoMovieMeshMorphTarget = targets.get(name)!;
+    const n: number = rows.get(name)![v]!;
     return n < 0 ? [0, 0, 0] : [positions[3 * n]!, positions[3 * n + 1]!, positions[3 * n + 2]!];
   }
 
@@ -151,21 +227,33 @@ describe("moveHumanFaceSkin", (): void => {
     return found;
   }
 
+  // Both halves follow the same order after the single row down the middle.
+  const middle: number = sheet.region.vertices.findIndex((v) => sheet.positions[3 * v + 2] !== 0);
+  const half: number = (count - middle) / 2;
+
   /** The vertex on the other side of the median plane, on the same lip. */
   function twin(v: number): number {
-    const lip: number = sheet.region.lips[v]!;
-    return sheet.find(
-      1000 * sheet.positions[3 * v + 1]!, -1000 * sheet.positions[3 * v + 2]!,
-      lip === 0 ? undefined : lip > 0 ? 1 : -1,
-    );
+    const z: number = sheet.positions[3 * v + 2]!;
+    const other: number = v + Math.sign(z) * half;
+    assert.equal(sheet.positions[3 * other + 1], sheet.positions[3 * v + 1]);
+    assert.ok(sheet.positions[3 * other + 2] === -z);
+    assert.equal(sheet.region.lips[other], sheet.region.lips[v]);
+    return other;
   }
 });
 
 function byName(targets: readonly IAutoMovieMeshMorphTarget[]): Map<string, IAutoMovieMeshMorphTarget> {
-  return new Map(targets.map((t: IAutoMovieMeshMorphTarget): [string, IAutoMovieMeshMorphTarget] => [t.name, t]));
+  const byChannel = new Map(targets.map((t: IAutoMovieMeshMorphTarget): [string, IAutoMovieMeshMorphTarget] => [t.name, t]));
+  assert.equal(byChannel.size, targets.length);
+  return byChannel;
 }
 
-function near(actual: readonly number[], expected: readonly number[], within: number = 1e-9): void {
+/** No skin of a face moves farther than its eyes stand apart, also where places that lie together are hard to tell apart. */
+function bounded(targets: readonly IAutoMovieMeshMorphTarget[]): void {
+  for (const { name, positions } of targets) assert.ok(Array.from(positions).every((shift: number): boolean => Math.abs(shift) < EYES), name);
+}
+
+function near(actual:readonly number[], expected: readonly number[], within: number = 1e-9): void {
   actual.forEach((value: number, k: number): void => {
     assert.ok(Math.abs(value - expected[k]!) <= within, `${actual.join(", ")} is not ${expected.join(", ")}`);
   });

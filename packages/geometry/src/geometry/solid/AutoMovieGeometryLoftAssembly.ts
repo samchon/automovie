@@ -1,20 +1,36 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { ILoftAddedJoin } from "../../internal/loft-net/ILoftAddedJoin";
+import type { ILoftCarryTrace } from "../../internal/loft-net/ILoftCarryTrace";
+import type { ILoftSkinNet } from "../../internal/loft-net/ILoftSkinNet";
+import { carryLoftSkinNet } from "../../internal/loft-net/carryLoftSkinNet";
+import { findAddedLoftJoins } from "../../internal/loft-net/findAddedLoftJoins";
+import { loftChartDirections } from "../../internal/loft-net/loftChartDirections";
+import { loftNetLayout } from "../../internal/loft-net/loftNetLayout";
+import { loftNetSource } from "../../internal/loft-net/loftNetSource";
+import { prepareLoftSkinNet } from "../../internal/loft-net/prepareLoftSkinNet";
 import type { ILoftComposition } from "../../internal/loft-solid/ILoftComposition";
 import type { ILoftFrame } from "../../internal/loft-solid/ILoftFrame";
 import type { ILoftMesh } from "../../internal/loft-solid/ILoftMesh";
+import type { ILoftNode } from "../../internal/loft-solid/ILoftNode";
 import type { ILoftPlane } from "../../internal/loft-solid/ILoftPlane";
 import type { ILoftSolid } from "../../internal/loft-solid/ILoftSolid";
 import type { ILoftSolidSketch } from "../../internal/loft-solid/ILoftSolidSketch";
+import { composeLoftNodes } from "../../internal/loft-solid/composeLoftNodes";
 import { contourLoftComposition } from "../../internal/loft-solid/contourLoftComposition";
+import { enterLoftFrame } from "../../internal/loft-solid/enterLoftFrame";
 import { faceLoftPlane } from "../../internal/loft-solid/faceLoftPlane";
+import { isSameLoftFrame } from "../../internal/loft-solid/isSameLoftFrame";
 import { leaveLoftFrame } from "../../internal/loft-solid/leaveLoftFrame";
+import { meshLoftGrid } from "../../internal/loft-solid/meshLoftGrid";
 import { prepareLoftSolid } from "../../internal/loft-solid/prepareLoftSolid";
+import { readLoftComposition } from "../../internal/loft-solid/readLoftComposition";
 import { readLoftSolid } from "../../internal/loft-solid/readLoftSolid";
 import { reduceLoftSketch } from "../../internal/loft-solid/reduceLoftSketch";
 import { reflectAcrossPlane } from "../../internal/loft-solid/reflectAcrossPlane";
-import { relateLoftFrame } from "../../internal/loft-solid/relateLoftFrame";
+import { sampleLoftCharts } from "../../internal/loft-solid/sampleLoftCharts";
 import { shareLoftSkin } from "../../internal/loft-solid/shareLoftSkin";
+import { tellTurnedLoftTriangles } from "../../internal/loft-solid/tellTurnedLoftTriangles";
 import { turnAboutAxis } from "../../internal/loft-solid/turnAboutAxis";
 import { turnLoftFrame } from "../../internal/loft-solid/turnLoftFrame";
 
@@ -38,27 +54,47 @@ export namespace AutoMovieGeometryLoftAssembly {
   export type IPlane = ILoftPlane;
 
   /** Tree of parts, unions and differences. */
-  export type INode = IPart | IBlend;
+  export type INode = ILoftNode;
 
-  export interface IPart {
-    readonly type: "part";
-    readonly name: string;
-    readonly sketch: ISketch;
-    /**
-     * Every place at which the part stands, such as {@link reflection} and
-     * {@link turns} give them. Without one it stands as it is drawn. In a blend the
-     * places count as children beside each other. Elsewhere they join in an edge.
-     */
-    readonly places?: readonly IPlace[];
-  }
+  /** A sketched part at the places that {@link reflection} and {@link turns} give. */
+  export type IPart = ILoftNode.IPart;
 
-  export interface IBlend {
-    /** A difference takes every later child away from the first. */
-    readonly type: "union" | "difference";
-    /** Width of the round transition between children. Zero leaves an edge. */
-    readonly radius: number;
-    readonly children: readonly INode[];
-  }
+  /** Union or difference of parts. */
+  export type IBlend = ILoftNode.IBlend;
+
+  /** Mesh of a tree written as places on its parts, which other sizes of the same parts can take over. */
+  export type INet = ILoftSkinNet & {
+    /** Authored coordinates and joins for detecting changes within a saved neighbourhood. */
+    readonly source: Float64Array;
+    readonly directions: readonly boolean[];
+    readonly layout: readonly string[];
+    readonly symmetric: boolean;
+    readonly view: ILoftFrame | null;
+  };
+
+  /** Evidence for a possible join, with lengths in the coordinates of the sketches. */
+  export type IAddedJoin = ILoftAddedJoin;
+
+  /** Compare original and carried patches and observe the first landing. */
+  export type ICarryTrace = ILoftCarryTrace;
+
+  /** A changed layout has no correspondence. Otherwise report findings at the carried vertices. */
+  export type ICarry = { readonly incompatible: readonly string[] } | {
+    readonly incompatible: null;
+    readonly positions: Float64Array;
+    readonly normals: Float64Array;
+    readonly charts: Float64Array;
+    readonly turned: IMesh["turned"];
+    /** Largest absolute local distance, in sketch units, and its vertex. */
+    readonly residual: { readonly distance: number; readonly vertex: number };
+    /** Pairs with a possible new join outside the saved neighbourhood. */
+    readonly added: readonly (readonly string[])[];
+    /** First reaching patch for each pair, in the order of `added`. */
+    readonly addedWitnesses: readonly IAddedJoin[];
+    /** First overly wide bound per pair. Another patch of the same pair can still reach. */
+    readonly outsideWitnesses: readonly IAddedJoin[];
+    readonly lost: readonly (readonly string[])[];
+  };
 
   /** The place of a part that is reflected across a plane. */
   export function reflection(plane: IPlane): IPlace {
@@ -75,49 +111,159 @@ export namespace AutoMovieGeometryLoftAssembly {
   /**
    * Loft every part, combine them and mesh the result once.
    *
+   * A single part that does not cross itself is meshed along its sketches and round them.
+   *
    * @param mirror Plane across which the whole tree is its own reflection. The
    *   mesh is then one half and its reflection, at half the cost.
    */
   export function mesh(tree: INode, mirror?: IPlane): IMesh {
     // The mesh is cut with the mirror at x = 0, and all places are seen from there.
     const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
-    // All places of a part share one loft.
-    const solids: Map<ISketch, ILoftSolid> = new Map();
-    const join = (children: readonly ILoftComposition[]): ILoftComposition =>
-      children.length === 1 ? children[0]! : { type: "union", radius: 0, children };
-    const compose = (node: INode): ILoftComposition[] => {
-      if (node.type !== "part") {
-        const { type, radius } = node;
-        const [first = [], ...others] = node.children.map(compose);
-        // A difference takes from the first child as a whole.
-        return [{ type, radius, children: [...(type === "union" ? first : [join(first)]), ...others.flat()] }];
-      }
-      const { name, sketch, places } = node;
-      const solid: ILoftSolid = solids.get(sketch) ?? prepareLoftSolid(sketch);
-      solids.set(sketch, solid);
-      const stands: readonly (IPlace | null)[] = places?.length ? places : [null];
-      return stands.map((place) =>
-        ({ type: "part", name, solid, frame: view ? relateLoftFrame(view, place) : place, root: 0 }));
-    };
     const symmetric: boolean = mirror !== undefined;
-    const cut: IMesh = contourLoftComposition(shareLoftSkin(join(compose(tree)), symmetric), symmetric);
-    if (!view) return cut;
-    const { positions, normals, turned } = cut;
-    for (let i = 0; i < positions.length; i += 3) {
-      positions.set(leaveLoftFrame(view, positions[i]!, positions[i + 1]!, positions[i + 2]!), i);
-      normals.set(turnLoftFrame(view, normals[i]!, normals[i + 1]!, normals[i + 2]!), i);
-    }
-    return { ...cut, turned: { ...turned, at: turned.at && leaveLoftFrame(view, ...turned.at) } };
+    const body: ILoftComposition = composeLoftNodes(tree, view);
+    // A part that joins nothing knows its surface already, unless it crosses itself.
+    const alone: IMesh | null = body.type === "part" && !symmetric
+      ? meshLoftGrid(body)
+      : null;
+    return alone ??
+      leaveView(view, contourLoftComposition(shareLoftSkin(body, symmetric), symmetric));
   }
 
-  /** Prepare the signed distance of points to one part, negative inside. */
+  /**
+   * Sample the cubic surface of one sketch in its own coordinates.
+   *
+   * @param charts Pairs as in {@link IMesh.charts}. The station counts rows
+   *   from zero, with tips at -1 and the row count. On a closed loft the
+   *   row count returns to zero. A turn from 0 to 1 follows the mean chords.
+   * @returns One xyz triple per pair in input order and units.
+   * @throws RangeError for an incomplete pair or a place outside the sketch.
+   */
+  export function sample(sketch: ISketch, charts: Float64Array): Float64Array {
+    return sampleLoftCharts(sketch, charts);
+  }
+
+  /**
+   * Mesh a tree and write its vertices as places on the parts.
+   *
+   * @param mirror As for {@link mesh}. {@link carry} takes the same one.
+   */
+  export function prepareNet(
+    tree: INode,
+    mirror?: IPlane,
+  ): { readonly mesh: IMesh; readonly net: INet } {
+    const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
+    const symmetric: boolean = mirror !== undefined;
+    const body: ILoftComposition = shareLoftSkin(
+      composeLoftNodes(tree, view),
+      symmetric,
+    );
+    const cut: IMesh = contourLoftComposition(body, symmetric);
+    const source: Float64Array = cut.parts.length > 1
+      ? Float64Array.from(loftNetSource(tree, view))
+      : new Float64Array();
+    const net: INet = {
+      ...prepareLoftSkinNet(cut, body, symmetric),
+      source,
+      layout: loftNetLayout(tree),
+      directions: loftChartDirections(body),
+      symmetric,
+      view,
+    };
+    return { mesh: leaveView(view, cut), net };
+  }
+
+  /**
+   * Give the vertices of a net on the same tree with parts of other sizes and places.
+   *
+   * The triangles stay those of the net. `lost` names the parts whose skins met in a
+   * vertex of the net and meet nowhere near it now. For an incompatible tree
+   * or a possible new join, contour the tree again. A small local residual alone
+   * does not establish that the same surface is closest across a fold.
+   *
+   * @param tree The parts of the net in the same order. Its sketches state `places`
+   *   wherever the number of sketches differs.
+   */
+  export function carry(
+    net: INet,
+    tree: INode,
+    mirror?: IPlane,
+    trace?: ICarryTrace,
+  ): ICarry {
+    const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
+    const layout = loftNetLayout(tree);
+    const incompatible: string[] = [];
+    if (
+      net.symmetric !== (mirror !==
+      undefined) ||
+      !isSameLoftFrame(net.view, view)
+    )
+      incompatible.push("The plane of reflection changed.");
+    if (net.layout.length !== layout.length)
+      incompatible.push("The number of nodes changed.");
+    for (let i = 0; i < Math.min(layout.length, net.layout.length); ++i)
+      if (layout[i] !== net.layout[i])
+        incompatible.push(`Node ${i} changed from ${net.layout[i]} to ${layout[i]}.`);
+    if (incompatible.length) return { incompatible };
+    const body = composeLoftNodes(tree, view);
+    loftChartDirections(body).forEach((reversed, i) => {
+      if (reversed !== net.directions[i])
+        incompatible.push(`The winding of part ${i} changed.`);
+    });
+    if (incompatible.length) return { incompatible };
+    if (trace?.cut && trace.cut.length !== 3 * net.owners.length)
+      throw new RangeError("Expected one original position per net vertex.");
+    const { positions, normals, charts, residual, lost } = carryLoftSkinNet(
+      net,
+      body,
+      trace,
+    );
+    const joins = findAddedLoftJoins(
+      net,
+      body,
+      positions,
+      loftNetSource(tree, view),
+      trace?.cut,
+      view,
+    );
+    turnBack(view, positions, normals);
+    return {
+      incompatible: null,
+      positions,
+      normals,
+      charts,
+      residual,
+      ...joins,
+      turned: tellTurnedLoftTriangles(net.indices, positions, normals),
+      lost: lost.map(({ on }) => on.map(({ part }) => net.parts[part]!)),
+    };
+  }
+
+  /**
+   * Prepare the signed distance to a sketch or a tree, negative inside.
+   * Points and distances use the coordinates and units of the drawing. A tree
+   * has the same joins, cuts and optional plane of symmetry as in {@link mesh}.
+   */
   export function prepareDistance(
-    sketch: ISketch,
-  ): (
-    point: AutoMovieVector3Tuple,
-  ) => number {
-    const solid: ILoftSolid = prepareLoftSolid(sketch);
-    return ([x, y, z]) => readLoftSolid({ solid, root: 0 }, x, y, z)!.distance;
+    tree: ISketch | INode, mirror?: IPlane,
+  ): (point: AutoMovieVector3Tuple) => number {
+    if (!("type" in tree)) {
+      const solid: ILoftSolid = prepareLoftSolid(tree);
+      return ([x, y, z]) => readLoftSolid(
+        { solid, root: 0 },
+        x,
+        y,
+        z,
+      )!.distance;
+    }
+    const view: ILoftFrame | null = mirror ? faceLoftPlane(mirror) : null;
+    const body: ILoftComposition = shareLoftSkin(
+      composeLoftNodes(tree, view),
+      mirror !== undefined,
+    );
+    return (point) => readLoftComposition(
+      body,
+      ...enterLoftFrame(view, ...point),
+    )!.distance;
   }
 
   /**
@@ -141,5 +287,42 @@ export namespace AutoMovieGeometryLoftAssembly {
     } = {},
   ): { rows: number[]; points: number[]; places: AutoMovieVector3Tuple[][] } {
     return reduceLoftSketch(sketch, tolerance, options);
+  }
+
+  /** Turn vertices that are seen from a frame back, in place. */
+  function turnBack(
+    view: ILoftFrame | null,
+    positions: Float64Array,
+    normals: Float64Array,
+  ): void {
+    if (!view) return;
+    for (let i = 0; i < positions.length; i += 3) {
+      positions.set(
+        leaveLoftFrame(
+          view,
+          positions[i]!,
+          positions[i + 1]!,
+          positions[i + 2]!,
+        ),
+        i,
+      );
+      normals.set(
+        turnLoftFrame(view, normals[i]!, normals[i + 1]!, normals[i + 2]!),
+        i,
+      );
+    }
+  }
+
+  function leaveView(view: ILoftFrame | null, mesh: IMesh): IMesh {
+    if (!view) return mesh;
+    turnBack(view, mesh.positions, mesh.normals);
+    return {
+      ...mesh,
+      turned: tellTurnedLoftTriangles(
+        mesh.indices,
+        mesh.positions,
+        mesh.normals,
+      ),
+    };
   }
 }

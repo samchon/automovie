@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
 import type { IHumanWeightStep } from "./IHumanWeightStep";
@@ -45,7 +46,7 @@ export function measureHumanWeightSteps(
     if (gains < 0 || loses < 0) continue;
     const [ax, ay, az] = [positions[3 * a]!, positions[3 * a + 1]!, positions[3 * a + 2]!];
     const [bx, by, bz] = [positions[3 * b]!, positions[3 * b + 1]!, positions[3 * b + 2]!];
-    const length: number = 1000 * Math.hypot(bx - ax, by - ay, bz - az);
+    const length: number = 1000 * AutoMovieGeometryMath.hypot(bx - ax, by - ay, bz - az);
     if (length === 0) continue;
     const slope: number = moved / length;
     const [low, high] = gains < loses ? [gains, loses] : [loses, gains];

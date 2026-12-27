@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedGroup,
   IAutoMovieStagedMotion,
@@ -8,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { addressKey } from "../staging-reading/addressKey";
-import { readGroupTiming } from "./readGroupTiming";
+import { readGroupTimings } from "./readGroupTimings";
 
 /**
  * List when each group, cycle and choice of a staging lasted, in the order in which their
@@ -28,14 +27,10 @@ export function listStagedGroups(
       const key: string = addressKey(holder);
       if (!found.has(key)) found.set(key, holder);
     }
-  return Array.from(found.values()).flatMap(
-    (statement): readonly IAutoMovieStagedGroup[] => {
-      const interval: IAutoMovieMotionInterval | null = readGroupTiming(
-        motion,
-        statement,
-      );
-      return interval === null ? [] : [{ statement, interval }];
-    },
+  const groups: readonly IAutoMovieStagingAddress[] = [...found.values()];
+  return readGroupTimings(motion, groups).flatMap(
+    (interval, number): readonly IAutoMovieStagedGroup[] =>
+      interval === null ? [] : [{ statement: groups[number]!, interval }],
   );
 }
 
@@ -70,7 +65,8 @@ function holdersOf(
       const taken: string = path[depth]!;
       // The id of the group that was taken stands between the choice and its statements.
       if (++depth < path.length) hold(depth);
-      inside = node.groups.find(({ id }): boolean => id === taken)?.statements ?? [];
+      inside =
+        node.groups.find(({ id }): boolean => id === taken)?.statements ?? [];
     } else break;
   }
   return holders;

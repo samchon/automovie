@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as THREE from "three";
@@ -77,6 +78,10 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   function second(skin: AutoMovieRenderSkinnedMesh): THREE.Vector3 {
     return skin.getVertexPosition(1, new THREE.Vector3());
   }
+  /** A sphere may be larger than the bound it states by a rounding, but never smaller. */
+  function encloses(sphere: THREE.Sphere, radius: number): void {
+    assert(sphere.radius >= radius && sphere.radius < 1.0001 * radius, `${sphere.radius} for ${radius}`);
+  }
   let admissions: number = 0;
   function refuse(): boolean {
     ++admissions;
@@ -85,15 +90,9 @@ test("shares one current skin pose between point, bounds and ray queries, follow
 
   rotate(-Math.PI / 3);
   const conservative: THREE.Sphere | null = mesh.readBoundingSphere(refuse);
-  const radius: number = Math.SQRT2 * (1 + 1 / Math.cos(Math.PI / 12));
   assert(conservative !== null);
-  assert(
-    nclose(
-      conservative.radius,
-      radius + (Math.SQRT2 + radius) * 2 ** -18,
-      1e-12,
-    ),
-  );
+  // The mean of two rotations 60 degrees apart is as short as the cosine of 15.
+  encloses(conservative, Math.SQRT2 * (1 + 1 / AutoMovieGeometryMath.cos(Math.PI / 12)));
   assert.equal(admissions, 0);
   mesh.computeBoundingBox();
   rotate(-Math.PI);
@@ -113,7 +112,7 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   for (let i: number = 0; i < positions.count; ++i)
     assert(opposed.containsPoint(mesh.getVertexPosition(i, new THREE.Vector3())));
   mesh.computeBoundingBox();
-  assert(nclose(mesh.boundingBox.min.y, -2 - 2 ** -17, 1e-6));
+  assert(nclose(mesh.boundingBox.min.y, -2 - (1 / 131072), 1e-6));
 
   geometry.morphTargetsRelative = false;
   mesh.morphTargetInfluences![0] = 1;
@@ -172,14 +171,8 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   const morphedSphere: THREE.Sphere | null = mesh.readBoundingSphere(refuse);
   assert(morphedSphere !== null);
   assert.equal(admissions, admissionsBeforeMorph);
-  const morphedRadius: number = Math.SQRT2 + 8;
-  assert(
-    nclose(
-      morphedSphere.radius,
-      morphedRadius + (Math.SQRT2 + morphedRadius) * 2 ** -18,
-      1e-12,
-    ),
-  );
+  // Half of the slide of 16 m.
+  encloses(morphedSphere, Math.SQRT2 + 8);
   assert.equal(cast(8.5, 0.5).length, 1);
   slide.setX(1, 20);
   slide.needsUpdate = true;
@@ -188,14 +181,7 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   assert(editedSphere !== null);
   assert.equal(admissions, admissionsBeforeMorph);
   assert(editedSphere.containsPoint(second(mesh)));
-  const editedRadius: number = Math.SQRT2 + 10;
-  assert(
-    nclose(
-      editedSphere.radius,
-      editedRadius + (Math.SQRT2 + editedRadius) * 2 ** -18,
-      1e-12,
-    ),
-  );
+  encloses(editedSphere, Math.SQRT2 + 10);
   morph(0);
   assert.equal(cast(8.5, 0.5).length, 0);
   assert.equal(cast(0.5, 0.5).length, 1);

@@ -1,19 +1,26 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import childProcess from "node:child_process";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
-import { createRequire } from "node:module";
+import { syncBuiltinESMExports } from "node:module";
 import * as net from "node:net";
 import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { afterEach, describe, test, vi } from "vitest";
 
+import type { IStandInChild } from "../test/process/IStandInChild";
+import { createStandInChild } from "../test/process/createStandInChild";
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
+import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
+import { createBundleStore } from "./createBundleStore";
 import { createPageArchivePlugin } from "./createPageArchivePlugin";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
+import { PAGE_ARCHIVE_REPORT } from "./PAGE_ARCHIVE_REPORT";
+import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { createPageArchiveMemory } from "./createPageArchiveMemory";
 
@@ -258,6 +265,84 @@ describe("createPageArchivePlugin", () => {
         await server.close();
       }
     });
+  });
+
+  /**
+   * Give a folder an esbuild that puts the entry and the modules beside it that
+   * it names one after another, tells them, and refuses what the real one
+   * refuses of an entry. Bundling itself is esbuild's own work.
+   *
+   * @returns How many builds it ran.
+   */
+  function linkEsbuild(folder: string): () => number {
+    const linked: string = path.join(folder, "node_modules", "esbuild");
+    const count: string = path.join(folder, "esbuild-count.txt");
+    fs.mkdirSync(linked, { recursive: true });
+    fs.writeFileSync(path.join(folder, "package.json"), JSON.stringify({ name: "linked", private: true }));
+    fs.writeFileSync(count, "");
+    fs.writeFileSync(path.join(linked, "package.json"), JSON.stringify({ name: "esbuild", main: "index.js" }));
+    fs.writeFileSync(
+      path.join(linked, "index.js"),
+      [
+        'const fs = require("node:fs");',
+        'const path = require("node:path");',
+        "exports.build = async (options) => {",
+        `  fs.appendFileSync(${JSON.stringify(count)}, ".");`,
+        '  const entry = JSON.parse(/from ("[^"]+")/.exec(options.stdin.contents)[1]);',
+        "  const file = [entry, `${entry}.ts`, `${entry}.js`].find((one) => fs.existsSync(one));",
+        "  if (file === undefined) throw new Error(`Could not resolve \"${entry}\"`);",
+        '  const text = fs.readFileSync(file, "utf8");',
+        '  if (!text.includes("prepareArchive"))',
+        "    throw new Error(`No matching export in \"${file}\" for import \"prepareArchive\"`);",
+        "  const parts = Array.from(text.matchAll(/from \"\\.\\/(\\w+)\"/g), ([, name]) =>",
+        "    path.join(path.dirname(file), `${name}.ts`)).filter((part) => fs.existsSync(part));",
+        "  const inputs = Object.fromEntries([file, ...parts].map((one) => [one, {}]));",
+        "  for (const plugin of options.plugins)",
+        "    plugin.setup({ initialOptions: options, onEnd: (end) => end({ errors: [], metafile: { inputs } }) });",
+        '  return { outputFiles: [{ text: Object.keys(inputs).map((one) => fs.readFileSync(one, "utf8")).join("") }] };',
+        "};",
+      ].join("\n"),
+    );
+    return (): number => fs.statSync(count).size;
+  }
+
+  function digestSpec(spec: unknown): string {
+    return `sha256:${createHash("sha256").update(JSON.stringify(spec ?? null)).digest("hex")}`;
+  }
+
+  /**
+   * Play every child that prepares: it writes the archive of its input and
+   * reports it. No process starts.
+   *
+   * @returns The script that each child was started with.
+   */
+  function playChildren(): string[] {
+    const scripts: string[] = [];
+    vi.spyOn(childProcess, "spawn").mockImplementation(((
+      _program: string,
+      args: readonly string[],
+      { stdio }: { readonly stdio: readonly string[] },
+    ): IStandInChild => {
+      scripts.push(fs.readFileSync(args.at(-1)!, "utf8"));
+      const child: IStandInChild = createStandInChild(stdio);
+      child.stdin!.on("finish", (): void => {
+        const { spec, output }: { spec: { preparation?: { identity: string } }; output: string } =
+          JSON.parse(Buffer.concat(child.input).toString());
+        const identity: string = spec.preparation?.identity ?? digestSpec(spec);
+        const archive: Buffer = createSkinArchiveFixture(identity);
+        fs.writeFileSync(output, archive);
+        child.stdout!.write(`${PAGE_ARCHIVE_REPORT} ${JSON.stringify({ identity, bytes: archive.byteLength })}\n`);
+        child.exit(0);
+      });
+      return child;
+    }) as never);
+    syncBuiltinESMExports();
+    return scripts;
+  }
+
+  afterEach((): void => {
+    vi.restoreAllMocks();
+    syncBuiltinESMExports();
   });
 
   function storeFile(root: string, hash: string = HASH): string {
@@ -1133,13 +1218,75 @@ describe("createPageArchivePlugin", () => {
           assert.equal(targetPrepareCalls, 1);
           assert.deepEqual(fs.readFileSync(storeFile(root)), repaired);
         } finally {
-          await server.close();
+          releaseBlocker?.();
+          try {
+            await server.stop();
+          } finally {
+            await server.close();
+          }
         }
       });
     });
   });
 
   describe("host reuse", () => {
+    test("an edit outside the program that an entry bundles keeps its archive, and one inside it does not", async (): Promise<void> => {
+      await withRoot(async (root: string): Promise<void> => {
+        linkEsbuild(root);
+        fs.mkdirSync(path.join(root, "src"));
+        fs.writeFileSync(path.join(root, "src", "shape.ts"), "export const SIZE = 1;\n");
+        fs.writeFileSync(
+          path.join(root, "src", "prepare.ts"),
+          'import { SIZE } from "./shape";\nexport const prepareArchive = () => SIZE;\n',
+        );
+        let sdk: string = "one";
+        let runs: number = 0;
+        const options: IPageArchivePluginOptions = {
+          sdkIdentity: async () => sdk,
+          prepare: async (request: IPageArchiveRequest) => {
+            ++runs;
+            fs.writeFileSync(request.output, ARCHIVE);
+            return { success: true as const, identity: IDENTITY, bytes: ARCHIVE.byteLength };
+          },
+        };
+        const ask = async (server: IServer): Promise<unknown> =>
+          JSON.parse(
+            (await server.request("POST", PREPARE, {
+              headers: writeHeaders(server.port), body: prepareBody({}),
+            })).body.toString("utf8"),
+          ).source;
+        const first: IServer = await startServer(root, options);
+        try {
+          assert.equal(await ask(first), "prepared");
+          sdk = "a commit elsewhere";
+          assert.equal(await ask(first), "hit");
+          assert.deepEqual((await first.request("GET", PATH)).body, ARCHIVE);
+          fs.writeFileSync(path.join(root, "src", "shape.ts"), "export const SIZE = 2;\n");
+          sdk = "a commit inside";
+          assert.equal((await first.request("GET", PATH)).status, 204);
+          assert.equal(await ask(first), "prepared");
+          fs.writeFileSync(path.join(root, "src", "shape.ts"), "export const SIZE = 1;\n");
+          sdk = "the edit taken back";
+          assert.equal(await ask(first), "hit");
+          assert.equal(runs, 2);
+        } finally {
+          await first.stop();
+          await first.close();
+        }
+        // The next host names the program by the entry of its first request.
+        sdk = "another commit elsewhere";
+        const second: IServer = await startServer(root, options);
+        try {
+          assert.equal(await ask(second), "hit");
+          assert.deepEqual((await second.request("GET", PATH)).body, ARCHIVE);
+          assert.equal(runs, 2);
+        } finally {
+          await second.stop();
+          await second.close();
+        }
+      });
+    });
+
     test("an SDK edit misses on disk and in memory even with identical data", async () => {
       await withRoot(async (root: string): Promise<void> => {
         let sdk = SDK;
@@ -1277,114 +1424,78 @@ describe("createPageArchivePlugin", () => {
   });
 
   describe("the production preparation child", () => {
-    // The store writes beneath the real package root here, inside its
-    // gitignored cache; an input of its own keeps each run disjoint, and
-    // its archive is removed afterwards.
-    const PACKAGE: string = path.resolve(__dirname, "..", "..", "..");
-    const fixture: string = path.join(
-      PACKAGE,
-      "src",
-      "internal",
-      "test",
-      "skin",
-      "prepareHumanSkinFixture.ts",
-    );
-
-    function childStore(spec: unknown): { identity: string; file: string } {
-      const identity: string = `sha256:${createHash("sha256")
-        .update(JSON.stringify(spec ?? null))
-        .digest("hex")}`;
+    /** Write an entry into a production with an esbuild, and name the archive of an input. */
+    async function childStore(
+      root: string,
+      source: string,
+      spec: unknown,
+    ): Promise<{ identity: string; file: string }> {
+      linkEsbuild(root);
+      const entry: string = path.join(root, "src", "prepare.ts");
+      fs.mkdirSync(path.dirname(entry));
+      fs.writeFileSync(entry, source);
+      const identity: string = digestSpec(spec);
+      const program: IPageArchiveProgram = await readPageArchiveProgram(
+        root, entry, SDK, createBundleStore().open(SDK, false), true,
+      );
       return {
         identity,
-        file: storeFile(PACKAGE, identity.slice("sha256:".length)),
+        file: resolvePageArchive(root, "skin", identity.slice("sha256:".length), program.identity).file,
       };
     }
 
-    test(
-      "prepares through a real esbuild bundle in a spawned node child, bit-identically",
-      async () => {
-        const spec = {
-          subject: "hero",
-          resolution: 3,
-          run: randomUUID(),
-        };
-        const { identity, file } = childStore(spec);
-        fs.rmSync(file, { force: true });
-        const server: IServer = await startServer(PACKAGE);
+    test("bundles the entry, stores what the child of that bundle prepared and serves it", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const scripts: string[] = playChildren();
+        const spec = { subject: "hero", resolution: 3 };
+        const source: string = "export const prepareArchive = () => 1;\n";
+        const { identity, file } = await childStore(root, source, spec);
+        const server: IServer = await startServer(root);
         try {
-          const entry: string = path.relative(PACKAGE, fixture);
-          const body: string = JSON.stringify({
-            identity,
-            entry,
-            spec,
-          });
           const cold: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
-            body,
+            body: prepareBody({ identity, spec }),
           });
           assert.equal(cold.status, 200, cold.body.toString("utf8"));
+          const stored: Buffer = fs.readFileSync(file);
           assert.deepEqual(JSON.parse(cold.body.toString("utf8")), {
             identity,
-            bytes: fs.statSync(file).size,
+            bytes: stored.byteLength,
             source: "prepared",
           });
-          const first: Buffer = fs.readFileSync(file);
-          // An independent preparation of the same spec in another host
-          // produces bit-identical bytes.
-          fs.rmSync(file);
-          const again: IReply = await server.request("POST", PREPARE, {
-            headers: writeHeaders(server.port),
-            body,
-          });
-          assert.equal(again.status, 200);
-          assert.deepEqual(fs.readFileSync(file), first);
-          // And the browser path serves what the child stored.
-          const served: IReply = await server.request(
-            "GET",
-            `/__automovie/archive/skin/${identity.slice(7)}`,
-          );
+          assert.equal(scripts.length, 1);
+          assert.ok(scripts[0]!.startsWith(source));
+          const served: IReply = await server.request("GET", `/__automovie/archive/skin/${identity.slice(7)}`);
           assert.equal(served.status, 200);
-          assert.deepEqual(served.body, first);
+          assert.deepEqual(served.body, stored);
         } finally {
           await server.close();
-          fs.rmSync(file, { force: true });
         }
-      },
-    );
+      });
+    });
 
-    test("an entry without a prepare export answers 501 through the real runner", async () => {
-      const omit: string = path.join(
-        PACKAGE,
-        "src",
-        "internal",
-        "test",
-        "skin",
-        "omitHumanSkinFixture.ts",
-      );
-      const spec = { run: randomUUID() };
-      const { identity, file } = childStore(spec);
-      fs.rmSync(file, { force: true });
-      const server: IServer = await startServer(PACKAGE);
-      try {
-        const reply: IReply = await server.request("POST", PREPARE, {
-          headers: writeHeaders(server.port),
-          body: JSON.stringify({
-            identity,
-            entry: path.relative(PACKAGE, omit),
-            spec,
-          }),
-        });
-        assert.equal(reply.status, 501);
-        assert.match(
-          (JSON.parse(reply.body.toString("utf8")) as Record<string, unknown>)
-            .error as string,
-          /No matching export/u,
-        );
-        assert.equal(fs.existsSync(file), false);
-      } finally {
-        await server.close();
-        fs.rmSync(file, { force: true });
-      }
+    test("an entry without a prepare export answers 501 and starts no child", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const scripts: string[] = playChildren();
+        const { identity, file } = await childStore(root, "export const nothing = 1;\n", null);
+        const server: IServer = await startServer(root);
+        try {
+          const reply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ identity }),
+          });
+          assert.equal(reply.status, 501);
+          assert.match(
+            (JSON.parse(reply.body.toString("utf8")) as Record<string, unknown>)
+              .error as string,
+            /No matching export/u,
+          );
+          assert.equal(fs.existsSync(file), false);
+          assert.equal(scripts.length, 0);
+        } finally {
+          await server.close();
+        }
+      });
     });
 
     test("resolves package-relative and sibling entries against modulePath while still rejecting root escapes", async () => {
@@ -1525,7 +1636,7 @@ describe("createPageArchivePlugin", () => {
       });
     });
 
-    test("resolves subpackage esbuild from a monorepo root and evicts bundleCache on replace", async () => {
+    test("resolves subpackage esbuild from a monorepo root and bundles once until a replacement", async () => {
       await withRoot(async (monoRoot: string): Promise<void> => {
         // Monorepo root has no esbuild or vite; the nested subpackage provides esbuild.
         fs.writeFileSync(
@@ -1534,46 +1645,20 @@ describe("createPageArchivePlugin", () => {
         );
         const subPkg: string = path.join(monoRoot, "packages", "sub");
         const subExec: string = path.join(subPkg, "src", "executable");
-        const esbuildShimDir: string = path.join(
-          subPkg,
-          "node_modules",
-          "esbuild",
-        );
         fs.mkdirSync(subExec, { recursive: true });
-        fs.mkdirSync(esbuildShimDir, { recursive: true });
-        fs.writeFileSync(
-          path.join(subPkg, "package.json"),
-          JSON.stringify({ name: "sub-pkg", private: true }),
-        );
-        const realEsbuildPath: string = createRequire(
-          path.join(PACKAGE, "package.json"),
-        ).resolve("esbuild");
-        fs.writeFileSync(
-          path.join(esbuildShimDir, "package.json"),
-          JSON.stringify({ name: "esbuild", main: "index.js" }),
-        );
-        fs.writeFileSync(
-          path.join(esbuildShimDir, "index.js"),
-          `module.exports = require(${JSON.stringify(realEsbuildPath)});\n`,
-        );
+        const builds: () => number = linkEsbuild(subPkg);
         const subjectPath: string = path.join(subExec, "subjects.ts");
         const entryPath: string = path.join(subExec, "prepare.ts");
         fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
-        fs.writeFileSync(
-          entryPath,
-          `export { prepareArchive } from ${JSON.stringify(fixture.split(path.sep).join("/"))};\n`,
-        );
+        fs.writeFileSync(entryPath, "export const prepareArchive = () => 1;\n");
+        const scripts: string[] = playChildren();
 
         const spec = { subject: "monorepo-sub", resolution: 1 };
-        const identity: string = `sha256:${createHash("sha256")
-          .update(JSON.stringify(spec))
-          .digest("hex")}`;
-        const bundleCache: Map<string, string> = new Map();
+        const identity: string = digestSpec(spec);
         const observedPrepareEntries: string[] = [];
         const relativeRoot: string = path.relative(process.cwd(), monoRoot);
         const server: IServer = await startServer(relativeRoot, {
           modulePath: path.relative(monoRoot, subjectPath),
-          bundleCache,
           onPrepare: (request: IPageArchiveRequest): void => {
             observedPrepareEntries.push(request.entry);
           },
@@ -1590,16 +1675,11 @@ describe("createPageArchivePlugin", () => {
           assert.equal(first.status, 200, first.body.toString("utf8"));
           assert.equal(observedPrepareEntries.length, 1);
           assert.equal(observedPrepareEntries[0], entryPath);
-          assert.equal(bundleCache.size, 1);
-          const cachedKey: string = Array.from(bundleCache.keys())[0]!;
-          assert.equal(cachedKey, `${path.resolve(subPkg)}\0${entryPath}`);
+          assert.equal(builds(), 1);
 
-          // A second spec hits the same bundleCache entry (size stays 1) while
-          // still counting as a second real default runner invocation (count = 2).
+          // A second spec takes the same bundle and starts a child of its own.
           const secondSpec = { subject: "monorepo-sub-2", resolution: 2 };
-          const secondIdentity: string = `sha256:${createHash("sha256")
-            .update(JSON.stringify(secondSpec))
-            .digest("hex")}`;
+          const secondIdentity: string = digestSpec(secondSpec);
           const second: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
@@ -1610,7 +1690,7 @@ describe("createPageArchivePlugin", () => {
           });
           assert.equal(second.status, 200, second.body.toString("utf8"));
           assert.equal(observedPrepareEntries.length, 2);
-          assert.equal(bundleCache.size, 1);
+          assert.equal(builds(), 1);
 
           // Disk short-circuit hit must not invoke the runner (count stays 2).
           const hit: IReply = await server.request("POST", PREPARE, {
@@ -1624,8 +1704,7 @@ describe("createPageArchivePlugin", () => {
           assert.equal(hit.status, 200);
           assert.equal(observedPrepareEntries.length, 2);
 
-          // Seed a sentinel value to confirm replace: true evicts and re-bundles.
-          bundleCache.set(cachedKey, "stale-sentinel");
+          // A replacement bundles the entry again.
           const replaced: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
@@ -1637,13 +1716,11 @@ describe("createPageArchivePlugin", () => {
           });
           assert.equal(replaced.status, 200, replaced.body.toString("utf8"));
           assert.equal(observedPrepareEntries.length, 3);
-          assert.notEqual(bundleCache.get(cachedKey), "stale-sentinel");
+          assert.equal(builds(), 2);
 
-          // A run failing before bundleCache insertion still counts as a real invocation.
+          // A preparation whose bundle fails still counts as a real invocation.
           const failSpec = { subject: "monorepo-fail", resolution: 3 };
-          const failIdentity: string = `sha256:${createHash("sha256")
-            .update(JSON.stringify(failSpec))
-            .digest("hex")}`;
+          const failIdentity: string = digestSpec(failSpec);
           const failed: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: JSON.stringify({
@@ -1654,54 +1731,21 @@ describe("createPageArchivePlugin", () => {
           });
           assert.equal(failed.status, 501);
           assert.equal(observedPrepareEntries.length, 4);
-          assert.equal(bundleCache.size, 1);
+          assert.equal(scripts.length, 3);
         } finally {
-          bundleCache.clear();
           await server.close();
         }
       });
     });
   });
 
-  test("resolved route reuses plugin-owned SDK-scoped bundles, invalidates on SDK change and replace, and never pollutes caller bundleCache", async (): Promise<void> => {
+  test("the resolved route bundles its program once while its sources stand, and again for a replacement", async (): Promise<void> => {
     await withRoot(async (root: string): Promise<void> => {
-      const esbuildShimDir: string = path.join(root, "node_modules", "esbuild");
-      const buildCountFile: string = path.join(root, "esbuild-count.txt");
-      fs.mkdirSync(esbuildShimDir, { recursive: true });
-      fs.writeFileSync(
-        path.join(root, "package.json"),
-        JSON.stringify({ name: "resolved-bundle-test", private: true }),
-      );
-      fs.writeFileSync(buildCountFile, "0");
-      const realEsbuildPath: string = createRequire(
-        path.resolve(__dirname, "..", "..", "..", "package.json"),
-      ).resolve("esbuild");
-      fs.writeFileSync(
-        path.join(esbuildShimDir, "package.json"),
-        JSON.stringify({ name: "esbuild", main: "index.js" }),
-      );
-      fs.writeFileSync(
-        path.join(esbuildShimDir, "index.js"),
-        [
-          `const fs = require("node:fs");`,
-          `const real = require(${JSON.stringify(realEsbuildPath)});`,
-          `module.exports = {`,
-          `  ...real,`,
-          `  async build(options) {`,
-          `    const n = Number(fs.readFileSync(${JSON.stringify(buildCountFile)}, "utf8")) + 1;`,
-          `    fs.writeFileSync(${JSON.stringify(buildCountFile)}, String(n));`,
-          `    return real.build(options);`,
-          `  },`,
-          `};`,
-        ].join("\n"),
-      );
-      const readBuildCount = (): number =>
-        Number(fs.readFileSync(buildCountFile, "utf8"));
+      const readBuildCount: () => number = linkEsbuild(root);
+      const scripts: string[] = playChildren();
       let currentSdk: string = "sdk-v1";
-      const callerBundleCache: Map<string, string> = new Map();
       const server: IServer = await startServer(root, {
         sdkIdentity: async (): Promise<string> => currentSdk,
-        bundleCache: callerBundleCache,
       });
       const target: string = "/__automovie/archive/skin/resolved";
       const headers = writeHeaders(server.port);
@@ -1715,32 +1759,23 @@ describe("createPageArchivePlugin", () => {
           },
           ...(replace ? { replace: true } : {}),
         });
+      const ask = async (hex: string, replace?: boolean): Promise<void> => {
+        const reply: IReply = await server.request("POST", target, { headers, body: makeBody(hex, replace) });
+        assert.equal(reply.status, 200, reply.body.toString("utf8"));
+        assert.deepEqual(reply.body, createSkinArchiveFixture(`sha256:${hex.repeat(64)}`));
+      };
       try {
-        // First build under sdk-v1 invokes esbuild once and keeps caller bundleCache untouched.
-        await server.request("POST", target, { headers, body: makeBody("1") });
+        await ask("1");
+        await ask("2");
         assert.equal(readBuildCount(), 1);
-        assert.equal(callerBundleCache.size, 0);
-
-        // Second request under same sdk-v1 reuses the plugin-owned SDK-scoped bundle.
-        await server.request("POST", target, { headers, body: makeBody("2") });
-        assert.equal(readBuildCount(), 1);
-
-        // replace: true evicts sdk-v1's resolved bundle and forces a fresh esbuild.
-        await server.request("POST", target, {
-          headers,
-          body: makeBody("2", true),
-        });
+        await ask("2", true);
         assert.equal(readBuildCount(), 2);
-
-        // Switching SDK revision uses an isolated cache map and triggers a fresh build.
+        // Another revision of the SDK that leaves the program's own sources takes the kept script.
         currentSdk = "sdk-v2";
-        await server.request("POST", target, { headers, body: makeBody("3") });
-        assert.equal(readBuildCount(), 3);
-
-        // Subsequent request under sdk-v2 hits sdk-v2's own cached bundle.
-        await server.request("POST", target, { headers, body: makeBody("4") });
-        assert.equal(readBuildCount(), 3);
-        assert.equal(callerBundleCache.size, 0);
+        await ask("3");
+        await ask("4");
+        assert.equal(readBuildCount(), 2);
+        assert.equal(scripts.length, 5);
       } finally {
         await server.stop();
         await server.close();

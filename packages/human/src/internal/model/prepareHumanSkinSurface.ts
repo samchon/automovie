@@ -1,4 +1,3 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -16,16 +15,17 @@ import { readHumanFingerGirths } from "../digit/readHumanFingerGirths";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
-import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
-import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
+import { sketchHumanOralLining } from "../profile-loft/face/sketchHumanOralLining";
+import type { drawHumanArms } from "../profile-loft/limb/drawHumanArms";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
+import { humanSkinHolds } from "../skin-weights/humanSkinHolds";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
@@ -39,6 +39,7 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
   factories?: IAutoMovieHumanPartFactories,
+  readArms?: drawHumanArms.Read,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
   const { bind, skeleton, identity, construction } = input;
   if (!bind?.length) return {
@@ -67,7 +68,7 @@ export function prepareHumanSkinSurface(
       input.parameters,
       measures,
     );
-    const { sketches, face: drawn, notes } = sketchHumanSkin(
+    const { sketches, face: drawn, notes, features } = sketchHumanSkin(
       joints,
       measures,
       head,
@@ -76,6 +77,7 @@ export function prepareHumanSkinSurface(
       input.parameters.design?.parts,
       factories,
       construction.accuracy,
+      readArms,
     );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
@@ -86,10 +88,11 @@ export function prepareHumanSkinSurface(
       construction.accuracy,
       head.face.mouth.dentition,
       mouth,
+      features,
     );
     const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
       ...sketches,
-      "mouth.sac": turn(sketchHumanMouthSac(face.mouth, humanMouthAccuracy(construction.accuracy))),
+      "mouth.sac": sketchHumanOralLining(face.mouth, construction.accuracy),
     });
     sealHumanLips(drawn.mouth, surface.positions);
     const tusks = input.parameters.design?.parts?.tusks;
@@ -97,7 +100,9 @@ export function prepareHumanSkinSurface(
     if (tusks?.length) {
       const dental: IAutoMovieConstructionDiagnostic[] = [];
       const pieces = buildHumanMouthPieces(face.mouth, construction.accuracy, {
-        tusks, surface: { ...surface, mouth: drawn.mouth }, notes: dental,
+        tusks,
+        surface: { ...surface, mouth: drawn.mouth },
+        notes: dental,
       });
       preparedMouth = { pieces, notes: dental };
     }
@@ -107,12 +112,7 @@ export function prepareHumanSkinSurface(
         ...(preparedMouth && { preparedMouth }),
         surface: {
           ...surface,
-          notes: [
-            ...anatomyNotes,
-            ...notes,
-            ...mouth,
-            ...surface.notes,
-          ],
+          notes: [...anatomyNotes, ...notes, ...mouth, ...surface.notes],
         },
         face,
         skeleton,
@@ -132,6 +132,7 @@ export function prepareHumanSkinSurface(
           ...(head.face.eyeTurn && { eyeTurn: head.face.eyeTurn }),
           ...(input.parameters.body.jointRanges && { jointRanges: input.parameters.body.jointRanges }),
           boneEnds: humanBoneEnds(measures),
+          holds: humanSkinHolds(measures),
           ...(head.face.gains && { gains: head.face.gains }),
         },
       }),
@@ -152,21 +153,4 @@ export function prepareHumanSkinSurface(
       ],
     };
   }
-}
-
-/** Forward, up and right become left, up and forward. */
-function turn(
-  { rows, start, end, ...rest }: AutoMovieGeometryLoftAssembly.ISketch,
-): AutoMovieGeometryLoftAssembly.ISketch {
-  const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
-    -z,
-    y,
-    x,
-  ];
-  return {
-    ...rest,
-    rows: rows.map((row) => row.map(move)),
-    ...(start && { start: move(start) }),
-    ...(end && { end: move(end) }),
-  };
 }

@@ -5,12 +5,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { workedEdge } from "../../../internal/detail-forms/workedEdge";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
+import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
+import { RADIO_COLORS } from "../../../internal/handheld-electronics/RADIO_COLORS";
 import { RADIO_MODELS } from "../../../internal/handheld-electronics/RADIO_MODELS";
 import { createRadioArchetype } from "../../../internal/handheld-electronics/createRadioArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
-import { RADIO_COLORS } from "../../../internal/handheld-electronics/RADIO_COLORS";
 
 /**
  * Constructs an upright two-way radio with a front speaker grille, a talk key, an
@@ -36,7 +40,23 @@ export namespace AutoMovieArchetypeRadio {
     AutoMovieArchetypeRadio.Affordance,
     AutoMovieArchetypeRadio.Dimension
   > {
-    return createRadioArchetype(params, seed);
+    const { detail, ...physical } = params;
+    const model = createRadioArchetype(physical, seed);
+    if (detail !== "high") return model;
+    // Both bevels follow the case corner radius, independent of battery depth.
+    const bevel = (params.build?.corner ?? RADIO_BUILD.corner) / 2;
+    return dressModel(model, detail, [
+      [
+        /^body$/,
+        workedEdge("x", [
+          [0, bevel],
+          [0.15, 0],
+          [0.85, 0],
+          [1, bevel],
+        ]),
+      ],
+      ...FITTING_DETAILS.radio,
+    ]);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRadio}. */
@@ -73,7 +93,7 @@ export namespace AutoMovieArchetypeRadio {
     | "volume";
 
   /** A maker's radio or one of the author's own sizes. */
-  export type IParams = IPublishedParams | ISpecimenParams;
+  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Optional scene ID and one CP200d battery configuration. */
   export interface IPublishedParams extends ICommonParams {

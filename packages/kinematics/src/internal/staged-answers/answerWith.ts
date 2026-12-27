@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import { distinctFindings } from "../finding-placing/distinctFindings";
 import type { StagedFinding } from "./StagedFinding";
 
 /**
@@ -11,14 +12,7 @@ export function answerWith<Value>(
   value: Value,
   findings: readonly StagedFinding[],
 ): IAutoMovieStagingResult<Value, Value> {
-  const known: Map<string, StagedFinding> = new Map();
-  for (const one of findings) {
-    const name: string = [one.producer, one.kind, one.segments.join("/"), one.reason].join(
-      "\n",
-    );
-    if (!known.has(name)) known.set(name, one);
-  }
-  const told: readonly StagedFinding[] = [...known.values()];
+  const told: readonly StagedFinding[] = distinctFindings(findings);
   const errors: readonly StagedFinding[] = told.filter(
     ({ severity }) => severity === "error",
   );

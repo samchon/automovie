@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -184,7 +185,7 @@ function drawn({ thing, side, from, start, way, grip, seconds: [reach, draw, bac
       // Half way it is on the straight line too.
       through: [propAct.comes(onPart(thing), placed(0.5), draw / 2, propAct.SQUARE)],
     }),
-    seen.moved(onPart(thing), `${takes}/end`, `${puts}/contact`, { least: Math.hypot(way.x, way.y, way.z) - 0.002 }),
+    seen.moved(onPart(thing), `${takes}/end`, `${puts}/contact`, { least: AutoMovieGeometryMath.hypot(way.x, way.y, way.z) - 0.002 }),
   ];
 }
 

@@ -14,7 +14,6 @@ import { WORLD } from "../frame-moving/WORLD";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesBelow } from "../frame-owners/bodiesBelow";
 import type { ITimed } from "../leg-solving/ITimed";
 import { carryRoots } from "../root-carrying/carryRoots";
 import { linkFrame } from "../staging-reporting/linkFrame";
@@ -25,23 +24,17 @@ import { linkFrame } from "../staging-reporting/linkFrame";
  * Its ways, its holders and its rests follow each other as they are played. So where its holder
  * changes, or where it is let go, this is still one way, and a base lies on it all the time.
  *
- * @param laid The bodies whose bases are laid, one entry for each over its whole time, with its
+ * @param bodies The body and the transitive set of its holders and reference bodies.
+ * @param known The bodies whose bases are laid, one entry for each over its whole time, with its
  *   root in the world. A body that is not among them counts without its bases.
  */
 export function wayBelowBases(
   timed: ITimed,
   body: number,
-  laid: readonly IAutoMovieResolvedPieces[],
+  bodies: ReadonlySet<number>,
+  known: ReadonlyMap<number, IAutoMovieResolvedPieces>,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
   const { passes, staging } = timed;
-  const known: ReadonlyMap<number, IAutoMovieResolvedPieces> = new Map(
-    laid.map((one) => [one.body, one]),
-  );
-  // A set takes what is added while it is walked, so the walk ends at what nothing leads.
-  const bodies: Set<number> = new Set([body]);
-  for (const one of bodies)
-    for (const other of bodiesBelow(timed, one)) bodies.add(other);
-
   const own: ITimed = {
     ...timed,
     staging: {

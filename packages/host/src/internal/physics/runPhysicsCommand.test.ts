@@ -1,10 +1,7 @@
-import { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 import { runPhysicsCommand } from "./runPhysicsCommand";
-vi.mock("../../physics/AutoMovieHostPhysics", () => ({
-  AutoMovieHostPhysics: { run: vi.fn() },
-}));
+// The input does not exist, so a command that went on to import it would fail with another message.
 test("refuses missing or extra arguments and a budget that is not a whole number before importing", async () => {
   const root: string = "film";
   for (const args of [
@@ -34,5 +31,4 @@ test("refuses missing or extra arguments and a budget that is not a whole number
         message: `Physics maximum-bytes "${limit}" must be a whole number from 1 to ${Number.MAX_SAFE_INTEGER}`,
       },
     );
-  assert.equal(vi.mocked(AutoMovieHostPhysics.run).mock.calls.length, 0);
 });

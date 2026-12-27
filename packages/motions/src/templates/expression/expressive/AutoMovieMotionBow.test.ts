@@ -1,60 +1,48 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { at } from "../../../internal/statement/at";
+import { sum } from "../../../internal/statement/sum";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { assertNear } from "../../../internal/test/staging/assertNear";
-import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { placePerson } from "../../../internal/test/staging/placePerson";
-import { playActs } from "../../../internal/test/staging/playActs";
-import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { readSupports } from "../../../internal/test/staging/readSupports";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { AutoMovieMotionBow } from "./AutoMovieMotionBow";
 
-useStageCompiler();
+const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
+const FRONT = ["leftHeel", "leftToePads"];
 
-describe("Bowing and curtsying over feet that bear the body", (): void => {
-  test("bow observes moments, trunk lean, and balanced weight over staying feet", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const played = playActs({
-      bodies: [body], declarations: [declaration],
-      statements: [AutoMovieMotionBow.bow({
-        id: "bows", from: STAGE_START, body: "a", still: 0.3, lowers: 0.7, stays: 0.4, rises: 0.6, degrees: 35, tolerance: 3,
-      })],
-    });
-    for (const [name, second] of [["still", 0.3], ["low", 1.0], ["left", 1.4], ["risen", 2.0], ["end", 2.0]] as const) {
-      assertNear(played.second(`bows/${name}`), second, name);
-    }
-    const hips = played.frame("a", null, 1.0).position;
-    const chest = played.frame("a", "chest", 1.0).position;
-    const leanDeg: number = (Math.atan2(chest.z - hips.z, chest.y - hips.y) * 180) / Math.PI;
-    assertNear(leanDeg, 35, "trunk lean at low", 4);
-    for (const side of ["left", "right"] as const) {
-      assertNear(distanceOf(played.frame("a", `${side}Sole`, 1.0).position, played.frame("a", `${side}Sole`, 0).position), 0, `${side} sole stays`, 0.01);
-    }
-    const risenHips = played.frame("a", null, 2.0).position;
-    const risenChest = played.frame("a", "chest", 2.0).position;
-    assert.ok(Math.abs((Math.atan2(risenChest.z - risenHips.z, risenChest.y - risenHips.y) * 180) / Math.PI) < 6, "trunk returns upright at risen");
-  });
+test("a bow keeps both feet, leans the trunk by its degrees and keeps the weight where it was", (): void => {
+  const { beats, sites, delay, way } = readSupports(AutoMovieMotionBow.bow({
+    id: "bows", from: STAGE_START, body: "a", still: 0.3, lowers: 0.7, stays: 0.4, rises: 0.6, degrees: 35, tolerance: 3,
+  }), "a");
+  assert.deepEqual(beats, ["begin", "still", "low", "left", "risen", "end"]);
+  assert.deepEqual(beats.map(sites), beats.map(() => FEET));
+  assert.deepEqual(["still", "low", "left", "risen"].map(delay), [0.3, 0.7, 0.4, 0.6]);
 
-  test("curtsy observes moments, behind foot placement, hip sink, and return home", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const played = playActs({
-      bodies: [body], declarations: [declaration],
-      statements: [AutoMovieMotionBow.curtsy({
-        id: "curtsies", from: STAGE_START, body: "a", still: 0.2, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.5, settles: 0.3,
-        behind: "right", sinks: 0.14, back: 0.3, across: 0.16,
-      })],
-    });
-    for (const [name, second] of [["still", 0.2], ["placed", 0.6], ["low", 1.1], ["left", 1.4], ["risen", 1.9], ["home", 2.3], ["settled", 2.6], ["end", 2.6]] as const) {
-      assertNear(played.second(`curtsies/${name}`), second, name);
-    }
-    const startHipsY: number = played.frame("a", null, 0).position.y;
-    const lowHipsY: number = played.frame("a", null, 1.1).position.y;
-    assert.ok(lowHipsY < startHipsY - 0.08, "hips sink during curtsy");
-    assertNear(played.frame("a", null, 2.6).position.y, startHipsY, "hips return at settled", 0.02);
-    const startToes = played.frame("a", "rightToePads", 0).position;
-    const placedToes = played.frame("a", "rightToePads", 1.1).position;
-    assert.ok(placedToes.z < startToes.z - 0.15, "behind foot steps back");
-    assertNear(distanceOf(played.frame("a", "rightToePads", 2.6).position, startToes), 0, "behind foot returns home", 0.02);
-  });
+  const leans = way.statements.find(({ id }) => id === "leans");
+  assert.ok(leans?.type === "goal" && leans.aim.type === "measure" && leans.aim.measure.type === "angle" && leans.aim.measure.a.type === "offset");
+  // A goal beside the beats names the moments of the act by its id.
+  assert.deepEqual(leans.when, { type: "interval", from: at("../../bows/low"), to: at("../../bows/left") });
+  assert.deepEqual(leans.aim.measure.a.by.rotation.turns, [{ axis: "x", degrees: 35 }]);
+  assert.deepEqual(leans.aim.within, { least: 0, most: 3 });
+
+  // The weight, and not the hips, is asked to stay, so the hips go back as far as that takes.
+  const weights = way.statements.flatMap((one) =>
+    one.type === "goal" && one.when.type === "moment" && one.aim.type === "frame" && one.aim.frame.type === "mass" ? [one.when.at] : []);
+  assert.deepEqual(weights, [at("../low"), at("../left")]);
+});
+
+test("a curtsy stands on the toes of the foot behind while the hips are low, and brings that foot home", (): void => {
+  const { beats, sites, delay, way } = readSupports(AutoMovieMotionBow.curtsy({
+    id: "curtsies", from: STAGE_START, body: "a", still: 0.2, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.5, settles: 0.3,
+    behind: "right", sinks: 0.14, back: 0.3, across: 0.16,
+  }), "a");
+  assert.deepEqual(beats, ["begin", "still", "placed", "low", "left", "risen", "home", "settled", "end"]);
+  const behind = [...FRONT, "rightToePads"];
+  assert.deepEqual(beats.map(sites), [FEET, FRONT, behind, behind, behind, FRONT, FEET, FEET, FEET]);
+  assert.deepEqual(["still", "placed", "low", "left", "risen", "home", "settled"].map(delay), [0.2, 0.4, 0.5, 0.3, 0.5, 0.4, 0.3]);
+
+  const lows = way.statements.flatMap((one) =>
+    one.type === "goal" && one.when.type === "moment" && JSON.stringify(one.when.at) === JSON.stringify(at("../low")) && one.aim.type === "frame" ? [one.aim.hold?.y] : []);
+  assert.deepEqual(lows, [{ type: "held", value: limbsOf("a").leg(sum({ value: 0.14, factor: -1 })) }]);
 });

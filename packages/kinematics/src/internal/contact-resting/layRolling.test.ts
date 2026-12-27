@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { activeAt } from "../frame-moving/activeAt";
 import type { ITimed } from "../leg-solving/ITimed";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -32,7 +33,7 @@ const OPEN = { type: "open" } as const;
 const FREE: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
 /** A cart that goes 2 m in 4 seconds. Its wheel is on the ground until the half, or never. */
-const time = (rolls: boolean): ITimed => timeStaging({
+const time = (rolls: boolean, extra: number = 0): ITimed => timeStaging({
   ...TRIAL_SETTING, id: "rolls", end: atMoment("end"),
   bodies: [placeGround(), placeBody("cart", createCartRig("cart", [{ id: "rear" }]), { place: { position: { x: 0, y: RADIUS, z: 0 }, rotation: TRIAL_ORIGIN.rotation } })],
   statements: [
@@ -40,6 +41,7 @@ const time = (rolls: boolean): ITimed => timeStaging({
     baseOf("travels", "cart", spanOf(atMoment("begin"), atMoment("end")), [], {
       root: { in: TRIAL_WORLD, keys: [0, 2].map((z, index) => ({ at: atMoment(index === 0 ? "begin" : "end"), place: { position: { x: 0, y: RADIUS, z }, rotation: TRIAL_ORIGIN.rotation } })) },
     }),
+    ...Array.from({ length: extra }, (_, i) => momentAt(`unused${i}`, i / extra)),
     ...(rolls ? [{
       type: "relation" as const, id: "rolls", during: spanOf(atMoment("begin"), atMoment("half")),
       a: onBody("ground", "floor"), b: onBody("cart", "rearTread"), meet: "surfaces" as const, hold: FREE,
@@ -91,5 +93,50 @@ describe("Rolling that is laid over a movement", (): void => {
     assert.ok(place);
     assert.deepEqual([rest.length, place.statement, place.slip], [0, 4, [0, 0]]);
     for (const second of [0, 3]) assert.deepEqual(rolledAt(timed, laid.value.pieces, second, "left"), []);
+  });
+
+  test("surfaces are asked for only while something rolls on them", (): void => {
+    const timed: ITimed = time(true);
+    let asked: number = 0;
+    const passes: ITimed["passes"] = { ...timed.passes, prepareSurfaces: (stage) => { ++asked; return timed.passes.prepareSurfaces(stage); } };
+    for (const second of [0, 3]) rolledAt({ ...timed, passes }, PIECES, second, "left");
+    assert.equal(asked, 0);
+    assert.equal(rolledAt({ ...timed, passes }, PIECES, 1, "left").length, 1);
+    assert.equal(asked, 1);
+  });
+
+  test("a rolling read uses the active numbers once on either side of the contact", () => {
+    const timed = time(true);
+    for (const side of ["left", "right"] as const)
+      for (const second of [0, 1, 2, 3]) {
+        const present = activeAt(timed.staging, timed.schedule.seconds, second);
+        const limited = { ...timed, present };
+        assert.deepEqual(rolledAt(limited, PIECES, second, side), rolledAt(timed, PIECES, second, side));
+      }
+
+    // Unrelated moments must not be read a second time after activeAt.
+    for (const size of [32, 64]) {
+      let read = 0;
+      const idle = time(false, size);
+      const statements = idle.staging.statements.map((original) => ({
+        ...original,
+        get statement() { ++read; return original.statement; },
+      }));
+      const none = { ...idle, staging: { ...idle.staging, statements }, present: new Int32Array() };
+      for (const second of [0, 1, 2, 3]) assert.deepEqual(rolledAt(none, PIECES, second, "left"), []);
+      assert.equal(read, 0);
+    }
+  });
+
+  test("a round side slides over a plane that is open both ways", (): void => {
+    const timed: ITimed = time(true);
+    const staging: ITimed["staging"] = {
+      ...timed.staging,
+      statements: timed.staging.statements.map((one) => {
+        const { statement } = one;
+        return statement.type === "relation" ? { ...one, statement: { ...statement, hold: { ...statement.hold, x: OPEN, z: OPEN } } } : one;
+      }),
+    };
+    assert.deepEqual(rolledAt({ ...timed, staging }, PIECES, 1, "left"), []);
   });
 });

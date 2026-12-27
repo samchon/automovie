@@ -8,5 +8,6 @@ export function footAfter(
   side: AutoMovieBodySide,
   count: number,
 ): AutoMovieMotionDance.IPlace {
-  return steps.slice(0, count).filter((step) => step.side === side).at(-1)?.foot ?? {};
+  return steps.slice(0, count).filter((step) => step.side === side).at(-1)?.foot ??
+    {};
 }

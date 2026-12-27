@@ -35,9 +35,6 @@ export interface IModelField {
    * another contract.
    */
   readonly record?: "whole" | "plain" | undefined;
-
-  /** A record of numbers that is refused as one when any of them is not finite. */
-  readonly together?: true | undefined;
 }
 export namespace IModelField {
   /** A place, or the function that gives it where a declaration holds its own kind. */

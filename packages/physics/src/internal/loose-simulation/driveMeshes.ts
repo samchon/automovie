@@ -84,8 +84,20 @@ export function driveMeshes(
   for (let k: number = 3 *
     strung; k < pushes.length; ++k)
     pushes[k] = masses[Math.floor(k / 3)] * falls[k];
-  const forces: Float64Array | null = pushPoints(one, "force", places, rigids, end);
-  const kicks: Float64Array | null = pushPoints(one, "impulse", places, rigids, second);
+  const forces: Float64Array | null = pushPoints(
+    one,
+    "force",
+    places,
+    rigids,
+    end,
+  );
+  const kicks: Float64Array | null = pushPoints(
+    one,
+    "impulse",
+    places,
+    rigids,
+    second,
+  );
   for (let k: number = 3 *
     strung; k < pushes.length; ++k)
     pushes[k] += (forces?.[k] ?? 0) + (kicks?.[k] ?? 0) / (end - second);
@@ -146,7 +158,13 @@ export function driveMeshes(
         second >= fluid.during.end
       )
         continue;
-      const frame: Float64Array = readLawFrame(one, law, places, rigids, second);
+      const frame: Float64Array = readLawFrame(
+        one,
+        law,
+        places,
+        rigids,
+        second,
+      );
       /** Share of a cell that this fluid holds. */
       function hold(
         corners: ArrayLike<number>,
@@ -154,8 +172,13 @@ export function driveMeshes(
         cell: number,
       ): number {
       const left: number = 1 - before[cell];
+      // A fluid without a surface holds all that is left.
+      if (!bounded) {
+        before[cell] += left;
+        return left;
+      }
       const surface: Float64Array = readSurface(
-        bounded ? wave : null,
+        wave,
         frame,
         second,
         [0, 1, 2].map((axis) => Array.from(corners).reduce((
@@ -163,19 +186,17 @@ export function driveMeshes(
           point,
         ) => sum + places[3 * point + axis] / corners.length, 0)),
       );
-      const share: number = bounded
-        ? Math.min(
-            left,
-            shareBelow(
-              Array.from(corners, (point) =>
-                [0, 1, 2].reduce(
-                  (sum, axis) => sum + surface[4 + 3 * axis] * (places[3 * point + axis] - surface[axis]),
-                  0,
-                ),
-              ),
+      const share: number = Math.min(
+        left,
+        shareBelow(
+          Array.from(corners, (point) =>
+            [0, 1, 2].reduce(
+              (sum, axis) => sum + surface[4 + 3 * axis] * (places[3 * point + axis] - surface[axis]),
+              0,
             ),
-          )
-        : left;
+          ),
+        ),
+      );
       before[cell] += share;
       return share;
     }
@@ -191,7 +212,9 @@ export function driveMeshes(
       function resist(corners: ArrayLike<number>, multiple: number): void {
       if (fluid.type !== "fluid") return;
       const out: readonly number[] = spread(corners);
-      const twice: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2);
+      const twice: number = Math.sqrt(
+        out[0] * out[0] + out[1] * out[1] + out[2] * out[2],
+      );
       if (twice === 0) return;
       const normal: readonly number[] = out.map((value) => value / twice);
       const [middle, goes]: readonly (readonly number[])[] = [places, speeds].map(
@@ -211,7 +234,7 @@ export function driveMeshes(
         (value, axis) => value - stream[axis],
       );
       const speed: number = Math.sqrt(
-        against[0] ** 2 + against[1] ** 2 + against[2] ** 2,
+        against[0] * against[0] + against[1] * against[1] + against[2] * against[2],
       );
       // Newtons for each metre per second along the normal.
       const rise: number = (fluid.density * multiple * twice * speed) / 4;
@@ -273,8 +296,7 @@ export function driveMeshes(
           );
           if (owners[corners[0]] !== matter) continue;
           const share: number = hold(corners, outer[matter], facet);
-          if (share > 0)
-            resist(corners, (share * readFace(one, matter)) / 2);
+          if (share > 0) resist(corners, (share * readFace(one, matter)) / 2);
         }
       }
     }

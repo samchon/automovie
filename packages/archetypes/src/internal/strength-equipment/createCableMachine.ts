@@ -15,9 +15,9 @@ import { touching } from "../contact-surfaces/touching";
 import { CABLE_MACHINE_UNITS } from "./CABLE_MACHINE_UNITS";
 import type { ICableMachineForm } from "./ICableMachineForm";
 import { STACK_GUIDE } from "./STACK_GUIDE";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 import { declareCableColumn } from "./declareCableColumn";
 import { declareCableSeat } from "./declareCableSeat";
-import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /** Declare a cable machine of one column or two, with or without a seat. */
 export function createCableMachine(

@@ -13,6 +13,9 @@ export interface ILeafPart {
    */
   readonly miss: IEnclosed;
 
+  /** The greatest miss that a value in it is known to have. Its bound can be greater. */
+  readonly reached: number;
+
   /** Whether the miss is bounded at every instant or only where it was read. */
   readonly by: "proof" | "samples";
 

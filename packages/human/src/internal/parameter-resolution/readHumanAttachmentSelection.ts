@@ -1,15 +1,20 @@
-import type { IAutoMovieHumanAppearance, IAutoMovieHumanError } from "@automovie/interface";
+import type {
+  IAutoMovieHumanAppearance,
+  IAutoMovieHumanError,
+} from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
 import { humanParameterError } from "./humanParameterError";
 
-const FORM = { fields: {
-  region: ["scalp", "brow", "lash"],
-  side: { optional: ["left", "right"] },
-  factory: "string",
-  revision: "string",
-} } as const;
+const FORM = {
+  fields: {
+    region: ["scalp", "brow", "lash"],
+    side: { optional: ["left", "right"] },
+    factory: "string",
+    revision: "string",
+  },
+} as const;
 
 /** Read only the selected implementations and retain unaffected sides. */
 export function readHumanAttachmentSelection(
@@ -19,7 +24,14 @@ export function readHumanAttachmentSelection(
   factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieHumanAppearance["attachments"] {
   if (!Array.isArray(input)) {
-    errors.push(humanParameterError("syntax", path, "a list of attachments", "Invalid attachment choices."));
+    errors.push(
+      humanParameterError(
+        "syntax",
+        path,
+        "a list of attachments",
+        "Invalid attachment choices.",
+      ),
+    );
     return undefined;
   }
   const result: IAutoMovieHumanAppearance.IAttachment[] = [];

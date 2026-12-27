@@ -80,7 +80,10 @@ export const APPLIANCE_BANDS: Readonly<
     door: AutoMovieArchetypeBand.value(
       "m",
       0.459,
-      noted(APPLIANCE_WASHER, "the door opened square projects its own width, 1049 less 590 mm"),
+      noted(
+        APPLIANCE_WASHER,
+        "the door opened square projects its own width, 1049 less 590 mm",
+      ),
     ),
     drumFlat: AutoMovieArchetypeBand.value("m", 0.2033, DRUM),
     drumDepth: AutoMovieArchetypeBand.value("m", 0.4746, DRUM),

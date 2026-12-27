@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
@@ -23,6 +23,8 @@ export function listLinkLocals(
   return links.map(({ parent }, link): IAutoMovieRigidTransform =>
     parent < 0
       ? placed[link]!
-      : AutoMovieGeometryRigidTransform.prepareRelative(placed[parent]!)(placed[link]!),
+      : AutoMovieGeometryRigidTransform.prepareRelative(placed[parent]!)(
+          placed[link]!,
+        ),
   );
 }

@@ -61,6 +61,28 @@ describe("fitMetaballComponent", (): void => {
     }
   });
 
+  test("fits an overlapping chain within its ball and iteration budgets", (): void => {
+    const truth: IAutoMovieMetaball.IBall[] = [
+      createMetaball("a", [0, 0, 0], 0.04, 4),
+      createMetaball("b", [0.05, 0.01, 0], 0.03, 8),
+      createMetaball("c", [0.09, 0.04, 0], 0.028, 12),
+      createMetaball("d", [0.1, 0.085, 0.01], 0.03, 6),
+      createMetaball("e", [0.07, 0.12, 0.02], 0.026, 16),
+    ];
+    const mesh: IAutoMovieMesh | null = AutoMovieGeometryMetaball
+      .prepare({ version: 1, balls: truth }).extract({ spacing: 0.004 }).value;
+    const surface: IMetaballSurface = prepareMetaballSurface(
+      metaballTriples(mesh!.positions, 1), metaballTriples(mesh!.indices!, 1), false, 1, 1,
+    );
+    const part: Artifact.IPart = fitMetaballComponent("body", surface, {
+      ...policy, toleranceMm: 1, maxElements: 12, maxIterations: 2000, maxSamples: 512,
+    }, never);
+    assert.equal(part.termination, "tolerance");
+    assert.ok(part.iterations > 0 && part.iterations <= 2000);
+    assert.ok(part.field!.balls.length >= 2 && part.field!.balls.length <= 12);
+    assert.equal(part.coverage, 1);
+  });
+
   test("scales with the surface", (): void => {
     // A power of two keeps every rounding of the smaller fit.
     const factor: number = 1024;

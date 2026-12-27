@@ -1,4 +1,7 @@
-import type { IAutoMovieModelRig, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 

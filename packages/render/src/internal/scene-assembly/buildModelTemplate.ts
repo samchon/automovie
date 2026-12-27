@@ -181,10 +181,8 @@ export function buildModelTemplate(
           bindSkinSlopes(geometry, slopes, table);
       }
     }
-    // What folds and strain add to a normal is read by the same program.
-    const skinSlopes: boolean =
-      slopes !== undefined ||
-      (bound !== null && Boolean(skin?.strain || skin?.correctives));
+    // What a solved surface adds to a normal is read by the same program.
+    const skinSlopes: boolean = slopes !== undefined || skin !== null;
     const colored: boolean = geo.hasAttribute("color");
     const weighted: boolean = geo.hasAttribute("reliefWeight");
     const dualQuaternion: boolean =
@@ -202,7 +200,12 @@ export function buildModelTemplate(
           readSparseMorphLayout(region.geometry) !== undefined,
       );
     const vertexDeformations: readonly IVertexDeformation[] =
-      listSkinDeformations({ dualQuaternion, skinRest, skinSlopes, sparseMorph });
+      listSkinDeformations({
+        dualQuaternion,
+        skinRest,
+        skinSlopes,
+        sparseMorph,
+      });
     let mat: THREE.MeshStandardMaterial;
     if (definition?.wear !== undefined) {
       // A worn material reads this geometry's own feature edges, so each
@@ -257,8 +260,7 @@ export function buildModelTemplate(
       copies:
         skin !== null &&
         rest !== null &&
-        part.geometry.type === "mesh" &&
-        (part.geometry.mesh.contact || skin.strain || skin.correctives)
+        part.geometry.type === "mesh"
           ? prepareCopies(part.geometry.mesh, [
               geo,
               ...regions.map(({ geometry }): THREE.BufferGeometry => geometry),
@@ -282,14 +284,19 @@ export function buildModelTemplate(
     });
   }
   return {
-    rest, parts, geometryFindings, morphBytes,
+    rest,
+    parts,
+    geometryFindings,
+    morphBytes,
     overlaps: listRigOverlaps(model, parts),
     skins: prepareSkins(model),
   };
 }
 
 /** Prepare the solving of the skins once, when a copy is first posed by itself. */
-function prepareSkins(model: IAutoMovieModel): () => AutoMovieGeometrySkinKeys.IModel {
+function prepareSkins(
+  model: IAutoMovieModel,
+): () => AutoMovieGeometrySkinKeys.IModel {
   let skins: AutoMovieGeometrySkinKeys.IModel | undefined;
   return () => (skins ??= AutoMovieGeometrySkinKeys.prepareModel(model));
 }

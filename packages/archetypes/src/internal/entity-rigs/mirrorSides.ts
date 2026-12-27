@@ -54,4 +54,3 @@ export function mirrorSides(
 function held(limit: ISidedJoint["twist"]): boolean {
   return limit?.least === 0 && limit.most === 0;
 }
-

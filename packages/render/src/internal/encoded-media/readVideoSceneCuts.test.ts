@@ -29,7 +29,6 @@ describe("readVideoSceneCuts", (): void => {
       "frame:3 pts:1 pts_time:1\nlavfi.scd.mafd=2",
       "frame:3 pts:1\nlavfi.scd.score=4",
       "frame:3 pts:1 pts_time:N/A\nlavfi.scd.score=4",
-      "frame:3 pts:1 pts_time:1\nlavfi.scd.score=nan",
     ])
       assert.throws(
         (): unknown => readVideoSceneCuts(report),

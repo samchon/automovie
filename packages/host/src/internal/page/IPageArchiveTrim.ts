@@ -8,6 +8,9 @@ export interface IPageArchiveTrim {
   /** The archives beyond the limit that stay because a server uses them. */
   readonly inUse: readonly IStoredPageArchive[];
 
+  /** Bytes of the archives that stay. */
+  readonly kept: number;
+
   /** Files of stopped preparations that were removed. */
   readonly leftovers: number;
 

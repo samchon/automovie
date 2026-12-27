@@ -46,6 +46,47 @@ const bar = (shape: object): { parts: Part[] } => ({
  * 2. A field whose name says nothing about its unit, such as `taper` or `gap`,
  *    is checked like a width.
  */
+test("shares nearer misses and exact lookups while keeping each absent quantity's path", (): void => {
+  for (const count of [2, 40])
+    for (const exact of [false, true])
+      for (const present of [false, true]) {
+        const fields: Record<string, unknown> = {
+          name: "row", draw: { family: "row" },
+          parts: Array.from({ length: count }, (_, i) => ({
+            id: "p" + i,
+            shape: {
+              type: "sphere",
+              radius: {
+                dimension: "rise",
+                model: { type: "reference", target: "model", id: "size", ...(exact && { scope: [] }) },
+              },
+            },
+          })),
+        };
+        const member = {
+          id: "row",
+          field: (name: string): unknown => Object.hasOwn(fields, name) ? { value: fields[name] } : undefined,
+        } as unknown as Member;
+        const calls: number[] = [];
+        const context = {
+          member(type: string, id: string, scope: readonly unknown[]) {
+            assert.equal(type, "model");
+            assert.equal(id, "size");
+            calls.push(scope.length);
+            return present && !scope.length ? member : undefined;
+          },
+        } as unknown as IAutoMovieCompilerQueryContext;
+        const issues = new ModelIssues();
+        const input = bindModel(context, member,
+          [{ type: "model", id: "outside" }, { type: "part", id: "inside" }],
+          DRAW, () => DRAW, issues);
+        assert.deepEqual(calls, exact ? [0] : [3, 2, 1, 0]);
+        assert.equal(input.parts.length, present ? count : 0);
+        assert.deepEqual(issues.errors.map(({ segments }) => segments),
+          present ? [] : Array.from({ length: count }, (_, i) => ["parts", i, "shape", "radius"]));
+      }
+});
+
 test("checks an expression against the unit of its field's type", (): void => {
   const { input, issues } = bind(bar({ taper: half }));
   assert.deepEqual(issues.errors, []);
@@ -121,6 +162,51 @@ test("reads the element and the rule of a pattern", (): void => {
       shifts: [0, 0.5], fill: { columns: 4, rows: 2 } } });
   assert.equal(refusal(pattern(weight, rise)).at, "parts.0.shape.element.width");
   assert.equal(refusal(pattern(rise, weight)).at, "parts.0.shape.rule.step.x");
+});
+
+/** Drawings of `count` parts that all hold one form. */
+const drawn = (count: number, form: object): object =>
+  ({ drawings: Array.from({ length: count }, (_, i) => ({ part: `p${i}`, form })) });
+
+test("evaluates a form that many drawings share once, whatever their number", (): void => {
+  const [few, many] = [2, 40].map((count): number => {
+    let reads: number = 0;
+    const { input, issues } = bind(drawn(count, {
+      type: "bevel",
+      get width(): object {
+        ++reads;
+        return rise;
+      },
+      height: 3, depth: 0.2, inset: 0.02,
+    }));
+    assert.deepEqual(issues.errors, []);
+    assert.deepEqual(input.drawings, Array.from({ length: count }, (_, i) =>
+      ({ part: `p${i}`, form: { type: "bevel", width: 0.2, height: 3, depth: 0.2, inset: 0.02 } })));
+    return reads;
+  });
+  assert.equal(many, few);
+});
+
+/**
+ * 1. Drawings that share a form stay their own and hold one evaluated form.
+ * 2. The form's fault is told at each drawing.
+ * 3. One value under two fields is read by the table of each.
+ * 4. Two equal elements of a list stay two, since a finding is placed by its element.
+ */
+test("keeps at every place what a shared value is there", (): void => {
+  const { drawings } = bind(drawn(3, { type: "bevel", width: rise, height: 3, depth: 0.2, inset: 0.02 })).input;
+  assert.equal(new Set(drawings).size, 3);
+  assert.equal(new Set(drawings!.map(({ form }) => form)).size, 1);
+  const faulty = { type: "bevel", width: 2, height: 3, depth: 0.2, inset: weight };
+  assert.deepEqual(bind(drawn(2, faulty)).issues.errors.map(({ segments }) => segments.join(".")),
+    ["drawings.0.form.inset", "drawings.1.form.inset"]);
+  // A direction takes a ratio and an offset takes metres.
+  const along = { x: half, y: 0, z: 0 };
+  assert.deepEqual(refusal({ sites: [{ id: "edge", at: { part: "bar", facing: { out: along }, offset: along } }] }),
+    { at: "sites.0.at.offset.x", reason: "Expected m, but was given a ratio" });
+  const coupling = { id: "pair" };
+  const [first, second] = bind({ rig: { couplings: [coupling, coupling] } }).input.rig!.couplings!;
+  assert.notEqual(first, second);
 });
 
 /**

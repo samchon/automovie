@@ -14,5 +14,9 @@ export function centreHumanLip(
   { cheilion }: IHumanFaceSideStations,
   full: number,
 ): number {
-  return AutoMovieGeometryUnitStepOperations.smoothstepBetween(cheilion[2], full * cheilion[2], out);
+  return AutoMovieGeometryUnitStepOperations.smoothstepBetween(
+    cheilion[2],
+    full * cheilion[2],
+    out,
+  );
 }

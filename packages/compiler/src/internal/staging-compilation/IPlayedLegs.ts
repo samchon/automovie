@@ -2,8 +2,11 @@ import type { IAutoMovieStagedMotion } from "@automovie/interface";
 import type {
   AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
+
+import type { IEditionLeg } from "./IEditionLeg";
 
 /** The movement of a whole staging, joined out of its legs. */
 export interface IPlayedLegs {
@@ -18,6 +21,12 @@ export interface IPlayedLegs {
    * or when something moved by itself in it.
    */
   readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
+
+  /** Events proved not to occur over their whole stated interval. */
+  readonly missedEvents?: AutoMovieKinematicsStagingReporting.IProps["missedEvents"];
+
+  /** Its legs for another edition of the staging, up to the first one from which that takes nothing over. */
+  readonly legs: readonly IEditionLeg[];
 
   /** Everything that moved by itself, in order of time for each request. */
   readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[];

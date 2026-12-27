@@ -40,7 +40,8 @@ export function measureSkinReaches(
     for (let vertex: number = 0; vertex < vertexRegions.length; ++vertex) {
       const region: number = vertexRegions[vertex]!;
       if (region >= 0)
-        regions[region] = Math.max(regions[region]!, distance(vertex, carriers[region]!));
+        regions[region] =
+          Math.max(regions[region]!, distance(vertex, carriers[region]!));
     }
   }
   const joints: number[] = [];

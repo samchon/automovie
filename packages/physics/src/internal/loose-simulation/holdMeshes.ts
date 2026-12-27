@@ -15,7 +15,6 @@ import { readEnd } from "./readEnd";
 import { readFrameTurn } from "./readFrameTurn";
 import { readGrips } from "./readGrips";
 import { readHold } from "./readHold";
-import { readOpen } from "./readOpen";
 import { readOpening } from "./readOpening";
 import { readRows } from "./readRows";
 import { readStrand } from "./readStrand";
@@ -33,9 +32,7 @@ const ZERO_MOMENT: readonly [number, number, number] = Object.freeze([0, 0, 0]);
  * A way through several places that is longer than its length pulls all of them with one force along it. While it is
  * shorter it does nothing.
  *
- * A tie keeps the rest distance along the current line of centres. Drawing two
- * surfaces to contact instead shortens only the gap outside their thickness.
- * The contact itself prevents compression.
+ * A tie keeps the rest distance along the current line of centres.
  *
  * @reference [Müller et al.](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf)
  *   distance constraint, equations 10 and 11.
@@ -78,7 +75,8 @@ export function holdMeshes(
         totals[at + 4]! += moment[1]!;
         totals[at + 5]! += moment[2]!;
       }
-      if (checkBreaks && !jumped && !isBorne(breaks, force, moment)) parted.push(hold);
+      if (checkBreaks && !jumped && !isBorne(breaks, force, moment))
+        parted.push(hold);
     }
     if (
       over === undefined &&
@@ -125,7 +123,9 @@ export function holdMeshes(
           let fy: number;
           let fz: number;
           if (spec.gap === undefined) {
-            let opening: readonly [number, number, number] | undefined = cache?.openings.get(hold);
+            let opening: readonly [number, number, number] | undefined = cache?.openings.get(
+              hold,
+            );
             if (opening === undefined) {
               opening = readOpening(one, spec, before, begin, second);
               cache?.openings.set(hold, opening);
@@ -135,17 +135,7 @@ export function holdMeshes(
             fz = (places[a3 + 2]! - opening[2] - places[b3 + 2]!) / denom;
           } else {
             const gap: number = measurePair(places, pa, pb);
-            let target: number;
-            if (spec.gap === "contact") {
-              target = one.radii[pa]! + one.radii[pb]!;
-              if (gap <= target) continue;
-              const open: number = readOpen(spec, second);
-              if (open > 0) {
-                const remaining: number = Math.max(0, measurePair(before.places, pa, pb) - target);
-                target += remaining * (open / readOpen(spec, begin));
-                if (gap <= target) continue;
-              }
-            } else target = spec.gap;
+            const target: number = spec.gap;
             if (gap === target) continue;
             // Coincident ends retain their last direction if one is known.
             // Otherwise the unmet length remains visible to the residual check.
@@ -200,7 +190,9 @@ export function holdMeshes(
           const ox: number = directions[0]!;
           const oy: number = directions[1]!;
           const oz: number = directions[2]!;
-          const way = far.frame ? turnVector(far.frame, { x: ox, y: oy, z: oz }, 1) : [ox, oy, oz];
+          const way = far.frame
+            ? turnVector(far.frame, { x: ox, y: oy, z: oz }, 1)
+            : [ox, oy, oz];
           const wx: number = way[0]!;
           const wy: number = way[1]!;
           const wz: number = way[2]!;
@@ -262,16 +254,28 @@ export function holdMeshes(
       const way = { ...one.holds[hold], over };
       const read = readStrand(one, way, places, states, second);
       const { stops } = read;
-      const { miss, give: soft } = yieldStrand(one, way, read, give, before, begin, second);
+      const { miss, give: soft } = yieldStrand(
+        one,
+        way,
+        read,
+        give,
+        before,
+        begin,
+        second,
+      );
       if (miss <= 0) continue;
-      const pulled: ICondition["pulled"] = stops.map(({ end, place, way }) => ({
+      const pulled: ICondition["pulled"] = stops.map((
+        { end, known, place, way },
+      ) => ({
         way: [...way, 0, 0, 0],
-        grips: gripEnd(one, activeNodes, end, 1, place, places, states, second).grips,
+        grips: gripEnd(one, activeNodes, end, 1, place, places, states, second, known).grips,
       }));
-      const [pull]: Float64Array = pullRows(sweep, [{ pulled, miss, give: soft }]);
+      const [pull]: Float64Array = pullRows(sweep, [
+        { pulled, miss, give: soft },
+      ]);
       part([pull, 0, 0], [0, 0, 0]);
-      for (const { end, place, way: [x, y, z] } of stops)
-        loads.push(...loadEnd(one, end, { statement, point: place, force: [-pull * x, -pull * y, -pull * z], moment: [0, 0, 0] }, places, states, second));
+      for (const { end, known, place, way: [x, y, z] } of stops)
+        loads.push(...loadEnd(one, end, { statement, point: place, force: [-pull * x, -pull * y, -pull * z], moment: [0, 0, 0] }, places, states, second, known));
       continue;
     }
 
@@ -283,8 +287,8 @@ export function holdMeshes(
       second,
     );
     const grips: readonly ILooseGrip[] = [
-      ...gripEnd(one, activeNodes, a, 1, near.place, places, states, second).grips,
-      ...gripEnd(one, activeNodes, b, -1, near.place, places, states, second).grips,
+      ...gripEnd(one, activeNodes, a, 1, near.place, places, states, second, near).grips,
+      ...gripEnd(one, activeNodes, b, -1, near.place, places, states, second, far).grips,
     ];
     const [ox, oy, oz] = readOpening(
       one,
@@ -352,10 +356,10 @@ export function holdMeshes(
       conditions.reduce((sum, { way }, row) => sum + pulls[row] * way[axis], 0),
     );
     part(force, force.slice(3));
-    for (const [end, sign] of [[a, -1], [b, 1]] as const)
+    for (const [end, sign, known] of [[a, -1, near], [b, 1, far]] as const)
       loads.push(...loadEnd(one, end, {
         statement, point: near.place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * force[3], sign * force[4], sign * force[5]],
-      }, places, states, second));
+      }, places, states, second, known));
   }
   return { loads, parted };
 }

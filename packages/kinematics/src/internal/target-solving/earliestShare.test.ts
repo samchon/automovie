@@ -12,11 +12,11 @@ const WAY = 40;
 const ALLOWANCE: number = 180 / Math.PI / 1000;
 
 /** The step that is found, how far it runs on behind its target, and how many shapes were asked. */
-const find = (room: number, allowance: number = ALLOWANCE) => {
+const find = (room: number, allowance: number = ALLOWANCE, gains?: boolean) => {
   let asked: number = 0;
   const found = earliestShare(
     { shapeStep: (props) => { asked += 1; return AutoMovieKinematicsEasedStep.shape(props); } },
-    PEAK, WAY, room, allowance,
+    PEAK, WAY, room, allowance, gains,
   );
   assert.ok(found.success);
   return { step: found.value, beyond: WAY / found.value.done - WAY, asked };
@@ -29,6 +29,19 @@ describe("The earliest share at which a freedom may meet its target", (): void =
 
   test("without a bound it is met when the movement is fastest", (): void => {
     assert.equal(find(Infinity, 0).asked, 1);
+  });
+
+  // A movement that is fastest in its middle has gone half of its way there, so it runs on as far as it has come.
+  test("one that may still gain speed takes the whole room, and what no other movement can reach without a bound", (): void => {
+    const even: number = find(Infinity, 0).step.product;
+    for (const room of [WAY / 2, 2 * WAY, 5 * WAY]) {
+      const { step, beyond } = find(room, ALLOWANCE, true);
+      near(beyond, room, ALLOWANCE, `the way behind the target in a room of ${room}`);
+      assert.equal(step.product > even, room > WAY);
+    }
+    const { product } = find(Infinity, 0, true).step;
+    assert.ok(product < 3);
+    near(product, 3, 1e-5, "the product of an even gain of acceleration");
   });
 
   test("without any room it still arrives with a speed, which carries it no farther than the allowance", (): void => {

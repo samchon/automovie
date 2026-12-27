@@ -13,6 +13,10 @@
  * - 1000 for the first other goal, path or keys, then 1001, 1002 and so on in
  *   the author's order.
  *
+ * A wish for one axis of a joint leaves its other axes free as long as it can be met. Where
+ * stronger ranks do not let it be met, the other axes of that joint count beside it and stay
+ * where they are, so a leg does not turn about its own length to spare its knee.
+ *
  * An addition has no rank and stands below all of them. A base has none either and
  * stands below the additions.
  *

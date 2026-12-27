@@ -5,9 +5,12 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { EXERCISE_MAT_SIZES } from "../../internal/training-apparatus/EXERCISE_MAT_SIZES";
 import { EXERCISE_MAT_UNITS } from "../../internal/training-apparatus/EXERCISE_MAT_UNITS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import { createExerciseMat } from "../../internal/training-apparatus/createExerciseMat";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** An exercise mat for yoga, stretching or floor work. */
 export namespace AutoMovieArchetypeExerciseMat {
@@ -74,7 +77,7 @@ export namespace AutoMovieArchetypeExerciseMat {
   }
 
   /** What every mat may have besides its sizes. */
-  export interface IMat {
+  export interface IMat extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** The mat rolled up as it is carried; laid out when absent. */
@@ -107,6 +110,9 @@ export namespace AutoMovieArchetypeExerciseMat {
    * exercise. Rolled up it rests on the floor over the origin, its width along
    * `X`, and `roll` is where a hand or an arm closes round it.
    *
+   * Use `detail: "high"` for the eased edges of a mat laid out and for the turns of one
+   * rolled up. A mat that gives under a load keeps its plain form.
+   *
    * @param params Any measure of this specimen, its roll and how far it gives.
    * @param seed Selects remaining catalogue or regulation dimensions.
    * @returns A model declaration for the compiler.
@@ -118,7 +124,14 @@ export namespace AutoMovieArchetypeExerciseMat {
     AutoMovieArchetypeExerciseMat.Affordance,
     AutoMovieArchetypeExerciseMat.Dimension
   > {
-    return createExerciseMat(params, seed);
+    const { detail, ...mat } = params;
+    return dressModel(
+      createExerciseMat(mat, seed),
+      detail,
+      mat.rolled === undefined
+        ? TRAINING_DRESSES.exerciseMat
+        : TRAINING_DRESSES.rolledMat,
+    );
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

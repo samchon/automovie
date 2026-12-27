@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { cutSeconds } from "../least-work/cutSeconds";
-import { wayCurves } from "../least-work/wayCurves";
+import { prepareWayCurves } from "../least-work/prepareWayCurves";
 import type { IRollingPair } from "./IRollingPair";
 
 /**
@@ -27,15 +27,21 @@ export function rollingCuts(
       piece.interval.end,
     ]),
   );
+  const curvesOver: ReturnType<typeof prepareWayCurves> = prepareWayCurves(
+    staging,
+    pieces,
+    [flat, round],
+  );
   const cuts: number[] = [seams[0]!];
   for (let index: number = 1; index < seams.length; ++index) {
     const part: IAutoMovieMotionInterval = {
       start: seams[index - 1]!,
       end: seams[index]!,
     };
-    const curves = wayCurves(staging, pieces, null, [flat, round], part);
+    const curves = curvesOver(null, part);
     if (typeof curves === "string") return curves;
-    cuts.push(...cutSeconds(curves, part, []).slice(1));
+    const seconds = cutSeconds(curves, part, []);
+    for (let i = 1; i < seconds.length; ++i) cuts.push(seconds[i]!);
   }
   return cuts;
 }

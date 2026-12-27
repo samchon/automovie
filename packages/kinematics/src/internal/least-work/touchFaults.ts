@@ -8,7 +8,6 @@ import type { IFaults } from "./IFaults";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
 import type { IStatementLook } from "./IStatementLook";
-import { followRound } from "./followRound";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
@@ -22,6 +21,7 @@ import { weighRows } from "./weighRows";
  * it. Outside of the staging nothing moves, and there the speed stays open.
  *
  * @param speed The stated speed, metres per second.
+ * @param rolledOf Gives the round side of the relation.
  */
 export function touchFaults(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -29,6 +29,7 @@ export function touchFaults(
   edge: "begin" | "end",
   speed: number,
   second: number,
+  rolledOf: () => IStatementLook["rolled"],
 ): IFaults {
   const { schedule: { seconds }, staging } = props;
   const statement = staging.statements[number]!.statement as AutoMovieResolvedNumbers<IAutoMovieStagingRelation>;
@@ -42,7 +43,7 @@ export function touchFaults(
     number,
     wanted: null,
     bounds: new Map(),
-    rolled: followRound(props, number),
+    rolled: rolledOf(),
   };
   return searchFaults({
     parts: [{ start: second, end: second, still: true }],

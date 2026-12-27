@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieRig,
@@ -103,7 +104,7 @@ describe("What two sides that touch do at one second", (): void => {
     assert.ok(slip < NEAR);
     for (const one of along) assert.ok(Math.abs(one - 2) < NEAR, `${along}`);
     // It touches along a line as wide as the tyre.
-    assert.ok(Math.hypot(point.x, point.y) < NEAR);
+    assert.ok(M.hypot(point.x, point.y) < NEAR);
     assert.ok(Math.abs(point.z) < RADIUS / 5 + NEAR);
   });
 

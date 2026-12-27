@@ -10,16 +10,19 @@ import type {
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { readTracks } from "../frame-reading/readTracks";
 import { trackKnots } from "../frame-reading/trackKnots";
 import { holdingRelations } from "../statement-measuring/holdingRelations";
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
+import { coordinatesOnWay } from "./coordinatesOnWay";
 import { curveKnots } from "./curveKnots";
 import { firstLaid } from "./firstLaid";
-import { frameLeaves } from "./frameLeaves";
+import { frameUnknowns } from "./frameUnknowns";
 import { joinedRelations } from "./joinedRelations";
+import { leafBodies } from "./leafBodies";
 import { poseBody } from "./poseBody";
 import { readsMass } from "./readsMass";
 
@@ -48,24 +51,40 @@ export function movingFrame(
   const late: readonly IDelayedPlace[] = innerFrames(frame, "delayed").map(
     (one) => ({ frame: one, way: movingFrame(ground, one.of[0]!) }),
   );
+  const mass: boolean = readsMass(frame);
+  // Only a mass asks who holds whom, so any other frame rests on the same links at every second.
   const bodies: ReadonlySet<number> = new Set(
-    frameLeaves(staging, joinedRelations(staging), frame).map(
-      ({ body }): number => body,
-    ),
+    leafBodies(mass ? joinedRelations(staging) : [], frame),
+  );
+  // Only what lies between a root and the link of the frame moves it. A mass counts every joint of its bodies.
+  const asked: ReadonlyMap<number, ReadonlySet<number>> = coordinatesOnWay(
+    staging,
+    pieces,
+    frameUnknowns(staging, frame).filter(({ body }) => bodies.has(body)),
+    mass ? bodies : undefined,
   );
   return {
     knots: [
       ...pieces
-        .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body))
+        .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body) || asked.has(body))
         .flatMap((
-          { place, attitude, coordinates, parted = [] }: IAutoMovieResolvedPieces,
-        ): number[] =>
-          [place, attitude, ...coordinates, ...parted.flatMap((one) => [one.place, one.attitude])].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
+          { body, place, attitude, coordinates, parted = [] }: IAutoMovieResolvedPieces,
+        ): number[] => {
+          const own: ReadonlySet<number> | undefined = asked.get(body);
+          return [
+            place, attitude, ...coordinates.filter((_, coordinate) => own?.has(coordinate) ?? true),
+            ...parted.flatMap((one) => [one.place, one.attitude]),
+          ].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)));
+        }),
       ...trackKnots(tracks, [frame]),
       ...late.flatMap(({ frame: { rule }, frame: one, way }) => {
         const wait: number = rule.type === "delayed" ? rule.seconds : 0;
         const { second } = delayedSecond(one, -Infinity, "right", -Infinity, firstOf);
-        return [second, ...way.knots].filter(Number.isFinite).map((knot) => knot + wait);
+        // A frame with no first body has no start to delay.
+        const knots: number[] = second === -Infinity ? [] : [second + wait];
+        for (const knot of way.knots)
+          if (knot !== -Infinity && knot !== Infinity) knots.push(knot + wait);
+        return knots;
       }),
     ],
     read: (
@@ -79,13 +98,12 @@ export function movingFrame(
         if (typeof there === "string") return there;
         before.push({ frame: one, at: there.at, ...(then.stands ? {} : { velocity: there.velocity }) });
       }
-      const mass: boolean = readsMass(frame);
       const relations = mass ? holdingRelations(staging, schedule.seconds, second, side) : [];
       const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map((): null => null);
       const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-      for (const { body } of frameLeaves(staging, relations, frame)) {
+      for (const body of mass ? leafBodies(relations, frame) : bodies) {
         if (body < 0 || links[body] !== null) continue;
-        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen);
+        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked);
         if (typeof pose === "string") return pose;
         const swept = AutoMovieKinematicsTreeSweep.sweep({ rig: staging.bodies[body]!.rig, pose, want: { velocities: true, mass } });
         if (!swept.success) return swept.errors[0]!.reason;
@@ -136,9 +154,16 @@ function keepFrames(
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
   for (const one of innerFrames(frame, "held")) {
     const second: number | undefined = ground.schedule.seconds[one.moment];
-    if (second === undefined || Number.isNaN(second))
+    if (second === undefined || second === Infinity)
       return "The frame stays where it was at a moment that never comes.";
-    const before: IPlaceState | string = movingFrame(ground, one.of[0]!).read(
+    const from = piecesFromStart(
+      ground.staging,
+      ground.schedule.seconds,
+      ground.pieces,
+      second,
+    );
+    if (!from.success) return from.errors[0]!.reason;
+    const before: IPlaceState | string = movingFrame({ ...ground, pieces: from.value }, one.of[0]!).read(
       second,
       "right",
     );
@@ -155,6 +180,7 @@ function innerFrames(
 ): readonly IAutoMovieResolvedFrameDerived[] {
   if (frame.type !== "derived") return [];
   const { type } = frame.rule;
-  if (type === "held" || type === "delayed") return type === rule ? [frame] : [];
+  if (type === "held" || type === "delayed")
+    return type === rule ? [frame] : [];
   return frame.of.flatMap((one) => innerFrames(one, rule));
 }

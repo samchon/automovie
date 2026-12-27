@@ -1,8 +1,8 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 
-import type { ChannelFields } from "./ChannelFields";
 import { CHANNEL_BOUNDS } from "./CHANNEL_BOUNDS";
 import { CHANNEL_VALUES } from "./CHANNEL_VALUES";
+import type { ChannelFields } from "./ChannelFields";
 import { heldChannel } from "./heldChannel";
 import { numberChannel } from "./numberChannel";
 
@@ -16,5 +16,7 @@ export const CAMERA_CHANNELS: ChannelFields<IAutoMovieCamera> = {
   projection: heldChannel("a projection, which holds for the shot"),
   near: numberChannel("m", CHANNEL_BOUNDS.aboveZero),
   far: numberChannel("m", CHANNEL_BOUNDS.aboveZero),
-  depthPrecision: heldChannel("a demand on the depth buffer, which is made before it plays"),
+  depthPrecision: heldChannel(
+    "a demand on the depth buffer, which is made before it plays",
+  ),
 };

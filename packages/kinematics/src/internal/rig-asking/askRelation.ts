@@ -36,13 +36,12 @@ export function askRelation(
   ranges: readonly IAutoMovieRigRange[],
   most: number,
   errors: StagedFinding[],
+  prepare: typeof AutoMoviePhysicsClearancePreparing.prepare = AutoMoviePhysicsClearancePreparing.prepare,
 ): AutoMovieKinematicsRigAsking.IAnswer {
   if (ask.missing !== null) return answerRelation(rig, ask, [], null);
   const { links, numbers } = linkPieces(rig, [ask]);
   // The proof leaves a pair with a broken solid untested and says why, and answers the others.
-  const bodies: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> = AutoMoviePhysicsClearancePreparing.prepare(
-    { links },
-  );
+  const bodies = prepare({ links });
   if (!bodies.success) errors.push(...bodies.errors);
   const { tolerance } = ask;
   const task: IRelationTask = {

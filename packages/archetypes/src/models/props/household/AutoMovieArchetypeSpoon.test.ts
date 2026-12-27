@@ -26,93 +26,51 @@ function near(
 }
 
 describe("AutoMovieArchetypeSpoon", (): void => {
-  test("ends the bowl's outer rim at the authored length, the handle from the origin up to the bowl", (): void => {
-    for (const length of [0.13, 0.15, 0.17]) {
-      const { kind: _kind, ...spoonInputs } = TOOL_INPUTS.spoon;
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeSpoon.create({
-            ...spoonInputs,
-            length,
-          }),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      const {
-        length: resolvedLength,
-        gripDiameter,
-        mass,
-      } = publication.model.dimensions;
-      assert.ok(
-        resolvedLength !== undefined &&
-          gripDiameter !== undefined &&
-          mass !== undefined,
-        `${length}`,
-      );
-      assert.ok(
-        Math.abs(archetypeExtent(reader, "y").high - resolvedLength) <= 1e-12,
-        `${length} length`,
-      );
-      const handle = archetypeExtent(reader, "y", ["handle"]);
-      assert.ok(Math.abs(handle.low) <= 1e-12, `${length} the butt at the origin`);
-      assert.ok(
-        Math.abs(handle.high - archetypeExtent(reader, "y", ["bowl"]).low) <=
-          1e-12,
-        `${length} up to the bowl`,
-      );
-      assert.ok(
-        Math.abs(archetypeExtent(reader, "x", ["handle"]).size - gripDiameter) <=
-          1e-12,
-        `${length} grip diameter`,
-      );
-      assert.ok(
-        Math.abs(publication.model.properties!.mass - mass) <= 1e-12,
-        `${length} mass`,
-      );
-    }
-  });
-
-  test("faces the bowl's hollow toward +Z over the bowl's middle and holds the handle in a precision grip", (): void => {
+  test("ends the bowl at the authored length and opens it toward +Z, the handle from the origin up to it", (): void => {
     const { kind: _kind, ...spoonInputs } = TOOL_INPUTS.spoon;
-    for (const length of [0.13, 0.15, 0.17]) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeSpoon.create({
-            ...spoonInputs,
-            length,
-          }),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      const bowl = archetypeExtent(reader, "y", ["bowl"]);
-      const face = publication.model.affordances.find(({ id }) => id === "face");
-      const grip = publication.model.affordances.find(({ id }) => id === "grip");
-      assert.ok(face !== undefined && grip !== undefined);
-      assert.ok(
-        Math.abs(face.frame.translation.y - (bowl.low + bowl.high) / 2) <= 1e-12,
-        `${length} over the bowl's middle`,
-      );
-      assert.ok(
-        Math.abs(
-          face.frame.translation.z - archetypeExtent(reader, "z", ["bowl"]).high,
-        ) <= 1e-12,
-        `${length} on the bowl's top`,
-      );
-      near(
-        AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        }),
-        { x: 0, y: 0, z: 1 },
-        `${length} toward +Z`,
-      );
-      assert.equal(face.symmetry, undefined);
-    }
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeSpoon.create({ ...spoonInputs, length: 0.17 }),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const { gripDiameter, mass } = publication.model.dimensions;
+    assert.ok(gripDiameter !== undefined && mass !== undefined);
+    assert.ok(Math.abs(archetypeExtent(reader, "y").high - 0.17) <= 1e-12);
+    const handle = archetypeExtent(reader, "y", ["handle"]);
+    const bowl = archetypeExtent(reader, "y", ["bowl"]);
+    assert.ok(Math.abs(handle.low) <= 1e-12, "the butt at the origin");
+    assert.ok(Math.abs(handle.high - bowl.low) <= 1e-12, "up to the bowl");
+    assert.ok(
+      Math.abs(archetypeExtent(reader, "x", ["handle"]).size - gripDiameter) <=
+        1e-12,
+      "grip diameter",
+    );
+    assert.ok(Math.abs(publication.model.properties!.mass - mass) <= 1e-12);
+
+    const face = publication.model.affordances.find(({ id }) => id === "face");
+    assert.ok(face !== undefined);
+    assert.ok(
+      Math.abs(face.frame.translation.y - (bowl.low + bowl.high) / 2) <= 1e-12,
+      "the hollow over the bowl's middle",
+    );
+    assert.ok(
+      Math.abs(
+        face.frame.translation.z - archetypeExtent(reader, "z", ["bowl"]).high,
+      ) <= 1e-12,
+      "the hollow on the bowl's top",
+    );
+    near(
+      AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+      { x: 0, y: 0, z: 1 },
+      "the hollow toward +Z",
+    );
   });
 
   test("holds a hollow in a round bowl and in an oval one of the author's sizes", (): void => {

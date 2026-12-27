@@ -209,4 +209,18 @@ test("independent clips share a clock and may borrow one scratch row", (): void 
     read(): never { throw new Error("no world requested"); },
   });
   assert.deepEqual(sample(0, "at"), [[1, 0, 0], [2, 0, 0]]);
+  const one = { ...clip("one", 1), breaks: [1] };
+  const two = { ...clip("two", 2), breaks: [0, 1] };
+  for (const [channels, additional, expected] of [
+    [[], [one, two], [0, 1]],
+    [[], [one, clip("two", 2)], undefined],
+    [[prop], [one, two], undefined],
+  ] as const) {
+    const joined = AutoMovieRenderExport.prepareClip({
+      id: "joined", duration: 1, channels, additional,
+      read(): never { throw new Error("preparation must not sample"); },
+    });
+    assert.ok(joined.success);
+    assert.deepEqual(joined.value.breaks, expected);
+  }
 });

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const DISTANCE: number = 0.001001;
 
 /** Whether a number is the expected one, by default within the tolerance for places. */
-export function assertNear(actual: number, expected: number, what: string, error: number = DISTANCE): void {
-  assert.ok(Math.abs(actual - expected) <= error, `${what}: ${actual} is not ${expected} within ${error}`);
+export function assertNear(actual: number, expected: number, what: string | (() => string), error: number = DISTANCE): void {
+  if (Math.abs(actual - expected) <= error) return;
+  assert.fail(`${typeof what === "string" ? what : what()}: ${actual} is not ${expected} within ${error}`);
 }

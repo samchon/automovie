@@ -5,8 +5,6 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BIN_UNITS } from "./BIN_UNITS";
 
-type Dimension = AutoMovieArchetypeBin.Dimension;
-
 /**
  * One of a container's read models, or its author's own sizes.
  *
@@ -45,3 +43,5 @@ export function chooseBinModel(
     },
   );
 }
+
+type Dimension = AutoMovieArchetypeBin.Dimension;

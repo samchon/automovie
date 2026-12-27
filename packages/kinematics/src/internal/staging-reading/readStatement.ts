@@ -75,6 +75,8 @@ export function readStatement(
   };
   checkStatement(reading, entry, statement, moved);
   if (errors.length > before) return null;
+  const omitted: boolean =
+    statement.type === "relation" && statement.friction === undefined;
   statement = fillDefaults(reading, segments, statement, moved);
   if (reading.closed === false)
     boundStatement(reading, entry, statement, from, to, moved);
@@ -82,6 +84,9 @@ export function readStatement(
     address,
     location: node.location,
     statement,
+    ...(omitted && statement.type === "relation" && statement.friction !== undefined
+      ? { materialFriction: true as const }
+      : {}),
     from,
     to,
     cuts: Int32Array.from(new Set(stops)),

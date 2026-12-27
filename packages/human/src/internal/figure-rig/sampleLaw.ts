@@ -15,25 +15,34 @@ export function sampleLaw(
   read: (at: number) => number,
   miss: number,
 ): readonly ILawSample[] {
-  const first: ILawSample = { at: from, value: read(from) };
+  const first: ILawSample = sample(from);
+  const last: ILawSample = sample(to);
   const samples: ILawSample[] = [first];
-  divide(first, { at: to, value: read(to) });
+  divide(first, inside(first, last, 0.5), last);
   return samples;
 
-  function divide(low: ILawSample, high: ILawSample): void {
-    const inner: readonly ILawSample[] = [0.25, 0.5, 0.75].map(
-      (part): ILawSample => {
-        const at: number = low.at + part * (high.at - low.at);
-        return { at, value: read(at) };
-      },
-    );
+  function sample(at: number): ILawSample {
+    return { at, value: read(at) };
+  }
+
+  function inside(low: ILawSample, high: ILawSample, part: number): ILawSample {
+    return sample(low.at + part * (high.at - low.at));
+  }
+
+  /** The quarters of a stretch are the middles of its halves, so no place is read twice. */
+  function divide(low: ILawSample, middle: ILawSample, high: ILawSample): void {
+    const inner: readonly ILawSample[] = [
+      inside(low, high, 0.25),
+      middle,
+      inside(low, high, 0.75),
+    ];
     const straight: boolean = inner.every(({ value }, index): boolean =>
       Math.abs(value - low.value - ((index + 1) / 4) * (high.value - low.value)) <= miss);
     if (straight || high.at - low.at <= miss) {
       samples.push(high);
       return;
     }
-    divide(low, inner[1]!);
-    divide(inner[1]!, high);
+    divide(low, inner[0]!, middle);
+    divide(middle, inner[2]!, high);
   }
 }

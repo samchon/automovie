@@ -5,14 +5,11 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
 import { rigidFrameLink } from "./rigidFrameLink";
-
-type Course = AutoMovieKinematicsPathLaying.ICourse;
 
 /**
  * Give a route that follows bodies in height the grounds of these bodies, or answer `null` when there are
@@ -25,7 +22,7 @@ type Course = AutoMovieKinematicsPathLaying.ICourse;
  * @param within The frame in which it is stated.
  */
 export function heightsOfWay(
-  { passes, staging }: { readonly passes: Pick<IPasses, "tell">; readonly staging: IAutoMovieResolvedStaging },
+  { passes, staging }: { readonly passes: Pick<IPasses, "tell" | "prepareClearance">; readonly staging: IAutoMovieResolvedStaging },
   course: Course["course"],
   frame: IAutoMovieResolvedFrame,
   within: IAutoMovieResolvedFrame,
@@ -54,13 +51,20 @@ export function heightsOfWay(
     );
     return { course: plain, heights: null };
   }
-  return { course, heights: { grounds, span: spanOnGround(staging, frame) } };
+  return {
+    course,
+    heights: { grounds, span: spanOnGround(passes, staging, frame) },
+  };
 }
+
+type Course = AutoMovieKinematicsPathLaying.ICourse;
 
 function isWorld(frame: IAutoMovieResolvedFrame): boolean {
   if (frame.type !== "fixed" || frame.body !== -1) return false;
   const { position, rotation: { x, y, z } } = frame.transform;
-  return [position.x, position.y, position.z, x, y, z].every((one) => one === 0);
+  return [position.x, position.y, position.z, x, y, z].every(
+    (one) => one === 0,
+  );
 }
 
 /**
@@ -68,6 +72,7 @@ function isWorld(frame: IAutoMovieResolvedFrame): boolean {
  * wide as the solids of the link are. What has neither feels every form that the tolerance knows.
  */
 function spanOnGround(
+  { prepareClearance }: Pick<IPasses, "prepareClearance">,
   { bodies, staging: { tolerance } }: IAutoMovieResolvedStaging,
   frame: IAutoMovieResolvedFrame,
 ): number {
@@ -86,15 +91,6 @@ function spanOnGround(
     ),
   );
   if (apart > tolerance.distance) return apart;
-  const { id } = rig.links[link.link]!;
-  const radius: number = AutoMoviePhysicsClearancePreparing.prepare({
-    links: [
-      {
-        parent: -1,
-        line: null,
-        solids: rig.rig.links.find((one) => one.id === id)!.solids,
-      },
-    ],
-  }).value.balls[3]!;
-  return Math.max(tolerance.distance, 2 * radius);
+  const { balls } = prepareClearance("width", { rigs: [rig] }).value!.bodies;
+  return Math.max(tolerance.distance, 2 * balls[4 * link.link + 3]!);
 }

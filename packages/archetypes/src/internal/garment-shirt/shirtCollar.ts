@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
@@ -24,7 +24,7 @@ const SIDES = ["left", "right"] as const;
  *
  * The band runs along the whole neckline, `<side>.neckline` from the centre back to
  * the centre front, and the leaf along the band. The leaf starts turned down over the
- * band. It reads the figure `shoulderRise` of the shirt. It shows its inner side, so its sites are stated there.
+ * band. It reads the figure `back.shoulderRise` of the shirt. It shows its inner side, so its sites are stated there.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): two cloths, both
  *   interlined
@@ -47,7 +47,7 @@ export function shirtCollar(
   const placement = (above: number) => ({
     translation: {
       x: 0,
-      y: { at: leafWidth + above, plus: { shoulderRise: 1 } },
+      y: { at: leafWidth + above, plus: { "back.shoulderRise": 1 } },
       z: GARMENT_STAND.collar.back,
     },
     around: "neck" as const,
@@ -117,7 +117,6 @@ export function shirtCollar(
         above: 0,
         reason: "a collar stands up and turns down",
       }),
-      ...garmentLimits("collar.leaf", shape, ["angle", "flare", "bend", "handle", "hinge", "roll"], { reason: "a share is a finite number" }),
       ...(spacing === undefined ? [] : [
         { path: "collar.spacing", value: spacing, above: 0, reason: "a measure is positive" },
       ]),

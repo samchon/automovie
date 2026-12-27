@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -37,6 +38,18 @@ const CUTS = [
 ] as const;
 
 /**
+ * Places across a filled sail in half widths, each with its share of the belly there and its
+ * thickness in canvases. A design choice.
+ */
+const FILL = [
+  [-1, 0.7, 3],
+  [-0.5, 0.94, 1],
+  [0, 1, 1],
+  [0.5, 0.94, 1],
+  [1, 0.7, 3],
+] as const;
+
+/**
  * Masts from aft to fore, each with its yards across its fore side at equal
  * steps and a sail that hangs under each yard, down to the next one.
  *
@@ -67,8 +80,11 @@ export function declareShipSails({
       1 / yards,
       difference<Dimension>(scaled<Dimension>(top, height), own("sailFoot")),
     );
+    let share = 1;
     return Array.from({ length: yards }, (_, tier) => {
-      const wide: Expr = scaled<Dimension>((1 - taper) ** tier, own("yardLength"));
+      // Each yard is shorter than the one below it by the taper.
+      if (tier !== 0) share *= 1 - taper;
+      const wide: Expr = scaled<Dimension>(share, own("yardLength"));
       return {
         id: `${mast}-${tier}` as const,
         // Against the mast's fore side.
@@ -88,6 +104,28 @@ export function declareShipSails({
     });
   });
   return {
+    // Filled cloth, deepest in its middle, between the bolt ropes along both of its sides.
+    drawings: () => (sheet !== undefined ? [] : sails).map((
+      { id, z, yard, width, drop },
+    ) => ({
+      part: `sail-${id}`,
+      form: Sketch.loft<Dimension>([...CUTS].reverse().map(([down, filled]) => {
+        const face = (side: 1 | -1) => FILL.map(([across, share, thick]) => ({
+          point: [
+            scaled<Dimension>(0.5 * across, width),
+            sum<Dimension>(
+              sum<Dimension>(z, scaled<Dimension>(filled * share, own("sailBelly"))),
+              scaled<Dimension>(0.5 * side * thick, canvas),
+            ),
+          ] as const,
+          ...(across === 1 || across === -1 ? { corner: true } : {}),
+        }));
+        return Sketch.section<Dimension>(
+          difference<Dimension>(difference<Dimension>(yard, radius), scaled<Dimension>(down, drop)),
+          [...face(-1), ...face(1).reverse()],
+        );
+      })),
+    })),
     parts: [
       ...declareBars<Dimension>([
         ...rig.map(({ at, height }, mast) => ({

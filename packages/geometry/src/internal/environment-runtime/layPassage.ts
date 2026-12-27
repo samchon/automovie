@@ -110,8 +110,17 @@ export function layPassage(
   const base: number = Math.min(...heights);
 
   let turns: readonly IWayTurn[] = stations.map((stop, i) =>
-    wayTurn(legs[i - 1], legs[i], Math.max(...stations.slice(Math.max(0, i - 1), i + 2).map((other) => other.width)) / 2, stop,
-      (field, reason) => builder.report(at(["over", stop.index!, ...(field ? [field] : [])], reason))));
+    wayTurn(
+      legs[i - 1],
+      legs[i],
+      Math.max(...stations.slice(Math.max(0, i - 1), i + 2).map((other) => other.width)) / 2,
+      stop,
+      (field, reason) =>
+        builder.report(
+          at(["over", stop.index!, ...(field ? [field] : [])], reason),
+        ),
+    ),
+  );
   const weld: number = placeWeldDistance([from, to]);
   const short: number = legs.findIndex(({ run }, i) => {
     const [start, end] = [turns[i]!, turns[i + 1]!];
@@ -151,7 +160,11 @@ export function layPassage(
       )
         builder.report(at(["form", "maximumSlope"], `Slope ${slope} exceeds the permitted grade`));
     }
-    const names = { start: `landing${i}-out`, climb: legs.length > 1 ? `deck${i + 1}` : "deck", end: `landing${i + 1}-in` };
+    const names = {
+      start: `landing${i}-out`,
+      climb: legs.length > 1 ? `deck${i + 1}` : "deck",
+      end: `landing${i + 1}-in`,
+    };
     for (
       const { part, index, count, near, far, tread } of
       leg.pieces({ near: stations[i]!.width / 2, far: stations[i + 1]!.width / 2, low, high,
@@ -185,7 +198,14 @@ export function layPassage(
     const count: number = stepCount(rise, form.steps, run, (reason) =>
       builder.report(
         new EnvironmentFault(
-          ["entries", id, "content", "form", "steps", form.steps.rises ? "rises" : "count"],
+          [
+            "entries",
+            id,
+            "content",
+            "form",
+            "steps",
+            form.steps.rises ? "rises" : "count",
+          ],
           reason,
           range,
         ),
@@ -252,7 +272,9 @@ export function layPassage(
         finish.material,
       );
     }
-    const [a, b] = [near, far].map(({ left, right }): IAutoMovieEnvironmentPlanPoint =>
+    const [a, b] = [near, far].map((
+      { left, right },
+    ): IAutoMovieEnvironmentPlanPoint =>
       ({ x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 })) as [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint];
     const patch = environmentPatch(
       owner,
@@ -260,10 +282,7 @@ export function layPassage(
       {
         id: name,
         kind: level ? "floor" : "ramp",
-        height: slopeBetween(
-          { ...a, y: near.y },
-          { ...b, y: far.y },
-        ),
+        height: slopeBetween({ ...a, y: near.y }, { ...b, y: far.y }),
         polygon: [...corners],
         ...(finish.material ? { material: finish.material } : {}),
       },
@@ -294,11 +313,7 @@ export function layPassage(
       spaceId: owner,
       surfaceId: patch.support.surfaceId,
       points: tread
-        ? [
-            first,
-            world({ ...(tread[1] > tread[0] ? a : b), y: near.y }),
-            last,
-          ]
+        ? [first, world({ ...(tread[1] > tread[0] ? a : b), y: near.y }), last]
         : [first, last],
     });
   }
@@ -311,13 +326,10 @@ export function layPassage(
     const key: string = qualify(path);
     // What opens and stays in its place is an opening.
     const opens: boolean = pathValue(state.fixtures, path)?.stops === null;
-    const check = body.fit
-      ? body.fit.includes(side)
-      : opens;
+    const check = body.fit ? body.fit.includes(side) : opens;
     const { dx, dz, run, own } = side === "from" ? legs[0]! : legs.at(-1)!;
     if (check) builder.attempt(["entries", id, "content", side], () => {
-      if (!opens)
-        throw at([side], "Expected a passage opening");
+      if (!opens) throw at([side], "Expected a passage opening");
       const across = rotateVector(land.rotation, { x: 1, y: 0, z: 0 });
       const deviation: number = Math.abs(dx * across.x + dz * across.z);
       if (deviation > placeWeldDistance([from, to]))

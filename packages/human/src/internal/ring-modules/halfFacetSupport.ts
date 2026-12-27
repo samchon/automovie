@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Maximum projection after turning either way by at most half a facet.
  *
@@ -15,5 +16,7 @@ export function halfFacetSupport(
   // cos(t) + b sin(t) peaks at atan2(b, a) or at an endpoint.
   const a: number = u * x + v * z;
   const b: number = Math.abs(u * z - v * x);
-  return b * cos <= a * sin ? Math.hypot(a, b) : a * cos + b * sin;
+  return b * cos <= a * sin
+    ? AutoMovieGeometryMath.hypot(a, b)
+    : a * cos + b * sin;
 }

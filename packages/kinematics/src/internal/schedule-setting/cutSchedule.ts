@@ -1,12 +1,17 @@
 import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import { placeFinding } from "../finding-placing/placeFinding";
 import type { IPasses } from "../leg-solving/IPasses";
+import { groupMoments } from "../phase-cut/groupMoments";
+import { groupSpan } from "../phase-cut/groupSpan";
+import { isWithoutLength } from "../phase-cut/isWithoutLength";
+import { nearestCut } from "../phase-cut/nearestCut";
 import { muteStatement } from "../staging-opening/muteStatement";
 import type { ICut } from "./ICut";
 
@@ -45,37 +50,105 @@ export function cutSchedule(
   const whole: Cut = cut(staging);
   if (whole.success) return { staging, schedule: whole.value };
 
-  const { time: tolerance } = staging.staging.tolerance;
-  const all: readonly IPasses.IFinding[] = errorsOf(whole);
-  const muted: Set<number> = new Set();
-  let open: readonly IPasses.IFinding[] = all;
-  for (
-    const [number, { statement, from, to }] of
-    [...staging.statements.entries()].reverse()
-  ) {
-    if (statement.type === "instant") continue;
-    if (from !== to && seconds[to]! - seconds[from]! < tolerance)
-      muted.add(number);
-    if (open.length === 0) continue;
-    const rest: readonly IPasses.IFinding[] = errorsOf(
-      cut(without(new Set([number]))),
-    );
-    // Other phases can also say the same fault in other words. Then it has not gone.
-    const gone: readonly IPasses.IFinding[] = open.filter(
-      ({ reason, expected }) => rest.every((one) => one.reason !== reason) && countOf(rest, expected) < countOf(all, expected),
-    );
-    for (const error of gone) {
-      passes.tell(placeFinding(staging, number, error));
-      // The value then names the body that the statement needs and does not find.
-      if (error.kind === "missing" && typeof error.value === "string")
-        muted.add(number);
-    }
-    open = open.filter((error) => !gone.includes(error));
+  // The grouping decides which spans have no length. A raw difference
+  // just below the tolerance may still span two distinct groups.
+  const groups = groupMoments(
+    seconds,
+    nearestCut(staging.staging.tolerance.time),
+  );
+  const muted = new Set<number>();
+  let current: Cut = whole;
+  let playable = staging;
+  const reported = new Set<string>();
+  for (;;) {
+    const all = errorsOf(current);
+    const fresh = all.filter(({ reason }) => !reported.has(reason));
+    if (!fresh.length) return { staging: playable, schedule: current.value };
+    const absent = new Set<number>();
+    attribute(all, fresh, absent);
+    for (const { reason } of fresh) reported.add(reason);
+    if (muted.size === 0)
+      staging.statements.forEach((one, index) => {
+        if (one.statement.type === "instant") return;
+        const span = groupSpan(groups, one);
+        if (span !== null && isWithoutLength(groups, span)) absent.add(index);
+      });
+    if (!absent.size) return { staging: playable, schedule: current.value };
+    for (const index of absent) muted.add(index);
+    // Removing a relation can expose a gap. Attribute it among the
+    // remaining statements, without telling any surviving error twice.
+    playable = without(muted);
+    current = cut(playable);
   }
-  open.forEach((finding) => passes.tell(finding));
-  if (muted.size === 0) return { staging, schedule: whole.value };
-  const playable: IAutoMovieResolvedStaging = without(muted);
-  return { staging: playable, schedule: cut(playable).value };
+
+  function attribute(
+    all: readonly IPasses.IFinding[],
+    fresh: readonly IPasses.IFinding[],
+    absent: Set<number>,
+  ): void {
+    const alone: Map<number, readonly IPasses.IFinding[]> = new Map();
+    /** What is told without some statements, kept for each single one. */
+    const restOf = (left: readonly number[]): readonly IPasses.IFinding[] => {
+      const known: readonly IPasses.IFinding[] | undefined = left.length === 1
+        ? alone.get(left[0])
+        : undefined;
+      const rest: readonly IPasses.IFinding[] = known ??
+        errorsOf(cut(without(new Set([...muted, ...left]))));
+      if (left.length === 1) alone.set(left[0], rest);
+      return rest;
+    };
+    /** Those of the given statements without which something is no longer told in the same words. */
+    const suspectsOf = (block: readonly number[]): readonly number[] => {
+      if (block.length === 0) return [];
+      const said: ReadonlySet<string> = new Set(
+        restOf(block).map(({ reason }) => reason),
+      );
+      if (fresh.every(({ reason }) => said.has(reason))) return [];
+      if (block.length === 1) return block;
+      const half: number = block.length >> 1;
+      return [
+        ...suspectsOf(block.slice(0, half)),
+        ...suspectsOf(block.slice(half)),
+      ];
+    };
+    const numbers: readonly number[] = [...staging.statements.keys()].filter(
+      (number) => !muted.has(number) && staging.statements[number].statement.type !== "instant",
+    );
+    const suspects: ReadonlySet<number> = new Set([
+      ...numbers.filter((number) => isPhased(staging.statements[number])),
+      ...suspectsOf(numbers.filter((number) => !isPhased(staging.statements[number]))),
+    ]);
+
+    let open: readonly IPasses.IFinding[] = fresh;
+    for (const number of [...numbers].reverse()) {
+      if (open.length === 0 || !suspects.has(number)) continue;
+      const rest: readonly IPasses.IFinding[] = restOf([number]);
+      // Other phases can also say the same fault in other words. Then it has not gone.
+      const gone: readonly IPasses.IFinding[] = open.filter(
+        ({ reason, expected }) => rest.every((one) => one.reason !== reason) && countOf(rest, expected) < countOf(all, expected),
+      );
+      for (const error of gone) {
+        passes.tell(placeFinding(staging, number, error));
+        // The value then names the body that the statement needs and does not find.
+        if (error.kind === "missing" && typeof error.value === "string")
+          absent.add(number);
+      }
+      open = open.filter((error) => !gone.includes(error));
+    }
+    open.forEach((finding) => passes.tell(finding));
+  }
+}
+
+/**
+ * Whether the phases hang on a statement.
+ *
+ * Without any other one the phases stay, so a fault that is still told without several of those is
+ * told without each of them.
+ */
+function isPhased(
+  { statement: { type } }: IAutoMovieResolvedStatement,
+): boolean {
+  return type === "relation" || type === "influence" || type === "release";
 }
 
 /** How many findings ask for the same thing. */

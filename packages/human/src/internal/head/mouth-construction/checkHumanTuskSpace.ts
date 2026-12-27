@@ -9,21 +9,6 @@ import type { IHumanSurface } from "../../profile-loft/IHumanSurface";
 import type { IHumanMouth } from "../../profile-loft/face/IHumanMouth";
 import { prepareHumanTuskOpening } from "./prepareHumanTuskOpening";
 
-interface IPiece {
-  readonly name: string;
-  readonly joint: string;
-  readonly positions: number[];
-  readonly indices: number[];
-}
-
-interface ICrown {
-  readonly tusk: IAutoMovieHumanTusk;
-  readonly crowns: IPiece;
-  /** Half-open range in the assembled row's index buffer. */
-  readonly start: number;
-  readonly end: number;
-}
-
 /**
  * Inspect closed crowns in the rest frame, fit requested openings in the
  * supplied skin coordinates and check the achieved space before binding.
@@ -46,32 +31,47 @@ export function checkHumanTuskSpace(
     const positions = crowns.positions.slice(3 * base, 3 * (last + 1));
     for (let i = 0; i < indices.length; ++i) indices[i] -= base;
     const query = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(positions, indices));
-    return { tusk, crowns, start, end, positions, query };
+    return { tusk, crowns, start, end, positions, indices, query };
   });
   let nearby = surface && surroundingSkin(surface, targets);
   const requests = surface?.mouth && nearby?.mesh.indices?.length
-    ? targets.flatMap(({ tusk, query }) => tusk.opening === "part"
-      ? [{ tusk, hits: query.measure(nearby!.mesh) }] : [])
+    ? targets.flatMap(({ tusk, query }) =>
+        tusk.opening === "part"
+          ? [{ tusk, hits: query.measure(nearby!.mesh) }]
+          : [],
+      )
     : [];
   const opened = surface?.mouth && nearby && requests.length
-    ? prepareHumanTuskOpening(surface.mouth, surface.positions, nearby, requests)
+    ? prepareHumanTuskOpening(surface.mouth, surface, nearby, requests)
     : undefined;
   // Re-read the changed geometry only. If no wall could move, the first
   // witnesses remain valid and each selected crown is queried just once.
   if (opened?.size && surface) nearby = surroundingSkin(surface, targets);
-  for (const { tusk, crowns, start, end, query } of targets) {
+  for (const { tusk, crowns, start, end, indices, query } of targets) {
     const node: string = "mouth.teeth." + tusk.root;
     const blocked: string[] = [];
     for (const piece of pieces) {
-      if (piece.joint === crowns.joint && piece.name.startsWith("mouth.gum.")) continue;
+      if (piece.joint === crowns.joint && piece.name.startsWith("mouth.gum.")) {
+        // Only the fan from the buried pole to the cervical ring belongs
+        // inside the gum. A long crown can turn into the same jaw again.
+        const hits = query.measure(mesh(piece.positions, piece.indices), {
+          allPairs: true,
+        });
+        if (hits.some(({ other }) => indices[3 * other] !== 0))
+          blocked.push(piece.name);
+        continue;
+      }
       const other = piece === crowns
         ? [...piece.indices.slice(0, start), ...piece.indices.slice(end)]
         : piece.indices;
-      if (other.length && query.crosses(mesh(piece.positions, other))) blocked.push(piece.name);
+      if (other.length && query.crosses(mesh(piece.positions, other)))
+        blocked.push(piece.name);
     }
     const crossed = new Set<string>();
     if (nearby?.mesh.indices?.length) {
-      const prior = opened?.size ? undefined : requests.find((entry) => entry.tusk === tusk);
+      const prior = opened?.size
+        ? undefined
+        : requests.find((entry) => entry.tusk === tusk);
       for (const hit of prior?.hits ?? query.measure(nearby.mesh))
         for (const owner of nearby.owners[hit.triangle]!) crossed.add(owner);
     }
@@ -93,6 +93,21 @@ export function checkHumanTuskSpace(
         detail: `Kept the ${tusk.exposedLength} mm arc. Motion starts obstructed by ${blocked.join(", ")}.`,
       });
   }
+}
+
+interface IPiece {
+  readonly name: string;
+  readonly joint: string;
+  readonly positions: number[];
+  readonly indices: number[];
+}
+
+interface ICrown {
+  readonly tusk: IAutoMovieHumanTusk;
+  readonly crowns: IPiece;
+  /** Half-open range in the assembled row's index buffer. */
+  readonly start: number;
+  readonly end: number;
 }
 
 /** Extract only skin triangles in the combined bounds of the replacements. */
@@ -118,7 +133,8 @@ function surroundingSkin(
       const a: number = p[3 * ids[i]! + k]!;
       const b: number = p[3 * ids[i + 1]! + k]!;
       const c: number = p[3 * ids[i + 2]! + k]!;
-      if (Math.max(a, b, c) < low[k]! || Math.min(a, b, c) > high[k]!) continue triangles;
+      if (Math.max(a, b, c) < low[k]! || Math.min(a, b, c) > high[k]!)
+        continue triangles;
     }
     const names: string[] = [];
     for (let k = i; k < i + 3; ++k) {
@@ -134,5 +150,8 @@ function surroundingSkin(
     }
     owners.push(names);
   }
-  return { mesh: { positions, indices, normals: null, uvs: null, skin: null }, owners };
+  return {
+    mesh: { positions, indices, normals: null, uvs: null, skin: null },
+    owners,
+  };
 }

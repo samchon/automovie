@@ -15,13 +15,16 @@ export function collectHeld(
     .flatMap(({ second, parts }) =>
       parts.flatMap(({ answers, stopped }) =>
         answers.flatMap((
-          { statement, outcome },
+          { statement, part, outcome, together },
         ): readonly IAutoMovieStagingHeld[] => {
           if (statement === -1 || stopped === "rounds") return [];
           if (outcome.type === "impossible")
-            return [{ statement, second, type: "impossible", reason: outcome.reason, against: outcome.against }];
+            return [{
+              statement, part, second, type: "impossible", reason: outcome.reason, against: outcome.against,
+              ...(!together && { remains: outcome.remains }),
+            }];
           return outcome.type === "nearest"
-            ? [{ statement, second, type: "nearest", reason: null, against: outcome.against }]
+            ? [{ statement, part, second, type: "nearest", reason: null, against: outcome.against }]
             : [];
         }),
       ),

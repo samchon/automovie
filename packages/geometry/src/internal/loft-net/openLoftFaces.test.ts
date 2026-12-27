@@ -1,0 +1,201 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { openLoftFaces } from "./openLoftFaces";
+import { prepareLoftGraph } from "./prepareLoftGraph";
+import { rateLoftFace } from "./rateLoftFace";
+
+const { cos, sin } = AutoMovieGeometryMath;
+
+/** Six even faces round a vertex. */
+const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: 6 }, (_, i) => [0, 1 + i, 1 + (i + 1) % 6]).flat());
+
+/** Forms of the six faces after opening them, with their middle vertex at a height over the way to one of the others. */
+function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }): { moved: boolean; forms: number[] } {
+  const positions: Float64Array = Float64Array.from([
+    share, 0, 0, ...Array.from({ length: 6 }, (_, i) => [cos(Math.PI * i / 3), sin(Math.PI * i / 3), 0]).flat(),
+  ]);
+  const normals: Float64Array = Float64Array.from({ length: 21 }, (_, i) => (i % 3 === 2 ? 1 : 0));
+  const rim: Float64Array = positions.slice();
+  // The skin is the plane, and the vertices round it stay where they are.
+  openLoftFaces({
+    graph: prepareLoftGraph(INDICES, new Int32Array(7), 7),
+    indices: INDICES, positions, normals, count: 7, thin,
+    land: (id, [x, y]) => ({ point: id === 0 ? [x, y, 0] : [rim[3 * id]!, rim[3 * id + 1]!, 0], normal: [0, 0, 1] }),
+  });
+  return { moved: positions[0] !== share, forms: Array.from({ length: 6 }, (_, f) => rateLoftFace(INDICES, positions, normals, 3 * f)) };
+}
+
+const NONE = { faces: new Uint32Array(), forms: new Float64Array() };
+
+test("the two raised corners of a rim decide which side of their edge faces out", () => {
+  // At the centre the tangent plane is z = 0. The lower edge at y = 0,
+  // z = 1 has a normal sum of (0,-2,1) with the centre, so its face
+  // points out only above y = 2. Halfway to the upper edge is too low.
+  const fixed = [0, 0, 0, -3, 0, 1, 3, 0, 1, 3, 3, 0, -3, 3, 0];
+  const positions = Float64Array.from(fixed);
+  const normals = Float64Array.from([0, 0, 1, 0, -1, 0, 0, -1, 0, 0, 0, 1, 0, 0, 1]);
+  const indices = Uint32Array.from([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+  let trials = 0;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land: (id, [x, y]) => {
+      if (id === 0) {
+        ++trials;
+        return { point: [x, y, 0], normal: [0, 0, 1] };
+      }
+      const k = 3 * id;
+      return {
+        point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!],
+        normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
+      };
+    },
+  });
+  assert.ok(positions[1]! > 2 && positions[1]! < 3);
+  assert.ok(trials <= 8 * 3);
+  for (let face = 0; face < indices.length; face += 3)
+    assert.ok(rateLoftFace(indices, positions, normals, face) > 0);
+});
+
+test("a fold closer than a quarter of the tangent step leaves room to open a face", (): void => {
+  // The bottom face points outward past y = 2. The opposite two
+  // clearances agree at (y - 2) / sqrt(5) = 3 - y. Even a quarter
+  // of that step from y = 2 crosses the crease at y = 2 + 1/8.
+  const crease: number = 2 + 1 / 8;
+  const fixed: number[] = [0, 2, 0, -3, 0, 1, 3, 0, 1, 3, 3, 0, -3, 3, 0];
+  const positions: Float64Array = Float64Array.from(fixed);
+  const normals: Float64Array = Float64Array.of(0, 0, 1, 0, -1, 0, 0, -1, 0, 0, 0, 1, 0, 0, 1);
+  const indices: Uint32Array = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const trials: Uint32Array = new Uint32Array(5);
+  let crossed: boolean = false;
+  let accepted: number = 0;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land: (id, [x, y, z]) => {
+      ++trials[id]!;
+      if (id !== 0) {
+        const k: number = 3 * id;
+        return {
+          point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!],
+          normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
+        };
+      }
+      if (y <= crease) return { point: [x, y, 0], normal: [0, 0, 1], accept: () => { accepted = y; } };
+      crossed = true;
+      // Orthogonal projection onto the slope with tangent (0,3,4).
+      const t: number = (3 * (y - crease) + 4 * z) / 25;
+      return { point: [x, crease + 3 * t, 4 * t], normal: [0, -0.8, 0.6] };
+    },
+  });
+  assert.ok(crossed && trials.every((n) => n <= 8 * 3));
+  assert.ok(accepted > 2 && accepted <= crease);
+  assert.equal(positions[1], accepted);
+  assert.equal(positions[2], 0);
+  assert.equal(normals[2], 1);
+  for (let face: number = 0; face < indices.length; face += 3)
+    assert.ok(rateLoftFace(indices, positions, normals, face) > 0);
+});
+
+test("a tilted shading normal cannot steal clearance from the narrower outward face", () => {
+  // With a fixed rim the right side is 0.2 away, the left 0.3.
+  // Projecting on the summed normals discounts the left by sqrt(5).
+  const fixed = Float64Array.of(0.05, 0, 0, -0.25, -1, 0, 0.25, -1, 0, 0.25, 1, 0, -0.25, 1, 0);
+  const positions = fixed.slice();
+  const normals = Float64Array.of(0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0);
+  const indices = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const worst = () => Math.min(...[0, 3, 6, 9].map((f) => rateLoftFace(indices, positions, normals, f)));
+  const before = worst();
+  let trials = 0;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land(id, [x, y]) {
+      ++trials;
+      const k = id * 3;
+      return {
+        point: id ? [fixed[k]!, fixed[k + 1]!, 0] : [x, y, 0],
+        normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
+      };
+    },
+  });
+  assert.ok(worst() > before && Math.abs(positions[0]!) < 0.05);
+  assert.deepEqual(positions.subarray(3), fixed.subarray(3));
+  assert.ok(trials <= 5 * 8 * 3);
+});
+
+test("intersecting tangents on a smooth sphere leave a sound midpoint to sample", () => {
+  // The first step goes to y = 1 in the tangent plane. On the unit
+  // sphere the tangent intersection is at 1/(1+sqrt(2)). Halving
+  // there skips y = 0.5 and stays below the lower edge at y = 0.32.
+  const fixed = [0, 0, 0, -0.68, 0.32, 0, 0.68, 0.32, 0, 0.68, 1.68, 5, -0.68, 1.68, 5];
+  const positions = Float64Array.from(fixed);
+  const normals = Float64Array.from(fixed, (_, i) => Number(i % 3 === 2));
+  const indices = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const steps: number[] = [];
+  let first = -1;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land(id, [x, y, z]) {
+      const k = 3 * id;
+      if (id) return { point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!], normal: [0, 0, 1] };
+      const length = Math.sqrt(x * x + y * y + (z + 1) * (z + 1));
+      const i = steps.push(y) - 1;
+      return {
+        point: [x / length, y / length, (z + 1) / length - 1],
+        normal: [x / length, y / length, (z + 1) / length],
+        accept: () => { if (first < 0) first = i; },
+      };
+    },
+  });
+  assert.equal(steps[1], steps[0]! / 2);
+  assert.equal(first, 1);
+  assert.ok(steps.length <= 8 * 3);
+  for (let f = 0; f < 12; f += 3) assert.ok(rateLoftFace(indices, positions, normals, f) > 0);
+});
+
+test("a vertex close to its neighbour goes to the middle, and one that has turned faces over as well", (): void => {
+  for (const share of [0.9, 1.5]) {
+    const { moved, forms } = open(share, NONE);
+    assert.ok(moved);
+    for (const form of forms) assert.ok(form > 0.8, `${form} from ${share}`);
+  }
+});
+
+test("faces that are open stay as they are", (): void => {
+  assert.equal(open(0.2, NONE).moved, false);
+});
+
+test("a face that is thin in the net stays while it keeps most of its form", (): void => {
+  const all: Uint32Array = Uint32Array.from({ length: 6 }, (_, f) => f);
+  const { forms } = open(0.9, { faces: all, forms: new Float64Array(6) });
+  const own: Float64Array = Float64Array.from(forms);
+  assert.equal(open(0.9, { faces: all, forms: own }).moved, false);
+  assert.equal(open(0.9, { faces: all, forms: own.map((form) => 2 * form) }).moved, true);
+});
+
+test("a carried vertex leaves the inward notch where its neighbours average to the notch", (): void => {
+  const rim = [[-3, 0], [3, 0], [3, 6], [0, 3], [-3, 6]];
+  const positions = Float64Array.from([[0, 3], ...rim].flatMap(([x, y]) => [x!, y!, 0]));
+  const fixed = positions.slice();
+  const normals = Float64Array.from(positions, (_, i) => Number(i % 3 === 2));
+  const indices = Uint32Array.from(rim.flatMap((_, i) => [0, i + 1, (i + 1) % rim.length + 1]));
+  const count = rim.length + 1;
+  const accepted = new Float64Array(3);
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(count), count),
+    indices, positions, normals, count, thin: NONE,
+    land: (id, [x, y]) => ({
+      point: id === 0 ? [x, y, 0] : [fixed[3 * id]!, fixed[3 * id + 1]!, 0],
+      normal: [0, 0, 1],
+      accept: () => { if (id === 0) accepted.set([x, y, 0]); },
+    }),
+  });
+  assert.deepEqual(positions.subarray(3), fixed.subarray(3));
+  assert.deepEqual(accepted, positions.subarray(0, 3));
+  for (let f = 0; f < indices.length; f += 3)
+    assert.ok(rateLoftFace(indices, positions, normals, f) > 0);
+});

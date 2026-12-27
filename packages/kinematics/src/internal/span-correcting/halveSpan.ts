@@ -1,15 +1,20 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedSpan,
   IAutoMovieStagingReportRound,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { isEdge } from "../frame-moving/isEdge";
+import { straysAcross } from "../least-work/straysAcross";
 import { isRateLimit } from "../schedule-setting/isRateLimit";
 import { needsTime } from "../schedule-setting/needsTime";
 import type { ISpanWork } from "./ISpanWork";
+import { countPieces } from "./countPieces";
 import { isUnborne } from "./isUnborne";
 
+type IBend = IAutoMovieResolvedSpan.IBend;
 type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
 
 /** How often the time between two of the first seconds of a span is divided. */
@@ -21,25 +26,46 @@ const ROOM: number = 1 / 4;
 /**
  * Divide the times between solved seconds in which something is still missed.
  *
- * The new solve stands where most is missed, or as near to it as the room to both sides
- * allows. So a narrow miss is met by its first solve. The error of a cubic falls with the
- * fourth power of its time, so three divisions leave little of what it strays. They give at
+ * The new solve of a narrow miss stands where most is missed, or as near to it as the room to both sides
+ * allows. So its first solve meets it. The error of a cubic falls with the
+ * fourth power of its time, so three divisions leave little of what it strays. It is flat around its most, so the
+ * second at which that is read tells little, and the longer of two unequal parts keeps most of it. A miss that
+ * spreads like it is divided in the middle. Three divisions give at
  * most nine solved moments between two first seconds, both of these included. What is missed
  * after them is told.
  *
- * Each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
- * next check, if that second has not taken it away.
+ * That holds for a time in which nothing that is read bends. Where something bends more than one cubic can
+ * follow, the time is divided at the bend, and this counts as none of the three. How near it lies to
+ * a solved second does not matter, only how far the cubic strays from there. It ends, because each
+ * bend is taken once.
+ *
+ * A corner of what a statement ties is gone around between the two seconds that are given for it. It moves
+ * with the movement that is read there, so it counts as one of the three.
+ *
+ * Else each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
+ * next check, if that second has not taken it away. Only a miss that spreads over all of a time like the
+ * error of a cubic tells more at once. It takes every bend that the time would be divided at. Where none
+ * is, it tells into how many equal pieces the time has to be divided. They count as the divisions that
+ * would give as many.
  *
  * Solving the same pose again adds nothing. A rate at that second depends on the cubic beside
  * it, as does the acceleration that the supports must bear. Divide that time when no miss
  * inside it already names a second.
  *
  * @param ids The bodies of the staging by their numbers.
+ * @param tolerance What a place and a turn may miss. Absent, every time is divided in two where most is missed.
+ * @param cornersOf Seconds within a time that go around the corners of what a missed statement ties. Absent, it has none.
  */
 export function halveSpan(
   work: ISpanWork,
   violations: readonly IViolation[],
   ids: readonly string[],
+  tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
+  cornersOf?: (
+    statement: number,
+    within: IAutoMovieMotionInterval,
+    worst: number,
+  ) => readonly number[],
 ): IHalving {
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = [
@@ -53,8 +79,10 @@ export function halveSpan(
     number,
     {
       readonly gap: IAutoMovieMotionInterval;
-      readonly second: number;
+      readonly seconds: readonly number[];
       readonly beside: boolean;
+      /** How many of the divisions it uses up. A bend uses none. */
+      readonly halvings: number;
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
@@ -68,13 +96,36 @@ export function halveSpan(
       gapBeside(solved, violation);
     if (gap === null || !isMended(work, violation, gap)) continue;
     const { start, end } = gap;
+    // Subdivision cannot increase the total distance available at the speed limit.
+    // The finding stands. Other joints and other limits in the same gap still get a solve.
+    const { of } = violation;
+    if (of.type === "limit" && of.field === "speed" && !work.copied &&
+      work.unreachable?.some((one) => one.start === start && one.end === end &&
+        !one.ambiguous && ids[one.body] === of.body && one.part === of.part)) continue;
     const divided: number = work.halved.filter(
       (one) => one.start <= start && end <= one.end,
     ).length;
     // A jump can keep its height while the interval containing it shrinks.
     const room: number = ROOM * (end - start);
-    const second: number = Math.min(end - room, Math.max(start + room, violation.worst));
-    if (divided >= HALVINGS || second <= start || second >= end) {
+    const bends: readonly IBend[] = work.span.bends ?? [];
+    const bend: number | null = nearestBend(bends, gap, violation.worst);
+    const beside: boolean = around === null;
+    const asked: number = beside || tolerance === undefined
+      ? 1
+      : countPieces(violation, gap, tolerance);
+    const preferred: number = Math.min(
+      end - room,
+      Math.max(start + room, violation.worst),
+    );
+    // A quarter can round back to the endpoint even when the middle is still representable.
+    const second: number = bend ??
+      (asked > 1 ? (start + end) / 2 : preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
+    if (
+      (bend === null &&
+      divided >= HALVINGS) ||
+      second <= start ||
+      second >= end
+    ) {
       ended.push({
         work: "refinement",
         bodies: Array.from(violation.bodies, (body) => ids[body]!),
@@ -91,18 +142,47 @@ export function halveSpan(
       violation.of.field !== "clearance" &&
       !isRateLimit(violation)
     ) jointLimited = true;
-    const beside: boolean = around === null;
     const existing = chosen.get(start);
-    if (existing !== undefined && (!existing.beside || beside)) continue;
-    chosen.set(start, { gap, second, beside });
+    const pieces: number = Math.min(
+      Math.max(asked, 2),
+      1 << (HALVINGS - divided),
+    );
+    const corners: readonly number[] = bend === null && !beside && violation.statement >= 0
+      ? (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
+      : [];
+    const seconds: readonly number[] = bend !== null && asked > 2
+      ? bendsWithin(bends, gap, violation.worst)
+      : corners.length > 0
+        ? corners
+        : bend !== null || pieces === 2
+          ? [second]
+          : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces)
+              .filter((at, i, list) => start < at && at < end && at !== list[i - 1]);
+    // Of misses that ask for as many seconds the first one counts.
+    if (
+      existing !== undefined && (!existing.beside || beside) &&
+      seconds.length <= existing.seconds.length
+    ) continue;
+    chosen.set(start, {
+      gap,
+      seconds,
+      beside,
+      halvings: bend !== null
+        ? 0
+        : corners.length > 0
+          ? 1
+          : pieces > 4
+            ? 3
+            : pieces > 2
+              ? 2
+              : 1,
+    });
   }
-  const halved: readonly IAutoMovieMotionInterval[] = Array.from(
-    chosen.values(),
-    ({ gap }) => gap,
+  const halved: readonly IAutoMovieMotionInterval[] = [...chosen.values()].flatMap(
+    ({ gap, halvings }) => Array.from({ length: halvings }, () => gap),
   );
-  const seconds: readonly number[] = Array.from(
-    chosen.values(),
-    ({ second }) => second,
+  const seconds: readonly number[] = [...chosen.values()].flatMap(
+    (one) => one.seconds,
   );
   return {
     work: seconds.length === 0
@@ -124,6 +204,39 @@ interface IHalving {
 
   /** Misses that stay, because their time was divided as often as it may be. */
   readonly ended: readonly IAutoMovieStagingReportRound[];
+}
+
+/** The bend nearest to a second that one cubic over a time cannot follow, or `null` when there is none. */
+function nearestBend(
+  bends: readonly IBend[],
+  { start, end }: IAutoMovieMotionInterval,
+  second: number,
+): number | null {
+  const length: number = end - start;
+  let nearest: number | null = null;
+  for (const bend of bends)
+    if (
+      bend.second > start && bend.second < end && straysAcross(bend, length, (bend.second - start) / length) &&
+      (nearest === null ||
+        Math.abs(bend.second - second) < Math.abs(nearest - second))
+    )
+      nearest = bend.second;
+  return nearest;
+}
+
+/** The bends at which a time is divided until one cubic can follow each part, rising. The first one is the nearest to a second. */
+function bendsWithin(
+  bends: readonly IBend[],
+  { start, end }: IAutoMovieMotionInterval,
+  second: number,
+): readonly number[] {
+  const bend: number | null = nearestBend(bends, { start, end }, second);
+  if (bend === null) return [];
+  return [
+    ...bendsWithin(bends.filter((one) => one.second < bend), { start, end: bend }, (start + bend) / 2),
+    bend,
+    ...bendsWithin(bends.filter((one) => one.second > bend), { start: bend, end }, (bend + end) / 2),
+  ];
 }
 
 /** The time between two seconds in which another one lies, or `null` where it is one of them or lies outside. */
@@ -151,9 +264,11 @@ function gapBeside(
   ].filter(({ start, end }) => start < end);
   return beside.length === 0
     ? null
-    : beside.reduce((one, other) => (other.end - other.start > one.end - one.start
-        ? other
-        : one));
+    : beside.reduce(
+        (one, other) => (other.end - other.start > one.end - one.start
+          ? other
+          : one),
+      );
 }
 
 /** Whether a solve between two seconds could take a miss away that both of them do not have. */
@@ -179,7 +294,16 @@ function isMended(
         knot.second === second &&
         knot.parts.some(({ answers }) =>
           answers.some(
-            (answer) => (isOfMass ? isEdge(answer) : answer.statement === violation.statement) && answer.outcome.type !== "met",
+            (answer) => {
+              if (isOfMass)
+                return isEdge(answer) && answer.outcome.type !== "met";
+              if (answer.statement !== violation.statement ||
+                (answer.outcome.type !== "nearest" && answer.outcome.type !== "impossible")) return false;
+              // A smaller or differently measured residual at a knot cannot
+              // account for a larger miss inside the interval.
+              const { remains } = answer.outcome;
+              return remains.unit === violation.remains.unit && remains.value >= violation.remains.value;
+            },
           ),
         ),
     );

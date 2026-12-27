@@ -1,6 +1,6 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import type { IViewerClock } from "./IViewerClock";
 import type { IViewerClockStep } from "./IViewerClockStep";
 
@@ -18,10 +18,9 @@ export function readViewerClock(
   clock: IViewerClock,
   wallSeconds: number,
 ): IViewerClockStep {
-  clock.compiler ??= new AutoMovieCompiler();
   const { transport }: IViewerClock = clock;
   const result: ReturnType<IAutoMovieCompilerFilm["playback"]> =
-    clock.compiler.film.playback(transport, wallSeconds);
+    statelessFilm().playback(transport, wallSeconds);
   if (!result.success)
     throw new Error(result.errors.map((error) => error.reason).join("\n"), {
       cause: result.errors,

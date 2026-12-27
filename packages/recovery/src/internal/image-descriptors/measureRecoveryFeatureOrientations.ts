@@ -37,8 +37,10 @@ export function measureRecoveryFeatureOrientations(
       column <= Math.min(width - 2, x + radius);
       column++
     ) {
-      const distance: number = (column - x) ** 2 + (row - y) ** 2;
-      if (distance > radius ** 2) continue;
+      const offsetX = column - x;
+      const offsetY = row - y;
+      const distance = offsetX * offsetX + offsetY * offsetY;
+      if (distance > (radius * radius)) continue;
       const at: number = row * width + column;
       const gx: number = layer[at + 1]! - layer[at - 1]!,
         gy: number = layer[at + width]! - layer[at - width]!;
@@ -46,7 +48,7 @@ export function measureRecoveryFeatureOrientations(
         (AutoMovieGeometryMath.atan2(gy, gx) * bins) / (2 * Math.PI),
       );
       raw[(bin + bins) % bins]! +=
-        AutoMovieGeometryMath.exp(-distance / (2 * window ** 2)) *
+        AutoMovieGeometryMath.exp(-distance / (2 * (window * window))) *
         AutoMovieGeometryMath.hypot(gx, gy);
     }
   const histogram: number[] = Array.from(raw, (

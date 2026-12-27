@@ -31,7 +31,8 @@ export function exactPaletteMaterial(
   if (borrowed) {
     const illustration: ICartoonIllustration | undefined =
       CARTOON_ILLUSTRATIONS.get(material);
-    if (illustration !== undefined) CARTOON_ILLUSTRATIONS.set(clone, illustration);
+    if (illustration !== undefined)
+      CARTOON_ILLUSTRATIONS.set(clone, illustration);
     for (const patch of readMaterialShaderPatches(material))
       addRenderShaderPatch(clone, patch);
   }

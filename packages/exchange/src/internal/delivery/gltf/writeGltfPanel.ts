@@ -26,8 +26,24 @@ export function writeGltfPanel(
   const y: number = Math.fround(height / 2);
   const { buffer }: IGltfAsset = asset;
   const values: Float32Array = Float32Array.of(
-    -x, -y, 0, -x, y, 0, x, y, 0,
-    -x, -y, 0, x, y, 0, x, -y, 0,
+    -x,
+    -y,
+    0,
+    -x,
+    y,
+    0,
+    x,
+    y,
+    0,
+    -x,
+    -y,
+    0,
+    x,
+    y,
+    0,
+    x,
+    -y,
+    0,
   );
   const offset: number = Math.ceil(buffer.length / 4) * 4;
   if (values.byteLength > buffer.limit - offset) return null;

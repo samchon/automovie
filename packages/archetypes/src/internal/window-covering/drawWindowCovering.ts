@@ -126,7 +126,10 @@ export function drawWindowCovering(
 function curtainConstraints(
   params: AutoMovieArchetypeWindowCovering.ICurtainParams,
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
-  const { ring, tube, finial } = { ...CURTAIN_BUILD.fittings, ...params.fittings };
+  const { ring, tube, finial } = {
+    ...CURTAIN_BUILD.fittings,
+    ...params.fittings,
+  };
   const spacings = params.spacings ?? CURTAIN_BUILD.spacings;
   return [
     {

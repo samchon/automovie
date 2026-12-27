@@ -563,7 +563,7 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
     assert.deepEqual(stepSample(uncovered), null, "an uncovered point has no height or normal");
   });
 
-  test("prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject NaN", (): void => {
+  test("prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject collapsed and overflowing spans", (): void => {
     const poly = [
       { x: -10, z: -10 },
       { x: 10, z: -10 },
@@ -606,34 +606,34 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
     assert.equal(indexOf({ x: 25, z: 25 }), -1);
 
     for (const badRamp of [
-      { id: "nan-from", from: { x: Number.NaN, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: 0, rise: 0, walkable: true },
-      { id: "nan-width", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: Number.NaN, baseHeight: 0, rise: 0, walkable: true },
-      { id: "nan-base", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: Number.NaN, rise: 0, walkable: true },
-      { id: "nan-rise", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: 0, rise: Number.NaN, walkable: true },
+      { id: "coincident", from: { x: 1, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: 0, rise: 0, walkable: true },
+      { id: "collapsed-width", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: Number.MIN_VALUE, baseHeight: 0, rise: 0, walkable: true },
+      { id: "overflowed-top", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: Number.MAX_VALUE, rise: Number.MAX_VALUE, walkable: true },
+      { id: "overflowed-grade", from: { x: 0, z: 0 }, to: { x: 0.5, z: 0 }, width: 1, baseHeight: 0, rise: Number.MAX_VALUE, walkable: true },
     ] as const) {
       assert.throws(() => AutoMovieGeometryWorld.ramp(badRamp));
     }
 
-    const nanOrigin = AutoMovieGeometryWorld.prepareHeightfield({
-      id: "nan-origin",
+    const collapsedAxis = AutoMovieGeometryWorld.prepareHeightfield({
+      id: "collapsed-axis",
       polygon: [
         { x: 0, z: 0 },
         { x: 2, z: 0 },
         { x: 2, z: 2 },
         { x: 0, z: 2 },
       ],
-      origin: { x: Number.NaN, z: 0 },
+      origin: { x: Number.MAX_VALUE, z: 0 },
       spacing: { x: 1, z: 1 },
       columns: 2,
       rows: 2,
       height: (): number => 0,
       walkable: true,
     });
-    assert.equal(nanOrigin.success, false);
-    assert.equal(nanOrigin.value, null);
+    assert.equal(collapsedAxis.success, false);
+    assert.equal(collapsedAxis.value, null);
 
-    const nanSample = AutoMovieGeometryWorld.prepareHeightfield({
-      id: "nan-sample",
+    const overflowedSample = AutoMovieGeometryWorld.prepareHeightfield({
+      id: "overflowed-sample",
       polygon: [
         { x: 0, z: 0 },
         { x: 2, z: 0 },
@@ -644,10 +644,10 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
       spacing: { x: 1, z: 1 },
       columns: 2,
       rows: 2,
-      height: (): number => Number.NaN,
+      height: (): number => Number.MAX_VALUE * 2,
       walkable: true,
     });
-    assert.equal(nanSample.success, false);
-    assert.equal(nanSample.value, null);
+    assert.equal(overflowedSample.success, false);
+    assert.equal(overflowedSample.value, null);
   });
 });

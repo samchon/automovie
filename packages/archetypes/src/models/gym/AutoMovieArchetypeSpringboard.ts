@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SPRINGBOARD_BANDS } from "../../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../../internal/training-apparatus/SPRINGBOARD_UNITS";
-import { createSpringboardArchetype } from "../../internal/training-apparatus/createSpringboardArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createSpringboardArchetype } from "../../internal/training-apparatus/createSpringboardArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The springboard a gymnast takes off from at the vault. */
 export namespace AutoMovieArchetypeSpringboard {
@@ -22,6 +25,8 @@ export namespace AutoMovieArchetypeSpringboard {
    * about the crest, `+Y` up, where the feet land. `press` turns the deck down
    * about its run-up edge, as a landing does.
    *
+   * Use `detail: "high"` for a deck with broken edges on a finished base.
+   *
    * @param params Installed mass and any dimension the author states.
    * @param seed Selects unspecified dimensions within their tolerances.
    * @returns A model declaration for the compiler.
@@ -33,7 +38,12 @@ export namespace AutoMovieArchetypeSpringboard {
     AutoMovieArchetypeSpringboard.Affordance,
     AutoMovieArchetypeSpringboard.Dimension
   > {
-    return createSpringboardArchetype(params, seed);
+    const { detail, ...board } = params;
+    return dressModel(
+      createSpringboardArchetype(board, seed),
+      detail,
+      TRAINING_DRESSES.springboard,
+    );
   }
 
   /**
@@ -76,7 +86,10 @@ export namespace AutoMovieArchetypeSpringboard {
   export const COLORS: Readonly<Record<Colored, string>> = TRAINING_COLORS.springboard;
 
   /** The parameters: the mass, and any figure in place of the norm's. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

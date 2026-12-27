@@ -59,6 +59,10 @@ overrides:
   "@wrtnlabs/evidence>typia": *typia
   "nextra>zod": 4.1.12
   "nextra-theme-docs>zod": 4.1.12
+# Every Vite and Vitest start on Windows waited for a second Node that only names
+# the system. Drop the patch once rollup asks for nothing at load.
+patchedDependencies:
+  rollup@4.61.1: patches/rollup@4.61.1.patch
 allowBuilds:
   esbuild: true
   ffmpeg-static: true

@@ -6,6 +6,7 @@ import type {
 
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
+import { copyPlainContent } from "../plain-content/copyPlainContent";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentAttempt } from "./environmentAttempt";
@@ -53,7 +54,7 @@ export function environmentReader(
         return [];
       }
       delete node.value;
-      return structuredClone(found);
+      return copyPlainContent(found);
     },
   );
   const sample = environmentGround(state.patches, spaces);

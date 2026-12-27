@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 /**
@@ -8,5 +9,5 @@ export function measureRecoveryConicDistance(
   a: Readonly<AutoMovieVector2Tuple>,
   b: Readonly<AutoMovieVector2Tuple>,
 ): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1]);
 }

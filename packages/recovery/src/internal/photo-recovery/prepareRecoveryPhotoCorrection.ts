@@ -74,6 +74,13 @@ export function prepareRecoveryPhotoCorrection(
   // Use eight rounding units of trial headroom for division, scaling
   // and chart conversion. Always recheck the actual returned ray.
   const inside: number = radius * (1 - 8 * Number.EPSILON);
+  // An oblique length can round down by up to three ulps. Project that
+  // narrow band too, then certify the ray decoded from the returned pixel.
+  // On either axis the absolute coordinate already gives the exact length.
+  const certified: number = radius * (1 - 3 * Number.EPSILON);
+  function withinDisk(x: number, y: number, norm: number): boolean {
+    return norm <= (x === 0 || y === 0 ? radius : certified);
+  }
   const scratch: IRecoveryPhotoLensSample = sampleRecoveryPhotoLens(0, 0, lens);
   return function correct(
     pixel: Readonly<AutoMovieVector2Tuple>,
@@ -89,10 +96,10 @@ export function prepareRecoveryPhotoCorrection(
     let from: AutoMovieVector2Tuple = [x, y];
     let move: AutoMovieVector2Tuple = [0, 0];
     for (let i: number = 0; i < maxIterations; i++) {
-      const norm: number = Math.hypot(x, y);
+      const norm: number = AutoMovieGeometryMath.hypot(x, y);
       // Detects arithmetic overflow in the iterated normalized ray radius.
       if (norm === Infinity) return null;
-      if (norm > radius) {
+      if (!withinDisk(x, y, norm)) {
         x = (x / norm) * inside;
         y = (y / norm) * inside;
       } else if (lens.distortion === null) return [pixel[0], pixel[1]];
@@ -103,14 +110,14 @@ export function prepareRecoveryPhotoCorrection(
       previousY = py;
       y = (py - k[5]!) / k[4]!;
       x = (px - k[2]! - k[1]! * y) / k[0]!;
-      const encodedRadius: number = Math.hypot(x, y);
-      if (encodedRadius > radius) {
+      const encodedRadius: number = AutoMovieGeometryMath.hypot(x, y);
+      if (!withinDisk(x, y, encodedRadius)) {
         // Detects arithmetic overflow in the round-tripped normalized radius.
         if (encodedRadius === Infinity) return null;
         continue;
       }
       sampleRecoveryPhotoLens(x, y, lens, scratch);
-      const error: number = Math.hypot(
+      const error: number = AutoMovieGeometryMath.hypot(
         scratch.pixel[0] - pixel[0],
         scratch.pixel[1] - pixel[1],
       );

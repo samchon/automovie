@@ -10,6 +10,42 @@ const { positions, indices } = createHumanClosedGrid(SIZE);
 const at = (row: number, column: number): number => row * SIZE + column;
 const TURN: number = 2 * Math.PI;
 
+test("each changed vertex projects on a whole face only once, in its owner's original rows", () => {
+  for (const count of [1, 2]) {
+    const points: number[] = [];
+    const triangles: number[] = [];
+    const source: number[] = [];
+    const changed = new Set<number>();
+    for (let i = 0; i < count; ++i) {
+      points.push(0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.25, 1);
+      for (const v of [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0]) triangles.push(4 * i + v);
+      source.push(i, 2, 0, i, 3, 0.25, i, 4, 0, 7, 0, 0);
+      changed.add(4 * i + 3);
+    }
+    let reads = 0;
+    const mesh = {
+      positions: new Proxy(points, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && key !== "length") ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+      indices: triangles, stations: "rows" as const,
+    };
+    const labels = new Int32Array(4 * count);
+    const coordinates = Float64Array.from(source);
+    assert.deepEqual(addressHumanSkinVertices(mesh, labels, new Set(), coordinates), []);
+    assert.equal(reads, 0);
+    assert.deepEqual(addressHumanSkinVertices(mesh, labels, changed, coordinates), []);
+    assert.equal(reads, 12 * count);
+    for (let i = 0; i < count; ++i) {
+      const k = 12 * i;
+      assert.deepEqual([...coordinates.slice(k, k + 9)], source.slice(k, k + 9));
+      assert.deepEqual([...coordinates.slice(k + 9, k + 12)], [i, 3, 0.125]);
+    }
+  }
+});
+
 /** Rows of a chart that runs with the height and turns with the lateral place. */
 function rows(station: (row: number) => number, phase: (column: number) => number): Float64Array {
   return Float64Array.from({ length: 3 * SIZE * SIZE }, (_, i) => {

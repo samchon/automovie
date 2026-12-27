@@ -1,6 +1,6 @@
 /** What a page downloads in place of a prepared module. */
 export interface IMotionArchive {
-  /** Hash of the bytes. */
+  /** A digest that changes with the bytes and names them for a page. */
   readonly key: string;
 
   /** Whether an earlier process had computed it. */

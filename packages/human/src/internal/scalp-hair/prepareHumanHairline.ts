@@ -123,7 +123,9 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;
-  const parents: ReadonlyMap<string, string | null> = listLinkParents(skin.model.rig!.rig);
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(
+    skin.model.rig!.rig,
+  );
   /** Whether a joint is the head or one that it carries. */
   function hangs(joint: string): boolean {
     const parent: string | null | undefined = parents.get(joint);
@@ -196,6 +198,8 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   }
   if (backs.length < 8)
     return { centre, half, ear: { front: -0.02, back: 0.38, top: 0.25, bottom: -0.36 } };
+  backs.sort((a, b) => a - b);
+  heights.sort((a, b) => a - b);
   return {
     centre,
     half,
@@ -213,8 +217,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
  *
  * @reference [NumPy](https://github.com/numpy/numpy): the percentile
  */
-function quantile(values: number[], share: number): number {
-  values.sort((a: number, b: number): number => a - b);
+function quantile(values: readonly number[], share: number): number {
   const at: number = share * (values.length - 1);
   const below: number = Math.floor(at);
   const next: number = values[Math.min(below + 1, values.length - 1)]!;

@@ -174,6 +174,36 @@
   white-space: nowrap;
 }
 
+/* A picture that a visitor turns, and the note over it while it loads */
+.am-turned {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.am-turned:active {
+  cursor: grabbing;
+}
+
+/* The frame clips an outline outside the canvas. */
+.am-app canvas.am-turned:focus-visible {
+  outline-offset: -2px;
+}
+
+.am-turned-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--am-fg-muted);
+  text-align: center;
+  pointer-events: none;
+}
+
 /* The way back above a page's heading */
 .am-crumbs {
   display: flex;

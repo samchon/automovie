@@ -43,10 +43,7 @@ export function createKeyRingArchetype(
   const holeX = sum(hangs, hole);
   const holeFar = sum(hangs, holeDiameter);
   const bladeRoot = difference(bowEnd, root);
-  const bladeLength = sum(
-    difference(keyLength, bowLength),
-    root,
-  );
+  const bladeLength = sum(difference(keyLength, bowLength), root);
   const count = params.keyCount;
   const keys = Array.from({ length: count }, (_, index) => index);
   return {

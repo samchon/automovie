@@ -44,7 +44,11 @@ export function joinGltfShots(
     samplers: [],
     required: new Set(),
   };
-  const animation: IGltfAnimation = { name: "film", channels: [], samplers: [] };
+  const animation: IGltfAnimation = {
+    name: "film",
+    channels: [],
+    samplers: [],
+  };
   const held: Map<ArrayLike<number>, { view: number; component: number }[]> = new Map();
   const imagesByBytes: Map<Uint8Array, Map<string, number>> = new Map();
   const holders: IGltfNode[] = [];
@@ -61,7 +65,11 @@ export function joinGltfShots(
   if (animation.channels.length) file.animations.push(animation);
   return full ? null : { asset: file, places, holder, drift };
 
-  function append({ asset, name: title, lead, shown }: IGltfJoinedShot): (pointer: string) => string {
+  function append(
+    { asset, name: title, lead, shown }: IGltfJoinedShot,
+  ): (
+    pointer: string,
+  ) => string {
     const { buffer } = asset;
     const nodes: number = file.nodes.length;
     const meshes: number = file.meshes.length;
@@ -90,10 +98,16 @@ export function joinGltfShots(
     });
     const moved = (list: readonly number[], shift: number): number[] =>
       list.map((index): number => index + shift);
-    const attributes = (list: Readonly<Record<string, number>>): Record<string, number> =>
-      Object.fromEntries(Object.entries(list).map(([key, index]) => [key, index + accessors]));
+    const attributes = (
+      list: Readonly<Record<string, number>>,
+    ): Record<string, number> =>
+      Object.fromEntries(
+        Object.entries(list).map(([key, index]) => [key, index + accessors]),
+      );
     const clocks: Set<number> = new Set(
-      asset.animations.flatMap((item) => item.samplers.map(({ input }) => input)),
+      asset.animations.flatMap((item) =>
+        item.samplers.map(({ input }) => input),
+      ),
     );
     for (const [index, accessor] of buffer.accessors.entries()) {
       if (clocks.has(index)) {
@@ -144,7 +158,8 @@ export function joinGltfShots(
         joints: moved(skin.joints, nodes),
         inverseBindMatrices: skin.inverseBindMatrices + accessors,
       });
-    for (const material of asset.materials) file.materials.push(retexture(material, textures));
+    for (const material of asset.materials)
+      file.materials.push(retexture(material, textures));
     for (const texture of asset.textures)
       file.textures.push({
         ...texture,
@@ -169,8 +184,13 @@ export function joinGltfShots(
       "extensions/KHR_lights_punctual/lights": (index) => index + lights,
     };
     const place = (pointer: string): string =>
-      pointer.replace(TABLE, (whole: string, table: string, index: string): string =>
-        Object.hasOwn(shifts, table) ? `/${table}/${shifts[table]!(Number(index))}` : whole);
+      pointer.replace(
+        TABLE,
+        (whole: string, table: string, index: string): string =>
+          Object.hasOwn(shifts, table)
+            ? `/${table}/${shifts[table]!(Number(index))}`
+            : whole,
+      );
     for (const item of asset.animations) {
       for (const channel of item.channels)
         animation.channels.push({
@@ -210,7 +230,9 @@ export function joinGltfShots(
     target?: IGltfView["target"],
   ): number {
     const { buffer } = file;
-    let rows: { view: number; component: number }[] | undefined = held.get(values);
+    let rows: { view: number; component: number }[] | undefined = held.get(
+      values,
+    );
     if (rows === undefined) held.set(values, (rows = []));
     const known = rows.find((row): boolean => {
       const view: IGltfView = buffer.views[row.view]!;
@@ -247,7 +269,12 @@ export function joinGltfShots(
       const error: number = Math.abs(late[i]! - second);
       if (error > drift.seconds) drift = { seconds: error, at: second };
     }
-    const index: number = appendGltfAnimationStream(file.buffer, late, "SCALAR", true);
+    const index: number = appendGltfAnimationStream(
+      file.buffer,
+      late,
+      "SCALAR",
+      true,
+    );
     full ||= index < 0;
     return index;
   }
@@ -260,10 +287,17 @@ export function joinGltfShots(
     if (first > 0) switches.push([first, 1]);
     if (last < end) switches.push([last, 0]);
     if (switches.length === 1) return;
-    const input: number = delay(switches.map(([second]): number => second), 0);
+    const input: number = delay(
+      switches.map(([second]): number => second),
+      0,
+    );
     const output: number = file.buffer.accessors.length;
     file.buffer.accessors.push({
-      bufferView: put(Uint8Array.from(switches, ([, on]): number => on), 5121, switches.length),
+      bufferView: put(
+        Uint8Array.from(switches, ([, on]): number => on),
+        5121,
+        switches.length,
+      ),
       componentType: 5121,
       type: "SCALAR",
       count: switches.length,
@@ -281,16 +315,24 @@ export function joinGltfShots(
 const TABLE: RegExp = /^\/(animations\/0\/channels|extensions\/KHR_lights_punctual\/lights|\w+)\/(\d+)/u;
 
 function point(pointer: string): IGltfChannelTarget {
-  return { path: "pointer", extensions: { KHR_animation_pointer: { pointer } } };
+  return {
+    path: "pointer",
+    extensions: { KHR_animation_pointer: { pointer } },
+  };
 }
 
 /** The same record with every texture that it names at its new index. */
 function retexture<T>(value: T, shift: number): T {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]: [string, unknown]): [string, unknown] => [
-      key,
-      key === "index" && typeof item === "number" ? item + shift : retexture(item, shift),
-    ]),
+    Object.entries(value).map(
+      ([key, item]: [string, unknown]): [string, unknown] => [
+        key,
+        key === "index" && typeof item === "number"
+          ? item + shift
+          : retexture(item, shift),
+      ],
+    ),
   ) as T;
 }

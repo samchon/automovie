@@ -1,8 +1,6 @@
-import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IInstant = AutoMoviePhysicsLooseSimulation.IInstant;
@@ -36,28 +34,14 @@ describe("The instants of two movements", (): void => {
   });
 
   test("the bounces of a ball are read the same way", (): void => {
-    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const still = { x: 0, y: 0, z: 0, w: 1 };
-    const kept = (kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve => ({
-      kind, width: values.length as 3 | 4, times: Float64Array.of(0, 2), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])),
-    });
-    const flight = AutoMoviePhysicsFlight.fly({
-      body: {
-        body: 0, mass: 1, shape: [{ second: 0, centre: zero, inertia: Float64Array.of(1, 1, 1, 0, 0, 0), inner: zero }],
-        solids: [{ kind: "sphere", id: "ball", material: "rubber", radius: 0.1, transform: { position: zero, rotation: still } }],
-      },
-      gravity: { x: 0, y: -9.81, z: 0 }, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1.2 },
-      start: { place: { x: 0, y: 1.32625, z: 0 }, attitude: still, velocity: zero, turning: zero }, wishes: [], outside: null,
-      solids: [{
-        body: 1, link: 0, keeps: true, rolling: 0, resists: null, response: { friction: 0, restitution: 0.5, stated: true, compliance: null },
-        solid: { kind: "box", id: "floor", material: "stone", halfExtents: { x: 5, y: 0.5, z: 5 }, transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } },
-        place: kept("place", [0, 0, 0]), attitude: kept("attitude", [0, 0, 0, 1]),
-      }],
-    });
-    const bounces: readonly IInstant[] = flight.value.touches.map(({ second }) => ({ name: "ball on floor", second }));
-    assert.ok(bounces.length >= 2);
+    // Flight tests the two arrivals after a drop of 1.22625 m with restitution 0.5.
+    // Here the timestamp comparison has to keep the order of both arrivals.
+    const bounces = at("ball on floor", 0.5, 1);
     assert.deepEqual(compare({ before: bounces, after: later(bounces, 0.5e-9) }), []);
-    assert.equal(compare({ before: bounces, after: later(bounces, 2e-9) }).length, bounces.length);
+    const after = later(bounces, 2e-9);
+    assert.deepEqual(compare({ before: bounces, after }), bounces.map(({ name, second }, order) => ({
+      name, order, before: second, after: after[order].second,
+    })));
   });
 
   test("applies the film-second threshold across unrelated parts and time magnitudes", (): void => {

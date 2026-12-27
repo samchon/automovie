@@ -1,7 +1,8 @@
 /** Midline of one person's face, mm: places forward of the nasion and heights over the floor. */
 export interface IHumanHeadMidline {
-  /** Glabella, subnasale and pogonion ahead of the nasion. */
+  /** Glabella, sellion, subnasale and pogonion ahead of the nasion. */
   readonly gx: number;
+  readonly rx: number;
   readonly snx: number;
   readonly pgx: number;
 
@@ -11,11 +12,13 @@ export interface IHumanHeadMidline {
   /** Radius of the chin's turn from the pogonion to the menton. */
   readonly turn: number;
 
-  /** Heights of the menton, the pogonion, the stomion, the subnasale, the nasion and the glabella. */
+  /** Heights of the menton, the pogonion, the stomion, the subnasale, the outer corner of the eye, the sellion, the nasion and the glabella. */
   readonly menton: number;
   readonly pg: number;
   readonly sto: number;
   readonly sn: number;
+  readonly corner: number;
+  readonly root: number;
   readonly n: number;
   readonly g: number;
 

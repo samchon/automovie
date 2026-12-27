@@ -88,13 +88,21 @@ export function integrateRate({
     // itself, or write distinct knots closer than the clock's resolution.
     let parts: number = 1;
     if (missed > tolerance) {
-      const resolution: number = Math.max(Math.abs(from), Math.abs(to)) * Number.EPSILON;
+      const resolution: number = Math.max(Math.abs(from), Math.abs(to)) *
+        Number.EPSILON;
       if (tolerance > 0 && tolerance >= missed * Number.EPSILON) {
-        const needed: number = Math.ceil(Math.sqrt(Math.sqrt(missed / tolerance)));
+        const needed: number = Math.ceil(
+          Math.sqrt(Math.sqrt(missed / tolerance)),
+        );
         const step: number = seconds / needed;
         // EPSILON times a clock reading is an upper bound on its spacing.
         // A smaller step that is exact at both extremes also fits throughout.
-        if (step >= resolution || (from + step - from === step && to - (to - step) === step))
+        if (
+          step >= resolution ||
+          (from + step - from === step &&
+          to - (to -
+          step) === step)
+        )
           parts = needed;
       }
       if (parts === 1) worst = Math.max(worst, missed);

@@ -10,6 +10,7 @@ import { serveProductionDrawPage } from "../page/serveProductionDrawPage";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
+import { closeAfterCaptureFailure } from "./closeAfterCaptureFailure";
 import { launchCaptureChromium } from "./launchCaptureChromium";
 
 /** Acquire the production draw page and browser for a capture host. */
@@ -39,17 +40,17 @@ export async function openCaptureHost(
       ? {}
       : { begin: beginCaptureStage.bind(undefined, observe) }),
   }, slot);
+  let launched: AutoMovieHostCapture.IChromiumLaunch | undefined;
   try {
     const launchedChromium: (() => void) | undefined = beginCaptureStage(
       observe,
       "chromium-launch",
     );
-    const launched: AutoMovieHostCapture.IChromiumLaunch =
-      await launchCaptureChromium({
-        chromium,
-        backend: props.backend,
-        env: props.env,
-      });
+    launched = await launchCaptureChromium({
+      chromium,
+      backend: props.backend,
+      env: props.env,
+    });
     launchedChromium?.();
     return {
       render,
@@ -66,15 +67,8 @@ export async function openCaptureHost(
       observe,
     };
   } catch (error) {
-    try {
-      await page.close();
-    } catch (closeError) {
-      throw new AggregateError(
-        [error, closeError],
-        "Capture host launch and page cleanup failed.",
-        { cause: error },
-      );
-    }
-    throw error;
+    return launched
+      ? closeAfterCaptureFailure(error, launched.browser, page)
+      : closeAfterCaptureFailure(error, page);
   }
 }

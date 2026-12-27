@@ -26,6 +26,7 @@ import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLight } from "./IAutoMovieModelLight";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
+import type { IAutoMovieModelMirror } from "./IAutoMovieModelMirror";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
 import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
@@ -86,6 +87,9 @@ export interface IAutoMovieModelDeclaration<
    * first part repeated, one whole copy after another.
    */
   repeats?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
+
+  /** The sides that are mirror images of stated ones. Each image follows its source in the lists. */
+  mirrors?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelMirror, Dimension>[];
 
   /**
    * Stands the model on the floor: its parts are placed as declared, then all are

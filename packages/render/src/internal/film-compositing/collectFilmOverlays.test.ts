@@ -25,13 +25,20 @@ describe("collectFilmOverlays", (): void => {
       new THREE.MeshBasicMaterial({ toneMapped: false }),
     );
     hidden.layers.mask = 0;
-    scene.add(label, lit, mixed, hidden);
-    assert.deepEqual([...collectFilmOverlays(scene)], [[label, 6]]);
+    const parent: THREE.Object3D = new THREE.Object3D();
+    parent.layers.mask = 1 << 31;
+    mixed.layers.mask = 1 << 29;
+    parent.add(mixed);
+    scene.add(label, lit, parent, hidden);
+    const { masks, used } = collectFilmOverlays(scene);
+    assert.deepEqual([...masks], [[label, 6]]);
+    // The layers of the scene, the lit mesh, the parent and its child, not of the label.
+    assert.equal(used, 1 | (1 << 31) | (1 << 29));
   });
 
   test("collects nothing from a scene of lit objects", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
-    assert.equal(collectFilmOverlays(scene).size, 0);
+    assert.equal(collectFilmOverlays(scene).masks.size, 0);
   });
 });

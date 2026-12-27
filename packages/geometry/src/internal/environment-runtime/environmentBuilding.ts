@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieSpaceLayer,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentFinish,
@@ -8,14 +7,15 @@ import type {
   IAutoMovieEnvironmentRouteGraph,
   IAutoMoviePlanarRegion,
   IAutoMovieRigidTransform,
+  IAutoMovieSpaceLayer,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { pathNode } from "../path-tree/pathNode";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
-import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
 import {
   prepareCompose,
   preparePoint,
@@ -82,7 +82,8 @@ export function environmentBuilding(
   const path = ["entries", id, "content"];
   const slab: number = body.slabThickness;
   // The building leans with its place. On its side or its roof its floors carry nobody.
-  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y > 0;
+  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y >
+    0;
   if (!bears)
     report(new EnvironmentFault(path, "The building lies over, so nothing stands on its floors"));
   if (!body.levels.length)
@@ -140,7 +141,9 @@ export function environmentBuilding(
       // Architectural stations measure clearance from wall centrelines.
       // Walkable patches and furniture still use the inset floor.
       let crossed: boolean = false;
-      const cells = roomCells(local, rings.map((ring) => ring.map((p) => ({ ...p, y }))), level.height, frame, (reason) => {
+      const cells = roomCells(local, rings.map((ring) => ring.map((p) => ({ ...p, y }))), level.height, frame, (
+        reason,
+      ) => {
         crossed = true;
         report(new EnvironmentFault([...field, "rooms", room], reason));
       });
@@ -166,7 +169,10 @@ export function environmentBuilding(
         builder.space(roomId, key, rows);
         surfaces.push(...rows.map(({ support }) => support.surfaceId));
       });
-      for (const side of level.open ? ["floor"] as const : ["floor", "ceiling"] as const) {
+      for (
+        const side of
+        level.open ? ["floor"] as const : ["floor", "ceiling"] as const
+      ) {
         const holes = [...rings.slice(1), ...(side === "floor" ? lower : upper)];
         solid([...key, side], side, local, world(environmentFrame({ x: 0, y: side === "floor" ? y - slab : y + level.height, z: 0 })),
           { type: "polygon", vertices: rings[0]!, holes }, slab, side === "floor" ? floor : body.finish,
@@ -265,7 +271,10 @@ export function environmentBuilding(
         face: {
           origin: base.position,
           rotation: wall.lean
-            ? multiply(base.rotation, prepareAxisAngle({ x: 1, y: 0, z: 0 })(wall.lean))
+            ? multiply(
+                base.rotation,
+                prepareAxisAngle({ x: 1, y: 0, z: 0 })(wall.lean),
+              )
             : base.rotation,
           thickness: wall.thickness,
           outline: [...wall.outline],
@@ -305,7 +314,9 @@ export function environmentBuilding(
         (last, start, i) => start <= x ? i : last,
         0,
       );
-      const fill = openingFill(builder, id, opening.fill, [...at, "fill"], ({ poses }) => poses?.get(name));
+      const fill = openingFill(builder, id, opening.fill, [...at, "fill"], (
+        { poses },
+      ) => poses?.get(name));
       const { width, height, clear, model, leaves } = fill;
       if (width <= 0 || height <= 0)
         throw new EnvironmentFault(at, `An opening of ${width} by ${height} m has no size`);
@@ -325,7 +336,9 @@ export function environmentBuilding(
       const shape = opening.outline && faceRing(opening.outline, reverse ? 0 : undefined);
       if (shape === null)
         report(new EnvironmentFault([...at, "outline"], "The outline of an opening needs an area"));
-      const ring: readonly IAutoMovieVector2[] = (shape ?? rect(-width / 2, width / 2, 0, height)).map((p) =>
+      const ring: readonly IAutoMovieVector2[] = (shape ?? rect(-width / 2, width / 2, 0, height)).map((
+        p,
+      ) =>
         ({ x: across + p.x, y: bottom + p.y }));
       const parted = partPlanarRegion({ outer: ring }, opening.id);
       if (shape && !parted.success)
@@ -337,7 +350,9 @@ export function environmentBuilding(
       }));
       if (excess > 0)
         report(new EnvironmentFault(at, "Opening exceeds wall by " + excess + " m"));
-      const pieces = runs.flatMap((run, i) => cutFace(run.outline, onto(i)).map((part) => ({ run, part })));
+      const pieces = runs.flatMap((run, i) => cutFace(run.outline, onto(i)).map((
+        part,
+      ) => ({ run, part })));
       // The piece in the wall that holds what fills the opening comes first.
       pieces.sort((a, b) => Number(b.run === wall) - Number(a.run === wall));
       const cut: boolean = pieces.length > 0;
@@ -348,7 +363,9 @@ export function environmentBuilding(
         const group = cuts.get(run)!;
         for (const other of group) {
           const depth = Math.min(own.right - other.left, other.right - own.left, own.top - other.bottom, other.top - own.bottom);
-          if (other.name !== name && depth > 0 && cutFace(other.ring, part).length)
+          if (
+            other.name !== name && depth > 0 && cutFace(other.ring, part).length
+          )
             report(new EnvironmentFault(at, "Overlap with " + other.name + " by " + depth + " m"));
         }
         group.push({ ...own, ring: part, name, placement: model ? key : null });
@@ -374,7 +391,10 @@ export function environmentBuilding(
         layer.elements.push({ id: name, kind: opening.kind, space: from });
       }
       // Beside its wall it stands there and cuts nothing.
-      for (const [i, { run, part }] of (cut ? pieces : [{ run: wall, part: onto(middle) }]).entries())
+      for (
+        const [i, { run, part }] of
+        (cut ? pieces : [{ run: wall, part: onto(middle) }]).entries()
+      )
         layer.openings.push({ id: i ? name + "/" + (i + 1) : name, kind: opening.kind, boundary: boundaryOf(run).id,
           fill: model && !i ? name : null, profile: { outline: part } });
       pathNode(state.fixtures, path).value = { id: key, entryId: key, frame: base,
@@ -431,7 +451,9 @@ export function environmentBuilding(
         position: face.origin,
         rotation: face.rotation,
       });
-      const { left, right, bottom: foot, top: head, exact } = faceRectangle(wall.outline);
+      const { left, right, bottom: foot, top: head, exact } = faceRectangle(
+        wall.outline,
+      );
       if (!exact || group.some((cut) => !cut.exact)) {
         const whole: IAutoMoviePlanarRegion = { outer: [...wall.outline] };
         const own = partPlanarRegion(whole, "wall " + index);
@@ -439,7 +461,11 @@ export function environmentBuilding(
           report(new EnvironmentFault([...field, "walls", index], own.errors[0]!.reason));
         for (const stands of own.value) {
           const rest = group.length
-            ? subtractPlanarRegions(stands, group.map(({ ring }) => ({ outer: [...ring] })))
+            ? combinePlanarRegions(
+                [stands],
+                group.map(({ ring }) => ({ outer: [...ring] })),
+                "difference",
+              )
             : { success: true as const, value: [stands] };
           if (!rest.success)
             report(new EnvironmentFault([...field, "walls", index], "The openings cannot be cut out of the wall: " + rest.errors[0]!.reason));
@@ -470,7 +496,9 @@ export function environmentBuilding(
           if (low >= high) return;
           const outer = rect(a, b, low, high);
           const half: number = wall.thickness / 2;
-          if (outer.every(({ x, y }) => [-half, half].every((z) => wallCorner(wall, { x, y, z }) === x)))
+          if (
+            outer.every(({ x, y }) => [-half, half].every((z) => wallCorner(wall, { x, y, z }) === x))
+          )
             solid(part(), "wall", null, inFace(environmentFrame({ x: 0, y: low, z: 0 })), {
               type: "rectangle",
               x: a,
@@ -482,8 +510,14 @@ export function environmentBuilding(
         }
       }
       function piece(region: IAutoMoviePlanarRegion): void {
-        raise(part(), "wall", null, inFace(environmentFrame()), wall.finish, (key) =>
-          environmentWall(key, wall.finish, wall, region));
+        raise(
+          part(),
+          "wall",
+          null,
+          inFace(environmentFrame()),
+          wall.finish,
+          (key) => environmentWall(key, wall.finish, wall, region),
+        );
       }
       /** The path of the next piece of the wall, entered as one of its elements. */
       function part(): Path {

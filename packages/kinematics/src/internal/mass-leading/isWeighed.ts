@@ -1,10 +1,11 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
+import { AutoMoviePhysicsImpact } from "@automovie/physics";
 
-import { massOfRig } from "./massOfRig";
-
-/** Whether a body weighs something. */
+/** Whether a body weighs something, as `massOfRig` weighs it. The first link that does decides it. */
 export function isWeighed(
-  rig: Pick<IAutoMovieResolvedRig, "rig" | "mass">,
+  { rig, mass }: Pick<IAutoMovieResolvedRig, "rig" | "mass">,
 ): boolean {
-  return massOfRig(rig) > 0;
+  return mass === null
+    ? rig.links.some((link) => AutoMoviePhysicsImpact.weigh(link).mass > 0)
+    : mass > 0;
 }

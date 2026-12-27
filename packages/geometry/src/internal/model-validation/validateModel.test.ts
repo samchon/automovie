@@ -56,6 +56,15 @@ describe("validateModel", (): void => {
     }
   });
 
+  test("refuses a negative detail relief", (): void => {
+    const relief = (detailNormalScale: number) =>
+      validateModel({ model: { ...VALID_MODEL, materials: [{ ...MAT, detailNormalScale }] } });
+    assert.equal(relief(0).success, true);
+    const refused = relief(-1);
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["$input.materials[0].detailNormalScale"]);
+  });
+
   test("refuses empty parts, unresolved part materials/bones, duplicate ids, and opaque materials with opacity < 1", (): void => {
     const emptyParts = validateModel({ model: { ...VALID_MODEL, parts: [] } });
     assert.equal(emptyParts.success, false);

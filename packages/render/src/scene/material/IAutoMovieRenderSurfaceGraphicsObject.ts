@@ -33,12 +33,17 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
    * the graphic's `luminance`. A refused optics value throws naming `seconds`.
    * Without it the scene's linear light is drawn into the target as it is,
    * which suits only light values already scaled to a display.
+   *
+   * With `viewer`, the camera of the frame, a feed whose screens all lie outside
+   * its view keeps its last picture, which the frame does not show. Leave it out
+   * where another view reads the screens too, as a bake of light probes does.
    */
   renderFeeds(
     renderer: IAutoMovieRenderFilmResponseRenderer,
     scene: THREE.Scene,
     camera: (id: string) => THREE.Camera | undefined,
     response?: IAutoMovieRenderSurfaceGraphicsObject.IResponsePass,
+    viewer?: THREE.Camera,
   ): void;
 
   /**

@@ -1,5 +1,6 @@
 import type { IAutoMovieSequenceDisplay } from "@automovie/interface";
 
+import type { IAutoMovieRenderDrawnSource } from "../../film/IAutoMovieRenderDrawnSource";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 import type { IFilmSurfacesProps } from "./IFilmSurfacesProps";
@@ -13,13 +14,13 @@ import { preparePlaySurfaces } from "./preparePlaySurfaces";
  */
 export function prepareFilmSurfaces(
   props: IFilmSurfacesProps,
-): (seconds: number, placed?: IShotEffectPlacement) => ISurfaceFrames {
-  const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(
+  playAt: NonNullable<IAutoMovieRenderDrawnSource.IStage["playAt"]> = preparePlacedPlay(
     props.production,
-  );
+  ),
+): (seconds: number, placed?: IShotEffectPlacement) => ISurfaceFrames {
   const plays: Map<string, ReturnType<typeof preparePlaySurfaces>> = new Map();
   return (seconds, placed) => {
-    const entry: IAutoMovieSequenceDisplay.IEntry | null = playAt(
+    const entry: IAutoMovieSequenceDisplay.ISpan | null = playAt(
       seconds,
       placed,
     );

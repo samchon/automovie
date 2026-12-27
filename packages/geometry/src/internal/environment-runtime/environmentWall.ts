@@ -18,7 +18,9 @@ export function environmentWall(
   run: Pick<IWallRun, "a" | "b" | "ends" | "length" | "thickness">, { outer, holes = [] }: IAutoMoviePlanarRegion,
 ): ReturnType<typeof environmentSolid> {
   const forms: IModelForm[] = extrudedForms({
-    type: "extrusion", depth: run.thickness, outer: [...outer], holes: holes.map((ring) => [...ring]),
+    type: "extrusion", depth: run.thickness, outer: [...outer], holes: holes.map((
+      ring,
+    ) => [...ring]),
   }).flatMap((form): readonly IModelForm[] => {
     const points: readonly IAutoMovieVector3[] = form.cell!.points;
     const moved: IAutoMovieVector3[] = points.map((p) => ({ ...p, x: wallCorner(run, p) }));

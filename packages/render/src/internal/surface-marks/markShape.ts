@@ -15,22 +15,34 @@ export function markShape(
   const source: THREE.BufferGeometry = rest.clone();
   if (!source.attributes.normal) source.computeVertexNormals();
   const count: number = source.attributes.position!.count;
-  const marks: ReturnType<typeof AutoMovieGeometrySurfaceMarks.prepare> = AutoMovieGeometrySurfaceMarks.prepare({
-    ...presses,
-    positions: valuesOf(source.attributes.position!),
-    normals: valuesOf(source.attributes.normal!),
-    indices: source.index?.array ?? Uint32Array.from({ length: count }, (_, corner): number => corner),
-  });
+  const marks: ReturnType<typeof AutoMovieGeometrySurfaceMarks.prepare> = AutoMovieGeometrySurfaceMarks.prepare(
+    {
+      ...presses,
+      positions: valuesOf(source.attributes.position!),
+      normals: valuesOf(source.attributes.normal!),
+      indices: source.index?.array ?? Uint32Array.from({ length: count }, (
+        _,
+        corner,
+      ): number => corner),
+    },
+  );
   const { middles, indices, moved, read }: AutoMovieGeometrySurfaceMarks.IPrepared = marks.value;
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   for (const [name, attribute] of Object.entries(source.attributes)) {
     const { itemSize: size }: { readonly itemSize: number } = attribute;
-    const values: Float32Array = new Float32Array(size * (count + middles.length / 2));
+    const values: Float32Array = new Float32Array(
+      size * (count + middles.length / 2),
+    );
     values.set(valuesOf(attribute));
     for (let i: number = 0; 2 * i < middles.length; ++i)
       for (let axis: number = 0; axis < size; ++axis)
         values[size * (count + i) + axis] =
-          (values[size * middles[2 * i]! + axis]! + values[size * middles[2 * i + 1]! + axis]!) / 2;
+          (values[size * middles[2 *
+            i]! +
+            axis]! +
+            values[size * middles[2 * i +
+            1]! +
+            axis]!) / 2;
     geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
   }
   geometry.setIndex([...indices]);
@@ -46,16 +58,30 @@ export function markShape(
   const deep: ReadonlySet<number> = new Set(moved);
   const bent: Set<number> = new Set();
   for (let first: number = 0; first < indices.length; first += 3) {
-    const corners: readonly number[] = [indices[first]!, indices[first + 1]!, indices[first + 2]!];
+    const corners: readonly number[] = [
+      indices[first]!,
+      indices[first + 1]!,
+      indices[first + 2]!,
+    ];
     if (corners.some((corner): boolean => deep.has(corner)))
       for (const corner of corners) bent.add(corner);
   }
+  /** The corners of all triangles that meet at a bent corner, three to a triangle. */
+  const near: number[] = [];
+  for (let first: number = 0; first < indices.length; first += 3)
+    if (
+      bent.has(indices[first]!) ||
+      bent.has(indices[first + 1]!) ||
+      bent.has(indices[first + 2]!)
+    )
+      near.push(indices[first]!, indices[first + 1]!, indices[first + 2]!);
   let drawn: Float32Array | null = null;
   return {
     errors: marks.success ? [] : marks.errors,
     draw: (second): void => {
       const depths: Float32Array = read(second);
-      if (drawn && depths.every((depth, i): boolean => depth === drawn![i])) return;
+      if (drawn && depths.every((depth, i): boolean => depth === drawn![i]))
+        return;
       drawn = depths;
       for (const [i, corner] of moved.entries())
         position!.setXYZ(
@@ -64,14 +90,46 @@ export function markShape(
           places[3 * corner + 1]! - depths[i]! * ways[3 * corner + 1]!,
           places[3 * corner + 2]! - depths[i]! * ways[3 * corner + 2]!,
         );
-      geometry.computeVertexNormals();
-      for (let corner: number = 0; 3 * corner < ways.length; ++corner)
-        if (!bent.has(corner))
-          normal!.setXYZ(corner, ways[3 * corner]!, ways[3 * corner + 1]!, ways[3 * corner + 2]!);
+      shadeCorners(position!, normal!, bent, near);
       position!.needsUpdate = true;
       normal!.needsUpdate = true;
     },
   };
+}
+
+/**
+ * Give corners the mean way of the triangles around them, each as heavy as its area, which is
+ * what `computeVertexNormals` gives to all corners.
+ *
+ * @param near The corners of every triangle that meets one of them.
+ */
+function shadeCorners(
+  position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  corners: ReadonlySet<number>,
+  near: readonly number[],
+): void {
+  const [a, b, c]: readonly THREE.Vector3[] = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ];
+  for (const corner of corners) normal.setXYZ(corner, 0, 0, 0);
+  for (let first: number = 0; first < near.length; first += 3) {
+    a!.fromBufferAttribute(position, near[first]!);
+    b!.fromBufferAttribute(position, near[first + 1]!);
+    c!.fromBufferAttribute(position, near[first + 2]!);
+    c!.sub(b!).cross(a!.sub(b!));
+    for (let at: number = first; at < first + 3; ++at) {
+      const corner: number = near[at]!;
+      if (corners.has(corner))
+        normal.setXYZ(corner, normal.getX(corner) + c!.x, normal.getY(corner) + c!.y, normal.getZ(corner) + c!.z);
+    }
+  }
+  for (const corner of corners) {
+    a!.fromBufferAttribute(normal, corner).normalize();
+    normal.setXYZ(corner, a!.x, a!.y, a!.z);
+  }
 }
 
 /** The numbers of an attribute one after the other, whatever its storage is. */

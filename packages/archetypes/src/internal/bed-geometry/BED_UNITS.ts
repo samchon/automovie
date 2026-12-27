@@ -2,7 +2,6 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { IBedInputs } from "./IBedInputs";
 
-
 /** Metres for bed geometry and kilograms for empty model mass. */
 export const BED_UNITS: Readonly<
   Record<IBedInputs.Dimension, AutoMovieModelUnit>

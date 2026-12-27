@@ -7,7 +7,9 @@ import type {
 export function reflectHumanTooth(
   tooth: IAutoMovieHumanToothPlacement,
 ): IAutoMovieHumanToothPlacement {
-  const side: IAutoMovieHumanToothPlacement["side"] = tooth.side === "left" ? "right" : "left";
+  const side: IAutoMovieHumanToothPlacement["side"] = tooth.side === "left"
+    ? "right"
+    : "left";
   return {
     ...tooth,
     name: `${tooth.jaw}.${side}.${tooth.crown.name}`,

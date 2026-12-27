@@ -32,3 +32,12 @@ describe("Numbers as straight pieces", (): void => {
     assert.equal(drawStraight((_, second) => (second > 0.6 ? null : [0]), [0, 1], "scalar", 0.01, 1e-3), null);
   });
 });
+
+test("an unnamed jump between adjacent seconds is undecided", (): void => {
+  let calls = 0;
+  const drawn = drawStraight((_, second) => {
+    assert.ok(++calls < 400);
+    return [second < 1.3 ? 0 : 1];
+  }, [1, 2], "scalar", 0.01, 1e-18);
+  assert.equal(drawn, null);
+});

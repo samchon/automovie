@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryMapLocalCurvature,
   IAutoMovieRecoveryMapPose,
@@ -91,7 +92,7 @@ export function differentiateRecoveryMapProjection(
       const t0: number = pose.translation[0]!;
       const t1: number = pose.translation[1]!;
       const t2: number = pose.translation[2]!;
-      const norm: number = Math.hypot(t0, t1, t2);
+      const norm: number = AutoMovieGeometryMath.hypot(t0, t1, t2);
       if (norm <= 0) return null;
       const squared: number = norm * norm;
       const fourth: number = squared * squared;

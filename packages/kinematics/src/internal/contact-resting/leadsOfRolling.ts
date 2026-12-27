@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieKinematicsSurfaceRolling } from "../../services/AutoMovieKinematicsSurfaceRolling";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
+import { listKeys } from "../joint-keeping/listKeys";
 import { listStated } from "../joint-keeping/listStated";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
@@ -36,14 +37,15 @@ import { holdOf } from "./holdOf";
  */
 export function leadsOfRolling(timed: ITimed): IRollingPlan {
   const { staging, schedule: { seconds } } = timed;
+  if (
+    !staging.statements.some(({ statement }) => statement.type === "relation" && statement.meet === "surfaces")
+  )
+    return { layers: [], led: [], written: [] };
   const surfaced: ITimed["staging"] = timed.passes.prepareSurfaces(staging);
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const bodyLeads: { readonly body: number; readonly reads: number; readonly behind: boolean; readonly lead: ILead }[] = [];
   const led: IRollingPlan["led"][number][] = [];
-  const stating = staging.statements.map((statement, number) => ({
-    stated: listStated(statement),
-    interval: statementInterval(staging, seconds, number),
-  }));
+  const stating = statedIntervals(timed);
 
   for (const [number, { statement, frames }] of staging.statements.entries()) {
     const whole: IAutoMovieMotionInterval = statementInterval(
@@ -160,7 +162,7 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
     layers.push({
       body,
       leads,
-      taken: takenFrom(timed, sections, body, leads),
+      taken: takenFrom(stating, sections, body, leads),
     });
   }
   return {
@@ -296,9 +298,52 @@ function placeInRoot(
   return placed.success ? placed.value[0]!.at.position : null;
 }
 
+interface IStatedInterval {
+  readonly interval: IAutoMovieMotionInterval;
+  readonly stated: ReturnType<typeof listStated>;
+  readonly rate: boolean;
+}
+
+/** Use the same times to choose the driver and to end the wheel's free movement. */
+function statedIntervals(
+  { staging, schedule: { seconds }, opened }: ITimed,
+): readonly IStatedInterval[] {
+  return staging.statements.flatMap((resolved, number): IStatedInterval[] => {
+    const { statement } = resolved;
+    const interval = statementInterval(staging, seconds, number);
+    if (statement.type === "keys") {
+      const rows = new Map<string, IStatedInterval>();
+      for (const { moment, use: { body, coordinates } } of listKeys(resolved)) {
+        const second = seconds[moment]!;
+        if (second === Infinity) continue;
+        const name = statement.pace.type === "keyed" ? coordinates.join() : coordinates.join() + ":" + second;
+        const previous = rows.get(name);
+        rows.set(name, {
+          stated: previous?.stated ?? Array.from(coordinates, (coordinate) => ({ body, coordinate })),
+          interval: {
+            start: Math.min(previous?.interval.start ?? second, second),
+            end: Math.max(previous?.interval.end ?? second, second),
+          },
+          rate: false,
+        });
+      }
+      return [...rows.values()];
+    }
+    const stated = listStated(resolved);
+    if (!stated.length) return [];
+    if (statement.type === "lock" && statement.while !== undefined)
+      return (opened.get(number) ?? []).flatMap((time) => {
+        const start = Math.max(interval.start, time.start);
+        const end = Math.min(interval.end, time.end);
+        return start < end ? [{ interval: { start, end }, stated, rate: false }] : [];
+      });
+    return [{ interval, stated, rate: statement.type === "path" }];
+  });
+}
+
 /** Where statements begin that take over what rolling has moved. */
 function takenFrom(
-  { staging, schedule }: ITimed,
+  stating: readonly IStatedInterval[],
   sections: readonly IRootSection[],
   body: number,
   leads: readonly ILead[],
@@ -309,15 +354,14 @@ function takenFrom(
   );
   const root: number = begin(({ shifts, turns }) => shifts || turns);
   return [
-    ...staging.statements.flatMap((statement, number) =>
-      listStated(statement).flatMap(({ body: one, coordinate }) => {
-        const second: number = statementInterval(staging, schedule.seconds, number).start;
+    ...stating.flatMap(({ interval: { start: second }, stated, rate }) =>
+      stated.flatMap(({ body: one, coordinate }) => {
         if (
           one !== body || second <= begin(({ coordinates }) => coordinates.includes(coordinate))
         )
           return [];
         // A rate states a change and no value.
-        return [statement.statement.type === "path" ? { coordinate, second, goesOn: true as const } : { coordinate, second }];
+        return [rate ? { coordinate, second, goesOn: true as const } : { coordinate, second }];
       })),
     ...sections.flatMap(({ body: one, by, interval: { start } }) =>
       one === body && start > root && by !== "rest" && (typeof by !== "object" || by.attitude !== null) ? [{ coordinate: -1, second: start }] : []),

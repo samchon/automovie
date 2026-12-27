@@ -9,6 +9,7 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 
 - Never report a prescribed attachment as proof that friction carries the load.
 - Prepare collision hierarchies and broadphase frontiers once per request, and defer exact winding or inside-outside checks until a certified bound cannot exclude the pair.
+- [Reuse a clearance proof](../../../../../.agents/skills/optimization/work.md#demand) for the same moving surfaces only over the interval it covers and for a gap it proves. A bound that excludes contact supplies no exact distance.
 - Check a requested clearance under the [accuracy rules](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), with the surface's own deformation, and check for cloth wholly inside a closed obstacle. Report a collision with its pair, time and witnesses, and never relax a requested tolerance or drop an active contact to clear a failure.
 - Judge a drawn contact by the tolerance the solver accepts, taken from the request or, without one, from this table:
 
@@ -38,10 +39,11 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 
 ## Simulation
 
-- Run a fixed number of small steps for each frame, and never halve one to reach an error. In each step find touches among all pairs that can meet within it. Keep a list for further steps only while its margin covers the way since. Report what a step passed over.
+- Fix the number of steps for each simulation interval from the [motion and its tolerance](../../../../../.agents/skills/optimization/work.md#stage). Never halve a step to reach an error. In each step find touches among all pairs that can meet within it. Keep a list for further steps only while its margin covers the way since. Report what a step passed over.
 - Evaluate a curved constraint and its gradient at the corrected position. Otherwise every pass projects onto the first tangent plane.
 - Settle a loose part once on its holders and supports, keep that shape with the asset and start each run from it, or the part jerks in the first frames. Settle it anew for a run only where the author asks.
 - Advance coupled bodies, cloth and moving colliders in one deterministic step schedule. Report an unresolved contact or inverted element instead of clipping or damping it.
+- [Separate groups](../../../../../.agents/skills/optimization/work.md#demand) that share only a prescribed support. Join them when a reaction can pass between them.
 - Solve the contacts, friction, joints and holds that act on one body together, because a repair of one alone breaks the next. Within one solve, the order of the parts may change the answer by no more than the tolerance.
 - When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity.
 - Save every state that carries between steps, because a display frame alone cannot resume a run. When a supplied state does not fit its request, report the conflict and go on from its places and speeds alone.

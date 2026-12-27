@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { hypotBinary64 } from "../binary64/binary64Operations";
 
 // A chord between samples can cut through the hull at a corner. Keep

@@ -68,7 +68,7 @@ export function createCymbal(
           type: "strut",
           radius: params.mastRadius,
           from: { part: null, offset: { y: joint } },
-          to: { part: "felt", align: { y: "min" } },
+          to: { part: null, offset: { y: height - thickness - felt } },
         },
         color: paint.stand,
       },

@@ -541,7 +541,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       meets(
         "a packet stands on its tray",
         { site: "tray2" },
-        { parts: ["packet-2-1"], align: { y: "min" } },
+        { parts: ["packet-1-2"], align: { y: "min" } },
         "y",
       ),
       {
@@ -559,7 +559,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["packet-1-1"], align: { x: "max" } },
-          to: { parts: ["packet-1-2"], align: { x: "min" } },
+          to: { parts: ["packet-2-1"], align: { x: "min" } },
           along: "x",
         },
         least: 0.005,

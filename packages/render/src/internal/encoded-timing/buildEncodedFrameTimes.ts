@@ -7,8 +7,9 @@ export function buildEncodedFrameTimes(
 ): number[] {
   if (fps <= 0 || durationSeconds <= 0) return [];
   return withFrameGrid(fps, (grid): number[] =>
-    Array.from({ length: grid.frame(durationSeconds) }, (_: unknown, index: number): number =>
-      grid.seconds(index),
+    Array.from(
+      { length: grid.frame(durationSeconds) },
+      (_: unknown, index: number): number => grid.seconds(index),
     ),
   );
 }

@@ -14,6 +14,9 @@ import { HANDHOLD_COLORS } from "../../../internal/building-access/HANDHOLD_COLO
 import { HANDHOLD_STRAPS } from "../../../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../../../internal/building-access/HANDHOLD_UNITS";
 import { createHandholdArchetype } from "../../../internal/building-access/createHandholdArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** What a standing rider holds: a pole, or a strap on an overhead rail. */
 export namespace AutoMovieArchetypeHandhold {
@@ -66,7 +69,10 @@ export namespace AutoMovieArchetypeHandhold {
    * (`mass` for `pole`; `run` and `tape` for `strap`), and any banded dimension
    * fixed to a value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
 
     /** Which handhold. */
@@ -156,7 +162,12 @@ export namespace AutoMovieArchetypeHandhold {
     AutoMovieArchetypeHandhold.Affordance,
     AutoMovieArchetypeHandhold.Dimension
   > {
-    return createHandholdArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createHandholdArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.handhold,
+    );
   }
 
   /** Every kind, for a caller that reads one at run time. */

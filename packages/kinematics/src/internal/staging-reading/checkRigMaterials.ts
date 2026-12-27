@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigMaterial } from "@automovie/interface";
 
-
 /** Test the responses of all materials, and that two which name each other agree. */
 export function checkRigMaterials(
   { rig, names }: Reading.IRigLayout,
@@ -88,8 +87,14 @@ export function checkRigMaterials(
           reason: `"${id}" states twice how it gives way.`,
           fix: "Keep the measured rows, or remove them.",
         });
-    Reading.checkNumber(report, [...place, "area"], area, { above: 0, unit: "m²" });
-    Reading.checkNumber(report, [...place, "keeps"], keeps, { least: 0, most: 1 });
+    Reading.checkNumber(report, [...place, "area"], area, {
+      above: 0,
+      unit: "m²",
+    });
+    Reading.checkNumber(report, [...place, "keeps"], keeps, {
+      least: 0,
+      most: 1,
+    });
     if (rows.length === 0)
       Reading.addFinding(report, {
         kind: "missing",
@@ -121,8 +126,12 @@ export function checkRigMaterials(
     { friction, sliding, restitution }: Pick<IAutoMovieRigMaterial, "friction" | "sliding" | "restitution">,
     segments: Reading.ReadingPath,
   ): void {
-    Reading.checkNumber(report, [...segments, "friction"], friction, { least: 0 });
-    Reading.checkNumber(report, [...segments, "sliding"], sliding, { least: 0 });
+    Reading.checkNumber(report, [...segments, "friction"], friction, {
+      least: 0,
+    });
+    Reading.checkNumber(report, [...segments, "sliding"], sliding, {
+      least: 0,
+    });
     Reading.checkNumber(report, [...segments, "restitution"], restitution, {
       least: 0,
       most: 1,

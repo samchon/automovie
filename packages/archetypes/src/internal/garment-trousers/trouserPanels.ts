@@ -19,7 +19,12 @@ export function trouserPanels(
     if (panel.mirror) runs.reverse();
     return {
       runs,
-      spans: runs.map(({ piece, run }) => ({ panel: piece, edge: run, from: 0, to: 1 })),
+      spans: runs.map(({ piece, run }) => ({
+        panel: piece,
+        edge: run,
+        from: 0,
+        to: 1,
+      })),
     };
   };
   const [leftFront, leftBack, rightFront, rightBack] = part.pieces;
@@ -32,5 +37,7 @@ export function trouserPanels(
       "waist.backRight": waist(rightBack!),
     },
   };
-  return options?.id === undefined ? block : G.block({ id: options.id, part: block });
+  return options?.id === undefined
+    ? block
+    : G.block({ id: options.id, part: block });
 }

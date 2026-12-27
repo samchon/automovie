@@ -26,24 +26,42 @@ import type { INetLine } from "./INetLine";
 export function pushNetString(
   mesh: IAutoMovieMeshTarget, { closed, stations, normals }: INetLine, width: number, depth: number,
 ): number {
-  const ways: readonly IAutoMovieVector3[] = stations.slice(1).map(({ point }, i) => {
-    const way: IAutoMovieVector3 = normalize(subtract(point, stations[i]!.point));
-    if (!way.x && !way.y && !way.z) throw new RangeError("Collapsed net string");
-    return way;
-  });
+  const ways: readonly IAutoMovieVector3[] = stations.slice(1).map(
+    ({ point }, i) => {
+      const way: IAutoMovieVector3 = normalize(
+        subtract(point, stations[i]!.point),
+      );
+      if (!way.x && !way.y && !way.z)
+        throw new RangeError("Collapsed net string");
+      return way;
+    },
+  );
   const last: number = stations.length - 1;
   /** The section between two of the lengths, or square across one of them. */
-  const section = (i: number, before: number, after: number): Section | null => {
+  const section = (
+    i: number,
+    before: number,
+    after: number,
+  ): Section | null => {
     const { point, offset } = stations[i]!;
     const on: IAutoMovieVector3 = ways[after]!;
     const run: IAutoMovieVector3 = normalize(add(ways[before]!, on));
-    const across: IAutoMovieVector3 = normalize(cross(normalize(add(normals[before]!, normals[after]!)), run));
+    const across: IAutoMovieVector3 = normalize(
+      cross(normalize(add(normals[before]!, normals[after]!)), run),
+    );
     const front: IAutoMovieVector3 = cross(run, across);
     const side: number = width / 2 / unitSeen(on, across);
     const reach: number = 1 / unitSeen(on, front);
-    if (!(side < Infinity && reach < Infinity) || !(dot(run, on) > 0)) return null;
+    if (!(side < Infinity &&
+      reach < Infinity) || !(dot(run, on) >
+      0))
+      return null;
     const corner = (left: number, high: number): IAutoMovieVector3 =>
-      addScaled(addScaled(point, across, left * side), front, offset + high * depth / 2 * reach);
+      addScaled(
+        addScaled(point, across, left * side),
+        front,
+        offset + high * depth / 2 * reach,
+      );
     return [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
   };
   const square = (i: number, way: number): Section => {
@@ -53,7 +71,12 @@ export function pushNetString(
   };
   /** What two lengths share at each station; none where the string ends or doubles back. */
   const shared: readonly (Section | null)[] = stations.map((_, i) =>
-    i > 0 && i < last ? section(i, i - 1, i) : closed ? section(i, last - 1, 0) : null);
+    i > 0 && i < last
+      ? section(i, i - 1, i)
+      : closed
+        ? section(i, last - 1, 0)
+        : null,
+  );
   for (let i: number = 1; i <= last; ++i) {
     const before: Section = shared[i - 1] ?? square(i - 1, i - 1);
     const after: Section = shared[i] ?? square(i, i - 1);
@@ -77,8 +100,16 @@ export function pushNetString(
   ): void {
     const x: number = distance(a, b);
     const y: number = distance(a, d);
-    pushFlatTriangle(mesh, [[a, 0, 0], [b, x, 0], [c, x, y]]);
-    pushFlatTriangle(mesh, [[a, 0, 0], [c, x, y], [d, 0, y]]);
+    pushFlatTriangle(mesh, [
+      [a, 0, 0],
+      [b, x, 0],
+      [c, x, y],
+    ]);
+    pushFlatTriangle(mesh, [
+      [a, 0, 0],
+      [c, x, y],
+      [d, 0, y],
+    ]);
   }
 }
 

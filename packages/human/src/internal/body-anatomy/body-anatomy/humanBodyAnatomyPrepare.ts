@@ -13,6 +13,7 @@ import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE"
 import { HUMAN_PART_MEASURES } from "../../measure-estimate/HUMAN_PART_MEASURES";
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
+import { prepareHumanMeasureSystem } from "../../measure-estimate/prepareHumanMeasureSystem";
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
 import type { IHumanBodyBox } from "../IHumanBodyBox";
 import type { IHumanFootFrame } from "../IHumanFootFrame";
@@ -25,11 +26,13 @@ import { HUMAN_BODY_RELATIONS } from "./HUMAN_BODY_RELATIONS";
 import { HUMAN_STATED_MEASURES } from "./HUMAN_STATED_MEASURES";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomySexOf } from "./humanBodyAnatomySexOf";
+import { humanSeatHeightOf } from "./humanSeatHeightOf";
 
 /**
  * Every body measure of a person under its published name: the person's own, else the
  * most likely one for a person with all the measures that are known
- * (`estimateHumanMeasures`), else that of `HUMAN_BODY_RELATIONS`.
+ * (`estimateHumanMeasures`), else that of `HUMAN_BODY_RELATIONS` or, for the seat, of
+ * `humanSeatHeightOf`.
  *
  * @param params Public input.
  * @returns The shared measures and each hand's, arm's, foot's and leg's own dimensions in world mm.
@@ -45,47 +48,76 @@ export function humanBodyAnatomyPrepare(
   // A stated share of fat tells the mass of a person whose trunk was not taped;
   // include it in the conditioning set before inverting acrossBackShoulderWidth.
   const fat: ReturnType<typeof readHumanMassOfFat> = readHumanMassOfFat(params);
-  if (fat !== null && !(fat.mass > 0)) {
+  const extra = fat !== null && fat.mass > 0 ? { mass: fat.mass } : undefined;
+  if (fat !== null && extra === undefined) {
     notes?.push({
       node: "body",
       contract: "bodyFatPercentage",
       detail: `Stated body fat ${given.bodyFatPercentage}% at age ${fat.age} implies non-positive mass (${fat.mass.toFixed(1)} kg); preserving body estimate from other measures.`,
     });
   }
-  const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(params, {
-    ...(fat !== null && fat.mass > 0 ? { extra: { mass: fat.mass } } : {}),
-    ...(notes ? { notes } : {}),
-  });
-  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(known, sex);
+  const system = prepareHumanMeasureSystem();
+  const known: ReturnType<typeof readHumanMeasures> = readHumanMeasures(
+    params,
+    {
+      system,
+      ...(extra && { extra }),
+      ...(notes ? { notes } : {}),
+    },
+  );
+  const estimate: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
+    known,
+    sex,
+    params.body.ageYears,
+    system,
+  );
   function likely(name: HumanMeasureName): number {
     return estimate[name].value;
   }
 
-  const measures: IAutoMovieHumanBodyMeasures = { sex } as IAutoMovieHumanBodyMeasures;
+  const measures: IAutoMovieHumanBodyMeasures = {
+    sex,
+  } as IAutoMovieHumanBodyMeasures;
   for (const name of BODY) measures[name] = likely(name);
-  for (const name of Object.keys(HUMAN_BODY_RELATIONS) as (keyof typeof HUMAN_BODY_RELATIONS)[]) {
+  for (
+    const name of
+    Object.keys(HUMAN_BODY_RELATIONS) as (keyof typeof HUMAN_BODY_RELATIONS)[]
+  ) {
     const { of, value } = HUMAN_BODY_RELATIONS[name];
-    measures[name] = given[name] ?? (of === null ? value[k] : value[k] * measures[of]);
+    measures[name] =
+      given[name] ?? (of === null ? value[k] : value[k] * measures[of]);
   }
   for (const name of HUMAN_STATED_MEASURES) {
     const value: number | undefined = given[name];
     if (value !== undefined) measures[name] = value;
   }
-  for (const { breadth, depth, girth } of Object.values(HUMAN_BODY_BOX_FIELDS)) {
+  for (const { breadth, depth, girth } of Object.values(
+    HUMAN_BODY_BOX_FIELDS,
+  )) {
     const placed: IHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
       { breadth: given[breadth], depth: given[depth], girth: given[girth] },
-      { breadth: measures[breadth], depth: measures[depth], girth: measures[girth] },
+      {
+        breadth: measures[breadth],
+        depth: measures[depth],
+        girth: measures[girth],
+      },
     );
     measures[breadth] = placed.breadth;
     measures[depth] = placed.depth;
     measures[girth] = placed.girth;
   }
+  measures.buttockHeight = given.buttockHeight ?? humanSeatHeightOf(sex, {
+    stature: measures.stature,
+    crotchHeight: (leg("left").inseam + foot("left").ankle + leg("right").inseam + foot("right").ankle) / 2,
+  });
   measures.bodyFatPercentage = given.bodyFatPercentage ?? humanBodyFatNavy(
     sex, measures.stature, measures.neckCircumference, measures.waistCircumference, measures.hipCircumference, notes,
   );
   return { params, measures, mass: likely("mass"), foot, hand, arm, leg };
 
-  function arm(side: "left" | "right"): ReturnType<IHumanBodyDefinition["arm"]> {
+  function arm(
+    side: "left" | "right",
+  ): ReturnType<IHumanBodyDefinition["arm"]> {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["arms"]>["left"] | undefined =
       params.extremities?.arms?.[side];
     return {
@@ -94,7 +126,9 @@ export function humanBodyAnatomyPrepare(
     };
   }
 
-  function leg(side: "left" | "right"): ReturnType<IHumanBodyDefinition["leg"]> {
+  function leg(
+    side: "left" | "right",
+  ): ReturnType<IHumanBodyDefinition["leg"]> {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["legs"]>["left"] | undefined =
       params.extremities?.legs?.[side];
     return {
@@ -106,10 +140,13 @@ export function humanBodyAnatomyPrepare(
   function foot(side: "left" | "right"): IHumanFootFrame.IDimensions {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] | undefined =
       params.extremities?.feet?.[side];
+    const length: number = own?.footLength ?? likely("footLength");
     return {
-      length: own?.footLength ?? likely("footLength"),
+      length,
       breadth: own?.footBreadth ?? likely("footBreadth"),
       ankle: own?.ankleHeight ?? likely("ankleHeight"),
+      // One length to the ball is stated for both feet, so feet of two lengths have it at one share.
+      ball: length * likely("ballOfFootLength") / likely("footLength"),
     };
   }
 
@@ -132,7 +169,9 @@ export function humanBodyAnatomyPrepare(
 /** The surveyed measures that are fields of the body. */
 const BODY: readonly Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]>[] =
   (Object.keys(HUMAN_MEASURE_TABLE.female) as HumanMeasureName[]).filter(
-    (name): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
+    (
+      name,
+    ): name is Exclude<HumanMeasureName, (typeof HUMAN_PART_MEASURES)[number]> =>
       !(HUMAN_PART_MEASURES as readonly string[]).includes(name));
 
 /** Positive-only stated body fields that must be finite positive numbers when present. */
@@ -144,31 +183,15 @@ const POSITIVE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
   "bodyFatPercentage",
 ];
 
-/** Signed posture angles and anterior-posterior offsets that must be finite when present. */
-const FINITE_BODY_FIELDS: readonly (keyof IAutoMovieHumanBodyAnatomy)[] = [
-  "kyphoticAngle",
-  "lordoticAngle",
-  "craniovertebralAngle",
-  "hipForward",
-  "cervicaleForward",
-];
-
 /** Refuse invalid stated numeric body measures instead of silently replacing them with estimates. */
 function validateStatedBodyAnatomy(given: IAutoMovieHumanBodyAnatomy): void {
   for (const name of POSITIVE_BODY_FIELDS) {
-    const value: unknown = given[name];
-    if (value !== undefined && !(typeof value === "number" && 0 < value && value < Infinity)) {
-      throw new RangeError(
-        `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
-      );
-    }
-  }
-  for (const name of FINITE_BODY_FIELDS) {
-    const value: unknown = given[name];
-    if (value !== undefined && !(typeof value === "number" && -Infinity < value && value < Infinity)) {
-      throw new RangeError(
-        `humanBodyAnatomyPrepare: stated ${name} must be a finite number; got ${String(value)}.`,
-      );
-    }
+    const value = given[name];
+    if (value === undefined || (typeof value === "number" &&
+      value > 0))
+      continue;
+    throw new RangeError(
+      `humanBodyAnatomyPrepare: stated ${name} must be a positive finite number; got ${String(value)}.`,
+    );
   }
 }

@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
 import { GUITAR_BUILD } from "../../internal/stringed-instruments/GUITAR_BUILD";
 import { GUITAR_COLORS } from "../../internal/stringed-instruments/GUITAR_COLORS";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";
 
 /** Declares a steel-string guitar with frets, strings and tuning pegs. */

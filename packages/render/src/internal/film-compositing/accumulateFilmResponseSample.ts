@@ -3,9 +3,11 @@ import type * as THREE from "three";
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
 import { withFilmSample } from "../environment-lighting/withFilmSample";
 import { withPanelSample } from "../environment-lighting/withPanelSample";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
+import type { IFilmTargets } from "./IFilmTargets";
 import { addFilmSample } from "./addFilmSample";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 
@@ -30,20 +32,31 @@ export function accumulateFilmResponseSample(
   > &
     AutoMovieRenderFilmResponseStage.IAccumulationSample,
 ): void {
-  const linear: THREE.WebGLRenderTarget = prepareFilmResponseTargets(
-    stage,
-    props.width,
-    props.height,
-    props.optics,
-  ).linear;
-  withFilmSample(props.index, (): void =>
-    withPanelSample(props.scene, props.index, props.count, (): void =>
-      addFilmSample(stage.sum, {
-        ...props,
-        linear,
-        march: (): IFilmHaze | null =>
-          applyFilmMediumPass(stage.medium, { ...props, linear }),
-      }),
+  // The optics hold for the shutter interval, so the first sample prepares for all.
+  const { linear }: IFilmTargets =
+    props.index !== 0 && stage.targets !== null
+      ? stage.targets
+      : prepareFilmResponseTargets(
+          stage,
+          props.width,
+          props.height,
+          props.optics,
+        );
+  const shown: readonly THREE.Object3D[] = listShownObjects(props.scene);
+  withFilmSample(props.index, props.count, (): void =>
+    withPanelSample(
+      props.scene,
+      props.index,
+      props.count,
+      (): void =>
+        addFilmSample(stage.sum, {
+          ...props,
+          linear,
+          march: (): IFilmHaze | null =>
+            applyFilmMediumPass(stage.medium, { ...props, linear, shown }),
+          shown,
+        }),
+      shown,
     ),
   );
 }

@@ -7,6 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IComparison } from "./IComparison";
 import type { IMovedFrame } from "./IMovedFrame";
 import { compareFrames } from "./compareFrames";
+import { relativeColumns } from "./relativeColumns";
 
 /**
  * The distance between two origins, metres, or how far the second one lies along a
@@ -58,11 +59,13 @@ export function measureDistance(
   const wx: number = way.x;
   const wy: number = way.y;
   const wz: number = way.z;
-  const aCols: Float64Array = a.columns;
-  const bCols: Float64Array = b.columns;
+  const path = length < NO_DIRECTION ? null : relativeColumns(a, b);
+  const aCols: Float64Array = path?.a ?? a.columns;
+  const bCols: Float64Array = path?.b ?? b.columns;
   const r1: number = count;
   const r2: number = 2 * count;
-  for (let column: number = 0; column < count; ++column) {
+  for (let i: number = 0; i < (path?.indices.length ?? count); ++i) {
+    const column: number = path === null ? i : path.indices[i]!;
     const dx: number = bCols[column]! - aCols[column]!;
     const dy: number = bCols[r1 + column]! - aCols[r1 + column]!;
     const dz: number = bCols[r2 + column]! - aCols[r2 + column]!;

@@ -28,6 +28,23 @@ test("keeps the ends of a straight motion and every sample of a zero tolerance",
   assert.equal(simplifySurfaceMotion(moments(5, (t) => t * t), 0).kept.length, 5);
 });
 
+test("tells the bends of an exact motion from the first vertex that leaves the line", (): void => {
+  let reads: number = 0;
+  const all: ISurfaceMoment[] = moments(240, (t) => t * t).map(({ time, mesh }): ISurfaceMoment => {
+    const height: number = mesh.positions[1]!;
+    const positions: Float32Array = new Proxy(new Float32Array(300).fill(height), {
+      get: (target, key): unknown => {
+        if (typeof key === "string" && /^\d/u.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    return { time, mesh: { ...mesh, positions } };
+  });
+  assert.equal(simplifySurfaceMotion(all, 0).kept.length, 240);
+  // One vertex of three moments for each of the 238 samples between the ends.
+  assert.equal(reads, 9 * 238);
+});
+
 test("holds each sample of a swing within the tolerance and reports the worst one", (): void => {
   const height = (t: number): number => 0.1 * Math.sin(Math.PI * t);
   const all: ISurfaceMoment[] = moments(61, height);

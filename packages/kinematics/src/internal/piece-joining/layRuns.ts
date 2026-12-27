@@ -9,6 +9,8 @@ import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { chainParted } from "./chainParted";
 import { cutParted } from "./cutParted";
 import { cutPieces } from "./cutPieces";
+import { groupPieces } from "./groupPieces";
+import { indexOverlays } from "./indexOverlays";
 
 /**
  * Put what moved by itself into the movement that is played.
@@ -27,47 +29,67 @@ export function layRuns(
     (run) => run.pieces,
   );
   if (laid.length === 0) return pieces;
+  const overlays = groupPieces(laid);
+  const originals = groupPieces(pieces);
   const off: ReadonlyMap<number, NonNullable<IAutoMovieResolvedPieces["parted"]>> = new Map(
-    [...new Set(laid.map(({ body }) => body))].map((body) => {
-      const own = laid.filter((one) => one.body === body);
-      const below = pieces.filter((one) => one.body === body);
+    [...overlays].map(([body, own]) => {
+      const below = originals.get(body) ?? [];
       const moved = own.flatMap(({ parted = [] }) => parted);
+      if (moved.length === 0 && !below.some(({ parted }) => parted?.length))
+        return [body, []];
       const before = below.map(({ interval, parted = [] }) => ({
         interval,
-        parted: parted.filter((one) => moved.every(
-          ({ link, place }) => link !== one.link || one.place.times[0]! < place.times[0]!,
-        )),
+        parted: parted.filter((one) =>
+          moved.every(
+            ({ link, place }) => link !== one.link || one.place.times[0]! < place.times[0]!,
+          ),
+        ),
       }));
       return [
         body,
         chainParted(
           [...before, ...own],
-          Math.max(...below.map(({ interval }) => interval.end)),
+          below.reduce((end, one) => Math.max(end, one.interval.end), -Infinity),
         ),
       ];
     }),
   );
+  const find = new Map(
+    [...overlays].map(([body, list]) => [body, indexOverlays(list)]),
+  );
   return pieces.flatMap(layOn).map((one) => {
     const parted = off.get(one.body) ?? [];
-    return parted.length === 0 ? one : { ...one, ...cutParted(parted, one.interval) };
+    return parted.length === 0
+      ? one
+      : { ...one, ...cutParted(parted, one.interval) };
   });
 
-  function layOn(one: IAutoMovieResolvedPieces): readonly IAutoMovieResolvedPieces[] {
+  function layOn(
+    one: IAutoMovieResolvedPieces,
+  ): readonly IAutoMovieResolvedPieces[] {
     const { start, end }: IAutoMovieMotionInterval = one.interval;
-    const own: readonly IAutoMovieResolvedPieces[] = laid.filter(
-      ({ body, interval }) =>
-        body === one.body && (start === end ? interval.start <= start && end <= interval.end : interval.start < end && start < interval.end),
-    );
+    const own = find.get(one.body)?.(one.interval) ?? [];
     if (own.length === 0) return [one];
-    if (start === end) return [own.reduce(cover, one)];
-    const borders: readonly number[] = secondsWithin(one.interval, own.flatMap((
-      { interval },
-    ) => [interval.start, interval.end]));
+    if (start === end)
+      return [own.sort(indexOverlays.byPriority).reduce((
+      below,
+      item,
+    ) => cover(below, item.piece), one)];
+    const borders = secondsWithin(
+      one.interval,
+      own.flatMap(({ start, end }) => [start, end]),
+    );
+    let next = 0;
+    let active: indexOverlays.IOverlay[] = [];
     return borders.slice(1).map((to, index) => {
-      const interval: IAutoMovieMotionInterval = { start: borders[index]!, end: to };
-      return own
-        .filter((run) => run.interval.start <= interval.start && interval.end <= run.interval.end)
-        .reduce((below, run) => cover(below, cutPieces(run, interval)), cutPieces(one, interval));
+      const interval = { start: borders[index]!, end: to };
+      while (next < own.length && own[next]!.start <= interval.start)
+        active.push(own[next++]!);
+      active = active.filter((item) => item.end >= to);
+      return active.sort(indexOverlays.byPriority).reduce(
+        (below, item) => cover(below, cutPieces(item.piece, interval)),
+        cutPieces(one, interval),
+      );
     });
   }
 }

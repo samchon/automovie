@@ -11,8 +11,6 @@ import { joinCartShafts } from "./joinCartShafts";
 import { measureCartTerms } from "./measureCartTerms";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * Two shafts from the front of a body to the hands of a person who draws it.
  *
@@ -50,3 +48,5 @@ export function declareCartHandShafts(
     ],
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

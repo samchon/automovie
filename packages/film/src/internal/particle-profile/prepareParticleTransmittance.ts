@@ -82,7 +82,10 @@ export function prepareParticleTransmittance(
 
 /** A column over its squared length: its dot product reads the share along it. */
 function share(matrix: readonly number[], offset: number): IAutoMovieVector3 {
-  const [x, y, z] = matrix.slice(offset, offset + 3) as [number, number, number];
+  const [x, y, z] = matrix.slice(
+    offset,
+    offset + 3,
+  ) as [number, number, number];
   const squared: number = x * x + y * y + z * z;
   return { x: x / squared, y: y / squared, z: z / squared };
 }

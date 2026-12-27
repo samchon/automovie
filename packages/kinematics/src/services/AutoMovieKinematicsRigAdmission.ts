@@ -23,18 +23,18 @@ export namespace AutoMovieKinematicsRigAdmission {
     readonly keep?: readonly string[];
   }
 
-  /** What a staging may name of a rig. */
-  export interface INamed {
-    /** The rig as it was declared. */
-    readonly rig: IAutoMovieRig;
-
-    /** The staging as it was declared. */
-    readonly staging: IAutoMovieStaging;
-  }
-
-  /** List the links and joints of a rig that a staging names anywhere, by their ids in order. */
-  export function named(props: INamed): readonly string[] {
-    return namedParts(props.rig, props.staging);
+  /**
+   * Prepare to list the links and joints of a rig that a staging names anywhere, by their ids in order.
+   *
+   * @param staging The staging as it was declared. It is read once, however many rigs are asked.
+   * @returns Lists those of a rig as it was declared.
+   */
+  export function named(
+    staging: IAutoMovieStaging,
+  ): (
+    rig: IAutoMovieRig,
+  ) => readonly string[] {
+    return namedParts(staging);
   }
 
   /**
@@ -76,5 +76,13 @@ export namespace AutoMovieKinematicsRigAdmission {
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
     return admitRig(props.rig, props.keep);
+  }
+
+  /** Project a clean admission onto the links a staging names, retaining the full rig for readers. */
+  export function project(
+    admitted: IAutoMovieResolvedRig,
+    keep: readonly string[],
+  ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
+    return admitRig(admitted.rig, keep, admitted);
   }
 }

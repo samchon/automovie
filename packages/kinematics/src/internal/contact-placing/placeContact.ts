@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
@@ -26,6 +27,7 @@ import type { RelationStatement } from "./RelationStatement";
 import { choosePlace } from "./choosePlace";
 import { directionShapes } from "./directionShapes";
 import { findContactSides } from "./findContactSides";
+import { findLastBearing } from "./findLastBearing";
 import { listTaken } from "./listTaken";
 import { placeOnGround } from "./placeOnGround";
 import { placeSide } from "./placeSide";
@@ -74,6 +76,11 @@ export function placeContact(
     ({ type }) => type === "rested",
   );
   const middle: number = (span.from + span.to) / 2;
+  const reference = directions.map(({ moment }, index) => {
+    if (!rested[index] || moment === -1) return null;
+    const stated = schedule.seconds[moment];
+    return stated === undefined || stated === Infinity ? null : stated;
+  });
   const tell = (
     finding: Parameters<typeof refuseWay>[1],
     severity: StagedFinding["severity"] = "error",
@@ -87,14 +94,14 @@ export function placeContact(
   const answer = (
     values: readonly number[],
     place: Pick<INearestPlace, "moved" | "by">,
-    heading: number = Number.NaN,
+    heading: number | null = null,
   ): ISettledContact => ({
     place: {
       statement: span.statement,
       values: Float64Array.from(values, (value, index) => (rested[index]
         ? value
         : Number.NaN)),
-      at: middle,
+      at: reference.find((at) => at !== null) ?? middle,
       moved: place.moved,
       by: place.by,
     },
@@ -123,21 +130,23 @@ export function placeContact(
     ];
   };
   const present = (): ISettledContact => {
-    const [a, b] = [0, 1].map((side) =>
-      takeStaged(placeSide(props, frames[side]!, middle), findings),
-    );
     const nothing = { moved: 0, by: null };
-    if (!a || !b) return answer([0, 0, 0, 0, 0, 0], nothing);
-    return answer(
-      read(
-        relateContact(
-          AutoMovieGeometryRigidTransform.prepareRelative(a)(b),
-          faces,
-          false,
-        ),
-      ),
-      nothing,
-    );
+    const values = new Map<number, readonly number[]>();
+    return answer(reference.map((at, index) => {
+      if (!rested[index]) return 0;
+      const second = at ?? middle;
+      let placed = values.get(second);
+      if (!placed) {
+        const [a, b] = [0, 1].map((side) =>
+          takeStaged(placeSide(props, frames[side]!, second), findings),
+        );
+        placed = a && b
+          ? read(relateContact(AutoMovieGeometryRigidTransform.prepareRelative(a)(b), faces, false))
+          : [0, 0, 0, 0, 0, 0];
+        values.set(second, placed);
+      }
+      return placed[index]!;
+    }), nothing);
   };
 
   const found = findContactSides(staging, span.statement);
@@ -163,8 +172,8 @@ export function placeContact(
     const { moment } = directions[index]!;
     const stated: number = moment === -1
       ? middle
-      : (schedule.seconds[moment] ?? Number.NaN);
-    if (!Number.isFinite(stated))
+      : (schedule.seconds[moment] ?? Infinity);
+    if (stated === Infinity)
       tell({
         kind: "missing",
         value: name,
@@ -172,7 +181,7 @@ export function placeContact(
         reason: `A direction of ${name} rests as at a moment that never comes. It is compared in the middle of its interval.`,
         fix: "Name a moment that comes within the staging, or leave it out.",
       }, "warning");
-    const at: number | null = moment === -1 || !Number.isFinite(stated)
+    const at: number | null = moment === -1 || stated === Infinity
       ? null
       : stated;
     if (!known.has(at))
@@ -185,7 +194,7 @@ export function placeContact(
   const pose: IAutoMovieRigidTransform = {
     position: {
       x: (rested[0] ? want(0) : null)?.tip.position.x ?? wanted.tip.position.x,
-      y: wanted.tip.position.y,
+      y: (rested[1] ? want(1) : null)?.tip.position.y ?? wanted.tip.position.y,
       z: (rested[2] ? want(2) : null)?.tip.position.z ?? wanted.tip.position.z,
     },
     rotation: (turned === -1 ? null : want(turned))?.tip.rotation ?? wanted.tip.rotation,
@@ -235,6 +244,9 @@ export function placeContact(
   const height: number = directions[1]!.type === "held"
     ? sign * directions[1]!.least!
     : pose.position.y;
+  // Where the turn of the end is stated, its last joint keeps one place beside it, and the chain is only as long as up to there.
+  const bearing = findLastBearing(rig, sides, directions, faces, sign * yaw);
+  const beside: IAutoMovieVector3 = bearing?.offset ?? { x: 0, y: 0, z: 0 };
   const reach: AutoMovieKinematicsReach.IReach | null = follows
     ? null
     : takeStaged(
@@ -244,7 +256,15 @@ export function placeContact(
             link: chain.from,
             transform: rig.rig.joints![rig.links[chain.links[0]!]!.joint]!.frame,
           },
-          to: { link: tip.link, transform: tip.transform },
+          to: bearing
+            ? {
+                link: bearing.link,
+                transform: {
+                  position: { x: 0, y: 0, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              }
+            : { link: tip.link, transform: tip.transform },
           free: chain.coordinates,
           values: wanted.values,
         }),
@@ -258,7 +278,9 @@ export function placeContact(
   const place: INearestPlace = choosePlace(
     staging, span.statement, sides, faces, { x: pose.position.x, z: pose.position.z }, yaw,
     // A ground that is an end itself comes to meet this one, so this chain alone need not reach it.
-    reach ? wanted.spots.map((spot) => ({ ...spot, height: spot.height - height })) : [], reach ?? ANY, limits, aside,
+    reach
+      ? wanted.spots.map((spot) => ({ ...spot, x: spot.x - beside.x, z: spot.z - beside.z, height: spot.height - height - beside.y }))
+      : [], reach ?? ANY, limits, aside,
     touchesGround(directions[1]!, tolerance.distance) ? listTaken(staging, sides, standing, tolerance) : [], tolerance.distance, findings,
   );
   const half: readonly [number, number] = [

@@ -1,16 +1,17 @@
 import type {
   IAutoMovieResolvedReads,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagedMotion,
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsFindingPlacing,
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementWriting,
   AutoMovieKinematicsStagingReading,
-  type AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStepPlaying,
+  type AutoMovieKinematicsLooseStopping,
+  type AutoMovieKinematicsStagingReporting,
 } from "@automovie/kinematics";
 
 import type { IPlayedStaging } from "./IPlayedStaging";
@@ -18,7 +19,7 @@ import { tellMissed } from "./tellMissed";
 
 /**
  * Materialize the full staging report lazily from a played staging, skipping
- * `writeLaid` unless requested by `staging.report` or a modified `path` body,
+ * `writeLaid` unless requested by a report, an assumed fade or a stated rate,
  * and forwarding `reads` so `reportStaging` avoids recomputing statement reads.
  */
 export function reportPlayed(
@@ -74,9 +75,6 @@ export function reportPlayed(
   };
   const { staging, schedule } = timed;
 
-  const hasPath: boolean = staging.statements.some(
-    ({ statement }) => statement.type === "path",
-  );
   const isLaid: boolean =
     loose.length === 0 &&
     played.movement.corrections.length === 0 &&
@@ -85,8 +83,16 @@ export function reportPlayed(
     ? { success: true, value: motion }
     : needsLaid(timed, played.movement, loose)
       ? writeLaid(timed, played.movement)
-      : { success: true, value: hasPath ? motion : null };
+      : {
+          success: true,
+          value: staging.statements.some(statesRate) ? motion : null,
+        };
   findings.push(...AutoMovieKinematicsFindingPlacing.read(bare));
+  const ways: ReturnType<typeof AutoMovieKinematicsStepPlaying.ways> = AutoMovieKinematicsStepPlaying.ways(
+    timed,
+    played.movement,
+  );
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(ways));
 
   const reportProps: AutoMovieKinematicsStagingReporting.IProps & {
     readonly reads: IAutoMovieResolvedReads;
@@ -102,10 +108,15 @@ export function reportPlayed(
       parts: played.movement.added.parts,
       frames: listAddedFrames(played.movement),
     },
-    wanted: played.movement.moved.flatMap(({ wanted }) => wanted),
+    wanted: [
+      ...(ways.success ? ways.value : []),
+      ...played.movement.moved.flatMap(({ wanted }) => wanted),
+    ],
     held: played.held,
     rounds: played.rounds,
     measured,
+    missedEvents: reportBasis.missedEvents,
+    ranges: played.checked.ranges,
     untested: played.checked.untested,
     violations: played.checked.violations,
     assumed: [
@@ -125,10 +136,18 @@ export function reportPlayed(
       ? tellMissed({ staging, report: report.value })
       : report.errors),
   );
+  const result: IAutoMovieStagingReport = report.success
+    ? report.value
+    : AutoMovieKinematicsStepPlaying.untested(staging, motion);
+  const simulated = loose.flatMap((run) =>
+    (run.simulated ?? []).map(({ body, part, interval }) => ({
+      body: staging.bodies[body]!.id,
+      part,
+      interval,
+    })),
+  );
   return {
-    report: report.success
-      ? report.value
-      : AutoMovieKinematicsStepPlaying.untested(staging, motion),
+    report: simulated.length ? { ...result, simulated } : result,
     findings: findings.map((finding) => ({
       ...finding,
       segments: AutoMovieKinematicsStagingReading.locate({
@@ -143,15 +162,21 @@ export function reportPlayed(
 function listAddedFrames(
   { added, moved }: AutoMovieKinematicsStepPlaying.IMovement,
 ): AutoMovieKinematicsStepPlaying.IMovement["added"]["frames"] {
+  type Target = typeof moved[number]["targets"][number];
+  let byStatement: Map<number, Map<number, Target>> | undefined;
   return added.frames.flatMap((one) => {
     if (one.moving === undefined) return [one];
-    const found = moved
-      .flatMap(({ targets }) => targets)
-      .find(
-        ({ statement, target }) =>
-          statement === one.addition && target === one.target,
-      );
+    if (!byStatement) {
+      byStatement = new Map();
+      for (const { targets } of moved)
+        for (const item of targets) {
+          let own = byStatement.get(item.statement);
+          if (!own) byStatement.set(item.statement, (own = new Map()));
+          if (!own.has(item.target)) own.set(item.target, item);
+        }
+    }
     const { addition, target } = one;
+    const found = byStatement.get(addition)?.get(target);
     return found === undefined
       ? []
       : [{ addition, target, move: found.move, turn: found.turn }];
@@ -159,9 +184,18 @@ function listAddedFrames(
 }
 
 /**
- * Whether the report reads the pre-correction motion: explicitly requested via
- * `staging.report`, or a `path` statement whose referenced bodies were actually
- * altered by loose runs, corrections, or raised lifts.
+ * Whether a statement states how fast a coordinate changes. Where it would then stand is known from the
+ * motion before the corrections alone. A path of a frame is compared with its own way.
+ */
+function statesRate({ statement }: IAutoMovieResolvedStatement): boolean {
+  return statement.type === "path" && statement.course.type === "rate";
+}
+
+/**
+ * Which reports need the pre-correction motion.
+ *
+ * A base without a stated fade needs evidence of actual corrections for its growth
+ * assumption, even when the caller leaves the list of corrections out of the report.
  */
 function needsLaid(
   { staging, reads }: AutoMovieKinematicsStepPlaying.ITimed,
@@ -184,12 +218,18 @@ function needsLaid(
   ]);
   if (altered.size === 0) return false;
   for (let index: number = 0; index < staging.statements.length; ++index) {
-    if (staging.statements[index]!.statement.type !== "path") continue;
+    const resolved: IAutoMovieResolvedStatement = staging.statements[index]!;
+    if (resolved.statement.type === "base" &&
+        resolved.statement.correction?.fade === undefined &&
+        altered.has(resolved.bodies[0]!))
+      return true;
+    if (!statesRate(resolved)) continue;
     const read = reads.statements[index];
     if (read === undefined) return true;
     for (const body of read.changes) if (altered.has(body)) return true;
     for (const body of read.carried) if (altered.has(body)) return true;
-    for (const unknown of read.unknowns) if (altered.has(unknown.body)) return true;
+    for (const unknown of read.unknowns)
+      if (altered.has(unknown.body)) return true;
   }
   return false;
 }

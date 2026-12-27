@@ -3,8 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { CYMBAL_COLORS } from "../../internal/percussion-geometry/CYMBAL_COLORS";
+import { CYMBAL_DRESS } from "../../internal/percussion-geometry/CYMBAL_DRESS";
 import { createCymbal } from "../../internal/percussion-geometry/createCymbal";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs a suspended cymbal on its stand. */
 export namespace AutoMovieArchetypeCymbal {
@@ -25,7 +28,7 @@ export namespace AutoMovieArchetypeCymbal {
   export const COLORS: Readonly<Record<Colored, string>> = CYMBAL_COLORS;
 
   /** Construction sizes in metres and mass in kilograms. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
@@ -85,7 +88,8 @@ export namespace AutoMovieArchetypeCymbal {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, never> {
-    return createCymbal(params);
+    const { detail, ...cymbal } = params;
+    return dressModel(createCymbal(cymbal), detail, CYMBAL_DRESS);
   }
 
   /** Reference measurements in metres and kilograms. */

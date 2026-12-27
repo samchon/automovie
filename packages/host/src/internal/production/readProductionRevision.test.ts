@@ -1,61 +1,60 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import * as fs from "node:fs/promises";
-import * as os from "node:os";
-import * as path from "node:path";
-import { describe, test } from "vitest";
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
 import { readProductionRevision } from "./readProductionRevision";
 
-describe("readProductionRevision", () => {
-  test("is unrecorded outside a checkout and before the first commit", async () => {
-    await withRoot(async (root: string): Promise<void> => {
-      assert.equal(readProductionRevision(root), "unrecorded");
-      git(root, "init", "-q");
-      await fs.writeFile(path.join(root, "film.ts"), "");
-      assert.equal(readProductionRevision(root), "unrecorded");
-    });
-  });
+const COMMIT: string = "0123456789abcdef0123456789abcdef01234567";
 
-  test("names the commit, and marks changes to the production's own files only", async () => {
-    await withRoot(async (root: string): Promise<void> => {
-      git(root, "init", "-q");
-      const production: string = path.join(root, "film");
-      await fs.mkdir(production);
-      await fs.writeFile(path.join(production, "film.ts"), "a");
-      await fs.writeFile(path.join(root, "sibling.ts"), "a");
-      git(root, "add", "-A");
-      git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c");
-      const commit: string = git(root, "rev-parse", "HEAD").trim();
-      assert.match(commit, /^[0-9a-f]{40}$/u);
-      assert.equal(readProductionRevision(production), commit);
+/** What Git answers. No process starts: the text follows the porcelain v2 format of `git status`. */
+let answer: () => string;
+const asked: (readonly string[])[] = [];
 
-      // A change outside the production does not mark it.
-      await fs.writeFile(path.join(root, "sibling.ts"), "b");
-      assert.equal(readProductionRevision(production), commit);
-
-      // An edit, a staged edit and an untracked file each mark it.
-      await fs.writeFile(path.join(production, "film.ts"), "b");
-      assert.equal(readProductionRevision(production), `${commit}+changes`);
-      git(root, "add", "-A");
-      assert.equal(readProductionRevision(production), `${commit}+changes`);
-      git(root, "reset", "-q", "--hard");
-      assert.equal(readProductionRevision(production), commit);
-      await fs.writeFile(path.join(production, "new.ts"), "");
-      assert.equal(readProductionRevision(production), `${commit}+changes`);
-    });
-  });
+beforeEach((): void => {
+  asked.length = 0;
+  vi.spyOn(childProcess, "execFileSync").mockImplementation(((program: string, args: readonly string[]): string => {
+    asked.push([program, ...args]);
+    return answer();
+  }) as never);
+  syncBuiltinESMExports();
 });
 
-function git(root: string, ...args: string[]): string {
-  return execFileSync("git", ["-C", root, "-c", "core.autocrlf=false", ...args], { encoding: "utf8" });
+afterEach((): void => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
+
+/** The branch headers with the lines of changed files. */
+function status(oid: string, files: readonly string[] = [], end: string = "\n"): string {
+  return [`# branch.oid ${oid}`, "# branch.head master", ...files, ""].join(end);
 }
 
-async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
-  const root: string = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "automovie-revision-")));
-  try {
-    await run(root);
-  } finally {
-    await fs.rm(root, { recursive: true, force: true });
-  }
-}
+describe("readProductionRevision", (): void => {
+  test("is unrecorded without Git, outside a checkout and before the first commit", (): void => {
+    answer = (): never => {
+      throw new Error("fatal: not a git repository");
+    };
+    assert.equal(readProductionRevision("film"), "unrecorded");
+    answer = (): string => status("(initial)", ["? film.ts"]);
+    assert.equal(readProductionRevision("film"), "unrecorded");
+  });
+
+  test("names the commit, and marks any changed, renamed, conflicting or untracked file", (): void => {
+    const blob: string = "a".repeat(40);
+    for (const [files, expected] of [
+      [[], COMMIT],
+      [[`1 .M N... 100644 100644 100644 ${blob} ${blob} film.ts`], `${COMMIT}+changes`],
+      [[`2 R. N... 100644 100644 100644 ${blob} ${blob} R100 new.ts\told.ts`], `${COMMIT}+changes`],
+      [[`u UU N... 100644 100644 100644 100644 ${blob} ${blob} ${blob} film.ts`], `${COMMIT}+changes`],
+      [["? new.ts"], `${COMMIT}+changes`],
+    ] as const)
+      for (const end of ["\n", "\r\n"]) {
+        answer = (): string => status(COMMIT, files, end);
+        assert.equal(readProductionRevision("film"), expected);
+      }
+    // It asks about the production's own files only, so a neighbour's change marks nothing.
+    assert.deepEqual(asked[0]!.slice(0, 4), ["git", "-C", "film", "status"]);
+    assert.deepEqual(asked[0]!.slice(-2), ["--", "."]);
+  });
+});

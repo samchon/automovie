@@ -5,6 +5,7 @@ import { lineCurve } from "../curve-writing/lineCurve";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { nearAll } from "../test/trial/nearAll";
 import type { IAddedLayer } from "./IAddedLayer";
+import { cubicBelowAdded } from "./cubicBelowAdded";
 import { sumAdded } from "./sumAdded";
 
 /** A body over 4 seconds, with an addition from 1 s to 3 s and another one over its whole time. */
@@ -24,6 +25,19 @@ const isAdded = (second: number, side: "left" | "right", expected: readonly [val
 };
 
 describe("What is added to a body at a second", (): void => {
+  test("later passes add and subtract the same value and rate on each side", () => {
+    const curve = {
+      ...lineCurve("scalar", 1, 1.5, [2], [3]),
+      repeats: { count: 4, rise: Float64Array.of(1) },
+    };
+    const repeated = { ...LAYER, parts: [{ ...LAYER.parts[0]!, curve }, LAYER.parts[1]!] };
+    for (const second of [1, 1.5, 2, 2.25, 2.5, 3, 3.5])
+      for (const side of ["left", "right"] as const) {
+        assert.deepEqual(sumAdded(repeated, 2, second, side), sumAdded(LAYER, 2, second, side));
+        assert.deepEqual(cubicBelowAdded(LAYER.parts[0]!.curve, [curve], second, side), new Float64Array(4));
+      }
+  });
+
   test("all additions on a coordinate sum up, each within its own seconds", (): void => {
     isAdded(0.5, "right", [1.5, 1]);
     isAdded(2, "right", [7, 3]);

@@ -28,7 +28,13 @@ export namespace AutoMovieFilmRenderNode {
     { id, node }: Pick<IAutoMovieFlameCue, "id" | "node">,
   ): IAutoMovieRenderDrawable {
     const name: string = autoMovieFlameNodeName(node, id);
-    return { id: name, kind: "flame", label: null, owner: `node:${node}`, nodes: [name] };
+    return {
+      id: name,
+      kind: "flame",
+      label: null,
+      owner: `node:${node}`,
+      nodes: [name],
+    };
   }
 
   /**
@@ -39,7 +45,13 @@ export namespace AutoMovieFilmRenderNode {
     { node, surface }: Pick<IAutoMovieSurfaceGraphicTrack, "node" | "surface">,
   ): IAutoMovieRenderDrawable {
     const name: string = autoMovieSurfaceGraphicNodeName(node, surface);
-    return { id: name, kind: "surface-graphic", label: null, owner: `node:${node}`, nodes: [name] };
+    return {
+      id: name,
+      kind: "surface-graphic",
+      label: null,
+      owner: `node:${node}`,
+      nodes: [name],
+    };
   }
 
   /**
@@ -49,7 +61,13 @@ export namespace AutoMovieFilmRenderNode {
   export function effect(
     { id, zone, kind }: Pick<IAutoMovieCompiledEffect, "id" | "zone" | "kind">,
   ): IAutoMovieRenderDrawable {
-    return { id: `effect:${id}`, kind: "effect", label: kind, owner: null, nodes: [autoMovieEffectNodeName(zone, id)] };
+    return {
+      id: `effect:${id}`,
+      kind: "effect",
+      label: kind,
+      owner: null,
+      nodes: [autoMovieEffectNodeName(zone, id)],
+    };
   }
 
   /** Name of the viewer object drawing one fluid domain's free surface. */

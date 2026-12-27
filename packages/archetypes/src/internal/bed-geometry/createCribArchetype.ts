@@ -9,10 +9,12 @@ import type {
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
 import { BED_CORNERS } from "./BED_CORNERS";
+import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
 import { drawBed } from "./drawBed";
 
@@ -29,7 +31,7 @@ const SIDES = [
  * between the corner posts. The support lies at its lowest setting.
  */
 export function createCribArchetype(
-  params: AutoMovieArchetypeCrib.IParams,
+  { detail, ...params }: AutoMovieArchetypeCrib.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrib.Affordance,
@@ -57,7 +59,7 @@ export function createCribArchetype(
   const top = { operator: "-", left: height, right: BAR / 2 } as const;
   const slat = { operator: "-", left: rail, right: BAR } as const;
   const pitch: number = build.slatGap + build.slat;
-  return {
+  return dressModel<AutoMovieArchetypeCrib.Affordance, IBedInputs.Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "bed",
@@ -234,7 +236,7 @@ export function createCribArchetype(
       ]),
     },
     physics: { mass, material: "composite", acoustic: "soft" },
-  };
+  }, detail, BED_DRESS.crib);
 }
 
 /** A top rail between two points of the model's frame. */

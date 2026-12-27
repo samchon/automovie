@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 
@@ -134,10 +134,17 @@ export function declareShrub(
     ]);
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
-    drawings: [{
-      part: "stem",
-      form: Sketch.loft([ring(-0.5, 1.35), ring(-0.42, 1), ring(-0.2, 0.85), ring(0.5, 0.45)]),
-    }],
+    drawings: [
+      {
+        part: "stem",
+        form: Sketch.loft([
+          ring(-0.5, 1.35),
+          ring(-0.42, 1),
+          ring(-0.2, 0.85),
+          ring(0.5, 0.45),
+        ]),
+      },
+    ],
   });
 }
 type Dimension = AutoMovieArchetypeShrub.Dimension;

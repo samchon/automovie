@@ -41,7 +41,6 @@ export function createDeliveryAudioScan(
   let carryLength: number = 0;
   let sampleFrames: number = 0;
   let channel: number = 0;
-  let quiet: boolean = true;
   let quietStart: number | undefined;
   const silent: ISampleRange[] = [];
 
@@ -71,40 +70,53 @@ export function createDeliveryAudioScan(
       ticks,
   );
 
-  // Presented samples reach the meter in batches of whole frames.
+  // Presented samples reach the meter in whole frames.
   const speakers: number | readonly IAutoMovieSoundLayout.ISpeaker[] | null =
     readDeliverySpeakers(format.layout, format.channels) ??
     (format.channels <= 2 ? format.channels : null);
   const loudness: IAutoMovieLoudnessMeter | undefined =
     speakers === null ? undefined : meter?.(speakers, format.sampleRate);
-  const batch: Float32Array = new Float32Array(4096 * format.channels);
-  let batched: number = 0;
+  /** The frame that the last chunk left open. */
+  const open: Float32Array = new Float32Array(format.channels);
 
   function flush(end: number | null): void {
     if (
       quietStart !== undefined &&
-      Math.min(sampleFrames, presented) - quietStart >= minimumSamples
+      (end ?? Math.min(sampleFrames, presented)) - quietStart >= minimumSamples
     )
       silent.push({ start: quietStart, end });
     quietStart = undefined;
   }
-  function take(sample: number): void {
-    quiet &&= Math.abs(sample) <= maximumAmplitude;
-    if (loudness !== undefined && sampleFrames < presented) {
-      batch[batched++] = sample;
-      if (batched === batch.length) {
-        loudness.push(batch);
-        batched = 0;
-      }
+  function takeFrames(samples: Float32Array): void {
+    const { channels }: IDeliveryAudioLog.IFormat = format;
+    const frames: number = samples.length / channels;
+    const shown: number = Math.min(
+      frames,
+      Math.max(0, presented - sampleFrames),
+    );
+    if (shown > 0) loudness?.push(samples.subarray(0, shown * channels));
+    for (let frame: number = 0; frame < shown; ++frame) {
+      const end: number = (frame + 1) * channels;
+      let at: number = frame * channels;
+      while (at < end && Math.abs(samples[at]!) <= maximumAmplitude) ++at;
+      if (at === end) quietStart ??= sampleFrames + frame;
+      else if (quietStart !== undefined) flush(sampleFrames + frame);
     }
-    if (++channel !== format.channels) return;
-    if (sampleFrames < presented) {
-      if (quiet) quietStart ??= sampleFrames;
-      else flush(sampleFrames);
+    sampleFrames += frames;
+  }
+  function take(samples: Float32Array): void {
+    let at: number = 0;
+    if (channel > 0) {
+      at = Math.min(format.channels - channel, samples.length);
+      open.set(samples.subarray(0, at), channel);
+      channel += at;
+      if (channel !== format.channels) return;
+      takeFrames(open);
     }
-    sampleFrames++;
-    channel = 0;
-    quiet = true;
+    channel = (samples.length - at) % format.channels;
+    const end: number = samples.length - channel;
+    if (end > at) takeFrames(samples.subarray(at, end));
+    open.set(samples.subarray(end));
   }
 
   return {
@@ -115,21 +127,17 @@ export function createDeliveryAudioScan(
         chunk.copy(carry, carryLength, 0, offset);
         carryLength += offset;
         if (carryLength !== floatBytes) return;
-        take(carry.readFloatLE(0));
+        take(Float32Array.of(carry.readFloatLE(0)));
       }
-      for (; offset + floatBytes <= chunk.length; offset += floatBytes)
-        take(chunk.readFloatLE(offset));
-      carryLength = chunk.length - offset;
-      if (carryLength > 0) chunk.copy(carry, 0, offset);
+      carryLength = (chunk.length - offset) % floatBytes;
+      const end: number = chunk.length - carryLength;
+      if (end > offset) take(viewFloats(chunk.subarray(offset, end)));
+      if (carryLength > 0) chunk.copy(carry, 0, end);
     },
     finish(): IDeliveryAudioScan.IMeasurement {
       flush(null);
       let measured: IAutoMovieLoudnessMeter.IMeasurement | undefined;
-      if (loudness !== undefined) {
-        loudness.push(batch.subarray(0, batched));
-        batched = 0;
-        measured = loudness.measure();
-      }
+      if (loudness !== undefined) measured = loudness.measure();
       return {
         sampleFrames,
         valid: carryLength === 0 && channel === 0,
@@ -150,6 +158,14 @@ export function createDeliveryAudioScan(
       };
     },
   };
+}
+
+/** The little-endian floats of a chunk, copied only when it does not start on a boundary of four bytes. */
+function viewFloats(bytes: Buffer): Float32Array {
+  const { buffer, byteOffset }: Uint8Array = bytes.byteOffset % 4 === 0
+    ? bytes
+    : new Uint8Array(bytes);
+  return new Float32Array(buffer, byteOffset, bytes.length / 4);
 }
 
 /**

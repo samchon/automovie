@@ -36,12 +36,17 @@ export function writeArrayArchive({
   let size: number = 0;
 
   const store = (value: unknown, pointer: string): unknown => {
-    if (value === null || typeof value === "string" || typeof value === "boolean")
+    if (
+      value === null ||
+      typeof value === "string" ||
+      typeof value === "boolean"
+    )
       return value;
-    if (typeof value === "number")
-      return Number.isFinite(value) && !Object.is(value, -0)
-        ? value
-        : { $number: Object.is(value, -0) ? "-0" : String(value) };
+    if (typeof value === "number") {
+      if (Object.is(value, -0)) return { $number: "-0" };
+      const word: string | undefined = SPECIAL_NUMBERS.get(value);
+      return word === undefined ? value : { $number: word };
+    }
     if (ArrayBuffer.isView(value)) return storeArray(value, pointer);
     if (Array.isArray(value))
       return Array.from(value, (element: unknown, i: number): unknown =>
@@ -55,12 +60,17 @@ export function writeArrayArchive({
         .map(([key, member]) => [key, store(member, pointerTo(pointer, key))]),
     );
     // An object that looks like a sign of the file is wrapped by one.
-    return ["$array", "$number", "$object"].some((sign) => Object.hasOwn(stored, sign))
+    return ["$array", "$number", "$object"].some((sign) =>
+      Object.hasOwn(stored, sign),
+    )
       ? { $object: stored }
       : stored;
   };
 
-  const storeArray = (value: ArrayBufferView, pointer: string): IArrayReference => {
+  const storeArray = (
+    value: ArrayBufferView,
+    pointer: string,
+  ): IArrayReference => {
     const type: string = Object.prototype.toString.call(value).slice(8, -1);
     const kind = ARCHIVE_ARRAYS.get(type);
     if (kind === undefined)
@@ -91,14 +101,17 @@ export function writeArrayArchive({
   };
 
   const admit = (bytes: number): void => {
-    if (!(bytes + 8 + 32 <= maximumBytes))
-      throw new Error(`The archive has more than ${maximumBytes} bytes.`);
+    if (bytes + 8 + 32 <= maximumBytes) return;
+    throw new Error(`The archive has more than ${maximumBytes} bytes.`);
   };
 
   admit(0);
   const stored: string = JSON.stringify(store(document, ""));
   const header: Uint8Array = new TextEncoder().encode(
-    JSON.stringify({ __metadata__: { ...metadata, document: stored }, ...places }),
+    JSON.stringify({
+      __metadata__: { ...metadata, document: stored },
+      ...places,
+    }),
   );
   const start: number = 8 + 8 * Math.ceil(header.length / 8);
   admit(start - 8 + size);
@@ -132,3 +145,10 @@ interface IPart {
   readonly begin: number;
   readonly bytes: Uint8Array;
 }
+
+/** Numeric words in the document grammar that have no JSON literal. */
+const SPECIAL_NUMBERS: ReadonlyMap<number, string> = new Map([
+  [Infinity, "Infinity"],
+  [-Infinity, "-Infinity"],
+  [NaN, "NaN"],
+]);

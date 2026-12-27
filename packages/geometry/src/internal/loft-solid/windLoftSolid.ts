@@ -24,7 +24,8 @@ export function windLoftSolid(
       if (dx * dx + dy * dy + dz * dz <= reach * reach) useLeaves = leaves;
     }
     // Every passage through the surface changes the number by one.
-    return middle.turns - crossLoftSolid(solid, root, middle.x, middle.y, middle.z, x, y, z, useLeaves);
+    return middle.turns -
+      crossLoftSolid(solid, root, middle.x, middle.y, middle.z, x, y, z, useLeaves);
   }
   return 0 + Math.round(sumLoftSolidAngles(solid, x, y, z) / (4 * Math.PI));
 }

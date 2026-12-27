@@ -10,10 +10,6 @@ import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { humanCalibrationRig } from "./humanCalibrationRig";
 import { humanFinding } from "./humanFinding";
 
-type IRig = IHumanParameterRig;
-type IPoint = IAutoMovieVector3;
-type IObservation = IAutoMovieHumanInput.IObservation;
-
 /**
  * Calibrate the skeleton of a placed person.
  *
@@ -57,3 +53,7 @@ export function humanParameterRig(
     value: { skeleton, bind, measures: placement.measures, observations },
   };
 }
+type IRig = IHumanParameterRig;
+type IPoint = IAutoMovieVector3;
+
+type IObservation = IAutoMovieHumanInput.IObservation;

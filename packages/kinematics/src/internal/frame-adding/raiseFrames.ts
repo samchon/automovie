@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { locateFindings } from "../finding-placing/locateFindings";
 import { tellAt } from "../finding-placing/tellAt";
@@ -17,6 +18,7 @@ import { weighUnknowns } from "../target-solving/weighUnknowns";
 import type { IMovedFrame } from "./IMovedFrame";
 import { movedAt } from "./movedAt";
 import { openForRaise } from "./openForRaise";
+import { stepsToRaise } from "./stepsToRaise";
 import { wantedFrames } from "./wantedFrames";
 
 /**
@@ -26,12 +28,13 @@ import { wantedFrames } from "./wantedFrames";
  * without it, and what it changes is laid over that as a layer of its own, which neither the mass nor
  * a round of the step ever reads.
  *
- * It is sampled: the pose is found once where the additions bend and once between each two of these
- * seconds, and nothing is searched again. What is held stays where it is, and what this leaves of an
+ * It is sampled: the pose is found once where the additions bend, and at a moment of the staging or between
+ * two of these seconds only where the joined poses miss. Nothing is searched again. What is held stays where it is, and what this leaves of an
  * addition is played and told.
  *
  * @param step Number of the step. An addition belongs to the one that works on a body which may move
- *   for it. In a later one its frame is asked for again from the movement as it is then.
+ *   for it, or to the last one that works on what is held to its frame all along. In a later one its frame is
+ *   asked for again from the movement as it is then.
  */
 export function raiseFrames(
   timed: ITimed,
@@ -39,15 +42,15 @@ export function raiseFrames(
   step: number,
 ): IMovement {
   const { staging, reads, schedule: { seconds }, passes } = timed;
-  const { stretches } = timed.steps[step]!;
-  const own: ReadonlySet<number> = new Set(stretches.map(({ body }) => body));
-  const asked: IMovement["added"]["frames"] = movement.added.frames.filter(
-    ({ addition }) =>
-      reads.statements[addition]!.may.some(({ body }) => own.has(body)),
+  if (movement.added.frames.length === 0) return movement;
+  const raises: ReturnType<typeof stepsToRaise> = stepsToRaise(timed, movement.pieces, movement.added.frames).filter(
+    ({ steps }) => steps.at(-1) === step,
   );
-  if (asked.length === 0) return movement;
+  if (raises.length === 0) return movement;
   const tell = (answer: IAutoMovieStagingResult<unknown, unknown>): void =>
-    findingsOf(answer).forEach(tellAt(passes, ["bodies", stretches[0]!.body]));
+    findingsOf(answer).forEach(
+      tellAt(passes, ["bodies", timed.steps[step]!.stretches[0]!.body]),
+    );
 
   // What an earlier step has raised is no part of the place from which an addition counts.
   const below: IAutoMovieStagingResult<IMovement> =
@@ -61,7 +64,12 @@ export function raiseFrames(
   const { pieces } = below.value;
   const frames: readonly IMovedFrame[] = wantedFrames(timed, {
     pieces,
-    added: { ...movement.added, frames: asked },
+    added: {
+      ...movement.added,
+      frames: movement.added.frames.filter((one) =>
+        raises.some(({ frame }) => frame === one),
+      ),
+    },
   });
   if (frames.length === 0) return movement;
 
@@ -98,7 +106,7 @@ export function raiseFrames(
   tell(played);
   return start;
 
-  /** Put the frames that share a body together, since its pose serves all of them. */
+  /** A shared body or a held relation between two targets needs one pose. */
   function groupFrames(all: readonly IMovedFrame[]): readonly IGroup[] {
     const found: IGroup[] = [];
     for (const frame of all) {
@@ -108,26 +116,35 @@ export function raiseFrames(
         const other: number = found.findIndex(({ opened }) =>
           opened.part.unknowns.some(({ body }) =>
             now.opened.part.unknowns.some((one) => one.body === body),
-          ),
+          ) || opened.part.statements.some((one: number): boolean => now.opened.part.statements.includes(one)),
         );
         if (other === -1) {
           found.push(now);
           break;
         }
-        group = openGroup([...found.splice(other, 1)[0]!.frames, ...now.frames]);
+        group =
+          openGroup([...found.splice(other, 1)[0]!.frames, ...now.frames]);
       }
     }
     return found;
   }
 
-  /** Find what may move for some frames, or `null` where no body of the step exists in their time. */
+  /** Find what may move for some frames, or `null` where no body of their steps exists in their time. */
   function openGroup(group: readonly IMovedFrame[]): IGroup | null {
     const additions: ReadonlySet<number> = new Set(
       group.flatMap(({ targets }) => targets.map(({ statement }) => statement)),
     );
     const bodies: ReadonlySet<number> = new Set(
-      [...additions].flatMap((one) => reads.statements[one]!.may.map(({ body }) => body)),
+      [...additions].flatMap((one) =>
+        reads.statements[one]!.may.map(({ body }) => body),
+      ),
     );
+    const stretches: readonly AutoMovieKinematicsStretchOrder.IStretch[] = [
+      ...new Set(raises.flatMap(({ frame, steps }) =>
+        group.some(({ targets }) => targets.some((one) => one.statement === frame.addition && one.target === frame.target))
+          ? steps
+          : [])),
+    ].flatMap((one) => timed.steps[one]!.stretches);
     const lives = stretches.filter(({ body }) => bodies.has(body));
     const interval: IAutoMovieMotionInterval = {
       start: Math.max(
@@ -141,7 +158,17 @@ export function raiseFrames(
     };
     return interval.end < interval.start
       ? null
-      : { frames: group, interval, opened: openForRaise(timed, pieces, additions, own, interval) };
+      : {
+          frames: group,
+          interval,
+          opened: openForRaise(
+            timed,
+            pieces,
+            additions,
+            new Set(stretches.map(({ body }) => body)),
+            interval,
+          ),
+        };
   }
 
   function partOf(
@@ -151,6 +178,11 @@ export function raiseFrames(
       interval,
       group.flatMap((one) => one.seconds),
     );
+    const own: ReadonlySet<number> = new Set(
+      group.flatMap(({ targets }) =>
+        targets.flatMap(({ move, turn }) => [...move.times, ...turn.times]),
+      ),
+    );
     return {
       interval,
       part,
@@ -159,10 +191,15 @@ export function raiseFrames(
         part,
         stated: () => true,
         bases: basesAt(staging, seconds, (interval.start + interval.end) / 2),
+        ...(timed.weights && { weights: timed.weights }),
       }).costs,
-      keys: bends.flatMap((second, index) => (index === 0 ? [second] : [(bends[index - 1]! + second) / 2, second])),
+      keys: bends.filter((second) => own.has(second)),
+      // A moment of the staging can belong to an act that touches none of these bodies.
+      looks: bends.filter((second) => !own.has(second)),
       ramp: Math.min(
-        ...group.flatMap(({ targets }) => targets).flatMap(({ statement: number }) => {
+        ...group.flatMap(({ targets }) => targets).flatMap((
+          { statement: number },
+        ) => {
           const { statement } = staging.statements[number]!;
           return statement.type === "addition" ? [statement.ramp] : [];
         }),
@@ -176,7 +213,7 @@ export function raiseFrames(
 interface IGroup {
   readonly frames: readonly IMovedFrame[];
 
-  /** Their time, as far as the step works on their bodies. */
+  /** Their time, as far as their steps work on their bodies. */
   readonly interval: IAutoMovieMotionInterval;
 
   /** What may move for them. */

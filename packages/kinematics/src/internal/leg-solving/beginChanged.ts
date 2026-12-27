@@ -5,7 +5,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { layBase } from "../root-carrying/layBase";
+import { layStated } from "../root-carrying/layStated";
 import { startFromState } from "../staging-opening/startFromState";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
@@ -68,12 +68,11 @@ export function beginChanged(
     ...begun,
     passes: passesAside(timed.passes, `/begun/${step}`),
   };
-  const base: ReturnType<typeof layBase> = layBase(aside);
-  if (!base.success) return base;
+  const { stated } = layStated(aside);
   const laid: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
     leg === null
-      ? { success: true, value: base.value.stated }
-      : resumeLaid(aside, base.value.stated, leg);
+      ? { success: true, value: stated }
+      : resumeLaid(aside, stated, leg);
   if (!laid.success) return laid;
   const finished: ReadonlySet<number> = new Set(
     timed.steps.slice(0, step).flatMap(({ stretches }) =>

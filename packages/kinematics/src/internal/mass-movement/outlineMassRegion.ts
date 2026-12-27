@@ -16,12 +16,6 @@ import { measureMassSupport } from "./measureMassSupport";
 import { placeStretchContacts } from "./placeStretchContacts";
 import { sumAppliedForces } from "./sumAppliedForces";
 
-/** Level part of the direction of a side below which it bounds no level place. */
-const UPRIGHT: number = 1e-6;
-
-/** Least part of the load that has to come from the mass itself, for its place to move the load. */
-const OWN: number = 1e-3;
-
 /**
  * Outline where a common mass can be at one second, so that its contacts bear it.
  *
@@ -67,23 +61,26 @@ export function outlineMassRegion(
     second,
     side,
   );
-  const { value } = measureMassSupport({
-    mass,
-    gravity,
-    centre: own,
-    acceleration: frame.leave(change),
-    turning: frame.leave(turning),
-    force,
-    moment,
-    contacts: habit
-      ? contacts.map((contact) => ({
-          ...contact,
-          corners: contact.habit ?? contact.corners,
-        }))
-      : contacts,
-    tolerance,
-    loads: false,
-  }, search);
+  const { value } = measureMassSupport(
+    {
+      mass,
+      gravity,
+      centre: own,
+      acceleration: frame.leave(change),
+      turning: frame.leave(turning),
+      force,
+      moment,
+      contacts: habit
+        ? contacts.map((contact) => ({
+            ...contact,
+            corners: contact.habit ?? contact.corners,
+          }))
+        : contacts,
+      tolerance,
+      loads: false,
+    },
+    search,
+  );
   if (!value?.edges.length) return null;
   // The load moves by less than the mass, because what is fixed stays.
   const load: number = mass * (fall + change.y) - frame.enter(force).y;
@@ -95,14 +92,22 @@ export function outlineMassRegion(
       if (length < UPRIGHT) return [];
       const here: number = (x * centre.x + z * centre.z) / length;
       const reach: number = (most - y * centre.y) / length;
-      return [{
-        x: x / length,
-        z: z / length,
-        most: here + (reach - here) / part,
-      }];
+      return [
+        {
+          x: x / length,
+          z: z / length,
+          most: here + (reach - here) / part,
+        },
+      ];
     },
   );
   return sides.length
     ? { sides, corners: listRegionCorners(sides, close) }
     : null;
 }
+
+/** Level part of the direction of a side below which it bounds no level place. */
+const UPRIGHT: number = 1e-6;
+
+/** Least part of the load that has to come from the mass itself, for its place to move the load. */
+const OWN: number = 1e-3;

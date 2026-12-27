@@ -27,6 +27,10 @@ test("prepareGroundImprint leaves out a contact it cannot read and presses the r
   assert.ok(result.success);
   assert.deepEqual(result.warnings!.map(({ path }) => path), ["$input.contacts[0].end", "$input.contacts[1].load", "$input.contacts[3].surface"]);
   assert.deepEqual(result.value.prints, [{ contact: 2, time: 1, depth: 0.25 }]);
+  assert.deepEqual(result.value.affected, {
+    spacing: 1,
+    bounds: [{ minX: 0, maxX: 1, minZ: 0, maxZ: 1 }],
+  });
   assert.equal(result.value.at(1).height(1, 1), 0.75);
 });
 
@@ -52,4 +56,37 @@ test("prepareGroundImprint stands a load or a pose that goes too deep on firm gr
   assert.equal(result.value.at(0).height(5, 0), -0.5);
   assert.equal(result.value.sunk(0)(0.5), 0.5);
   assert.equal(result.value.sunk(1)(0.5), 0);
+});
+
+test("a raised rim and the slide on release both belong to the displaced columns", () => {
+  const pressed = prepareGroundImprint({
+    ground: { height: () => 0 },
+    material: { ...material, spacing: 0.25, compression: 0 },
+    contacts: [-4, 4].map((x, i) => ({
+      start: 2 * i + 1, end: 2 * i + 2,
+      surface: () => ({
+        positions: [
+          x / 4 - 0.1, -0.25, -0.35, x / 4 + 0.1, -0.25, -0.35,
+          x / 4 + 0.1, -0.25, -0.15, x / 4 - 0.1, -0.25, -0.15,
+        ],
+        indices: [0, 1, 2, 0, 2, 3],
+      }),
+    })),
+  });
+  assert.ok(pressed.success);
+  assert.deepEqual(pressed.value.prints.map(({ time }) => time), [1, 2, 3, 4]);
+  for (const [i, time] of [1, 2, 3, 4].entries()) {
+    const centre = time <= 2 ? -4 : 4;
+    assert.deepEqual(pressed.value.affected!.bounds[i], {
+      minX: centre - 1, maxX: centre + 1, minZ: -2, maxZ: 0,
+    });
+    const before = pressed.value.at(time - 1), after = pressed.value.at(time);
+    for (let x = -6; x <= 6; ++x) for (let z = -3; z <= 1; ++z) {
+      const from = before.height(x / 4, z / 4), to = after.height(x / 4, z / 4);
+      const distance = Math.abs(x - centre) + Math.abs(z + 1);
+      if (distance > 1) assert.equal(to, from);
+      else if (time % 2) assert.equal(to, distance === 0 ? -0.25 : 0.0625);
+      else assert.ok(distance === 0 ? to > from : to < from);
+    }
+  }
 });

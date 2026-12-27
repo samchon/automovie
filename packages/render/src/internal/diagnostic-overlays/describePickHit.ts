@@ -9,8 +9,7 @@ import { PICK_DESCRIBERS } from "./PICK_DESCRIBERS";
 /**
  * Ask the built-in describers and then the subject's about one hit, in order.
  *
- * One that throws, or gives a number a record cannot hold, adds a failure and
- * no attribute.
+ * One that throws adds a failure and no attribute.
  */
 export function describePickHit(
   hit: IAutoMovieRenderPickDescriber.IHit,
@@ -23,12 +22,7 @@ export function describePickHit(
       describe,
     }: IAutoMovieRenderPickDescriber): readonly IAutoMovieInspectionPickHit.IAttribute[] => {
       try {
-        const told: readonly IAutoMovieInspectionPickHit.IAttribute[] =
-          describe(hit);
-        for (const { id: name, value } of told)
-          if (typeof value === "number" && !(Math.abs(value) < Infinity))
-            throw new Error(`"${name}" is ${value}, not a finite number.`);
-        return told;
+        return describe(hit);
       } catch (cause: unknown) {
         failures.push({
           describer: id,

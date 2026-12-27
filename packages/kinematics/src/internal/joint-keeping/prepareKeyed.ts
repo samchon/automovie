@@ -1,0 +1,92 @@
+import type {
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+
+import { curveOfKeys } from "../motion-addition/curveOfKeys";
+import { cubicFrom } from "../motion-measuring/cubicFrom";
+import { listKeys } from "./listKeys";
+
+/** Read the rows of a statement once. Only an interior value needs a curve. */
+export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Float64Array): {
+  readonly keys: ReturnType<typeof listKeys>;
+  has(second: number): boolean;
+  read(second: number): ReadonlyMap<number, IWanted>;
+} {
+  const keys = listKeys(resolved);
+  const between = resolved.statement.type === "keys" &&
+    resolved.statement.pace.type === "keyed";
+  const rows = new Map<string, IRow>();
+  for (const key of keys) {
+    const second = seconds[key.moment]!;
+    if (second === Infinity) continue;
+    const { coordinates } = key.use;
+    const name = coordinates.join();
+    let row = rows.get(name);
+    if (!row) {
+      row = { coordinates, own: new Map(), first: second, last: second };
+      rows.set(name, row);
+    }
+    row.first = Math.min(second, row.first);
+    row.last = Math.max(second, row.last);
+    row.own.set(second, key);
+  }
+
+  function holds(row: IRow, second: number): boolean {
+    return between
+      ? row.first <= second && second <= row.last
+      : row.own.has(second);
+  }
+
+  return {
+    keys,
+    has(second: number): boolean {
+      for (const row of rows.values())
+        if (row.coordinates.length && holds(row, second)) return true;
+      return false;
+    },
+    read(second: number): ReadonlyMap<number, IWanted> {
+      const wanted = new Map<number, IWanted>();
+      for (const row of rows.values()) {
+        if (!holds(row, second)) continue;
+        const own = row.own.get(second);
+        let one: IWanted;
+        if (row.coordinates.length !== 1) one = { value: null, rate: null };
+        else if (own) one = { value: own.value, rate: own.rate };
+        else {
+          if (!row.curve) {
+            const curve = curveOfKeys(Array.from(row.own, (
+              [at, { value, rate }],
+            ) =>
+              ({ second: at, value, rate })), "keyed");
+            if (curve === null || typeof curve === "number") continue;
+            row.curve = curve;
+          }
+          const [value, rate] = cubicFrom(row.curve, 0, second);
+          one = { value: value!, rate: rate! };
+        }
+        for (const coordinate of row.coordinates) wanted.set(coordinate, one);
+      }
+      return wanted;
+    },
+  };
+}
+
+type IKey = ReturnType<typeof listKeys>[number];
+
+interface IRow {
+  readonly own: Map<number, IKey>;
+  readonly coordinates: IKey["use"]["coordinates"];
+  first: number;
+  last: number;
+  curve?: IAutoMovieStagedCurve;
+}
+
+/** What a row of keys wants of one coordinate at one second. */
+interface IWanted {
+  /** Its value, or `null` when it is one of several that share a value. */
+  readonly value: number | null;
+
+  /** Its rate alone, or `null` when it shares one and at a key that states none. */
+  readonly rate: number | null;
+}

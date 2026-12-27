@@ -4,8 +4,8 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 import { OPEN } from "../../../internal/statement/OPEN";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { onPart } from "../../../internal/statement/onPart";
+import type { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { barGrip } from "./barGrip";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
@@ -43,9 +43,14 @@ export namespace stairWay {
     readonly first?: AutoMovieBodySide;
   }
 
-  /** The steps over the flight, with the middle of a sole over the middle of each tread. */
-  export function climb(way: IClimb = {}): ReturnType<typeof walkHelpers.stairs> {
-    return walkHelpers.stairs({ ...way, count: COUNT, riser: RISER, tread: TREAD, front: AHEAD });
+  /** The steps over the flight, with the middle of a sole over the middle of each tread, and how the body goes with them. */
+  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Pick<AutoMovieMotionWalk.IWalk, "steps" | "by" | "seconds" | "on" | "lifts" | "leans"> {
+    const treads = Array.from({ length: COUNT }, (_, index) => ({ y: (down ? -1 : 1) * (index + 1) * RISER, z: AHEAD + (index + 0.5) * TREAD }));
+    const places = each ? treads.flatMap((place) => [place, place]) : [...treads, treads.at(-1)!];
+    return {
+      steps: places.map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" as const : "right" as const })),
+      by: "scene", seconds: 0.85, on: "Sole", lifts: 0.055, leans: down ? 0 : 0.055,
+    };
   }
 
   /** A hand closes round a rail and glides along it until a moment: the act `rail`. */

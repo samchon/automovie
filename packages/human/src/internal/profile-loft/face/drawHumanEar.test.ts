@@ -1,74 +1,170 @@
 import assert from "node:assert/strict";
 
-import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
+import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanParameters, type IAutoMovieHumanPartFactories } from "../../../index";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
-import { drawHumanFace } from "./drawHumanFace";
+import { drawHumanEar } from "./drawHumanEar";
+import { drawHumanEarHollow } from "./drawHumanEarHollow";
+import { layHumanFace } from "./layHumanFace";
+import { shapeHumanEar } from "./shapeHumanEar";
 
-test.each(["smallWoman", "largeMan"] as const)("the ear and hollow retain every outline knot on %s", (name) => {
+/** Differences and quotients of places a few centimetres from the origin. */
+const ROUND_OFF: number = 1e-9;
+/** A corner turns within half a helix, and its last point lies an eighth of the curve before its end. */
+const ROUNDING: number = 0.5 / (8 * 8);
+
+test("the antihelix and scapha have independent widths on the back of the plate", () => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const shape = (widths: { antihelixWidth?: number; scaphaWidth?: number }) => shapeHumanEar(
+    { tragion: [65, 1500, 0], side: () => 65 },
+    { length: 65, breadth: 40, protrusion: 0, helixWidth: 2, conchaBreadth: 20, ...widths },
+    undefined, undefined, 0, (note) => { notes.push(note); },
+  );
+  const measure = (ear: ReturnType<typeof shape>) => {
+    const rim = ear.rim(0.25)[0];
+    const floor = ear.furrow(0.25)[0];
+    const crest = ear.edge(0.25)[0] - ear.helix;
+    const half: number = (crest - floor) * ear.scapha!;
+    return [floor - rim - half, 2 * half];
+  };
+  assert.ok(nclose(measure(shape({ antihelixWidth: 4 }))[0]!, 4, ROUND_OFF));
+  assert.ok(nclose(measure(shape({ scaphaWidth: 4 }))[1]!, 4, ROUND_OFF));
+  // The 20 mm concha reaches its maximum behind the quarter-turn section.
+  const plate = shape({});
+  const edge: number = plate.edge(0.25)[0];
+  const rim: number = plate.rim(0.25)[0];
+  const span: number = edge - 20;
+  const stated: number = span - 4;
+  const ear = shape({ antihelixWidth: stated });
+  const farthest: number = Math.max(...Array.from({ length: 120 }, (_, i) => ear.rim(i / 120)[0]));
+  assert.ok(nclose(farthest, 20, ROUND_OFF));
+  assert.ok(rim < farthest);
+  const [ridge, wider] = measure(ear);
+  assert.ok(nclose(ridge!, stated, ROUND_OFF));
+  // With the groove centre 3.2 mm inside the edge, each half gains
+  // the distance from the local rim to the maximum breadth.
+  assert.ok(nclose(edge - ear.furrow(0.25)[0], 3.2, ROUND_OFF));
+  assert.ok(nclose(wider!, 1.6 + 2 * (20 - rim), ROUND_OFF));
+  // Leave exactly 4 mm at the measured section for the groove and helix.
+  const local: number = edge - rim - 4;
+  const [back, groove] = measure(shape({ antihelixWidth: local }));
+  assert.ok(nclose(back!, local, ROUND_OFF));
+  assert.ok(nclose(groove!, 1.6, ROUND_OFF));
+  const first = shape({ antihelixWidth: 4, scaphaWidth: 4 });
+  const second = shape({ antihelixWidth: 5, scaphaWidth: 2 });
+  for (const [ear, ridge, groove] of [[first, 4, 4], [second, 5, 2]] as const) {
+    const [a, b] = measure(ear);
+    assert.ok(nclose(a!, ridge, ROUND_OFF) && nclose(b!, groove, ROUND_OFF));
+  }
+  assert.deepEqual<IAutoMovieConstructionDiagnostic[]>(notes, []);
+  assert.notDeepEqual(drawHumanEar(first).ear.rows, drawHumanEar(second).ear.rows);
+  shape({ antihelixWidth: 30, scaphaWidth: 20 });
+  assert.deepEqual(notes.map((note) => note.contract), ["antihelix and scapha between concha and helix"]);
+});
+
+test("the hollow leaves the margin at the inward end of a flat return", () => {
+  const plate = shapeHumanEar({ tragion: [0, 0, 0], side: () => 0 }, { length: 45, breadth: 20, protrusion: 0 });
+  const { rows } = drawHumanEarHollow({ ...plate, middle: [0, 0, 0], place: (point) => point }, [{
+    section: [[9, 0, 3], [8, 0, 0], [4, 0, 0], [8, 0, 0], [5, 0, -6]],
+    low: -6, base: [6, 0, 0], rim: [7, 0, 2], edge: [9, 0, 3],
+    outward: [1, 0, 0], root: 0, middleHeight: 0,
+  }]);
+  assert.ok(nclose(rows[2]![0]![0], 4 - 0.045 * 20, ROUND_OFF));
+});
+
+test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its authored outline on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
   const body = humanBodyAnatomyResolve(params);
-  const head = humanHeadAnatomyResolve(params, body);
+  const identity = humanHeadAnatomyResolve(params, body);
   const joints = humanCanonicalJointsOf(params);
-  const baseline = drawHumanFace(joints, body, head, []);
-  const sample = (reach: readonly number[]) => {
+  const { head } = layHumanFace(joints, body, identity, layHumanTestNeck(joints, body, identity), []);
+  const measurements = identity.earPair.right;
+  const draw = (reach: readonly number[]) => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
-    const turns: number[] = [];
-    const outline = HUMAN_EAR_FACTORIES.outline!;
-    const inspect: IAutoMovieHumanPartFactories.IEar = {
-      ...outline,
-      prepare(input) {
-        const ear = outline.prepare(input);
-        return {
-          ...ear,
-          furrow(turn) {
-            turns.push(turn);
-            return ear.furrow(turn);
-          },
-        };
+    const report = (note: IAutoMovieConstructionDiagnostic): void => void notes.push(note);
+    const ear = HUMAN_EAR_FACTORIES.outline!.prepare({
+      side: "right", measurements, selection: { factory: "outline", revision: "1", reach },
+      accuracyMm: 1000 * HUMAN_SKIN_ACCURACY, tragion: head.tragion, skull: head.side,
+      anatomical: (outline) => shapeHumanEar(head, measurements, undefined, outline, reach.length),
+      report,
+    });
+    // On the axes of the plate a column of the drawing lies in one plane through the middle.
+    let centre = 0;
+    let edges = 0;
+    let backs = 0;
+    const drawn = drawHumanEar({
+      ...ear, place: (point) => point,
+      edge: (turn) => { ++edges; return ear.edge(turn); },
+      behind: (turn) => { ++backs; return ear.behind(turn); },
+      head: (back, up, place) => {
+        if (back === ear.middle[0] && up === ear.middle[1]) ++centre;
+        return ear.head(back, up, place);
       },
-    };
-    const right = { factory: "inspect", revision: inspect.revision, reach };
-    const parts = { ears: { right } };
-    const factories = { ears: { inspect } };
-    const author = AutoMovieHumanParameters.admit({ ...params, design: { parts } }, factories);
-    assert.ok(author.success);
-    const restored = AutoMovieHumanParameters.restore(author.value.identity, factories);
-    assert.ok(restored.success);
-    assert.deepEqual(restored.value.parameters.design?.parts, parts);
-    const result = drawHumanFace(joints, body, head, notes, undefined, parts.ears, factories);
-    assert.deepEqual(result.landmarks, baseline.landmarks);
-    const ordered = [...new Set([72, reach.length].flatMap((n) =>
+    }, reach.length, report);
+    assert.equal(centre, 1);
+    const turns: readonly number[] = [...new Set([72, reach.length].flatMap((n) =>
       Array.from({ length: n }, (_, i) => i / n)))].sort((a, b) => a - b);
-    assert.deepEqual(turns, ordered);
-    for (const id of ["ear", "earHollow"]) {
-      assert.deepEqual(result.sketches[id], baseline.sketches[id]);
-      for (const row of result.sketches[id + ".right"]!.rows) {
-        assert.equal(row.length, ordered.length);
-        for (const point of row)
-          for (const coordinate of point) assert.ok(Math.abs(coordinate) < Infinity);
+    assert.equal(edges, turns.length);
+    assert.equal(backs, turns.length);
+    const requested = (turn: number): AutoMovieVector3Tuple => [...ear.requestedEdge!(turn), 0];
+    const flat = ([back, up]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [back, up, 0];
+    const middle: AutoMovieVector3Tuple = flat(ear.middle);
+
+    const heights: readonly number[] = turns.map((turn) => requested(turn)[1]);
+    assert.ok(nclose(Math.max(...heights) - Math.min(...heights), measurements.length, ROUND_OFF));
+    for (const { rows } of [drawn.ear, drawn.earHollow])
+      for (const row of rows) assert.equal(row.length, turns.length);
+
+    let most: number = 0;
+    for (const [k, turn] of turns.entries()) {
+      const edge: AutoMovieVector3Tuple = flat(ear.edge(turn));
+      const out: AutoMovieVector3Tuple = V.unit(V.sub(edge, middle))!;
+      const far = (point: AutoMovieVector3Tuple): number => V.dot(out, V.sub(flat(point), middle));
+      // The outline leaves its authored place only as far as the helix needs beside the concha.
+      const shift: number = V.norm(V.sub(edge, requested(turn)));
+      const room: number = far(requested(turn)) - far(ear.rim(turn));
+      assert.ok(nclose(shift, Math.max(0, ear.helix - room), ROUND_OFF), `shift at ${turn}`);
+      most = Math.max(most, shift);
+
+      const outermost: number = Math.max(...drawn.ear.rows.map((row) => far(row[k]!)));
+      if (ear.rooted(turn) === 0) {
+        assert.ok(outermost <= far(edge) + ROUND_OFF, `outside the edge at ${turn}`);
+        assert.ok(outermost >= far(edge) - ROUNDING * ear.helix - ROUND_OFF, `inside the edge at ${turn}`);
       }
+      for (const row of drawn.earHollow.rows) assert.ok(far(row[k]!) < outermost, `hollow at ${turn}`);
     }
-    return { sketches: result.sketches, notes };
+    assert.equal(notes.length, most > 0 ? 1 : 0);
+    if (most > 0) {
+      const [, moved, at] = /up to (\S+) mm at turn (\S+) /.exec(notes[0]!.detail)!;
+      assert.equal(notes[0]!.contract, "outline outside the concha");
+      assert.ok(nclose(Number(moved), most, ROUND_OFF));
+      assert.ok(nclose(V.norm(V.sub(flat(ear.edge(Number(at))), requested(Number(at)))), most, ROUND_OFF));
+    }
+    // Radius on each axis against the plain ray, so both scales of the ear cancel in a quotient.
+    const radius = (turn: number): readonly [back: number, up: number] => {
+      const [back, up] = V.sub(requested(turn), middle);
+      return [back / M.sin(2 * Math.PI * turn), up / -M.cos(2 * Math.PI * turn)];
+    };
+    return { notes, radius };
   };
-  const ring = Array<number>(241).fill(1);
-  const uniform = sample(ring);
-  for (const radius of [0.5, 2]) {
-    const reach = ring.slice();
-    reach[1] = radius;
-    const changed = sample(reach);
-    assert.notDeepEqual(changed.sketches["ear.right"], uniform.sketches["ear.right"]);
-    assert.notDeepEqual(changed.sketches["earHollow.right"], uniform.sketches["earHollow.right"]);
+
+  // A knot lies between the first two samples of the drawing.
+  const knots: number = 241;
+  for (const ratio of [1, 0.5, 2]) {
+    const { radius } = draw(Array.from({ length: knots }, (_, i) => i === 1 ? ratio : 1));
+    const whole = radius(3 / knots);
+    for (const [place, expected] of [[1, ratio], [1.5, (1 + ratio) / 2], [2, 1], [knots - 1, 1]] as const)
+      for (const axis of [0, 1] as const)
+        assert.ok(nclose(radius(place / knots)[axis] / whole[axis], expected, ROUND_OFF), `knot ${place} of ratio ${ratio}`);
   }
-  const missed = sample([1, 0.01, 1, 1]);
-  const findings = missed.notes.filter((note) => note.contract === "outline outside the concha");
-  assert.equal(findings.length, 1);
-  assert.equal(findings[0]!.node, "ear.right");
-  assert.match(findings[0]!.detail, /mm/);
+  assert.equal(draw([1, 0.01, 1, 1]).notes.length, 1);
 });

@@ -189,7 +189,7 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.ok(f2 !== null);
     assert.equal(f2.steps.length, 1, "steady quiet isolated rigid takes 1 nominal turn per 1/60 s");
 
-    // 2. Ordinary constrained rigid (hold present) -> 8 nominal turns (480 Hz) in steady 1/60 s.
+    // 2. Ordinary constrained rigid (hold present) -> 4 nominal turns (240 Hz) in steady 1/60 s.
     const constrained = prepareLoose(createFindingReport("guardC-constrained"), {
       bodies: [{ body: 0, rig: makeBoxRig("box", 1), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
       led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
@@ -207,10 +207,35 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     const cSpan = prepareSpan(constrained, 0, 2 * frameDt, cState);
     const cf1 = stepFrame(constrained, cSpan, cState, 0, frameDt, false, { left: 1e9 });
     assert.ok(cf1 !== null);
-    assert.equal(cf1.steps.length, 9, "8 nominal turns + 1 startup half split = 9 steps on frame 0");
+    assert.equal(cf1.steps.length, 5, "4 nominal turns + 1 startup half split = 5 steps on frame 0");
     const cf2 = stepFrame(constrained, cSpan, cf1.state, frameDt, 2 * frameDt, false, { left: 1e9 });
     assert.ok(cf2 !== null);
-    assert.equal(cf2.steps.length, 8, "8 nominal 480 Hz turns on steady constrained rigid");
+    assert.equal(cf2.steps.length, 4, "4 nominal 240 Hz turns on steady constrained rigid");
+
+    // The first box supports a second one. Their clock is fixed by the
+    // coupling before solving, even at rest and under different loads.
+    for (const y of [0, -9.81]) {
+      const hold = constrained.props.holds[0]!;
+      const pair = prepareLoose(createFindingReport("coupled"), {
+        ...constrained.props,
+        bodies: [constrained.props.bodies[0]!, {
+          ...constrained.props.bodies[0]!, body: 1, rig: makeBoxRig("second", 2),
+        }],
+        holds: [hold, {
+          ...hold, statement: 2, b: { type: "link", body: 1, link: 0, at: { position: zero, rotation: still } },
+        }],
+        gravity: { ...zero, y },
+      });
+      const initial = createState(pair, layStart(pair, 0), 0, pair.rest);
+      const span = prepareSpan(pair, 0, 2 * frameDt, initial);
+      const first = stepFrame(pair, span, initial, 0, frameDt, false, { left: 1e9 });
+      assert.ok(first);
+      const next = stepFrame(pair, span, first.state, frameDt, 2 * frameDt, false, { left: 1e9 });
+      assert.ok(next);
+      assert.equal(next.steps.length, 16);
+      for (const body of [0, 1])
+        assert.ok(Math.abs(next.state.rigids[body * STATE + 1]!) <= pair.distance);
+    }
 
     // 3. Mesh frame -> 16 nominal turns (960 Hz).
     const meshCase = prepareLoose(createFindingReport("guardC-mesh"), {
@@ -521,15 +546,43 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
       laws: [],
       gravity: { x: 0, y: -9.81, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-      interval: { start: 0, end: 2 / 480 },
+      interval: { start: 0, end: 2 / 240 },
       start: [],
       most: 1e9,
     });
     const rbState = createState(rigidBreakOne, layStart(rigidBreakOne, 0), 0, rigidBreakOne.rest);
-    const rbSpan = prepareSpan(rigidBreakOne, 0, 2 / 480, rbState);
-    const rbFrame = stepFrame(rigidBreakOne, rbSpan, rbState, 0, 2 / 480, false, { left: 1e9 });
+    const rbSpan = prepareSpan(rigidBreakOne, 0, 2 / 240, rbState);
+    const rbFrame = stepFrame(rigidBreakOne, rbSpan, rbState, 0, 2 / 240, false, { left: 1e9 });
     assert.ok(rbFrame !== null);
     assert.equal(rbFrame.steps.length, 2, "2 nominal steps with no startup split");
     assert.ok(rbFrame.steps[0]!.state.step > 0, "step 1 hands nonzero prior step to BDF2 on step 2");
+  });
+
+  test("a hold under a load that grows parts within the tolerance of a second", (): void => {
+    // The box stands, so the hold bears all of the load, and it bears 100 N.
+    const [breaks, parts, time, end]: readonly number[] = [100, 1.3 / 240, 0.001, 1 / 60];
+    const one = prepareLoose(createFindingReport("growing-load"), {
+      bodies: [{ body: 0, rig: makeBoxRig("box", 2), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
+      led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
+      holds: [{
+        statement: 1, during: always, directions: Float64Array.of(0, 1, 0), turns: false, breaks: breaks!,
+        a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+        b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+      }],
+      contacts: [], changes: [], gravity: zero, start: [], most: 1e9,
+      laws: [{
+        type: "force", statement: 2, during: always, force: { x: 0, y: 1, z: 0 }, moment: null,
+        size: { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, breaks! / parts!, 0, 0) },
+        at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+        in: { type: "moves", move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } },
+      }],
+      tolerance: { distance: 0.001, angle: 0.1, time: time! },
+      interval: { start: 0, end: end! },
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const frame = stepFrame(one, prepareSpan(one, 0, end!, state), state, 0, end!, false, { left: 1e9 });
+    const parted = frame!.steps.filter((step) => step.parted.length > 0).map(({ second }) => second - parts!);
+    assert.equal(parted.length, 1);
+    assert.ok(parted[0]! >= 0 && parted[0]! <= time!, `${parted[0]} s behind`);
   });
 });

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanFaceRegion } from "../../face-motion/IHumanFaceRegion";
 import type { IHumanFaceStations } from "../../face-motion/IHumanFaceStations";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
@@ -49,7 +50,7 @@ export function createHumanFaceSheet(scale: number = 1): {
       let found: number = -1;
       for (let v: number = 0; v < count; ++v) {
         if (lip !== undefined && lips[v] !== lip) continue;
-        const far: number = Math.hypot(points[3 * v + 1]! - y, points[3 * v + 2]! - z);
+        const far: number = AutoMovieGeometryMath.hypot(points[3 * v + 1]! - y, points[3 * v + 2]! - z);
         if (far >= nearest) continue;
         nearest = far;
         found = v;

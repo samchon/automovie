@@ -4,60 +4,36 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanShoulderJointOf } from "./humanShoulderJointOf";
 
-// A few binary64 operations at coordinates below 4000 calibration mm.
-const ROUNDING: number = 1e-11;
+/** Ways of the joint inside the acromion that published bones, skins and movements of adults give, square to the median, in millimetres. */
+const INSIDE: readonly [least: number, most: number] = [11, 22];
 
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanShoulderJointOf of the %s", (_name, { params }) => {
-  const { measures, shoulder: { shoulder }, headJoints } = humanBodyLawPrepareSources(params);
-  const neck: AutoMovieVector3Tuple = [...headJoints.neck];
-  neck[2] = measures.neckCircumference / (2 * Math.PI);
-  const joint: AutoMovieVector3Tuple = humanShoulderJointOf(shoulder, neck, 1);
-
-  test("a level and a sloping shoulder hold the joint equally far off", (): void => {
-    const level: AutoMovieVector3Tuple = humanShoulderJointOf(shoulder, [neck[0], shoulder[1], neck[2]], 1);
-    assert.ok(nclose(distance(level, shoulder), distance(joint, shoulder), ROUNDING));
-    // The offset turns with the line from the neck to the shoulder.
-    const turned: number = angle(joint, shoulder) - angle(level, shoulder);
-    assert.ok(nclose(turned, angle(shoulder, neck), 1e-9), `${turned}`);
-  });
-
-  test("twice the frame in twice the unit gives twice the place", (): void => {
-    const large: AutoMovieVector3Tuple = humanShoulderJointOf(double(shoulder), double(neck), 2);
-    point(large, double(joint));
-  });
+  const { measures, shoulder: { shoulder, glenohumeral } } = humanBodyLawPrepareSources(params);
 
   test("the depth of the shoulder moves the joint along and nothing else", (): void => {
-    const ahead: AutoMovieVector3Tuple =
-      humanShoulderJointOf([shoulder[0] + 30, shoulder[1], shoulder[2]], neck, 1);
-    point(ahead, [joint[0] + 30, joint[1], joint[2]]);
+    const joint = humanShoulderJointOf(shoulder, 1);
+    const ahead = humanShoulderJointOf([shoulder[0] + 30, shoulder[1], shoulder[2]], 1);
+    assert.ok(nclose(ahead[0], joint[0] + 30, 1e-11));
+    assert.deepEqual(ahead.slice(1), joint.slice(1));
   });
 
-  test.each([
-    ["an acromion inside the neck", [shoulder[0], shoulder[1], neck[2] / 2], 1],
-    ["an acromion straight above the neck", [shoulder[0], shoulder[1], neck[2]], 1],
-    ["a zero calibration", shoulder, 0],
-  ] satisfies [string, AutoMovieVector3Tuple, number][])("refuses %s", (_case, acromion, scale): void => {
-    assert.throws((): unknown => humanShoulderJointOf(acromion, neck, scale), /Shoulder/);
+  test("refuses a zero calibration", (): void => {
+    assert.throws(() => humanShoulderJointOf(shoulder, 0), /Shoulder.*positive calibration/u);
+  });
+
+  test("the joint lies as far inside the acromion as on adults of its size, however the neck slopes", (): void => {
+    const inside: number = (shoulder[2] - glenohumeral[2]) * HUMAN_MEASURE_TABLE[measures.sex].stature[0]! / measures.stature;
+    assert.ok(INSIDE[0] <= inside && inside <= INSIDE[1], `${inside}`);
+  });
+
+  test("twice the size gives twice the place", (): void => {
+    const [joint, large]: AutoMovieVector3Tuple[] = [
+      humanShoulderJointOf(shoulder, 1), humanShoulderJointOf(shoulder.map((one) => 2 * one) as AutoMovieVector3Tuple, 2),
+    ];
+    for (const axis of [0, 1, 2] as const) assert.ok(nclose(large![axis], 2 * joint![axis], 1e-11));
   });
 });
-
-function double(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [2 * p[0], 2 * p[1], 2 * p[2]];
-}
-
-function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-}
-
-/** Rise of the line from `b` to `a` in the frontal plane. */
-function angle(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return Math.atan2(a[1] - b[1], a[2] - b[2]);
-}
-
-function point(actual: AutoMovieVector3Tuple, expected: AutoMovieVector3Tuple): void {
-  for (const axis of [0, 1, 2] as const)
-    assert.ok(nclose(actual[axis], expected[axis], ROUNDING), `${actual} vs ${expected}`);
-}

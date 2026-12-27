@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -100,8 +101,8 @@ export const spiderCases: Readonly<Record<string, IArchetypeCase>> = {
           // Its middle lies 0.02 above and 0.26 behind the stalk, which is at 0.34.
           times:
             0.34 +
-            0.02 * Math.cos(Math.PI / 9) +
-            0.26 * Math.sin(Math.PI / 9),
+            0.02 * AutoMovieGeometryMath.cos(Math.PI / 9) +
+            0.26 * AutoMovieGeometryMath.sin(Math.PI / 9),
         },
       },
     ],

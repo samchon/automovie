@@ -1,5 +1,6 @@
 /**
- * One physical source point that render vertices of a mesh may alias.
+ * One physical source point that render vertices of a mesh may alias, or a run
+ * of such points.
  *
  * Equal domain and id identify one actual point duplicated for attributes such
  * as UV or normal seams; coordinate contact alone never identifies two points.
@@ -19,4 +20,13 @@ export interface IAutoMovieMeshPhysicalSource {
    * @minimum 0
    */
   id: number;
+
+  /**
+   * How many points of `domain` this entry names, whose ids rise by one from
+   * `id`. One when omitted. A surface whose vertices are its own points names
+   * them all in one entry.
+   *
+   * @minimum 1
+   */
+  count?: number;
 }

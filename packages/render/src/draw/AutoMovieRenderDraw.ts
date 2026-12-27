@@ -19,15 +19,18 @@ import type {
   IAutoMovieStagedLoad,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
-import type { Object3D, OrthographicCamera, PerspectiveCamera, Scene } from "three";
+import type {
+  Object3D,
+  OrthographicCamera,
+  PerspectiveCamera,
+  Scene,
+} from "three";
 
 import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
 import { openDrawing } from "../internal/draw-faults/openDrawing";
 import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
-import { bindDrawnSources } from "../internal/drawn-sources/bindDrawnSources";
-import { mountSoftPropSource } from "../internal/drawn-sources/mountSoftPropSource";
 import { blendsTransition as blendsTransitionInternal } from "../internal/draw-session/blendsTransition";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
 import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
@@ -40,9 +43,11 @@ import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
 import { prepareDrawPicture } from "../internal/draw-session/prepareDrawPicture";
 import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
+import { preparePlayedTrails } from "../internal/draw-session/preparePlayedTrails";
 import { readMixedSources } from "../internal/draw-session/readMixedSources";
-import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
+import { bindDrawnSources } from "../internal/drawn-sources/bindDrawnSources";
+import { mountSoftPropSource } from "../internal/drawn-sources/mountSoftPropSource";
 import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
 import { readStagedMarks } from "../internal/production-admission/readStagedMarks";
 import { BEAUTY_PASS } from "../internal/render-passes/BEAUTY_PASS";
@@ -343,7 +348,29 @@ export namespace AutoMovieRenderDraw {
     seconds: number,
     current?: () => boolean,
   ): Promise<IAutoMovieInspectionTrail[]> {
-    return samplePlayedTrailsInternal(name, scene, request, seconds, current);
+    return prepareTrails(name, scene)(request, seconds, current);
+  }
+
+  /** Samples the trails of one subject around a drawn second, as `samplePlayedTrails` does. */
+  export interface ITrailSampler {
+    (
+      request: IAutoMovieInspectionRequest,
+      seconds: number,
+      current?: () => boolean,
+    ): Promise<IAutoMovieInspectionTrail[]>;
+  }
+
+  /**
+   * Prepare a subject's trails for several drawn seconds. The sampler keeps what
+   * it read inside the window, so the next drawn second places only itself and
+   * the samples that enter the window. Prepare it anew when the subject's motion
+   * changes in any other way than by its `production`.
+   */
+  export function prepareTrails(
+    name: string,
+    scene: IAutoMovieRenderDrawScene<never>,
+  ): ITrailSampler {
+    return preparePlayedTrails(name, scene);
   }
 
   /**
@@ -356,10 +383,13 @@ export namespace AutoMovieRenderDraw {
     subject: IAutoMovieRenderDrawScene,
     read: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[],
   ): IAutoMovieRenderDrawScene {
-    return bindDrawnSources(subject, [{
-      id: "soft-props",
-      mount: (stage) => mountSoftPropSource(stage, ({ seconds }) => read(seconds)),
-    }]);
+    return bindDrawnSources(subject, [
+      {
+        id: "soft-props",
+        mount: (stage) =>
+          mountSoftPropSource(stage, ({ seconds }) => read(seconds)),
+      },
+    ]);
   }
 
   /**
@@ -500,7 +530,16 @@ export namespace AutoMovieRenderDraw {
     byShot: boolean = false,
     collisions?: IAutoMovieRenderDrawScene.IPlacedSample["collisions"],
   ): IAutoMovieInspectionDiagnostics | undefined {
-    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot, undefined, undefined, collisions);
+    return observePlacedInspection(
+      subject,
+      seconds,
+      mode,
+      auditRaster,
+      byShot,
+      undefined,
+      undefined,
+      collisions,
+    );
   }
 
   /**

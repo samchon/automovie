@@ -41,7 +41,12 @@ export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
           { id: "inner", from: "pocketInner", allowance: seam },
           { id: "bottom", from: "pocketInnerLow", allowance: seam },
           { id: "outer", from: "pocketOuterLow", allowance: seam },
-          { id: "mouth", from: "pocketOuter", allowance: hem, opening: "breastPocket.mouth" },
+          {
+            id: "mouth",
+            from: "pocketOuter",
+            allowance: hem,
+            opening: "breastPocket.mouth",
+          },
         ],
       },
     ],
@@ -56,11 +61,19 @@ export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
         })),
         onto: {
           piece: "left.front",
-          points: ["pocketInner", "pocketInnerLow", "pocketOuterLow", "pocketOuter"],
+          points: [
+            "pocketInner",
+            "pocketInnerLow",
+            "pocketOuterLow",
+            "pocketOuter",
+          ],
         },
       },
     ],
-    finishes: [{ opening: "breastPocket", plies: sewn }, { opening: "breastPocket.mouth", plies: mouth }],
+    finishes: [
+      { opening: "breastPocket", plies: sewn },
+      { opening: "breastPocket.mouth", plies: mouth },
+    ],
     sites: [
       {
         type: "socket",

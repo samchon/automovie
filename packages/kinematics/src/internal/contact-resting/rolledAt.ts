@@ -18,53 +18,48 @@ import { statementInterval } from "../schedule-setting/statementInterval";
  * moment is kept from here on too. Whoever judges the movement reads the whole slip from the
  * movement itself.
  *
+ * Only what the declaration lets roll at that second is read from the movement.
+ *
+ * @param present All active numbers in declaration order, before filtering for a particular side.
  * @param pieces The movement since the touches began, with its rolling.
  */
 export function rolledAt(
-  { passes, staging: resolved, schedule: { seconds } }: Pick<ITimed, "passes" | "staging" | "schedule">,
+  { passes, staging, schedule: { seconds }, present }: Pick<ITimed, "passes" | "staging" | "schedule"> & {
+    readonly present?: Int32Array;
+  },
   pieces: readonly IAutoMovieResolvedPieces[],
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] {
-  const staging: ITimed["staging"] = passes.prepareSurfaces(resolved);
-  return staging.statements.flatMap(
-    (
-      { statement, moments },
+  const found: AutoMovieKinematicsStatementMeasuring.IRolled[] = [];
+  for (const number of present ?? staging.statements.keys()) {
+    const { statement, moments } = staging.statements[number]!;
+    // Over a plane that is open both ways a round side slides as it likes.
+    if (
+      statement.type !== "relation" || statement.meet !== "surfaces" ||
+      (statement.hold?.x?.type === "open" && statement.hold.z?.type === "open")
+    ) continue;
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
       number,
-    ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] => {
-      const { start, end }: IAutoMovieMotionInterval = statementInterval(
-        staging,
-        seconds,
-        number,
-      );
-      if (
-        statement.type !== "relation" || statement.meet !== "surfaces" || !(start < second && second <= end)
-      )
-        return [];
-      const { value: rolling } = AutoMovieKinematicsSurfaceRolling.read({
-        staging,
+    );
+    if (!(start < second && second <= end)) continue;
+    const there: IAutoMovieRigidTransform | null = AutoMovieKinematicsSurfaceRolling.place(
+      {
+        staging: passes.prepareSurfaces(staging),
+        pieces,
         statement: number,
-        stated: [],
-      });
-      if (rolling === null) return [];
-      const there: IAutoMovieRigidTransform | null =
-        AutoMovieKinematicsSurfaceRolling.place({
-          staging,
-          pieces,
-          statement: number,
-          second,
-          side: second >= end ? "left" : side,
-        });
-      return there
-        ? [
-            {
-              statement: number,
-              at: there,
-              slip: [0, 0],
-              kept: Array.from(moments, (moment) => ({ moment, slip: [0, 0] })),
-            },
-          ]
-        : [];
-    },
-  );
+        second,
+        side: second >= end ? "left" : side,
+      },
+    );
+    if (there) found.push({
+      statement: number,
+      at: there,
+      slip: [0, 0],
+      kept: Array.from(moments, (moment) => ({ moment, slip: [0, 0] })),
+    });
+  }
+  return found;
 }

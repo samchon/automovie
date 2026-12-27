@@ -3,8 +3,8 @@ import type {
   IAutoMovieStagedState,
 } from "@automovie/interface";
 import {
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsTieCarrying,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
 /**
@@ -21,7 +21,10 @@ export function passTies(props: {
 }): AutoMovieKinematicsStepPlaying.ILegTies {
   const { staging: { staging, bodies }, ties, state } = props;
   const { ties: changed = [] } = props.decision;
-  const changes: AutoMovieKinematicsStepPlaying.ILegTies["changes"] = [...ties.changes, ...changed];
+  const changes: AutoMovieKinematicsStepPlaying.ILegTies["changes"] = [
+    ...ties.changes,
+    ...changed,
+  ];
   return {
     changes,
     isRead: false,

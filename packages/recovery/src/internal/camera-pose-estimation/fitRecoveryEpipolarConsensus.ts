@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieVector3Tuple,
@@ -17,11 +20,14 @@ import {
 import {
   sampleRecoveryCameraIndices,
 } from "../image-calibration/sampleRecoveryCameraIndices";
+import type { IRecoveryLeastSquaresRules } from "../least-squares/IRecoveryLeastSquaresRules";
+import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
 import { excelsRecoveryResiduals } from "./excelsRecoveryResiduals";
 import { refineRecoveryEpipolarModel } from "./refineRecoveryEpipolarModel";
+import { ruleRecoveryHypothesis } from "./ruleRecoveryHypothesis";
 import { scoreRecoveryEpipolarMatrix } from "./scoreRecoveryEpipolarMatrix";
 import { solveRecoveryFivePointEssential } from "./solveRecoveryFivePointEssential";
 
@@ -44,6 +50,7 @@ export function fitRecoveryEpipolarConsensus(
     completed: number,
     total: number,
   ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+  trialRules: typeof ruleRecoveryHypothesis = ruleRecoveryHypothesis,
 ): IAutoMovieResult<IAutoMovieRecoveryEpipolarConsensusFitting.IResult, IAutoMovieRecoveryError.ICancelled, null> {
   if (firstPoints.length !== secondPoints.length)
     throw new Error("camera-design: paired points required");
@@ -73,6 +80,7 @@ export function fitRecoveryEpipolarConsensus(
 
   function refine(
     model: IModel,
+    rules: IRecoveryLeastSquaresRules,
   ): IAutoMovieRecoveryEpipolarModelRefinement.IResult | null {
     try {
       return refineRecoveryEpipolarModel(
@@ -84,6 +92,7 @@ export function fitRecoveryEpipolarConsensus(
         second,
         policy,
         budget,
+        rules,
       );
     } catch (error: unknown) {
       if (readRecoverySolverRefusal(error) === null) throw error;
@@ -111,7 +120,10 @@ export function fitRecoveryEpipolarConsensus(
           back,
           multiply(essential, first.inverse),
         );
-        const norm: number = Math.hypot(...pixel);
+        let norm: number = 0;
+        for (const value of pixel)
+          norm =
+          AutoMovieGeometryMath.hypot(norm, value);
         const matrix: number[] = pixel.map(
           (value: number): number => value / norm,
         );
@@ -163,9 +175,22 @@ export function fitRecoveryEpipolarConsensus(
         localRefinements < budget.maxLocalRefinements
       ) {
         localRefinements++;
-        const refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null = refine(
-          candidate,
+        const hypothesis: IRecoveryLeastSquaresRules = trialRules(
+          policy.maximumSampsonErrorPx,
+          candidate.score.indices.length,
+          firstPoints.length,
+          best?.score.indices.length,
         );
+        let refined: IAutoMovieRecoveryEpipolarModelRefinement.IResult | null = refine(
+          candidate,
+          hypothesis,
+        );
+        if (
+          hypothesis !== RECOVERY_LEAST_SQUARES_RULES &&
+          refined?.fits.some(({ termination }) => termination === "step") &&
+          (!refined.converged ||
+            refined.score.indices.length <= candidate.score.indices.length)
+        ) refined = refine(candidate, RECOVERY_LEAST_SQUARES_RULES);
         // Subset stability belongs to final qualification, not hypothesis
         // discovery. A spent continuous optimizer still cannot compete.
         if (
@@ -186,7 +211,7 @@ export function fitRecoveryEpipolarConsensus(
     );
     if (polled?.success === false) return polled;
     finalReestimations++;
-    finalRefinement = refine(best);
+    finalRefinement = refine(best, RECOVERY_LEAST_SQUARES_RULES);
     if (finalRefinement === null) {
       localRefinementRefusals++;
       break;

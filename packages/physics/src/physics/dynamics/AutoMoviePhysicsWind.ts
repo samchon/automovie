@@ -7,12 +7,12 @@ import type {
 
 import type { IWindFinding } from "../../internal/wind/IWindFinding";
 import { answerWind } from "../../internal/wind/answerWind";
-import { prepareBranchSway } from "../../internal/wind/prepareBranchSway";
-import { prepareLeafSway } from "../../internal/wind/prepareLeafSway";
+import { prepareBeamSway } from "../../internal/wind/prepareBeamSway";
+import { preparePlateSway } from "../../internal/wind/preparePlateSway";
 import { prepareWindField } from "../../internal/wind/prepareWindField";
 import { readWind } from "../../internal/wind/readWind";
 
-/** The air's velocity, and how branches and leaves answer it. */
+/** The air's velocity, and how elastic beams and the plates that they carry answer it. */
 export namespace AutoMoviePhysicsWind {
   /** A wind prepared once. */
   export interface IField {
@@ -26,8 +26,8 @@ export namespace AutoMoviePhysicsWind {
     density?: number;
   }
 
-  /** A tapered branch or stalk. */
-  export interface IBranch extends IBeam {
+  /** A tapered beam that is held at its base and free at its tip. */
+  export interface ICantilever extends IBeam {
     /** Its base, world metres. */
     base: IAutoMovieVector3;
 
@@ -35,7 +35,7 @@ export namespace AutoMoviePhysicsWind {
     direction: IAutoMovieVector3;
   }
 
-  /** A tapered beam wherever it stands: a branch, a stalk or a leaf on its stem. */
+  /** An elastic round beam that tapers from its base to its tip, wherever it stands. */
   export interface IBeam {
     /**
      * Its length, metres, positive.
@@ -73,14 +73,16 @@ export namespace AutoMoviePhysicsWind {
     density: number;
 
     /**
-     * The leaf area it carries, square metres, not negative.
+     * The area of the plates it carries, square metres, not negative. The flow meets all of
+     * it, spread evenly over the length.
      *
      * @minimum 0
      */
-    leaves: number;
+    area: number;
 
     /**
-     * Drag coefficient across it and its leaves. Absent, 1.
+     * Drag coefficient across it and its plates. Absent, 1 is assumed and told, that of a
+     * cylinder across the flow.
      *
      * @minimum 0
      */
@@ -94,7 +96,7 @@ export namespace AutoMoviePhysicsWind {
     damping: number;
   }
 
-  /** A branch's bend at one second. */
+  /** A beam's bend at one second. */
   export interface IBend {
     /** The tip's displacement, world metres. */
     tip: IAutoMovieVector3;
@@ -109,7 +111,7 @@ export namespace AutoMoviePhysicsWind {
     axis: IAutoMovieVector3;
   }
 
-  /** A branch's bend by film second. */
+  /** A beam's bend by film second. */
   export interface ISway {
     /** Read the bend at one film second. */
     (t: number): IBend;
@@ -122,12 +124,12 @@ export namespace AutoMoviePhysicsWind {
   }
 
   /**
-   * How every leaf of one kind turns in one wind, as numbers a shader reads at
-   * each leaf.
+   * How every plate on one kind of beam turns in one wind, as numbers a shader reads at
+   * each plate.
    *
-   * A leaf whose rest midpoint `m` lies `d` from its base, `d` unit, turns
-   * rigidly about its base by `atan(slope * p)` toward the wind across it,
-   * about `d × across`, where
+   * A plate whose beam lies along the unit vector `d` from its base, with the rest
+   * midpoint `m`, turns rigidly about that base by `atan(slope * p)` toward the wind
+   * across it, about `d × across`, where
    *
    * - `across = s(m.y) * (mean - d (d · mean))`, `s(y) = (max(0, y) /
    *   shear.height)^shear.exponent` or 1 without shear;
@@ -136,7 +138,7 @@ export namespace AutoMoviePhysicsWind {
    *
    * That is the tip's turn `sway` gives the same beam at that place.
    */
-  export interface ILeaves {
+  export interface IPlates {
     /** The mean velocity at the shear's height, or anywhere without shear, m/s. */
     mean: IAutoMovieVector3;
 
@@ -146,20 +148,20 @@ export namespace AutoMoviePhysicsWind {
     /** The shear, or `null` for a uniform mean. */
     shear: IAutoMovieWind.IShear | null;
 
-    /** The tangent of the tip's turn per square metre per square second. */
+    /** The tangent of the tip's turn for each square metre per square second. */
     slope: number;
 
-    /** The gusts, as the leaves answer them; none in steady or still air. */
+    /** The gusts, as the plates answer them; none in steady or still air. */
     harmonics: readonly IGust[];
 
     /**
-     * The greatest turn, degrees, of a leaf whose midpoint is no higher than
+     * The greatest turn, degrees, of a plate whose midpoint is no higher than
      * `top`, world metres; `top` is read only under shear.
      */
     peak(top: number): number;
   }
 
-  /** One gust harmonic as a leaf answers it. */
+  /** One gust harmonic as a plate answers it. */
   export interface IGust {
     /** Factor on the mean load. */
     gain: number;
@@ -175,7 +177,7 @@ export namespace AutoMoviePhysicsWind {
   }
 
   /** Whether a finding is about the wind or about the beam in it. */
-  export type RefusalKind = "gusts" | "branch";
+  export type RefusalKind = "wind" | "beam";
 
   /**
    * Prepare steady wind, optionally with the stated power-law shear.
@@ -192,55 +194,61 @@ export namespace AutoMoviePhysicsWind {
   export function prepare(
     wind: IAutoMovieWind,
   ): IAutoMovieResult<IField, IAutoMovieGeometryKernelError<RefusalKind>> {
-    const errors: IWindFinding[] = [];
-    return answerWind(prepareWindField(readWind(wind, errors)), errors);
+    const told: IWindFinding[] = [];
+    return answerWind(prepareWindField(readWind(wind, told)), told);
   }
 
   /**
-   * Prepare how a branch, a stalk or a blade of grass sways in a wind.
+   * Prepare how a beam that is held at its base sways in a wind.
    *
-   * Pose a drawn branch by `angle` along its length. The wind's seed is the only seed.
+   * Turn what is drawn along the beam by `angle`. The wind's seed is the only seed.
    *
    * A tapered cantilever uses the wind at its rest midpoint as a uniform
    * transverse load over the length. Gusts from `prepare` drive one damped
    * mode about the mean load. A custom field is read as a quasi-static load.
    *
+   * The load is that on the beam at rest and grows with the square of the flow across it. The
+   * slope is linear in the load, so the method holds for slopes well below 1, that is turns
+   * well below 45 degrees. Beyond it the beam nears the wind and never passes it. The beam
+   * keeps its length, and only the first of its modes swings.
+   *
    * Follows Habel, Kusternig and Wimmer 2009, "Physically guided animation of
    * trees", sections 4.1, 4.2 and 5.2.
    *
-   * @param branch The branch.
+   * @param beam The beam and how it stands.
    * @param field The wind.
-   * @returns Its bend by film second. Each number of the branch without a meaning stands
-   *   beside it as an error: without a length, a radius or a stiffness the branch stands
+   * @returns Its bend by film second. Each number of the beam without a meaning stands
+   *   beside it as an error: without a length, a radius or a stiffness the beam stands
    *   still, without a density or a damping it follows each gust at once, and without a
-   *   direction it stands upright.
+   *   direction it stands upright. A drag that is not stated and the quasi-static reading of a
+   *   custom field stand beside it as warnings.
    */
   export function sway(
-    branch: IBranch,
+    beam: ICantilever,
     field: IField,
   ): IAutoMovieResult<ISway, IAutoMovieGeometryKernelError<RefusalKind>> {
-    const errors: IWindFinding[] = [];
-    return answerWind(prepareBranchSway(branch, field, errors), errors);
+    const told: IWindFinding[] = [];
+    return answerWind(prepareBeamSway(beam, field, told), told);
   }
 
   /**
-   * Prepare how the leaves of one kind turn on their stems in a wind.
+   * Prepare how all plates on one kind of beam turn in a wind, wherever they stand.
    *
-   * Each leaf is one beam that turns rigidly about its base by the tip's turn
-   * that `sway` gives the same beam at its place: its blade's area in `leaves`,
-   * its stem's measures in the rest. A drawn leaf turns with no other state, so
-   * any second is drawn alone.
+   * Each plate is rigid and turns with its beam about the base of the beam, by the turn of
+   * the tip that `sway` gives the same beam at its place. The plate's area is the `area` of
+   * the beam. It meets the wind with all of it, however far it has turned, and the limits of
+   * `sway` hold for it too. A plate turns with no other state, so any second is drawn alone.
    *
-   * @param beam The stem and its blade.
-   * @param wind The wind, the same that bends the limbs.
-   * @returns The numbers of {@link ILeaves}, with the errors that `prepare` tells of the wind
+   * @param beam The beam with the area of its plate.
+   * @param wind The wind, the same that sways other beams.
+   * @returns The numbers of {@link IPlates}, with the findings that `prepare` tells of the wind
    *   and `sway` of the beam.
    */
-  export function leaves(
+  export function plates(
     beam: IBeam,
     wind: IAutoMovieWind,
-  ): IAutoMovieResult<ILeaves, IAutoMovieGeometryKernelError<RefusalKind>> {
-    const errors: IWindFinding[] = [];
-    return answerWind(prepareLeafSway(beam, wind, errors), errors);
+  ): IAutoMovieResult<IPlates, IAutoMovieGeometryKernelError<RefusalKind>> {
+    const told: IWindFinding[] = [];
+    return answerWind(preparePlateSway(beam, wind, told), told);
   }
 }

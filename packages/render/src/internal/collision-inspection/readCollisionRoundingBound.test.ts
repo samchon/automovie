@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
@@ -17,9 +18,9 @@ test("the bound covers the measured error of drawn coordinates", (): void => {
   const stored: number[] = world.elements.map(Math.fround);
   for (let i: number = 0; i < 1_000; ++i) {
     const exact: THREE.Vector3 = new THREE.Vector3(
-      Math.sin(i),
-      Math.sin(2.3 * i),
-      Math.sin(3.7 * i),
+      AutoMovieGeometryMath.sin(i),
+      AutoMovieGeometryMath.sin(2.3 * i),
+      AutoMovieGeometryMath.sin(3.7 * i),
     );
     const local: number[] = exact.toArray().map(Math.fround);
     const drawn: number[] = [0, 1, 2].map((row: number): number =>

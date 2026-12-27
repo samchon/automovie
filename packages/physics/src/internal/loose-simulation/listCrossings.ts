@@ -48,31 +48,44 @@ export function listCrossings(
   const [low, high]: readonly Place[] = [Math.min, Math.max].map((most) =>
     along((axis) => most(...ends.map((end) => end[axis]))),
   );
-  /** Whether some points stay beside the way of the edge along one axis. */
-  function misses(points: readonly number[]): boolean {
-    return [0, 1, 2].some((axis) => {
-      const values: readonly number[] = points.flatMap((point) => [
-        before[3 * point + axis],
-        after[3 * point + axis],
-      ]);
-      return Math.max(...values) < low[axis] || Math.min(...values) > high[axis];
-    });
+  /** Whether some points in a row stay beside the way of the edge along one axis. */
+  function misses(
+    points: ArrayLike<number>,
+    from: number,
+    count: number,
+  ): boolean {
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let [least, most]: [number, number] = [Infinity, -Infinity];
+      for (let k: number = from; k < from + count; ++k) {
+        const at: number = 3 * points[k]! + axis;
+        least = Math.min(least, before[at]!, after[at]!);
+        most = Math.max(most, before[at]!, after[at]!);
+      }
+      if (most < low[axis]! || least > high[axis]!) return true;
+    }
+    return false;
   }
 
-  const sides: Map<string, { readonly points: readonly [number, number]; readonly cells: number[] }> = new Map();
+  // A side that the edge may meet lies in no cell that it misses, so nothing is asked of the others.
+  const near: number[] = [];
   for (let cell: number = 0; width * cell < cells.length; ++cell)
+    if (!misses(cells, width * cell, width)) near.push(cell);
+  const count: number = before.length / 3;
+  const sides: Map<number, { readonly points: readonly [number, number]; readonly cells: number[] }> = new Map();
+  for (const cell of near)
     for (let k: number = 0; k < (width === 2 ? 1 : width); ++k) {
       const [a, b]: [number, number] = [
         cells[width * cell + k],
         cells[width * cell + ((k + 1) % width)],
       ];
-      const key: string = `${Math.min(a, b)}/${Math.max(a, b)}`;
+      const key: number = Math.min(a, b) * count + Math.max(a, b);
       const own = sides.get(key);
       if (own) own.cells.push(cell);
       else sides.set(key, { points: [a, b], cells: [cell] });
     }
-  for (const { points: [a, b], cells: own } of sides.values()) {
-    if (misses([a, b])) continue;
+  for (const { points, cells: own } of sides.values()) {
+    if (misses(points, 0, 2)) continue;
+    const [a, b]: readonly [number, number] = points;
     function lie(share: number): readonly [Place, Place, Place, Place] {
       return [
         placeAt(a, share),
@@ -91,11 +104,10 @@ export function listCrossings(
         found.push({ share, cells: own, rest: restOf([a, b], [1 - u, u]), place: mix([p, q], [1 - u, u]) });
     }
   }
-  for (let cell: number = 0; width === 3 && 3 * cell < cells.length; ++cell) {
+  if (width === 3) for (const cell of near) {
     const points: readonly number[] = [
       ...cells.subarray(3 * cell, 3 * cell + 3),
     ];
-    if (misses(points)) continue;
     for (const end of [0, 1] as const)
       for (const share of listCubicRoots((at) => {
         const [a, b, c]: readonly Place[] = points.map((point) => placeAt(point, at));

@@ -86,19 +86,26 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
   });
 
   test("take only a read cart whose horses' range admits the height", (): void => {
-    const models = (withersHeight: number): Set<string> => {
-      const seen = new Set<string>();
-      for (let seed: number = 0; seed < 40; ++seed)
-        seen.add(
-          requireArchetypeFixture(
-            build({ animal: cartAnimal({}, withersHeight) }, seed),
-          ).model.provenance.models["model"]!,
-        );
-      return seen;
-    };
     // The multi-use cart takes 58 to 67 in horses; the gig states no range.
-    assert.deepEqual(models(1.6), new Set(["multiUse", "dennettGig"]));
-    assert.deepEqual(models(1.75), new Set(["dennettGig"]));
+    const tall = cartAnimal({}, 1.75);
+    cart({ model: "multiUse", animal: cartAnimal({}, 1.6) });
+    cart({ model: "dennettGig", animal: tall });
+    const [fault, ...others] = requireStatedFaults(build({ model: "multiUse", animal: tall }));
+    assert.deepEqual(others, []);
+    assert.equal(fault!.value, 1.75);
+    const range = fault!.feasible;
+    assert.ok(range?.kind === "range");
+    near(range.minimum!, 58 * AutoMovieArchetypeUnits.INCH);
+    near(range.maximum!, 67 * AutoMovieArchetypeUnits.INCH);
+  });
+
+  test("rule out a read cart that the stated horse or gap contradicts", (): void => {
+    const drawn = (params: Parameters<typeof build>[0]) =>
+      requireArchetypeFixture(build(params, 1)).model.provenance.models["model"];
+    assert.equal(drawn({}), "multiUse");
+    // Its read shafts leave their own gap, and it takes no horse of 1.75 m.
+    assert.equal(drawn({ clearance: 0.3 }), "dennettGig");
+    assert.equal(drawn({ animal: cartAnimal({}, 1.75) }), "dennettGig");
   });
 
   test("cannot be stated for a cart whose shafts are read", (): void => {

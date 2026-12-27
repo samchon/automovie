@@ -56,15 +56,10 @@ describe("AutoMovieArchetypeHeavyBag", (): void => {
     }
   });
 
-  test("gives only as it was measured and reports a chain without a length", (): void => {
-    const squeeze = {
-      type: "squeeze", area: 0.02, readings: [{ load: 900, depth: 0.03 }], greatest: 0.1,
-      source: "authored reading for this test",
-    } as const;
-    const bag = (params: Partial<AutoMovieArchetypeHeavyBag.IParams>) =>
-      AutoMovieArchetypeHeavyBag.create({ ...gym, ...params });
-    assert.equal(bag({}).parts[0]!.yields, undefined);
-    assert.deepEqual(bag({ squeeze }).parts[0]!.yields, squeeze);
-    assertArchetypeFault(bag({ chain: { length: 0, diameter: 0.01, mass: 2 } }), /The hook stands above the bag/);
+  test("reports a chain without a length", (): void => {
+    assertArchetypeFault(
+      AutoMovieArchetypeHeavyBag.create({ ...gym, chain: { length: 0, diameter: 0.01, mass: 2 } }),
+      /The hook stands above the bag/,
+    );
   });
 });

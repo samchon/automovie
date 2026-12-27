@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieRigidTransform,
   IAutoMovieRigPose,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryRigidTransform } from "../../math/algebra/AutoMovieGeometryRigidTransform";
@@ -46,7 +46,9 @@ export function prepareRigFollowing(
     )(frameOf(rest.frames, link));
     return [{ id, link, number, offset }];
   });
-  const valuesOf: ReturnType<typeof prepareJointValues> = prepareJointValues(rig);
+  const valuesOf: ReturnType<typeof prepareJointValues> = prepareJointValues(
+    rig,
+  );
   const own: ReadonlySet<number> = listOwnPlaced();
   const channels = lead.rig.coordinates.flatMap(({ of, motion }, number) => {
     if (motion !== "channel") return [];
@@ -61,11 +63,18 @@ export function prepareRigFollowing(
     const led = shared.map(({ id, link, number, offset }) => ({
       id,
       link,
-      place: AutoMovieGeometryRigidTransform.prepareCompose(frameOf(moved, number))(offset),
+      place: AutoMovieGeometryRigidTransform.prepareCompose(frameOf(moved, number))(
+        offset,
+      ),
     }));
     frames.set(rest.frames);
     placeLinks(
-      rig, rest.values, frames, 0, rig.links.length - 1, null,
+      rig,
+      rest.values,
+      frames,
+      0,
+      rig.links.length - 1,
+      null,
       new Map(led.map(({ id, place }) => [id, place])),
     );
     return poser.pose(
@@ -85,7 +94,9 @@ export function prepareRigFollowing(
   /** The links that this rig places by its own values, with all that hang on them. */
   function listOwnPlaced(): ReadonlySet<number> {
     const found: Set<number> = new Set();
-    const followers: ReadonlySet<number> = new Set(listRigFollowers(rig, new Set()));
+    const followers: ReadonlySet<number> = new Set(
+      listRigFollowers(rig, new Set()),
+    );
     rig.links.forEach(({ parent, first, count }, link): void => {
       if (found.has(parent) || rig.coordinates.slice(first, first + count).some(
         ({ of, axis }, index) => followers.has(first + index) &&
@@ -101,6 +112,12 @@ export function prepareRigFollowing(
   }
 }
 
-function frameOf(frames: ArrayLike<number>, link: number): IAutoMovieRigidTransform {
-  return { position: linkPlace(frames, link), rotation: linkTurn(frames, link) };
+function frameOf(
+  frames: ArrayLike<number>,
+  link: number,
+): IAutoMovieRigidTransform {
+  return {
+    position: linkPlace(frames, link),
+    rotation: linkTurn(frames, link),
+  };
 }

@@ -1,4 +1,5 @@
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { squareOf } from "../scalar-arithmetic/squareOf";
 
 /**
  * Project the free column of a differential with an immovable edge.
@@ -26,7 +27,7 @@ export function prepareSkinFixedEdge(
   let ap: number = 0;
   let bq: number = 0;
   function outside(lambda: number): boolean {
-    return ap / (a + lambda) ** 2 + bq / (b + lambda) ** 2 > 1;
+    return ap / squareOf(a + lambda) + bq / squareOf(b + lambda) > 1;
   }
   return (residual: Float64Array, u: number, v: number, w: number): number => {
     const share: number = (u * x + v * y + w * z) * inverse;

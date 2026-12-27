@@ -28,11 +28,7 @@ export const NECKLACE_BANDS: Readonly<
       NECKLACE_CHAIN_SOURCE,
     ),
     breadth: AutoMovieArchetypeBand.metres(0.2, 0.22, NECKLACE_BREADTH_SOURCE),
-    disc: AutoMovieArchetypeBand.value(
-      "m",
-      0.012,
-      NECKLACE_CHAIN_MASS_SOURCE,
-    ),
+    disc: AutoMovieArchetypeBand.value("m", 0.012, NECKLACE_CHAIN_MASS_SOURCE),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.01,

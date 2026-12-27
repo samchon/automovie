@@ -15,34 +15,13 @@ import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
 import { LIGHT_PATTERN_OWNER_KEY } from "./LIGHT_PATTERN_OWNER_KEY";
 import { LIGHT_PATTERN_RETIRED_KEY } from "./LIGHT_PATTERN_RETIRED_KEY";
 import { LIGHT_PATTERN_SLOTS } from "./LIGHT_PATTERN_SLOTS";
+import { describeDistributionGap } from "./describeDistributionGap";
 import { fillLightPattern } from "./fillLightPattern";
 import { readLightPatternOwner } from "./readLightPatternOwner";
 import { readLightPatternSpec } from "./readLightPatternSpec";
 
 const FAULT: string = "light-pattern";
 const LAYER_SIZE: number = LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4;
-
-/** Immutable value snapshot of the inputs last successfully written to a slot. */
-interface IFilledSnapshot {
-  readonly reach: number;
-  readonly distribution: null | {
-    readonly polar: Float64Array;
-    readonly azimuth: Float64Array | null;
-    readonly shares: readonly Float64Array[];
-  };
-  readonly picture: null | {
-    readonly halfAngle: number;
-    readonly columns: number;
-    readonly rgb: Float64Array;
-  };
-}
-
-/** What a light with a pattern holds inside its owning store. */
-interface IBound {
-  readonly slot: number;
-  readonly release: () => void;
-  filled?: IFilledSnapshot;
-}
 
 /**
  * Create an explicitly owned light-pattern slot table and GPU `DataArrayTexture`
@@ -101,7 +80,9 @@ export function createLightPatternStore(): ILightPatternStore {
     );
   }
 
-  function restoreUnownedDecay(light: THREE.PointLight | THREE.SpotLight): void {
+  function restoreUnownedDecay(
+    light: THREE.PointLight | THREE.SpotLight,
+  ): void {
     const spec: ILightPatternSpec | undefined = readLightPatternSpec(light);
     if (spec !== undefined) light.decay = spec.baseDecay;
   }
@@ -173,7 +154,21 @@ export function createLightPatternStore(): ILightPatternStore {
       else releaseForeignOrClone(light);
       return;
     }
-    if (bound !== undefined && bound.filled !== undefined && matchesSnapshot(bound.filled, pattern, reach))
+    const gap: string | undefined =
+      distribution === undefined
+        ? undefined
+        : describeDistributionGap(distribution);
+    if (gap !== undefined)
+      setDrawFault(light, {
+        code: FAULT,
+        about: "distribution",
+        message: `The light "${light.name}" ${gap}.`,
+      });
+    if (
+      bound !== undefined &&
+      bound.filled !== undefined &&
+      matchesSnapshot(bound.filled, pattern, reach)
+    )
       return;
     if (bound === undefined && holders.indexOf(null) < 0) {
       releaseForeignOrClone(light);
@@ -263,6 +258,28 @@ export function createLightPatternStore(): ILightPatternStore {
   };
 }
 
+/** Immutable value snapshot of the inputs last successfully written to a slot. */
+interface IFilledSnapshot {
+  readonly reach: number;
+  readonly distribution: null | {
+    readonly polar: Float64Array;
+    readonly azimuth: Float64Array | null;
+    readonly shares: readonly Float64Array[];
+  };
+  readonly picture: null | {
+    readonly halfAngle: number;
+    readonly columns: number;
+    readonly rgb: Float64Array;
+  };
+}
+
+/** What a light with a pattern holds inside its owning store. */
+interface IBound {
+  readonly slot: number;
+  readonly release: () => void;
+  filled?: IFilledSnapshot;
+}
+
 function createPlaceholderTexture(): THREE.DataArrayTexture {
   const texture: THREE.DataArrayTexture = new THREE.DataArrayTexture(
     new Uint16Array(4),
@@ -340,7 +357,10 @@ function matchesDistribution(
   if (saved.azimuth === null) {
     if (current.azimuth !== undefined) return false;
   } else {
-    if (current.azimuth === undefined || !sameNumbers(saved.azimuth, current.azimuth))
+    if (
+      current.azimuth === undefined ||
+      !sameNumbers(saved.azimuth, current.azimuth)
+    )
       return false;
   }
   if (saved.shares.length !== current.shares.length) return false;

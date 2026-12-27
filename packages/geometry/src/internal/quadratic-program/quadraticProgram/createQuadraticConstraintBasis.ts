@@ -79,7 +79,9 @@ export function createQuadraticConstraintBasis(
         singleton[row.indices[nonzero[0]]] = result.equivalentFreeRows.length;
         result.equivalentFreeRows.push([at]);
       } else {
-        for (const value of row.weights) divisor = hypotBinary64(divisor, value);
+        for (const value of row.weights)
+          divisor =
+          hypotBinary64(divisor, value);
         for (let corner: number = 0; corner < row.indices.length; corner++)
           column[row.indices[corner]] = row.weights[corner] / divisor;
         if (

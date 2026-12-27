@@ -4,16 +4,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryPhysicsPairDistanceTypes } from "../../../physics/collision/AutoMovieGeometryPhysicsPairDistanceTypes";
 import { physicalHullEdges } from "../../convex-hull/physical-hull/physicalHullEdges";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import type { IPhysicalShapeWires } from "./IPhysicalShapeWires";
 import { physicalBoxEdges } from "./physicalBoxEdges";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 
 /** Read a shape's wire frame about its centre, widened by its radius. */
 export function readPhysicalShapeWires(
   shape: IAutoMoviePhysicalShape,
-): AutoMovieGeometryPhysicsPairDistanceTypes.IWires {
+): IPhysicalShapeWires {
   if (shape.kind === "sphere")
     return {
       segments: [

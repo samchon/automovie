@@ -5,7 +5,7 @@ import type {
 
 import { create } from "../vectors/vector3/create";
 import { VECTOR_ROTATION_RESCALE } from "./VECTOR_ROTATION_RESCALE";
-import { readRotatedVector } from "./readRotatedVector";
+import { applyVectorRotation } from "./applyVectorRotation";
 
 /**
  * Reapply the homogeneous vector formula with enough range for its maximum
@@ -38,8 +38,9 @@ export function recoverVectorRotation(
     Math.abs(lost.z),
   );
 
-  // A unit quaternion's rescaled direct computation stays in range, so the
-  // recovery recurses at most once more. Division by a power of two rounds
+  // With |q_i| <= 1 each doubled cross term is at most 4 max|v_i|.
+  // Each result is bounded by (1 + 4 + 8) max|v_i|, safely in range
+  // after division by 16. Division by a power of two rounds
   // only in the subnormal range. A component above one, a NaN or an infinity
   // in either input meets neither bound (a non-finite component leaves a NaN
   // remainder), and the declined input keeps the direct formula's result.
@@ -47,7 +48,7 @@ export function recoverVectorRotation(
     bound <= 1 && remainder <= (VECTOR_ROTATION_RESCALE / 2) * Number.MIN_VALUE;
   if (recovers === false) return null;
 
-  const wide: IAutoMovieVector3 = readRotatedVector(
+  const wide: IAutoMovieVector3 = applyVectorRotation(
     q,
     scaled,
     create,
@@ -60,7 +61,7 @@ export function recoverVectorRotation(
       z: wide.z * VECTOR_ROTATION_RESCALE,
     };
 
-  const narrow: IAutoMovieVector3 = readRotatedVector(
+  const narrow: IAutoMovieVector3 = applyVectorRotation(
     q,
     lost,
     create,

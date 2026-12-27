@@ -1,41 +1,34 @@
+import type { IAutoMovieGeometry, IAutoMovieModelPart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../cases/internal/archetypeFamilyCompiler";
-import { subjects } from "../../subjects";
-import { archetypeCaptureCatalog } from "../archetypeCaptureCatalog";
 import { sameCaptureGeometry } from "./sameCaptureGeometry";
 
-test("a posed subject binds its detached rest geometry before moving the parts", async () => {
-  const name = "seat-office-swivel";
-  const scene = await subjects()[name]!.create();
-  try {
-    assert.ok(scene.scene.getObjectByName(name));
-    assert.ok(scene.inspectPlaced);
-  } finally {
-    scene.dispose();
-  }
+const box = (width: number): IAutoMovieGeometry =>
+  ({ type: "primitive", shape: { type: "box", width, height: 0.2, depth: 0.3 } });
+
+const part = (id: string, geometry: IAutoMovieGeometry): IAutoMovieModelPart =>
+  ({ id, name: null, geometry, material: null, attachedBone: null, transform: null });
+
+test("fixed geometry requires the same ordered ids and shapes, and lets the transforms differ", () => {
+  const [left, right] = [part("left", box(0.1)), part("right", box(0.2))];
+  const moved = {
+    translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+  };
+  const rest = [left, right];
+  assert.ok(sameCaptureGeometry(rest, [{ ...part("left", box(0.1)), transform: moved }, right]));
+  assert.ok(!sameCaptureGeometry(rest, [right]));
+  assert.ok(!sameCaptureGeometry(rest, [right, left]));
+  assert.ok(!sameCaptureGeometry(rest, [{ ...left, id: "other" }, right]));
+  assert.ok(!sameCaptureGeometry(rest, [{ ...left, geometry: right.geometry }, right]));
 });
 
-test("fixed geometry requires the same ordered ids, shapes and vertex values", () => {
-  const { members } = archetypeCaptureCatalog()["instrument-upright-piano-open"]!(archetypeFamilyCompiler.model);
-  const { scene, pose } = members[0]!;
-  const rest = scene.parts;
-  const posed = pose!.parts;
-  assert.ok(sameCaptureGeometry(rest, posed));
-  assert.ok(!sameCaptureGeometry(rest, posed.slice(1)));
-  assert.ok(!sameCaptureGeometry(rest, [...posed].reverse()));
-  assert.ok(!sameCaptureGeometry(rest, [{ ...posed[0]!, id: "other" }, ...posed.slice(1)]));
-  assert.ok(!sameCaptureGeometry(rest, [{ ...posed[0]!, geometry: posed[1]!.geometry }, ...posed.slice(1)]));
-
-  const part = rest.find(({ geometry }) => geometry.type === "mesh")!;
-  assert.ok(part.geometry.type === "mesh");
-  const mesh = part.geometry.mesh;
-  for (const positions of [Array.from(mesh.positions), Float32Array.from(mesh.positions)]) {
-    const original = { ...part, geometry: { type: "mesh", mesh: { ...mesh, positions } } } as const;
-    const copy = structuredClone(original);
-    assert.ok(sameCaptureGeometry([original], [copy]));
-    copy.geometry.mesh.positions[0] = copy.geometry.mesh.positions[0]! + 1;
-    assert.ok(!sameCaptureGeometry([original], [copy]));
+test("one moved vertex makes another geometry, in a list and in a typed buffer", () => {
+  const corners = (x: number): number[] => [x, 0, 0, 1, 0, 0, 0, 1, 0];
+  const mesh = (positions: number[] | Float32Array): IAutoMovieModelPart[] =>
+    [part("face", { type: "mesh", mesh: { positions, normals: null, uvs: null, indices: [0, 1, 2], skin: null } })];
+  for (const hold of [(row: number[]) => row, (row: number[]) => Float32Array.from(row)]) {
+    assert.ok(sameCaptureGeometry(mesh(hold(corners(0))), mesh(hold(corners(0)))));
+    assert.ok(!sameCaptureGeometry(mesh(hold(corners(0))), mesh(hold(corners(0.5)))));
   }
 });

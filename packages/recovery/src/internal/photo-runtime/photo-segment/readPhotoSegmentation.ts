@@ -33,15 +33,17 @@ export function readPhotoSegmentation(
     for (let x: number = 0; x < width; ++x) {
       let best: number = -Infinity;
       for (const [index, mask] of masks.entries()) {
-        const probability: number = samplePhotoGrid(
-          mask.probabilities,
-          mask.width,
-          mask.height,
-          1,
-          0,
-          ((x + 0.5) * mask.width) / width,
-          ((y + 0.5) * mask.height) / height,
-        );
+        const probability: number = mask.width === width && mask.height === height
+          ? mask.probabilities[y * width + x]!
+          : samplePhotoGrid(
+              mask.probabilities,
+              mask.width,
+              mask.height,
+              1,
+              0,
+              ((x + 0.5) * mask.width) / width,
+              ((y + 0.5) * mask.height) / height,
+            );
         if (probability > best) {
           best = probability;
           labels[y * width + x] = index;

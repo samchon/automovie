@@ -22,6 +22,7 @@ import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
+import { circled } from "./circled";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
@@ -140,10 +141,7 @@ function hugs(): readonly IStagedCase[] {
 /** The right palm of `a` goes round on the upper back. */
 function rubbed(count: number, seconds: number): IPat {
   const [palm, back] = [onPart("a", "rightPalm"), onPart("b", "upperBack")];
-  const corner = (share: number): IPat["places"][number] => {
-    const angle: number = 2 * Math.PI * share;
-    return { end: palm, target: facing(shifted(back, { x: 0.065 * Math.cos(angle), z: 0.065 * Math.sin(angle) })), hold: tilted(40), share, sets: null };
-  };
+  const corner = (share: number): IPat["places"][number] => ({ end: palm, target: facing(circled(back, { x: 0.065 }, "y", -360 * share)), hold: tilted(40), share, sets: null });
   return { begins: 0, period: { least: seconds, most: seconds }, count, places: [corner(0.25), corner(0.5), corner(0.75), corner(1)], touches: [] };
 }
 

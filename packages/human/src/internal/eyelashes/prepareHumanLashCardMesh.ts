@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanLashCards } from "./IHumanLashCards";
 import type { IHumanLashMesh } from "./IHumanLashMesh";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
@@ -44,7 +46,7 @@ export function prepareHumanLashCardMesh(
           const nx: number = ay! * bz! - az! * by!;
           const ny: number = az! * bx! - ax! * bz!;
           const nz: number = ax! * by! - ay! * bx!;
-          const size: number = Math.hypot(nx, ny, nz) || 1;
+          const size: number = AutoMovieGeometryMath.hypot(nx, ny, nz) || 1;
           normals[at] = nx / size;
           normals[at + 1] = ny / size;
           normals[at + 2] = nz / size;

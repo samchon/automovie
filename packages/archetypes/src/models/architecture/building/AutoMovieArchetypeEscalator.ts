@@ -6,6 +6,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { ESCALATOR_BANDS } from "../../../internal/passenger-conveyance/ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "../../../internal/passenger-conveyance/ESCALATOR_BUILD";
 import { ESCALATOR_COLORS } from "../../../internal/passenger-conveyance/ESCALATOR_COLORS";
@@ -13,6 +15,7 @@ import { ESCALATOR_GROUNDS } from "../../../internal/passenger-conveyance/ESCALA
 import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
 import { declareEscalatorWay } from "../../../internal/passenger-conveyance/declareEscalatorWay";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an escalator whose steps run between two floors. */
 export namespace AutoMovieArchetypeEscalator {
@@ -46,7 +49,12 @@ export namespace AutoMovieArchetypeEscalator {
     AutoMovieArchetypeEscalator.Affordance,
     AutoMovieArchetypeEscalator.Dimension
   > {
-    return createEscalatorArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createEscalatorArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.conveyance,
+    );
   }
 
   /**
@@ -231,7 +239,8 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /** What every escalator's author states. */
-  interface ISharedParams extends Partial<Record<Drawn, number>> {
+  interface ISharedParams
+    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Drawn, number>> {
     /** Source of the builder call. */
     location?: IAutoMovieCompilerLocation;
 

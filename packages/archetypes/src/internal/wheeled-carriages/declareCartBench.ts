@@ -15,33 +15,6 @@ import type { ICartTerms } from "./ICartTerms";
 import { measureCartTerms } from "./measureCartTerms";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
-
-/** What a bench stands on and what it has beside its seat. */
-interface IBench {
-  /** The part of the axle under the floor. */
-  axle: string;
-
-  /** Half the floor's width. */
-  half: ICartTerms;
-
-  /** Half the cushion's width. */
-  cushion: ICartTerms;
-
-  /** The floor's front end ahead of the axle. */
-  front: ICartTerms;
-
-  /** Whether a board stands across the floor's front end. */
-  dash: boolean;
-
-  /** Whether the seat has a back. */
-  back: boolean;
-
-  /** A folding hood over the seat; none when absent. */
-  hood?: AutoMovieArchetypeCart.IHood;
-}
-
 /**
  * A floor on the axle, a seat box with its cushion over it, and the floor ahead of
  * the seat for the feet.
@@ -154,10 +127,42 @@ export function declareCartBench(bench: IBench): ICartBody {
     over: ["floor", ...(bench.dash ? ["dash"] : [])],
     constraints: [
       {
-        terms: { seatHeight: 1, cushion: -1, wheelDiameter: -0.5, floorBoard: -1 },
+        terms: {
+          seatHeight: 1,
+          cushion: -1,
+          wheelDiameter: -0.5,
+          floorBoard: -1,
+        },
         minimum: 0,
         reason: "The seat stands over the floor on the axle.",
       },
     ],
   };
+}
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+
+/** What a bench stands on and what it has beside its seat. */
+interface IBench {
+  /** The part of the axle under the floor. */
+  axle: string;
+
+  /** Half the floor's width. */
+  half: ICartTerms;
+
+  /** Half the cushion's width. */
+  cushion: ICartTerms;
+
+  /** The floor's front end ahead of the axle. */
+  front: ICartTerms;
+
+  /** Whether a board stands across the floor's front end. */
+  dash: boolean;
+
+  /** Whether the seat has a back. */
+  back: boolean;
+
+  /** A folding hood over the seat; none when absent. */
+  hood?: AutoMovieArchetypeCart.IHood;
 }

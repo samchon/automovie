@@ -8,7 +8,7 @@ import { convexDeepest } from "./convexDeepest";
 
 // Separation (x - 1)^2 - 1/4 is convex along x; a segment's bound is its least value.
 function separation(point: IAutoMovieVector3): number {
-  return (point.x - 1) ** 2 - 0.25;
+  return (point.x - 1) * (point.x - 1) - 0.25;
 }
 function distance(from: IAutoMovieVector3, to: IAutoMovieVector3): number {
   const low: number = Math.min(from.x, to.x);
@@ -23,6 +23,17 @@ test("finds the deepest point of a segment whose bound is below the limit", () =
   assert.equal(deepest.point.y, 2);
   assert.equal(deepest.separation, separation(deepest.point));
   assert.ok(deepest.separation < -0.25 + 1e-8);
+});
+
+test("reads one depth for each cut of the segment", () => {
+  let reads: number = 0;
+  const counted = (from: IAutoMovieVector3, to: IAutoMovieVector3): number => {
+    ++reads;
+    return distance(from, to);
+  };
+  assert.ok(convexDeepest(counted, new THREE.Vector3(0, 0, 0), new THREE.Vector3(3, 0, 0), 0, 1e-5));
+  // 0.618 ^ 27 of 3 m is the first below 1e-5 m. The first cut compares two depths, each later one reads one more, and the whole segment and the answer are read once.
+  assert.equal(reads, 30);
 });
 
 test("skips a segment whose bound reaches the limit", () => {

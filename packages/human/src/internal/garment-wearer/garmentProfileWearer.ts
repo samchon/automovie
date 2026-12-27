@@ -64,7 +64,10 @@ export function garmentProfileWearer(
           indices.push(rows.get(loop[0]!)!, rows.get(loop[i - 1]!)!, rows.get(loop[i]!)!);
     }
   }
-  return { success: true, value: { positions, indices, joints, pairs: HUMAN_GARMENT_PAIRS } };
+  return {
+    success: true,
+    value: { positions, indices, joints, pairs: HUMAN_GARMENT_PAIRS },
+  };
 }
 
 function readHull(

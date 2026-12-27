@@ -55,7 +55,10 @@ export const PROJECTILE_BANDS: Readonly<
     length: AutoMovieArchetypeBand.value(
       "m",
       2.6 * AutoMovieArchetypeUnits.INCH,
-      noted(PROJECTILE_CARTRIDGE_SOURCE, "the bundle of ten 2.6 in long, the bundling box's \"length that of the cartridge\""),
+      noted(
+        PROJECTILE_CARTRIDGE_SOURCE,
+        'the bundle of ten 2.6 in long, the bundling box\'s "length that of the cartridge"',
+      ),
     ),
     mass: AutoMovieArchetypeBand.value(
       "kg",

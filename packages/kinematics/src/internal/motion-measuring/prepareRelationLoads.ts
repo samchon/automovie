@@ -36,7 +36,10 @@ export function prepareRelationLoads(
     const resolved = staging.statements[index];
     return resolved?.statement.type === "relation" && resolved.frames.length >= 2
       ? index
-      : { type: "unknown" as const, missing: `staging relation ${nameStatement(statement)}` };
+      : {
+          type: "unknown" as const,
+          missing: `staging relation ${nameStatement(statement)}`,
+        };
   });
 
   const read = (
@@ -55,7 +58,9 @@ export function prepareRelationLoads(
         : { type: "loaded", ...load };
     });
   };
-  return demand === "reader" ? (standingLoads(context, read) ?? { read }) : { read };
+  return demand === "reader"
+    ? (standingLoads(context, read) ?? { read })
+    : { read };
 }
 
 /** Length-prefixed encoding of `address.path` and `address.passes`, collision-free for any strings. */
@@ -66,7 +71,6 @@ function addressKey({ path, passes }: IAutoMovieStagingAddress): string {
     key += `${segment.length}:${segment}`;
   }
   key += `|${passes.length}:`;
-  for (let i: number = 0; i < passes.length; ++i)
-    key += `${passes[i]!},`;
+  for (let i: number = 0; i < passes.length; ++i) key += `${passes[i]!},`;
   return key;
 }

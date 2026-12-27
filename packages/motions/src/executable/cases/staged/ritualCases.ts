@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeCandle, AutoMovieArchetypeLighter, AutoMovieArchetypeRitualProps, AutoMovieArchetypeTabletopSocialProps } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
@@ -233,8 +234,8 @@ function twist(): IStagedCase {
 function bows(): readonly IStagedCase[] {
   const bow = (name: string, degrees: number, back: number, [lowers, stays, rises]: readonly [number, number, number], hands: Pick<setCase.IPose, "hands" | "meets">): IStagedCase => {
     const lean: number = (degrees * Math.PI) / 180;
-    const sinks: number = 0.33 * (1 - Math.cos(lean));
-    return bendCase(`ritual-bow-${name}`, { stands: 0.5, lowers, stays, rises, low: { hips: limbs.legs({ z: -back }), chest: limbs.legs({ z: 0.31 * Math.sin(lean) - back }), arms: HANGING, ...hands } }, {
+    const sinks: number = 0.33 * (1 - AutoMovieGeometryMath.cos(lean));
+    return bendCase(`ritual-bow-${name}`, { stands: 0.5, lowers, stays, rises, low: { hips: limbs.legs({ z: -back }), chest: limbs.legs({ z: 0.31 * AutoMovieGeometryMath.sin(lean) - back }), arms: HANGING, ...hands } }, {
       does: () => [
         playRows.once("nods", setCase.BEGIN + 0.5, { "head.flexion": degrees / 3 }, [lowers, stays, rises]),
         seen.moved("sternum", "set/stood", "set/low", { most: limbs.leg(-sinks) }, AXES.up), seen.moved("sternum", "set/kept", "set/risen", { least: limbs.leg(sinks) }, AXES.up),

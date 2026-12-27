@@ -1,13 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /**
- * Linear gain floor (`1e-10`, dimensionless amplitude ratio = `-200 dB`), well
- * below 24-bit PCM dynamic range (`144 dB`), preventing `-Infinity` in log-
- * magnitude cepstral filtering for any non-negative linear band gain.
- */
-const MINIMUM_BAND_GAIN: number = 1e-10;
-
-/**
  * Prepare the level in decibels at any frequency from the levels of bands.
  *
  * It is interpolated over the logarithm of the frequency between two centres and
@@ -40,3 +33,10 @@ export function bandDecibels(
     return levels[next - 1]! + share * (levels[next]! - levels[next - 1]!);
   };
 }
+
+/**
+ * Linear gain floor (`1e-10`, dimensionless amplitude ratio = `-200 dB`), well
+ * below 24-bit PCM dynamic range (`144 dB`), preventing `-Infinity` in log-
+ * magnitude cepstral filtering for any non-negative linear band gain.
+ */
+const MINIMUM_BAND_GAIN: number = 1e-10;

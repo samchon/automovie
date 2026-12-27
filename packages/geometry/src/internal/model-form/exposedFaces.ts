@@ -49,9 +49,15 @@ export function exposedFaces(
         });
       const count: number = mesh.indices?.length ?? vertices.length;
       for (let i: number = 0; i + 2 < count; i += 3) {
-        const a: IAutoMovieVector3 = vertices[mesh.indices ? mesh.indices[i]! : i]!;
-        const b: IAutoMovieVector3 = vertices[mesh.indices ? mesh.indices[i + 1]! : i + 1]!;
-        const c: IAutoMovieVector3 = vertices[mesh.indices ? mesh.indices[i + 2]! : i + 2]!;
+        const a: IAutoMovieVector3 = vertices[mesh.indices
+          ? mesh.indices[i]!
+          : i]!;
+        const b: IAutoMovieVector3 = vertices[mesh.indices
+          ? mesh.indices[i + 1]!
+          : i + 1]!;
+        const c: IAutoMovieVector3 = vertices[mesh.indices
+          ? mesh.indices[i + 2]!
+          : i + 2]!;
         const raw: IAutoMovieVector3 = cross(subtract(b, a), subtract(c, a));
         const size: number = length(raw);
         if (size <= 0) continue;

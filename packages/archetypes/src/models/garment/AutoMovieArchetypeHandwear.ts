@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
+} from "@automovie/interface";
 
 import { declareHandwear } from "../../internal/garment-handwear/declareHandwear";
 
@@ -11,6 +14,9 @@ export namespace AutoMovieArchetypeHandwear {
     readonly length: number;
     /** Widest part of each side gusset. */
     readonly gusset: number;
+
+    /** From the digit's first joint in the hand to the base of its stall, in metres. Defaults to zero. */
+    readonly root?: number;
   }
 
   export interface IParams {
@@ -29,7 +35,10 @@ export namespace AutoMovieArchetypeHandwear {
     readonly spacing?: number;
   }
 
-  export function draft(location: IAutoMovieCompilerLocation | undefined, params: IParams): D {
+  export function draft(
+    location: IAutoMovieCompilerLocation | undefined,
+    params: IParams,
+  ): D {
     return declareHandwear(location, params);
   }
 }

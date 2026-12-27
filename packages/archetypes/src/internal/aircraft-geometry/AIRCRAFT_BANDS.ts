@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelBand,
   IAutoMovieModelSource,
   IAutoMovieModelValue,
@@ -49,16 +49,12 @@ export const AIRCRAFT_BANDS: Readonly<
     2.72,
     noted(AOPA, "height 8 ft 11 in (2.72 m)"),
   ),
-  wingArea: AutoMovieArchetypeBand.value(
-    "m2",
-    WING_AREA,
-    {
-      type: "document",
-      title: "Textron Aviation, Cessna 172S Pilot's Operating Handbook",
-      place: "section 1",
-      reads: "wing area 174 sq ft",
-    },
-  ),
+  wingArea: AutoMovieArchetypeBand.value("m2", WING_AREA, {
+    type: "document",
+    title: "Textron Aviation, Cessna 172S Pilot's Operating Handbook",
+    place: "section 1",
+    reads: "wing area 174 sq ft",
+  }),
   mass: AutoMovieArchetypeBand.of(
     "kg",
     744,

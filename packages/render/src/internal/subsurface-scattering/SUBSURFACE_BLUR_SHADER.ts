@@ -8,13 +8,17 @@ import { BAYER_GLSL } from "../raster-processing/BAYER_GLSL";
  * Burley. Its mean square distance is `14 d^2`, so a spread of deviation `s`
  * along each axis has `d = s / sqrt(7)`, for each colour on its own.
  *
- * 64 samples follow the profile of the widest colour by its exact inverse
+ * Up to 64 points follow the profile of the widest colour by its exact inverse
  * distribution (Golubev), turned by a 4 x 4 pattern and by another part of a turn
  * in each sample of a frame, and each colour weighs
  * them by its own profile at the true distance through space. Texels without a
  * scattering surface are left out, and the weights are divided by their sum.
  * Against the profile's integral across a border of light the mean error is
  * under 0.007 for deviations of 1 to 40 pixels.
+ *
+ * The samples of one frame share 256 points between them, at least 8 in each and
+ * each at its own part of every step of the distribution. Their mean lies nearer
+ * to the integral than one sample of 64 points does.
  *
  * A texel beside a surface takes the light of the neighbour it touches, for the
  * samples of a multisampled edge. Below half a pixel nothing is spread.
@@ -31,7 +35,7 @@ uniform highp sampler2D tDepth;
 uniform mat4 uProjection;
 uniform mat4 uInverseProjection;
 uniform vec4 uView;
-uniform float automovieFilmSample[ 1 ];
+uniform float automovieFilmSample[ 2 ];
 out vec4 outColor;
 float viewDepth( ivec2 at ) {
 	vec2 uv = ( vec2( at ) + 0.5 - uView.xy ) / uView.zw;
@@ -64,8 +68,11 @@ void main() {
 	float turn = 6.283185307179586 * ( bayer( ivec2( gl_FragCoord.xy ) ) + fract( automovieFilmSample[ 0 ] * ${(Math.SQRT2 - 1).toFixed(8)} ) );
 	vec3 sum = vec3( 0.0 );
 	vec3 total = vec3( 0.0 );
-	for ( int i = 0; i < 64; ++ i ) {
-		float u = 1.0 - ( float( i ) + 0.5 ) / 64.0;
+	float drawn = max( automovieFilmSample[ 1 ], 1.0 );
+	int points = clamp( int( ceil( 256.0 / drawn ) ), 8, 64 );
+	float part = ( automovieFilmSample[ 0 ] + 0.5 ) / drawn;
+	for ( int i = 0; i < points; ++ i ) {
+		float u = 1.0 - ( float( i ) + part ) / float( points );
 		float g = 1.0 + 4.0 * u * ( 2.0 * u + sqrt( 1.0 + 4.0 * u * u ) );
 		float n = pow( g, - 1.0 / 3.0 );
 		float r = 3.0 * widest * log( ( 1.0 + g * n * n + n ) / ( 4.0 * u ) );

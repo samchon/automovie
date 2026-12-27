@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMoviePhysicsWind } from "@automovie/physics";
 import * as THREE from "three";
 
@@ -24,7 +25,7 @@ import { readLeafBlades } from "./readLeafBlades";
 /**
  * Teach each kind of leaf to turn on its stem in the shot's wind.
  *
- * `AutoMoviePhysicsWind.leaves` gives the kind's numbers once. Each leaf's base and
+ * `AutoMoviePhysicsWind.plates` gives the kind's numbers once. Each leaf's base and
  * tip are read from its blade ({@link readLeafBlades}) into two vertex
  * attributes, and every material that draws the mesh, its own shadow
  * projections included, takes one patch that reads them and the shared cells.
@@ -63,10 +64,12 @@ export function prepareWindBend(
       }
       clearDrawFaults(mesh, STILL);
       clearDrawFaults(mesh, OTHERWISE);
-      const others: readonly IVertexDeformation[] = readVertexDeformations(mesh);
-      const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
-        AutoMoviePhysicsWind.leaves(beam, props.wind);
-      const leaves: AutoMoviePhysicsWind.ILeaves = result.value;
+      const others: readonly IVertexDeformation[] = readVertexDeformations(
+        mesh,
+      );
+      const result: ReturnType<typeof AutoMoviePhysicsWind.plates> =
+        AutoMoviePhysicsWind.plates(beam, props.wind);
+      const leaves: AutoMoviePhysicsWind.IPlates = result.value;
       const refused: string = result.success
         ? ""
         : result.errors.map((error) => error.expected).join("; ");
@@ -104,7 +107,10 @@ export function prepareWindBend(
       if (geometry.boundingBox === null) geometry.computeBoundingBox();
       const { top, maxSpread } = measurePlacements(mesh, geometry.boundingBox!);
       const peak: number = (leaves.peak(top) * Math.PI) / 180;
-      const reach: number = 2 * Math.sin(peak / 2) * blades.reach * maxSpread;
+      const reach: number = 2 *
+        AutoMovieGeometryMath.sin(peak / 2) *
+        blades.reach *
+        maxSpread;
 
       const bend: IWindBend = {
         uniforms: {
@@ -123,7 +129,9 @@ export function prepareWindBend(
             value: harmonics.length === 0
               ? [new THREE.Vector3()]
               : harmonics.map(
-                  ({ gain, wavenumber, phase }: AutoMoviePhysicsWind.IGust): THREE.Vector3 =>
+                  (
+                    { gain, wavenumber, phase }: AutoMoviePhysicsWind.IGust,
+                  ): THREE.Vector3 =>
                     new THREE.Vector3(gain, wavenumber, phase),
                 ),
           },
@@ -143,12 +151,15 @@ export function prepareWindBend(
       }
       if (isSkinnedMesh(mesh) || isBatchedMesh(mesh)) {
         const culled: boolean = mesh.frustumCulled;
-        const members: boolean | null = isBatchedMesh(mesh) ? mesh.perObjectFrustumCulled : null;
+        const members: boolean | null = isBatchedMesh(mesh)
+          ? mesh.perObjectFrustumCulled
+          : null;
         mesh.frustumCulled = false;
         if (isBatchedMesh(mesh)) mesh.perObjectFrustumCulled = false;
         undo.push((): void => {
           mesh.frustumCulled = culled;
-          if (isBatchedMesh(mesh) && members !== null) mesh.perObjectFrustumCulled = members;
+          if (isBatchedMesh(mesh) && members !== null)
+            mesh.perObjectFrustumCulled = members;
         });
       }
       undo.push((): void => {
@@ -176,9 +187,15 @@ export function prepareWindBend(
         copies.push(made);
       });
       // A shadow material of the mesh's own keeps what it does and turns too.
-      if (customDepthMaterial && customDepthMaterial !== BLENDED_PROJECTIONS.depth)
+      if (
+        customDepthMaterial &&
+        customDepthMaterial !== BLENDED_PROJECTIONS.depth
+      )
         mesh.customDepthMaterial = copy(customDepthMaterial);
-      if (customDistanceMaterial && customDistanceMaterial !== BLENDED_PROJECTIONS.distance)
+      if (
+        customDistanceMaterial &&
+        customDistanceMaterial !== BLENDED_PROJECTIONS.distance
+      )
         mesh.customDistanceMaterial = copy(customDistanceMaterial);
       undo.push((): void => {
         mesh.material = own;
@@ -240,9 +257,9 @@ function measurePlacements(
 /** The greatest over the least scale of a placement without shear. */
 function spread(place: THREE.Matrix4): number {
   const e: number[] = place.elements;
-  const s0: number = Math.hypot(e[0]!, e[1]!, e[2]!);
-  const s1: number = Math.hypot(e[4]!, e[5]!, e[6]!);
-  const s2: number = Math.hypot(e[8]!, e[9]!, e[10]!);
+  const s0: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
+  const s1: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
+  const s2: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
   return Math.max(s0, s1, s2) / Math.min(s0, s1, s2);
 }
 

@@ -1,3 +1,4 @@
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -84,7 +85,7 @@ describe("prepareFilmCollisionMotion", (): void => {
   });
 
   test("ends continuity across a cut but not inside a shot", (): void => {
-    const PLAYBACK = { production: createTestProduction([
+    const PLAYBACK = { production: compileTestProduction([
       { shot: "walk", duration: 2 }, { shot: "close", duration: 2 },
     ], 10) };
     const across = prepareFilmCollisionMotion(

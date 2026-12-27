@@ -19,4 +19,26 @@ describe("integratedLoudnessOf", (): void => {
     const loudness: number = integratedLoudnessOf(state({ frames: 4800 * 5, subBlocks: [1, 1, 1, 1, 0] }))!;
     assert.ok(Math.abs(loudness - (-0.691 + 10 * Math.log10(0.875))) < 1e-12);
   });
+
+  test("asks both gates anew for a programme that is played louder", (): void => {
+    // A loud block at -40.691 LUFS fades into one 36 dB lower. Raised by 6 dB the quiet one still
+    // lies under the absolute gate of -70, raised by 20 dB it clears it and the relative one holds it back.
+    const quiet: number = 1e-4 * 10 ** -3.6;
+    const heard: ILoudnessMeterState = state({
+      frames: 4800 * 8, subBlocks: [1e-4, 1e-4, 1e-4, 1e-4, quiet, quiet, quiet, quiet],
+    });
+    const plain: number = integratedLoudnessOf(heard)!;
+    for (const decibels of [6, 20]) {
+      const gain: number = 10 ** (decibels / 20);
+      const played: ILoudnessMeterState = state({
+        frames: heard.frames, subBlocks: heard.subBlocks.map((energy): number => energy * gain * gain),
+      });
+      assert.ok(Math.abs(integratedLoudnessOf(heard, gain)! - integratedLoudnessOf(played)!) < 1e-12);
+      assert.ok(Math.abs(integratedLoudnessOf(heard, gain)! - plain - decibels) < 1e-12);
+    }
+    // A programme under the gate begins to count when it is played loud enough.
+    const faint: ILoudnessMeterState = state({ frames: 4800 * 4, subBlocks: [1e-8, 1e-8, 1e-8, 1e-8] });
+    assert.equal(integratedLoudnessOf(faint), null);
+    assert.ok(Math.abs(integratedLoudnessOf(faint, 100)! + 40.691) < 1e-12);
+  });
 });

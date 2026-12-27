@@ -6,6 +6,7 @@ import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { gone } from "../../../internal/statement/gone";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -15,7 +16,6 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
@@ -125,7 +125,7 @@ function bears(person: string, from: IAutoMovieInstantReference, lasts: IAutoMov
 
 /** The soles where they stood, or some metres along +Z from there. A person who faces the other way counts them back. */
 function footholds(person: string, way: number): Parameters<typeof AutoMovieMotionContact.bear>[0]["ends"] {
-  const [first, ...others] = SOLES.map((part) => ({ a: facing(shifted(held(onPart(person, part), STAGE_START), { x: 0, y: 0, z: way })), b: onPart(person, part), hold: {} }));
+  const [first, ...others] = SOLES.map((part) => ({ a: gone(facing(held(onPart(person, part), STAGE_START)), { z: way }, onPart(person), STAGE_START), b: onPart(person, part), hold: {} }));
   return [first!, ...others];
 }
 
@@ -174,7 +174,7 @@ function dragged(): IStagedCase {
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("holds/closed"))),
       AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds: [palm("left", "leftRibs"), palm("right", "rightRibs")], arrives: 0.7, loads: 0.2, lasts: at("drags/end", 0.3), stance: UNSTATED, returns: [] }),
-      AutoMovieMotionPassage.steps({ ...gaitOf(gait), id: "drags", location: here(), from: at("holds/closed") }),
+      gaitOf.walks({ ...gait, id: "drags", location: here(), from: at("holds/closed") }),
       // The hips hang low before the bearer, and the trunk leans on them.
       AutoMovieMotionReach.bring({ id: "leans", location: here(), from: at("holds/closed"), end: hips, target: shifted(onPart("a"), { y: -0.35, z: 0.42 }, turnedBy("x", -35)), hold: { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: 0.6, stays: null, stance: UNSTATED }),
       ...SIDES.map((side) => AutoMovieMotionContact.rest({

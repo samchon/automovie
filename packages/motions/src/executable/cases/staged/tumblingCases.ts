@@ -74,7 +74,7 @@ function follows(): IStagedCase {
 
 /** Five steps, both feet off the ground, both hands on the box as the body goes over, and both feet on the mat behind it. */
 function vaults(): IStagedCase {
-  const steps = runWay.paced([[0.7, 0.3, 0.05], [0.95, 0.24, 0.09], [1.05, 0.2, 0.11], [1.05, 0.18, 0.12]]);
+  const steps: runWay.IRun["steps"] = [{ z: 0.7, stands: 0.3, flies: 0.05 }, { z: 1.65, stands: 0.24, flies: 0.09 }, { z: 2.7, stands: 0.2, flies: 0.11 }, { z: 3.75, stands: 0.18, flies: 0.12 }];
   const run: runWay.IParts = runWay.parts({ steps, by: "scene" });
   const last: number = steps.at(-1)!.z;
   /** Where both feet push off, the hands bear and the feet land. */

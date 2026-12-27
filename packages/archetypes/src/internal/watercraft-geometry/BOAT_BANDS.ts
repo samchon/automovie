@@ -36,27 +36,23 @@ export const BOAT_BANDS: Readonly<
 > = {
   rowboat: BOAT_BLADE_BANDS,
   canoe: {
-    draft: AutoMovieArchetypeBand.value(
-      "m",
-      4 * AutoMovieArchetypeUnits.INCH,
-      {
-        type: "several",
-        sources: [
-          {
-            type: "web",
-            title: "Old Town Saranac 160",
-            address: "https://oldtownwatercraft.johnsonoutdoors.com/us/shop/canoes/saranac-160-red",
-            reads: "'Width at 4\" Waterline'",
-          },
-          {
-            type: "web",
-            title: "Wenonah Canak",
-            address: "https://wenonah.com/Retired/Canak.aspx",
-          },
-        ],
-        reads: "the makers' reference waterline, 4 in above the bottom, at which they state a canoe's waterline width; not a measured loaded draft",
-      },
-    ),
+    draft: AutoMovieArchetypeBand.value("m", 4 * AutoMovieArchetypeUnits.INCH, {
+      type: "several",
+      sources: [
+        {
+          type: "web",
+          title: "Old Town Saranac 160",
+          address: "https://oldtownwatercraft.johnsonoutdoors.com/us/shop/canoes/saranac-160-red",
+          reads: "'Width at 4\" Waterline'",
+        },
+        {
+          type: "web",
+          title: "Wenonah Canak",
+          address: "https://wenonah.com/Retired/Canak.aspx",
+        },
+      ],
+      reads: "the makers' reference waterline, 4 in above the bottom, at which they state a canoe's waterline width; not a measured loaded draft",
+    }),
     seatHeight: AutoMovieArchetypeBand.metres(
       7 * AutoMovieArchetypeUnits.INCH,
       9 * AutoMovieArchetypeUnits.INCH,

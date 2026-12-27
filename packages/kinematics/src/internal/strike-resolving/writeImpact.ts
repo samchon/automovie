@@ -1,12 +1,11 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
-  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
@@ -17,22 +16,20 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsImpact } from "@automovie/physics";
 
-import { holdOf } from "../contact-resting/holdOf";
 import { WORLD } from "../frame-moving/WORLD";
-import { rigidFrame } from "../frame-moving/rigidFrame";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import type { ITimed } from "../leg-solving/ITimed";
-import { statementInterval } from "../schedule-setting/statementInterval";
 import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IImpactBody } from "./IImpactBody";
 import type { IStrike } from "./IStrike";
 import { impactBody } from "./impactBody";
+import { impactGroup } from "./impactGroup";
 
 /**
  * Write the impacts of one second as one request.
  *
- * A push goes on through every relation that holds through that second, up to what stands fixed. Such
+ * A push goes on through every relation that holds through that second, up to what has no moving part. Such
  * a relation keeps the speed that both sides have against each other, and so does a closed loop of a
  * rig. One that ends there holds nothing any more.
  *
@@ -46,51 +43,19 @@ export function writeImpact(
   pose: IAutoMovieResolvedPose,
   strikes: readonly IStrike[],
   normals: readonly (IAutoMovieVector3 | null)[],
+  { reached, held }: ReturnType<typeof impactGroup> = impactGroup(
+    timed,
+    strikes,
+  ),
 ): IAutoMovieStagingResult<IWritten> {
-  const { staging, schedule: { seconds } } = timed;
+  const { staging } = timed;
   const { second } = strikes[0]!;
-  const held: readonly IHeld[] = staging.statements.flatMap((
-    { statement: { type }, frames },
-    statement,
-  ) => {
-    if (
-      type !== "relation" || strikes.some((one) => one.statement === statement)
-    )
-      return [];
-    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
-    if (!(start <= second && second < end)) return [];
-    // What a touch joins from now on was not joined before.
-    if (
-      start === second && timed.touches?.some(({ relation }) => relation === statement)
-    )
-      return [];
-    const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
-    if (a === null || b === null) return [];
-    const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
-    const names = Reading.DIRECTION_NAMES.filter((name) => hold[name]?.type !== "open" && hold[name]?.type !== "bounded");
-    return [{ statement, a, b, names }];
-  });
-
-  const reached: Set<number> = new Set(
-    strikes.flatMap(({ a, b }) => [a.body, b.body]),
-  );
-  // The set is read on while it grows, so all that hangs together is reached.
-  for (const body of reached)
-    if (body !== -1 && !staging.bodies[body]!.fixed)
-      for (
-      const { a, b } of
-      held
-    )
-      if (
-      a.body === body ||
-      b.body === body
-    )
-      reached.add(a.body).add(b.body);
   const locks: ReturnType<typeof holdLocks> = holdLocks(timed, pieces).filter(
     ({ interval: { start, end } }) => start <= second && second < end,
   );
   const stiff = strikes.flatMap((one) => one.stiff);
   const bodies: IImpactBody[] = [];
+  const numbers = new Map<number, number>();
   for (const one of pose.bodies) {
     if (!reached.has(one.body)) continue;
     const isFirm = (coordinate: number): boolean =>
@@ -102,11 +67,14 @@ export function writeImpact(
       isFirm,
     );
     if (!written.success) return written;
+    numbers.set(one.body, bodies.length);
     bodies.push(written.value);
   }
 
   const joins: AutoMoviePhysicsImpact.IJoin[] = held
-    .filter(({ a, b }) => numberOf(a.body) !== -1 || numberOf(b.body) !== -1)
+    // An unvisited neighbor of a fixed support is not a second world anchor.
+    .filter(({ a, b }) => (numbers.has(a.body) || numbers.has(b.body)) &&
+      (a.body === -1 || numbers.has(a.body)) && (b.body === -1 || numbers.has(b.body)))
     .map(({ statement, a, b, names }) => joinOf(statement, a, b, names, null));
   for (const { pose: { body } } of bodies)
     for (const loop of staging.bodies[body]!.rig.couplings) {
@@ -139,9 +107,12 @@ export function writeImpact(
     parts.push(-1);
     touched.push(touches.push({
       statement, a: sideOf(a.body, a.link, answers[0]), b: sideOf(b.body, b.link, answers[1]),
-      point: placeOf(a).position, normal: normalOf(strike, normals[index] ?? null), response,
+      point: strike.witness?.point ?? placeOf(a).position,
+      normal: strike.witness?.normal ?? normalOf(strike, normals[index] ?? null),
+      response,
     }) - 1);
-    if (holds.length > 0) joins.push(joinOf(statement, a, on, holds, 0));
+    if (holds.length > 0)
+      joins.push(joinOf(statement, a, on, holds, 0, strike.witness?.point));
   }
   return {
     success: true,
@@ -159,7 +130,7 @@ export function writeImpact(
   };
 
   function numberOf(body: number): number {
-    return bodies.findIndex((one) => one.pose.body === body);
+    return numbers.get(body) ?? -1;
   }
 
   function sideOf(body: number, link: number, answers: boolean): ISide {
@@ -206,9 +177,9 @@ export function writeImpact(
     b: IAutoMovieResolvedFrameFixed,
     names: readonly (keyof IAutoMovieDirections)[],
     speed: number | null,
+    point: IAutoMovieVector3 = placeOf(b).position,
   ): AutoMoviePhysicsImpact.IJoin {
     const { rotation } = placeOf(a);
-    const { position: point } = placeOf(b);
     const [first, second] = [speedOf(a, point), speedOf(b, point)];
     const rows: number[] = [];
     const speeds: number[] = [];
@@ -261,14 +232,6 @@ export function writeImpact(
 }
 
 type ISide = AutoMoviePhysicsImpact.ISide;
-
-/** A relation that goes on through the impact. */
-interface IHeld {
-  readonly statement: number;
-  readonly a: IAutoMovieResolvedFrameFixed;
-  readonly b: IAutoMovieResolvedFrameFixed;
-  readonly names: readonly (keyof IAutoMovieDirections)[];
-}
 
 /** Everything that an impact reaches, as its service takes it. */
 interface IWritten {

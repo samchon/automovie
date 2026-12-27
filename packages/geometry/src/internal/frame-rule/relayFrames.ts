@@ -29,16 +29,12 @@ export function relayFrames(
         linear: { x: read(0), y: read(1), z: read(2) },
         angular: { x: read(3), y: read(4), z: read(5) },
       });
-      [
-        linear.x,
-        linear.y,
-        linear.z,
-        angular.x,
-        angular.y,
-        angular.z,
-      ].forEach((value: number, row: number): void => {
-        to[first + stride * row] = to[first + stride * row]! + value;
-      });
+      to[first] = to[first]! + linear.x;
+      to[first + stride] = to[first + stride]! + linear.y;
+      to[first + 2 * stride] = to[first + 2 * stride]! + linear.z;
+      to[first + 3 * stride] = to[first + 3 * stride]! + angular.x;
+      to[first + 4 * stride] = to[first + 4 * stride]! + angular.y;
+      to[first + 5 * stride] = to[first + 5 * stride]! + angular.z;
     };
     for (const { body, link, matrix } of of.sources) {
       const moved: Float64Array = new Float64Array(36);

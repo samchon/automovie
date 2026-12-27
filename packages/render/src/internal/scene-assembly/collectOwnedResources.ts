@@ -79,5 +79,11 @@ export function collectOwnedResources(
     for (const material of materials)
       for (const value of Object.values(material))
         if (value?.isTexture === true) textures.add(value);
-  return [...geometries, ...materials, ...textures, ...skeletons, ...lightPatterns];
+  return [
+    ...geometries,
+    ...materials,
+    ...textures,
+    ...skeletons,
+    ...lightPatterns,
+  ];
 }

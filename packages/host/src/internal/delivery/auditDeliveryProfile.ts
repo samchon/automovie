@@ -3,6 +3,7 @@ import type { IAutoMovieProductionVideoProbe } from "@automovie/interface";
 import type { IAutoMovieHostDeliveryProbe } from "../../delivery/IAutoMovieHostDeliveryProbe";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IDeliveryProfileFinding } from "./IDeliveryProfileFinding";
+import type { IMp4File } from "./mp4/IMp4File";
 import { readMp4DeliveryProbe } from "./mp4/readMp4DeliveryProbe";
 import { readMp4File } from "./mp4/readMp4File";
 
@@ -27,6 +28,7 @@ import { readMp4File } from "./mp4/readMp4File";
  * @param props.frameRate The planned exact frame rate, `[numerator,
  *   denominator]` frames per second.
  * @param props.audio How many sound tracks the encoder muxed.
+ * @param props.boxes Gives the boxes of the file, which its other checks share.
  * @returns The findings, empty when the file conforms.
  */
 export async function auditDeliveryProfile(
@@ -35,7 +37,7 @@ export async function auditDeliveryProfile(
   let probe: IAutoMovieHostDeliveryProbe;
   try {
     probe = readMp4DeliveryProbe(
-      await readMp4File(props.path),
+      await (props.boxes?.() ?? readMp4File(props.path)),
       props.render.AutoMovieRenderMp4SrgbColour,
     );
   } catch (error) {
@@ -124,4 +126,5 @@ interface IAuditDeliveryProfileInput {
   height: number;
   frameRate: readonly [number, number];
   audio: number;
+  boxes?: () => Promise<IMp4File>;
 }

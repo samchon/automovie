@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import { nclose } from "@automovie/config";
@@ -19,6 +20,8 @@ import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import type { IHumanSkinSurface } from "./IHumanSkinSurface";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { weighHumanSkinNear } from "./weighHumanSkinNear";
+import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
+import type { IHumanSkinRegion } from "./IHumanSkinRegion";
 
 /** Colours of the skin and of the lining of the mouth in the fixture, linear RGB. */
 const BASE: AutoMovieVector3Tuple = [0.85, 0.72, 0.64];
@@ -64,9 +67,9 @@ function fixture(): IFixture {
   const band: number[] = [];
   for (let i: number = 0; i < count; ++i) {
     const angle: number = (2 * Math.PI * i) / count;
-    const z: number = 0.025 * Math.cos(angle);
-    rim.push(vertex(0, -10 * z, [0.1, 0.004 * Math.sin(angle), z], [1, 0, 0]));
-    band.push(vertex(1, angle, [0.095, 0.003 * Math.sin(angle), 0.02 * Math.cos(angle)], [1, 0, 0], undefined, TINT));
+    const z: number = 0.025 * AutoMovieGeometryMath.cos(angle);
+    rim.push(vertex(0, -10 * z, [0.1, 0.004 * AutoMovieGeometryMath.sin(angle), z], [1, 0, 0]));
+    band.push(vertex(1, angle, [0.095, 0.003 * AutoMovieGeometryMath.sin(angle), 0.02 * AutoMovieGeometryMath.cos(angle)], [1, 0, 0], undefined, TINT));
   }
   for (let i: number = 0; i < count; ++i) indices.push(rim[i]!, rim[(i + 1) % count]!, band[i]!);
   at.band = band[4]!;
@@ -87,7 +90,7 @@ function fixture(): IFixture {
   // Stations 2 to 7 of a nail, on a finger whose nail faces the palm's way.
   for (const [name, station] of [["root", 2], ["bed", 5], ["free", 7]] as const) {
     at[name] = vertex(5, 0, [0.012, 0.7 - 0.002 * station, -0.3], [1, 0, 0], [["leftIndexProximal", 1]]);
-    coordinates[3 * at[name]! + 1] = station;
+    coordinates[3 * at[name]! + 1] = (station - 2) / 5;
   }
   function bone(name: IAutoMovieResolvedBone["bone"], position: AutoMovieVector3Tuple): IAutoMovieResolvedBone {
     return {
@@ -102,6 +105,7 @@ function fixture(): IFixture {
     skin: {
       revision: "fixture",
       owners,
+      stationSpans: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7),
       coordinates: Float64Array.from(coordinates),
       bodyMesh: {
         positions, normals, colors, indices, uvs: null,
@@ -111,7 +115,7 @@ function fixture(): IFixture {
         bone: "rightEye", name: "eye.globe",
         // Pupil, a stroma vertex 4 mm off the gaze axis, equator and back.
         mesh: {
-          positions: [0.012, 0, 0, Math.sqrt(0.012 ** 2 - 0.004 ** 2), 0.004, 0, 0, 0.012, 0, -0.012, 0, 0],
+          positions: [0.012, 0, 0, Math.sqrt((0.012 * 0.012) - (0.004 * 0.004)), 0.004, 0, 0, 0.012, 0, -0.012, 0, 0],
           normals: null, uvs: null, indices: null, skin: null,
         },
       }],
@@ -134,6 +138,37 @@ function fixture(): IFixture {
 function pigment(melanin: number, iris: AutoMovieHumanIrisColor = "brown", share: number = 0.7): IAutoMovieHumanPigmentation {
   return { melanin, eumelaninShare: share, haemoglobin: 0.012, iris };
 }
+
+test("a region enters its layer once and both hiding neighbours leave one share below", (): void => {
+  const { skin }: IFixture = fixture();
+  const count: number = skin.coordinates.length / 3;
+  let reads: number = 0;
+  const region = (name: string, layer: number, value: number | null, imaged?: string): IHumanSkinRegion => ({
+    name,
+    pigment: { melanin: 1, haemoglobin: 1 },
+    get layer(): number {
+      ++reads;
+      return layer;
+    },
+    hides: true,
+    ...(imaged && { imaged }),
+    weigh: () => value === null ? null : new Float32Array(count).fill(value),
+  });
+  const table: IHumanSkinRegion[] = [
+    region("under", 0, 0.5), region("first", 2, 0.25, "under"), region("absent", 3, null), region("second", 2, 0.125),
+  ];
+  for (const imaged of [false, true]) {
+    reads = 0;
+    const { weights, missing } = weighHumanSkinRegions(skin, table, 0, imaged);
+    assert.deepEqual(missing, ["absent"]);
+    for (let v: number = 0; v < count; ++v)
+      assert.deepEqual(weights.map((w) => w[v]), [imaged ? 0.5625 : 0.3125, imaged ? 0 : 0.25, 0, 0.125]);
+    assert.equal(reads, table.length);
+  }
+  reads = 0;
+  assert.deepEqual(weighHumanSkinRegions(skin, [], 0, false).weights, []);
+  assert.equal(reads, 0);
+});
 
 /** Drawn colour of one vertex: the base times its listed or unit factor. */
 function drawn(paint: IHumanSkinPaint, vertex: number): AutoMovieVector3Tuple | undefined {
@@ -163,7 +198,7 @@ test("omitted groups keep the prepared appearance without scanning the surface",
   // Oil scales the reflection of one rough dielectric: microfacet width 0.274,
   // the square of perceptual roughness, and index 1.4.
   for (const paint of [dry, oily]) {
-    assert.ok(nclose(paint.roughness! ** 2, HUMAN_FACE_GLOSS.body.width, 1e-12));
+    assert.ok(nclose((paint.roughness! * paint.roughness!), HUMAN_FACE_GLOSS.body.width, 1e-12));
     assert.equal(paint.ior, HUMAN_SKIN_SURFACE.index);
   }
   assert.deepEqual([dry.specularIntensity, oily.specularIntensity], [0, 1]);

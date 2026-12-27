@@ -9,7 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { roundFace } from "../contact-surfaces/roundFace";
 import type { IVesselInputs } from "./IVesselInputs";
 
 /**
@@ -22,7 +21,7 @@ export function declareVesselWell(
   },
   color: string,
 ): IVesselWell {
-  const { wall, floor, foot } = build;
+  const { wall, floor, foot, roughness } = build;
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const height = quantity<Dimension>("height");
   const tall = difference<Dimension>(height, floor);
@@ -47,6 +46,7 @@ export function declareVesselWell(
         id: "floor",
         shape: { type: "cylinder", radius: scaled(foot, radius), height: floor },
         color,
+        roughness,
       },
       {
         id: "wall",
@@ -56,6 +56,7 @@ export function declareVesselWell(
           stations: [station(0, 0), station(1 - cut, scaled(1 - cut, tall))],
         },
         color,
+        roughness,
       },
       ...rims.map(
         ({
@@ -75,6 +76,7 @@ export function declareVesselWell(
             arc: { from, to },
           },
           color,
+          roughness,
         }),
       ),
     ],
@@ -102,9 +104,10 @@ export function declareVesselWell(
         materialPart: "floor",
         // The rim's arcs stand on the wall, not on the floor.
         cover: { clear: ["wall"] },
-        surface: roundFace<Dimension>(
-          difference<Dimension>(scaled(foot, radius), wall),
-        ),
+        surface: {
+          type: "round",
+          radius: difference<Dimension>(scaled(foot, radius), wall),
+        },
       },
     ],
     rests: rims.map(
@@ -129,10 +132,12 @@ export function declareVesselWell(
         },
         materialPart: "wall",
         width: wall,
-        depth: scaled(
-          2 * Math.sin((turn * Math.PI) / 360) * (foot + (1 - foot) * (1 - cut)),
-          radius,
-        ),
+        // The chord across the notch.
+        depth: {
+          operator: "*",
+          left: { function: "sin", of: turn / 2 },
+          right: scaled(2 * (foot + (1 - foot) * (1 - cut)), radius),
+        },
       }),
     ),
   };

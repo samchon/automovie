@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerStorage, IAutoMovieError } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerStorage,
+  IAutoMovieError,
+} from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type {

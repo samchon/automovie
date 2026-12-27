@@ -1,36 +1,10 @@
 import type { IAutoMovieRenderDrawFrameTransport } from "@automovie/render";
 
 import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
-import { isPageArchiveProducer } from "../internal/page/isPageArchiveProducer";
-import { resolvePageArchive } from "../internal/page/resolvePageArchive";
 import { serveProductionDrawPage } from "../internal/page/serveProductionDrawPage";
-import { readProductionSdkIdentity } from "../internal/production/imports/readProductionSdkIdentity";
 
 /** Public page-serving operations for the CLI. */
 export namespace AutoMovieHostPage {
-  /**
-   * Locate a producer's archives for the current SDK snapshot without
-   * preparing one.
-   *
-   * @param name The producer: lower-case words and digits joined by hyphens.
-   * @throws When the name or a hash is malformed.
-   */
-  export async function archiveLocator(
-    root: string,
-    name: string,
-  ): Promise<(hash: string) => string> {
-    if (!isPageArchiveProducer(name))
-      throw new Error(
-        `An archive producer is named by lower-case words and hyphens: ${name}`,
-      );
-    const sdk = await readProductionSdkIdentity(root, "process");
-    return (hash: string): string => {
-      if (!/^[0-9a-f]{64}$/u.test(hash))
-        throw new Error("Expected the SHA-256 hash of an archive's input.");
-      return resolvePageArchive(root, name, hash, sdk).file;
-    };
-  }
-
   /**
    * Ask the OS for a free port on `127.0.0.1`. The later bind can fail if the
    * port is taken.
@@ -59,9 +33,9 @@ export namespace AutoMovieHostPage {
     /**
      * Retain the served archives of every producer in memory until close.
      *
-     * Every GET of one archive after the first reads no disk, so pages sharing
-     * this server reuse one another's preparations. The bytes are host-owned,
-     * bounded and released by `close`; they never survive the server.
+     * Pages sharing this server reuse one another's archives without a disk
+     * read, except those that exceed what the kept ones leave of the byte
+     * budget. The bytes are released by `close` and never survive the server.
      */
     reuseArchives?: boolean;
     /** Read the resolved SDK fingerprint for this capture. */

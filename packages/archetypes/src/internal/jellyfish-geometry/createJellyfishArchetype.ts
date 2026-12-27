@@ -4,7 +4,10 @@ import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/A
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { dressModel } from "../detail-forms/dressModel";
+import { turnedForm } from "../detail-forms/turnedForm";
 import { placeAt } from "../device-parts/placeAt";
+import type { IRadialLimbs } from "../jointed-legs/IRadialLimbs";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
 import { JELLYFISH_BUILD } from "./JELLYFISH_BUILD";
 import { JELLYFISH_COLORS } from "./JELLYFISH_COLORS";
@@ -21,7 +24,7 @@ export function createJellyfishArchetype(
   params: AutoMovieArchetypeJellyfish.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, colors: own, ...fixed } = params;
+  const { location, id, build, colors: own, detail, ...fixed } = params;
   const made = { ...JELLYFISH_BUILD, ...build };
   const colors = { ...JELLYFISH_COLORS, ...own };
   const bellHeight = { dimension: "bellHeight" } as const;
@@ -43,9 +46,9 @@ export function createJellyfishArchetype(
     }) as const;
   const rims = Array.from({ length: made.tentacles }, (_, index) => ({
     id: `margin${index + 1}` as const,
-    angle: ((2 * Math.PI) / made.tentacles) * index,
+    angle: (360 / made.tentacles) * index,
   }));
-  const tentacles = declareRadialLimbs<Dimension, Affordance>({
+  const threads: IRadialLimbs<Dimension, Affordance> = {
     count: made.tentacles,
     links: made.tentacleLinks,
     part: (index) => `thread${index + 1}`,
@@ -59,8 +62,8 @@ export function createJellyfishArchetype(
     },
     limits: {},
     color: colors.tentacles,
-  });
-  const arms = declareRadialLimbs<Dimension, Affordance>({
+  };
+  const oral: IRadialLimbs<Dimension, Affordance> = {
     count: made.arms,
     links: made.armLinks,
     part: (index) => `mouthArm${index + 1}`,
@@ -76,8 +79,10 @@ export function createJellyfishArchetype(
     },
     limits: {},
     color: colors.arms,
-  });
-  return {
+  };
+  const tentacles = declareRadialLimbs(threads);
+  const arms = declareRadialLimbs(oral);
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "jellyfish",
@@ -110,6 +115,7 @@ export function createJellyfishArchetype(
     parts: [
       {
         id: "bell",
+        roughness: 0.8,
         color: colors.bell,
         opacity: made.opacity,
         shape: bell(radius, bellHeight),
@@ -137,7 +143,11 @@ export function createJellyfishArchetype(
           part: null,
           facing: {
             out: { x: 0, y: 0, z: 1 },
-            along: { x: -Math.cos(angle), y: -Math.sin(angle), z: 0 },
+            along: {
+              x: scaled<Dimension>(-1, { function: "cos", of: angle }),
+              y: scaled<Dimension>(-1, { function: "sin", of: angle }),
+              z: 0,
+            },
           },
         },
         travel: inward,
@@ -187,7 +197,27 @@ export function createJellyfishArchetype(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  // The bell changes shape during a pulse. Keep that surface intact. The
+  // oral arms have a gathered waist inside each rounded link's envelope.
+  return dressModel(model, detail, [
+    [
+      /^mouthArm/,
+      turnedForm([
+        [0, 0],
+        [0.5, 0, 0.134],
+        [0.866, 0, 0.5],
+        [1, 0, 1],
+        [0.82, 0.5],
+        [1, 1, -1],
+        [0.866, 1, -0.5],
+        [0.5, 1, -0.134],
+        [0, 1],
+      ]),
+    ],
+  ]);
 }
+
 type Dimension = AutoMovieArchetypeJellyfish.Dimension;
 
 type Affordance = AutoMovieArchetypeJellyfish.Affordance;

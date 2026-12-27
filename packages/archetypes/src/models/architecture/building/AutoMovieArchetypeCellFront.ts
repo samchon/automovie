@@ -5,9 +5,12 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { CELL_FRONT_BANDS } from "../../../internal/mounted-fixtures/CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "../../../internal/mounted-fixtures/CELL_FRONT_UNITS";
 import { createCellFrontArchetype } from "../../../internal/mounted-fixtures/createCellFrontArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Declares the barred front of a prison cell, as wide as the cell. */
@@ -40,7 +43,12 @@ export namespace AutoMovieArchetypeCellFront {
     AutoMovieArchetypeCellFront.Affordance,
     AutoMovieArchetypeCellFront.Dimension
   > {
-    return createCellFrontArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createCellFrontArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.cellFront,
+    );
   }
 
   /**
@@ -91,7 +99,10 @@ export namespace AutoMovieArchetypeCellFront {
    * The parameters: the cell's width, and any free dimension the author states.
    * A published front reports other sizes than the read ones.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

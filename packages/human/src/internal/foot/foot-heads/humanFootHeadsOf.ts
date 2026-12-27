@@ -18,8 +18,8 @@ export function humanFootHeadsOf(
   // foot's length; the second head leads the first, the rest trail it.
   const scale: number = frame.L / HUMAN_FOOT_PRIOR_CASCADE_FOOT;
   const along: number[] = [
-    HUMAN_FOOT_PRIOR_PRIOR.first,
-    HUMAN_FOOT_PRIOR_PRIOR.first +
+    frame.first,
+    frame.first +
       (HUMAN_FOOT_PRIOR_PRIOR.cascade[0]! * scale) / frame.L,
   ];
   for (

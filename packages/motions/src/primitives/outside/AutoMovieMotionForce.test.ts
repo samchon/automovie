@@ -10,6 +10,7 @@ import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionForce } from "./AutoMovieMotionForce";
@@ -75,7 +76,7 @@ describe("What acts on a body from outside", (): void => {
   test("push observes moment, time-varying size, body-frame axes, and lasts: null", (): void => {
     const rotated = {
       ...box(1),
-      start: { in: world, place: { position: at, rotation: turnedBy("y", 90) } },
+      start: { in: world, place: { position: at, rotation: rotatedBy("y", 90) } },
     };
     const played = playActs({
       seconds: 1.5, gravity: 0, bodies: [rotated],
@@ -89,7 +90,7 @@ describe("What acts on a body from outside", (): void => {
     // Rotated +90 deg about Y maps body +Z to world +X; torque about Y rotates the box continuously.
     const { position, rotation } = played.frame("box", null, 1.5);
     assert.ok(position.x > 0.5, `body-frame +Z pushed along world +X: ${position.x}`);
-    assert.ok(Math.abs(rotation.y - turnedBy("y", 90).y) > 0.05, "moment rotated the body");
+    assert.ok(Math.abs(rotation.y - rotatedBy("y", 90).y) > 0.05, "moment rotated the body");
   });
 
   test("jolt observes angular moment, body-frame axes, and a hanging loose cord", (): void => {
@@ -109,7 +110,7 @@ describe("What acts on a body from outside", (): void => {
     const played = playActs({
       seconds: 1, gravity: 0,
       bodies: [
-        { ...box(1), start: { in: world, place: { position: at, rotation: turnedBy("y", 90) } } },
+        { ...box(1), start: { in: world, place: { position: at, rotation: rotatedBy("y", 90) } } },
         { id: "rope", rig: cordRig, fixed: true, start: { in: world, place: { position: { x: 2, y: 2, z: 0 }, rotation: still } } },
       ],
       statements: [
@@ -118,7 +119,7 @@ describe("What acts on a body from outside", (): void => {
       ],
     });
     assert.ok(played.frame("box", null, 0.8).position.x > 0.3, "body-frame impulse moved along world +X");
-    assert.ok(Math.abs(played.frame("box", null, 0.8).rotation.y - turnedBy("y", 90).y) > 0.05, "angular impulse spun box");
+    assert.ok(Math.abs(played.frame("box", null, 0.8).rotation.y - rotatedBy("y", 90).y) > 0.05, "angular impulse spun box");
     const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: played.motion });
     assert.ok(player.success);
     const ropeEnd = player.value.read({ second: 0.6, side: "right" }).bodies[1];

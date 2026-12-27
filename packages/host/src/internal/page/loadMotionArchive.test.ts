@@ -40,9 +40,8 @@ test("only one host publishes against a given object generation", async (): Prom
 });
 
 /** No module here may ask for a compile. */
-const NO_COMPILER: Parameters<typeof loadMotionArchive>[0]["compiler"] = {
-  open: (): never => assert.fail("A plain value needs no compiler."),
-};
+const NO_COMPILER: Parameters<typeof loadMotionArchive>[0]["load"] = (): never =>
+  assert.fail("A plain value needs no compiler.");
 
 test("only the bytes of the same text and program come back", async (): Promise<void> => {
   const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
@@ -59,7 +58,7 @@ test("only the bytes of the same text and program come back", async (): Promise<
   const lines: string[] = [];
   function load(seconds: number, sdk: string = "one"): Promise<IMotionArchive> {
     return loadMotionArchive({
-      compiler: NO_COMPILER, program: sdk, storage, entry: path.resolve("input.ts"),
+      load: NO_COMPILER, program: sdk, storage, entry: path.resolve("input.ts"),
       bundle: `exports.default = { seconds: [${seconds}] }`,
       write: (line) => { lines.push(line); },
     });
@@ -101,7 +100,7 @@ test("a hit prints the findings of the first preparation again and runs nothing"
     for (const cache of ["miss", "hit"]) {
       const lines: string[] = [];
       const result: IMotionArchive = await loadMotionArchive({
-        compiler: NO_COMPILER, program: "one", storage, entry: path.join(root, "source.ts"),
+        load: NO_COMPILER, program: "one", storage, entry: path.join(root, "source.ts"),
         bundle: `require("node:fs").appendFileSync(${JSON.stringify(runs)}, "x");
           globalThis.__automovieMotionProgress({ type: "findings", errors: [{
             kind: "parameter", severity: "error",
@@ -127,7 +126,7 @@ test("any plain value is prepared once and comes back equal, and a value that is
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
   function load(value: string): Promise<IMotionArchive> {
     return loadMotionArchive({
-      compiler: NO_COMPILER, program: "one", storage, entry: path.join(root, "table.ts"),
+      load: NO_COMPILER, program: "one", storage, entry: path.join(root, "table.ts"),
       bundle: `require("node:fs").appendFileSync(${JSON.stringify(runs)}, "x"); exports.default = ${value};`,
       write: (line: string): never => assert.fail(line),
     });
@@ -154,7 +153,7 @@ test("a storage that fails costs a line and never the result", async (): Promise
   async function load(storage: IAutoMovieCompilerStorage): Promise<readonly [IMotionArchive, string[]]> {
     const lines: string[] = [];
     return [await loadMotionArchive({
-      compiler: NO_COMPILER, program: "one", storage, entry: path.resolve("table.ts"), bundle: "exports.default = [1, 2]",
+      load: NO_COMPILER, program: "one", storage, entry: path.resolve("table.ts"), bundle: "exports.default = [1, 2]",
       write: (line: string): void => { lines.push(line); },
     }), lines];
   }
@@ -201,19 +200,23 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
       statements: [{ type: "instant", id: "end", at: { type: "second", second: end } }],
     };
   }
+  const staged: Map<string, string> = new Map();
+  let probes: number = 0;
   /** @param differs Makes the answer one that is not as declared, with or without a motion. */
   async function load(
     end: number,
     comment: string = "",
     lines: string[] = [],
     differs?: "drawn" | "empty",
+    held?: ReadonlyMap<string, IMotionArchive>,
   ): Promise<IMotionArchive> {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler({
       identity: () => ({
         compilerDigest: "one", productionDigest: comment, runtime: "runtime", platform: "platform", architecture: "architecture",
       }),
     });
-    const source: Parameters<typeof loadMotionArchive>[0]["compiler"] = {
+    const source: Awaited<ReturnType<Parameters<typeof loadMotionArchive>[0]["load"]>> = {
+      program: "one",
       open(id: string) {
         const session: AutoMovieCompiler = compiler.open(id);
         return {
@@ -231,7 +234,14 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     };
     try {
       return await loadMotionArchive({
-        compiler: source, program: "one", storage, entry: path.join(root, "ball.ts"),
+        load: async () => source, program: "one", held, staged, entry: path.join(root, "ball.ts"),
+        storage: {
+          read: (address) => {
+            if (address.startsWith("prepared-value:")) ++probes;
+            return storage.read(address);
+          },
+          store: (request) => storage.store(request),
+        },
         write: (line: string): void => { lines.push(line); },
         bundle: `${comment}exports.default = ${JSON.stringify({ declarations: [fly(end)], staging: "flight" })}`,
       });
@@ -243,15 +253,26 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
     const first: IMotionArchive = await load(2);
     assert.equal(first.cache, "miss");
     assert.equal(first.identity, "one");
+    assert.equal(probes, 1);
+    assert.deepEqual((await load(2)).bytes, first.bytes);
+    assert.equal(probes, 1);
     const loaded = AutoMovieCompilerMotionLoading.load({ bytes: new Uint8Array(first.bytes), identity: "one" });
     assert.ok(loaded.success);
     assert.deepEqual(loaded.value.motion.interval, { start: 0, end: 2 });
     assert.equal(AutoMovieCompilerMotionLoading.load({ bytes: new Uint8Array(first.bytes), identity: "two" }).success, false);
     // Another text of the module with the same declarations asks for nothing new.
     const second: IMotionArchive = await load(2, "/* edited */ ");
+    assert.equal(probes, 2);
     assert.equal(second.cache, "hit");
     assert.deepEqual(second.bytes, first.bytes);
-    const third: IMotionArchive = await load(3);
+
+    // A motion whose page file is still served is not written again.
+    const held: ReadonlyMap<string, IMotionArchive> = new Map([[first.key, first]]);
+    const again: IMotionArchive = await load(2, "/* again */ ", [], undefined, held);
+    assert.equal(again.bytes, first.bytes);
+    assert.deepEqual([again.key, again.cache, again.identity], [first.key, "hit", "one"]);
+
+    const third: IMotionArchive = await load(3, "", [], undefined, held);
     assert.equal(third.cache, "miss");
     assert.notEqual(third.key, first.key);
 

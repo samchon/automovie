@@ -71,6 +71,9 @@ function toFloats(geometry: THREE.BufferGeometry, name: string): void {
   );
   geometry.setAttribute(
     name,
-    new THREE.BufferAttribute(readAttributeFloats(attribute), attribute.itemSize),
+    new THREE.BufferAttribute(
+      readAttributeFloats(attribute),
+      attribute.itemSize,
+    ),
   );
 }

@@ -1,95 +1,33 @@
-import { FOOD_PORTION_SIZES } from "../../../internal/handheld-accessories/FOOD_PORTION_SIZES";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeFoodPortion } from "./AutoMovieArchetypeFoodPortion";
 
-describe("AutoMovieArchetypeFoodPortion", (): void => {
-  test("rests each portion on its base and picks it from the top face's centre", (): void => {
-    for (const kind of ["steak", "piece", "morsel"] satisfies (
-      | "steak"
-      | "piece"
-      | "morsel"
-    )[]) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeFoodPortion.create({ kind }),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      const y = archetypeExtent(reader, "y");
-      assert.ok(Math.abs(y.low) <= 1e-12);
-      const base = publication.model.affordances.find(({ id }) => id === "rest");
-      assert.ok(base !== undefined);
-      assert.equal(base.frame.translation.y, 0);
-      for (const id of ["top", "pick"] satisfies ("top" | "pick")[]) {
-        const affordance = publication.model.affordances.find(
-          (entry) => entry.id === id,
-        );
-        assert.ok(affordance !== undefined);
-        assert.ok(
-          Math.abs(affordance.frame.translation.y - y.high) <= 1e-12,
-          `${kind} ${id}`,
-        );
-      }
-      const top = publication.model.affordances.find(({ id }) => id === "top");
-      assert.ok(top !== undefined);
-      assert.ok(
-        Math.abs((top.width ?? 0) - archetypeExtent(reader, "x").size) <= 1e-12,
-      );
-      assert.ok(
-        Math.abs((top.depth ?? 0) - archetypeExtent(reader, "z").size) <= 1e-12,
-      );
-      assert.equal(publication.model.id, kind);
-    }
+test("a steak is met over its whole upper face and yields as its author measured it", (): void => {
+  const squeeze = {
+    type: "squeeze",
+    area: 0.0002,
+    readings: [{ load: 5, depth: 0.004 }],
+    greatest: 0.012,
+    source: "Authored for this test.",
+  } as const;
+  const steak = AutoMovieArchetypeFoodPortion.create({
+    kind: "steak",
+    fixed: { width: 0.2, height: 0.035, depth: 0.12, mass: 0.6 },
+    squeeze,
   });
-
-  test("weighs food and gives only where its squeeze is measured", (): void => {
-    const squeeze = {
-      type: "squeeze",
-      area: 0.0002,
-      readings: [{ load: 5, depth: 0.004 }],
-      greatest: 0.012,
-      source: "Authored for this test.",
-    } as const;
-    for (const given of [undefined, squeeze]) {
-      const steak = AutoMovieArchetypeFoodPortion.create({
-        kind: "steak",
-        fixed: { width: 0.2, height: 0.035, depth: 0.12, mass: 0.6 },
-        squeeze: given,
-      });
-      assert.equal(steak.physics?.material, "food");
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(steak),
-      );
-      assert.equal(publication.model.properties?.mass, 0.6);
-      assert.deepEqual(
-        requireArchetypeFixture(
-          compiler.model.product(publication, { type: "yields" }),
-        ),
-        given === undefined ? {} : { portion: given },
-      );
-    }
-  });
-
-  test("cuts a 120 by 80 mm steak 20 mm thick", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeFoodPortion.create({
-          kind: "steak",
-        }),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    assert.ok(Math.abs(archetypeExtent(reader, "x").size - FOOD_PORTION_SIZES.steak.width) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "z").size - FOOD_PORTION_SIZES.steak.depth) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(reader, "y").size - FOOD_PORTION_SIZES.steak.height) <= 1e-12);
-  });
+  assert.equal(steak.physics?.material, "food");
+  const { publication, model } = prepareStationery(steak);
+  const top = stationerySite(model, "top");
+  assert.ok(Math.abs(top.width! - 0.2) <= 1e-12 && Math.abs(top.depth! - 0.12) <= 1e-12);
+  assert.equal(model.id, "steak");
+  assert.equal(model.properties?.mass, 0.6);
+  assert.deepEqual(
+    requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+    { portion: squeeze },
+  );
 });

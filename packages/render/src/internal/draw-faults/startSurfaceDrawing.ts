@@ -23,8 +23,13 @@ export function startSurfaceDrawing(scene: THREE.Scene): (
   let frontiers: Parameters<typeof inspectionEntityPathOfImplementation>[2];
   return (object, fault) => {
     if (findings !== undefined) {
-      const path: string = "isCamera" in object ? "camera" :
-        inspectionEntityPathOfImplementation(scene, object, frontiers ??= new Map());
+      const path: string = "isCamera" in object
+        ? "camera"
+        : inspectionEntityPathOfImplementation(
+            scene,
+            object,
+            frontiers ??= new Map(),
+          );
       recordDrawFault(findings, [path], fault);
     } else {
       let drawing = DIRECT_DRAWINGS.get(scene);
@@ -37,7 +42,10 @@ export function startSurfaceDrawing(scene: THREE.Scene): (
         direct = { drawing, faults: new Map() };
         DIRECT_FAULTS.set(object, direct);
       }
-      direct.faults.set(JSON.stringify([fault.code, fault.about ?? null]), fault);
+      direct.faults.set(
+        JSON.stringify([fault.code, fault.about ?? null]),
+        fault,
+      );
     }
   };
 }

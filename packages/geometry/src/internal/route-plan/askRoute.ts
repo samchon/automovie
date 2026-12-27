@@ -31,7 +31,8 @@ export function askRoute(
   const courses: number[] = [];
   for (const [i, course] of body.turning.courses.entries()) {
     const aside: number = Math.abs(sinBinary64(course * DEG2RAD));
-    if (body.turning.radius === 0 || aside <= weldDistance(Math.PI)) courses.push(course);
+    if (body.turning.radius === 0 || aside <= weldDistance(Math.PI))
+      courses.push(course);
     else
       errors.push(missGeometry("construction", "A body that turns on curves goes ahead or back only, so this course is left out.", {
         path: `$input.body.turning.courses[${i}]`, value: course, expected: "0 or 180 degrees",

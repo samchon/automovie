@@ -14,12 +14,9 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  *
  * Whoever does not move stands on the places that both feet have at the begin.
  */
-export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things, tables = [], boxes = [], misses, does, invariant }: companyCase.ICompany): IStagedCase {
-  const isInvariant: boolean = invariant ?? (things === undefined && persons.every(({ person }) => person !== undefined));
+export function companyCase(name: string, { seconds, persons = [{ id: "a" }], things, tables = [], boxes = [], does }: companyCase.ICompany): IStagedCase {
   return {
-    name,
-    ...(isInvariant ? { invariant: true } : {}),
-    stage: (unnamed) => {
+    name, stage: (unnamed) => {
       const placed: readonly IPlacedModel[] = [
         ...persons.map(({ id, person = unnamed, at = ORIGIN, facing = 0, values = [], layers = [] }): IPlacedModel => {
           const { body, ...model } = placePerson({ id, person, at, facing, values });
@@ -29,7 +26,6 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
       ];
       return {
         ...(seconds === undefined ? {} : { seconds }), bodies: [GROUND, ...boxes, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
-        ...(misses === undefined ? {} : { misses }),
         statements: [...persons.filter(({ moves = false }) => !moves).map(({ id }) => standsStill(id, here())), ...does()],
       };
     },
@@ -37,7 +33,7 @@ export function companyCase(name: string, { seconds, persons = [{ id: "a" }], th
 }
 export namespace companyCase {
   /** Who and what there is, and what happens. */
-  export interface ICompany extends Pick<IStagedCase.IStage, "seconds" | "misses"> {
+  export interface ICompany extends Pick<IStagedCase.IStage, "seconds"> {
     /** The persons. One, `a`, at the origin when absent. */
     readonly persons?: readonly IPerson[];
 
@@ -52,12 +48,6 @@ export namespace companyCase {
 
     /** The acts and the promises. */
     readonly does: () => readonly IAutoMovieStagingStatement[];
-
-    /**
-     * Explicitly declare whether `stage(person)` is independent of its `person` argument. Absent,
-     * inferred true only when every entry in `persons` fixes `person` and `things` is omitted.
-     */
-    readonly invariant?: boolean;
   }
 
   /** One person. */

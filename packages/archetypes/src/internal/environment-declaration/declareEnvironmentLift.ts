@@ -43,11 +43,19 @@ export function declareEnvironmentLift(
   const leaves = elevatorLeaves(params.leaves).map(({ id }) => id);
   const doors: Readonly<Record<"front" | "rear", IAutoMovieEnvironmentModelSource>> = {
     front: createElevatorLandingDoors(params, draw),
-    rear: { ...createElevatorLandingDoors(params, draw, mirrored(params.leaves)), id: "rear-landing-doors" },
+    rear: {
+      ...createElevatorLandingDoors(params, draw, mirrored(params.leaves)),
+      id: "rear-landing-doors",
+    },
   };
-  const sideOf = (stop: AutoMovieArchetypeEnvironment.ILiftStop | undefined): "front" | "rear" =>
-    typeof stop === "object" ? stop.side ?? "front" : "front";
-  const plate: IAutoMovieEnvironmentModelSource = createElevatorCallPlate(params, draw);
+  const sideOf = (
+    stop: AutoMovieArchetypeEnvironment.ILiftStop | undefined,
+  ): "front" | "rear" =>
+    typeof stop === "object" ? (stop.side ?? "front") : "front";
+  const plate: IAutoMovieEnvironmentModelSource = createElevatorCallPlate(
+    params,
+    draw,
+  );
   const share = shareModels();
   return {
     type: "carrier",
@@ -91,7 +99,9 @@ export function declareEnvironmentLift(
             type: "model",
             model: share(doors[sideOf(stop)]),
             aperture: "entrance",
-            joints: elevatorLeaves(sideOf(stop) === "rear" ? mirrored(params.leaves) : params.leaves).map(({ id }) => id),
+            joints: elevatorLeaves(sideOf(stop) === "rear" ? mirrored(params.leaves) : params.leaves).map((
+              { id },
+            ) => id),
           },
           wall,
         },
@@ -105,7 +115,9 @@ export function declareEnvironmentLift(
         ],
       }),
     ),
-    couplings: Object.entries(stops).flatMap(([id, stop]): IAutoMovieEnvironmentCoupling[] => {
+    couplings: Object.entries(stops).flatMap((
+      [id, stop],
+    ): IAutoMovieEnvironmentCoupling[] => {
       const rear: boolean = sideOf(stop) === "rear";
       const landing = elevatorLeaves(rear ? mirrored(params.leaves) : params.leaves);
       return leaves.map((leaf, i) => ({

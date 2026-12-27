@@ -10,6 +10,9 @@ import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";
 import { LADDER_LEANS } from "../../../internal/building-access/LADDER_LEANS";
 import { LADDER_UNITS } from "../../../internal/building-access/LADDER_UNITS";
 import { createLadderArchetype } from "../../../internal/building-access/createLadderArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Creates upright or leaning ladders with numbered rung and rail grips. */
 export namespace AutoMovieArchetypeLadder {
@@ -36,7 +39,12 @@ export namespace AutoMovieArchetypeLadder {
     AutoMovieArchetypeLadder.Affordance,
     AutoMovieArchetypeLadder.Dimension
   > {
-    return createLadderArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createLadderArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.ladder,
+    );
   }
 
   /** `fixed` selects vertical rails. `leaning` tilts the rails toward `-Z`. */
@@ -86,7 +94,10 @@ export namespace AutoMovieArchetypeLadder {
    * Selects the ladder kind, required rung count, clear width, rung diameter and
    * mass per rung, and optionally fixes ID and spacing.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     width: number;
     mass: number;

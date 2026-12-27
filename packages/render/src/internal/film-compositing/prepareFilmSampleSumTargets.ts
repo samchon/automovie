@@ -21,7 +21,10 @@ export function prepareFilmSampleSumTargets(
   )
     return sum.sums;
   releaseFilmSampleSumTargets(sum);
-  const [first, second] = AutoMovieGeometryFilmPassOperations.planFilmSampleTargets(width, height);
+  const [first, second] = AutoMovieGeometryFilmPassOperations.planFilmSampleTargets(
+    width,
+    height,
+  );
   sum.sums = [
     createFilmPassTarget(first, THREE.NearestFilter),
     createFilmPassTarget(second, THREE.NearestFilter),

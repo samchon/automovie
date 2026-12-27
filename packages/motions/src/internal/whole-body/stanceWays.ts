@@ -2,17 +2,15 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { bodyOf } from "../statement/bodyOf";
+import { sum } from "../statement/sum";
+import { FOOT_PARTS } from "./FOOT_PARTS";
+import { SIDES } from "./SIDES";
 import type { floorWays } from "./floorWays";
 import { foothold } from "./foothold";
 import { limbsOf } from "./limbsOf";
+import { otherOf } from "./otherOf";
 import { sized } from "./sized";
 import { standsOn } from "./standsOn";
-import { SIDES } from "./SIDES";
-import { FOOT_PARTS } from "./FOOT_PARTS";
-import { otherOf } from "./otherOf";
-
-type IContact = AutoMovieMotionPassage.ICourse.IContact;
-type ISpan = Pick<IContact, "from" | "to" | "sets">;
 
 /** The way of a body from standing into another stance, one foot after the other, with places counted from where each part stood. */
 export function stanceWays({ body, stood }: standsOn.IStanding) {
@@ -20,17 +18,33 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
   const { footing, footRaised } = standsOn({ body, stood });
 
   /** The whole sole at a place, turned about its middle. */
-  const placed = (side: AutoMovieBodySide, goes: foothold.IGoes, span: ISpan): IContact => foothold({ body, stood, part: `${side}Sole`, goes, span });
+  const placed = (
+    side: AutoMovieBodySide,
+    goes: foothold.IGoes,
+    span: ISpan,
+  ): IContact => foothold({ body, stood, part: `${side}Sole`, goes, span });
 
   /** Steps into a stance. The last position is `stance`. */
   const into = (stance: stanceWays.IStance): stanceWays.IWay => {
     const { first = "right", pose } = stance;
-    const kept: Pick<stanceWays.IPose, "arms" | "hands"> = { arms: pose.arms, ...(pose.hands === undefined ? {} : { hands: pose.hands }) };
-    const moving: readonly AutoMovieBodySide[] = [first, otherOf(first)].filter((side) => stance[side] !== undefined);
+    const kept: Pick<stanceWays.IPose, "arms" | "hands"> = {
+      arms: pose.arms,
+      ...(pose.hands === undefined ? {} : { hands: pose.hands }),
+    };
+    const moving: readonly AutoMovieBodySide[] = [first, otherOf(first)].filter(
+      (side) => stance[side] !== undefined,
+    );
     /** The hips over a foot, wherever it stands. */
-    const over = (side: AutoMovieBodySide) => ({ bears: { [`${side}Sole`]: 1 }, hips: null });
-    const arrival = (index: number): string => (index === moving.length - 1 ? "stance" : `set${index}`);
-    const leaving = (index: number): string => (index === 0 ? "loads" : arrival(index - 1));
+    const over = (side: AutoMovieBodySide) => ({
+      bears: { [`${side}Sole`]: 1 },
+      hips: null,
+    });
+    const arrival = (index: number): string => (index === moving.length - 1
+      ? "stance"
+      : `set${index}`);
+    const leaving = (index: number): string => (index === 0
+      ? "loads"
+      : arrival(index - 1));
     return {
       positions: moving.length === 0 ? [{ ...pose, name: "stance", arrives: 0.8 }] : [
         { name: "loads", arrives: 0.35, ...over(otherOf(moving[0]!)), ...kept },
@@ -54,16 +68,33 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
    * One step with a throw or a blow, whose beats are `still`, `loads`, where the foot leaves,
    * `passes`, `plants` and `over`, where the weight has come onto that foot.
    */
-  const step = ({ side, to, still = 0.3, loads = 0.4, swings = 0.4, bears = 0.35, sinks = leg(0.065), share = 0.7 }: stanceWays.IStep): Pick<floorWays.IWay, "contacts" | "balanced"> & { readonly still: number; readonly positions: readonly Omit<floorWays.IPosition, "arms">[] } => {
+  const step = (
+    { side, to, still = 0.3, loads = 0.4, swings = 0.4, bears = 0.35, sinks = leg(
+      0.065,
+    ), share = 0.7 }: stanceWays.IStep,
+  ): Pick<floorWays.IWay, "contacts" | "balanced"> & { readonly still: number; readonly positions: readonly Omit<floorWays.IPosition<sized.IShare>, "arms">[] } => {
     const other: AutoMovieBodySide = otherOf(side);
     const { x = 0, z = 0 } = to;
     /** The hips so far down, and between the foot that stays and the one that has stepped after a share of the step. The trunk is left to the throw or the blow. */
-    const between = (part: number) => ({ bears: { [`${other}ToePads`]: 1 - part, [`${side}Sole`]: part }, hips: { x: null, y: sized.times(sinks, -1), z: null }, chest: null, leans: null });
-    const stays = { bears: { [`${other}Sole`]: 1 }, hips: null, leans: null } as const;
+    const between = (part: number) => ({
+      bears: {
+        [`${other}ToePads`]: sum(1, { value: part, factor: -1 }),
+        [`${side}Sole`]: part,
+      },
+      hips: { x: null, y: sized.times(sinks, -1), z: null },
+      chest: null,
+      leans: null,
+    });
+    const half = sum({ value: swings, factor: 0.5 });
+    const stays = {
+      bears: { [`${other}Sole`]: 1 },
+      hips: null,
+      leans: null,
+    } as const;
     return {
       still, positions: [
-        { name: "loads", arrives: loads, ...stays }, { name: "passes", arrives: swings / 2, ...stays, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.086), z: sized.times(z, 0.5) })], sets: "loads" },
-        { name: "plants", arrives: swings / 2, ...between(0.45) }, { name: "over", arrives: bears, ...between(share) },
+        { name: "loads", arrives: loads, ...stays }, { name: "passes", arrives: half, ...stays, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.086), z: sized.times(z, 0.5) })], sets: "loads" },
+        { name: "plants", arrives: half, ...between(0.45) }, { name: "over", arrives: bears, ...between(share) },
       ],
       contacts: [
         ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "loads", sets: null })), placed(side, to, { from: "plants", to: null, sets: null }),
@@ -102,7 +133,10 @@ export namespace stanceWays {
     readonly contacts: readonly IContact[];
 
     /** The feet in the stance, until a position or to the end. */
-    readonly on: (to: string | null, sides?: readonly AutoMovieBodySide[]) => readonly IContact[];
+    readonly on: (
+      to: string | null,
+      sides?: readonly AutoMovieBodySide[],
+    ) => readonly IContact[];
 
     /** Where the weight is kept on the way. */
     readonly balanced: AutoMovieMotionPassage.ICourse["balanced"];
@@ -129,3 +163,6 @@ export namespace stanceWays {
     readonly share?: number;
   }
 }
+type IContact = AutoMovieMotionPassage.ICourse.IContact;
+
+type ISpan = Pick<IContact, "from" | "to" | "sets">;

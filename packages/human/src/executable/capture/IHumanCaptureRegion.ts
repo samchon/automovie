@@ -12,6 +12,13 @@ export interface IHumanCaptureRegion {
   /** The bone that carries the frame of `bones`, so that the others move in the picture. */
   readonly fixed?: string;
 
+  /**
+   * Heights above the floor at which a level picture begins and ends, metres. The skin of the bones then only
+   * places its middle sideways. The heights hold at the depth of that middle. What lies farther by a share of the
+   * camera's distance is seen past them by the same share of half the picture.
+   */
+  readonly heights?: readonly [bottom: number, top: number];
+
   /** The views from which it is shown unless a group states others. */
   readonly from: readonly string[];
 }

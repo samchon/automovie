@@ -19,7 +19,10 @@ export function prepareHumanTargetShape(
         stage: "faceUnits",
         subStage: "targetShapeFan",
         milliseconds: performance.now() - start,
-        counts: { fanVertices: surface.positions.length / 3, fanIndices: surface.indices.length },
+        counts: {
+          fanVertices: surface.positions.length / 3,
+          fanIndices: surface.indices.length,
+        },
       });
     }
     return shape(shift, moved, pose);

@@ -1,13 +1,17 @@
 import type {
   AutoMovieStagingUnit,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedRig,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IComfortPart } from "../motion-measuring/IComfortPart";
+import type { ICoverMeasure } from "../rig-asking/ICoverMeasure";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
+import type { IAskedPlace } from "./IAskedPlace";
 
 /** Everything of one solve that stays while the pose is searched. */
 export interface IPoseProblem {
@@ -44,11 +48,27 @@ export interface IPoseProblem {
   /** Chains whose free turn has a rule that counts here. */
   readonly bends: readonly IPoseProblem.IBend[];
 
+  /** Limbs that bear on a place while the root of their body moves, by what asks for that place. */
+  readonly limbs: ReadonlyMap<StatementAsk, IPoseProblem.IHungLimb>;
+
+  /** How far those limbs reach, each measured by the first pose that has to know it. `null` where nothing bounds one. */
+  readonly lengths: Map<StatementAsk, IPoseProblem.ILimb | null>;
+
   /** Numbers of the common masses in the ground, in their order. */
   readonly masses: readonly number[];
 
   /** Speeds that the statements want. Only the rates of the answer serve them. */
   readonly speeds: readonly IPoseProblem.ISpeed[];
+
+  /** Unknowns that stay where they are as far as wishes for joints that contradict stronger ones let them. */
+  readonly posture?: IPoseProblem.IPosture;
+
+  /**
+   * The wishes for a place that no pose can meet, so what they miss stays, by their numbers. Each has the
+   * way in the world along which its chain ends stretched, or `null` where that place moves along. Absent,
+   * none is known.
+   */
+  readonly beyond?: ReadonlyMap<number, IAutoMovieVector3 | null>;
 
   /**
    * What was left out or assumed, whatever the pose is. The search adds what it could not
@@ -116,11 +136,21 @@ export namespace IPoseProblem {
     /** Number of the unknown of each coordinate, -1 for a known one. */
     readonly columns: Int32Array;
 
+    /** Reachable joint values in a span, by coordinate, when its neighbours are known. */
+    readonly travel?: ReadonlyMap<number, ITravel>;
+
     /** Greatest sum of joint distances from the root to a site, metres. */
     readonly reach: number;
 
     /** Values from which a shared turn is divided, within the ranges. */
     readonly near: Float64Array;
+  }
+
+  /** Travel from the neighbouring poses in degrees or metres. */
+  export interface ITravel {
+    readonly least: number;
+    readonly most: number;
+    readonly speed: number;
   }
 
   /** One rank with what makes its rows. */
@@ -131,8 +161,23 @@ export namespace IPoseProblem {
      */
     readonly phase: number;
 
-    /** The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. */
+    /**
+     * The stated rank, or 0. What a rig keeps has 0, and the couplings that are stated beside it 1. What an
+     * addition asks for has 0, and what stays of its frames although nobody asks for it 1.
+     */
     readonly rank: number;
+  }
+
+  /** The unstated axes of joints whose wishes are missed. */
+  export interface IPosture {
+    /** Place of the rank of those wishes in `ranks`. */
+    readonly rank: number;
+
+    /** The weight in it of each unknown. */
+    readonly weights: ReadonlyMap<number, number>;
+
+    /** All unknowns of those joints, also the axes that are stated. */
+    readonly joints: ReadonlySet<number>;
   }
 
   /** Two frames that stay in place against each other, by a rig or because a link has to stay. */
@@ -149,8 +194,29 @@ export namespace IPoseProblem {
     /** The frames and what holds between them. */
     readonly ask: Extract<StatementAsk, { readonly type: "hold" }>;
 
+    /** Complete surface test in the two link frames, including interiors and round sides. */
+    readonly cover?: ICoverMeasure;
+
     /** The outline of `a` in its own plane that `b` may not leave, or `null` where there is none. */
     readonly outline: readonly (readonly [x: number, z: number])[] | null;
+  }
+
+  /** A limb that hangs from the first joint that moves it. */
+  export interface IHungLimb {
+    /** The place that its end shall have. */
+    readonly placed: IAskedPlace;
+
+    /** The frame of its first joint. */
+    readonly from: IAutoMovieResolvedFrame;
+  }
+
+  /** How far a limb reaches from its first joint. */
+  export interface ILimb extends IHungLimb {
+    /** Where its last joint lies in the frame that is placed, metres. The zero vector where the attitude of that frame is not asked. */
+    readonly arm: IAutoMovieVector3;
+
+    /** Greatest distance between both joints, metres. */
+    readonly most: number;
   }
 
   /** The free turn of one chain. */

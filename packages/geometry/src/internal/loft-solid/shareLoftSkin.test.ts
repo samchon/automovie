@@ -9,9 +9,10 @@ import {
 } from "../binary64/binary64Operations";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { sortTriangleHierarchy } from "../test/sortTriangleHierarchy";
 import { contourLoftComposition } from "./contourLoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
+import { readLoftComposition } from "./readLoftComposition";
 import { shareLoftSkin } from "./shareLoftSkin";
 import { windLoftSolid } from "./windLoftSolid";
 
@@ -133,6 +134,19 @@ test("two skins have no join where the crossing is cut away", () => {
   assert.ok(cut.length > 0 && kept.length > 0);
   for (const { at, hold } of cut) assert.ok(hold < 0.99, `${hold} at ${at.join(", ")}`);
   for (const { at, hold } of kept) assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
+});
+
+test("a part laid over its body once more joins it as widely as it does alone", () => {
+  // The balls cross at 89 degrees. The second one covers a cut far from the crossing, so it changes nothing there.
+  const [near, other]: ILoftComposition.IPart[] = [ball("near", [7, 0, 0], 10), ball("other", [-7, 0, 0], 10)];
+  const joined: ILoftComposition = { type: "union", radius: WIDTH, children: [other!, near!] };
+  const again: ILoftComposition = {
+    type: "union", radius: 0, children: [{ type: "difference", radius: 0, children: [joined, ball("cut", [17, 0, 0], 4)] }, { ...near! }],
+  };
+  const read = (tree: ILoftComposition): number => readLoftComposition(shareLoftSkin(tree), 0, 7.5, 0)!.distance;
+  // The skins alone lie 0.26 away there, and the round of the join covers the place.
+  assert.ok(read(joined) < 0);
+  assert.ok(Math.abs(read(again) - read(joined)) < 1e-9, `${read(again)} for ${read(joined)}`);
 });
 
 test("facing skins keep their full share near tangency beside a third crossing part", () => {
@@ -433,7 +447,7 @@ test("bounds hash collisions, avoids quadratic high-valence pole scans, and prop
   for (let i: number = 0; i + 1 < extraCount; ++i) {
     triList.push(2 + ringCount + i, 2 + ringCount + i + 1, 2);
   }
-  const { nodes, bounds, triangles } = buildTriangleHierarchy(positions, triList);
+  const { nodes, bounds, triangles } = sortTriangleHierarchy(positions, triList);
   const fanSolid: ILoftSolid = {
     positions,
     normals,

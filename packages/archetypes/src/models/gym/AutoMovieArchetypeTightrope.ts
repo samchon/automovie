@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
+import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
 import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
 import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
-import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A tightrope, high wire or slackline between two posts. */
 export namespace AutoMovieArchetypeTightrope {
@@ -22,6 +25,8 @@ export namespace AutoMovieArchetypeTightrope {
    * the wire lies below its place at rest. The staging sets it. The lowest place is
    * always the middle, wherever the walker stands.
    *
+   * Use `detail: "high"` for capped posts.
+   *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -33,7 +38,12 @@ export namespace AutoMovieArchetypeTightrope {
     AutoMovieArchetypeTightrope.Affordance,
     AutoMovieArchetypeTightrope.Dimension
   > {
-    return createTightrope(params, seed);
+    const { detail, ...rope } = params;
+    return dressModel(
+      createTightrope(rope, seed),
+      detail,
+      BALANCE_DRESSES.tightrope,
+    );
   }
 
   /**
@@ -71,7 +81,10 @@ export namespace AutoMovieArchetypeTightrope {
   export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.tightrope;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Exclude<Dimension, "sag">, number> {
+  export interface IParams
+    extends
+      Record<Exclude<Dimension, "sag">, number>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterEach, describe, test, vi } from "vitest";
 import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDrawDescription,
@@ -11,6 +11,8 @@ import type { IDrawSession } from "./IDrawSession";
 import { openDrawSession } from "./openDrawSession";
 
 describe("openDrawSession", (): void => {
+  afterEach((): void => void vi.useRealTimers());
+
   test("bounds navigation by the session budget and rejects with the navigation error", async (): Promise<void> => {
     const timeout: number = 600_000;
     const failure: Error = new Error("navigation reached its deadline");
@@ -136,7 +138,8 @@ describe("openDrawSession", (): void => {
       close: async (): Promise<void> => {},
     };
     let listening: number = 0;
-    await assert.rejects(
+    vi.useFakeTimers();
+    const refused: Promise<void> = assert.rejects(
       openDrawSession({
         page,
         url: "http://127.0.0.1/page.html",
@@ -153,6 +156,8 @@ describe("openDrawSession", (): void => {
           "The page at http://127.0.0.1/page.html installed no draw function and was silent for 0.02 s",
       },
     );
+    await vi.advanceTimersByTimeAsync(20);
+    await refused;
     assert.deepEqual(limits, [0, 0]);
     assert.equal(listening, 2);
   });

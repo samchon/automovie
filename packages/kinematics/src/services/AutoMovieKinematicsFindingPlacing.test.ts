@@ -77,6 +77,12 @@ describe("AutoMovieKinematicsFindingPlacing", (): void => {
       expectedPath,
     );
 
+    for (const pass of [0, 1])
+      assert.deepEqual(AutoMovieKinematicsFindingPlacing.locateStatement([{
+        type: "choice", id: "branch", at: { type: "instant", id: "start" },
+        groups: ["left", "right"].map((id) => ({ id, statements: staging.statements })),
+      }], { path: ["branch", "right", ...tick.address.path], passes: [pass] }),
+      ["statements", 0, "groups", 1, ...expectedPath]);
     const err = AutoMovieKinematicsFindingPlacing.write({
       kind: "conflict",
       segments: ["statements", tickIndex, "bounds"],

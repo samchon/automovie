@@ -6,12 +6,12 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AIRCRAFT_BANDS } from "../../../internal/aircraft-geometry/AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "../../../internal/aircraft-geometry/AIRCRAFT_BUILD";
 import { AIRCRAFT_COLORS } from "../../../internal/aircraft-geometry/AIRCRAFT_COLORS";
 import { AIRCRAFT_UNITS } from "../../../internal/aircraft-geometry/AIRCRAFT_UNITS";
 import { createAircraft } from "../../../internal/aircraft-geometry/createAircraft";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a high-wing light aircraft that the fixed-wing laws fly. */
 export namespace AutoMovieArchetypeAircraft {

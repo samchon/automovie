@@ -15,6 +15,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { barLift as lift } from "./barLift";
+import { barShape } from "./barShape";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { limbs } from "./limbs";
@@ -68,7 +69,7 @@ interface ISet {
 }
 
 function barSet(kind: string, { begins, tempo: [out, stop, back], start, effort, grip = lift.GRIP, turn, shaft, shows }: ISet): IStagedCase {
-  const at = ([pose, place]: readonly [setCase.IPose, IPlace]): setCase.IPose => ({ ...pose, hands: onSides.GRIPPED, feet: [...(pose.feet ?? []), ...(begins === "back" ? [] : [weight.barAt(grip, limbs.metre(place[0]), limbs.metre(place[1]))])] });
+  const at = ([pose, place]: readonly [setCase.IPose, IPlace]): setCase.IPose => ({ ...pose, feet: [...(pose.feet ?? []), ...(begins === "back" ? [] : [weight.barAt(grip, limbs.metre(place[0]), limbs.metre(place[1]))])] });
   // On the back it goes where the back goes.
   const [first, last] = [at(start), at(effort)];
   const rises: number = effort[1][0] - start[1][0];
@@ -93,8 +94,8 @@ function fromGround(kind: string, loaded: boolean): IStagedCase {
     const [y, z] = high === weight.DISC ? [high, far] : [limbs.metre(high), limbs.metre(far)];
     return {
     ...from, arms: HANGING,
-    ...(loaded ? { hands: onSides.GRIPPED, feet: [weight.barAt(grip, y, z)] }
-      : { hands: onSides({ fingers: FINGERS.gripped, at: { from: "world", out: grip / 2, up: y, ahead: z, ...(high > 1.3 ? { fingers: AXES.up, palm: AXES.ahead } : { fingers: AXES.down, palm: AXES.back }) } }) }),
+    ...(loaded ? { feet: [weight.barAt(grip, y, z)] }
+      : { hands: onSides({ fingers: FINGERS[barShape(weight.SHAFT / 2)], at: { from: "world", out: grip / 2, up: y, ahead: z, ...(high > 1.3 ? { fingers: AXES.up, palm: AXES.ahead } : { fingers: AXES.down, palm: AXES.back }) } }) }),
     };
   };
   const low: setCase.IPose = at(weight.DISC, lift.AHEAD, { hips: limbs.metres({ y: snatch ? -0.45 : -0.38, z: snatch ? -0.35 : -0.33 }), chest: limbs.metres({ z: -0.07 }) });
@@ -129,7 +130,7 @@ function kettlebellSwing(): IStagedCase {
   const behind: setCase.IPose = { ...at(0.55, -0.1), hips: limbs.metres({ y: -0.12, z: -0.25 }), chest: limbs.metres({ z: 0.02 }) };
   const level: setCase.IPose = { ...at(1.4, 0.56), hips: {} };
   function at(y: number, z: number): setCase.IPose {
-    return { hips: null, arms: HANGING, hands: onSides.GRIPPED, feet: [bellAt(y, z)] };
+    return { hips: null, arms: HANGING, hands: onSides.round(HANDLE / 2), feet: [bellAt(y, z)] };
   }
   return bell("exercise-bell-kettlebellSwing", { way, handles: ["leftGrip", "rightGrip"], high: at(0.86, 0.12) }, [
     { ...behind, name: "starts", arrives: 0.7 }, ...setCase.TWICE.flatMap((n) => [{ ...level, name: `effort${n}`, arrives: 0.7 }, { ...behind, name: `back${n}`, arrives: 0.7 }]), { ...at(0.86, 0.12), hips: {}, name: "stood", arrives: 0.8 },
@@ -143,7 +144,7 @@ function kettlebellSwing(): IStagedCase {
 
 /** Both hands on the horns of the bell, which stays before the chest. */
 function gobletSquat(): IStagedCase {
-  const cup = (y: number, z: number): Pick<setCase.IPose, "arms" | "hands" | "feet"> => ({ arms: HANGING, hands: onSides.GRIPPED, feet: [bellAt(y, z)] });
+  const cup = (y: number, z: number): Pick<setCase.IPose, "arms" | "hands" | "feet"> => ({ arms: HANGING, hands: onSides.round(HANDLE / 2), feet: [bellAt(y, z)] });
   const way = stanceWay.into({ pose: setCase.STANDS });
   const [first, last]: readonly [setCase.IPose, setCase.IPose] = [{ hips: {}, ...cup(1.3, 0.24) }, { ...lift.SQUAT, ...cup(0.86, 0.12) }];
   return bell("exercise-bell-gobletSquat", { way, handles: ["leftHornGrip", "rightHornGrip"], high: first }, [
@@ -156,7 +157,7 @@ function bell(name: string, { way, handles, high }: { readonly way: stanceWay.IW
   const down: Pick<setCase.IPose, "hips" | "chest" | "arms"> = { hips: limbs.metres({ y: -0.42, z: -0.33 }), chest: limbs.metres({ z: -0.05 }), arms: HANGING };
   return setCase(name, {
     positions: [
-      ...way.positions, { ...down, hands: onSides.EASED, name: "bends", arrives: 1.1 }, { ...down, hands: onSides.GRIPPED, name: "grips", arrives: 0.4 },
+      ...way.positions, { ...down, hands: onSides.EASED, name: "bends", arrives: 1.1 }, { ...down, hands: onSides.round(HANDLE / 2), name: "grips", arrives: 0.4 },
       { ...high, hips: {}, name: "lifted", arrives: 1.1 }, ...moves,
     ],
     contacts: [

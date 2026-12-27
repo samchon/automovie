@@ -1,4 +1,7 @@
-import type { IAutoMovieRigCoordinate, IAutoMovieRigPose } from "@automovie/interface";
+import type {
+  IAutoMovieRigCoordinate,
+  IAutoMovieRigPose,
+} from "@automovie/interface";
 
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigPoseFault } from "./IRigPoseFault";
@@ -16,7 +19,9 @@ import { prepareRigNumbers } from "./prepareRigNumbers";
 export function checkRigPose(
   rig: INumberedRig,
   pose: Pick<IAutoMovieRigPose, "values"> & Partial<Pick<IAutoMovieRigPose, "root">>,
-  numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates),
+  numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(
+    rig.coordinates,
+  ),
 ): readonly IRigPoseFault[] {
   return inspectRigPose(rig, pose, numberOf).faults;
 }

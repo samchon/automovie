@@ -23,7 +23,11 @@ export function prepareHumanHairSurface(
 ): IHumanHairPreparedSurface {
   const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
   const shell: IHumanHairShell = prepareHumanHairShell(cranium);
-  const body: IHumanHairBody = prepareHumanHairBody(skin, cranium.centre, cranium.neck);
+  const body: IHumanHairBody = prepareHumanHairBody(
+    skin,
+    cranium.centre,
+    cranium.neck,
+  );
   return {
     centre: cranium.centre,
     height: cranium.height,

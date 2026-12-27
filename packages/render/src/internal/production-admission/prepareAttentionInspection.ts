@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
@@ -7,14 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import type { IReadDiagnostics } from "./IReadDiagnostics";
 import { projectAttentionSpans } from "./projectAttentionSpans";
 import { projectInspectionRefusal } from "./projectInspectionRefusal";
 import { projectInspectionResult } from "./projectInspectionResult";
-
-const CHECK: string = "attention-admission";
-
-type Told = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
 /**
  * Judge where the bodies of one staged play keep still, once per mount, and show each
@@ -28,18 +24,15 @@ export function prepareAttentionInspection(
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
 ): IReadDiagnostics {
-  const staged: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId);
+  const staged: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
+    entryId,
+  );
   if (!staged.success) {
     const refused: Told = projectInspectionResult(CHECK, staged);
     return () => refused;
   }
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  let observed: ReturnType<IAutoMovieCompilerFilm["attention"]>;
-  try {
-    observed = compiler.film.attention({ ...asked, motion: staged.value.motion });
-  } finally {
-    compiler.close();
-  }
+  const observed: ReturnType<IAutoMovieCompilerFilm["attention"]> =
+    statelessFilm().attention({ ...asked, motion: staged.value.motion });
   const spans: (IAutoMovieCompilerFilm.IAttentionSpan & { clipped: boolean })[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const span of observed.value ?? []) {
@@ -69,3 +62,7 @@ export function prepareAttentionInspection(
     };
   };
 }
+
+const CHECK: string = "attention-admission";
+
+type Told = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;

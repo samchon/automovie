@@ -46,7 +46,8 @@ export function splitModel(
     const index: number = sites.get(site.id) ?? 0;
     const { rides, ...free } = site;
     const carried = rides && (sites.get(rides) ?? 0) === index ? { rides } : {};
-    if (free.kind === undefined) groups[index]!.sites.push({ ...free, ...carried });
+    if (free.kind === undefined)
+      groups[index]!.sites.push({ ...free, ...carried });
     else {
       const { parts: driven, ...joint } = free;
       groups[index]!.sites.push({

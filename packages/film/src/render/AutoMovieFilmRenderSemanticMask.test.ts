@@ -162,11 +162,12 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
   }
 
   test("gives each tree of a large forest its own colour and keeps the other colours", (): void => {
-    const mask: IAutoMovieSemanticMask = maskOf(forest(100_000));
+    // Of 20,000 hashed colours among 2^24 about n² / 2N = 12 fall on one that is taken.
+    const mask: IAutoMovieSemanticMask = maskOf(forest(20_000));
     // Five nodes, the population and its trees.
-    assert.equal(mask.entries.length, 100_006);
+    assert.equal(mask.entries.length, 20_006);
     const colors: Set<string> = new Set(mask.entries.map((entry): string => entry.color));
-    assert.equal(colors.size, 100_006);
+    assert.equal(colors.size, 20_006);
     assert.ok(!colors.has("#000000"));
     assert.deepEqual(mask.unaddressed, []);
     const nodes: Map<string, string> = new Map(maskOf().entries.map((entry): [string, string] => [entry.id, entry.color]));

@@ -18,7 +18,9 @@ export function upperBlock<T extends Pick<Shirt.IDraft, "hemBand" | "hemFabric">
   { id, attachedWaist = false }: Shirt.IBlockOptions = {},
 ): G.IBlock {
   // Every side level and pocket refers to the actual end of the torso.
-  const cut: T = attachedWaist ? { ...params, hemBand: undefined, hemFabric: undefined } : params;
+  const cut: T = attachedWaist
+    ? { ...params, hemBand: undefined, hemFabric: undefined }
+    : params;
   const {
     type: _type, location: _location, id: _id, name: _name,
     density: _density, fabric: _fabric, spacing: _spacing, ...part

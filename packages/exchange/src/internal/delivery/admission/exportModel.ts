@@ -23,6 +23,12 @@ export function exportModel(
   };
   return {
     request,
-    source: stateExportSource({ revision, models: [model], scenes: [], clips, ...generation }),
+    source: stateExportSource({
+      revision,
+      models: [model],
+      scenes: [],
+      clips,
+      ...generation,
+    }),
   };
 }

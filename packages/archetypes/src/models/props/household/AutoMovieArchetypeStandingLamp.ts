@@ -3,12 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { STANDING_LAMP_FORMS } from "../../../internal/practical-lighting/STANDING_LAMP_FORMS";
 import { createStandingLampArchetype } from "../../../internal/practical-lighting/createStandingLampArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
 /** Declares a freestanding lamp with a socket inside its shade. */

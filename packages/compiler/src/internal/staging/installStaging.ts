@@ -1,5 +1,6 @@
 import type {
   AutoMovieStagingFindingKind,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
@@ -16,17 +17,18 @@ import { findStaging } from "../motion-archive/findStaging";
 import { keepCompilation } from "../motion-archive/keepCompilation";
 import { locateCompilation } from "../motion-archive/locateCompilation";
 import { locateReport } from "../motion-archive/locateReport";
-import { readJoin } from "../motion-archive/readJoin";
 import { recordCompilation } from "../motion-archive/recordCompilation";
+import { recordJoin } from "../motion-archive/recordJoin";
 import { tellBeside } from "../motion-archive/tellBeside";
-import type { IRigReader } from "../rig-reading/IRigReader";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
+import type { IRigReader } from "../rig-reading/IRigReader";
 import { RIG_READERS } from "../rig-reading/RIG_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
 import { readFigureRig } from "../rig-reading/readFigureRig";
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import type { IServiceHost } from "../session/IServiceHost";
 import { recordStagingReport } from "../staging-compilation/recordStagingReport";
+import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
 import type { ISkinInput } from "../staging-skins/ISkinInput";
@@ -43,25 +45,32 @@ export function installStaging(
   { database, identity }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
-  const { compile, motion, loads, prepareLoads } = registerStaging({
-    records,
-    rig: AutoMovieCompilerRigReading.install({
+  const passes = registerPasses(records);
+  const { compile, motion, loads, prepareLoads } = registerStaging(
+    {
       records,
-      readers: RIG_READERS,
-      resolveReader: (target) =>
-        DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
-      drawn: DRAWN_READERS,
-    }),
-    inspect: (context, played) =>
-      tellWorn(
-        played.bodies,
-        {
-          compilation: { motion: played.motion, report: undefined as never },
-          timed: played.timed,
-        },
-        (dressing, body) => isWornBy(context, dressing, body),
-      ),
-  });
+      rig: AutoMovieCompilerRigReading.install({
+        records,
+        admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
+        readers: RIG_READERS,
+        resolveReader: (target) =>
+          DECLARATION_KINDS.has(target)
+            ? undefined
+            : (readFigureRig as IRigReader),
+        drawn: DRAWN_READERS,
+      }),
+      inspect: (context, played) =>
+        tellWorn(
+          played.bodies,
+          {
+            compilation: { motion: played.motion, report: undefined as never },
+            timed: played.timed,
+          },
+          isWornBy(context),
+        ),
+    },
+    passes,
+  );
   const { compile: ask, report: askReport } = recordStagingReport(
     records,
     recordCompilation(records, compile),
@@ -95,23 +104,25 @@ export function installStaging(
     },
   });
   const solve = recordSkins(records, askMotion);
+  const join = recordJoin(records);
   return (request) => {
-    const open = ({
+    const lay = ({
       staging,
-      continues,
-      demand,
-    }: IAutoMovieCompilerStaging.IRequest): {
-      readonly request: IAutoMovieCompilerRequest;
+    }: IAutoMovieCompilerStaging.IRequest): IAutoMovieCompilerRequest =>
+      typeof staging === "object" && "type" in staging
+        ? request.with(staging)
+        : request;
+    /** Read what is compiled, and what is wrong with the join that was handed over. */
+    const open = (
+      context: IAutoMovieCompilerQueryContext,
+      { staging, continues, demand }: IAutoMovieCompilerStaging.IRequest,
+    ): {
       readonly input: ICompilationInput;
-      readonly told: ReturnType<typeof readJoin>["findings"];
+      readonly told: ReturnType<typeof join>["findings"];
     } => {
-      const local = typeof staging === "object" && "type" in staging
-        ? staging
-        : undefined;
       const { id, scope = [] } = select(staging);
-      const { state, findings } = readJoin(continues);
+      const { state, findings } = join(context, continues);
       return {
-        request: local ? request.with(local) : request,
         input: {
           id,
           scope,
@@ -123,41 +134,49 @@ export function installStaging(
     };
     return {
       compile(props) {
-        const { request: laid, input, told } = open(props);
-        return laid.run({ selection: select(props.staging) }, (context) =>
-          tellBeside(
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
+          const { input, told } = open(context, props);
+          return tellBeside(
             locateCompilation(
               database.seen(context),
               input,
               ask(context, input),
             ),
             told,
-          ),
-        );
+          );
+        });
       },
       motion(props) {
-        const { request: laid, input, told } = open(props);
-        return laid.run({ selection: select(props.staging) }, (context) =>
-          tellBeside(askMotion(context, input), told),
-        );
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
+          const { input, told } = open(context, props);
+          return tellBeside(askMotion(context, input), told);
+        });
       },
       report(props) {
-        const { request: laid, input, told } = open(props);
-        return laid.run({ selection: select(props.staging) }, (context) =>
-          tellBeside(
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
+          const { input, told } = open(context, props);
+          return tellBeside(
             locateReport(
               database.seen(context),
               input,
               askReport(context, input),
             ),
             told,
-          ),
-        );
+          );
+        });
       },
       prepareLoads(props) {
-        const { request: laid, input, told } = open(props);
-        const { continues, demand } = input;
-        return laid.run({ selection: select(props.staging) }, (context) => {
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
+          const { input, told } = open(context, props);
+          const { continues, demand } = input;
           const found: ReturnType<typeof findStaging> = findStaging(
             context,
             input,
@@ -174,19 +193,25 @@ export function installStaging(
           return tellBeside(prepared, told);
         });
       },
-      keep: (props, storage) =>
-        keepCompilation({
+      keep(props, storage) {
+        const { id, scope = [] } = select(props.staging);
+        return keepCompilation({
           database,
           identity,
-          ...open(props),
+          request: lay(props),
+          staging: { id, scope },
+          open: (context) => open(context, props),
           compile: ask,
           storage,
-        }),
+        });
+      },
       loads(props) {
-        const { request: laid, input, told } = open(props);
         const { second, side } = props;
-        const { continues, demand } = input;
-        return laid.run({ selection: select(props.staging) }, (context) => {
+        return lay(props).run({ selection: select(props.staging) }, (
+          context,
+        ) => {
+          const { input, told } = open(context, props);
+          const { continues, demand } = input;
           const found: ReturnType<typeof findStaging> = findStaging(
             context,
             input,
@@ -209,18 +234,20 @@ export function installStaging(
         });
       },
       skins(props) {
-        const { request: laid, input: staging, told } = open(props);
         const { body, model, interval } = props;
+        const laid: IAutoMovieCompilerRequest = lay(props);
         const local = typeof model === "object" && "type" in model
           ? model
           : undefined;
         return (local ? laid.with(local) : laid).run(
           { selection: select(props.staging) },
-          (context) =>
-            tellBeside(
+          (context) => {
+            const { input: staging, told } = open(context, props);
+            return tellBeside(
               solve(context, { staging, body, model: nameModel(model), interval }),
               told,
-            ),
+            );
+          },
         );
       },
     };

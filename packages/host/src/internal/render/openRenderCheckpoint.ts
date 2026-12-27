@@ -4,6 +4,7 @@ import type {
   IAutoMovieDrawnPass,
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
+import { createHash, type Hash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -412,23 +413,23 @@ function record(frames: number[], index: number): void {
   frames.splice(at, 0, index);
 }
 
-/** The digest covers the metadata, its length and every channel's RGBA bytes. */
-function pack(metadata: object, pixels: readonly Uint8Array[] = []): Buffer {
+/**
+ * The parts of a checkpoint file: a head with the 64 ASCII digits of the digest, the
+ * length of the metadata and the metadata, and then the pixels where they lie. The digest
+ * covers everything after itself.
+ */
+function pack(
+  metadata: object,
+  pixels: readonly Uint8Array[] = [],
+): readonly Uint8Array[] {
   const json: Buffer = Buffer.from(JSON.stringify(metadata));
-  let pixelBytes: number = 0;
-  for (const slice of pixels) pixelBytes += slice.byteLength;
-  // Allocate one buffer for the 64-byte ASCII hex digest, 4-byte JSON length,
-  // JSON metadata and raw pixel slices so large frames are copied once.
-  const out: Buffer = Buffer.allocUnsafe(68 + json.length + pixelBytes);
-  out.writeUInt32BE(json.length, 64);
-  json.copy(out, 68);
-  let offset: number = 68 + json.length;
-  for (const slice of pixels) {
-    out.set(slice, offset);
-    offset += slice.byteLength;
-  }
-  out.write(hashBytes(out.subarray(64)), 0, 64, "ascii");
-  return out;
+  const head: Buffer = Buffer.allocUnsafe(68 + json.length);
+  head.writeUInt32BE(json.length, 64);
+  json.copy(head, 68);
+  const digest: Hash = createHash("sha256").update(head.subarray(64));
+  for (const slice of pixels) digest.update(slice);
+  head.write(digest.digest("hex"), 0, 64, "ascii");
+  return [head, ...pixels];
 }
 
 function unpack<T>(file: Buffer, target: string): IUnpackResult<T> {
@@ -503,10 +504,10 @@ function decodeFrame(
 async function atomicFile(
   staging: string,
   target: string,
-  bytes: Buffer,
+  parts: readonly Uint8Array[],
 ): Promise<void> {
   const pending: string = path.join(staging, path.basename(target));
-  await fs.writeFile(pending, bytes);
+  await fs.writeFile(pending, parts);
   await fs.rename(pending, target);
 }
 

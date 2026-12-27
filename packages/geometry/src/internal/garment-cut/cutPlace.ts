@@ -5,17 +5,18 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { planarCentroid } from "../planar-area/planarCentroid";
 import { planarCross } from "../planar-intersection/planarCross";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { cutBeside } from "./cutBeside";
 import { cutChain } from "./cutChain";
 import { cutGaps } from "./cutGaps";
 import { cutHoles } from "./cutHoles";
 import { cutMiddle } from "./cutMiddle";
 import { cutNearest } from "./cutNearest";
 import { cutTouch } from "./cutTouch";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find the place of a drawn site on the sewn cloth, so that a reader needs no
@@ -34,11 +35,27 @@ export function cutPlace(
   near: number,
   onStop?: (stop: IAutoMovieGarmentCut.ISiteStop, error: RangeError) => void,
 ): IAutoMovieGarmentTopology.ISite {
-  if (place.type === "opening")
-    return { type: "mouth", id, particles: cutChain(id, place.opening, topology.rims) };
+  if (place.type === "opening") {
+    const particles: readonly number[] = cutChain(
+      id,
+      place.opening,
+      topology.rims,
+    );
+    return {
+      type: "mouth",
+      id,
+      particles,
+      beside: cutBeside(particles, topology),
+    };
+  }
   const surface: boolean = type === "surface";
   const base: IAutoMovieGarmentTopology.IFacePlace = placeLine(
-    id, surface, place, topology, pieces, near,
+    id,
+    surface,
+    place,
+    topology,
+    pieces,
+    near,
   );
   const placedStops: IAutoMovieGarmentTopology.IFaceStop[] = [];
   for (const stop of stops ?? []) {
@@ -66,14 +83,15 @@ export function cutPlace(
 function placeLine(
   id: string,
   surface: boolean,
-  place: IAutoMovieGarmentCut.ILine,
+  place: IAutoMovieGarmentCut.ISiteStop["place"],
   { flat, panels, particles, indices }: IAutoMovieGarmentTopology,
   pieces: readonly IAutoMovieGarmentPanel[],
   near: number,
 ): IAutoMovieGarmentTopology.IFacePlace {
   let point: IAutoMovieVector2;
   let along: IAutoMovieVector2 = { x: 0, y: 1 };
-  if (surface) {
+  if (place.type === "mark") ({ point, along } = place);
+  else if (surface) {
     const [x, y] = planarCentroid(place.points, "x", "y");
     point = { x, y };
   } else ({ point, along } = cutMiddle(place.points, near));

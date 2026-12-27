@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
@@ -7,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import { movesLink } from "../frame-owners/movesLink";
+import { rootOfFrame } from "../frame-owners/rootOfFrame";
 import { tiedLinks } from "../frame-owners/tiedLinks";
 import { freeCoordinates } from "../joint-keeping/freeCoordinates";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -14,17 +16,20 @@ import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { joinedLinks } from "./joinedLinks";
 
 /**
  * Tell what may move over a time so that frames go where additions want them, and what stays.
  *
- * It is what the additions let move, as far as nothing else decides it. A root that a base or a way
- * places stays, because that place has an owner. One that something carries goes with what carries it:
- * the relation has to hold on, and what it lets move may move as well. Where a held link would be
- * moved, the joints that lead to it may give way too, so that it stays.
+ * It is what the additions let move, as far as nothing else decides it. A root that a way places
+ * stays, because that place has an owner. One that a base places moves only for an addition over a
+ * frame that no joint parts from it, since such an addition is stated over that very base. One that
+ * something carries goes with what carries it: the relation has to hold on, and what it lets move may
+ * move as well. Whatever a relation holds to a led link all along goes with it by its own joints. Where another
+ * held link would be moved, the joints that lead to it may give way too, so that it stays.
  *
  * @param additions Numbers of the additions.
- * @param own Bodies of the step. Any other one is finished or has not come yet.
+ * @param own Bodies that are led together. Any other one stays where it is.
  */
 export function openForRaise(
   timed: ITimed,
@@ -39,6 +44,12 @@ export function openForRaise(
   );
   const holds: Set<number> = new Set();
   const found: Map<number, IFound> = new Map();
+  /** Whether an addition names a frame that no joint parts from the root of a body. */
+  const isOverRoot = (number: number, body: number): boolean => {
+    const { statement, frames } = staging.statements[number]!;
+    return statement.type === "addition" &&
+      statement.on.filter(({ type }) => type === "frame").some((_, index) => rootOfFrame(staging, frames[2 * index]!) === body);
+  };
   const visit = (statement: number): void => {
     for (const { body, root, coordinates } of reads.statements[statement]!.may) {
       if (!own.has(body)) continue;
@@ -50,11 +61,11 @@ export function openForRaise(
         ({ by }) => by,
       );
       const isOpen: boolean = root && !staging.bodies[body]!.fixed && given.every(
-        (by) => by === "rest" || typeof by === "number",
+        (by) => by === "rest" || typeof by === "number" || (by === "base" && isOverRoot(statement, body)),
       );
       found.set(body, { free, moves, root: isOpen || known?.root === true });
       if (!isOpen || known?.root === true) continue;
-      const isCarried: boolean = given.some((by) => by !== "rest") ||
+      const isCarried: boolean = given.some((by) => typeof by === "number") ||
         pieces.some((one) => one.body === body && one.holder !== -1 && overlapInTime(one.interval, interval));
       if (!isCarried) continue;
       for (const [other, resolved] of staging.statements.entries()) {
@@ -71,32 +82,40 @@ export function openForRaise(
       }
     }
   };
-  const targeted: Set<string> = new Set();
+  const targeted: IAutoMovieResolvedFrameFixed[] = [];
   for (const addition of additions) {
     visit(addition);
     const { statement, frames } = staging.statements[addition]!;
     if (statement.type !== "addition") continue;
-    let frameIndex: number = 0;
-    for (const on of statement.on) {
-      if (on.type !== "frame") continue;
-      const rigid = rigidFrame(frames[2 * frameIndex]!);
-      ++frameIndex;
-      if (rigid !== null && rigid.body >= 0)
-        targeted.add(`${rigid.body}/${rigid.link}`);
-    }
+    statement.on.filter(({ type }) => type === "frame").forEach((_, index) => {
+      const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(
+        frames[2 * index]!,
+      );
+      if (rigid !== null && rigid.body >= 0) targeted.push(rigid);
+    });
   }
-
-  const isTargetedRelation = (
-    statement: number,
-    body: number,
-    link: number,
-    time: IAutoMovieMotionInterval,
-  ): boolean => {
-    const { statement: decl } = staging.statements[statement]!;
-    if (decl.type !== "relation") return false;
-    if (interval.start < time.start || time.end < interval.end) return false;
-    return targeted.has(`${body}/${link}`);
-  };
+  const joined: ReturnType<typeof joinedLinks> = joinedLinks(
+    timed,
+    pieces,
+    targeted,
+    interval,
+  );
+  // The body on the other side goes along by what the relation lets move of it, or else by all that leads there.
+  for (const { body, statement, coordinates } of joined.links) {
+    if (!own.has(body)) continue;
+    const stated: Int32Array | undefined = reads.statements[statement]!.may.find(
+      (one) => one.body === body,
+    )?.coordinates;
+    const opened: IFound = found.get(body) ??
+      { free: freeCoordinates(timed, pieces, body, interval), moves: new Set<number>(), root: false };
+    for (const one of coordinates)
+      if (
+      stated === undefined ||
+      stated.includes(one)
+    )
+      opened.moves.add(one);
+    found.set(body, opened);
+  }
 
   const held: AutoMovieKinematicsMotionAddition.IHeldLink[] = [];
   const unknowns: IAutoMovieResolvedPart.IUnknown[] = [];
@@ -104,11 +123,14 @@ export function openForRaise(
     const { free, moves, root } = found.get(body)!;
     if (!root && moves.size === 0) continue;
     const { rig } = staging.bodies[body]!;
-    for (const { statement, link, interval: time } of tiedLinks(timed, pieces, body, interval)) {
+    for (
+      const { statement, link, interval: time } of
+      tiedLinks(timed, pieces, body, interval)
+    ) {
       if (holds.has(statement)) continue;
       // Enforce full-interval relations on directly targeted links via `holds` instead of a 6-DOF
       // `held` pin so open directions (e.g. surface slides) and co-targeted clasps move legally.
-      if (isTargetedRelation(statement, body, link, time)) {
+      if (joined.statements.has(statement)) {
         holds.add(statement);
         continue;
       }
@@ -119,7 +141,11 @@ export function openForRaise(
     unknowns.push({ body, root, coordinates: Int32Array.from(moves).sort() });
   }
   return {
-    part: { statements: Int32Array.from(holds).sort(), unknowns, after: new Int32Array(0) },
+    part: {
+      statements: Int32Array.from(holds).sort(),
+      unknowns,
+      after: new Int32Array(0),
+    },
     held,
   };
 }

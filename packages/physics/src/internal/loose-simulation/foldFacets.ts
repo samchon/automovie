@@ -13,13 +13,20 @@ import type { ILooseMate } from "./ILooseMate";
 import type { ILooseSheet } from "./ILooseSheet";
 import { readFold } from "./readFold";
 import { readSide } from "./readSide";
+import { squared } from "./squared";
 
 const { cross, dot, sub } = AutoMovieGeometrySolidVector;
 
 /** Share of a side by which the ends of one that two triangles have in common may differ. It is rounding. */
 const SAME: number = 1 / 1_073_741_824;
 
-/** Cosine beyond which two triangles lie in one bend, 60 degrees. A guess: a sharper one is a fold, over which no curvature goes on. */
+/**
+ * Cosine beyond which two triangles lie in one bend, 60 degrees. A sharper one is a fold, over which no curvature goes on.
+ *
+ * The curvature takes the angle `θ` between two triangles for the jump `2 tan(θ / 2)` of the slope across their side. At
+ * 60 degrees the two differ by a tenth, 1.047 against 1.155, and more beyond. The limit has no unit, so no rescaling changes
+ * it, and it acts only on triangles at a free side.
+ */
 const BENT: number = 1 / 2;
 
 /**
@@ -92,8 +99,7 @@ export function foldFacets(
         const way: AutoMovieVector3Tuple = sub(end, ends[against ? k : 1 - k]);
         return sum + dot(way, way);
       }, 0);
-      if (off <= (SAME *
-        length) ** 2 && dot(sub(d, a), inward) < 0)
+      if (off <= squared(SAME * length) && dot(sub(d, a), inward) < 0)
         joined.push([facet, other]);
     }
   }

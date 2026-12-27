@@ -5,35 +5,80 @@ import { pair } from "./pair";
 import { shoulders } from "./shoulders";
 
 /** A one-sided smile with closed lips. */
-function smirk(leading: "Left" | "Right", other: "Left" | "Right", eye: "eyeWide" | "eyeSquint"): IExpression {
+function smirk(
+  leading: "Left" | "Right",
+  other: "Left" | "Right",
+  eye: "eyeWide" | "eyeSquint",
+): IExpression {
   return {
-    intensity: 0.7, times: [0.2, 1.2, 0.35],
-    shows: { [`mouthSmile${leading}`]: 0.65, [`mouthDimple${leading}`]: 0.45, [`cheekSquint${leading}`]: 0.25, [`${eye}${other}`]: 0.15, mouthClose: 0.5 },
+    intensity: 0.7,
+    times: [0.2, 1.2, 0.35],
+    shows: {
+      [`mouthSmile${leading}`]: 0.65,
+      [`mouthDimple${leading}`]: 0.45,
+      [`cheekSquint${leading}`]: 0.25,
+      [`${eye}${other}`]: 0.15,
+      mouthClose: 0.5,
+    },
   };
 }
 
 /** A smile that reaches the eyes. */
 const GENUINE: IExpression = {
-  intensity: 0.75, times: [0.3, 1.5, 0.65], shows: { ...pair({ mouthSmile: 0.75, mouthDimple: 0.2 }), jawOpen: 0.12 },
-  follow: { lag: 0.04, linger: 0.1, shows: pair({ cheekSquint: 0.65, eyeSquint: 0.45 }) },
+  intensity: 0.75,
+  times: [0.3, 1.5, 0.65],
+  shows: { ...pair({ mouthSmile: 0.75, mouthDimple: 0.2 }), jawOpen: 0.12 },
+  follow: {
+    lag: 0.04,
+    linger: 0.1,
+    shows: pair({ cheekSquint: 0.65, eyeSquint: 0.45 }),
+  },
 };
 
-const ASTONISHED: IShown = { ...pair({ browOuterUp: 0.85, eyeWide: 0.85 }), browInnerUp: 0.85 };
+const ASTONISHED: IShown = {
+  ...pair({ browOuterUp: 0.85, eyeWide: 0.85 }),
+  browInnerUp: 0.85,
+};
 
 /** A slow blink of heavy lids. */
-const HEAVY: IExpression.IBlinks = { count: 1, gap: 0, close: 0.18, dwell: 0.35, open: 0.26 };
+const HEAVY: IExpression.IBlinks = {
+  count: 1,
+  gap: 0,
+  close: 0.18,
+  dwell: 0.35,
+  open: 0.26,
+};
 
 /** The eyes go down and to the right, and a pressed smile follows. */
 const EMBARRASSED: IExpression = {
-  intensity: 0.7, times: [0.5, 1.8, 0.5], shows: {}, turns: { "head.flexion": 10, ...eyesTurned({ down: 20, left: -15 }) },
-  follow: { lag: 0.2, linger: 0.2, shows: { mouthSmileRight: 0.45, mouthSmileLeft: 0.4, ...pair({ mouthPress: 0.5 }) } },
+  intensity: 0.7,
+  times: [0.5, 1.8, 0.5],
+  shows: {},
+  turns: { "head.flexion": 10, ...eyesTurned({ down: 20, left: -15 }) },
+  follow: {
+    lag: 0.2,
+    linger: 0.2,
+    shows: {
+      mouthSmileRight: 0.45,
+      mouthSmileLeft: 0.4,
+      ...pair({ mouthPress: 0.5 }),
+    },
+  },
   blinks: { count: 2, gap: 0.22, close: 0.075, dwell: 0.02, open: 0.155 },
 };
 
-const EXHAUSTED: IExpression = { intensity: 0.75, times: [0.8, 3, 0.8], shows: { ...pair({ eyeDroop: 0.6, mouthFrown: 0.2 }), jawOpen: 0.12 }, blinks: HEAVY };
+const EXHAUSTED: IExpression = {
+  intensity: 0.75,
+  times: [0.8, 3, 0.8],
+  shows: { ...pair({ eyeDroop: 0.6, mouthFrown: 0.2 }), jawOpen: 0.12 },
+  blinks: HEAVY,
+};
 
 const BORED = {
-  intensity: 0.7, times: [0.8, 3, 0.8], shows: { ...pair({ eyeDroop: 0.55, mouthFrown: 0.15 }), mouthShrugLower: 0.2 }, blinks: { ...HEAVY, dwell: 0.25 },
+  intensity: 0.7,
+  times: [0.8, 3, 0.8],
+  shows: { ...pair({ eyeDroop: 0.55, mouthFrown: 0.15 }), mouthShrugLower: 0.2 },
+  blinks: { ...HEAVY, dwell: 0.25 },
 } as const satisfies IExpression;
 
 /** Faces by their names. All weights, degrees and seconds are chosen. */

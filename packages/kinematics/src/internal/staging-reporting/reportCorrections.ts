@@ -12,6 +12,7 @@ import { addOpponents } from "./addOpponents";
 import { clipTimes } from "./clipTimes";
 import { compareCoordinate } from "./compareCoordinate";
 import { compareRoot } from "./compareRoot";
+import { isSameCurve } from "./isSameCurve";
 import { rigCoordinate } from "./rigCoordinate";
 
 /**
@@ -23,15 +24,18 @@ import { rigCoordinate } from "./rigCoordinate";
  * empty.
  *
  * @param reads What each statement reads.
+ * @param only Bodies with a base whose growth time the report has to explain.
  */
 export function reportCorrections(
   { context, held }: IReportBasis,
   reads: IAutoMovieResolvedReads,
+  only?: ReadonlySet<number>,
 ): readonly IAutoMovieStagingReportCorrection[] {
   const { laid, motion, staging } = context;
   if (laid === null) return [];
   const { tolerance } = staging.staging;
   return motion.bodies.flatMap((body, number) => {
+    if (only && !only.has(number)) return [];
     const { rig } = body;
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval).flatMap((
       one,
@@ -62,6 +66,7 @@ export function reportCorrections(
     number: number,
     { start, end }: IAutoMovieMotionInterval,
   ): readonly IAutoMovieStagingOpponent[] {
+    if (only) return [];
     return held
       .filter(({ second, statement }) => second >= start && second <= end && reads.statements[statement]!.unknowns.some((
         { body },
@@ -71,7 +76,7 @@ export function reportCorrections(
   }
 }
 
-/** Whether a coordinate keeps one number in both motions. */
+/** Whether both motions write a coordinate by the same numbers, which most of them do. */
 function isSameNumber(
   played: IAutoMovieStagedMotion,
   laid: IAutoMovieStagedMotion,
@@ -79,7 +84,11 @@ function isSameNumber(
   coordinate: number,
 ): boolean {
   const [a, b] = [played.bodies[number]!, laid.bodies[number]!];
-  return a.coordinates[coordinate]! < 0 &&
-    b.coordinates[coordinate]! < 0 &&
-    a.still[coordinate] === b.still[coordinate];
+  const [own, before]: readonly [number, number] = [
+    a.coordinates[coordinate]!,
+    b.coordinates[coordinate]!,
+  ];
+  return own < 0 || before < 0
+    ? own < 0 && before < 0 && a.still[coordinate] === b.still[coordinate]
+    : isSameCurve(played.curves[own]!, laid.curves[before]!);
 }

@@ -15,6 +15,7 @@ import type {
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
+import { readSum } from "../staging-reading/readSum";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipHold } from "./IClipHold";
@@ -47,9 +48,10 @@ export function writeClipStatements(
   pace: number,
 ): readonly IAutoMovieStagingStatement[] {
   const { location } = rig.rig;
+  const offset: number = readSum(from.offset ?? 0);
   const instant = (second: number): IAutoMovieInstantNamed => ({
     ...from,
-    offset: (from.offset ?? 0) + second * pace,
+    offset: offset + second * pace,
   });
   const during: IAutoMovieStagingInterval = {
     type: "interval",
@@ -57,10 +59,12 @@ export function writeClipStatements(
     to: clip.duration > 0 ? instant(clip.duration) : null,
   };
 
+  const counts = new Uint32Array(touches.length);
   const relations: readonly IAutoMovieStagingRelation[] = spans.map(
     ({ contact, during: { start, end } }, index) => {
       const { entry, site }: IClipTouch = touches[contact]!;
-      const before: number = spans.slice(0, index).filter((span) => span.contact === contact).length;
+      const before: number = counts[contact]!;
+      counts[contact] = before + 1;
       const hold: IAutoMovieDirections | undefined = entry.hold && restClipHold(entry.hold, holds[index]!);
       // Fitted `rested` x/z values are absolute ground coordinates on `a`, while `meet: "surfaces"`
       // measures x/z as slip since `from`. For a point site whose x or z rested on a fitted spot,

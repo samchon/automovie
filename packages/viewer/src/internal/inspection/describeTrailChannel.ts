@@ -11,15 +11,11 @@ import { formatQuantity } from "./formatQuantity";
  *
  * @param channel The channel.
  * @param index The sample's index in the trail.
- * @param seconds The sample's film second.
  */
 export function describeTrailChannel(
   channel: IAutoMovieInspectionTrailChannel,
   index: number,
-  seconds: number,
 ): string {
-  if (channel.invalid?.includes(seconds) === true)
-    return "not a finite number here";
   const absent: string = "no value here";
   const { resolution } = channel;
   // The unit of a pure number is not worth printing.

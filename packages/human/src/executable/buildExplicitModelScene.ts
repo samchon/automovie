@@ -16,8 +16,8 @@ import { createHumanMatrixStage } from "./createHumanMatrixStage";
  * Draw one explicit model on the stage of the posed inspections.
  *
  * The model arrives at run time, so a comparison mesh stays outside the
- * package. A fixed view then shows it and a prepared figure under the same
- * light, lens and crop. The model must use the figure frame: metres, +X
+ * package. A fixed view then shows it and a prepared figure without finish under
+ * the same light, lens and crop. The model must use the figure frame: metres, +X
  * forward and +Y up.
  *
  * @param model Model to draw.
@@ -35,7 +35,7 @@ export function buildExplicitModelScene(
     throw error;
   }
   const { scene, camera, centre, size, response }: IHumanMatrixStage =
-    createHumanMatrixStage(model.id, instance.model.object);
+    createHumanMatrixStage(model.id, instance.model.object, { form: true });
   camera.position
     .copy(centre)
     .add(new THREE.Vector3(0, 0, humanCaptureSphereDistance(size / 2)));

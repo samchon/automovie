@@ -10,6 +10,7 @@ import { CONSOLE_REFERENCE } from "../../internal/table-geometry/CONSOLE_REFEREN
 import { CONSOLE_SIZES } from "../../internal/table-geometry/CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "../../internal/table-geometry/CONSOLE_UNITS";
 import { createConsoleArchetype } from "../../internal/table-geometry/createConsoleArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A control console: a work surface before a hollow equipment bay. */
 export namespace AutoMovieArchetypeConsole {
@@ -96,7 +97,10 @@ export namespace AutoMovieArchetypeConsole {
   > = CONSOLE_SIZES;
 
   /** Source location, required mass, width option and any other size. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

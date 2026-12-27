@@ -34,8 +34,7 @@ export function listUndrawnBodies(
     const clip = readBoundFormationClip(object);
     if (clip !== null) {
       // Bone-segments draws crowds whose baked clip carries bone segments.
-      if (bodies === null && (clip.bones?.length ?? 0) > 0)
-        return;
+      if (bodies === null && (clip.bones?.length ?? 0) > 0) return;
       // Each batch of the crowd is a mesh of its own.
       const crowd: THREE.Object3D = object.parent ?? object;
       if (!crowds.has(crowd))
@@ -45,7 +44,8 @@ export function listUndrawnBodies(
     }
     // What has no joint, such as a cup, has no pose to miss.
     const rigged: boolean = (object[RIG_PLACES]?.bones.length ?? 0) > 0;
-    const skinned: boolean = isSkinnedMesh(object) && !seen.has(object.skeleton);
+    const skinned: boolean = isSkinnedMesh(object) &&
+      !seen.has(object.skeleton);
     if (isSkinnedMesh(object)) seen.add(object.skeleton);
     if (bodies !== null && (rigged || skinned))
       paths.push(readRenderInspectionPath({ root: scene, object }));

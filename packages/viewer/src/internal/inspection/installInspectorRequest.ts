@@ -2,7 +2,10 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieMark,
 } from "@automovie/interface";
-import { AutoMovieRenderDraw, type IAutoMovieRenderDrawScene } from "@automovie/render";
+import {
+  AutoMovieRenderDraw,
+  type IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 
 import type { IInspectorLive } from "./IInspectorLive";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";

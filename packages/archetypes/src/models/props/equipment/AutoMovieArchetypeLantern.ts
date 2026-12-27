@@ -3,8 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createLanternArchetype } from "../../../internal/practical-lighting/createLanternArchetype";
+import { drawLantern } from "../../../internal/practical-lighting/drawLantern";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
 /**
@@ -17,7 +21,8 @@ export namespace AutoMovieArchetypeLantern {
    *
    * The `grip` and `hook` share the bail wire centre. The upward `light` socket
    * is at the burner inside the hollow glass globe. The `bail` turns back about
-   * the fount's rim until it lies on the floor.
+   * the fount's rim until it lies on the floor. Use `detail: "high"` to show the
+   * beads of its tank, the blown globe and the draught hood of its cap.
    *
    * @param params Source location, optional scene ID, explicit fount height
    *   and bail wire diameter, and the sizes of a `specimen`, each of which it
@@ -32,7 +37,13 @@ export namespace AutoMovieArchetypeLantern {
     AutoMovieArchetypeLantern.Affordance,
     AutoMovieArchetypeLantern.Dimension
   > {
-    return createLanternArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createLanternArchetype(own, seed),
+      detail,
+      HAND_LIGHT_DRESSES.lantern,
+      drawLantern,
+    );
   }
 
   /** Dimensions resolved in the shared practical-light draw. */
@@ -48,7 +59,7 @@ export namespace AutoMovieArchetypeLantern {
    * Source location, optional ID, explicit fount height and bail wire diameter
    * in metres, and the sizes of a `specimen`.
    */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

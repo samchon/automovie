@@ -1,6 +1,7 @@
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import {
   useEffect,
+  useMemo,
   useRef,
   useSyncExternalStore,
   type JSX,
@@ -9,7 +10,7 @@ import {
 
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovieViewerInspectorAction";
-import { formatInspectorSecond } from "../inspection/formatInspectorSecond";
+import { prepareInspectorSecond } from "../inspection/prepareInspectorSecond";
 import { readInspectorEventTime } from "../inspection/readInspectorEventTime";
 import { stopInspectorTime } from "../inspection/stopInspectorTime";
 import { InspectorSlider } from "./InspectorSlider";
@@ -56,7 +57,16 @@ export function InspectorTimeReadout(
     playhead.seek(next);
     dispatch({ type: "time", seconds: playhead.getSnapshot().seconds });
   }
-  const second: string = `${formatInspectorSecond(seconds, fps)} seconds`;
+  // A number format is slow to open, so the clock keeps its own while it runs.
+  const say: (seconds: number) => string = useMemo(
+    (): ((seconds: number) => string) => prepareInspectorSecond(fps),
+    [fps],
+  );
+  const show: (seconds: number) => string = useMemo(
+    (): ((seconds: number) => string) => prepareInspectorSecond(fps, true),
+    [fps],
+  );
+  const second: string = `${say(seconds)} seconds`;
   return (
     <>
       <div className="am-scrubber">
@@ -87,8 +97,7 @@ export function InspectorTimeReadout(
         {props.ticks}
       </div>
       <output className="am-clock">
-        {formatInspectorSecond(seconds, fps, true)} /{" "}
-        {formatInspectorSecond(durationSeconds, fps, true)} s
+        {show(seconds)} / {show(durationSeconds)} s
       </output>
     </>
   );

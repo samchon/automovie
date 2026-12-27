@@ -14,9 +14,9 @@ Shares of a pass become instants through `shareOf`, which only places the author
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach (`AutoMovieMotionPassage.ts:193`), alongside staged walks with `shift`, `beside` and `carrier`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach. The case of four ends that take turns fails in kinematics, and no small case plays `shift` or `beside`.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.repeat
 
@@ -34,9 +34,9 @@ The only repetition is one naming instant per authored pass. Shares, values and 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` and `AutoMovieMotionPassage.bodies.test.ts:28` observe touches, bends, joint bases, push-ups of two people, `symmetries` of a part, `named` frames of a position, and a missed position finding (`AutoMovieMotionPassage.ts:310`). Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPassage.test.ts` observes touches in a pass and over the border of two, bends, joint bases, an end at its target, `symmetries` of a part, `named` frames of a position and a missed position finding. No case observes the `balanced` weight of a pass.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.jump
 
@@ -54,7 +54,7 @@ The moment of the air pose is declared as a share `between` `leave` and `land`. 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints`, and `free` of the poses, a person jumping, and the finding for a landing that cannot be met (`AutoMovieMotionPassage.ts:398`). Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@ Each beat counts from the one before by name. The builder maps beats, contacts a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` and staged cases observe courses of people and walkers as well as the finding for beats or contacts that cannot be met (`AutoMovieMotionPassage.ts:513`). Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met.
 
 - satisfied: true
 
@@ -94,7 +94,7 @@ The facing and times are inputs; the only fixed value opens `turnY` of a pivot, 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` and `cases/staged/pivotsTo.ts:27` observe a walker and people turning with and without a stated hold, an authored `approach`, empty `balanced`, and the finding for a facing that cannot be reached (`AutoMovieMotionPassage.ts:578`). Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPassage.test.ts` plays a walker that turns on its feet with and without a stated hold, an authored `approach`, empty `balanced` and the finding for a facing that cannot be reached.
 
 - satisfied: true
 
@@ -114,6 +114,6 @@ The carrier path is passed into one path statement unchanged and no seat or offs
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` and `cases/staged/ridingCases.ts` observe riders on carts, mounts and vehicles, non-empty `balanced`, a seated `pose`, and the finding for a missed seat (`AutoMovieMotionPassage.ts:624`). Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPassage.test.ts` plays a rider that goes along with a cart, non-empty `balanced`, a seated `pose` and the finding for a missed seat.
 
 - satisfied: true

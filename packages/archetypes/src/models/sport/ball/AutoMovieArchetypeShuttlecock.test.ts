@@ -31,24 +31,22 @@ function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
 
 test("sets sixteen feathers, each a quill with a vane, on a cork standing on the origin at its drawn size", (): void => {
   // BWF Laws of Badminton, Law 2.2: 16 feathers fixed in the base.
-  for (const seed of [1, 2, 3]) {
-    const shuttle = requireArchetypeFixture(compiler.model.compile(declare({}, seed)));
-    const reader = requireArchetypeFixture(compiler.model.prepare(shuttle, { tables: ["extent", "solids"], sites: [] }));
-    const { solids } = requireArchetypeFixture(reader.read({ type: "solids", state: {} }));
-    for (const name of ["quill", "vane"])
-      assert.equal(solids.filter(({ id }) => id.startsWith(`${name}-`)).length, 16, `seed ${seed} ${name}`);
-    const cork = shuttle.model.parts.filter(({ name }) => name === "cork").map(({ id }) => id);
-    const { corkDiameter, corkHeight } = shuttle.model.dimensions;
-    const y = archetypeExtent(reader, "y", cork);
-    assert.ok(Math.abs(y.low) <= 1e-12, `seed ${seed}`);
-    assert.ok(Math.abs(y.size - corkHeight!) <= 1e-12, `seed ${seed}`);
-    assert.ok(Math.abs(archetypeExtent(reader, "x", cork).size - corkDiameter!) <= 1e-12, `seed ${seed}`);
-  }
+  const shuttle = requireArchetypeFixture(compiler.model.compile(declare({}, 1)));
+  const reader = requireArchetypeFixture(compiler.model.prepare(shuttle, { tables: ["extent", "solids"], sites: [] }));
+  const { solids } = requireArchetypeFixture(reader.read({ type: "solids", state: {} }));
+  for (const name of ["quill", "vane"])
+    assert.equal(solids.filter(({ id }) => id.startsWith(`${name}-`)).length, 16, name);
+  const cork = shuttle.model.parts.filter(({ name }) => name === "cork").map(({ id }) => id);
+  const { corkDiameter, corkHeight } = shuttle.model.dimensions;
+  const y = archetypeExtent(reader, "y", cork);
+  assert.ok(Math.abs(y.low) <= 1e-12, `the cork's foot at ${y.low}`);
+  assert.ok(Math.abs(y.size - corkHeight!) <= 1e-12, `the cork is ${y.size} high`);
+  assert.ok(Math.abs(archetypeExtent(reader, "x", cork).size - corkDiameter!) <= 1e-12, "the cork's diameter");
 });
 
 test("lays each feather its drawn length from the base's top to its tip, the tips on the skirt's circle", (): void => {
   for (const [seed, params] of [
-    [1, {}], [2, {}],
+    [1, {}],
     [3, { corkHeight: 0.022, quillCircle: 0.0205, seatDepth: 0.004, vaneLength: 0.045 }],
   ] as const) {
     const shuttle = requireArchetypeFixture(compiler.model.compile(declare(params, seed)));

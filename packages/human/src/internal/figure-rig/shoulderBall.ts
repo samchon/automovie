@@ -29,7 +29,9 @@ export function shoulderBall(
   const { axis, side: across } = armBall(side);
   const { flexion, abduction } = stated ?? {};
   const sided = ({ min, max }: IHumanAngleRange): IAutoMovieRigRange =>
-    side === "right" ? { least: min, most: max } : { least: 0 - max, most: 0 - min };
+    side === "right"
+      ? { least: min, most: max }
+      : { least: 0 - max, most: 0 - min };
   /** The angle beside the girdle at which the arm stands at a raise against the trunk. */
   const beside = (raise: number): number =>
     raise - (girdle
@@ -42,9 +44,14 @@ export function shoulderBall(
     type: "ball",
     axis,
     side: across,
-    x: { range: flexion ? { least: flexion.min, most: flexion.max } : WHOLE, rest: 0 },
+    x: {
+      range: flexion ? { least: flexion.min, most: flexion.max } : WHOLE,
+      rest: 0,
+    },
     y: {
-      range: abduction ? sided({ min: abduction.min, max: beside(abduction.max) }) : WHOLE,
+      range: abduction
+        ? sided({ min: abduction.min, max: beside(abduction.max) })
+        : WHOLE,
       rest: 0,
     },
     twist: { range: sided(twist!), rest: 0 },

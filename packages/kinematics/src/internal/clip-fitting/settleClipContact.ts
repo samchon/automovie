@@ -79,7 +79,7 @@ export function settleClipContact(
       hold.y = { type: "held", value: 0 };
     }
   }
-  if (scale !== undefined && !(scale > 0))
+  if (scale !== undefined && scale <= 0)
     add("range", ["scale"], scale, "A factor above 0", `The factor is ${scale}. That of the whole fit is taken.`, "State a factor above 0.");
   const { scale: _, ...bare } = contact;
   const settled: IAutoMovieClipContact = {
@@ -89,7 +89,7 @@ export function settleClipContact(
   };
 
   if (when.type === "found") {
-    if (!(when.speed > 0)) {
+    if (when.speed <= 0) {
       add(
         "range",
         ["when", "speed"],

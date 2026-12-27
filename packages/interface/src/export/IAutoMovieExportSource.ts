@@ -115,6 +115,13 @@ export namespace IAutoMovieExportSource {
     readonly channels?: readonly IChannel[];
 
     /**
+     * Source seconds at which the value before may differ from the value from
+     * there on. A producer that knows them saves the reading of both limits at
+     * every other key. Omitted, any key may be one.
+     */
+    readonly breaks?: readonly number[];
+
+    /**
      * Evaluate every channel at one source time. Return arrays in channel
      * order, borrowed until the next call. The two limits are distinct from
      * the value at the cut and must use the exact cut, never a time offset.
@@ -180,6 +187,7 @@ export namespace IAutoMovieExportSource {
      * All channels must agree with their law at the union of those times
      * and the span boundaries. Checking n unique times costs 3n - 2 samples
      * including their in-span limits, before refinement or derivative reads.
+     * A clip with `breaks` reads the limits of those alone.
      */
     readonly times: readonly number[];
   }

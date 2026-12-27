@@ -1,13 +1,16 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 /**
- * Tell whether a staging can ask for any solid clearance or surface-touch check.
+ * Tell whether the staging needs shapes prepared or distances measured.
  *
- * Returns `false` when no shared clearance is declared, no rig declares internal
- * solid relations, and no statement asks for a meeting or clearance/inside measure
- * (or when no body carries any solids at all).
+ * A passage still needs its shape findings. It supplies no distance to enforce,
+ * and any resistance to motion belongs to the loose body simulation. A different
+ * meeting can still apply to another pair or at another time.
  */
-export function needsSolids(staging: IAutoMovieResolvedStaging): boolean {
+export function needsSolids(
+  staging: IAutoMovieResolvedStaging,
+  purpose: "prepare" | "measure" = "prepare",
+): boolean {
   let hasSolid: boolean = false;
   for (let i: number = 0; i < staging.bodies.length; ++i) {
     const { rig } = staging.bodies[i]!.rig;
@@ -24,9 +27,12 @@ export function needsSolids(staging: IAutoMovieResolvedStaging): boolean {
   for (let i: number = 0; i < staging.bodies.length; ++i)
     if ((staging.bodies[i]!.rig.rig.relations?.length ?? 0) > 0) return true;
   for (let i: number = 0; i < staging.statements.length; ++i) {
-    const resolved = staging.statements[i]!;
-    if (resolved.sets.length > 0) return true;
-    if (resolved.statement.type === "meeting") return true;
+    const { statement, sets }: IAutoMovieResolvedStaging["statements"][number] = staging.statements[i]!;
+    if (statement.type === "meeting") {
+      if (purpose === "measure" && statement.law.type === "pass") continue;
+      return true;
+    }
+    if (sets.length > 0) return true;
   }
   return false;
 }

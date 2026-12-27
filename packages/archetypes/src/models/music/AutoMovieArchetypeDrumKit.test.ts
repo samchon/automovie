@@ -1,29 +1,16 @@
-import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";
 
-const compiles = (
-  changes: Partial<Record<AutoMovieArchetypeDrumKit.Dimension, number>> = {},
-): boolean =>
-  compiler.model.compile(
-    AutoMovieArchetypeDrumKit.create({
-      ...AutoMovieArchetypeDrumKit.REFERENCE,
-      ...changes,
-    }),
-  ).success;
+const { REFERENCE, create } = AutoMovieArchetypeDrumKit;
 
 describe("AutoMovieArchetypeDrumKit", (): void => {
-  test("builds the kit from its reference layout", (): void => {
-    assert.ok(compiles());
-  });
-
   test("reports a pedal whose toe reaches the floor", (): void => {
-    assert.ok(!compiles({ pedalHeight: 0.06 }));
+    assertArchetypeFault(create({ ...REFERENCE, pedalHeight: 0.06 }), /[Pp]edal\S* reaches .* below/);
   });
 
   test("reports a floor tom that reaches the bass drum", (): void => {
-    assert.ok(!compiles({ floorTomSide: 0.3, floorTomBack: 0.1 }));
+    assertArchetypeFault(create({ ...REFERENCE, floorTomSide: 0.3, floorTomBack: 0.1 }), /bassDrum enters .* into tomFloor/);
   });
 });

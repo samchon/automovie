@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
+import{ WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_BUILD } from "../../../internal/field-and-court/WATER_POLO_GOAL_BUILD";
 import { WATER_POLO_GOAL_UNITS } from "../../../internal/field-and-court/WATER_POLO_GOAL_UNITS";
 import { createWaterPoloGoalArchetype } from "../../../internal/field-and-court/createWaterPoloGoalArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 
 /** A floating water polo goal with its frame, floats and net. */
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
    * federation. The net, its stays and the floats are `build`. The net's cords are
    * stiff; with a measured `mesh` the netting hangs limp and gives under a ball.
    *
+   * Use `detail: "high"` for bars with rolled corners and foam floats in welded covers.
+   *
    * @param params The pocket's depth and the goal's mass; the rules fix the rest.
    * @param seed The draw's seed.
    * @returns The model declaration.
@@ -32,7 +37,12 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     AutoMovieArchetypeWaterPoloGoal.Affordance,
     AutoMovieArchetypeWaterPoloGoal.Dimension
   > {
-    return createWaterPoloGoalArchetype(params, seed);
+    const { detail, ...goal } = params;
+    return dressModel(
+      createWaterPoloGoalArchetype(goal, seed),
+      detail,
+      COURT_DRESSES.waterPoloGoal,
+    );
   }
 
   /**
@@ -104,9 +114,10 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export const BUILD: Readonly<IBuild> = WATER_POLO_GOAL_BUILD;
 
   /** The author states the pocket's depth and the mass. */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "drop" | "run" | "slope">, number>
-  > {
+  export interface IParams
+    extends
+      Partial<Record<Exclude<Dimension, "drop" | "run" | "slope">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

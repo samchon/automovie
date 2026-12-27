@@ -9,8 +9,6 @@ import { SLED_MODELS } from "./SLED_MODELS";
 import { SLED_UNITS } from "./SLED_UNITS";
 import { declareSled } from "./declareSled";
 
-type Dimension = AutoMovieArchetypeSled.Dimension;
-
 /** Declare a push sled. */
 export function createSledArchetype(
   params: AutoMovieArchetypeSled.IParams,
@@ -45,3 +43,5 @@ export function createSledArchetype(
     },
   }, { id, location, colors });
 }
+
+type Dimension = AutoMovieArchetypeSled.Dimension;

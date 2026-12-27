@@ -4,7 +4,7 @@ import type { AutoMovieRenderInspectionMaterial } from "../../scene/inspection/A
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
-import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import { listRenderPasses } from "../render-passes/listRenderPasses";
 import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
@@ -25,6 +25,13 @@ export function colorInspectionObjects(
     props.shade,
     props.passes,
   ).recolor;
+  const colours: {
+    readonly matches: ReturnType<typeof prepareInspectionPatterns>;
+    readonly color: number;
+  }[] = props.color.map(({ pattern, color }) => ({
+    matches: prepareInspectionPatterns([pattern]),
+    color,
+  }));
   const swaps: IColorInspectionObjectsImplementationSwap[] = [];
   const made: THREE.Material[] = [];
   const named: THREE.Mesh[] = [];
@@ -36,9 +43,8 @@ export function colorInspectionObjects(
   try {
     for (const { path, identity, mesh } of props.meshes) {
       let hex: number | null = null;
-      for (const entry of props.color)
-        if (matchInspectionIdentity(path, identity ?? path, entry.pattern))
-          hex = entry.color;
+      for (const { matches, color } of colours)
+        if (matches(path, identity)) hex = color;
       if (hex === null) continue;
       if (recolor === undefined) {
         named.push(mesh);

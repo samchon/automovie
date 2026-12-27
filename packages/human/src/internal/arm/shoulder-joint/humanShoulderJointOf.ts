@@ -1,49 +1,28 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
- * Place the population/frame-transfer proxy once, without skin feedback.
- * Source: Campbell et al. (2009), doi:10.1016/j.jbiomech.2009.03.039.
- * The generic offset uses the publication's physical units. Its acromial
- * marker triad is unavailable here. The forward axis and frontal chord
- * substitute for its long and short bars, so this is a population estimate.
- * Physical publication millimetres receive calibration scale exactly once.
- * The frontal chord must point outward and have nonzero length; malformed
- * frames are refused rather than replaced by a world-axis fallback.
+ * Centre of the left shoulder joint under its acromion.
  *
- * @param acromion Authored left acromial point, calibration mm; not measured AcrLR.
- * @param neck The left side's internal neck-overlap support, calibration mm; not measured Acr2.
- * @param scale Calibration millimetres per physical publication millimetre.
- * @returns The left joint's centre, calibration mm; no skin input is read.
+ * ESTIMATE: Campbell et al. give (12, −49, 6) mm in the local frame of a marker
+ * triad on the acromion of the right shoulder, with a mean error of 12 mm.
+ * We take the first two components along the standing person's forward and
+ * vertical axes and scale them with stature. The neck slope does not locate the joint.
+ *
+ * ESTIMATE: 16 mm inside, square to the median, from 11 to 22 by the sources. No source took it on the bones of standing people. Along
+ * the shoulder blade the acromion ends 8 mm outside the centre: it covers 0.63 of the way from the glenoid to the edge of the greater
+ * tuberosity (https://pmc.ncbi.nlm.nih.gov/articles/PMC9701010), which lies 26 mm outside the centre
+ * (https://pmc.ncbi.nlm.nih.gov/articles/PMC9087463). The blade stands turned by 29 degrees and its point 12 behind the centre.
+ *
+ * @reference Campbell et al. 2009, doi:10.1016/j.jbiomech.2009.03.039.
+ *
+ * @param acromion Left shoulder point: forward, up and to the left, in millimetres.
+ * @param scale Size of the person against the mean adult.
  */
 export function humanShoulderJointOf(
-  acromion: readonly number[],
-  neck: readonly number[],
+  [forward, height, left]: AutoMovieVector3Tuple,
   scale: number,
 ): AutoMovieVector3Tuple {
-  if (
-    acromion.length !== 3 ||
-    neck.length !== 3 ||
-    scale <= 0
-  )
-    throw new Error(
-      "Shoulder generic transfer needs three-coordinate points and positive calibration scale",
-    );
-  const forward: number = acromion[0]!;
-  const height: number = acromion[1]!;
-  // The publication's shoulder is a right one, so the left is reflected on the way in and out.
-  const lateral: number = -acromion[2]!;
-  const dy: number = height - neck[1]!;
-  const dz: number = lateral + neck[2]!;
-  const length: number = Math.hypot(dy, dz);
-  if (dz >= 0)
-    throw new Error(
-      "Shoulder frontal chord must point outward from the internal neck overlap",
-    );
-  const y: AutoMovieVector3Tuple = [0, -dz / length, dy / length];
-  const z: AutoMovieVector3Tuple = [0, -y[2], y[1]];
-  return [
-    forward + scale * 12,
-    height + scale * (-49 * y[1] + 6 * z[1]),
-    -(lateral + scale * (-49 * y[2] + 6 * z[2])),
-  ];
+  if (scale <= 0)
+    throw new RangeError("Shoulder joint placement needs a positive calibration scale.");
+  return [forward + 12 * scale, height - 49 * scale, left - 16 * scale];
 }

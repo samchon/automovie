@@ -2,10 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -22,26 +23,44 @@ describe("A thing that is hit", (): void => {
   test("it lies until the hit, reaches its place by weight alone, and the end that hit it comes back", (): void => {
     const middle: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
     // Level at 1.5 m/s, it falls for 0.3 s.
-    const target: IAutoMovieVector3 = { x: 0, y: middle.y - (9.81 * 0.3 ** 2) / 2, z: middle.z + 0.45 };
+    const target: IAutoMovieVector3 = { x: 0, y: middle.y - (9.81 * 0.3 * 0.3) / 2, z: middle.z + 0.45 };
+    // The tip's +Y points along the bar. Its round cap touches the flat face on the
+    // world Z axis, so put the cap centre one radius behind that face at contact.
+    const radius = 0.02;
+    const cap = shifted(onPart("arm", "tip"), { y: -radius });
+    const face = middle.z - 0.03;
     const back: IAutoMovieVector3 = { x: 0.1, y: 0.95, z: 0.5 };
     const played = playActs({
       seconds: 2,
       bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.2, at: middle }),
+        // The tip begins 0.2 m behind the ball. At its usual begin the far bar would lie 0.028 m within it.
+        placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 }, values: { lift: 60, bend: -120 } }), placeBox({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.2, at: middle }),
         placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
       ],
       statements: [
         AutoMovieMotionContact.rest({ id: "lies", from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "hits/contact" }, stance: UNSTATED }),
         AutoMovieMotionSport.implementHit({
-          id: "hits", from: STAGE_START, end: onPart("arm", "tip"), target: worldAt({ ...middle, z: middle.z - 0.03 }), windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+          id: "hits", from: STAGE_START, end: cap, target: worldAt({ ...middle, z: face - radius }), windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
           between: { a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.6, delivery: 0.4, finish: 0.3,
           grips: [], holds: null, struck: onPart("ball", "middle"), leaves: { type: "place", target: worldAt(target), arrives: 0.3 }, goes: null, raises: [], ...STANDS,
           returns: [{ end: onPart("arm", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
         }),
       ],
-    });
+    }, ({ motion, reader, report }) => JSON.stringify({
+      impacts: motion.events.filter(({ kind }) => kind === "impact"),
+      pairs: report.pairs.filter(({ a, b }) => a === "ball" || b === "ball"),
+      atContact: (["left", "right"] as const).map((side) =>
+        reader.read({ second: 1, side, rates: true }).bodies.map((one) => one.type === "present"
+          ? { rates: one.rates?.slice(), root: one.velocities?.slice(0, 6) } : null)),
+    }));
     for (const [name, second] of [["turn", 0.6], ["contact", 1], ["finish", 1.3], ["arrival", 1.3], ["end", 1.8]] as const) assertNear(played.second(`hits/${name}`), second, name);
     for (const second of [0, 0.5, 0.99]) assertNear(distanceOf(played.frame("ball", "middle", second).position, middle), 0, `it lies at ${second}`);
+    const arm = played.pose("arm", 1, "left");
+    const tip = arm("tip").position;
+    const elbow = arm("far").position;
+    // Independent from the site's rotation, along the 0.5 m bar.
+    const front = tip.z + radius * (1 - (tip.z - elbow.z) / 0.5);
+    assertNear(front, face, "the cap meets the face");
     assertNear(distanceOf(played.frame("ball", "middle", 1.3).position, target), 0, "target");
     assertNear(distanceOf(played.frame("arm", "tip", 1.8).position, back), 0, "back");
   });

@@ -104,8 +104,20 @@ export function pullThread(
     if (lag > 0) {
       drift =
         ways[w3]! * (places[b]! - before[b]! - places[a]! + before[a]!) +
-        ways[w3 + 1]! * (places[b + 1]! - before[b + 1]! - places[a + 1]! + before[a + 1]!) +
-        ways[w3 + 2]! * (places[b + 2]! - before[b + 2]! - places[a + 2]! + before[a + 2]!);
+        ways[w3 +
+          1]! * (places[b +
+          1]! - before[b +
+          1]! - places[a +
+          1]! +
+          before[a +
+          1]!) +
+        ways[w3 +
+          2]! * (places[b +
+          2]! - before[b +
+          2]! - places[a +
+          2]! +
+          before[a +
+          2]!);
     }
     const prior: number = accum ? own[edge]! * accum[edge]! : 0;
     right[edge] =
@@ -153,7 +165,8 @@ export function pullThread(
     }
   }
   if (closed)
-    pulls[last] = whole[last]! > LEAST * start ? right[last]! / whole[last]! : 0;
+    pulls[last] =
+      whole[last]! > LEAST * start ? right[last]! / whole[last]! : 0;
   for (let edge: number = main - 1; edge >= 0; --edge)
     if (pivots[edge]! > 0)
       pulls[edge] = (right[edge]! -

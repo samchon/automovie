@@ -110,6 +110,7 @@ export function declareVolleyballNet(
       {
         id: "net-twine",
         color: colors.net,
+        drawn: true,
         shape: squareNet<AutoMovieArchetypeVolleyballNet.Dimension>({
           corners: [
             { x: end(-1), y: foot },
@@ -192,7 +193,9 @@ export function declareVolleyballNet(
               { x: 0, y: 0, z: 1 },
               2 * band,
             ),
-            ...([["hemFootLeft", 1], ["hemFootRight", -1]] as const).map(([id, toward]) =>
+            ...([["hemFootLeft", 1], ["hemFootRight", -1]] as const).map((
+              [id, toward],
+            ) =>
               // The lowest mesh at the end of the net, where a cord draws it to the post.
               netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeVolleyballNet.Dimension>(
                 id,

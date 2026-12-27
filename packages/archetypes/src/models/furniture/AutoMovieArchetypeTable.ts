@@ -4,8 +4,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { TABLE_COLORS } from "../../internal/table-geometry/TABLE_COLORS";
 import { TABLE_FORMS } from "../../internal/table-geometry/TABLE_FORMS";
@@ -13,6 +11,7 @@ import { TABLE_REFERENCE } from "../../internal/table-geometry/TABLE_REFERENCE";
 import { TABLE_SIZES } from "../../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../../internal/table-geometry/TABLE_UNITS";
 import { createTableArchetype } from "../../internal/table-geometry/createTableArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -256,7 +255,10 @@ export namespace AutoMovieArchetypeTable {
    * A table by its own parts. It has no reference sizes, so each size its parts
    * need is stated, or taken from {@link REFERENCE} by its author.
    */
-  export interface IFormedParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
+  export interface IFormedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

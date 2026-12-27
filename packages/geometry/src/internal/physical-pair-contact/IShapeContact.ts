@@ -1,14 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
-  AutoMovieGeometryPhysicsPairDistanceTypes,
-} from "../../physics/collision/AutoMovieGeometryPhysicsPairDistanceTypes";
-import type {
   preparePhysicalShapeBounds,
 } from "../physical-bounds/preparePhysicalShapeBounds";
 import type {
   preparePhysicalShapeFrame,
 } from "../physical-shape/frame/preparePhysicalShapeFrame";
+import type { IConvexCore } from "../physical-shape/pair/IConvexCore";
+import type { IPhysicalShapeWires } from "../physical-shape/pair/IPhysicalShapeWires";
 import type {
   preparePlaceShapeSupport,
 } from "../physical-shape/support/preparePlaceShapeSupport";
@@ -18,7 +17,6 @@ import type {
 import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
 import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
 import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
-import type { IConvexCore } from "../physical-shape/pair/IConvexCore";
 import type { IRoundContact } from "./IRoundContact";
 import type { ShapeNearest } from "./ShapeNearest";
 
@@ -27,7 +25,7 @@ import type { ShapeNearest } from "./ShapeNearest";
  */
 export interface IShapeContact {
   frame: ReturnType<typeof preparePhysicalShapeFrame>;
-  wires: AutoMovieGeometryPhysicsPairDistanceTypes.IWires;
+  wires: IPhysicalShapeWires;
   readonly [CONTACT_BOX_CORNERS]?: readonly IAutoMovieVector3[];
   readonly [CONTACT_CONVEX_CORE]?: IConvexCore;
   readonly [CONTACT_SUPPORT_FRAME]?: boolean;

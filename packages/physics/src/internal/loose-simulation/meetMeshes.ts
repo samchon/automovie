@@ -31,7 +31,10 @@ export function meetMeshes(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const slow: number = 2 * weight * RISES * distance;
-  for (const { points, shares, own, up, gap, need, still, cross: whole } of close) {
+  for (
+    const { points, shares, own, up, gap, need, still, cross: whole } of
+    close
+  ) {
     const cross: ILooseCross = crossOf(one, whole, points, shares, own);
     const { rule, first } = cross;
     function read(all: Float64Array): readonly number[] {
@@ -69,9 +72,12 @@ export function meetMeshes(
         const arrival: ILooseArrival = {
           place: readPlace(),
           normal: up.map((value: number): number => sign * value),
-          approach: read(from.speeds).map((value: number): number => -sign * value),
+          approach: read(from.speeds).map(
+            (value: number): number => -sign * value,
+          ),
         };
-        gatherPush(laps, cross, { ...arrival, force: [0, 0, 0], depth: 0, strikes: false }).arrival = arrival;
+        gatherPush(laps, cross, { ...arrival, force: [0, 0, 0], depth: 0, strikes: false }).arrival =
+          arrival;
       }
       continue;
     }

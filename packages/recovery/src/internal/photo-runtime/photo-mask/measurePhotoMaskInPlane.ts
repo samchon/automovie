@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhotoSubjectView } from "../../../photo/IPhotoSubjectView";
+import { recoveryNorm } from "../../least-squares/recoveryNorm";
 import { recoveryAdmissionFinding } from "../../operation-results/recoveryAdmissionFinding";
 import type { IPhotoMaskExtent } from "./IPhotoMaskExtent";
 import type { IPhotoMaskPlane } from "./IPhotoMaskPlane";
@@ -39,7 +40,9 @@ export function measurePhotoMaskInPlane(
 > {
   const counts: boolean = Number.isSafeInteger(width) && width > 0;
   const rows: number = counts ? Math.floor(mask.length / width) : 0;
-  const value: IPhotoMaskExtent | null = counts ? measure(mask, width, rows, camera, plane) : null;
+  const value: IPhotoMaskExtent | null = counts
+    ? measure(mask, width, rows, camera, plane)
+    : null;
   if (rows * width === mask.length && counts) return { success: true, value };
   return {
     success: false,
@@ -83,7 +86,7 @@ function measure(
   // Below the rounding of the triple product, the plane is edge-on.
   if (
     !(Math.abs(determinant) >
-    16 * Number.EPSILON * Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!))
+    16 * Number.EPSILON * recoveryNorm(a!) * recoveryNorm(b!) * recoveryNorm(c!))
   )
     return null;
   const low: [number, number] = [Infinity, Infinity];
@@ -161,6 +164,6 @@ function cross(
 }
 
 function unit(vector: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
-  const length: number = Math.hypot(...vector);
+  const length: number = recoveryNorm(vector);
   return [vector[0] / length, vector[1] / length, vector[2] / length];
 }

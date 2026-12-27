@@ -7,7 +7,6 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
@@ -16,13 +15,6 @@ import { roundPart } from "../device-parts/roundPart";
 import { cordOf } from "../yielding-parts/cordOf";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
-
-type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
-
-const EARS = [
-  { id: "leftEarpiece", arm: "leftArm", tube: "leftEarTube", side: 1 },
-  { id: "rightEarpiece", arm: "rightArm", tube: "rightEarTube", side: -1 },
-] as const;
 
 /**
  * A stethoscope laid flat, its chestpiece at `+Z` on its diaphragm, the bell
@@ -58,6 +50,16 @@ export function declareStethoscope(
   const stemEnd = {
     y: radius,
     z: difference(stemLength, chestDiameter),
+  };
+  const elbow = {
+    x: scaled(build.bow.out, earSpread),
+    y: radius,
+    z: scaled(-build.bow.back, armLength),
+  };
+  const ear = {
+    x: scaled(0.5, earSpread),
+    y: scaled(0.5, earDiameter),
+    z: scaled(-1, armLength),
   };
   return {
     type: "model",
@@ -116,43 +118,10 @@ export function declareStethoscope(
         scaled(build.yoke.bevel, tubeDiameter),
         colors.tube,
       ),
-      ...EARS.flatMap(({ id, arm, tube, side }) => {
-        const elbow = {
-          x: scaled(build.bow.out * side, earSpread),
-          y: radius,
-          z: scaled(-build.bow.back, armLength),
-        };
-        return [
-          rodPart<Dimension>(
-            arm,
-            radius,
-            { x: scaled(build.yoke.arms * side, tubeDiameter), y: radius },
-            elbow,
-            colors.tube,
-            true,
-          ),
-          rodPart<Dimension>(
-            tube,
-            scaled(build.earTube / 2, tubeDiameter),
-            elbow,
-            {
-              x: scaled(0.5 * side, earSpread),
-              y: scaled(0.5, earDiameter),
-              z: scaled(-1, armLength),
-            },
-            colors.metal,
-            true,
-          ),
-          {
-            id,
-            shape: {
-              type: "sphere" as const,
-              radius: scaled(0.5, earDiameter),
-            },
-            color: colors.tips,
-          },
-        ];
-      }),
+      rodPart<Dimension>("leftArm", radius, { x: scaled(build.yoke.arms, tubeDiameter), y: radius },
+        elbow, colors.tube, true),
+      rodPart<Dimension>("leftEarTube", scaled(build.earTube / 2, tubeDiameter), elbow, ear, colors.metal, true),
+      { id: "leftEarpiece", shape: { type: "sphere", radius: scaled(0.5, earDiameter) }, color: colors.tips },
       {
         id: "headSpring",
         shape: {
@@ -167,10 +136,10 @@ export function declareStethoscope(
     // The tubes run into the yoke and into one another, and the springs into their ear tips.
     fits: [
       {
-        parts: ["yoke", "stem", "chestStem", "headSpring", ...EARS.flatMap(({ arm, tube }) => [arm, tube])],
+        parts: ["yoke", "stem", "chestStem", "headSpring", "leftArm", "leftEarTube", "rightArm", "rightEarTube"],
         depth: radius,
       },
-      ...EARS.map(({ id, tube }) => ({ parts: [id, tube], depth: scaled(0.5, earDiameter) })),
+      { parts: ["leftEarpiece", "leftEarTube"], depth: scaled(0.5, earDiameter) },
       {
         parts: ["chest", "chestStem"],
         depth: {
@@ -184,13 +153,7 @@ export function declareStethoscope(
       placeAt("diaphragm", { z: stemLength }),
       placeAt("chest", { y: scaled(heights.disc, chestThickness), z: stemLength }),
       placeAt("yoke", { y: radius }),
-      ...EARS.map(({ id, side }) =>
-        placeAt<Dimension>(id, {
-          x: scaled(0.5 * side, earSpread),
-          y: scaled(0.5, earDiameter),
-          z: scaled(-1, armLength),
-        }),
-      ),
+      placeAt<Dimension>("leftEarpiece", ear),
     ],
     sites: touching([
       {
@@ -214,14 +177,14 @@ export function declareStethoscope(
         },
         aperture: scaled(2, neck),
       },
-      ...EARS.map(({ id }) => ({
-        id,
+      {
+        id: "leftEarpiece",
         at: {
-          part: id,
+          part: "leftEarpiece",
           align: { z: "min" as const },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
-      })),
+      },
       {
         id: "tubeRoot",
         at: {
@@ -244,7 +207,10 @@ export function declareStethoscope(
         length: scaled(build.drape, stemLength),
       },
     ]),
-    rig: { symmetries: sidesAlike([["leftEarpiece", "rightEarpiece"]]) },
+    mirrors: [{
+      id: "sides",
+      pairs: { leftArm: "rightArm", leftEarTube: "rightEarTube", leftEarpiece: "rightEarpiece" },
+    }],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",
@@ -252,3 +218,5 @@ export function declareStethoscope(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;

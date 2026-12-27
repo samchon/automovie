@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 
 /**
@@ -66,7 +67,7 @@ export function subdivideRecoveryFeatureChartCuts(
         : remainder > half || (remainder === half && (high & 1n) !== 0n)
     )
       high++;
-    return sign * Number(high) * 2 ** (shift - 1075);
+    return sign * Number(high) * AutoMovieGeometryMath.pow(2, shift - 1075);
   }
   // Not `adjacentFloat64`: a nonnegative bound at the largest finite value
   // rounds outward into Infinity, which the overflow refusal below reports.
@@ -117,11 +118,9 @@ export function subdivideRecoveryFeatureChartCuts(
       )
     )
       fail("a rounded conforming midpoint collapses to an endpoint", "collapsed");
-    const length: number = Math.hypot(
-        ...vertices[b]!.map(
-          (x: number, k: number): number => x - vertices[a]![k]!,
-        ),
-      ),
+    const length: number = recoveryNorm(
+      vertices[b]!.map((x: number, k: number): number => x - vertices[a]![k]!),
+    ),
       fraction: number = point.reduce(
         (sum: number, x: number, k: number): number =>
           sum +

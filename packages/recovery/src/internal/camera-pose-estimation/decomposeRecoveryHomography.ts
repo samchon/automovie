@@ -47,8 +47,10 @@ export function decomposeRecoveryHomography(
   const map: number[] = homography.map(
     (value: number): number => (value * (side < 0 ? -1 : 1)) / middle!,
   );
-  const a: number = (large! / middle!) ** 2,
-    c: number = (small! / middle!) ** 2;
+  const upper = large! / middle!;
+  const lower = small! / middle!;
+  const a = upper * upper;
+  const c = lower * lower;
   if (a - c <= Math.sqrt(Number.EPSILON)) return [];
   const [v1, v2, v3]: AutoMovieVector3Tuple[] = factors.rightColumns as AutoMovieVector3Tuple[];
   const near: number = Math.sqrt(Math.max(0, 1 - c) / (a - c)),

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -17,8 +18,8 @@ const FACE: IFace = {
 function weigh(across: number, up: number, facing: number = 1): IHumanFaceGloss {
   const angle: number = across / 1000 / FACE.radius;
   return weighHumanFaceGloss(
-    FACE, FACE.axis + FACE.radius * Math.cos(angle), (1600 + up) / 1000,
-    FACE.radius * Math.sin(angle), facing,
+    FACE, FACE.axis + FACE.radius * AutoMovieGeometryMath.cos(angle), (1600 + up) / 1000,
+    FACE.radius * AutoMovieGeometryMath.sin(angle), facing,
   );
 }
 

@@ -288,7 +288,11 @@ export namespace AutoMovieViewerInspector {
     return INSPECTOR_REPORTS;
   }
 
-  /** Use the canvas owner window's frame clock. */
+  /**
+   * Use the canvas owner window's frame clock. Mounts that follow one another on
+   * one host share its graphics context, and the caller disposes the host after
+   * the last of them.
+   */
   export function createCanvasHost(
     canvas: HTMLCanvasElement,
   ): IAutoMovieViewerInspectorSceneHost {

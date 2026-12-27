@@ -9,8 +9,8 @@ import type { IWaveSource } from "./IWaveSource";
  * Whole numbers of `b` bits scale by `2^(1 - b)`, so the lowest code is -1 and
  * the highest just under 1. Eight bits are unsigned around 128 and wider ones
  * are signed. Fewer valid bits fill the upper part of the container, so the same
- * scale holds. Fractions are copied as stored, replacing any non-finite float
- * sample with 0 and naming its channel and frame in `findings`.
+ * scale holds. Fractions are copied as stored. A sample beyond the 32-bit range
+ * becomes 0, and `findings` names its channel and frame.
  *
  * @reference Microsoft, WAVEFORMATEXTENSIBLE, `wValidBitsPerSample`
  */
@@ -48,28 +48,29 @@ export function readWaveChannels(
     { length: channels },
     (): Float32Array => new Float32Array(source.frames),
   );
-  const nonFiniteCount: number[] = new Array<number>(channels).fill(0);
-  const firstNonFinite: number[] = new Array<number>(channels).fill(-1);
+  const lost: number[] = new Array<number>(channels).fill(0);
+  const firstLost: number[] = new Array<number>(channels).fill(-1);
   let at: number = source.offset;
   for (let frame: number = 0; frame < source.frames; ++frame)
     for (let ch: number = 0; ch < channels; ++ch) {
       const stored: number = Math.fround(read(at));
-      if (Number.isFinite(stored)) {
+      // A 64-bit sample can overflow the 32-bit one.
+      if (Math.abs(stored) < Infinity) {
         samples[ch]![frame] = stored;
       } else {
         samples[ch]![frame] = 0;
-        if (firstNonFinite[ch] === -1) firstNonFinite[ch] = frame;
-        nonFiniteCount[ch] = nonFiniteCount[ch]! + 1;
+        if (firstLost[ch] === -1) firstLost[ch] = frame;
+        lost[ch] = lost[ch]! + 1;
       }
       at += width;
     }
   if (findings !== undefined) {
     for (let ch: number = 0; ch < channels; ++ch) {
-      const count: number = nonFiniteCount[ch]!;
+      const count: number = lost[ch]!;
       if (count > 0)
         findings.push({
-          path: `data.channel[${ch}].frame[${firstNonFinite[ch]!}]`,
-          reason: `Non-finite sample (${count} sample(s), first at channel ${ch}, frame ${firstNonFinite[ch]!}) was replaced with 0.`,
+          path: `data.channel[${ch}].frame[${firstLost[ch]!}]`,
+          reason: `${count} sample(s) from this frame on exceed the 32-bit range and were replaced with 0.`,
         });
     }
   }

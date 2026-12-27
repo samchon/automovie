@@ -103,7 +103,7 @@ describe("measureCurveLength64", () => {
       readGeometryRefusal(measureCurveLength64([constant(-Number.MAX_VALUE, Number.MAX_VALUE, [1, 0, 0])], 1e-9)),
       /increasing representable domains/,
     );
-    for (const deviation of [0, -1, NaN])
+    for (const deviation of [0, -1, -Number.MIN_VALUE])
       assert.match(
         readGeometryRefusal(measureCurveLength64([constant(0, 1, [1, 0, 0])], deviation)),
         /positive permitted deviation/,

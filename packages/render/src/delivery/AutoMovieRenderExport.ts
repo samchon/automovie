@@ -43,12 +43,19 @@ export namespace AutoMovieRenderExport {
   export function writePerformance(
     { names, resolve, signal, ...props }: IWritePerformance,
   ): Promise<IAutoMovieResult<IAutoMovieExportDelivery, IAutoMovieExportError, IAutoMovieExportReport>> {
-    return AutoMovieExport.write({ ...prepareExportPerformance(props), names, resolve, signal });
+    return AutoMovieExport.write({
+      ...prepareExportPerformance(props),
+      names,
+      resolve,
+      signal,
+    });
   }
 
   /** A staged performance and what its file waits for. */
   export interface IWritePerformance
-    extends IPerformance, Pick<AutoMovieExport.IWriteProps, "names" | "resolve" | "signal"> {}
+    extends
+      IPerformance,
+      Pick<AutoMovieExport.IWriteProps, "names" | "resolve" | "signal"> {}
 
   /**
    * State the request and the source of a staged performance without writing it.
@@ -61,7 +68,10 @@ export namespace AutoMovieRenderExport {
   }
 
   /** A staged motion, the models that show its bodies and the program that will read them. */
-  export interface IPerformance extends Pick<AutoMovieExport.IModelProps, "format" | "recipient"> {
+  export interface IPerformance extends Pick<
+    AutoMovieExport.IModelProps,
+    "format" | "recipient"
+  > {
     /**
      * Name of the performance. The scene and the clip of the file have it.
      *
@@ -73,7 +83,10 @@ export namespace AutoMovieRenderExport {
     readonly motion: IAutoMovieStagedMotion;
 
     /** Read every body at a second of the interval, as the player of the motion gives them. */
-    readonly read: (second: number, side: AutoMovieCompilerSide) => Pick<IAutoMovieStagedSample, "bodies">;
+    readonly read: (
+      second: number,
+      side: AutoMovieCompilerSide,
+    ) => Pick<IAutoMovieStagedSample, "bodies">;
 
     /**
      * The seconds to write, both ends included. The clip counts from the first of them. Absent,

@@ -83,16 +83,22 @@ export function convertRecoveryCurveBundle(
       ? {}
       : {
           levels: owned.levels.map(
-            (level: IAutoMovieRecoveryCurveBundle.ILevel): IAutoMovieRecoveryCurveBundle.ILevel =>
+            (
+              level: IAutoMovieRecoveryCurveBundle.ILevel,
+            ): IAutoMovieRecoveryCurveBundle.ILevel =>
               level.pieces === undefined
                 ? level
                 : {
                     ...level,
                     pieces: level.pieces.map(
-                      (piece: IAutoMovieRecoveryCurveBundle.ILevelPiece): IAutoMovieRecoveryCurveBundle.ILevelPiece => ({
+                      (
+                        piece: IAutoMovieRecoveryCurveBundle.ILevelPiece,
+                      ): IAutoMovieRecoveryCurveBundle.ILevelPiece => ({
                         ...piece,
                         borders: piece.borders.map(
-                          (border: IAutoMovieRecoveryCurveBundle.ISectionLoop): IAutoMovieRecoveryCurveBundle.ISectionLoop => ({
+                          (
+                            border: IAutoMovieRecoveryCurveBundle.ISectionLoop,
+                          ): IAutoMovieRecoveryCurveBundle.ISectionLoop => ({
                             ...border,
                             curve: curve(border.curve),
                           }),

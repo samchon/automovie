@@ -26,7 +26,9 @@ export function openEdges(
       const held: [number, number][] = [...sewn.filter(on), ...(edge.loose ?? [])]
         .map(({ from, to }): [number, number] => [Math.min(from, to), Math.max(from, to)])
         .sort((a, b) => a[0] - b[0]);
-      const gone = lost.filter(({ span }) => on(span)).map(({ span: { from, to }, name }) =>
+      const gone = lost.filter(({ span }) => on(span)).map((
+        { span: { from, to }, name },
+      ) =>
         ({ from: Math.min(from, to), to: Math.max(from, to), name }));
       const own: string = `${piece.id}.${edge.id}`;
       const loose: IAutoMovieGarmentEdge.ILoose[] = [];

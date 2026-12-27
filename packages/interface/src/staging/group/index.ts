@@ -1,3 +1,4 @@
+export type * from "./IAutoMovieStagingBindings";
 export type * from "./IAutoMovieStagingGroup";
 export type * from "./IAutoMovieStagingIntervalTracks";
 export type * from "./IAutoMovieStagingSampledTracks";

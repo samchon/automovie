@@ -78,14 +78,19 @@ export function encloseSection(
           failed: null,
           rates: boxesOnly
             ? []
-            : early.rates.map(([begin], link) => [
-                begin,
-                late.rates[link]![1],
-              ]),
+            : early.rates.map(([begin], link) => [begin, late.rates[link]![1]]),
         };
   }
-  const begins: AutoMovieKinematicsTreeSweep.ISweep = placeLast(chain, start, sides[0]);
-  const ends: AutoMovieKinematicsTreeSweep.ISweep = placeLast(chain, end, sides[1]);
+  const begins: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
+    chain,
+    start,
+    sides[0],
+  );
+  const ends: AutoMovieKinematicsTreeSweep.ISweep = placeLast(
+    chain,
+    end,
+    sides[1],
+  );
   const nLinks: number = sizes.length;
   const maps: ILinkMaps[] = new Array<ILinkMaps>(nLinks);
   for (let link: number = 0; link < nLinks; ++link) {
@@ -154,15 +159,27 @@ export function encloseSection(
  */
 const HALVINGS: number = 8;
 
-/** The links of the last body of a chain with their velocities. */
+/** The links of the last body of a chain with their velocities. Of its holders only the way to it is placed. */
 function placeLast(
   chain: readonly IBoundChain[],
   second: number,
   side: "left" | "right",
 ): AutoMovieKinematicsTreeSweep.ISweep {
   return chain.reduce<AutoMovieKinematicsTreeSweep.ISweep | null>(
-    (holder, { rig, curves }) =>
-      placeBody(rig, curves, second, side, true, holder),
+    (holder, { rig, curves }, index) => {
+      const next: IBoundChain | undefined = chain[index + 1];
+      return placeBody(
+        rig,
+        curves,
+        second,
+        side,
+        true,
+        holder,
+        undefined,
+        undefined,
+        next && Int32Array.of(next.curves.link),
+      );
+    },
     null,
   )!;
 }

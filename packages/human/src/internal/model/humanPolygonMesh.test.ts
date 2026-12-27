@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 
+import {
+  AutoMovieGeometryPhysicalHull,
+  AutoMovieGeometryPhysicalHullFaces,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFigureBone,
   IAutoMovieMesh,
   IAutoMovieRingModule,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -46,4 +51,18 @@ test("a polygon band shares cap edges and retains the measured poles", (): void 
     }
   for (const edge of edges) assert.ok(edges.has(edge.split(":").reverse().join(":")));
   assert.throws(() => humanPolygonMesh({ ...module, rings: [ring(1)] }));
+
+  // The solid of the band stands in the frame of its carrier, and a pole below takes the first number.
+  const points: IAutoMovieVector3[] = [...ring(0).points, ...ring(1).points].map((p) => ({ ...p, y: p.y - 4 }));
+  const solid = AutoMovieGeometryPhysicalHull.createShapeFactory().shape(
+    "head.1", "skin", { x: 0, y: 0, z: 0 }, points, AutoMovieGeometryPhysicalHullFaces.build(points, false),
+  );
+  const asked: string[] = [];
+  const closed: IAutoMovieRingModule = { ...module, basePole: { x: 0, y: -1, z: 0 } };
+  const shared: IAutoMovieMesh = humanPolygonMesh(closed, (id) => {
+    asked.push(id);
+    return id === solid.id ? solid : undefined;
+  });
+  assert.deepEqual(asked, ["head.1"]);
+  assert.deepEqual(shared, humanPolygonMesh(closed));
 });

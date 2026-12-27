@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCamera } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -28,7 +29,7 @@ function build(projection?: IAutoMovieCamera["projection"]): THREE.Camera {
 }
 
 function near(actual: THREE.Vector3, x: number, y: number): void {
-  assert.ok(Math.hypot(actual.x - x, actual.y - y) < 1e-9, `${actual.x}, ${actual.y}`);
+  assert.ok(AutoMovieGeometryMath.hypot(actual.x - x, actual.y - y) < 1e-9, `${actual.x}, ${actual.y}`);
 }
 
 describe("buildCamera", (): void => {

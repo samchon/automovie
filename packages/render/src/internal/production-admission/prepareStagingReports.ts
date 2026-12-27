@@ -10,8 +10,6 @@ import { listStagingMisses } from "./listStagingMisses";
 import { prepareIntervalReader } from "./prepareIntervalReader";
 import { projectPlaySecond } from "./projectPlaySecond";
 
-const CHECK: string = "staging-report";
-
 /**
  * Show what each staging of a film did not reach at the pictures that it concerns.
  *
@@ -23,12 +21,20 @@ const CHECK: string = "staging-report";
 export function prepareStagingReports(
   production: IAutoMovieProductionReader,
   frameAt: (second: number) => number,
+  layout: IAutoMovieProductionReader["layout"] = production.layout,
 ): IReadDiagnostics {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-  for (const entryId of listStagedPlays(production)) {
-    const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(entryId);
+  for (const entryId of listStagedPlays(production, layout)) {
+    const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
+      entryId,
+    );
     if (!compiled) continue;
-    const secondOf = (second: number): number | null => projectPlaySecond(production, entryId, compiled.motion.interval, second);
+    const secondOf = (second: number): number | null => projectPlaySecond(
+      production,
+      entryId,
+      compiled.motion.interval,
+      second,
+    );
     for (
       const [index, { code, bodies, interval, worst, message, remains }] of
       listStagingMisses(compiled).entries()
@@ -39,8 +45,14 @@ export function prepareStagingReports(
       if (!seen) continue;
       const time: number | null = worst === null ? null : secondOf(worst);
       findings.push({
-        check: CHECK, key: JSON.stringify([entryId, code, index]), code, paths: bodies,
-        category: "warning", blocks: false, confidence: "confirmed", message,
+        check: CHECK,
+        key: JSON.stringify([entryId, code, index]),
+        code,
+        paths: bodies,
+        category: "warning",
+        blocks: false,
+        confidence: "confirmed",
+        message,
         witness: {
           ...(time === null ? {} : { time: { filmTime: time } }),
           interval: seen,
@@ -72,8 +84,12 @@ export function prepareStagingReports(
     );
     return {
       findings: shown,
-      coverage: shown.map(({ check, key, paths }): IAutoMovieInspectionDiagnostics.ICoverage =>
+      coverage: shown.map((
+        { check, key, paths },
+      ): IAutoMovieInspectionDiagnostics.ICoverage =>
         ({ check, key, paths, required: false, success: true })),
     };
   };
 }
+
+const CHECK: string = "staging-report";

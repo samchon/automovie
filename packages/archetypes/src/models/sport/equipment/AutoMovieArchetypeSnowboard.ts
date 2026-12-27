@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOARD_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import{ SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SNOWBOARD_UNITS } from "../../../internal/sport-implements/SNOWBOARD_UNITS";
-import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A snowboard with its bindings: a waisted deck, two pads, highbacks and straps. */
 export namespace AutoMovieArchetypeSnowboard {
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeSnowboard {
    * down where that is negative. Length, waist and stance are a Burton Custom Camber
    * 154's and the bindings the reference's, unless the author states them.
    *
+   * Use `detail: "high"` for ribbed footbeds and rounded highbacks.
+   *
    * @param params The end widths, thickness, rise and mass, and any size the
    *   author states.
    * @param seed The draw's seed; no dimension is left to draw.
@@ -33,7 +38,12 @@ export namespace AutoMovieArchetypeSnowboard {
     AutoMovieArchetypeSnowboard.Affordance,
     AutoMovieArchetypeSnowboard.Dimension
   > {
-    return createSnowboardArchetype(params, seed);
+    const { detail, ...board } = params;
+    return dressModel(
+      createSnowboardArchetype(board, seed),
+      detail,
+      SPORT_DRESSES.snowboard,
+    );
   }
 
   /**
@@ -139,7 +149,8 @@ export namespace AutoMovieArchetypeSnowboard {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.snowboard;
 
   /** The author states the mass and the outline's sizes, in metres. */
-  export interface IParams extends Partial<Record<Shape, number>> {
+  export interface IParams
+    extends Partial<Record<Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

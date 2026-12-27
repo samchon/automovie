@@ -69,7 +69,7 @@ export namespace AutoMovieMotionExchange {
     /** The variant. */
     readonly type: "stops";
 
-    /** The end of the partner and where it stops. */
+    /** The end of the partner and where it stops. The shared `receives` sets its stance. */
     readonly place: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">;
   }
 
@@ -212,7 +212,7 @@ export namespace AutoMovieMotionExchange {
     /**
      * The end that is offered, and where. The stance is that of its body. Where the partner
      * answers, the clasp decides the place, so state none that the shorter one cannot reach.
-     * `null`, only the clasp says it.
+     * `null`, only the clasp says it. The shared `arrives` sets the time of the offer.
      */
     readonly offers: AutoMovieMotionReach.IThrough.IPlace | null;
 
@@ -245,18 +245,16 @@ export namespace AutoMovieMotionExchange {
       const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
         follows("closed", at("contact"), answer.loads), follows("shaken", at("closed"), shaken), follows("leaves", at("shaken"), answer.dwell),
       ];
-      const shakingOffer: boolean =
-        answer.type === "shakes" && answer.shake !== null;
       return {
         moments: [comes("contact", at("begin"), arrives), ...parted, back.end],
         lasting: borne({ bearings, balanced }, at("end")),
         way: [
           ...(offers === null
             ? []
-            : shakingOffer
+            : answer.type === "shakes" && answer.shake !== null
               ? [
-                  brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("closed")),
-                  brought("offersAfter", location, at("closed"), { ...offers, arrives: at("shaken") }, at("leaves")),
+                  brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, answer.loads === 0 ? 0 : at("closed")),
+                  brought("offersAfter", location, at("closed"), { ...offers, arrives: at("shaken") }, answer.dwell === 0 ? 0 : at("leaves")),
                 ]
               : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("leaves"))]),
           ...(answer.type === "refuses" ? [] : [

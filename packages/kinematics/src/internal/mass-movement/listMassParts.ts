@@ -15,18 +15,6 @@ import { MASS_READING } from "./MASS_READING";
 import { declaredMasses } from "./declaredMasses";
 import { refuseMass } from "./refuseMass";
 
-type Parts = IAutoMovieStagingResult<readonly IMassPart[]>;
-type Values = (body: number) => ArrayLike<number>;
-type Weigh = (valuesOf: Values) => Parts;
-
-interface IVessel {
-  readonly body: number;
-  readonly rig: IAutoMovieResolvedRig;
-  readonly masses: readonly IAutoMovieRigMass[];
-  /** Number of constant parts before this body. */
-  readonly before: number;
-}
-
 /**
  * Prepare the links that weigh something, each with its principal axes.
  *
@@ -45,7 +33,11 @@ export function listMassParts(
     const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
     if (typeof masses === "string")
       return refuseMass(MASS_READING, "missing", body, `The mass of ${masses}`, `The rig of ${id} does not state what ${masses} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${masses}, 0 kilograms when it has none.`);
-    if (rig.rig.links.some(({ contents }: IAutoMovieRigLink): number | undefined => contents?.length))
+    if (
+      rig.rig.links.some((
+      { contents }: IAutoMovieRigLink,
+    ): number | undefined => contents?.length)
+    )
       vessels.push({ body, rig, masses, before: fixed.length });
     else append(fixed, body, masses);
   }
@@ -61,7 +53,8 @@ export function listMassParts(
       until.set(body, ends);
     }
     for (const { link, place } of parted)
-      ends[link] = Math.min(ends[link]!, Math.max(interval.start, place.times[0]!));
+      ends[link] =
+        Math.min(ends[link]!, Math.max(interval.start, place.times[0]!));
   }
   for (const [body, ends] of until) {
     const { links }: IAutoMovieResolvedRig = staging.bodies[body]!.rig;
@@ -69,7 +62,9 @@ export function listMassParts(
       ends[link] = Math.min(ends[link]!, ends[links[link]!.parent]!);
   }
   function remaining(parts: readonly IMassPart[], start: number): Parts {
-    return finish(until.size ? parts.filter(({ body, link }: IMassPart): boolean =>
+    return finish(until.size ? parts.filter((
+      { body, link }: IMassPart,
+    ): boolean =>
       start < (until.get(body)?.[link] ?? Infinity),
     ) : parts);
   }
@@ -77,10 +72,13 @@ export function listMassParts(
     // The two endpoints of a step can be reused only with the very same
     // list of masses. A cut changes that list at a part boundary.
     const whole: Parts = finish(fixed);
-    return { success: true, value: (start: number): Weigh => {
-      const listed: Parts = until.size ? remaining(fixed, start) : whole;
-      return (): Parts => listed;
-    } };
+    return {
+      success: true,
+      value: (start: number): Weigh => {
+        const listed: Parts = until.size ? remaining(fixed, start) : whole;
+        return (): Parts => listed;
+      },
+    };
   }
   function read(start: number): Weigh {
     return (valuesOf: Values): Parts => {
@@ -89,9 +87,15 @@ export function listMassParts(
       for (const { body, rig, masses, before } of vessels) {
         while (copied < before) parts.push(fixed[copied++]!);
         let values: ArrayLike<number> | undefined;
-        append(parts, body, AutoMoviePhysicsContentsWeighing.weigh({
-          rig, masses, read: (coordinate: number): number => (values ??= valuesOf(body))[coordinate]!,
-        }));
+        append(
+          parts,
+          body,
+          AutoMoviePhysicsContentsWeighing.weigh({
+            rig,
+            masses,
+            read: (coordinate: number): number => (values ??= valuesOf(body))[coordinate]!,
+          }),
+        );
       }
       while (copied < fixed.length) parts.push(fixed[copied++]!);
       return remaining(parts, start);
@@ -99,10 +103,29 @@ export function listMassParts(
   }
   return { success: true, value: read };
 }
+type Parts = IAutoMovieStagingResult<readonly IMassPart[]>;
+type Values = (body: number) => ArrayLike<number>;
+
+type Weigh = (valuesOf: Values) => Parts;
+
+interface IVessel {
+  readonly body: number;
+  readonly rig: IAutoMovieResolvedRig;
+  readonly masses: readonly IAutoMovieRigMass[];
+  /** Number of constant parts before this body. */
+  readonly before: number;
+}
 
 /** The sum along an axis is half the trace of the inertia tensor less the moment about it. */
-function append(parts: IMassPart[], body: number, masses: readonly IAutoMovieRigMass[]): void {
-  for (const [link, { mass, centre, moments: { x, y, z }, products }] of masses.entries()) {
+function append(
+  parts: IMassPart[],
+  body: number,
+  masses: readonly IAutoMovieRigMass[],
+): void {
+  for (
+    const [link, { mass, centre, moments: { x, y, z }, products }] of
+    masses.entries()
+  ) {
     if (mass === 0) continue;
     const rows: number[][] = [
       [x, products.z, products.y],

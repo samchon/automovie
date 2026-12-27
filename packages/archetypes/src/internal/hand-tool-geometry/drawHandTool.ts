@@ -9,7 +9,6 @@ import type {
 import { figuresLeft } from "../authored-measures/figuresLeft";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-
 import { HAND_TOOL_DEFAULTS } from "./HAND_TOOL_DEFAULTS";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
@@ -160,7 +159,10 @@ export function drawHandTool(
     bowlDepth: length,
   };
   // A plain block has no peen, so it reports the length of one.
-  const peenLength = below("headSpan", "The striking block is a part of the head.");
+  const peenLength = below(
+    "headSpan",
+    "The striking block is a part of the head.",
+  );
   const claw: IAutoMovieModelOption<Dimension> = {
     limits: {
       peenLength,
@@ -172,61 +174,131 @@ export function drawHandTool(
   const ball: IAutoMovieModelOption<Dimension> = {
     limits: {
       peenLength,
-      neckDiameter: { ...length, maximum: "headHeight", source: "The neck is no thicker than its ball." },
+      neckDiameter: {
+        ...length,
+        maximum: "headHeight",
+        source: "The neck is no thicker than its ball.",
+      },
     },
   };
   const options: Record<HandToolDrawKind, IAutoMovieModelOption<HandToolDrawDimension>> = {
     hammer: {
       limits: {
-        ...grip, length: { ...length, minimum: "headHeight" }, mass,
-        headMass: { ...mass, maximum: "mass", open: "both", source: "Weigh the head without its handle." },
-        headHeight: length, headWidth: length, headSpan: length,
+        ...grip,
+        length: { ...length, minimum: "headHeight" },
+        mass,
+        headMass: {
+          ...mass,
+          maximum: "mass",
+          open: "both",
+          source: "Weigh the head without its handle.",
+        },
+        headHeight: length,
+        headWidth: length,
+        headSpan: length,
       },
       choices: {
-        peen: { value: params.peen ?? "claw", options: { claw, ball, plain: {} } },
+        peen: {
+          value: params.peen ?? "claw",
+          options: { claw, ball, plain: {} },
+        },
       },
     },
-    saw: { limits: {
-      ...grip, length, blade: below("length"), bladeWidth: length, sheet: length, mass,
-      toothDepth: below("bladeWidth", "The teeth are cut into the blade."),
-      cheekDiameter: { ...length, maximum: "gripDiameter", source: "A cheek runs into the grip." },
-      cheekSpacing: below("bladeWidth", "Both cheeks meet the blade's root."),
-    } },
-    screwdriver: { bands: HAND_TOOL_DRAW_BANDS.screwdriver, limits: {
-      ...grip,
-      shankDiameter: below("gripDiameter", "The shank enters the handle."),
-      tipLength: below("blade", "The point is a part of the shank."),
-      tipThickness: below("shankDiameter", "The point's blades are cut from the shank."),
-      tipWidth: { ...length, maximum: "shankDiameter", source: "The point is no wider than its shank." },
-      tipEdge: { ...length, maximum: "tipThickness", source: "The point's blades thin to their end." },
-    } },
-    fork: { bands: HAND_TOOL_DRAW_BANDS.fork, limits: {
-      ...grip, blade: below("length"), bladeWidth: length, sheet: length,
-      tineLength: below("blade", "The tines leave a bridge of the plate."),
-    } },
-    ladle: { bands: HAND_TOOL_DRAW_BANDS.ladle, limits: {
-      ...grip, ...bowl,
-      hook: { ...length, minimum: 0, source: "The hook turns round something." },
-    } },
-    spoon: { limits: {
-      ...grip, length, mass, ...bowl,
-      bowl: below("length", "The bowl ends a longer spoon."),
-    } },
+    saw: {
+      limits: {
+        ...grip,
+        length,
+        blade: below("length"),
+        bladeWidth: length,
+        sheet: length,
+        mass,
+        toothDepth: below("bladeWidth", "The teeth are cut into the blade."),
+        cheekDiameter: {
+          ...length,
+          maximum: "gripDiameter",
+          source: "A cheek runs into the grip.",
+        },
+        cheekSpacing: below("bladeWidth", "Both cheeks meet the blade's root."),
+      },
+    },
+    screwdriver: {
+      bands: HAND_TOOL_DRAW_BANDS.screwdriver,
+      limits: {
+        ...grip,
+        shankDiameter: below("gripDiameter", "The shank enters the handle."),
+        tipLength: below("blade", "The point is a part of the shank."),
+        tipThickness: below(
+          "shankDiameter",
+          "The point's blades are cut from the shank.",
+        ),
+        tipWidth: {
+          ...length,
+          maximum: "shankDiameter",
+          source: "The point is no wider than its shank.",
+        },
+        tipEdge: {
+          ...length,
+          maximum: "tipThickness",
+          source: "The point's blades thin to their end.",
+        },
+      },
+    },
+    fork: {
+      bands: HAND_TOOL_DRAW_BANDS.fork,
+      limits: {
+        ...grip,
+        blade: below("length"),
+        bladeWidth: length,
+        sheet: length,
+        tineLength: below("blade", "The tines leave a bridge of the plate."),
+      },
+    },
+    ladle: {
+      bands: HAND_TOOL_DRAW_BANDS.ladle,
+      limits: {
+        ...grip,
+        ...bowl,
+        hook: {
+          ...length,
+          minimum: 0,
+          source: "The hook turns round something.",
+        },
+      },
+    },
+    spoon: {
+      limits: {
+        ...grip,
+        length,
+        mass,
+        ...bowl,
+        bowl: below("length", "The bowl ends a longer spoon."),
+      },
+    },
     knife: {
       limits: {
         ...grip,
-        length, blade: below("length"), bladeWidth: length, mass,
-        bladeThickness: below("bladeWidth", "The blade is thinner than it is wide."),
+        length,
+        blade: below("length"),
+        bladeWidth: length,
+        mass,
+        bladeThickness: below(
+          "bladeWidth",
+          "The blade is thinner than it is wide.",
+        ),
       },
       choices: models === undefined
         ? undefined
         : { model: { value: params.model, options: models } },
     },
-    primingWire: { bands: HAND_TOOL_DRAW_BANDS.primingWire, limits: {
-      mass, ring: length,
-      wire: below("ring", "The ring is bent from the wire."),
-      pointLength: length,
-    } },
+    primingWire: {
+      bands: HAND_TOOL_DRAW_BANDS.primingWire,
+      limits: {
+        mass,
+        ring: length,
+        wire: below("ring", "The ring is bent from the wire."),
+        pointLength: length,
+      },
+    },
   };
   return {
     family: "tool",

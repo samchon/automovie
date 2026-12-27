@@ -48,12 +48,15 @@ export function projectLoftTriangle(
     return measureLoftTriangle(solid, k, x, y, z, shared, limit2);
   const pu: number = px * ux + py * uy + pz * uz;
   const pv: number = px * vx + py * vy + pz * vz;
-  const lower: number = pp - Math.max(0, pu, pv, 2 * pu - uu, 2 * pv - vv, pu + pv - uv);
+  const lower: number = pp -
+    Math.max(0, pu, pv, 2 * pu - uu, 2 * pv - vv, pu + pv - uv);
   // Three-term dots and coefficient differences cost under 16 eps of
   // scale by Cauchy-Schwarz. The face sum test and divisions can put the
   // weights at most 4 eps outside the simplex. Allow 64 eps for that
   // displacement and 48 for residual evaluation, including underflow.
-  if (lower > best + (128 * Number.EPSILON * scale + 128 * Number.MIN_VALUE)) return Infinity;
+  if (lower > best + (128 * Number.EPSILON * scale +
+    128 * Number.MIN_VALUE))
+    return Infinity;
 
   const area: number = coeffs[o + 12]!;
   // Each three-term dot has at most five roundings. Cauchy-Schwarz

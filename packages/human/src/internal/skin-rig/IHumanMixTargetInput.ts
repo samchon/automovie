@@ -11,6 +11,9 @@ export interface IHumanMixTargetInput {
   /** The bound skin at rest in metres with every target there is. */
   mesh: IAutoMovieMesh;
 
+  /** The same rest positions rounded for the stored skin, borrowed read-only. */
+  restPositions?: Float32Array;
+
   /** Its rig, with a channel for every expression. */
   rig: IHumanSkinPoser;
 
@@ -25,6 +28,13 @@ export interface IHumanMixTargetInput {
 
   /** One for each vertex that keeps its place, as the edges of the lips do. */
   held: Uint8Array;
+
+  /**
+   * The vertex across the median plane from each one (`pairHumanSides`).
+   * Paired halves can share rigid placement where the channels do not
+   * move joints. Each side still solves its own opening.
+   */
+  partners?: Int32Array;
 
   shape: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>;
 }

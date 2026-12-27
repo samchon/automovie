@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportDelivery,
@@ -142,7 +142,7 @@ test("retains the inherited opening and affine clock after trimming a repeated s
     return outcome.destination.pointer;
   }
   const x: number = JSON.parse(json).nodes[Number(address("placement", "prop").slice(7))].translation[0];
-  assert.ok(Math.abs(x - (9 + 4004 / 24000)) <= 2 ** -21);
+  assert.ok(Math.abs(x - (9 + 4004 / 24000)) <= (1 / 2097152));
   assert.deepEqual(JSON.parse(new TextDecoder().decode(files[1]!.bytes)).shots, [{
     asset: "shot-1/scene.glb", camera: address("camera", "eye"), origin: 1, start: 3, end: 4,
     offset: 0, outputStartSeconds: 1001 / 24000, sourceStartSeconds: 2, rate: 2,
@@ -424,7 +424,7 @@ test("collects both invalid rate terms without deriving frame positions", (): vo
   const events: string[] = [];
   const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
     AutoMovieRenderExport.prepareProduction({
-      ...film(events), frameRate: { numerator: NaN, denominator: 0 },
+      ...film(events), frameRate: { numerator: 0, denominator: 0 },
     });
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path),
@@ -478,7 +478,7 @@ test("binds exact film and playback frame identities without snapping fractional
   const ambiguous: number = 9007199254720993 / 24;
   assert.ok(ambiguous === 9007199254720992 / 24 || ambiguous === 9007199254720994 / 24);
   for (const [played, denominator] of [
-    [9.5 / fps, 1001], [9009 / 24000 + 2 ** -54, 1001], [ambiguous, 1],
+    [9.5 / fps, 1001], [9009 / 24000 + AutoMovieGeometryMath.pow(2, -54), 1001], [ambiguous, 1],
   ] as const) {
     const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
       AutoMovieRenderExport.prepareProduction({
@@ -507,15 +507,6 @@ test("rejects an accumulated closing instant that aliases the following frame", 
     runtime: first + last,
   };
   assert.equal(timeline.runtime, (origin + 2) / 24);
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    const rate = { numerator: 24, denominator: 1 };
-    assert.equal(compiler.film.clock.frameCount(first, rate, "exact").value, origin);
-    assert.equal(compiler.film.clock.frameCount(last, rate, "exact").value, 1);
-    assert.notEqual(compiler.film.clock.frameCount(timeline.runtime, rate, "exact").value, origin + 1);
-  } finally {
-    compiler.close();
-  }
   const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
     AutoMovieRenderExport.prepareProduction({
       ...film(events), timeline, frameRate: { numerator: 24, denominator: 1 },
@@ -550,68 +541,63 @@ test("charges endpoint limits only for continuous intervals across cuts", async 
 });
 
 test("uses the playback side of an interior step before and after a prior cut", async (): Promise<void> => {
-  const rate = { numerator: 24000, denominator: 1001 };
+  // Nine frames of 1001/24000 s. No double holds that second: the nearest one lies above it.
   const cut: number = 9009 / 24000;
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    const clock = compiler.film.clock;
-    const span: number = clock.seconds(12, rate).value!;
-    for (const origin of [0, 9]) {
-      const start: number = clock.seconds(origin, rate).value!;
-      const base: AutoMovieRenderExport.IProduction<number> = film([]);
-      const timeline: IAutoMoviePlaybackTimeline = {
-        entries: [{
-          shot: "repeat", entry: origin === 0 ? 0 : 1, offset: 0, start, played: span,
-        }],
-        runtime: start + span,
-      };
-      if (origin)
-        timeline.entries.unshift({ entry: 0, shot: "repeat", start: 0, played: start, offset: 0 });
-      const observed: number[] = [];
-      const source: IAutoMovieExportSource = prepare({
-        ...base, timeline,
-        acquire(options: IAutoMovieExportProduction): AutoMovieRenderExport.IPin<number> {
-          const pin: AutoMovieRenderExport.IPin<number> = base.acquire(options)!;
-          return {
-            ...pin,
-            stage(entry: AutoMovieRenderExport.IEntry, opening: number): AutoMovieRenderExport.IStage {
-              const stage: AutoMovieRenderExport.IStage = pin.stage(entry, opening);
-              return {
-                ...stage,
-                clip: {
-                  id: "step", duration: span,
-                  channels: [{
-                    source: ["scene", "stage", "placement", "prop"],
-                    path: "translation", interpolation: "STEP", times: [0, cut, span],
-                  }],
-                  sample(seconds: number): number[][] {
-                    observed.push(seconds);
-                    return [[seconds < cut ? 1 : 2, 0, 0]];
-                  },
+  const span: number = 12012 / 24000;
+  for (const [origin, actual, shown] of [
+    [0, cut, 2],
+    // Frame 18 lies before the cut by as much as the start of the shot lies after its own second.
+    [9, cut - AutoMovieGeometryMath.pow(2, -54), 1],
+  ] as const) {
+    const start: number = (origin * 1001) / 24000;
+    const base: AutoMovieRenderExport.IProduction<number> = film([]);
+    const timeline: IAutoMoviePlaybackTimeline = {
+      entries: [{
+        shot: "repeat", entry: origin === 0 ? 0 : 1, offset: 0, start, played: span,
+      }],
+      runtime: start + span,
+    };
+    if (origin)
+      timeline.entries.unshift({ entry: 0, shot: "repeat", start: 0, played: start, offset: 0 });
+    const observed: number[] = [];
+    const source: IAutoMovieExportSource = prepare({
+      ...base, timeline,
+      acquire(options: IAutoMovieExportProduction): AutoMovieRenderExport.IPin<number> {
+        const pin: AutoMovieRenderExport.IPin<number> = base.acquire(options)!;
+        return {
+          ...pin,
+          stage(entry: AutoMovieRenderExport.IEntry, opening: number): AutoMovieRenderExport.IStage {
+            const stage: AutoMovieRenderExport.IStage = pin.stage(entry, opening);
+            return {
+              ...stage,
+              clip: {
+                id: "step", duration: span,
+                channels: [{
+                  source: ["scene", "stage", "placement", "prop"],
+                  path: "translation", interpolation: "STEP", times: [0, cut, span],
+                }],
+                sample(seconds: number): number[][] {
+                  observed.push(seconds);
+                  return [[seconds < cut ? 1 : 2, 0, 0]];
                 },
-              };
-            },
-          };
-        },
-      });
-      const frame: number = origin + 9;
-      const output: IAutoMovieExportDelivery = await deliver(source, { type: "frame", frame });
-      const actual: number = clock.seconds(frame, rate, origin, timeline.entries.at(-1)!.start).value!;
-      assert.deepEqual(observed, [actual]);
-      assert.equal(actual < cut, origin === 9);
-      const address: IAutoMovieExportOutcome | undefined = output.report.outcomes.find(
-        (item: IAutoMovieExportOutcome): boolean => item.feature === "animation" && item.status === "baked",
-      );
-      assert.ok(address?.destination);
-      const glb: Uint8Array = output.files[0]!.bytes;
-      const length: number = new DataView(glb.buffer, glb.byteOffset).getUint32(12, true);
-      const document: unknown = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + length)));
-      const translation: unknown = address.destination.pointer.split("/").slice(1).reduce(
-        (value: unknown, key: string): unknown => (value as Record<string, unknown>)[key], document,
-      );
-      assert.deepEqual(translation, [origin === 9 ? 1 : 2, 0, 0]);
-    }
-  } finally {
-    compiler.close();
+              },
+            };
+          },
+        };
+      },
+    });
+    const output: IAutoMovieExportDelivery = await deliver(source, { type: "frame", frame: origin + 9 });
+    assert.deepEqual(observed, [actual]);
+    const address: IAutoMovieExportOutcome | undefined = output.report.outcomes.find(
+      (item: IAutoMovieExportOutcome): boolean => item.feature === "animation" && item.status === "baked",
+    );
+    assert.ok(address?.destination);
+    const glb: Uint8Array = output.files[0]!.bytes;
+    const length: number = new DataView(glb.buffer, glb.byteOffset).getUint32(12, true);
+    const document: unknown = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + length)));
+    const translation: unknown = address.destination.pointer.split("/").slice(1).reduce(
+      (value: unknown, key: string): unknown => (value as Record<string, unknown>)[key], document,
+    );
+    assert.deepEqual(translation, [shown, 0, 0]);
   }
 });

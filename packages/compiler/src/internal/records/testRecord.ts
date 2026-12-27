@@ -55,7 +55,9 @@ export function testRecord(
 }
 
 function holds(request: IRequest, record: IRecord, place: IPlace): boolean {
-  request.store.observe?.(workOf(record, "verify", place.forest.revision, place.entry));
+  request.store.observe?.(
+    workOf(record, "verify", place.forest.revision, place.entry),
+  );
   record.busy = true;
   try {
     return record.edges.every((edge) =>

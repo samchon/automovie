@@ -25,6 +25,7 @@ export function createSurfaceGapWorkspace(
     floors: [0, 0],
     mode: "nearest",
     limit: 0,
+    enough: 0,
     trial: createSeparation(),
     best: createSeparation(),
     sum: new Float64Array(4),

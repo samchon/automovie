@@ -96,7 +96,9 @@ export function normalizeRecoveryLandmarkWeights(
       "No landmark is left to weigh.",
       "Supply landmarks with positive scores.",
     );
-  diagSq = (maxX - minX) ** 2 + (maxY - minY) ** 2;
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  diagSq = spanX * spanX + spanY * spanY;
   // A box no larger than the rounding of its coordinates has no measured size.
   const rounding: number = (Number.EPSILON *
     Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY))) **

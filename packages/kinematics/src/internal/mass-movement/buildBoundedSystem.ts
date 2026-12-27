@@ -25,7 +25,12 @@ export function buildBoundedSystem(
   const columns: number[] = [];
   const values: number[] = [];
   const system: IBoundedValues | null = writeBoundedSystem(
-    question, about, length, farthest, values, { rows, columns },
+    question,
+    about,
+    length,
+    farthest,
+    values,
+    { rows, columns },
   );
   return system && {
     ...system,

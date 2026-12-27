@@ -8,9 +8,6 @@ import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 export function drawsOpaque(material: THREE.Material): boolean {
   return (
     !material.transparent &&
-    !(
-      isMeshPhysicalMaterial(material) &&
-      material.transmission > 0
-    )
+    (!isMeshPhysicalMaterial(material) || material.transmission <= 0)
   );
 }

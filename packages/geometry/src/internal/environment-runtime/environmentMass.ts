@@ -33,7 +33,10 @@ export function environmentMass(
       y: z,
     });
     forms = extrudedForms({ type: "extrusion", outer: outline.vertices.map(point), depth: height,
-      holes: (outline.holes ?? []).map((ring) => ring.map(point)) }, (_, reason) => tell?.(reason));
+      holes: (outline.holes ?? []).map((ring) => ring.map(point)) }, (
+        _,
+        reason,
+      ) => tell?.(reason));
     frame =
       { position: { x: 0, y: height / 2, z: 0 }, rotation: prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) };
   }

@@ -7,12 +7,16 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * chords. Points that meet still stand a billionth of the whole length apart,
  * so every interval has a width. A sketch of a single place has no length.
  */
-export function measureLoftOutline(row: readonly AutoMovieVector3Tuple[]): number[] {
+export function measureLoftOutline(
+  row: readonly AutoMovieVector3Tuple[],
+): number[] {
   const m: number = row.length;
   const lengths: number[] = [0];
   row.forEach(([x, y, z], j) => {
     const next: AutoMovieVector3Tuple = row[(j + 1) % m]!;
-    lengths.push(lengths[j]! + hypotBinary64(x - next[0], y - next[1], z - next[2]));
+    lengths.push(
+      lengths[j]! + hypotBinary64(x - next[0], y - next[1], z - next[2]),
+    );
   });
   const whole: number = lengths[m]!;
   if (whole > 0) for (let j = 1; j <= m; ++j)

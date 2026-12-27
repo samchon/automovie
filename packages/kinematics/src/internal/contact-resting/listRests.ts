@@ -25,16 +25,25 @@ export function listRests(
       { address, statement, frames },
       number,
     ): readonly (readonly [string, IRest])[] => {
-      const { statement: chosen, frames: after } = settled.statements[number]!;
+      const { statement: chosen, frames: after, rests } = settled.statements[number]!;
       if (statement.type !== "relation" || chosen.type !== "relation")
         return [];
-      const rested = Reading.DIRECTION_NAMES.filter((name) => statement.hold?.[name]?.type === "rested");
-      const values: Float64Array = Float64Array.from(Reading.DIRECTION_NAMES, (name) => {
+      let count = 0;
+      let kept = 0;
+      const values: Float64Array = Float64Array.from(Reading.DIRECTION_NAMES, (
+        name,
+      ) => {
+        if (statement.hold?.[name]?.type !== "rested") return 0;
+        ++count;
+        const place: number | null = (name === "x" ? rests?.[0] : name === "z" ? rests?.[1] : null) ?? null;
         const direction = chosen.hold?.[name];
         // A value that changes over the time is stated, so no rest has chosen it.
-        return direction?.type === "held" && typeof direction.value === "number" ? direction.value : Number.NaN;
+        const value = place ?? (direction?.type === "held" ? direction.value : null);
+        if (typeof value !== "number") return 0;
+        ++kept;
+        return value;
       });
-      const isChosen: boolean = rested.length > 0 && rested.every((name) => !Number.isNaN(values[Reading.DIRECTION_NAMES.indexOf(name)]!));
+      const isChosen = count > 0 && kept === count;
       const turned: IRest["turned"] = [turnedOf(frames[0]!, after[0]!), turnedOf(frames[1]!, after[1]!)];
       return isChosen || turned[0] !== null || turned[1] !== null ? [[addressKey(address), { values: isChosen ? values : null, turned }]] : [];
     }),

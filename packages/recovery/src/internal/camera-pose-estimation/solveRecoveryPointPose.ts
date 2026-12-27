@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryDenseLinearAlgebraOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
@@ -34,8 +35,9 @@ import { turnRecoveryMatrix } from "./turnRecoveryMatrix";
  * rotation. As in the method of Terzakis and Lourakis, the singular vectors of
  * `M`, in both signs and turned into the nearest rotations, are the starts of a
  * local search on the rotations. The poses of the widest triangle among the
- * points are further starts, which few or exact points need. All of them are
- * followed, since a flat or distant set can have two minima. No arrangement of
+ * points are further starts, which few or exact points need. Each of them is
+ * followed to its minimum or to one already found, since a flat or distant set
+ * can have two. No arrangement of
  * the points is assumed: a set that leaves a turn open, such as points on one
  * line, is refused by the rank at the minimum.
  *
@@ -66,8 +68,14 @@ export function solveRecoveryPointPose(
   );
   const radius: number = Math.sqrt(
     points.reduce(
-      (sum: number, point: Readonly<AutoMovieVector3Tuple>): number =>
-        sum + Math.hypot(point[0] - centre[0]!, point[1] - centre[1]!, point[2] - centre[2]!) ** 2 / count,
+      (sum: number, point: Readonly<AutoMovieVector3Tuple>): number => {
+        const distance: number = AutoMovieGeometryMath.hypot(
+          point[0] - centre[0]!,
+          point[1] - centre[1]!,
+          point[2] - centre[2]!,
+        );
+        return sum + (distance * distance) / count;
+      },
       0,
     ),
   );
@@ -168,6 +176,9 @@ export function solveRecoveryPointPose(
     };
   }
   const found: IAutoMovieRecoveryResectionDesign.IMinimum[] = [];
+  // Only identical starts have identical damping histories. A nearby trial
+  // can still cross a basin boundary or put a point behind the camera.
+  const completed: number[][] = [];
   let refusal: RecoverySolverRefusal | null = null;
   let unfinishedSearches: number = 0;
   const triangle: number[] = spanRecoveryTriangle(points);
@@ -188,6 +199,9 @@ export function solveRecoveryPointPose(
     throw new RecoverySolverRefusal("singular", "camera-resection: the points fix fewer than two directions");
   for (const initial of starts) {
     if (initial === null) continue;
+    if (completed.some((start: number[]): boolean =>
+      start.every((value: number, at: number): boolean => Object.is(value, initial[at])),
+    )) continue;
     let designRatio: number = 0;
     let fit: IRecoveryLeastSquaresFit<number[], IEvaluation>;
     try {
@@ -223,7 +237,10 @@ export function solveRecoveryPointPose(
             // persists. Gauss-Newton alone can approach it only linearly.
             // For a left turn w, [w]^2 R = (w w^T - |w|^2 I) R, so the
             // missing Hessian term is sym(P) - tr(P) I for P = (M^T r) R^T.
-            const adjoint: number[] = rotation.map((_: number, i: number): number =>
+            const adjoint: number[] = rotation.map((
+              _: number,
+              i: number,
+            ): number =>
               residual.reduce((sum: number, r: number, k: number): number =>
                 sum + r * factors.singularValues[k]! * factors.rightColumns[k]![i]!, 0),
             );
@@ -236,12 +253,17 @@ export function solveRecoveryPointPose(
             }
             const right: number[] = columns.map((column: number[]): number => -dot(column, residual));
             const diagonal: number[] = columns.map((column: number[]): number => dot(column, column));
-            const hessian: number[][] = columns.map((a: number[], i: number): number[] =>
+            const hessian: number[][] = columns.map((
+              a: number[],
+              i: number,
+            ): number[] =>
               columns.map((b: number[], j: number): number =>
                 (i === j ? diagonal[i]! - trace : dot(a, b)) + (p[3 * i + j]! + p[3 * j + i]!) / 2,
               ),
             );
-            function solve(damping: number): IRecoveryLeastSquaresStep<number[]> {
+            function solve(
+              damping: number,
+            ): IRecoveryLeastSquaresStep<number[]> {
               const turn = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
                 hessian,
                 diagonal.map((value: number): number => value * damping),
@@ -249,7 +271,11 @@ export function solveRecoveryPointPose(
               // Outside a convex basin use the rank-checked Gauss-Newton model.
               if (turn === null) return step.solve(damping);
               const delta: number[] = turn(right);
-              const squared: number = delta.reduce((sum: number, x: number, i: number): number =>
+              const squared: number = delta.reduce((
+                sum: number,
+                x: number,
+                i: number,
+              ): number =>
                 sum + x * x * diagonal[i]!, 0);
               return {
                 step: delta,
@@ -286,6 +312,7 @@ export function solveRecoveryPointPose(
       continue;
     }
     const rotation: number[] = fit.state;
+    completed.push(initial);
     const moved: number[] = shift.map(
       (row: number[]): number => radius * row.reduce((
         sum: number,
@@ -310,17 +337,18 @@ export function solveRecoveryPointPose(
       return at.reduce((sum: number, value: number, k: number): number => sum + (value + pose.translation[k]!) * rays[i]![k]!, 0) > 0;
     });
     if (!front) continue;
-    // Two searches that end at one minimum differ by their last step only.
-    const known: boolean = found.some(
-      (other: IAutoMovieRecoveryResectionDesign.IMinimum): boolean =>
-        Math.hypot(...other.pose.rotation.map((
-          value: number,
-          i: number,
-        ): number => value - rotation[i]!)) <=
-        Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step),
-    );
-    if (!known)
-      found.push({ pose, designRatio, rayError: radius * Math.sqrt((2 * fit.evaluation.cost) / count) });
+    // Merge repeated solutions only after both poses have passed cheirality.
+    if (found.some(({ pose: other }): boolean => {
+      let distance: number = 0;
+      for (let i: number = 0; i < rotation.length; i++)
+        distance = AutoMovieGeometryMath.hypot(distance, rotation[i]! - other.rotation[i]!);
+      return distance <= Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step);
+    })) continue;
+    found.push({
+      pose,
+      designRatio,
+      rayError: radius * Math.sqrt((2 * fit.evaluation.cost) / count),
+    });
   }
   const [best, ...alternatives]: IAutoMovieRecoveryResectionDesign.IMinimum[] = found.sort(
     (

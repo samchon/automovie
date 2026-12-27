@@ -6,7 +6,7 @@ import type {
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
 import { facing } from "../rigid-transforms/transform/facing";
 import {
   addScaled,

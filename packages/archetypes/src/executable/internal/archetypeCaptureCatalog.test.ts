@@ -1,45 +1,82 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { listLoftStrays } from "../../internal/test/archetypes/listLoftStrays";
 import { archetypeFamilyCompiler } from "../cases/internal/archetypeFamilyCompiler";
 import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
+import { fittingCaptureDetails } from "./fittingCaptureDetails";
 
 const catalog = archetypeCaptureCatalog();
-const families = listArchetypeFamilies();
 
-test("every family that draws a profile offers its detailed capture", () => {
-  const originals = Object.keys(families).map((name) => name.replace("/", "-"));
-  assert.deepEqual(Object.keys(catalog).slice(0, originals.length), originals);
-  for (const [name, family] of Object.entries(families)) {
-    if (!family.create({ detail: "high" }, 1).drawings?.length) continue;
-    assert.ok(catalog[`${name.replace("/", "-")}-detail-high`], name);
+test("pairs the unbanded fittings with their own public high declarations", () => {
+  for (const [name, { create }] of Object.entries(fittingCaptureDetails())) {
+    assert.ok(catalog[name] && catalog[`${name}-detail-high`], name);
+    const base = create({});
+    const { drawings, ...physical } = create({ detail: "high" });
+    assert.ok(drawings?.length, name);
+    assert.deepEqual(physical, base, name);
+    assert.deepEqual(create({ detail: "low" }), base, name);
   }
-  assert.equal(catalog["AutoMovieArchetypeLight-candle-detail-high"], undefined);
 });
 
-test.each(Object.entries(archetypeCaptureDetails(families)))(
-  "%s changes the drawn surface in the same pose",
-  (name, specimen) => {
-    const high = `${name}-detail-high`;
-    assert.ok(specimen.create({ detail: "high" }).drawings?.length);
-    const read = (key: string) => {
-      const { members, faults } = catalog[key]!(archetypeFamilyCompiler.model);
-      assert.deepEqual(faults, []);
-      assert.deepEqual(members.map((member) => member.name), [key]);
-      const { scene, pose, affordances } = members[0]!;
-      const frames = (pose ?? scene).parts.map(({ geometry: _geometry, ...part }) => part);
-      return { frames, affordances, drawn: scene.parts.map(({ geometry }) => geometry) };
-    };
-    const original = read(name);
-    const detailed = read(high);
-    assert.deepEqual(detailed.frames, original.frames);
-    assert.deepEqual(detailed.affordances, original.affordances);
-    assert.notDeepEqual(detailed.drawn, original.drawn);
+test("offers a detailed capture of every family that draws a profile, and of no family that draws none", () => {
+  const unpaired: string[] = [];
+  for (const [name, family] of Object.entries(listArchetypeFamilies())) {
+    const subject: string = name.replace("/", "-");
+    assert.ok(catalog[subject], name);
+    const drawn: boolean = (family.create({ detail: "high" }, 1).drawings?.length ?? 0) > 0;
+    if (drawn !== (catalog[`${subject}-detail-high`] !== undefined)) unpaired.push(name);
+  }
+  assert.deepEqual(unpaired, []);
+});
+
+test.each(Object.entries(archetypeCaptureDetails(listArchetypeFamilies())))(
+  "%s draws every loft within the sections that it states",
+  (_name, { create }): void => {
+    assert.deepEqual(listLoftStrays(create({ detail: "high" })), []);
   },
 );
+
+// The suite of each family compares its two surfaces; the catalogue only has to pose both alike.
+test("draws both surfaces of a specimen under their own names in the one pose", () => {
+  const name = "AutoMovieArchetypeWheelFastener-middle";
+  const [low, high] = [name, `${name}-detail-high`].map((key) => {
+    const { members, faults } = catalog[key]!(archetypeFamilyCompiler.model);
+    assert.deepEqual(faults, []);
+    assert.deepEqual(members.map((member) => member.name), [key]);
+    const { scene, pose, affordances } = members[0]!;
+    assert.ok(pose, key);
+    const frames = pose.parts.map(({ geometry: _geometry, material: _material, ...part }) => part);
+    assert.deepEqual(pose.parts.map(({ id, material }) => [id, material]),
+      scene.parts.map(({ id, material }) => [id, material]));
+    return { frames, affordances, scene };
+  });
+  assert.ok(low && high);
+  assert.deepEqual(high.frames, low.frames);
+  assert.deepEqual(high.affordances, low.affordances);
+  assert.notDeepEqual(high.scene.parts.map(({ geometry }) => geometry), low.scene.parts.map(({ geometry }) => geometry));
+  // One turned washer covers the clamp. Only the other cells of that same clamp go clear.
+  const cells = low.scene.parts.filter(({ name }) => name === "clamp");
+  assert.ok(cells.length > 1);
+  assert.ok(cells.every(({ material }) => material === "clamp"));
+  const clamp = low.scene.materials.find(({ id }) => id === "clamp");
+  assert.ok(clamp && (clamp.opacity ?? 1) > 0);
+  const clear = high.scene.materials.at(-1)!;
+  assert.equal(clear.opacity, 0);
+  assert.deepEqual(high.scene.materials.slice(0, -1), low.scene.materials);
+  for (const [i, part] of low.scene.parts.entries()) {
+    const detail = high.scene.parts[i]!;
+    if (part.name === "clamp" && part !== cells[0]) {
+      assert.deepEqual(detail, { ...part, material: clear.id });
+    } else {
+      assert.equal(detail.material, part.material);
+      if (part === cells[0]) assert.notDeepEqual(detail.geometry, part.geometry);
+    }
+  }
+});
 
 test("a case is drawn in the state it poses, and a family at rest", (): void => {
   for (const [name, posed] of [

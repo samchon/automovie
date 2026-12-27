@@ -151,35 +151,52 @@ export function listTracks(
             sum,
             one,
           ) => sum + one * one, 0));
-        const turn: number = cosine(near, met);
-        const angle: number = 2 *
-          AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)));
-        sign =
-          angle < 180 - HALF_TURN ? (turn < 0 ? -1 : 1) : halfTurn(near, met);
-        if (angle >= 180 - HALF_TURN)
+        // A way through attitudes chooses the sign of each from its immediate predecessor.
+        // In particular, a stated quarter turn decides the direction of a half turn.
+        const signOf = (
+          last: Float64Array,
+          next: Float64Array,
+          second: number,
+        ): number => {
+          const turn = cosine(last, next);
+          const angle = 2 * AutoMovieGeometryMath.degrees(
+            AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)),
+          );
+          if (angle < 180 - HALF_TURN) return turn < 0 ? -1 : 1;
           findings.push(tellApproach({
             kind: "missing", value: angle, expected: "A way round for half a turn",
-            reason: `${name} makes half a turn up to the target at ${target.second} s, and nothing says which way round. It turns by the right hand about the side of its axis that points along +X, or else +Y, or else +Z.`,
+            reason: `${name} makes half a turn up to the target at ${second} s, and nothing says which way round. It turns by the right hand about the side of its axis that points along +X, or else +Y, or else +Z.`,
             fix: "State one more pose on the way.",
           }, target.number));
-        // The numbers of an attitude carry a rounding of some 1e-16, which is 1e-6 of a degree here.
-        bows = angle > MOST_TURN + 1e-6;
-        // Each goes on from the one before it, so the four numbers never jump to those of the opposite sign.
+          return halfTurn(last, next);
+        };
         let last: Float64Array = near;
         through = through.map(({ second, value: one }) => {
-          last = cosine(last, one) < 0 ? one.map((part) => -part) : one;
+          last = signOf(last, one, second) < 0 ? one.map((part) => -part) : one;
           return { second, value: last };
         });
+        sign = signOf(last, met, target.second);
+        const turn = cosine(near, met) * sign;
+        // A longer way is determined by the intermediate poses. Bowing the chord
+        // between antipodes would divide by the sine of a straight angle.
+        const angle = 2 * AutoMovieGeometryMath.degrees(
+          AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - turn * turn)), Math.abs(turn)),
+        );
+        bows =
+          angle > MOST_TURN + 1e-6 && (through.length === 0 ||
+          turn >= -NO_PART);
       }
+      const left: Float64Array = near;
       near = met.map((one) => sign * one);
+      const before: number = targets[k - 1]?.second ?? start;
+      const asked: AutoMovieKinematicsApproachLaying.ITime = time(target);
+      // What is there already has no way to set out on, so it may be asked for at that very second.
+      const stays: boolean = asked.begin === target.second &&
+        near.reduce((sum, one, c) => sum + (one - left[c]!) * (one - left[c]!), 0) <= unit * unit;
       const own: AutoMovieKinematicsApproachLaying.ITime = settleTime(
-        time(target),
+        stays ? { ...asked, begin: before } : asked,
         target,
-        {
-          start,
-          before: targets[k - 1]?.second ?? start,
-          last: k === targets.length - 1,
-        },
+        { start, before, last: k === targets.length - 1 },
         findings,
       );
       list.push({

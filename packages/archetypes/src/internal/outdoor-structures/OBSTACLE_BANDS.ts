@@ -3,11 +3,11 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
-import type { ObstacleKind } from "../mounted-fixtures/ObstacleKind";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
+import type { ObstacleKind } from "../mounted-fixtures/ObstacleKind";
 import { JERSEY_BARRIER_LOWER_FACE } from "../street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 import { OBSTACLE_JERSEY } from "./OBSTACLE_JERSEY";
 import { OBSTACLE_SANDBAG } from "./OBSTACLE_SANDBAG";

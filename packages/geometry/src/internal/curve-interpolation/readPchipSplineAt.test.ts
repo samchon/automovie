@@ -25,3 +25,20 @@ describe("readPchipSplineAt", () => {
       assert.throws(() => readPchipSplineAt(xs, coefficients, x, false), /^Error: Outside scalar spline coordinate range$/);
   });
 });
+
+test("the final interval takes at most one knot per bisection", () => {
+  for (const power of [10, 11]) {
+    const last = (1 << power) + 1;
+    let reads = 0;
+    const knots = new Proxy(Array.from({ length: last + 1 }, (_, i) => i), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const values = Array.from({ length: last }, (_, i) => [0, 0, 1, i]);
+    assert.equal(readPchipSplineAt(knots, values, last - 0.5, false), last - 0.5);
+    // One offset and the two end checks beyond the search.
+    assert.ok(reads <= power + 1 + 3);
+  }
+});

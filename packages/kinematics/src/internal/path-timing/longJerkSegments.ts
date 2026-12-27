@@ -28,11 +28,13 @@ export function longJerkSegments(
   if (start === 0 && end === 0) {
     const longer: number = duration / fastest.seconds;
     return {
-      segments: fastest.segments.map(({ seconds, acceleration, jerk }: ITimingSegment): ITimingSegment => ({
-        seconds: seconds * longer,
-        acceleration: acceleration / longer ** 2,
-        jerk: jerk / (longer * longer ** 2),
-      })),
+      segments: fastest.segments.map(
+        ({ seconds, acceleration, jerk }: ITimingSegment): ITimingSegment => ({
+          seconds: seconds * longer,
+          acceleration: acceleration / (longer * longer),
+          jerk: jerk / (longer * (longer * longer)),
+        }),
+      ),
       beyond: null,
     };
   }
@@ -43,15 +45,26 @@ export function longJerkSegments(
     rate / mean,
     limits.speed < Infinity && limits.speed > mean ? (limits.speed - rate) / (limits.speed - mean) : 1 / 2,
   );
-  const segments: readonly ITimingSegment[] = evenSegments(stretch, ramp, duration);
+  const segments: readonly ITimingSegment[] = evenSegments(
+    stretch,
+    ramp,
+    duration,
+  );
   let beyond: ITimingReach | null = null;
   const read = (reach: ITimingReach): void => {
-    if (scaleSeconds(reach) > (beyond === null ? 1 : scaleSeconds(beyond))) beyond = reach;
+    if (scaleSeconds(reach) > (beyond === null ? 1 : scaleSeconds(beyond)))
+      beyond = reach;
   };
   for (const { acceleration, jerk } of segments) {
-    read({ track: limits.jerkTrack, by: "jerk", ratio: Math.abs(jerk) / limits.jerk });
-    if (acceleration > 0) read({ track: limits.gainTrack, by: "acceleration", ratio: acceleration / limits.gain });
-    if (acceleration < 0) read({ track: limits.brakingTrack, by: "braking", ratio: -acceleration / limits.braking });
+    read({
+      track: limits.jerkTrack,
+      by: "jerk",
+      ratio: Math.abs(jerk) / limits.jerk,
+    });
+    if (acceleration > 0)
+      read({ track: limits.gainTrack, by: "acceleration", ratio: acceleration / limits.gain });
+    if (acceleration < 0)
+      read({ track: limits.brakingTrack, by: "braking", ratio: -acceleration / limits.braking });
   }
   return { segments, beyond };
 }

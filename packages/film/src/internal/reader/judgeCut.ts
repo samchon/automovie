@@ -33,11 +33,13 @@ export function judgeCut(
   const found: IFindings = { errors: [], warnings: [] };
   const stated: Set<string> = new Set();
   function key(type: "side" | "order", a: string, b: string): string {
-    return JSON.stringify([type, ...[a, b].sort(AutoMovieGeometryText.compareCodeUnits)]);
+    return JSON.stringify([
+      type,
+      ...[a, b].sort(AutoMovieGeometryText.compareCodeUnits),
+    ]);
   }
   for (const [i, rule] of rules.entries()) {
-    if ("between" in rule)
-      stated.add(key(rule.type, ...rule.between));
+    if ("between" in rule) stated.add(key(rule.type, ...rule.between));
     const reason: string | null = typeof measure === "string"
       ? measure
       : missRule(measure, rule);
@@ -56,9 +58,15 @@ export function judgeCut(
           : [],
     );
     if (!changed.length) continue;
-    const told: IFilmFinding = filmFinding("film.cut", "edit", [...place, "cut"], [a, b],
-      "A change that the edit states", `The cut changes for "${a}" and "${b}" ${changed.join(" and ")}, and the edit does not state it.`,
-      "State the change if it is meant, or keep the cameras on one side of the two.");
+    const told: IFilmFinding = filmFinding(
+      "film.cut",
+      "edit",
+      [...place, "cut"],
+      [a, b],
+      "A change that the edit states",
+      `The cut changes for "${a}" and "${b}" ${changed.join(" and ")}, and the edit does not state it.`,
+      "State the change if it is meant, or keep the cameras on one side of the two.",
+    );
     found.warnings.push({ ...told, severity: "warning" });
   }
   return found;
@@ -74,7 +82,8 @@ function missRule(
     const pair: IAutoMovieFilmCutMeasure.IPair | undefined = pairs.find((
       one,
     ): boolean => one.a === a && one.b === b || one.a === b && one.b === a);
-    if (!pair) return `"${a}" and "${b}" are not two subjects that both shots declare.`;
+    if (!pair)
+      return `"${a}" and "${b}" are not two subjects that both shots declare.`;
     const field: keyof typeof PAIRED = rule.type === "side" ? "side" : "first";
     const before: string | null = pair.outgoing[field];
     const after: string | null = pair.incoming[field];

@@ -14,11 +14,6 @@ import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
-type Affordance = AutoMovieArchetypeRitualProps.Affordance;
-type Dimension = AutoMovieArchetypeRitualProps.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
 /** A bronze bowl on three feet, filled with ash where a stick is planted. */
 export function createIncenseBurner(
   params: AutoMovieArchetypeRitualProps.IIncenseBurnerParams,
@@ -158,3 +153,8 @@ export function createIncenseBurner(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+type Affordance = AutoMovieArchetypeRitualProps.Affordance;
+type Dimension = AutoMovieArchetypeRitualProps.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

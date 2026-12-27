@@ -5,7 +5,7 @@ import type {
   IAutoMovieMark,
 } from "@automovie/interface";
 import type {
-  AutoMovieRenderInspection,
+  AutoMovieRenderDraw,
   AutoMovieRenderInspectionCamera,
   IAutoMovieRenderDrawScene,
   IAutoMovieRenderInspectionHandle,
@@ -37,6 +37,8 @@ export interface IInspectorLive {
    * The host's renderer as a WebGL one, or null when it is not.
    */
   compositor: THREE.WebGLRenderer | null;
+  /** Storage observed on the canvas of this mount. */
+  allocations?: IAutoMovieViewerInspectorSceneHost.ICreated["allocations"];
 
   /** Where finished pictures are shown, or null for the renderer's own canvas. */
   page: IAutoMovieViewerInspectorSceneHost.IPage | null;
@@ -71,12 +73,6 @@ export interface IInspectorLive {
 
   /** The pass that inspection is in, or undefined when none is in force. */
   inspected: string | undefined;
-
-  /** The pass `inspection` itself was built with (`"beauty"` when pass shades swap on top). */
-  basePass: string | undefined;
-
-  /** Active lightweight pass shade swapped on top of a `"beauty"` base inspection. */
-  passShade: AutoMovieRenderInspection.IApplyShadeResult | undefined;
 
   /**
    * The request that inspection was applied from.
@@ -123,6 +119,9 @@ export interface IInspectorLive {
 
   /** The canvas drawn on, in device pixels. */
   raster: IInspectorRaster | undefined;
+
+  /** Samples the subject's trails, keeping what neighbouring pictures share. */
+  readonly sampleTrails: AutoMovieRenderDraw.ITrailSampler;
 
   /** The trails of the standing picture with their request, once sampled. */
   traced: IInspectorTraced | undefined;

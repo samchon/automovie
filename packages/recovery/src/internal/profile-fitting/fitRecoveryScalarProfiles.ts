@@ -1,10 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQrDesignReduction,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
 
-import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
@@ -93,16 +93,19 @@ export function fitRecoveryScalarProfiles(
     evalBasis(knots, 3, (yMm - lower) / length);
     return Array.from(basisScratch.subarray(0, count));
   });
-  const reductions: IAutoMovieQrDesignReduction[] = Array.from(
-    { length: fields },
-    (_: unknown, field: number): IAutoMovieQrDesignReduction =>
-      reduceRecoveryDesign(
-        design,
+  const { rows, rights }: IAutoMovieQrDesignReduction.IBatch =
+    AutoMovieGeometryMath.reduceQrDesigns(
+      design,
+      Array.from({ length: fields }, (_: unknown, field: number): number[] =>
         samples.map(({ values }: ISample): number => values[field]!),
       ),
-  );
-  const pivots: number[] = reductions[0]!.rows.map(
-    (row: number[], k: number): number => Math.abs(row[k]!),
+      {
+        maxEntries: count * Math.max(sampleCount, count + fields),
+        maxWork: sampleCount * count * (count + fields),
+      },
+    );
+  const pivots: number[] = rows.map((row: number[], k: number): number =>
+    Math.abs(row[k]!),
   );
   const rankRatio: number = Math.min(...pivots) / Math.max(...pivots);
   if (rankRatio < minimumRankRatio)
@@ -114,7 +117,7 @@ export function fitRecoveryScalarProfiles(
   const derivProfiles: Float64Array[] = new Array<Float64Array>(fields);
   for (let field: number = 0; field < fields; field++) {
     const coefficients: number[] = new Array<number>(count).fill(0);
-    const { rows, right }: IAutoMovieQrDesignReduction = reductions[field]!;
+    const right: number[] = rights[field]!;
     for (let row: number = count - 1; row >= 0; row--) {
       let value: number = right[row]!;
       for (let column: number = row + 1; column < count; column++)
@@ -132,7 +135,11 @@ export function fitRecoveryScalarProfiles(
   const result: IFitRecoveryScalarProfilesResultItem[] =
     new Array<IFitRecoveryScalarProfilesResultItem>(spans);
   const endWeights: Float64Array = new Float64Array(count);
-  const startDerivWeights: Float64Array = new Float64Array(count - 1);
+  const derivatives: Float64Array = new Float64Array(fields);
+  evalBasis(derivKnots, 2, 0);
+  for (let field: number = 0; field < fields; ++field)
+    for (let i: number = 0; i < count - 1; ++i)
+      derivatives[field] += derivProfiles[field]![i]! * basisScratch[i]!;
   const endDerivWeights: Float64Array = new Float64Array(count - 1);
   for (let index: number = 0; index < spans; index++) {
     const start: number = index / spans;
@@ -142,9 +149,7 @@ export function fitRecoveryScalarProfiles(
     const spanStep: number = end - start;
     evalBasis(knots, 3, end);
     for (let i: number = 0; i < count; ++i) endWeights[i] = basisScratch[i]!;
-    evalBasis(derivKnots, 2, start);
-    for (let i: number = 0; i < count - 1; ++i)
-      startDerivWeights[i] = basisScratch[i]!;
+
     evalBasis(derivKnots, 2, end);
     for (let i: number = 0; i < count - 1; ++i)
       endDerivWeights[i] = basisScratch[i]!;
@@ -168,13 +173,11 @@ export function fitRecoveryScalarProfiles(
       for (let i: number = 0; i < count; ++i)
         sumB += profile[i]! * endWeights[i]!;
       const b: number = sumB * METRES_PER_MILLIMETRE;
-      let dStart: number = 0;
+      const dStart: number = derivatives[field]!;
       let dEnd: number = 0;
-      for (let i: number = 0; i < count - 1; ++i) {
-        const dc: number = dProfile[i]!;
-        dStart += dc * startDerivWeights[i]!;
-        dEnd += dc * endDerivWeights[i]!;
-      }
+      for (let i: number = 0; i < count - 1; ++i)
+        dEnd += dProfile[i]! * endDerivWeights[i]!;
+      derivatives[field] = dEnd;
       controls[field] = [
         a,
         a + (dStart * spanStep) / (3 * MILLIMETRES_PER_METRE),

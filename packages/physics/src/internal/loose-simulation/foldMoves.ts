@@ -37,13 +37,12 @@ export function foldMoves(
   const qx: number = dy * ez - dz * ey;
   const qy: number = dz * ex - dx * ez;
   const qz: number = dx * ey - dy * ex;
-  const angle: number = readFoldTurn(px, py, pz, qx, qy, qz, ex, ey, ez);
   const long: number = ex * ex + ey * ey + ez * ez;
   const near: number = px * px + py * py + pz * pz;
   const far: number = qx * qx + qy * qy + qz * qz;
-  if (!(long > 0 && near > 0 && far > 0)) {
+  if (long === 0 || near === 0 || far === 0) {
     moves.fill(0);
-    return Number.isFinite(angle) ? angle : 0;
+    return 0;
   }
   const size: number = Math.sqrt(long);
   moves[6] = (-px * size) / near;
@@ -59,5 +58,5 @@ export function foldMoves(
     moves[axis] = -(1 - one) * moves[6 + axis] - (1 - other) * moves[9 + axis];
     moves[3 + axis] = -one * moves[6 + axis] - other * moves[9 + axis];
   }
-  return angle;
+  return readFoldTurn(px, py, pz, qx, qy, qz, ex, ey, ez);
 }

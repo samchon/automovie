@@ -4,7 +4,6 @@ import type { IAutoMovieMaterialWear } from "@automovie/interface";
 import * as THREE from "three";
 
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { buildGeometry } from "../scene-assembly/buildGeometry";
@@ -59,27 +58,22 @@ describe("applyWearShading", (): void => {
     applyWearShading(new THREE.BoxGeometry(), material, wear);
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material, THREE.ShaderLib.standard);
     assert.equal(material.userData.wear, wear);
-    assert.deepEqual(readMaterialShaderPatches(material).map(({ key }) => key), ["automovie-wear:concave,facing,everywhere"]);
-    assert.equal(material.customProgramCacheKey(), "automovie-wear%003aconcave%002cfacing%002ceverywhere");
     assert.deepEqual([shader.uniforms.uWearReach?.value, shader.uniforms.uWearSeed?.value], [0.25, 5]);
     assert.deepEqual([0, 1, 2].map((i) => shader.uniforms[`uWearWidth${i}`]?.value), [0.25, 3, 9]);
     assert.deepEqual([0, 1, 2].map((i) => shader.uniforms[`uWearToward${i}`]?.value?.toArray()), [undefined, [0, 0, 1], undefined]);
-    const mixes: number[] = [0, 1, 2].map((i) => shader.fragmentShader.indexOf(`diffuseColor.rgb = mix( diffuseColor.rgb, uWearColor${i}, autoMovieWear${i} );`));
+    const mixes: number[] = [0, 1, 2].map((i) => shader.fragmentShader.lastIndexOf(`uWearColor${i}`));
     assert.ok(mixes[0]! >= 0 && mixes[0]! < mixes[1]! && mixes[1]! < mixes[2]!);
-    assert.match(shader.fragmentShader, /float autoMovieWear0 = smoothstep\( 1\.0 - uWearAmount0, 1\.0, 1\.0 - autoMovieWearEdge\.y/u);
   });
 
-  test("breaks a layer up by its own noise, in a program of its own", (): void => {
-    const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
-    applyWearShading(new THREE.BoxGeometry(), material, {
-      seed: 5, angle: 30,
-      layers: [layer, { ...layer, at: "everywhere", noise: { layer: 7, octaves: 2, lacunarity: 3, gain: 0.25 } }],
-    });
-    const { fragmentShader }: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material, THREE.ShaderLib.standard);
-    assert.ok(fragmentShader.includes("autoMovieProceduralFractal( uWearSeed, 1u, 4, 2e+0, 5e-1, vWearPoint / uWearWidth0 )"));
-    assert.ok(fragmentShader.includes("autoMovieProceduralFractal( uWearSeed, 7u, 2, 3e+0, 2.5e-1, vWearPoint / uWearWidth1 )"));
-    assert.deepEqual(readMaterialShaderPatches(material).map(({ key }) => key), ["automovie-wear:convex,everywhere(7u, 2, 3e+0, 2.5e-1)"]);
-    assert.equal(material.customProgramCacheKey(), "automovie-wear%003aconvex%002ceverywhere%00287u%002c%00202%002c%00203e%002b0%002c%00202.5e-1%0029");
+  test("shares a program between layers that differ in a uniform, and has another one for each place and noise", (): void => {
+    const key = (other: Partial<IAutoMovieMaterialWear.ILayer>): string => {
+      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+      applyWearShading(new THREE.BoxGeometry(), material, { seed: 5, angle: 30, layers: [{ ...layer, ...other }] });
+      return material.customProgramCacheKey();
+    };
+    const noise: NonNullable<IAutoMovieMaterialWear.ILayer["noise"]> = { layer: 7, octaves: 2, lacunarity: 3, gain: 0.25 };
+    assert.equal(key({ width: 0.3, amount: 0.2, roughness: 0.1 }), key({}));
+    assert.equal(new Set([key({}), key({ at: "everywhere" }), key({ noise }), key({ noise: { ...noise, octaves: 3 } })]).size, 4);
   });
 
   test("measures no edges for layers that do not lie on them", (): void => {

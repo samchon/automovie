@@ -21,15 +21,18 @@ export function loadStructuredRanks(
     weights,
     rounds,
     tolerance,
+    miss = Infinity,
   }: {
     readonly size: number;
     readonly ranks: readonly IStructuredRank[];
     readonly weights: Float64Array;
     readonly rounds: number;
     readonly tolerance?: number;
+    readonly miss?: number;
   },
   apart: boolean,
   forcedScales?: Float64Array,
+  localFirst: boolean = false,
 ): IRankedState {
   const ends: Int32Array = new Int32Array(ranks.length + 1);
   for (let rank: number = 0; rank < ranks.length; ++rank)
@@ -200,7 +203,7 @@ export function loadStructuredRanks(
     }
 
     scales[rank] =
-      forcedScales !== undefined
+      forcedScales !== undefined && !(localFirst && rank === 0)
         ? forcedScales[rank]!
         : maxNorm > 0
           ? 1 / maxNorm
@@ -208,11 +211,7 @@ export function loadStructuredRanks(
     for (let row: number = start; row < ends[rank + 1]!; ++row) {
       const rowNorm: number = norms[row]!;
       const scale: number =
-        apart && rank === 0
-          ? rowNorm > 0
-            ? 1 / rowNorm
-            : 1
-          : scales[rank]!;
+        apart && rank === 0 ? (rowNorm > 0 ? 1 / rowNorm : 1) : scales[rank]!;
       const factor: number = factors[row]! * scale;
       const entries: Float64Array | null = rows[row]!;
       if (entries === null) {
@@ -265,7 +264,6 @@ export function loadStructuredRanks(
     boundsScratch: new Float64Array(count + 1),
     mirrorCols: new Int32Array(size),
     mirrorVals: new Float64Array(size),
-    maxSoftRankRows,
     least,
     most,
     given,
@@ -300,6 +298,7 @@ export function loadStructuredRanks(
       tolerance !== undefined && tolerance > 0
         ? Math.max(RANKED_LIMITS.exact, tolerance)
         : RANKED_LIMITS.exact,
+    miss,
     progress:
       tolerance !== undefined && tolerance > 0
         // Dimensionless 1e-4 safety margin below `tolerance^2` ensures objective progress stops only well inside caller tolerance.

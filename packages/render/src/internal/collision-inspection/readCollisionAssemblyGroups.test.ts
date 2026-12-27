@@ -46,9 +46,9 @@ describe("readCollisionAssemblyGroups", (): void => {
 
   test("keeps parts together within a relative 2^-20 of each motion element", (): void => {
     const { root, parts } = built();
-    parts[2].position.x += 2 ** -22;
+    parts[2].position.x += (1 / 4194304);
     assert.deepEqual(groups(root), [parts]);
-    parts[2].position.x += 2 ** -18;
+    parts[2].position.x += (1 / 262144);
     assert.equal(groups(root)?.length, 2);
   });
 
@@ -56,6 +56,16 @@ describe("readCollisionAssemblyGroups", (): void => {
     assert.equal(groups(new THREE.Group()), undefined);
     const { root, parts } = built();
     parts[1].removeFromParent();
+    assert.equal(groups(root), undefined);
+  });
+
+  test("reads nothing once a part has left the root with its ancestor", (): void => {
+    const { root, parts } = built();
+    const arm: THREE.Group = new THREE.Group();
+    root.add(arm);
+    arm.add(parts[0]);
+    assert.deepEqual(groups(root), [parts]);
+    new THREE.Group().add(arm);
     assert.equal(groups(root), undefined);
   });
 

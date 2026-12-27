@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { FOOTBALL_FLAG_BANDS } from "../../../internal/sport-implements/FOOTBALL_FLAG_BANDS";
-import { createFootballFlagArchetype } from "../../../internal/sport-implements/createFootballFlagArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { createFootballFlagArchetype } from "../../../internal/sport-implements/createFootballFlagArchetype";
 
 /** One flag of flag football, the strip that hangs from a player's belt. */
 export namespace AutoMovieArchetypeFootballFlag {

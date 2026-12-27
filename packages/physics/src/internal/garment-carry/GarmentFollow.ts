@@ -2,4 +2,5 @@
 export type GarmentFollow = (
   skin: ArrayLike<number>,
   out: Float32Array | Float64Array,
+  report?: (face: number) => void,
 ) => void;

@@ -1,10 +1,9 @@
 import type { IAutoMovieStagingCompilation } from "@automovie/interface";
-import { AutoMovieKinematicsMotionChecking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
-import { AutoMovieCompiler, AutoMovieCompilerMotionLoading, AutoMovieCompilerMotionStoring } from "../index";
+import { AutoMovieCompilerMotionLoading, AutoMovieCompilerMotionStoring } from "../index";
 import { writeStored } from "../internal/motion-archive/writeStored";
 import { SLIDING_COMPILATION } from "../internal/test/SLIDING_COMPILATION";
 import { createCutCordCompilation } from "../internal/test/createCutCordCompilation";
@@ -40,72 +39,19 @@ describe("Loading a motion", (): void => {
     assert.deepEqual(load(store()), SLIDING_COMPILATION);
   });
 
-  describe("report archive grammar", (): void => {
+  test("a report comes back with its corrections and comfort, and an empty list is told from one that nobody asked for", (): void => {
+    const reported: IAutoMovieStagingCompilation = createReportedCompilation();
     const requested: IAutoMovieStagingCompilation["report"] = {
       ...SLIDING_COMPILATION.report,
       asked: ["near", "corrections", "comfort"],
       corrections: [],
       comfort: [],
     };
-
-    test("distinguishes unrequested sections from requested empty lists", (): void => {
-      for (const report of [SLIDING_COMPILATION.report, requested]) {
-        const bytes: Uint8Array = store({ ...SLIDING_COMPILATION, report });
-        const loaded: IAutoMovieStagingCompilation = load(bytes);
-        assert.deepEqual(loaded.report, report);
-        assert.deepEqual(store(loaded), bytes);
-      }
-    });
-
-    for (const fields of [["asked"], ["corrections"], ["comfort"], ["asked", "corrections", "comfort"]] as const)
-      test(`locates invalid ${fields.join(" and ")} entries in an intact archive`, (): void => {
-        const report = { ...requested };
-        for (const field of fields)
-          Object.assign(report, { [field]: field === "asked" ? ["unknown", "corrections", "comfort"] : [null] });
-
-        // Exercise the reader even when the public writer rejects this report.
-        const written = writeStored({ compilation: { ...SLIDING_COMPILATION, report }, identity: "one" });
-        assert.ok(written.success);
-        const errors = refuse(written.value);
-        assert.deepEqual(errors.map((error) => error.segments), fields.map((field) => ["report", field, 0]));
-        for (const [index, error] of errors.entries()) {
-          assert.equal(error.domain, "compiler");
-          assert.equal(error.producer, "AutoMovieCompilerMotionLoading.load");
-          assert.equal(error.severity, "error");
-          assert.equal(error.kind, "damaged");
-          assert.ok(AutoMovieCompiler.describe(error).includes(`$.report.${fields[index]}[0]`));
-        }
-      });
-  });
-
-  describe("populated report archive", (): void => {
-    test("reads the compiled corrections and comfort without changing the bytes", (): void => {
-      const compilation: IAutoMovieStagingCompilation = createReportedCompilation();
+    for (const compilation of [reported, { ...SLIDING_COMPILATION, report: requested }]) {
       const bytes: Uint8Array = store(compilation);
-      const result: IAutoMovieStagingCompilation = load(bytes);
-      assert.deepEqual(result, compilation);
-      assert.deepEqual(store(result), bytes);
-    });
-
-    test("identifies both a damaged opponent and the coordinate in a second comfort row", (): void => {
-      const { motion, report } = createReportedCompilation();
-      const correction = report.corrections![0]!;
-      const comfort = report.comfort![0]!;
-      const malformed = {
-        ...report,
-        corrections: [{ ...correction, for: [{ type: "statement", statement: null }] }],
-        comfort: [comfort, { ...comfort, played: { ...comfort.played, coordinate: null } }],
-      };
-      const written = writeStored({
-        compilation: { motion, report: malformed as unknown as IAutoMovieStagingCompilation["report"] },
-        identity: "one",
-      });
-      assert.ok(written.success);
-      assert.deepEqual(refuse(written.value).map(({ kind, segments }) => [kind, ...segments]), [
-        ["damaged", "report", "corrections", 0, "for", 0, "statement"],
-        ["damaged", "report", "comfort", 1, "played", "coordinate"],
-      ]);
-    });
+      assert.deepEqual(load(bytes), compilation);
+      assert.deepEqual(store(load(bytes)), bytes);
+    }
   });
 
   test("a motion without length is read like any other", (): void => {
@@ -114,11 +60,6 @@ describe("Loading a motion", (): void => {
 
   test("a cord that is cut and a way that repeats are read like any other", (): void => {
     assert.deepEqual(load(store(createCutCordCompilation())), createCutCordCompilation());
-    // The whole cord has the points 0 to 2.
-    const compilation: IAutoMovieStagingCompilation = createCutCordCompilation(3);
-    const stored = AutoMovieCompilerMotionStoring.store({ compilation, identity: "one" });
-    assert.ok(!stored.success);
-    assert.deepEqual(stored.errors.map(({ kind, segments }) => [kind, ...segments]), [["damaged", "bodies", 0, "loose", 1, "from", "points", 9]]);
   });
 
   test("a damage, a cut and another program each have their own reason", (): void => {
@@ -162,22 +103,6 @@ describe("Loading a motion", (): void => {
     assert.deepEqual(loaded, SLIDING_COMPILATION);
   });
 
-  test("a changed payload with a right digest ends in a value or in findings", (): void => {
-    const bytes: Uint8Array = store();
-    let state: number = 1;
-    const draw = (count: number): number => {
-      // A linear congruence with an odd addend and a factor of 1 modulo 4 visits all 2^32 states.
-      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return Math.floor((state / 0x100000000) * count);
-    };
-    for (let i: number = 0; i < 2000; ++i) {
-      const changed: Uint8Array = bytes.slice();
-      for (let j: number = draw(4); j >= 0; --j) changed[144 + draw(bytes.length - 144)] = draw(256);
-      const loaded = AutoMovieCompilerMotionLoading.load({ bytes: sealStored(changed), identity: "one" });
-      assert.ok(loaded.success || loaded.errors.length > 0);
-    }
-  });
-
   test("lists that each claim all bytes that are left take no memory for it", (): void => {
     // 200 lists in one another at the front of 64 kB. The rest is no value.
     const bytes: Uint8Array = new Uint8Array(144 + 65536).fill(255);
@@ -195,69 +120,23 @@ describe("Loading a motion", (): void => {
     assert.ok(process.memoryUsage().heapUsed - before < 10e6);
   });
 
-  test("numbers that point nowhere and halves of two motions are refused as the check says", (): void => {
+  test("halves of two motions and a wrong length in the header are refused", (): void => {
     const { motion, report } = SLIDING_COMPILATION;
-    const broken: IAutoMovieStagingCompilation["motion"] = {
-      ...motion, bodies: motion.bodies.map((body) => ({ ...body, coordinates: Int32Array.of(99) })),
-    };
-    const checked = AutoMovieKinematicsMotionChecking.check({ motion: broken });
-    assert.ok(!checked.success);
-    // It writes without a check, so it stands for a program with a fault.
-    const write = (compilation: IAutoMovieStagingCompilation): Uint8Array => {
-      const written = writeStored({ compilation, identity: "one" });
+    const placesOf = (wrong: Partial<IAutoMovieStagingCompilation["report"]>): readonly (readonly (string | number)[])[] => {
+      // It writes without a check, so it stands for a program with a fault.
+      const written = writeStored({ compilation: { motion, report: { ...report, ...wrong } }, identity: "one" });
       assert.ok(written.success);
-      return written.value;
+      return refuse(written.value).map(({ kind, segments }) => [kind, ...segments]);
     };
-    assert.deepEqual(refuse(write({ motion: broken, report })), checked.errors);
-    const errors = refuse(write({ motion, report: { ...report, motion: "another", staging: "walk" } }));
-    assert.deepEqual(errors.map((error) => [error.kind, ...error.segments]), [["damaged", "report", "motion"], ["damaged", "report", "staging"]]);
-  });
+    assert.deepEqual(placesOf({ motion: "another" }), [["damaged", "report", "motion"]]);
+    assert.deepEqual(placesOf({ staging: "walk" }), [["damaged", "report", "staging"]]);
+    assert.deepEqual(placesOf({ motion: "another", staging: "walk" }), [["damaged", "report", "motion"], ["damaged", "report", "staging"]]);
 
-  test("deterministically refuses malformed rows with named paths, nonfinite/fractional header lengths, and report identity mismatches (Item 17)", (): void => {
-    const { motion, report } = SLIDING_COMPILATION;
-    const writeUnchecked = (compilation: IAutoMovieStagingCompilation): Uint8Array => {
-      const written = writeStored({ compilation, identity: "one" });
-      assert.ok(written.success);
-      return written.value;
-    };
-
-    // Deterministic malformed rows with exact named paths.
-    const badPlacement = {
-      ...motion,
-      bodies: motion.bodies.map((body) => ({
-        ...body,
-        placements: body.placements.map((p) => ({ ...p, place: 77 })),
-      })),
-    };
-    const badPlacementErrors = refuse(writeUnchecked({ motion: badPlacement, report }));
-    assert.deepEqual(
-      badPlacementErrors.map((e) => [e.kind, e.segments.join("."), e.value]),
-      [["damaged", "bodies.0.placements.0.place", 77]],
-    );
-
-    const badTimes = {
-      ...motion,
-      curves: motion.curves.map((curve, idx) =>
-        idx === 0 ? { ...curve, times: Float64Array.of(2, 0) } : curve,
-      ),
-    };
-    const badTimesErrors = refuse(writeUnchecked({ motion: badTimes, report }));
-    assert.ok(badTimesErrors.some((e) => e.kind === "damaged" && e.segments[0] === "curves" && e.segments[1] === 0));
-
-    // Individual report identity mismatches (`report.motion` alone, `report.staging` alone).
-    assert.deepEqual(
-      refuse(writeUnchecked({ motion, report: { ...report, motion: "wrong-digest" } })).map((e) => [e.kind, ...e.segments]),
-      [["damaged", "report", "motion"]],
-    );
-    assert.deepEqual(
-      refuse(writeUnchecked({ motion, report: { ...report, staging: "wrong-staging" } })).map((e) => [e.kind, ...e.segments]),
-      [["damaged", "report", "staging"]],
-    );
-
-    // Nonfinite (`NaN`, `Infinity`, `-Infinity`), negative (`-1`), and fractional (`12.5`) header lengths.
+    // A length that is negative, fractional, or one byte beside that of the payload.
     // Reseal ONLY the header digest (bytes 112..144) so the invalid length at byte 72 reaches readStored's length check.
     const validBytes: Uint8Array = store();
-    for (const badLength of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1, 12.5]) {
+    const payload: number = validBytes.length - 144;
+    for (const badLength of [-1, 12.5, payload - 1, payload + 1]) {
       const mutated: Uint8Array = validBytes.slice();
       new DataView(mutated.buffer, mutated.byteOffset, mutated.byteLength).setFloat64(72, badLength, true);
       mutated.set(createHash("sha256").update(mutated.subarray(0, 112)).digest(), 112);

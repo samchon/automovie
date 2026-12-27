@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { PANORAMA_FRAMES } from "./PANORAMA_FRAMES";
 import { drawPanorama } from "./drawPanorama";
 
 test("retires the panorama face and clear state even if returning to the canvas fails", () => {
@@ -21,7 +23,7 @@ test("retires the panorama face and clear state even if returning to the canvas 
   };
   let errors: unknown[] = [];
   try {
-    drawPanorama(renderer, new PanoramaCamera(), false, () => { throw draw; });
+    drawPanorama(renderer, new THREE.Scene(), new PanoramaCamera(), false, () => { throw draw; });
   } catch (error) {
     errors = error instanceof AggregateError ? error.errors : [error];
   }
@@ -46,22 +48,42 @@ test("draws six views and copies each over the picture that was the target", ():
     },
   };
   const seen: Set<THREE.Camera> = new Set();
-  drawPanorama(renderer, new PanoramaCamera(), true, (view, width, height): void => {
+  // A map of a lamp serves all six views, and the maps of an unbounded sun follow each.
+  const lamp: THREE.SpotLight = new THREE.SpotLight();
+  const sun: THREE.DirectionalLight = new THREE.DirectionalLight();
+  sun.shadow = new FittedSunShadow() as unknown as THREE.DirectionalLightShadow;
+  lamp.castShadow = sun.castShadow = true;
+  const scene: THREE.Scene = new THREE.Scene().add(lamp, sun);
+  const maps: [lamp: boolean, sun: boolean][] = [];
+  drawPanorama(renderer, scene, new PanoramaCamera(), true, (view, width, height): void => {
+    maps.push([lamp.shadow.autoUpdate, sun.shadow.autoUpdate]);
     assert.notEqual(target, picture);
     assert.equal(renderer.autoClear, true);
     assert.deepEqual([width, height], [200, 200]);
     seen.add(view);
   });
+  // The next picture is drawn into the same view, and copied by the same program.
+  const kept = PANORAMA_FRAMES.get(renderer)!;
+  const { target: face } = kept.face!;
+  let next: THREE.WebGLRenderTarget | null = null;
+  drawPanorama(renderer, scene, new PanoramaCamera(), true, (): void => { next = target; });
+  assert.equal(next, face);
+  assert.equal(PANORAMA_FRAMES.get(renderer), kept);
+  copies.splice(6);
+
   assert.equal(seen.size, 6);
+  assert.deepEqual(maps, [[true, true], ...new Array(5).fill([false, true])]);
+  assert.equal(lamp.shadow.autoUpdate, true);
   // No copy clears those before it.
   assert.deepEqual(copies, new Array(6).fill(false));
   assert.equal(target, picture);
   assert.equal(renderer.autoClear, true);
 
   assert.throws((): void =>
-    drawPanorama(renderer, new PanoramaCamera(), true, (): never => {
-      throw new Error("lost");
+    drawPanorama(renderer, scene, new PanoramaCamera(), true, (): void => {
+      if (!lamp.shadow.autoUpdate) throw new Error("lost");
     }), /lost/u);
+  assert.equal(lamp.shadow.autoUpdate, true);
   assert.equal(target, picture);
   assert.equal(renderer.autoClear, true);
 });

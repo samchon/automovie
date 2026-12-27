@@ -2,7 +2,9 @@ import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMo
 import { declareStrip } from "./declareStrip";
 import { overlayPort } from "./overlayPort";
 
-export function declareStrap({ start, end, free, ...params }: G.IStrap): G.IBlock {
+export function declareStrap(
+  { start, end, free, ...params }: G.IStrap,
+): G.IBlock {
   const strip: G.IBlock = declareStrip({
     ...params,
     free: { left: `${params.id}.left`, right: `${params.id}.right`, ...free },
@@ -11,7 +13,9 @@ export function declareStrap({ start, end, free, ...params }: G.IStrap): G.IBloc
     ...strip,
     overlays: [start, end].flatMap((onto, index) => {
       const key: string = index ? "top" : "bottom";
-      return onto ? overlayPort({ id: `${params.id}.${key}`, port: strip.ports[key]!, onto }).overlays! : [];
+      return onto
+        ? overlayPort({ id: `${params.id}.${key}`, port: strip.ports[key]!, onto }).overlays!
+        : [];
     }),
   };
 }

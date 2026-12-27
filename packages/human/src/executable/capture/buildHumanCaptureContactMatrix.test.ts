@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieCaptureCell,
@@ -251,7 +252,7 @@ test("frontal adduction keeps both elbows below their own shoulders", async (): 
       const delta: THREE.Vector3 = elbow.sub(shoulder);
       assert.ok(delta.y < 0);
       assert.ok(
-        Math.hypot(delta.x, delta.z) < 1e-9,
+        AutoMovieGeometryMath.hypot(delta.x, delta.z) < 1e-9,
         `${side} arm offset ${delta.toArray()}`,
       );
     }
@@ -310,6 +311,7 @@ test("contact views place the measured jaw during speech and on return to rest",
 test("contact placement commits the joint and expression state once per change", async (): Promise<void> => {
   const { matrix, camera }: IContactView = createContactView();
   const updates: number[] = [];
+  const durations: number[][] = [];
   try {
     for (const label of [
       "viseme_aa | face | front", "viseme_aa | face | right", "viseme_aa | face | front",
@@ -338,8 +340,18 @@ test("contact placement commits the joint and expression state once per change",
         )!;
       assert.ok(typeof count.value === "number");
       updates.push(count.value);
+      durations.push(["instance placement", "measurement"].map((name) => {
+        const found = cost.witness!.measurements!.filter((entry) => entry.name === name);
+        assert.equal(found.length, 1);
+        assert.equal(found[0]!.unit, "ms");
+        const { value } = found[0]!;
+        assert.ok(typeof value === "number" && value >= 0);
+        return value;
+      }));
     }
     assert.deepEqual(updates, [1, 1, 1, 2, 3]);
+    assert.deepEqual(durations[1], durations[0]);
+    assert.deepEqual(durations[2], durations[0]);
   } finally {
     matrix.dispose();
   }

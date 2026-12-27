@@ -26,7 +26,10 @@ import type { IHumanSkinPattern } from "./IHumanSkinPattern";
 export function prepareHumanSkinPattern(
   surface: IHumanSkinPattern.ISurface,
   findings: IHumanAppearanceFinding[],
-): (pattern: IAutoMovieHumanSkinPaint.IPattern, path: string) => IHumanSkinPattern | null {
+): (
+  pattern: IAutoMovieHumanSkinPaint.IPattern,
+  path: string,
+) => IHumanSkinPattern | null {
   const { indices, positions, normals, coordinates, owners, closed, filterRadiusMm } = surface;
   const turn: number = 2 * Math.PI;
   let locate: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareLocateChartPoint> | undefined;
@@ -34,20 +37,46 @@ export function prepareHumanSkinPattern(
     const { at, widthMm, heightMm, repeat } = pattern;
     const owner: number = owners.indexOf(at.owner);
     const fail = (field: string, reason: string): void => {
-      findings.push({ path: `${path}.${field}`, reason: `${reason} The pattern is omitted.` });
+      findings.push({
+        path: `${path}.${field}`,
+        reason: `${reason} The pattern is omitted.`,
+      });
     };
-    const positive = (value: number, field: string, reason: string): boolean => {
+    const positive = (
+      value: number,
+      field: string,
+      reason: string,
+    ): boolean => {
       if (value > 0) return true;
       fail(field, reason);
       return false;
     };
     if (owner < 0) fail("at.owner", `No surface named ${at.owner}.`);
-    const wide: boolean = positive(widthMm, "widthMm", "The width must be positive.");
-    const tall: boolean = positive(heightMm, "heightMm", "The height must be positive.");
+    const wide: boolean = positive(
+      widthMm,
+      "widthMm",
+      "The width must be positive.",
+    );
+    const tall: boolean = positive(
+      heightMm,
+      "heightMm",
+      "The height must be positive.",
+    );
     if (owner < 0 || !wide || !tall) return null;
-    const station: number = settleHumanValue(`${path}.at.station`, at.station, 0, 1, findings);
-    locate ??= AutoMovieGeometryMeshInspectionOperations.prepareLocateChartPoint(surface, turn);
-    const point: IAutoMovieHumanSkinPoint | null = locate(owner, station, at.phase % turn);
+    const station: number = settleHumanValue(
+      `${path}.at.station`,
+      at.station,
+      0,
+      1,
+      findings,
+    );
+    locate ??=
+      AutoMovieGeometryMeshInspectionOperations.prepareLocateChartPoint(surface, turn);
+    const point: IAutoMovieHumanSkinPoint | null = locate(
+      owner,
+      station,
+      at.phase % turn,
+    );
     if (!point || !hasArea(point.vertices, coordinates, turn)) {
       fail("at", "The material chart has no area here.");
       return null;
@@ -75,9 +104,18 @@ export function prepareHumanSkinPattern(
       if (next >= 0) allowed.add(next);
       else findings.push({ path: `${path}.across[${i}]`, reason: `No surface named ${name}. This extension is omitted.` });
     });
-    const facing = (i: number): number => normals[i]! * x + normals[i + 1]! * y + normals[i + 2]! * z;
+    const facing = (i: number): number => normals[i]! * x +
+      normals[i +
+      1]! * y +
+      normals[i +
+      2]! * z;
     const triangles: Uint8Array = new Uint8Array(Math.ceil(closed.length / 8));
-    const includes = (t: number): boolean => (triangles[t >>> 3]! & (1 << (t & 7))) !== 0;
+    const includes = (t: number): boolean => (triangles[t >>>
+      3]! &
+      (1 <<
+      (t &
+      7))) !==
+      0;
     let found: boolean = false;
     for (let t: number = 0; t < closed.length; ++t) {
       if (closed[t]) continue;
@@ -97,7 +135,15 @@ export function prepareHumanSkinPattern(
     const seed: number = (repeat?.seed ?? 0) >>> 0;
     if (repeat && repeat.seed !== seed)
       findings.push({ path: `${path}.repeat.seed`, reason: `The unsigned 32-bit seed ${seed} is used.` });
-    const density: number = repeat ? settleHumanValue(`${path}.repeat.density`, repeat.density, 0, 1, findings) : 1;
+    const density: number = repeat
+      ? settleHumanValue(
+          `${path}.repeat.density`,
+          repeat.density,
+          0,
+          1,
+          findings,
+        )
+      : 1;
     const diameter: number = Math.min(widthMm, heightMm);
     // Only the active triangle needs projected corners during a scanline.
     // Reuse the three rows across its texels in both bakes.
@@ -149,18 +195,29 @@ export function prepareHumanSkinPattern(
   };
 }
 
-function interpolate(values: ArrayLike<number>, { vertices, weights }: IAutoMovieHumanSkinPoint): AutoMovieVector3Tuple {
-  const axis = (k: number): number => values[3 * vertices[0] + k]! * weights[0] +
-    values[3 * vertices[1] + k]! * weights[1] + values[3 * vertices[2] + k]! * weights[2];
+function interpolate(
+  values: ArrayLike<number>,
+  { vertices, weights }: IAutoMovieHumanSkinPoint,
+): AutoMovieVector3Tuple {
+  const axis = (k: number): number => values[3 * vertices[0] +
+    k]! * weights[0] +
+    values[3 * vertices[1] +
+      k]! * weights[1] + values[3 * vertices[2] +
+      k]! * weights[2];
   return [axis(0), axis(1), axis(2)];
 }
 
 /** Mixed edges are valid chart boundaries. Test the Jacobian inside one owner only. */
-function hasArea(vertices: readonly number[], coordinates: ArrayLike<number>, turn: number): boolean {
+function hasArea(
+  vertices: readonly number[],
+  coordinates: ArrayLike<number>,
+  turn: number,
+): boolean {
   const a: number = 3 * vertices[0]!;
   const b: number = 3 * vertices[1]!;
   const c: number = 3 * vertices[2]!;
-  if (coordinates[a] !== coordinates[b] || coordinates[a] !== coordinates[c]) return true;
+  if (coordinates[a] !== coordinates[b] || coordinates[a] !== coordinates[c])
+    return true;
   const phase = (index: number): number => {
     const delta: number = coordinates[index + 2]! - coordinates[a + 2]!;
     return delta - turn * Math.round(delta / turn);

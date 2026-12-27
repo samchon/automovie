@@ -1,20 +1,28 @@
 import type { IAutoMovieStagingOpponentLimit } from "@automovie/interface";
 
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 
 /** Bring one compared number to tolerances and to radians and metres. */
 export function poseRow(
   freedoms: readonly IPoseProblem.IFreedom[],
-  { part, pair, value, unit, asked, tolerance, change, along, drifts }: IComparedRow,
-  { statement, weight = 1, limit, spared = 0 }: IRowSource,
+  { part, pair, value, unit, asked, tolerance, change, along, drifts, active, key }: IComparedRow,
+  { statement, ask, weight = 1, limit, spared = 0 }: IRowSource,
 ): IPoseRow {
   const least: number = asked.least + spared;
   const most: number = asked.most + spared;
   const count: number = freedoms.length;
   const scaled = (of: Float64Array): Float64Array => {
     const out: Float64Array = new Float64Array(count);
+    if (active !== undefined && of === change) {
+      for (const unknown of active)
+        if (unknown < count)
+          out[unknown] = (of[unknown]! *
+          freedoms[unknown]!.scale) / tolerance;
+      return out;
+    }
     for (let unknown: number = 0; unknown < count; ++unknown)
       out[unknown] = (of[unknown]! * freedoms[unknown]!.scale) / tolerance;
     return out;
@@ -24,6 +32,8 @@ export function poseRow(
     pair,
     part,
     limit: limit ?? null,
+    ...(ask && { ask }),
+    ...(key === undefined ? {} : { key }),
     value,
     unit,
     tolerance,
@@ -56,6 +66,9 @@ export function poseRow(
 interface IRowSource {
   /** Number of the statement, or -1. */
   readonly statement: number;
+
+  /** What is asked for with it, where it is a part of an ask. */
+  readonly ask?: StatementAsk;
 
   /** Its weight. Absent, 1. */
   readonly weight?: number;

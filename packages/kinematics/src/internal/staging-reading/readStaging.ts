@@ -18,6 +18,7 @@ import { addressKey } from "./addressKey";
 import { answerReading } from "./answerReading";
 import { boundMoments } from "./boundMoments";
 import { boundTracks } from "./boundTracks";
+import { boundWays } from "./boundWays";
 import { checkMaterials } from "./checkMaterials";
 import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
@@ -27,8 +28,11 @@ import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
+import { indexChanges } from "./indexChanges";
+import { listNodes } from "./listNodes";
 import { listStagingRemedies } from "./listStagingRemedies";
 import { listStatements } from "./listStatements";
+import { prepareBounds } from "./prepareBounds";
 import { readBody } from "./readBody";
 import { readChoices } from "./readChoices";
 import { readDecisions } from "./readDecisions";
@@ -42,13 +46,19 @@ import { warnUnused } from "./warnUnused";
 export function readStaging(
   { staging, rigs, decided = [], goesOn = [] }: AutoMovieKinematicsStagingReading.IProps,
 ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
-  const tracks: Reading.IReadingReport = Reading.openReport("AutoMovieKinematicsStagingReading.read");
-  const { value, errors, warnings, leftOut }: ReturnType<typeof readMended<IAutoMovieStaging, IAutoMovieResolvedStaging>> = readMended(coordinateTracks(staging, tracks), {
-    read: (text: IAutoMovieStaging): IRead => readText(text, rigs, decided, goesOn),
-    isLeft: ({ bodies }): boolean => bodies.length > 0,
-    propose: listStagingRemedies,
-    order: ["bodies", "statements"],
-  });
+  const tracks: Reading.IReadingReport = Reading.openReport(
+    "AutoMovieKinematicsStagingReading.read",
+  );
+  const { value, errors, warnings, leftOut }: ReturnType<typeof readMended<IAutoMovieStaging, IAutoMovieResolvedStaging>> = readMended(
+    coordinateTracks(staging, tracks),
+    {
+      read: (text: IAutoMovieStaging): IRead =>
+        readText(text, rigs, decided, goesOn),
+      isLeft: ({ bodies }): boolean => bodies.length > 0,
+      propose: listStagingRemedies,
+      order: ["bodies", "statements"],
+    },
+  );
   return answerReading(
     value === null || leftOut.length === 0 ? value : { ...value, leftOut },
     tracks.errors.length === 0 ? errors : [...tracks.errors, ...errors],
@@ -77,6 +87,10 @@ function readText(
   goesOn: NonNullable<AutoMovieKinematicsStagingReading.IProps["goesOn"]>,
 ): IRead {
   const needed: Map<string, number> = new Map<string, number>();
+  const begins: ReadonlySet<string> = new Set(
+    listNodes(staging.statements).flatMap((node): readonly string[] =>
+      (node.type === "replace" ? node.begins.map(({ body }): string => body) : [])),
+  );
   for (;;) {
     const reading: IReading = createReading(
       "AutoMovieKinematicsStagingReading.read",
@@ -92,22 +106,30 @@ function readText(
       least: 0,
       unit: "m",
     });
-    Reading.checkNumber(report, ["clearance", "tolerance"], clearance?.tolerance, {
-      above: 0,
-      unit: "m",
-    });
+    Reading.checkNumber(
+      report,
+      ["clearance", "tolerance"],
+      clearance?.tolerance,
+      {
+        above: 0,
+        unit: "m",
+      },
+    );
     checkMaterials(reading);
     listStatements(reading, staging.statements, ["statements"]);
     const statements: readonly IAutoMovieResolvedStatement[] = readEntries(
       reading,
     );
+    const changes = indexChanges(statements);
     const bodies: readonly IAutoMovieResolvedBody[] = staging.bodies.flatMap(
       (body, index: number): readonly IAutoMovieResolvedBody[] => {
+        if (reading.bodies.get(body.id) !== index) return [];
         const read: IAutoMovieResolvedBody | null = readBody(
           reading,
           body,
           index,
-          statements,
+          changes.get(body.id) ?? [],
+          begins,
         );
         return read === null ? [] : [read];
       },
@@ -115,7 +137,11 @@ function readText(
     // What an earlier motion left counts at the begin alone.
     checkPlaced(
       reading,
-      bodies.flatMap(({ id, from }): readonly string[] => (from === 0 && goesOn.includes(id) ? [id] : [])),
+      bodies.flatMap(
+        ({ id, from }): readonly string[] => (from === 0 && goesOn.includes(id)
+          ? [id]
+          : []),
+      ),
     );
     const end: number = staging.end === undefined
       ? 1
@@ -125,6 +151,7 @@ function readText(
           staging.end,
           ["end"],
         );
+    boundWays(reading);
     boundTracks(reading);
     const choices: readonly IReadingChoice[] = readChoices(reading);
     const cycles: readonly IReadingEntry[] = entries.filter(
@@ -133,8 +160,12 @@ function readText(
     if (report.errors.length === 0) {
       warnUnused(reading, bodies, statements, choices, end);
       boundMoments(reading, bodies, statements, end);
-      const counted: boolean = cycles.filter((entry: IReadingEntry): boolean => count(reading, entry, needed)).length >
-        0;
+      let counted: boolean = false;
+      if (cycles.length) {
+        const distances = prepareBounds(reading);
+        for (const entry of cycles)
+          if (count(reading, entry, needed, distances)) counted = true;
+      }
       if (counted && report.errors.length === 0) continue;
       refuseRings(reading, statements, choices);
       shiftTimes(reading, statements);
@@ -172,10 +203,16 @@ function count(
   reading: IReading,
   entry: IReadingEntry,
   needed: Map<string, number>,
+  distances: ReturnType<typeof prepareBounds>,
 ): boolean {
   const key: string = addressKey(entry.address);
   if (needed.has(key) || entry.node.type !== "cycle") return false;
-  const passes: number | null = countPasses(reading, entry, entry.node);
+  const passes: number | null = countPasses(
+    reading,
+    entry,
+    entry.node,
+    distances,
+  );
   if (passes !== null) needed.set(key, passes);
   return passes !== null;
 }
@@ -212,6 +249,6 @@ function writeCycle(
     address,
     until: findStop(reading, entry),
     passes: inside.length,
-    begins: Int32Array.of(from, ...cycle!.begins.slice(0, inside.length)),
+    begins: Int32Array.from([from, ...cycle!.begins.slice(0, inside.length)]),
   };
 }

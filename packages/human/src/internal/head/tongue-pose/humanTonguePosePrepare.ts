@@ -23,26 +23,38 @@ export function humanTonguePosePrepare(
   { rig }: Pick<IAutoMovieSkinRig, "rig">,
   motions: readonly IAutoMovieHumanTongueMotion[],
 ): (tongue: IAutoMovieHumanTonguePose) => readonly IAutoMovieRigPose.IValue[] {
-  const terms: readonly ITerm[] = (rig.joints ?? []).flatMap(({ id: of, motion }): readonly ITerm[] =>
-    motion.type !== "axes" ? [] : motion.axes.flatMap((axis): readonly ITerm[] => {
-      const shares = motions.flatMap((one) => {
-        const way: number = one.joint === of ? wayOf(one, axis.id) : 0;
-        return way === 0 ? [] : [{ field: one.field, direction: one.direction, way }];
-      });
-      return shares.length > 0 ? [{ of, axis, shares }] : [];
-    }));
-  return (tongue) => terms.flatMap(({ of, axis, shares }): readonly IAutoMovieRigPose.IValue[] => {
-    const way: number = shares.reduce((sum, one) => {
-      const value: number = tongue[one.field] ?? 0;
-      return Math.sign(value) === one.direction ? sum + Math.abs(value) * one.way : sum;
-    }, 0);
-    if (way === 0) return [];
-    const { least, most } = axis.range ?? { least: -Infinity, most: Infinity };
-    return [{
-      coordinate: { of, axis: axis.id },
-      value: Math.min(most, Math.max(least, axis.rest + way)),
-    }];
-  });
+  const terms: readonly ITerm[] = (rig.joints ?? []).flatMap(
+    ({ id: of, motion }): readonly ITerm[] =>
+      motion.type !== "axes"
+        ? []
+        : motion.axes.flatMap((axis): readonly ITerm[] => {
+            const shares = motions.flatMap((one) => {
+              const way: number = one.joint === of ? wayOf(one, axis.id) : 0;
+              return way === 0
+                ? []
+                : [{ field: one.field, direction: one.direction, way }];
+            });
+            return shares.length > 0 ? [{ of, axis, shares }] : [];
+          }),
+  );
+  return (tongue) => terms.flatMap(
+    ({ of, axis, shares }): readonly IAutoMovieRigPose.IValue[] => {
+      const way: number = shares.reduce((sum, one) => {
+        const value: number = tongue[one.field] ?? 0;
+        return Math.sign(value) === one.direction
+          ? sum + Math.abs(value) * one.way
+          : sum;
+      }, 0);
+      if (way === 0) return [];
+      const { least, most } = axis.range ?? { least: -Infinity, most: Infinity };
+      return [
+        {
+          coordinate: { of, axis: axis.id },
+          value: Math.min(most, Math.max(least, axis.rest + way)),
+        },
+      ];
+    },
+  );
 }
 
 /** What moves one axis of a link. */
@@ -53,8 +65,12 @@ interface ITerm {
 }
 
 /** How far a motion goes along an axis at full weight, degrees or metres. */
-function wayOf({ translation, ...turns }: IAutoMovieHumanTongueMotion, id: string): number {
-  if (id === "flexion" || id === "abduction" || id === "twist") return turns[id];
+function wayOf(
+  { translation, ...turns }: IAutoMovieHumanTongueMotion,
+  id: string,
+): number {
+  if (id === "flexion" || id === "abduction" || id === "twist")
+    return turns[id];
   const slide = SKIN_SLIDES.find((one) => one.id === id);
   return slide && translation ? translation[slide.axis] : 0;
 }

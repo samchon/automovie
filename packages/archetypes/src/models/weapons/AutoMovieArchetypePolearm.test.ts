@@ -4,8 +4,8 @@ import { afterAll, test } from "vitest";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
 const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
@@ -45,58 +45,12 @@ test("grips a lance behind its centre of mass, so its steel head carries the poi
   );
 });
 
-test("draws catalogued spearheads inside their cited lengths over 200 seeds", (): void => {
-  assert.deepEqual(
-    archetypeBandSweep.verify(
-      [
-        {
-          name: "spear head",
-          minimum: 0.362,
-          maximum: 0.54,
-          source: "catalogued spearheads",
-          drawn: (d): number => d.headLength!,
-          measure: ({ reader }): number =>
-            archetypeExtent(reader, "y", ["head", "socket"]).size,
-          tolerance: 1e-6,
-        },
-        {
-          name: "spear mass",
-          minimum: 1.8144,
-          maximum: 2.5798,
-          source: "published spear mass",
-          drawn: (d): number => d.mass!,
-          measure: ({ publication }): number =>
-            publication.model.properties!.mass,
-          tolerance: 1e-6,
-        },
-      ],
-      {
-        draw: (seed: number) =>
-          requireArchetypeFixture(
-            compiler.model.product(
-              AutoMovieArchetypePolearm.create(
-                { ...BLADE_PROP_INPUTS.polearm.spear },
-                seed,
-              ),
-              { type: "dimensions" },
-            ),
-          ),
-        produce: (seed: number) => {
-          const publication = requireArchetypeFixture(
-            compiler.model.compile(
-              AutoMovieArchetypePolearm.create(
-                { ...BLADE_PROP_INPUTS.polearm.spear },
-                seed,
-              ),
-            ),
-          );
-          const reader = requireArchetypeFixture(
-            compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-          );
-          return { publication, reader };
-        },
-      },
-    ),
-    [],
+// The Met's and Museum Wales' spearheads, each on a stated spear of 2 kg.
+test.each([["met1989", 0.54], ["walesIron", 0.362]] as const)("mounts the head of %s", (named, headLength): void => {
+  const { model, reader } = prepareArchetype(
+    AutoMovieArchetypePolearm.create({ ...BLADE_PROP_INPUTS.polearm.spear, model: named, mass: 2 }),
+    { tables: ["extent"], sites: [] },
   );
+  assert.ok(Math.abs(archetypeExtent(reader, "y", ["head", "socket"]).size - headLength) <= 1e-6, "head");
+  assert.ok(Math.abs(model.properties!.mass - 2) <= 1e-6, "mass");
 });

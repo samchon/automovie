@@ -21,7 +21,6 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
-import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -145,7 +144,7 @@ function astride(name: string, from: number): IStagedCase {
     ],
     does: () => [
       ...sitsOn(seat, (side) => ({ a: onPart("bike", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), barGrip.join("left", { on: onPart("bike", "leftGrip"), radius: diameter / 2 })),
-      propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.3, null), ...shows("a", from, BEFORE),
+      propAct.shapes("left closes", STAGE_START, "left", barGrip.closed(diameter / 2), 0.3, null), ...shows("a", from, BEFORE),
     ],
   });
 }
@@ -170,14 +169,14 @@ function bentPole(): IStagedCase {
   const POLE = { series: "305", hold: 0.25, spacing: 0.5, diameter: 0.035, mass: 2.2, handLength: 0.19 } as const;
   const [length, hand] = [3.05 - POLE.hold - POLE.handLength / 2, { x: -0.25, y: 1.35, z: 0.35 }] as const;
   /** Metres along the ground from under the hand to the tip when a share of that length is between both. */
-  const ahead = (share: number): number => Math.sqrt((share * length) ** 2 - hand.y ** 2);
+  const ahead = (share: number): number => Math.sqrt((share * length + hand.y) * (share * length - hand.y));
   const planted: IAutoMovieFrameReference = worldAt({ x: hand.x, y: 0, z: hand.z + ahead(0.999) });
   const [palm, grip, tip] = [onPart("a", "rightPalm"), onPart("pole", "topGrip"), onPart("pole", "tip")] as const;
   const bent: number = 0.96;
   return companyCase("custody-bend-pole", {
     seconds: 0.3 + 0.9 + 0.8 + 0.8, things: () => [inHand.loose(AutoMovieArchetypeVaultingPole.create({ ...POLE, location: here(), id: "pole" }, 1))],
     does: () => [
-      inHand.holds("pole", barGrip.join("right", { on: grip, radius: POLE.diameter / 2 })), propAct.shapes("closes", STAGE_START, "right", FINGERS.gripped, 0.2, null),
+      inHand.holds("pole", barGrip.join("right", { on: grip, radius: POLE.diameter / 2 })), propAct.shapes("closes", STAGE_START, "right", barGrip.closed(POLE.diameter / 2), 0.2, null),
       propAct.brings("plants", at(STAGE_START.id, 0.3), [propAct.comes(palm, worldAt(hand), 0.9, propAct.ANYHOW), propAct.comes(tip, planted, 0.9, propAct.ANYHOW)], 0),
       AutoMovieMotionContact.hold({ a: planted, b: tip, hold: propAct.ANYHOW, id: "tip stays", location: here(), from: at("plants/brought"), lead: 0, lasts: null, stance: UNSTATED }),
       propAct.keeps("bends", at("plants/end"), propAct.comes(palm, worldAt({ ...hand, z: hand.z + ahead(0.999) - ahead(bent) }), 0.8, propAct.ANYHOW)),

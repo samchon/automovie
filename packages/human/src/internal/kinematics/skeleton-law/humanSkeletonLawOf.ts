@@ -34,7 +34,9 @@ export function humanSkeletonLawOf(
     limbs.leg("right").hip,
     0.5,
   );
-  const [lumbar, thoracic] = TRUNK_JOINTS.map(humanSpineCurve(pelvis, head.neck, inputs.spine)) as
+  const [lumbar, thoracic] = TRUNK_JOINTS.map(
+    humanSpineCurve(pelvis, head.neck, inputs.spine),
+  ) as
     [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   add("hips", null, pelvis, lumbar);
   add("spine", "hips", lumbar, thoracic);

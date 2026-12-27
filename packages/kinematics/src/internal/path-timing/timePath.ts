@@ -1,8 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type {
-  IAutoMovieStagingPace,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import { unrollPieces } from "../motion-addition/unrollPieces";
@@ -45,7 +42,9 @@ export function timePath(
       told.push(error);
   };
   const keyed: boolean = given.pace.type === "keyed" || marks.length > 0;
-  const pace: IAutoMovieStagingPace = keyed ? { type: "keyed" } : given.pace;
+  const pace: AutoMovieKinematicsPathTiming.IProps["pace"] = keyed
+    ? { type: "keyed" }
+    : given.pace;
   const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = given.along.map(
     (
       track: AutoMovieKinematicsPathTiming.ITrack,
@@ -208,12 +207,18 @@ export function timePath(
   // A stretch with one admissible time and no intervening marks or rests has
   // no time to divide. Drawing it at a recovered limit instead can leave a
   // separate interval between the way and its stated end.
-  const fixed: boolean = duration !== null && !keyed && runs.length === 1 && waits === 0 && least === most;
+  const fixed: boolean = duration !== null &&
+    !keyed &&
+    runs.length === 1 &&
+    waits === 0 &&
+    least === most;
   const divide = (): ReturnType<typeof shortenRuns> => {
     if (fixed) return { parts: [asked], kept: 1 };
     if (short) return shortenRuns(runs, lengths, waits, asked);
     const parts: number[] = duration === null || fastest
-      ? runs.map((run: ITimingRun): number => duration === null ? run.free : run.least)
+      ? runs.map((run: ITimingRun): number =>
+          duration === null ? run.free : run.least,
+        )
       : shareDuration(
           runs,
           lengths,
@@ -246,9 +251,11 @@ export function timePath(
     most,
     tight,
   );
-  return told.length === 0
-    ? { success: true, value }
-    : { success: false, value, errors: told };
+  if (told.length > 0) return { success: false, value, errors: told };
+  // A longer time is divided in proportion to the least ones where each stretch has its own.
+  const scales: boolean = duration === null && !keyed && waits === 0 &&
+    runs.every((run: ITimingRun): boolean => run.scales === true && run.most === null && run.free === run.least);
+  return { success: true, value: scales ? { ...value, scales } : value };
 }
 
 /** Turn at one place that is no corner when none is stated, radians: the tolerance of an angle past its range. */

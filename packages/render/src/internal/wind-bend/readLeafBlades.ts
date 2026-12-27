@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type * as THREE from "three";
 
 import type { ILeafBlades } from "./ILeafBlades";
@@ -82,7 +83,7 @@ export function readLeafBlades(
       tip.set(to, 3 * i);
       reach = Math.max(
         reach,
-        Math.hypot(
+        AutoMovieGeometryMath.hypot(
           position.getX(i) - from[0],
           position.getY(i) - from[1],
           position.getZ(i) - from[2],

@@ -10,33 +10,112 @@ import type {
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import { awayAt } from "../curve-writing/awayAt";
 import { fadeCurve } from "../curve-writing/fadeCurve";
+import { fadeSecond } from "../curve-writing/fadeSecond";
+import { nextCurveKnot } from "../curve-writing/nextCurveKnot";
 import { standCurve } from "../curve-writing/standCurve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
-import type { IPasses } from "../leg-solving/IPasses";
+import type { ITimed } from "../leg-solving/ITimed";
+import { coordinateLimits } from "./coordinateLimits";
 
 /**
- * Let a base go on from where the way between two targets has led a freedom.
+ * Let a base resume where independent ways have led the joints or root of one body.
  *
  * What is left between both runs out over the ramp of the base, in value and in rate.
  * Without a ramp it runs out until the next bend of the base, because a played motion has no
- * jump. A difference above the tolerance is told only when a new base begins.
+ * jump. A joint with a limit of acceleration takes the time behind that bend which its limit asks
+ * for. A difference above the tolerance is told only when a new base begins.
  *
- * @param pieces The curves of the body, with a break of the freedom at `second`.
- * @param ramp Seconds stated for a new base, or null when returning to the same base.
+ * @param pieces The curves of the body, with a break where each way ends.
+ * @param ways The returns to fold into the base together.
  */
-export function takeOver(props: {
-  readonly passes: Pick<IPasses, "foldMotion" | "tell">;
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly pieces: IAutoMovieResolvedPieces;
+export function takeOver(
+  timed: Pick<ITimed, "passes" | "staging" | "demand">,
+  pieces: IAutoMovieResolvedPieces,
+  ways: readonly IReturn[],
+): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
+  const { body, holder } = pieces;
+  const groups = new Map<string, {
+    readonly interval: IAutoMovieMotionInterval;
+    place: IAutoMovieStagedCurve | null;
+    attitude: IAutoMovieStagedCurve | null;
+    readonly coordinates: (IAutoMovieStagedCurve | null)[];
+  }>();
+  const joints = new Set<number>();
+  let root = false;
+  for (const way of ways) {
+    const { freedom, second } = way;
+    const change = returnToBase(timed, pieces, way);
+    if (change === null) continue;
+    const { until, faded } = change;
+    const key = `${second}/${until}`;
+    let group = groups.get(key);
+    if (group === undefined) {
+      group =
+        { interval: { start: second, end: until }, place: null, attitude: null, coordinates: pieces.coordinates.map(() => null) };
+      groups.set(key, group);
+    }
+    if (freedom === "root") {
+      root = true;
+      group.place = faded[0]!;
+      group.attitude = faded[1]!;
+    } else {
+      joints.add(freedom);
+      group.coordinates[freedom] = faded[0]!;
+    }
+  }
+  if (groups.size === 0) return { success: true, value: pieces };
+  const folded = timed.passes.foldMotion({
+    pieces: [
+      {
+        ...pieces,
+        place: root ? pieces.place : null,
+        attitude: root ? pieces.attitude : null,
+        coordinates: pieces.coordinates.map((curve, index) =>
+          joints.has(index) ? curve : null,
+        ),
+      },
+    ],
+    corrections: [...groups.values()].map((group) => ({
+      ...group,
+      body,
+      holder,
+      still: new Float64Array(pieces.still.length),
+    })),
+    demand: timed.demand ?? null,
+    tolerance: timed.staging.staging.tolerance,
+  });
+  if (!folded.success) return folded;
+  const { place, attitude, coordinates, still } = folded.value[0]!;
+  return {
+    success: true,
+    value: {
+      ...pieces,
+      ...(root ? { place, attitude } : {}),
+      ...(joints.size === 0 ? {} : {
+        still, coordinates: pieces.coordinates.map((curve, index) => joints.has(index) ? coordinates[index]! : curve),
+      }),
+    },
+  };
+}
+
+/** Where a way leaves one freedom to its base. */
+interface IReturn {
   readonly freedom: "root" | number;
   readonly second: number;
+  /** Seconds stated for a new base, or null when returning to the same base. */
   readonly ramp: number | null;
-}): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  const { staging, pieces, freedom, second, ramp } = props;
+}
+
+/** The difference left by one way, before any curve of the body is folded. */
+function returnToBase(
+  { passes, staging }: Pick<ITimed, "passes" | "staging">,
+  pieces: IAutoMovieResolvedPieces,
+  { freedom, second, ramp }: IReturn,
+): { until: number; faded: readonly IAutoMovieStagedCurve[] } | null {
   const { tolerance } = staging.staging;
   const { id, rig } = staging.bodies[pieces.body]!;
   const { start, end }: IAutoMovieMotionInterval = pieces.interval;
-  if (second <= start || end <= second) return { success: true, value: pieces };
+  if (second <= start || end <= second) return null;
   const curves: readonly (readonly [IAutoMovieStagedCurve, number])[] = (
     freedom === "root"
       ? ([
@@ -48,19 +127,15 @@ export function takeOver(props: {
 
   const faded: IAutoMovieStagedCurve[] = [];
   let isTold: boolean = ramp !== 0;
-  const until: number =
-    ramp !== null && ramp > 0
-      ? Math.min(end, second + ramp)
-      : Math.min(
-          end,
-          ...curves.flatMap(([{ times }]) => times.find((one) => one > second) ?? []),
-        );
+  const until: number = ramp !== null && ramp > 0
+    ? Math.min(end, second + ramp)
+    : untilOfReturn();
   for (const [curve, most] of curves) {
     const away: ReturnType<typeof awayAt> = awayAt(curve, curve, second);
     const apart: number = Math.max(...away.values.map(Math.abs));
     if (!isTold && apart > most) {
       isTold = true;
-      props.passes.tell(
+      passes.tell(
         stagingFinding({
           kind: "conflict",
           segments: ["bodies", pieces.body],
@@ -80,28 +155,30 @@ export function takeOver(props: {
     );
   }
   if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0)))
-    return { success: true, value: pieces };
-  const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = props.passes.foldMotion(
-    {
-      pieces: [pieces],
-      corrections: [
-        {
-          body: pieces.body,
-          interval: { start: second, end: until },
-          holder: pieces.holder,
-          place: freedom === "root" ? faded[0]! : null,
-          attitude: freedom === "root" ? faded[1]! : null,
-          coordinates: pieces.coordinates.map(
-            (_, coordinate) => (coordinate === freedom ? faded[0]! : null),
-          ),
-          still: new Float64Array(pieces.still.length),
-        },
-      ],
-      demand: null,
-      tolerance,
-    },
-  );
-  return folded.success ? { success: true, value: folded.value[0]! } : folded;
+    return null;
+  return { until, faded };
+
+  /** The second at which a way back without a stated ramp ends. */
+  function untilOfReturn(): number {
+    let bend: number = end;
+    for (const [curve] of curves)
+      bend =
+      Math.min(bend, nextCurveKnot(curve, second));
+    const limit: number | undefined = freedom === "root"
+      ? undefined
+      : coordinateLimits(id, rig, freedom).acceleration?.limit.value;
+    if (limit === undefined || curves.length === 0) return bend;
+    const [curve]: readonly [IAutoMovieStagedCurve, number] = curves[0]!;
+    const { values, rates } = awayAt(curve, curve, second);
+    return fadeSecond(
+      curve,
+      second,
+      { value: values[0]!, rate: rates[0]! },
+      limit,
+      bend,
+      end,
+    );
+  }
 }
 
 function nameOf(

@@ -5,11 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { DRUM_KIT_BUILD } from "../../internal/drum-kit/DRUM_KIT_BUILD";
 import { DRUM_KIT_COLORS } from "../../internal/drum-kit/DRUM_KIT_COLORS";
 import { DRUM_KIT_REFERENCE } from "../../internal/drum-kit/DRUM_KIT_REFERENCE";
 import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
+import { FOOTBOARD_DRAWINGS } from "../../internal/drum-kit/FOOTBOARD_DRAWINGS";
 import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
+import { drumKitDress } from "../../internal/drum-kit/drumKitDress";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares the seated drum kit of a band. */
 export namespace AutoMovieArchetypeDrumKit {
@@ -25,7 +29,13 @@ export namespace AutoMovieArchetypeDrumKit {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createDrumKitArchetype(params, seed);
+    const { detail, ...kit } = params;
+    return dressModel(
+      createDrumKitArchetype(kit, seed),
+      detail,
+      drumKitDress(kit.build),
+      () => FOOTBOARD_DRAWINGS,
+    );
   }
 
   /**
@@ -115,7 +125,8 @@ export namespace AutoMovieArchetypeDrumKit {
     | "mass";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

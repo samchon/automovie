@@ -6,23 +6,23 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { CAR_RANGER_TYRES } from "../../../internal/road-vehicle-geometry/CAR_RANGER_TYRES";
-import type { CAR_TRANSIT } from "../../../internal/road-vehicle-geometry/CAR_TRANSIT";
-import type { CAR_MODELS } from "../../../internal/road-vehicle-geometry/CAR_MODELS";
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
 import { CAR_BODY_REFERENCE } from "../../../internal/road-vehicle-geometry/CAR_BODY_REFERENCE";
 import { CAR_BUILD } from "../../../internal/road-vehicle-geometry/CAR_BUILD";
 import { CAR_COLORS } from "../../../internal/road-vehicle-geometry/CAR_COLORS";
-import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
+import type { CAR_MODELS } from "../../../internal/road-vehicle-geometry/CAR_MODELS";
+import type { CAR_RANGER_TYRES } from "../../../internal/road-vehicle-geometry/CAR_RANGER_TYRES";
 import { CAR_READINGS } from "../../../internal/road-vehicle-geometry/CAR_READINGS";
+import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
 import { CAR_RECIPE_UNITS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_UNITS";
+import type { CAR_TRANSIT } from "../../../internal/road-vehicle-geometry/CAR_TRANSIT";
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
 import type { ICarBody } from "../../../internal/road-vehicle-geometry/ICarBody";
 import type { ICarBuild } from "../../../internal/road-vehicle-geometry/ICarBuild";
 import type { ICarCockpit } from "../../../internal/road-vehicle-geometry/ICarCockpit";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a car with its doors, windows and lids. */
 export namespace AutoMovieArchetypeCar {
@@ -263,6 +263,9 @@ export namespace AutoMovieArchetypeCar {
    * - `slidingDoor`, `slidingAperture`, `cargo`: a van's sliding side door on the
    *   kerb side, running back along `+X` of its frame, the opening it clears,
    *   and the cargo floor.
+   * - `slidingDoorOut`: how far that door has come out of its opening, which
+   *   follows `slidingDoor` and is never moved by itself.
+   * - `slidingDoorGrip`: its outside handle near its front edge, riding it.
    * - `cargoLeftDoor`, `cargoRightDoor`: a van's two rear doors, meeting at the
    *   middle. Each pivots at the outer edge of its inner face and swings
    *   outward through 180 degrees.

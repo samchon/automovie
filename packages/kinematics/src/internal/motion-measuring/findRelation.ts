@@ -9,6 +9,8 @@ export function findRelation(
   statement: number,
 ): IAutoMovieStagedRelation | null {
   const { address } = context.staging.statements[statement]!;
+  if (context.relationAt)
+    return context.relationAt(context.statementAt(address));
   return context.motion.relations.find((one) => sameAddress(one.statement, address)) ??
     null;
 }

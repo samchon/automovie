@@ -28,20 +28,7 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
   budget: IAutoMovieSimplexBudget,
   charge?: ((work: number) => void) | AutoMovieGeometryMath.ISimplexCharge<ErrorT>,
 ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
-  if (
-    !Number.isSafeInteger(width) ||
-    width < 1 ||
-    atoms.length < 1 ||
-    !Number.isFinite(tolerance) ||
-    tolerance <= 0 ||
-    ![budget?.maxIterations, budget?.maxEntries, budget?.maxWork].every(
-      (value: number): boolean => Number.isFinite(value) && value > 0,
-    ) ||
-    atoms.length > budget.maxWork
-  )
-    throw new Error(
-      "simplex-quadratic: bounded dimensions and tolerance required",
-    );
+  admit(width, atoms.length, tolerance, budget);
   const chargeWork: AutoMovieGeometryMath.ISimplexCharge<ErrorT>["charge"] | undefined =
     typeof charge === "function"
       ? (amount: number): undefined => {
@@ -273,4 +260,23 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
     weights[leaving] = wLeaving - fraction;
     iterations++;
   }
+}
+
+/** Admit the dimensions and stopping rule before charging any work. */
+function admit(
+  width: number,
+  count: number,
+  tolerance: number,
+  budget: IAutoMovieSimplexBudget,
+): void {
+  if (
+    Number.isSafeInteger(width) && width > 0 && count > 0 && tolerance > 0 &&
+    [budget.maxIterations, budget.maxEntries, budget.maxWork].every(
+      (value) => Number.isSafeInteger(value) && value > 0,
+    ) &&
+    count <= budget.maxWork
+  ) return;
+  throw new Error(
+    "simplex-quadratic: bounded dimensions and tolerance required",
+  );
 }

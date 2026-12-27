@@ -5,12 +5,15 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { LADLE_COLORS } from "../../../internal/hand-tool-geometry/LADLE_COLORS";
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
 import { createLadleArchetype } from "../../../internal/hand-tool-geometry/createLadleArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel hook ladle with a pinch grip and a hollow bowl. */
 export namespace AutoMovieArchetypeLadle {
@@ -25,13 +28,17 @@ export namespace AutoMovieArchetypeLadle {
    * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: IParams,
+    { detail, ...params }: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLadle.Affordance,
     HandToolDrawDimension
   > {
-    return createLadleArchetype(params, seed);
+    return dressModel(
+      createLadleArchetype(params, seed),
+      detail,
+      CUTLERY_DRESSES.ladle,
+    );
   }
 
   /** Precision handle `grip` and positive-Z bowl `face`. */
@@ -70,7 +77,7 @@ export namespace AutoMovieArchetypeLadle {
   export const COLORS: Readonly<Record<Colored, string>> = LADLE_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "ladle" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<IHandToolDrawParams, { kind: "ladle" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

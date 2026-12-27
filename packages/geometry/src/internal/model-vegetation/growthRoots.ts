@@ -6,5 +6,7 @@ import type { IGrowthRule } from "./IGrowthRule";
 export function growthRoots(
   { first }: IGrowthRule,
 ): readonly IAutoMovieModelShapePattern.IBearing[] {
-  return typeof first === "string" ? [{ id: first, limb: first, around: { from: 0, step: 0 } }] : first;
+  return typeof first === "string"
+    ? [{ id: first, limb: first, around: { from: 0, step: 0 } }]
+    : first;
 }

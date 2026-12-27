@@ -16,16 +16,19 @@ export function proofFault(
   b: IClearancePart,
   slack: number,
 ): string | null {
-  for (const [one, other] of [[a, b], [b, a]] as const)
-    for (const surface of one.solids)
-      if (
-        surface.type === "surface" &&
-        !surface.closed &&
-        surface.solid.kind !== "terrain"
-      )
-        for (const solid of other.solids)
-          if (gap + radiusOf(solid) <= slack)
-            return `Solid ${surface.solid.id} is an open surface, and ${solid.solid.id} could pass through it and come no nearer than a touch.`;
+  for (const [one, other] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    // The test on the other side is independent of which open surface it crosses.
+    const surface = one.solids.find((part) =>
+      part.type === "surface" && !part.closed && part.solid.kind !== "terrain",
+    );
+    if (!surface) continue;
+    for (const solid of other.solids)
+      if (gap + radiusOf(solid) <= slack)
+        return `Solid ${surface.solid.id} is an open surface, and ${solid.solid.id} could pass through it and come no nearer than a touch.`;
+  }
   return null;
 }
 

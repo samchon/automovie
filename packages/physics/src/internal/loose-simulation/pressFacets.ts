@@ -39,6 +39,8 @@ const { fillSurfaceGapTriangle } = AutoMovieGeometrySurfaceGapOperations;
 const FACET_STARTS: Int32Array = Int32Array.of(0, 3, 6);
 const FACET_LOOPS: Int32Array = Int32Array.of(0, 1, 2, 0, 2, 1);
 const FACET_SIDES: Int32Array = Int32Array.of(0, 1, 0, 1, 0, 1);
+const NONE: Float64Array = new Float64Array(0);
+const NO_LOOPS: Int32Array = new Int32Array(0);
 
 /** What a triangle is called where a solid has a name. Only its corners count. */
 const TRIANGLE = {
@@ -70,6 +72,8 @@ export function pressFacets(run: ILooseRun): void {
   const { one, meshes: { walls, solids: shapes, work, solidTreeCache }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
   const { solids, owners, meshes, links: declared, distance: tolerance, props: { gravity } } = one;
   const { places, before, states, length, moved } = sweep;
+  /** Metres that a triangle may lack to a solid and is still told. */
+  const beyond: number = run.leans?.within ?? 0;
   if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
   const weight: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
@@ -131,48 +135,76 @@ export function pressFacets(run: ILooseRun): void {
     corners: triCore,
     spread: 0,
   };
+  /** One place of a triangle, and the same as both ends of a line. */
+  const spot: Float64Array = new Float64Array(3);
+  const line: Float64Array = new Float64Array(6);
+  const spotSolid: IClearanceSolid = {
+    type: "convex",
+    solid: TRIANGLE,
+    corners: {
+      count: 1,
+      vertices: spot,
+      faces: NONE,
+      starts: Int32Array.of(0),
+      loops: NO_LOOPS,
+      edges: NONE,
+      sides: NO_LOOPS,
+      radius: 0,
+      disc: null,
+      centre: spot,
+      reach: 0,
+      axis: line,
+      girth: 0,
+      tolerance: 0,
+    },
+    spread: 0,
+  };
   const surfaceOptions = {
     outsideProven: false,
     refineNear: false,
     frontier: undefined as ISurfaceFrontier | undefined,
     witness: undefined as ISurfaceWitness | undefined,
   };
-  const limits = one.props.wallRadii;
   let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
-    const points: Uint32Array = facets.subarray(3 * facet, 3 * facet + 3);
+    const start: number = 3 * facet;
     const full: number = Math.max(
-      radii[points[0]],
-      radii[points[1]],
-      radii[points[2]],
+      radii[facets[start]],
+      radii[facets[start + 1]],
+      radii[facets[start + 2]],
     );
-    boundCorners(places, points, limits ? Math.max(full, limits.maximum) : full, box);
+    boundCorners(places, facets, start, full + beyond, box);
     for (const solid of findBoxes(tree, around, box, 0)) {
       const whole: ILooseWall | undefined = walls.get(
-        owners[points[0]] * solids.length + solid,
+        owners[facets[start]] * solids.length + solid,
       );
       const shape: IClearanceSolid | null = shapes[solid];
       if (!whole || whole.rule.kind === "passes" || !shape) continue;
-      const { rigid } = solids[solid];
-      const radius: number = limits ? Math.max(full, limits.minimum[solid]!) : full;
+      const { rigid, clearance } = solids[solid];
+      const radius: number = Math.max(full, clearance);
       let apart: number = Infinity;
       /** How deep the corners lie, and how far one of them went in this step. */
       let [deepest, way]: [number, number] = [0, 0];
       let free: boolean = true;
       for (let corner: number = 0; corner < 3; ++corner) {
-        const point: number = points[corner];
+        const point: number = facets[start + corner];
         const slot: number = point * solids.length + solid;
-        free &&= (stuck === null || !stuck.has(slot)) && from.marks[slot] !== 2;
+        free &&=
+          (stuck === null ||
+          !stuck.has(slot)) && from.marks.get(slot)?.mark !== 2;
         // What is known is told of the ball around the point.
         const ball: number = declared!.balls[4 * (solids.length + point) + 3];
-        const contact: number = limits ? Math.max(ball, limits.minimum[solid]!) : ball;
-        apart = Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + contact);
+        apart =
+          Math.min(apart, readRoom(room, slot, links, solid, places, point, here) + Math.max(ball, clearance));
         deepest = Math.max(deepest, left.get(slot) ?? 0);
         let square: number = 0;
         for (let axis: number = 0; axis < 3; ++axis) {
           lies[3 * corner + axis] = here[axis];
           corners[3 * corner + axis] = places[3 * point + axis];
-          const delta: number = places[3 * point + axis] - before[3 * point + axis];
+          const delta: number = places[3 * point +
+            axis] -
+            before[3 * point +
+            axis];
           square += delta * delta;
         }
         way = Math.max(way, Math.sqrt(square));
@@ -192,11 +224,11 @@ export function pressFacets(run: ILooseRun): void {
         vx * vx + vy * vy + vz * vz,
         wx * wx + wy * wy + wz * wz,
       ) / 3);
-      if (apart >= radius + reach) continue;
+      if (apart >= radius + reach + beyond) continue;
       const own: number = facet * solids.length + solid;
       if (
         !goesOn(moved, rigid) &&
-        readFacetRoom(room, own, lies) >= radius - deepest
+        readFacetRoom(room, own, lies) >= radius - deepest + beyond
       )
         continue;
       const nx: number = uy * vz - uz * vy;
@@ -211,8 +243,8 @@ export function pressFacets(run: ILooseRun): void {
       const restingStatic: boolean =
         rigid < 0 && facetEntry !== undefined && facetEntry[0]! <= radius;
       const within: number = restingStatic
-        ? Math.max(0, radius - deepest)
-        : radius + Math.min(reach, SERVES * way);
+        ? Math.max(0, radius - deepest) + beyond
+        : radius + Math.max(beyond, Math.min(reach, SERVES * way));
       if (packedFacet !== facet) {
         fillSurfaceGapTriangle(triCore, corners, 0, null, 0);
         packedFacet = facet;
@@ -227,19 +259,34 @@ export function pressFacets(run: ILooseRun): void {
         rigid < 0 && shape.type === "surface" && shape.solid.kind === "mesh") {
         let witness: ISurfaceWitness | undefined = room.frontiers.get(own);
         if (witness?.tree !== shape.tree) {
-          witness = { tree: shape.tree, triangle: -1, weights: new Float64Array(6) };
+          witness =
+            { tree: shape.tree, triangle: -1, weights: new Float64Array(6) };
           room.frontiers.set(own, witness);
         }
         const margin: number = Math.max(radius, tolerance);
         const frontier: ISurfaceFrontier | undefined = collectSurfaceFrontier(
-          shape.tree, lies, within, margin, witness.frontier,
+          shape.tree,
+          lies,
+          within,
+          margin,
+          witness.frontier,
           way < margin && within <= radius + margin,
         );
         if (frontier) witness.frontier = frontier;
         surfaceOptions.frontier = frontier;
         surfaceOptions.witness = witness;
       }
-      const nearer: boolean = readSolidDistance("apart", triSolid, 7 * solids.length, shape, 7 * solid, poses, within, work, surfaceOptions);
+      const nearer: boolean = readSolidDistance(
+        "apart",
+        triSolid,
+        7 * solids.length,
+        shape,
+        7 * solid,
+        poses,
+        within,
+        work,
+        surfaceOptions,
+      );
       if (facetEntry === undefined) {
         facetEntry = new Float64Array(10);
         room.facets.set(own, facetEntry);
@@ -248,7 +295,11 @@ export function pressFacets(run: ILooseRun): void {
       facetEntry.set(lies, 1);
       if (!nearer) continue;
       const { normal, pointA, pointB } = work.trial;
-      const up: readonly number[] = [-normal.x, -normal.y, -normal.z];
+      const up: readonly [number, number, number] = [
+        -normal.x,
+        -normal.y,
+        -normal.z,
+      ];
       const at: readonly number[] = [pointB.x, pointB.y, pointB.z];
       const carried: readonly number[] = carryPlace(sweep, rigid, at);
       // Use the witnessed signed distance `(pointB - pointA) · normal` (matching readClearances)
@@ -259,7 +310,10 @@ export function pressFacets(run: ILooseRun): void {
         (pointB.z - pointA.z) * normal.z;
       const depth: number = radius - witnessed + up[0] * carried[0] + up[1] * carried[1] + up[2] * carried[2] -
         deepest;
-      if (!(depth > 0)) continue;
+      const leans: boolean = run.leans !== undefined &&
+        rigid < 0 &&
+        depth > -beyond;
+      if (!(depth > 0) && !leans) continue;
       closestPointOnTriangle(
         pointA.x,
         pointA.y,
@@ -278,11 +332,45 @@ export function pressFacets(run: ILooseRun): void {
       const wall: ILooseWall = wallOf(
         one,
         whole,
-        points[weights.indexOf(Math.max(...weights))],
+        facets[start + weights.indexOf(Math.max(...weights))],
       );
       const { rule } = wall;
+      if (leans) {
+        run.leans!.list.push({
+          pair: own,
+          points: [facets[start], facets[start + 1], facets[start + 2]],
+          shares: [...weights],
+          up,
+          need: up[0] * at[0] + up[1] * at[1] + up[2] * at[2] + radius,
+          gap: -depth,
+          friction: rule.friction,
+        });
+        for (const lean of run.leans!.kept?.get(own) ?? []) {
+          for (let axis: number = 0; axis < 3; ++axis)
+            spot[axis] =
+              lean.shares[0] * corners[axis] + lean.shares[1] * corners[3 +
+              axis] + lean.shares[2] * corners[6 +
+              axis];
+          line.set(spot, 0);
+          line.set(spot, 3);
+          if (
+            !readSolidDistance("apart", spotSolid, 7 * solids.length, shape, 7 * solid, poses, radius + beyond, work)
+          )
+            continue;
+          const { normal: { x, y, z }, pointB: { x: a, y: b, z: c } } = work.trial;
+          const need: number = radius - x * a - y * b - z * c;
+          run.leans!.list.push({
+            ...lean,
+            up: [-x, -y, -z],
+            need,
+            gap: -x * spot[0] - y * spot[1] - z * spot[2] - need,
+            friction: rule.friction,
+          });
+        }
+      }
+      if (!(depth > 0)) continue;
       const lever: ILooseLever = {
-        points: [...points],
+        points: [facets[start], facets[start + 1], facets[start + 2]],
         shares: [...weights],
         rigid,
         arm: armOf(sweep, rigid, at),
@@ -317,7 +405,11 @@ export function pressFacets(run: ILooseRun): void {
       );
       const stood: readonly number[] = readPoint(first, 0, { x, y, z });
       const slip: readonly number[] = [0, 1, 2].map(
-        (axis) => [...points].reduce((sum, point, k) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
+        (axis) => [facets[start], facets[start + 1], facets[start + 2]].reduce((
+          sum,
+          point,
+          k,
+        ) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
       );
       const slipRate: readonly number[] = slip.map((value) => value / length);
       const rise: number = slip[0] * up[0] + slip[1] * up[1] + slip[2] * up[2];
@@ -351,14 +443,15 @@ function goesOn(moved: Float64Array, rigid: number): boolean {
 /** Enclose three points in a box that is wider by some metres on every side. */
 function boundCorners(
   places: Float64Array,
-  points: Uint32Array,
+  facets: Uint32Array,
+  start: number,
   wide: number,
   box: Float64Array,
 ): void {
   for (let axis: number = 0; axis < 3; ++axis) {
-    const a: number = places[3 * points[0] + axis];
-    const b: number = places[3 * points[1] + axis];
-    const c: number = places[3 * points[2] + axis];
+    const a: number = places[3 * facets[start] + axis];
+    const b: number = places[3 * facets[start + 1] + axis];
+    const c: number = places[3 * facets[start + 2] + axis];
     box[axis] = Math.min(a, b, c) - wide;
     box[3 + axis] = Math.max(a, b, c) + wide;
   }

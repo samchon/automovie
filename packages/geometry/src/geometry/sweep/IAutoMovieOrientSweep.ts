@@ -15,7 +15,7 @@ export namespace IAutoMovieOrientSweep {
      * Borrowed frame-bearing transport retained by the orientation. Update it
      * before refreshing station turns.
      */
-    transport: IAutoMovieSweepTransport;
+    transport: Pick<IAutoMovieSweepTransport, "frame">;
 
     /**
      * Borrowed nonempty finite increasing normalized station buffer. Its length

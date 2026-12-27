@@ -3,17 +3,15 @@ export function applyInertia(
   inertia: ArrayLike<number>,
   turning: ArrayLike<number>,
 ): [number, number, number] {
-  const [xx, yy, zz, yz, zx, xy]: readonly number[] = [0, 1, 2, 3, 4, 5].map(
-    (k) => inertia[k],
-  );
-  const [x, y, z]: [number, number, number] = [
-    turning[0],
-    turning[1],
-    turning[2],
-  ];
+  const yz: number = inertia[3];
+  const zx: number = inertia[4];
+  const xy: number = inertia[5];
+  const x: number = turning[0];
+  const y: number = turning[1];
+  const z: number = turning[2];
   return [
-    xx * x + xy * y + zx * z,
-    xy * x + yy * y + yz * z,
-    zx * x + yz * y + zz * z,
+    inertia[0] * x + xy * y + zx * z,
+    xy * x + inertia[1] * y + yz * z,
+    zx * x + yz * y + inertia[2] * z,
   ];
 }

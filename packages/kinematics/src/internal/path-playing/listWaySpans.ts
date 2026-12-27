@@ -10,9 +10,8 @@ import type { IWaySpan } from "./IWaySpan";
  * Cut the seconds of a progress where it or the way that it passes changes its piece.
  *
  * A knot of the way is passed at a root of the progress. One that lies at the end of a
- * piece of the progress, such as a corner at which it rests, needs no root.
- *
- * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 2.1]: bracketed bisection on each monotone cubic segment between critical points.
+ * piece of the progress, such as a corner at which it rests, needs no root. Between two turns the
+ * progress goes one way, so each knot there has one root.
  */
 export function listWaySpans(
   way: IAutoMovieStagedCurve,
@@ -25,56 +24,110 @@ export function listWaySpans(
       crossLine(spans, way.times, progress, pace);
       continue;
     }
-    const length: number = times[pace + 1]! - times[pace]!;
-    const at = (u: number): number => AutoMovieGeometryCubicPieceOperations.cubicValue(
-      coefficients,
-      4 * pace,
-      u,
-    );
-    const cuts: number[] = [0, length];
-    // Between two turns the progress goes one way, so it passes each knot once.
+    const start: number = times[pace]!;
+    const end: number = times[pace + 1]!;
+    const length: number = end - start;
+    const offset: number = 4 * pace;
     const turns: readonly number[] = [
       0,
-      ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, 4 * pace, 0, length),
+      ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, offset, 0, length),
       length,
     ];
+    let from: number = start;
+    let last: number = coefficients[offset]!;
     for (let turn: number = 1; turn < turns.length; ++turn) {
-      const [low, high] = [turns[turn - 1]!, turns[turn]!];
-      const [first, last] = [at(low), at(high)];
-      for (const knot of way.times.subarray(1, -1)) {
-        if (
-          Math.abs(first - knot) <= ROUNDING ||
-          Math.abs(last - knot) <= ROUNDING ||
-          first < knot === last < knot
-        )
-          continue;
-        cuts.push(
-          AutoMovieGeometryMath.bracketedBisection(
-            (u) => at(u) < knot === first < knot,
-            low,
-            high,
-            // ~4.5 binary64 ULPs (1e-15, dimensionless) scaled by total curve duration in seconds.
-            1e-15 * (times.at(-1)! - times[0]!),
-          ),
+      const low: number = turns[turn - 1]!;
+      const high: number = turns[turn]!;
+      const first: number = last;
+      last =
+        AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, high);
+      // At a turn on a knot, follow the departing side. A maximum touches
+      // the left piece twice, whereas a stationary crossing changes sides.
+      const reverse: boolean = last < first;
+      let { piece }: ReturnType<typeof AutoMovieGeometryCubicPieceOperations.locateCurvePiece> =
+        AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+          way.times,
+          first,
+          reverse ? "left" : "right",
         );
+      for (;;) {
+        const index: number = reverse ? piece : piece + 1;
+        if (index === 0 || index === way.times.length - 1) break;
+        const knot: number = way.times[index]!;
+        if (reverse ? last >= knot : last <= knot) break;
+        // Subtract before evaluating so a small change near a knot keeps its sign.
+        const shift: number = coefficients[offset]! - knot;
+        const root: number = passZero(
+          coefficients[offset + 3]!,
+          coefficients[offset + 2]!,
+          coefficients[offset + 1]!,
+          shift,
+          low,
+          high,
+          reverse,
+          // Rounding of a second of the whole clock.
+          1e-15 * (times.at(-1)! - times[0]!),
+        );
+        append(piece, Math.min(end, start + root));
+        piece += reverse ? -1 : 1;
       }
+      append(piece, high === length ? end : Math.min(end, start + high));
     }
-    cuts.sort((a, b) => a - b);
-    for (let cut: number = 1; cut < cuts.length; ++cut) {
-      const [from, to] = [
-        times[pace]! + cuts[cut - 1]!,
-        times[pace]! + cuts[cut]!,
-      ];
-      if (to <= from) continue;
-      const { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
-        way.times,
-        at((cuts[cut - 1]! + cuts[cut]!) / 2),
-        "right",
-      );
-      spans.push({ pace, piece, from, to });
+
+    function append(piece: number, to: number): void {
+      if (from >= to) return;
+      const previous: IWaySpan | undefined = spans.at(-1);
+      if (previous?.pace === pace && previous.piece === piece)
+        spans[spans.length - 1] = { ...previous, to };
+      else spans.push({ pace, piece, from, to });
+      from = to;
     }
   }
   return spans;
+}
+
+/**
+ * Find where a cubic that rises, or falls in `reverse`, throughout an interval passes 0.
+ *
+ * Without a cubic term its rate there is the root of the discriminant with the known sign, so the
+ * place is read directly, from the form that subtracts nothing. Any other one is searched.
+ *
+ * @reference [SciPy piecewise polynomial roots](https://github.com/scipy/scipy/blob/main/scipy/interpolate/_ppoly.pyx): the form of each quadratic root that avoids cancellation.
+ */
+function passZero(
+  third: number,
+  second: number,
+  first: number,
+  value: number,
+  low: number,
+  high: number,
+  reverse: boolean,
+  tolerance: number,
+): number {
+  if (third === 0) {
+    const size: number = Math.sqrt(
+      Math.max(0, first * first - 4 * second * value),
+    );
+    const rate: number = reverse ? -size : size;
+    const at: number = first * rate >= 0 && first + rate !== 0
+      ? (-2 * value) / (first + rate)
+      : (rate - first) / (2 * second);
+    return Math.min(high, Math.max(low, at));
+  }
+  const read = (u: number): number => ((third * u +
+    second) * u +
+    first) * u +
+    value;
+  // An end whose value was lost in rounding is itself the place.
+  if (reverse ? read(low) <= 0 : read(low) >= 0) return low;
+  if (reverse ? read(high) >= 0 : read(high) <= 0) return high;
+  const found = AutoMovieGeometryMath.bracketedRootSearch(
+    read,
+    low,
+    high,
+    tolerance,
+  );
+  return found.success ? found.value : found.value.at;
 }
 
 /**
@@ -95,7 +148,9 @@ function crossLine(
   const rate: number = coefficients[4 * pace + 1]!;
   const direction: number = rate < 0 ? -1 : 1;
   let { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
-    knots, origin, rate < 0 ? "left" : "right",
+    knots,
+    origin,
+    rate < 0 ? "left" : "right",
   );
   let from: number = start;
   if (rate !== 0) {
@@ -119,6 +174,3 @@ function crossLine(
   }
   if (from < end) spans.push({ pace, piece, from, to: end });
 }
-
-/** Rounding of a progress, whose numbers lie between 0 and 1. */
-const ROUNDING = 1e-12;

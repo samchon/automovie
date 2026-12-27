@@ -32,9 +32,17 @@ export function humanHairCardMaterial(
 ): IAutoMovieMaterial {
   const surface: IAutoMovieMaterial = humanHairMaterial(color, true);
   const core: boolean = id === "hair.core";
-  const bind = (asset: string, colorSpace: "srgb" | "linear"): IAutoMovieTextureReference => {
-    const picture: IAutoMovieTextureReference = bindHumanHairPicture(asset, colorSpace);
-    return core ? { ...picture, sampler: { ...picture.sampler!, wrapS: "repeat" } } : picture;
+  const bind = (
+    asset: string,
+    colorSpace: "srgb" | "linear",
+  ): IAutoMovieTextureReference => {
+    const picture: IAutoMovieTextureReference = bindHumanHairPicture(
+      asset,
+      colorSpace,
+    );
+    return core
+      ? { ...picture, sampler: { ...picture.sampler!, wrapS: "repeat" } }
+      : picture;
   };
   const flow: IAutoMovieTextureReference = bind(pictures.flow, "linear");
   return {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryRigidTransform as R,
 } from "@automovie/geometry";
@@ -252,7 +253,8 @@ test("the registered tube carries every raw face row to its own compact cell", (
   assert.deepEqual(bound.prepared.pieceDiagnostics, fresh.prepared.pieceDiagnostics);
 });
 
-describe("the registered average woman with material coordinates and no self-contact", () => {
+// Her sides are no reflections of each other, so both halves of her skin are drawn and meet in the middle.
+describe("a registered woman with unequal sides, with material coordinates and no self-contact", () => {
   const counts: Skin.ISubStageProfile[] = [];
   let identity: string;
   let surface: IRegisteredHumanConstruction.IPacked;
@@ -261,9 +263,33 @@ describe("the registered average woman with material coordinates and no self-con
   let bytes: Uint8Array;
 
   beforeAll((): void => {
-    const survey = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.averageWoman);
+    const start = performance.now();
+    const survey = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
+    const surveyed = performance.now();
     identity = humanSkinIdentity({ digest: AutoMovieGeometryPlainContentOperations.digestPlainContent }, survey);
-    const result = prepareHumanSkinSurface({ ...survey, identity });
+    const identified = performance.now();
+    const reads: number[] = [];
+    // On this tusk-free input each consumer takes the stated precision once:
+    // sketch, face registration, oral lining before contouring, surface registration.
+    const result = prepareHumanSkinSurface({
+      ...survey, identity,
+      construction: {
+        ...survey.construction,
+        get accuracy() {
+          reads.push(performance.now() - start);
+          return survey.construction.accuracy;
+        },
+      },
+    });
+    const elapsed = performance.now() - start;
+    console.log("Unequal skin preparation", JSON.stringify({
+      elapsedMs: { surveyed: surveyed - start, identified: identified - start, precisionReads: reads, finished: elapsed },
+      paths: survey.bind!.length, bones: survey.skeleton.bones.length,
+      ...(result.success && {
+        vertices: result.value.mesh.positions.length / 3, indices: result.value.mesh.indices.length,
+        frames: result.value.frames.size, leftFrames: result.value.leftFrames.size,
+      }),
+    }));
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     surface = result.value;
   }, 120_000);
@@ -289,26 +315,30 @@ describe("the registered average woman with material coordinates and no self-con
     const vertices: number = bodyMesh.positions.length / 3;
     assert.equal(surface.options.contact, false);
     assert.equal(bodyMesh.contact, undefined);
-    assert.equal(surface.mesh.positions.length / 3, 204_944);
+    // The binding keeps the vertices that a triangle of the surface uses, and no other.
     const present = new Uint8Array(surface.mesh.positions.length / 3);
     for (const index of surface.mesh.indices) present[index] = 1;
     assert.equal(vertices, present.reduce((total, used) => total + used, 0));
-    assert.equal(vertices, 204_944);
-    assert.equal(bodyMesh.targets!.length, 401);
     assert.deepEqual(stages.map(({ stage }) => stage), [
       "skeleton", "coordinates", "weights", "normals", "bodyWeights", "bodyCorrectives",
       "eyes", "faceBinding", "lining", "faceUnits", "mouth", "model",
     ]);
     assert.deepEqual(counts.filter(({ subStage }) => subStage === "heat").map((row) => row.counts?.vertices), [vertices]);
-    assert.deepEqual(counts.filter(({ subStage }) => subStage === "compact").map((row) => row.counts),
-      [{ bodyVertices: vertices, bodyTargets: 401, eyeMeshes: bound.prepared.eyeMeshes.length,
-        mouthMeshes: bound.prepared.mouthMeshes.length }]);
     const names: string[] = bodyMesh.targets!.map(({ name }) => name);
+    assert.equal(new Set(names).size, names.length);
+    assert.deepEqual(counts.filter(({ subStage }) => subStage === "compact").map((row) => row.counts),
+      [{ bodyVertices: vertices, bodyTargets: names.length, eyeMeshes: bound.prepared.eyeMeshes.length,
+        mouthMeshes: bound.prepared.mouthMeshes.length }]);
     for (const pattern of [/^leftLowerLeg_/u, /^rightLowerLeg_/u, /_boneEnd$/u, /_swing_/u, /^jaw_/u])
       assert.ok(names.some((name) => pattern.test(name)), String(pattern));
     const fans = counts.filter(({ subStage }) => subStage === "targetShapeFan");
     assert.deepEqual(fans.map((row) => row.counts?.fanVertices), [vertices]);
     assert.deepEqual(fans.map((row) => row.counts?.fanIndices), [bodyMesh.indices!.length]);
+  });
+
+  test("the skin and its rig make a valid model, whose edges have two triangles each", (): void => {
+    const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: bound.prepared.model });
+    assert.deepEqual(report.success ? [] : report.errors.map(({ path, reason }) => `${path}: ${reason}`), []);
   });
 
   test("the archived skin preserves channel order, pivot weights, findings and every stored byte", (): void => {

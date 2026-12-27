@@ -23,7 +23,11 @@ export function prepareRecoveryMeshInput(
     "registered-triangles-v1";
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
   const registration: IAutoMovieRecoveryRegistration =
-    settleRecoveryRegistration(input.registration, "$input.registration", found);
+    settleRecoveryRegistration(
+      input.registration,
+      "$input.registration",
+      found,
+    );
   const scale: number = registration.metresPerUnit * MILLIMETRES_PER_METRE;
   return completeRecovery<IAutoMovieRecoveryPreparedInput>(
     operator,
@@ -34,7 +38,9 @@ export function prepareRecoveryMeshInput(
         verticesMm: scale === 1
           ? input.vertices
           : input.vertices.map(
-            ([x, y, z]: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple =>
+            (
+              [x, y, z]: Readonly<AutoMovieVector3Tuple>,
+            ): AutoMovieVector3Tuple =>
               [x * scale, y * scale, z * scale],
           ),
         triangles: input.triangles,

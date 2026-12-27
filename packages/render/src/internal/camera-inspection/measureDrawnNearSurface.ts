@@ -12,9 +12,6 @@ import { NEAR_SURFACE_COLUMNS } from "./NEAR_SURFACE_COLUMNS";
 import { withBodyPictures } from "./withBodyPictures";
 import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
 
-/** Maximum body ID backed by a direct mesh lookup table. */
-const LUT_LIMIT: number = 65_536;
-
 /**
  * Measure how much of the frame surfaces nearer than a distance cover, from a
  * drawn picture of bodies and distances.
@@ -66,9 +63,10 @@ export function measureDrawnNearSurface(
       const mesh: THREE.Mesh | undefined = lookupMesh(read[at * 4 + 1]!);
       if (mesh === undefined) continue;
       ++near;
-      const tally: { samples: number; depth: number; at: number } | undefined = tallies.get(mesh);
-      if (tally === undefined)
-        tallies.set(mesh, { samples: 1, depth, at });
+      const tally: { samples: number; depth: number; at: number } | undefined = tallies.get(
+        mesh,
+      );
+      if (tally === undefined) tallies.set(mesh, { samples: 1, depth, at });
       else {
         ++tally.samples;
         if (depth < tally.depth) Object.assign(tally, { depth, at });
@@ -101,9 +99,10 @@ export function measureDrawnNearSurface(
           b.fraction - a.fraction || AutoMovieGeometryText.compareCodeUnits(a.path, b.path)),
     };
   }
-  if (shared !== undefined)
-    return measureWith(shared.scratch, shared.pictures);
-  function run(scratch: ICameraOcclusionScratch): AutoMovieRenderInspectionCamera.INearSurface {
+  if (shared !== undefined) return measureWith(shared.scratch, shared.pictures);
+  function run(
+    scratch: ICameraOcclusionScratch,
+  ): AutoMovieRenderInspectionCamera.INearSurface {
     return withBodyPictures(
       { renderer, scene, camera, solid: held },
       (pictures: IBodyPictures): AutoMovieRenderInspectionCamera.INearSurface =>
@@ -115,6 +114,9 @@ export function measureDrawnNearSurface(
     : withCameraOcclusionScratch(run);
 }
 
+/** Maximum body ID backed by a direct mesh lookup table. */
+const LUT_LIMIT: number = 65_536;
+
 /** O(1) lookup of the non-subject mesh owning a body ID. */
 function buildNonHeldBodyLookup(
   bodies: readonly IOutlineBody[],
@@ -122,7 +124,9 @@ function buildNonHeldBodyLookup(
 ): (body: number) => THREE.Mesh | undefined {
   if (bodies.length === 0) return (): undefined => undefined;
   const maxFirst: number = bodies[bodies.length - 1]!.first;
-  const lastMesh: THREE.Mesh | undefined = held.has(bodies[bodies.length - 1]!.mesh)
+  const lastMesh: THREE.Mesh | undefined = held.has(
+    bodies[bodies.length - 1]!.mesh,
+  )
     ? undefined
     : bodies[bodies.length - 1]!.mesh;
   if (maxFirst <= LUT_LIMIT) {
@@ -132,7 +136,9 @@ function buildNonHeldBodyLookup(
       if (held.has(mesh)) continue;
       const start: number = Math.max(0, bodies[i]!.first);
       const end: number =
-        i + 1 < bodies.length ? Math.min(maxFirst + 1, bodies[i + 1]!.first) : maxFirst + 1;
+        i + 1 < bodies.length
+          ? Math.min(maxFirst + 1, bodies[i + 1]!.first)
+          : maxFirst + 1;
       for (let id: number = start; id < end; ++id) lut[id] = mesh;
     }
     return (body: number): THREE.Mesh | undefined =>
@@ -152,8 +158,12 @@ function place(
   y: number,
   depth: number,
 ): { x: number; y: number; z: number } {
-  const from: THREE.Vector3 = new THREE.Vector3(2 * x - 1, 2 * y - 1, 0.25).applyMatrix4(inverse);
-  const to: THREE.Vector3 = new THREE.Vector3(2 * x - 1, 2 * y - 1, 0.75).applyMatrix4(inverse);
+  const from: THREE.Vector3 = new THREE.Vector3(2 * x - 1, 2 * y - 1, 0.25).applyMatrix4(
+    inverse,
+  );
+  const to: THREE.Vector3 = new THREE.Vector3(2 * x - 1, 2 * y - 1, 0.75).applyMatrix4(
+    inverse,
+  );
   const point: THREE.Vector3 = from
     .lerp(to, (-depth - from.z) / (to.z - from.z))
     .applyMatrix4(camera.matrixWorld);

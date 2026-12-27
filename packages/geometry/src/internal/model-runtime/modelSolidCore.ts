@@ -4,15 +4,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
 import { readPhysicalBoxCorner } from "../physical-shape/pair/readPhysicalBoxCorner";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, identity, of } from "../rigid-transforms/transform";
 
+/** The corners of a placed solid, metres, and the radius by which it is wider than their hull. */
 export function modelSolidCore(
   shape: IAutoMoviePhysicalShape,
   delta: IAutoMovieTransform = identity(),
-): AutoMovieGeometryPhysicsGjkTypes.ISolid {
+): { readonly points: readonly IAutoMovieVector3[]; readonly radius: number } {
   const frame = compose(
     delta,
     of(shape.transform.position, shape.transform.rotation),

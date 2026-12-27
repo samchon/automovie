@@ -1,7 +1,7 @@
-import type { AutoMoviePhysicsLooseGrouping } from "../../services/AutoMoviePhysicsLooseGrouping";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { namesPart } from "../loose-simulation/namesPart";
 import type { IRoom } from "./IRoom";
+import { boxAt } from "./boxAt";
 
 /** Tell whether two things can be at one place at one second and do something to each other there. */
 export function canMeet(
@@ -76,25 +76,4 @@ function reaches(one: IRoom, other: IRoom, second: number): boolean {
   return [0, 1, 2].every(
     (axis) => first[axis] - wide <= last[3 + axis] && last[axis] - wide <= first[3 + axis],
   );
-}
-
-function boxAt(
-  boxes: AutoMoviePhysicsLooseGrouping.IBoxes | null,
-  second: number,
-): Float64Array | null {
-  if (
-    !boxes ||
-    !(second >=
-    boxes.times[0]) ||
-    second > boxes.times[boxes.times.length -
-    1]
-  )
-    return null;
-  let [low, high]: [number, number] = [0, boxes.times.length - 1];
-  while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
-    if (boxes.times[middle] <= second) low = middle;
-    else high = middle;
-  }
-  return boxes.boxes.subarray(6 * low, 6 * low + 6);
 }

@@ -85,9 +85,17 @@ export function sweepMass(
     const tcx: number = 2 * (qb * cz0 - qc * cy0);
     const tcy: number = 2 * (qc * cx0 - qa * cz0);
     const tcz: number = 2 * (qa * cy0 - qb * cx0);
-    const x: number = frames[fOff]! - ox + (cx0 + qw * tcx + qb * tcz - qc * tcy);
-    const y: number = frames[fOff + 1]! - oy + (cy0 + qw * tcy + qc * tcx - qa * tcz);
-    const z: number = frames[fOff + 2]! - oz + (cz0 + qw * tcz + qa * tcy - qb * tcx);
+    const x: number = frames[fOff]! - ox +
+      (cx0 + qw * tcx + qb * tcz -
+      qc * tcy);
+    const y: number = frames[fOff +
+      1]! - oy +
+      (cy0 + qw * tcy + qc * tcx -
+      qa * tcz);
+    const z: number = frames[fOff +
+      2]! - oz +
+      (cz0 + qw * tcz + qa * tcy -
+      qb * tcx);
 
     // Link basis columns turned by quaternion `(qa, qb, qc, qw)` (matches `turnVector` on e_x, e_y, e_z).
     const r00: number = 1 - 2 * (qb * qb + qc * qc);
@@ -122,12 +130,39 @@ export function sweepMass(
     const h1: number = hung[at + 1]! + mass * x;
     const h2: number = hung[at + 2]! + mass * y;
     const h3: number = hung[at + 3]! + mass * z;
-    const h4: number = hung[at + 4]! + (r00 * a0 + r01 * b0 + r02 * c0 + mass * (y * y + z * z));
-    const h5: number = hung[at + 5]! + (r10 * a1 + r11 * b1 + r12 * c1 + mass * (z * z + x * x));
-    const h6: number = hung[at + 6]! + (r20 * a2 + r21 * b2 + r22 * c2 + mass * (x * x + y * y));
-    const h7: number = hung[at + 7]! + (r10 * a2 + r11 * b2 + r12 * c2 - mass * y * z);
-    const h8: number = hung[at + 8]! + (r20 * a0 + r21 * b0 + r22 * c0 - mass * z * x);
-    const h9: number = hung[at + 9]! + (r00 * a1 + r01 * b1 + r02 * c1 - mass * x * y);
+    const h4: number = hung[at +
+      4]! +
+      (r00 * a0 +
+      r01 * b0 +
+      r02 * c0 +
+      mass * (y * y +
+      z * z));
+    const h5: number = hung[at +
+      5]! +
+      (r10 * a1 +
+      r11 * b1 +
+      r12 * c1 +
+      mass * (z * z +
+      x * x));
+    const h6: number = hung[at +
+      6]! +
+      (r20 * a2 +
+      r21 * b2 +
+      r22 * c2 +
+      mass * (x * x +
+      y * y));
+    const h7: number = hung[at +
+      7]! +
+      (r10 * a2 + r11 * b2 + r12 * c2 -
+      mass * y * z);
+    const h8: number = hung[at +
+      8]! +
+      (r20 * a0 + r21 * b0 + r22 * c0 -
+      mass * z * x);
+    const h9: number = hung[at +
+      9]! +
+      (r00 * a1 + r01 * b1 + r02 * c1 -
+      mass * x * y);
     hung[at] = h0;
     hung[at + 1] = h1;
     hung[at + 2] = h2;

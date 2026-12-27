@@ -43,13 +43,26 @@ export function createMovingWalkwayArchetype(
   // The pallets hang from the course that comes back this far below.
   const drop: number = 2 * turn;
   const balustrades = declareBalustrades<Dimension>({
-    line: [{ y: 0, z: 0 }, { y: 0, z: length }],
-    side, rail: railOffset, railDiameter, handrail, skirt, balustrade, drop, landing, colors,
+    line: [
+      { y: 0, z: 0 },
+      { y: 0, z: length },
+    ],
+    side,
+    rail: railOffset,
+    railDiameter,
+    handrail,
+    skirt,
+    balustrade,
+    drop,
+    landing,
+    colors,
     beside: (name) => ({ rails: [`${name}Rail`], skirts: [`${name}Skirt`] }),
   });
   // Beside the pallets from comb to comb, and under each landing beside those that turn.
   const skirts = declareBoxes<Dimension>(
-    ([["left", 1, "min"], ["right", -1, "max"]] as const).flatMap(([name, sign, inner]) =>
+    ([["left", 1, "min"], ["right", -1, "max"]] as const).flatMap((
+      [name, sign, inner],
+    ) =>
       (
         [
           ["Skirt", 0, "min", length, skirt.above],

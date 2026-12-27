@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRigFactor,
   IAutoMovieRigStrength,
@@ -31,7 +32,10 @@ export function readHumanLegStrength(
       const angle: number = from + (to - from) * index / (count - 1);
       return {
         at: angle * DEGREES,
-        factor: Math.max(0, Math.cos(law.width * (angle - law.best))),
+        factor: Math.max(
+          0,
+          AutoMovieGeometryMath.cos(law.width * (angle - law.best)),
+        ),
       };
     }),
     bySpeed: [-2, -1, 0, 1, 2, 3, 4].map((step): IAutoMovieRigFactor => {

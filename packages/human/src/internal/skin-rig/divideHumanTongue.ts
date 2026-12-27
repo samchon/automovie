@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 
 /**
@@ -18,17 +20,22 @@ export function divideHumanTongue(
   law: IHumanTongueLaw,
   length: number,
 ): Pick<IHumanTongueLaw, "joints" | "motions"> {
-  const chain: readonly IHumanTongueLaw.IJoint[] = law.joints.filter(({ lateral }) => lateral === 0);
+  const chain: readonly IHumanTongueLaw.IJoint[] = law.joints.filter(
+    ({ lateral }) => lateral === 0,
+  );
   const parts: ReadonlyMap<string, readonly IHumanTongueLaw.IJoint[]> = new Map(
     chain.map((joint, i): [string, readonly IHumanTongueLaw.IJoint[]] => {
       // The last part ends at the tip.
       const end: Pick<IHumanTongueLaw.IJoint, "station" | "vertical"> = chain[i + 1] ?? { station: 0, vertical: 0 };
       const turn: number = Math.max(0, ...law.motions
         .filter(({ helper }) => helper === joint.helper)
-        .map(({ values: [flexion, abduction] }): number => Math.hypot(flexion, abduction)));
+        .map(({ values: [flexion, abduction] }): number => AutoMovieGeometryMath.hypot(flexion, abduction)));
       const off: number = ((joint.station - end.station) * length * turn * Math.PI) / 180 / 8;
       const count: number = Math.max(1, Math.ceil(Math.sqrt(off / law.sag)));
-      return [joint.helper, Array.from({ length: count }, (_, k): IHumanTongueLaw.IJoint => ({
+      return [joint.helper, Array.from({ length: count }, (
+        _,
+        k,
+      ): IHumanTongueLaw.IJoint => ({
         ...joint,
         helper: nameOf(joint.helper, k),
         parent: nameOf(joint.helper, k - 1),
@@ -40,26 +47,37 @@ export function divideHumanTongue(
   return {
     joints: law.joints.flatMap((joint): readonly IHumanTongueLaw.IJoint[] => {
       const carriers: readonly IHumanTongueLaw.IJoint[] = parts.get(joint.parent) ?? [];
-      const own: readonly IHumanTongueLaw.IJoint[] | undefined = parts.get(joint.helper);
+      const own: readonly IHumanTongueLaw.IJoint[] | undefined = parts.get(
+        joint.helper,
+      );
       const carrier: IHumanTongueLaw.IJoint | undefined = own
         ? carriers.at(-1)
-        : [...carriers].reverse().find(({ station }) => station >= joint.station) ?? carriers[0];
+        : ([...carriers].reverse().find(({ station }) => station >= joint.station) ?? carriers[0]);
       const [first, ...further]: readonly IHumanTongueLaw.IJoint[] = own ?? [joint];
-      return [{ ...first!, parent: carrier?.helper ?? joint.parent }, ...further];
+      return [
+        { ...first!, parent: carrier?.helper ?? joint.parent },
+        ...further,
+      ];
     }),
-    motions: law.motions.flatMap((motion): readonly IHumanTongueLaw.IMotion[] => {
-      const own: readonly IHumanTongueLaw.IJoint[] = parts.get(motion.helper) ?? [];
-      if (own.length < 2) return [motion];
-      const [flexion, abduction, twist, x, y, z] = motion.values;
-      return own.map(({ helper }, k): IHumanTongueLaw.IMotion => ({
-        ...motion,
-        helper,
-        values: [
-          flexion / own.length, abduction / own.length, twist / own.length,
-          ...(k === 0 ? [x, y, z] as const : [0, 0, 0] as const),
-        ],
-      }));
-    }),
+    motions: law.motions.flatMap(
+      (motion): readonly IHumanTongueLaw.IMotion[] => {
+        const own: readonly IHumanTongueLaw.IJoint[] = parts.get(motion.helper) ?? [];
+        if (own.length < 2) return [motion];
+        const [flexion, abduction, twist, x, y, z] = motion.values;
+        return own.map(
+          ({ helper }, k): IHumanTongueLaw.IMotion => ({
+            ...motion,
+            helper,
+            values: [
+              flexion / own.length,
+              abduction / own.length,
+              twist / own.length,
+              ...(k === 0 ? [x, y, z] as const : [0, 0, 0] as const),
+            ],
+          }),
+        );
+      },
+    ),
   };
 }
 

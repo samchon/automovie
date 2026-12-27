@@ -13,7 +13,6 @@ import { AutoMoviePhysicsImpact } from "@automovie/physics";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { departureOf } from "../flight-timing/departureOf";
-import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IPushed } from "./IPushed";
 import type { IStrike } from "./IStrike";
@@ -28,20 +27,23 @@ import { strikesOf } from "./strikesOf";
  * change its turning the normal is turned so far that friction gives the rest.
  *
  * @param pieces The movement in which the struck body is finished, or has its first way.
- * @param statement Number of the statement of the contact.
+ * @param source The strike, or its statement number when planning the approach.
  */
 export function pushOfStrike(
   timed: ITimed,
   { pieces }: { readonly pieces: readonly IAutoMovieResolvedPieces[] },
-  statement: number,
+  source: number | IStrike,
 ): IAutoMovieStagingResult<IPushed | null, IPushed | null> {
-  const { staging, schedule: { seconds } } = timed;
-  const strike: IStrike | undefined = strikesOf(timed, statement).find(
-    ({ kind }) => kind !== "end" && kind !== "touch",
-  );
-  if (strike === undefined || strike.b.body === -1 || !strike.answers[1])
+  const { staging }: ITimed = timed;
+  const strike: IStrike | undefined = typeof source === "number"
+    ? strikesOf(timed, source).find(
+        ({ kind }: IStrike): boolean => kind !== "end" && kind !== "touch",
+      )
+    : source;
+  if (strike === undefined || strike.kind === "end" || strike.kind === "touch" ||
+    strike.b.body === -1 || !strike.answers[1])
     return { success: true, value: null };
-  const { b: { body }, second } = strike;
+  const { b: { body }, second, statement }: IStrike = strike;
   if (staging.bodies[body]!.fixed) return { success: true, value: null };
   const leaves: ReturnType<typeof departureOf> = departureOf(
     timed,
@@ -57,13 +59,18 @@ export function pushOfStrike(
     mass,
   );
   const size: number = AutoMovieGeometryVector3.length(push);
-  const tolerance: number = Math.min(staging.staging.tolerance.distance, ...staging.statements.flatMap((
-    { statement: goal, frames, from },
-  ) =>
-    goal.type === "goal" && goal.aim.type === "frame" && goal.aim.speedTolerance !== undefined && seconds[from] === second && rigidFrame(frames[1]!)?.body === body
-      ? [goal.aim.speedTolerance] : []));
-  // It goes on as it does already, so whatever comes there gives it nothing.
-  if (size <= mass * tolerance) return answerWith(null, findingsOf(leaves));
+  const { speedTolerance: tolerance, turnTolerance } = leaves.value;
+  const { travelGoal, turnGoal } = leaves.value;
+  const goals = {
+    ...(travelGoal !== undefined && { travelGoal }),
+    ...(turnGoal !== undefined && { turnGoal }),
+  };
+  // Even a wish to stay at rest can conflict with the actual impulse. It supplies no direction.
+  if (size === 0)
+    return answerWith(
+      { ...goals, push, normal: null, at: centre, mass, angular, tolerance, turnTolerance },
+      findingsOf(leaves),
+    );
   const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     push,
     1 / size,
@@ -73,7 +80,7 @@ export function pushOfStrike(
     ? straight
     : turned(straight, AutoMovieGeometryVector3.subtract(angular, turning));
   return answerWith(
-    { push, ...touched, mass, angular, tolerance },
+    { ...goals, push, ...touched, mass, angular, tolerance, turnTolerance },
     findingsOf(leaves),
   );
 
@@ -81,23 +88,27 @@ export function pushOfStrike(
   function turned(given: ITouched, change: IAutoMovieVector3): ITouched {
     const { links: [link, another] } = staging.bodies[body]!.rig.rig;
     const solid = link?.solids[0];
-    if (link === undefined || another !== undefined || solid?.kind !== "sphere")
+    if (link === undefined || another !== undefined || link.solids.length !== 1 ||
+      link.contents?.length || solid?.kind !== "sphere")
       return given;
     const own: IAutoMovieRigMass = AutoMoviePhysicsImpact.weigh(link);
-    const { cross, add, addScaled, length, scale } = AutoMovieGeometryVector3;
-    const amount: number = length(change);
-    const sine: number = (own.moments.x *
-      amount *
-      AutoMovieGeometryMath.radians(1)) /
-      (solid.radius *
-      size);
-    // More than the whole push cannot go sideways, and the impact then tells what is missing.
-    if (amount === 0 || sine >= 1) return given;
-    const axis: IAutoMovieVector3 = scale(change, 1 / amount);
-    const normal: IAutoMovieVector3 = add(
-      scale(along, Math.sqrt(1 - sine * sine)),
-      scale(cross(axis, along), sine),
+    // Only a sphere centred on its mass and with isotropic inertia has
+    // the same lever and scalar moment in every world direction.
+    const { moments, products } = own;
+    if (!AutoMovieGeometryVector3.equals(own.centre, solid.transform.position) ||
+      moments.x !== moments.y || moments.x !== moments.z ||
+      products.x !== 0 || products.y !== 0 || products.z !== 0) return given;
+    const { cross, add, addScaled, dot, scale } = AutoMovieGeometryVector3;
+    // (-R n) cross J can supply only the change perpendicular to J.
+    // Its component along J is left for the comparison after the impact.
+    const tangent = scale(
+      cross(change, along),
+      own.moments.x * AutoMovieGeometryMath.radians(1) / (solid.radius * size),
     );
+    const squared = dot(tangent, tangent);
+    const normal = squared < 1
+      ? add(scale(along, Math.sqrt(1 - squared)), tangent)
+      : along;
     return { normal, at: addScaled(centre, normal, -solid.radius) };
   }
 }

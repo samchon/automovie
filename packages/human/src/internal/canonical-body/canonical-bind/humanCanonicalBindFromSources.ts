@@ -20,9 +20,15 @@ export function humanCanonicalBindFromSources(
   const limbs = sources.limbRest();
   return {
     bones: humanSkeletonLawOf({
-      spine: { lordotic: measures.lordoticAngle, kyphotic: measures.kyphoticAngle },
+      spine: {
+        lordotic: measures.lordoticAngle,
+        kyphotic: measures.kyphoticAngle,
+      },
       limbs,
-      sternoclavicular: humanSternoclavicularOf(measures, sources.shoulder.glenohumeral),
+      sternoclavicular: humanSternoclavicularOf(
+        measures,
+        sources.shoulder.glenohumeral,
+      ),
       head,
     }),
     stature,

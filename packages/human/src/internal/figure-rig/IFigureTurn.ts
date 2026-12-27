@@ -20,8 +20,8 @@ export interface IFigureTurn {
   /** What it covers. */
   readonly range: IAutoMovieRigRange;
 
-  /** What it follows. */
-  readonly coupling: IAutoMovieRigCouplingTable;
+  /** A fixed leader fixes the follower without a table. */
+  readonly coupling: IAutoMovieRigCouplingTable | null;
 
   /** What the free turn may be at each value of the other one, so that both keep the whole range. */
   readonly rows: readonly IAutoMovieRigRangeBy.IRow[];

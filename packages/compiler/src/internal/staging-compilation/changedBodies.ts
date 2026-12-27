@@ -4,7 +4,7 @@ import {
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
-import { equalValues } from "../records/equalValues";
+import { sameDeclaration } from "./sameDeclaration";
 
 /**
  * Find the bodies whose movement behind a second is another one than was planned before.
@@ -22,17 +22,21 @@ import { equalValues } from "../records/equalValues";
  * @param props.begun Ids of bodies that begin anew for another reason. Absent, none.
  * @param props.together Ids of bodies that are worked out together beside those of one step, such as
  *   loose things that are run together. Absent, none.
+ * @param props.led Ids of bodies that read others beside those of the steps, such as loose things in a run
+ *   of the plan before. They begin anew with one that leads them, and not the other way round. Absent, none.
  * @returns Their ids.
  */
 export function changedBodies(props: {
   readonly before: Plan;
-  readonly after: Plan & Pick<AutoMovieKinematicsStepPlaying.ITimed, "steps">;
+  readonly after: Plan & Pick<AutoMovieKinematicsStepPlaying.ITimed, "steps" | "requests">;
   readonly second: number;
+  readonly previous?: Int32Array;
   readonly tracked: readonly number[];
   readonly begun?: Iterable<string>;
   readonly together?: readonly (readonly string[])[];
+  readonly led?: readonly { readonly bodies: readonly string[]; readonly leaders: readonly string[] }[];
 }): ReadonlySet<string> {
-  const { before, after, second, tracked, begun = [], together = [] } = props;
+  const { before, after, second, tracked, begun = [], together = [], led = [] } = props;
   const tolerance: number = after.staging.staging.tolerance.time;
   const changed: Set<string> = new Set(begun);
   const add = ({ staging, reads }: Plan, statement: number): void =>
@@ -40,15 +44,20 @@ export function changedBodies(props: {
       changed.add(staging.bodies[body]!.id),
     );
 
-  const old: ReadonlyMap<string, number> = new Map(
-    before.staging.statements.map(({ address }, number) => [
-      AutoMovieKinematicsStagingNaming.nameAddress(address),
-      number,
-    ]),
-  );
+  const old: ReadonlyMap<string, number> | undefined = props.previous
+    ? undefined
+    : new Map(
+        before.staging.statements.map(({ address }, number) => [
+          AutoMovieKinematicsStagingNaming.nameAddress(address),
+          number,
+        ]),
+      );
   const met: Set<number> = new Set();
   for (const [number, { address }] of after.staging.statements.entries()) {
-    const earlier: number | undefined = old.get(AutoMovieKinematicsStagingNaming.nameAddress(address));
+    const index: number | undefined = props.previous?.[number];
+    const earlier: number | undefined = index === -1
+      ? undefined
+      : (index ?? old?.get(AutoMovieKinematicsStagingNaming.nameAddress(address)));
     if (earlier !== undefined) met.add(earlier);
     if (earlier !== undefined && isSame(before, earlier, after, number))
       continue;
@@ -71,7 +80,12 @@ export function changedBodies(props: {
   );
   for (const { id, from, to } of after.staging.bodies) {
     const life: readonly number[] | undefined = lives.get(id);
-    if (life === undefined || !isNear(life, momentsOf(after, [from, to])))
+    // A kept piece must fit its new lifetime exactly, even at adjacent floating-point seconds.
+    const next: readonly number[] = momentsOf(after, [from, to]);
+    if (
+      life === undefined ||
+      !life.every((at, index) => Object.is(at, next[index]))
+    )
       changed.add(id);
   }
 
@@ -80,8 +94,13 @@ export function changedBodies(props: {
   // All members of a step or group move together. Link each to its first
   // member in both directions, but link separate steps only toward readers.
   const readers = new Map<string, string[]>();
-  const leaders = after.steps.map(({ stretches }) =>
-    join(stretches.map(({ body }) => after.staging.bodies[body]!.id)),
+  const leaders = after.steps.map(({ stretches, runs }) =>
+    join([
+      ...stretches.map(({ body }) => body),
+      ...runs.flatMap(({ request }) => after.requests[request]!.members.map((
+        { part },
+      ) => part.body)),
+    ].map((body) => after.staging.bodies[body]!.id)),
   );
   for (const [step, { after: earlier }] of after.steps.entries()) {
     const reader = leaders[step];
@@ -92,6 +111,11 @@ export function changedBodies(props: {
     }
   }
   for (const group of together) join(group);
+  for (const { bodies, leaders: sources } of led) {
+    const reader = join(bodies);
+    if (reader !== undefined)
+      for (const source of sources) link(source, reader);
+  }
 
   // Set iteration visits each newly reached body once, including in cycles.
   for (const source of changed) {
@@ -127,8 +151,8 @@ export function changedBodies(props: {
     const a: IAutoMovieResolvedStatement = one.staging.statements[first]!;
     const b: IAutoMovieResolvedStatement = other.staging.statements[last]!;
     return (
-      equalValues(a.statement, b.statement) &&
-      isNear(momentsOf(one, [a.from, a.to, ...a.moments]), momentsOf(other, [b.from, b.to, ...b.moments]))
+      sameDeclaration(a, b) &&
+      isNear(momentsOf(one, [a.from, a.to, ...a.moments, ...a.cuts]), momentsOf(other, [b.from, b.to, ...b.moments, ...b.cuts]))
     );
   }
 
@@ -146,14 +170,9 @@ export function changedBodies(props: {
     { schedule }: Plan,
     moments: readonly number[],
   ): readonly number[] {
-    return moments.map((moment) => {
-      const at: number | undefined = moment === -1
-        ? undefined
-        : schedule.seconds[moment];
-      return at === undefined || Number.isNaN(at)
-        ? Infinity
-        : Math.max(at, second);
-    });
+    return moments.map((moment) =>
+      moment === -1 ? Infinity : Math.max(schedule.seconds[moment]!, second),
+    );
   }
 
   function isNear(one: readonly number[], other: readonly number[]): boolean {

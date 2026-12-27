@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { cutCurve } from "../curve-writing/cutCurve";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { composeWay } from "../path-playing/composeWay";
-import { cutCurve } from "../staged-motion/cutCurve";
 import { joinCurves } from "../staged-motion/joinCurves";
 import { acceptStaged } from "../test/acceptStaged";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
@@ -74,7 +74,7 @@ test("an even way keeps its left speed through composition and a following place
       assert.ok(typeof composed !== "number");
       const during = { start: 0, end: duration };
       const after = { start: duration, end: duration + 1 };
-      const cut = cutCurve(composed.curve, during);
+      const cut = cutCurve(composed.curve, during.start, during.end);
       const joined = joinCurves([
         { curve: cut, interval: during },
         { curve: standCurve("place", end, after), interval: after },

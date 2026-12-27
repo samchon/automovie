@@ -155,19 +155,16 @@ export function briefsPoints(
       x: share("x", { x: 0, y: 0 }, "gusset", 1),
       y: gussetward("backLegHandle"),
     },
-    // The direction of the curve is read from two probes beside `plain`.
-    ...[-REACH, 0, REACH].map(
-      (reach, i): Construction => ({
-        type: "along",
-        id: ["plainBefore", "plain", "plainAfter"][i]!,
-        curve: {
-          from: { x: of({ seat: 1 }), y: level("backLeg") },
-          bend: ["backLegHandle", "gussetPlain"],
-          to: "gusset",
-        },
-        fraction: back.plain + reach,
-      }),
-    ),
+    {
+      type: "along",
+      id: "plain",
+      curve: {
+        from: { x: of({ seat: 1 }), y: level("backLeg") },
+        bend: ["backLegHandle", "gussetPlain"],
+        to: "gusset",
+      },
+      fraction: back.plain,
+    },
     {
       type: "toward",
       id: "fullness",
@@ -182,13 +179,10 @@ export function briefsPoints(
         type: "shift",
         id: ["middleIn", "reach"][i]!,
         from: "middle",
-        degrees: share(
-          "angle",
-          "plainBefore",
-          "plainAfter",
-          plain,
-          way * (1 - plain) * turn + half,
-        ),
+        degrees: {
+          at: way * (1 - plain) * turn + half,
+          of: [{ measure: "heading", at: "plain", times: plain }],
+        },
         length: of({ seat: plain * handle.plain + (1 - plain) * handle.full }),
       }),
     ),
@@ -215,9 +209,6 @@ export function briefsPoints(
     };
   }
 }
-
-/** How far beside the plain curve's middle its direction is read, of the curve. */
-const REACH: number = 0.01;
 
 type Construction = IAutoMovieGarmentDeclaration.Construction;
 

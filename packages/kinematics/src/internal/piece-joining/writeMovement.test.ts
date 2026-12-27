@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieStagedCurve,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
@@ -8,6 +9,8 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { standCurve } from "../curve-writing/standCurve";
 import { layBase } from "../root-carrying/layBase";
 import { createDrive } from "../test/trial/createDrive";
 import { withTimed } from "../test/trial/withTimed";
@@ -58,6 +61,63 @@ describe("The motion of a movement in which loose things met", (): void => {
       return motion.events.filter(({ kind }) => kind === "impact");
     });
     assert.deepEqual(events.map(({ second }) => second), [1.5]);
+  });
+
+  test("inserting impacts preserves the original spin and the point on the crate in both writings", () => {
+    withTimed(STAGE, (timed) => {
+      const { pieces } = valueOf(layBase(timed));
+      // In the first second (z,w)=(t,1-t). Each following second
+      // starts half a turn further on, with continuous angular velocity.
+      const attitude: IAutoMovieStagedCurve = {
+        kind: "attitude", width: 4, times: Float64Array.of(0, 1, 2, 3, 4),
+        coefficients: Float64Array.of(
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, -1, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, 1, -1, 0, 0, 0, -1, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, -1, 1, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, -1, 1, 0, 0, 0, 1, 0, 0,
+        ),
+      };
+      const interval = { start: 0, end: 4 };
+      const movement = {
+        pieces: [
+          ...pieces.filter(({ body }) => body !== 1),
+          {
+            body: 1, interval, holder: -1, attitude,
+            place: standCurve("place", [0.02, 0.2, 0], interval),
+            coordinates: [], still: new Float64Array(0),
+          },
+        ],
+      };
+      const readers = [null, "drive"].flatMap((name) => [false, true].map((hit) => {
+        const motion = valueOf(writeMovement(timed, movement, {
+          name, loose: hit ? [{ loose: [], events: [impactAt(0.5), impactAt(1.5)] }] : [],
+        }));
+        const turn = motion.curves[motion.bodies[1]!.placements[0]!.attitude]!;
+        assert.deepEqual(turn.times, hit ? Float64Array.of(0, 0.5, 1, 1.5, 2, 3, 4) : attitude.times);
+        return valueOf(AutoMovieKinematicsMotionPlaying.prepare({ motion })).read;
+      }));
+      for (const second of [0.75, 0.5, 0.25, 1.5, 0.5]) {
+        for (const side of ["left", "right"] as const) {
+          const samples = readers.map((read) => read({ second, side, rates: true }).bodies);
+          for (const bodies of samples.slice(1)) assert.deepEqual(bodies, samples[0]);
+          const crate = samples[0]![1]!;
+          assert.ok(crate.type === "present" && crate.velocities);
+          const z = second <= 1 ? second : 2 - second;
+          const w = 1 - second;
+          const squared = z * z + w * w;
+          const q = crate.frames[5]!;
+          const r = crate.frames[6]!;
+          assert.ok(Math.abs(q - z / Math.sqrt(squared)) < 1e-15);
+          assert.ok(Math.abs(r - w / Math.sqrt(squared)) < 1e-15);
+          assert.ok(Math.abs(crate.velocities[5]! - 360 / (Math.PI * squared)) < 1e-12);
+          // The outer face centre is 0.1 m along the local X axis.
+          const x = crate.frames[0]! + 0.1 * (r * r - q * q);
+          const y = crate.frames[1]! + 0.2 * q * r;
+          assert.ok(Math.abs(x - (0.02 + 0.1 * (w * w - z * z) / squared)) < 1e-15);
+          assert.ok(Math.abs(y - (0.2 + 0.2 * z * w / squared)) < 1e-15);
+        }
+      }
+    });
   });
 });
 

@@ -1,4 +1,4 @@
-import { type Box3, type Plane, Vector3 } from "three";
+import { Vector3, type Box3, type Plane } from "three";
 
 /** The corner of a box that lies farthest along a plane's normal, or against it. */
 export function boxCornerAlong(

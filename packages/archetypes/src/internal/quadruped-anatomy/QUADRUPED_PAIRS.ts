@@ -17,6 +17,4 @@ const SIDED = [
  * every joint, site and foot that its kinds and its tack can have.
  */
 export const QUADRUPED_PAIRS: readonly (readonly [left: string, right: string])[] =
-  [
-    ...SIDED.map((part) => [`left${part}`, `right${part}`] as const),
-  ];
+  [...SIDED.map((part) => [`left${part}`, `right${part}`] as const)];

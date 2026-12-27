@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { ISheetFactor } from "./ISheetFactor";
+import { prepareSheetFactor } from "./prepareSheetFactor";
+
+/** Springs between the places of a grid, each stiffer along its own way, and one more pair that ties two far corners. */
+function tieGrid(wide: number, holds: number) {
+  const count: number = wide * wide;
+  const pairs: (readonly [number, number])[] = [];
+  for (let node: number = 0; node < count; ++node) {
+    if (node % wide < wide - 1) pairs.push([node, node + 1]);
+    if (node + wide < count) pairs.push([node, node + wide]);
+  }
+  const beside: number[][] = Array.from({ length: count }, (_, node) => [node]);
+  for (const [a, b] of pairs) {
+    beside[a]!.push(b);
+    beside[b]!.push(a);
+  }
+  for (const own of beside) own.sort((a, b) => a - b);
+  const rows: Int32Array = new Int32Array(count + 1);
+  for (let node: number = 0; node < count; ++node) rows[node + 1] = rows[node]! + beside[node]!.length;
+  const columns: Int32Array = Int32Array.from(beside.flat(), (other) => 3 * other);
+  const blocks: Float64Array = new Float64Array(9 * columns.length);
+  const put = (a: number, b: number, block: readonly number[], by: number): void => {
+    const at: number = 9 * (rows[a]! + beside[a]!.indexOf(b));
+    for (let k: number = 0; k < 9; ++k) blocks[at + k]! += by * block[k]!;
+  };
+  for (let node: number = 0; node < count; ++node) put(node, node, [1, 0, 0, 0, 1, 0, 0, 0, 1], holds);
+  for (const [k, [a, b]] of pairs.entries()) {
+    const way: readonly number[] = [1, (k % 5) / 4 - 0.5, (k % 3) / 2 - 0.5];
+    const block: readonly number[] = way.flatMap((u, i) => way.map((v, j) => 100 * u * v + (i === j ? 1 : 0)));
+    put(a, a, block, 1);
+    put(b, b, block, 1);
+    put(a, b, block, -1);
+    put(b, a, block, -1);
+  }
+  const ties: ISheetFactor.ITies = {
+    count: 2, nodes: Int32Array.of(count - 1, 0, 0, count - 1, 7, 7),
+    // The same pair twice, once from each side. What lies behind the count is not read.
+    blocks: Float64Array.of(1, 2, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 3, 0, 1, ...new Array<number>(9).fill(1e9)),
+  };
+  return { count, rows, columns, blocks, ties };
+}
+
+test("the ways of all places ask for just the newtons that they were read from", (): void => {
+  const { count, rows, columns, blocks, ties } = tieGrid(6, 10);
+  const factor: ISheetFactor = prepareSheetFactor(rows, columns);
+  const wants: Float64Array = Float64Array.from({ length: 3 * count }, (_, k) => ((7 * k) % 11) - 5);
+  // The first equations are solved once more after others without the pair.
+  for (const hold of [1, 3, 1]) {
+    factor.lay(blocks.map((value) => hold * value), { ...ties, count: hold === 3 ? 0 : 2 });
+    const ways: Float64Array = wants.slice();
+    factor.solve(ways);
+    checkForces(rows, columns, blocks, { ...ties, count: hold === 3 ? 0 : 2 }, ways, wants, hold);
+  }
+});
+
+test("changing stiffness keeps the elimination order until the ordered ends of a tie change", (): void => {
+  const { count, rows, columns, blocks, ties } = tieGrid(6, 10);
+  let visits: number = 0;
+  const factor = prepareSheetFactor(new Proxy(rows, {
+    get(target, key) {
+      if (key === "0") ++visits;
+      return Reflect.get(target, key);
+    },
+  }), columns);
+  for (const [trial, end] of [0, 0, 3, 3, 0].entries()) {
+    ties.nodes[1] = end;
+    ties.blocks[0] = trial + 1;
+    const stiffness = blocks.map((value) => value * (trial + 1));
+    const fresh = prepareSheetFactor(rows, columns);
+    const expected = Float64Array.from({ length: 3 * count }, (_, k) => (k % 7) - 3);
+    const wants = expected.slice();
+    const actual = expected.slice();
+    visits = 0;
+    assert.equal(factor.lay(stiffness, ties), fresh.lay(stiffness, ties));
+    assert.equal(factor.solve(actual), fresh.solve(expected));
+    assert.deepEqual(actual, expected);
+    checkForces(rows, columns, stiffness, ties, actual, wants, 1);
+    // One numeric visit on every call, one symbolic visit only when the endpoints change.
+    assert.equal(visits, trial % 2 === 0 ? 2 : 1);
+  }
+});
+
+test("a sheet that hardly anything holds still goes as far as a whole as its hold tells", (): void => {
+  const { count, rows, columns, blocks } = tieGrid(6, 1e-6);
+  const factor: ISheetFactor = prepareSheetFactor(rows, columns);
+  factor.lay(blocks, { count: 0, nodes: new Int32Array(0), blocks: new Float64Array(0) });
+  const ways: Float64Array = Float64Array.from({ length: 3 * count }, (_, k) => k % 3 === 1 ? 1e-6 : 0);
+  factor.solve(ways);
+  for (let k: number = 0; k < ways.length; ++k) assert.ok(Math.abs(ways[k]! - (k % 3 === 1 ? 1 : 0)) < 1e-6);
+});
+
+/** Multiply the unfactored rows and both directions of each tie by the solved motion. */
+function checkForces(
+  rows: Int32Array, columns: Int32Array, blocks: Float64Array, ties: ISheetFactor.ITies,
+  ways: Float64Array, wants: Float64Array, scale: number,
+): void {
+  const count: number = rows.length - 1;
+  const asks: Float64Array = new Float64Array(3 * count);
+  const add = (a: number, b: number, values: Float64Array, at: number, turned: boolean): void => {
+    for (let i: number = 0; i < 3; ++i)
+      for (let j: number = 0; j < 3; ++j) asks[3 * a + i]! += values[at + (turned ? 3 * j + i : 3 * i + j)]! * ways[3 * b + j]!;
+  };
+  for (let node: number = 0; node < count; ++node)
+    for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) add(node, columns[slot]! / 3, blocks, 9 * slot, false);
+  if (scale !== 1) asks.forEach((value, k) => asks[k] = scale * value);
+  for (let tie: number = 0; tie < ties.count; ++tie) {
+    const [a, b]: [number, number] = [ties.nodes[2 * tie]!, ties.nodes[2 * tie + 1]!];
+    add(a, b, ties.blocks, 9 * tie, false);
+    add(b, a, ties.blocks, 9 * tie, true);
+  }
+  for (let k: number = 0; k < asks.length; ++k) assert.ok(Math.abs(asks[k]! - wants[k]!) < 1e-10, `${scale}, ${k}: ${asks[k]! - wants[k]!}`);
+}

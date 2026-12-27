@@ -8,8 +8,6 @@ import { VOLLEYBALL_NET_CLASSES } from "./VOLLEYBALL_NET_CLASSES";
 import { VOLLEYBALL_NET_UNITS } from "./VOLLEYBALL_NET_UNITS";
 import { declareVolleyballNet } from "./declareVolleyballNet";
 
-type Dimension = AutoMovieArchetypeVolleyballNet.Dimension;
-
 /** Declare a volleyball net, the rules' own or its author's. */
 export function createVolleyballNetArchetype(
   params: AutoMovieArchetypeVolleyballNet.IParams,
@@ -53,3 +51,5 @@ export function createVolleyballNetArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeVolleyballNet.Dimension;

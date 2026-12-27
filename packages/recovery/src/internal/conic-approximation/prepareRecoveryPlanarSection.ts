@@ -51,13 +51,20 @@ export function prepareRecoveryPlanarSection(
   if (planeToleranceMm < 0)
     reject("$input.planeToleranceMm", planeToleranceMm, "A finite nonnegative length.", "Invalid plane tolerance.");
   const { originMm } = frame;
-  const n: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(frame.n);
+  const n: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    frame.n,
+  );
   const u: AutoMovieVector3Tuple | null = n === null
     ? null
-    : AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(
-        frame.u,
-        AutoMovieGeometrySolidVector.scale(n, AutoMovieGeometrySolidVector.dot(frame.u, n)),
-      ));
+    : AutoMovieGeometrySolidVector.unit(
+        AutoMovieGeometrySolidVector.sub(
+          frame.u,
+          AutoMovieGeometrySolidVector.scale(
+            n,
+            AutoMovieGeometrySolidVector.dot(frame.u, n),
+          ),
+        ),
+      );
   const v: AutoMovieVector3Tuple | null = n === null || u === null
     ? null
     : AutoMovieGeometrySolidVector.cross(n, u);

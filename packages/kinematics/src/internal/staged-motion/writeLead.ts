@@ -41,7 +41,7 @@ export function writeLead(
       value,
       rate: rate ?? null,
     }));
-    if (!keys.some(({ second }) => second > -Infinity)) return null;
+    if (keys.every(({ second }) => second === Infinity)) return null;
     const { cuts, from } = boundKeys(keys);
     if (phase.start === phase.end)
       return holdValue("scalar", [from(phase.start)[0]!], phase);

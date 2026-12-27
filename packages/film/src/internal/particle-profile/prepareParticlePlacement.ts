@@ -53,7 +53,8 @@ export function prepareParticlePlacement(
       const side: number = AutoMovieGeometryMath.hypot(sideX, sideY, sideZ);
       if (side > 0) {
         x = { x: sideX / side, y: sideY / side, z: sideZ / side };
-        y = { x: velocity.x / speed, y: velocity.y / speed, z: velocity.z / speed };
+        y =
+          { x: velocity.x / speed, y: velocity.y / speed, z: velocity.z / speed };
         z = {
           x: x.y * y.z - x.z * y.y,
           y: x.z * y.x - x.x * y.z,

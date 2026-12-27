@@ -15,6 +15,9 @@ export interface IAnimalAct {
 
   /** Further sites that rest on something, such as a chest on the ground. */
   readonly rests?: readonly IAnimalAct.IRest[];
+
+  /** Joints that swing to and fro from the begin to the last beat, over whatever else moves them. */
+  readonly swings?: IAnimalAct.ISwings;
 }
 export namespace IAnimalAct {
   /** One moment. */
@@ -52,6 +55,18 @@ export namespace IAnimalAct {
     readonly x?: number | null;
     readonly y?: number | null;
     readonly z?: number | null;
+  }
+
+  /** A rhythm of joints. */
+  export interface ISwings {
+    /** Degrees to each side by `joint` or `joint.axis`, first the way of the sign. */
+    readonly joints: Readonly<Record<string, number>>;
+
+    /** Seconds of one swing to both sides. */
+    readonly period: number;
+
+    /** Seconds in which it grows from rest and dies away. */
+    readonly ramp: number;
   }
 
   /** A foot that stands between two beats. */

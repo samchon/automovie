@@ -25,8 +25,13 @@ export function startGraphicsTimer(
       await next;
       if (gl.isContextLost()) return null;
     } while (gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) !== true);
-    const nanoseconds: number = gl.getQueryParameter(query, gl.QUERY_RESULT) as number;
-    const disturbed: boolean = gl.getParameter(timer.GPU_DISJOINT_EXT) as boolean;
+    const nanoseconds: number = gl.getQueryParameter(
+      query,
+      gl.QUERY_RESULT,
+    ) as number;
+    const disturbed: boolean = gl.getParameter(
+      timer.GPU_DISJOINT_EXT,
+    ) as boolean;
     gl.deleteQuery(query);
     return disturbed ? null : nanoseconds / 1e9;
   };

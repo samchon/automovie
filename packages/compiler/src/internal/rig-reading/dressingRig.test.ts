@@ -195,6 +195,113 @@ describe("The rig of a dressing", (): void => {
     assert.ok(result.value.loose!.every((part) => !("damping" in part)));
   });
 
+  test("keeps separate fitted faces and the solid on its own face at a fastening", (): void => {
+    // The outer triangle has been stretched to twice its cut width. Draw order
+    // is the reverse of particle order, and the layers lie 2 mm apart.
+    const chart = [{ x: 0, y: 0 }, { x: 0.05, y: 0 }, { x: 0, y: 0.05 }];
+    const particles = [3, 4, 5, 0, 1, 2];
+    const indices = [0, 1, 2, 3, 4, 5];
+    const positions = [0, 0, 0.002, 0.1, 0, 0.002, 0, 0.05, 0.002, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0];
+    const form: IAutoMovieGarmentCut.ISolidForm = {
+      geometry: { type: "primitive", shape: { type: "sphere", radius: 0.003 } },
+      transform: { translation: { x: 0, y: 0, z: 0.003 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    };
+    const worn: IAutoMovieModelProducts.ILayer = {
+      ...layer,
+      surface: { ...layer.surface, mesh: { positions, indices, normals: null, uvs: null, skin: null } },
+      cut: {
+        ...layer.cut,
+        closures: [{ id: "stud", left: { panel: "front", point: chart[0]! }, right: { panel: "back", point: chart[0]! } }],
+        overlays: [{
+          id: "patch", panel: "back", side: "outer", runs: [{ panel: "front", edge: "hem", from: 0, to: 1 }],
+          points: [chart[2]!, chart[0]!],
+        }],
+        topology: {
+          indices, particles, flat: [...chart, ...chart], panels: ["front", "front", "front", "back", "back", "back"],
+          masses: Array.from({ length: 6 }, () => 0.0005 / 6), seams: [], rims: [],
+          closures: [{ id: "stud", left: 0, right: 3 }],
+          overlays: [{ id: "patch", side: "outer", above: [2], below: [5] }],
+          sites: [{
+            type: "face", id: "edge", side: "outer", normal: "y", along: [1, 0],
+            weights: [0.5, 0.25, 0.25], particles: [3, 4, 5],
+          }],
+        },
+        solids: [{
+          id: "cap", site: "edge", mass: 0.002, radius: 0.003, forms: [form],
+          line: [{ x: -0.004, y: 0, z: 0.003 }, { x: 0.004, y: 0, z: 0.003 }],
+        }],
+      },
+    };
+    for (const fastened of [[], ["stud"]]) {
+      const rig = rigOf({ ...worn, support: { ...worn.support, fastened } });
+      const [sheet] = rig.loose!;
+      assert.ok(sheet?.type === "sheet");
+      const at = (corner: number, axis: number): number => sheet.rest[3 * sheet.triangles[corner]! + axis]!;
+      assert.deepEqual(sheet.ties, Uint32Array.from(fastened.length ? [5, 2, 3, 0] : [5, 2]));
+      for (const corner of [0, 2])
+        assert.ok(nclose(at(corner, 2) - at(corner + 3, 2), 0.002, 1e-6), `gap at ${corner} is ${at(corner, 2) - at(corner + 3, 2)} m`);
+      assert.ok(nclose(at(1, 0), 0.1, 1e-6) && nclose(sheet.flat![2]!, 0.05, 1e-6));
+      const on = rig.sites![0]!.on;
+      assert.ok(on.type === "loose");
+      const cap = sheet.carries![0]!;
+      assert.deepEqual(cap.points, on.points);
+      const height = cap.points.reduce((sum, { index, weight }) => sum + weight * sheet.rest[3 * index + 2]!, 0);
+      assert.ok(nclose(height, 0.002, 1e-6));
+      assert.ok(nclose(AutoMovieGeometryQuaternion.rotateVector(on.rotation!, { x: 0, y: 1, z: 0 }).z, 1, 1e-6));
+    }
+  });
+
+  test("keeps separate fitted points at a cut pocket, leaving the tube seams sewn", (): void => {
+    const edge = [{ x: -0.05, y: -0.05 }, { x: -0.05, y: -0.15 }, { x: 0.05, y: -0.15 }, { x: 0.05, y: -0.05 }];
+    const stud = { x: 0, y: -0.05 };
+    const pocket: IAutoMovieGarmentDeclaration = {
+      ...garment,
+      pieces: [...garment.pieces, {
+        id: "pocket", grain: { x: 0, y: 1 },
+        runs: ["left", "floor", "right", "lip"].map((id, index) => ({
+          id, from: edge[index]!, allowance: 0, ...(id === "lip" && { opening: "lip" }),
+        })),
+      }],
+      overlays: [{
+        id: "patch", runs: ["left", "floor", "right"].map((run) => ({ panel: "pocket", edge: run, from: 0, to: 1 })),
+        onto: { piece: "front", points: edge },
+      }],
+      closures: [{ id: "stud", left: { panel: "pocket", point: stud }, right: { panel: "front", point: stud } }],
+      sites: [{ type: "ledge", id: "lip", at: { type: "run", piece: "pocket", run: "lip" } }],
+      solids: [{ id: "cap", site: "lip", shape: { type: "sphere", radius: 0.003 }, mass: 0.002 }],
+    };
+    const compiler = new AutoMovieCompiler();
+    try {
+      const cut = compiler.model.product(pocket, { type: "cut" });
+      if (!cut.success) assert.fail(JSON.stringify(cut.errors));
+      const { flat, panels, indices, particles, masses, closures, overlays } = cut.value.topology!;
+      assert.equal(closures!.length, 1);
+      assert.ok(overlays![0]!.above.length >= 4 && masses.length < particles.length);
+      // Lay both sides of the tube flat with a known 2 mm gap at the pocket.
+      const positions = flat.flatMap(({ x, y }, row) => [panels[row] === "back" ? -x : x, y, panels[row] === "pocket" ? 0.002 : 0]);
+      for (const fastened of [[], ["stud"]]) {
+        const rig = rigOf({
+          ...layer, cut: cut.value, support: { ...layer.support, fastened },
+          surface: { ...layer.surface, mesh: { positions, indices: [...indices], normals: null, uvs: null, skin: null } },
+        });
+        const [sheet] = rig.loose!;
+        assert.ok(sheet?.type === "sheet");
+        assert.equal(sheet.rest.length, 3 * masses.length);
+        const patch = overlays![0]!;
+        const pairs = patch.above.flatMap((row, i) => [particles[row]!, particles[patch.below[i]!]!]);
+        if (fastened.length) pairs.push(particles[closures![0]!.left]!, particles[closures![0]!.right]!);
+        assert.deepEqual(sheet.ties, Uint32Array.from(pairs));
+        assert.deepEqual([...sheet.triangles], indices.map((row) => particles[row]!));
+        assert.deepEqual([...sheet.flat!], indices.flatMap((row) => [flat[row]!.x, flat[row]!.y]));
+        const cap = sheet.carries![0]!;
+        const height = cap.points.reduce((sum, { index, weight }) => sum + weight * sheet.rest[3 * index + 2]!, 0);
+        assert.ok(nclose(height, 0.002, 1e-6));
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("joins what is sewn onto another piece and what is shut in one point, in the middle of both", (): void => {
     const topology = layer.cut.topology!;
     const { particles } = topology;

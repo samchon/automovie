@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
@@ -35,11 +36,16 @@ import { buildHumanCaptureLashMatrix } from "./capture/eyelashes/buildHumanCaptu
 import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
+import { listHumanHeadShots } from "./capture/head/listHumanHeadShots";
 import { listHumanCaptureShots } from "./capture/listHumanCaptureShots";
 import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
 import { buildHumanOutfitMatrix } from "./capture/outfit/buildHumanOutfitMatrix";
 import type { HumanOutfit } from "./capture/outfit/declareHumanOutfit";
+import { paintHumanCaptureClay } from "./capture/paintHumanCaptureClay";
+import type { IHumanCaptureStudio } from "./capture/portrait/IHumanCaptureStudio";
+import { prepareHumanPortraitStudio } from "./capture/portrait/prepareHumanPortraitStudio";
 import { prepareHumanCapturePoses } from "./capture/prepareHumanCapturePoses";
+import { prepareHumanCaptureStand } from "./capture/prepareHumanCaptureStand";
 import { prepareHumanCaptureTouch } from "./capture/prepareHumanCaptureTouch";
 import { prepareHumanDrawSource } from "./capture/prepareHumanDrawSource";
 import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
@@ -52,7 +58,7 @@ import { createHumanMatrixStage } from "./createHumanMatrixStage";
  * Draw a prepared person in one matrix.
  *
  * Most matrices are lists of poses, regions and views for one builder. The others add a
- * layer or a measurement of their own to it.
+ * layer or a measurement of their own to it. A person without a finish is clay in every pass.
  *
  * @param survey The pictures of the matrix `survey`.
  */
@@ -79,9 +85,9 @@ export function buildPreparedPoseMatrix(
       appearance?.textured.model ?? prepared.model,
       appearance?.resolve,
     );
-  phase("instance");
   let instance: IAutoMovieRenderModelInstance;
   try {
+    phase("instance");
     instance = template.instantiate();
   } catch (error) {
     template.dispose();
@@ -92,19 +98,41 @@ export function buildPreparedPoseMatrix(
     try {
       finish?.dispose();
     } finally {
-      instance.dispose();
-      template.dispose();
+      try {
+        instance.dispose();
+      } finally {
+        template.dispose();
+      }
     }
   }
 
   try {
     phase("bounds");
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(author);
+    const studio: IHumanCaptureStudio | undefined =
+      pose === "portrait" ? prepareHumanPortraitStudio(measures.stature) : undefined;
+    const form: boolean = author.appearance === undefined && author.pigmentation === undefined;
+    if (form) paintHumanCaptureClay(instance.model.object);
     // Measure the bare figure, so a finished person keeps the shape's cameras.
     const { root, scene, camera, centre, size, light, response }: IHumanMatrixStage =
-      createHumanMatrixStage(person, instance.model.object);
+      createHumanMatrixStage(person, instance.model.object, { studio, form });
+    const faults: Error[] = [];
+    function checkFinish(): void {
+      if (!faults.length) return;
+      root.visible = false;
+      throw new AggregateError(faults, faults.map((fault: Error): string => fault.message).join("; "));
+    }
     const figure: IHumanCaptureFigure = {
       person, prepared, instance, root, scene, camera, centre, size, light, dispose,
       raster: RASTER, touch: prepareHumanCaptureTouch(author),
+      relaxed: prepareHumanCaptureStand(measures, prepared.restBones),
+      ...(studio && {
+        studio,
+        follow(): void {
+          finish?.update();
+          checkFinish();
+        },
+      }),
     };
     const readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(appearance?.textured.sources);
     const shots = (name: keyof typeof HUMAN_CAPTURE_SURVEYS): IHumanCaptureShot[] =>
@@ -114,8 +142,18 @@ export function buildPreparedPoseMatrix(
       bare: true,
       build: () => buildHumanUnderwearMatrix(figure, shots(name), prepareHumanUnderwearMount, underwear, { mannequin: true }),
     });
-    const outfit = (worn: HumanOutfit): IMatrix =>
-      ({ build: () => buildHumanOutfitMatrix(figure, shots("outfit"), humanBodyAnatomyResolve(author), worn) });
+    function outfit(worn: HumanOutfit): IMatrix {
+      return {
+        build: (): IAutoMovieRenderDrawScene => buildHumanOutfitMatrix(
+          figure,
+          studio ? studio.shots(surveyedOf(figure).pose) : shots("outfit"),
+          measures,
+          worn,
+          author.head.circumference,
+          readSource,
+        ),
+      };
+    }
     const contact: IMatrix = { build: () => buildHumanCaptureContactMatrix(figure) };
     const dressed = (required: boolean): IMatrix => ({
       bare: true,
@@ -132,6 +170,7 @@ export function buildPreparedPoseMatrix(
       "report-dressed": mannequin("report-dressed"),
       dressed: dressed(false),
       "style-outfit": dressed(true),
+      portrait: outfit("shirt"),
       outfit: outfit("shirt"),
       "outfit-coat": outfit("coat"),
       "outfit-hoodie": outfit("hoodie"),
@@ -148,6 +187,13 @@ export function buildPreparedPoseMatrix(
       "viseme-matrix": { build: () => buildHumanCaptureVisemeMatrix(figure) },
       "contact-matrix": contact,
       "contact-matrix-before": contact,
+      head: {
+        build: () => buildHumanCaptureSurvey(
+          figure,
+          listHumanHeadShots(measures, surveyedOf(figure).pose),
+          { onPoseFaults: (found): void => console.error("The head follows an adjusted pose:", found) },
+        ),
+      },
       survey: {
         build: () => {
           const { pose: poseOf }: IHumanCaptureSurveyed = surveyedOf(figure);
@@ -165,6 +211,8 @@ export function buildPreparedPoseMatrix(
     };
 
     // An authored person wears hair, brows and lashes unless the matrix mounts its own.
+    if (studio && !author.appearance)
+      throw new Error("A portrait requires the author's finish.");
     if (author.appearance !== undefined && !bare) {
       phase("finish");
       finish = mountHumanCaptureFinish(
@@ -173,7 +221,9 @@ export function buildPreparedPoseMatrix(
         author.appearance,
         { appearance: prepareHumanAppearanceMount, lashes: prepareHumanLashMount },
         readSource,
+        studio ? (error: Error): void => { faults.push(error); } : undefined,
       );
+      checkFinish();
     }
     phase("matrix");
     const matrix: IAutoMovieRenderDrawScene = build();
@@ -183,7 +233,7 @@ export function buildPreparedPoseMatrix(
       seek: async (seconds: number): Promise<void> => {
         await matrix.seek(seconds);
         // The brows and lashes follow each placement.
-        finish?.update();
+        if (!studio) finish?.update();
       },
     };
   } catch (error) {
@@ -199,8 +249,8 @@ interface IMatrix {
   readonly build: () => IAutoMovieRenderDrawScene;
 }
 
-function surveyedOf({ prepared, touch }: IHumanCaptureFigure): IHumanCaptureSurveyed {
-  return { prepared, pose: prepareHumanCapturePoses(prepared, touch) };
+function surveyedOf({ prepared, touch, relaxed }: IHumanCaptureFigure): IHumanCaptureSurveyed {
+  return { prepared, pose: prepareHumanCapturePoses(prepared, touch, relaxed) };
 }
 
 /**

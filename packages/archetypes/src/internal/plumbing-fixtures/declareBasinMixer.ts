@@ -8,17 +8,13 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { streamOf } from "../vessel-contents/streamOf";
-
-type Dimension = SanitaryDimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+import type { SanitaryDimension } from "./SanitaryDimension";
 
 /**
  * The mixer on the deck behind a bowl: its body, spout and lever, the lever's turn
@@ -144,3 +140,7 @@ export function declareBasinMixer(
     pours: water === null ? {} : { outputs: water.outputs, rig: { channels: water.channels } },
   };
 }
+type Dimension = SanitaryDimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

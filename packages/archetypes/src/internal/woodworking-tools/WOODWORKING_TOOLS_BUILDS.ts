@@ -11,7 +11,13 @@ export const WOODWORKING_TOOLS_BUILDS: AutoMovieArchetypeWoodworkingTool.IBuilds
         { along: 0.05, up: 0.86 },
         { along: 0.2, up: 1 },
       ],
-      button: { slot: 1.04, width: 0.96, topWidth: 0.8, topLength: 0.84, edge: 0.1 },
+      button: {
+        slot: 1.04,
+        width: 0.96,
+        topWidth: 0.8,
+        topLength: 0.84,
+        edge: 0.1,
+      },
     },
     chisel: { butt: 0.1, waist: 0.55 },
   };

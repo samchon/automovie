@@ -7,7 +7,7 @@ import {
   TestRunner,
 } from "vitest";
 
-/** Bounded cache per suite so long sweeps evict old models via SIEVE instead of bloating V8 heap. */
+/** Room of one suite, beyond which a long sweep gives up the models of earlier cases. */
 const CAPACITY: number = 64 * 1024 * 1024;
 
 let model: AutoMovieCompilerModel | undefined;

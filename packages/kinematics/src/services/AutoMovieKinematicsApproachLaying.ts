@@ -47,6 +47,21 @@ export namespace AutoMovieKinematicsApproachLaying {
      * in their order and each in its own unit.
      */
     readonly tolerances: Float64Array;
+
+    /**
+     * How fast each of `coordinates` may go, in their order and each in its own unit in a second,
+     * infinite where nothing bounds it. Absent, nothing bounds any of them.
+     */
+    readonly speeds?: Float64Array;
+
+    /** The greatest rate of these speeds, in the same way. */
+    readonly accelerations?: Float64Array;
+
+    /** The least value of each of `coordinates`, in the same way. A way that would pass it brakes sooner. */
+    readonly leasts?: Float64Array;
+
+    /** The greatest values, in the same way. */
+    readonly mosts?: Float64Array;
   }
 
   /** One pose that is met. */
@@ -100,6 +115,17 @@ export namespace AutoMovieKinematicsApproachLaying {
      * follows from the speed.
      */
     readonly share: number | null;
+
+    /**
+     * The least share at which the target may be met where the speed decides it, for a
+     * movement whose room behind the target is known. The whole speed up to that of this
+     * share then comes from one step, and behind the target it runs out by itself. Absent, a target is
+     * met with a third of the step behind it, and a second movement gives what is missing of the speed.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    readonly least?: number;
 
     /**
      * Seconds in which it comes to rest when it still moves at the target, or `null`
@@ -187,13 +213,18 @@ export namespace AutoMovieKinematicsApproachLaying {
    * the curve, so a caller that lets it run out has it already. A root turns by the
    * shortest way, and evenly also where that is up to half a turn.
    *
+   * The speed of a coordinate rises and falls without a jump of its acceleration. Where this
+   * passes a limit that the way of the least acceleration keeps in the same time, it goes by
+   * that one: the speed rises evenly, stays at its greatest where it has to, and falls evenly.
+   *
    * It solves no pose and looks at no relation, so what the way passes through is for
    * others to find. Every speed at a target is met, also one against its way. A changed
    * target, second or share costs no pose.
    *
    * What cannot be laid as it is asked is laid as near to it as it can be, and a finding
    * names the difference. A speed along the way of three times the mean one and more is
-   * lowered to just below that, with the longest time that would admit it. A target whose
+   * lowered to just below that, with the longest time that would admit it. A coordinate whose
+   * acceleration and range are known goes back for it as far as these allow. A target whose
    * second does not follow the one before is left out. A time is brought to the nearest one
    * that a movement can have. Movements that overlap too far to decide their sizes follow
    * one another. A body without any pose gets no pieces.

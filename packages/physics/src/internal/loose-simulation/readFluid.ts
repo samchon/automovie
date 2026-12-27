@@ -32,6 +32,9 @@ export function readFluid(
       vary(a * x + b * y + c * z, frame[4] * x + frame[7] * y + frame[10] * z, second);
   }
   const [vx, vy, vz] = turnVector(frame, flow, share);
-  const [sx, sy, sz] = readSpeed(readSurface(wave, frame, second, place), place);
+  const [sx, sy, sz] = readSpeed(
+    readSurface(wave, frame, second, place),
+    place,
+  );
   return [vx + sx, vy + sy, vz + sz];
 }

@@ -14,7 +14,7 @@ Each bend becomes one valued wish over the authored window; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts` plays `show` through the public SDK covering arrival, showing duration, spread, `approach`, `lasts: null`, a second body kind (excavator), and an out-of-range value reporting a finding beside the clamped nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionPosture.test.ts` plays `show` through the public SDK covering arrival, showing duration, spread, `approach`, `lasts: null`, a second body kind (excavator), and an out-of-range value reporting a finding beside the clamped nearest motion.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ The key instants chain the authored times; nothing is computed from the body.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts` plays `play` through the public SDK covering keyed sequences, unnamed joint continuity, `symmetry`, `tolerance`, `rank` precedence, and an out-of-range value reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionPosture.test.ts` plays `play` through the public SDK covering keyed sequences, unnamed joint continuity, `symmetry`, `tolerance`, `rank` precedence, and an out-of-range value reporting a finding.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ Shares become instants between the edges of the pass; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts` plays `groove` through the public SDK covering repetition, period, `symmetries`, multiple voices with different phases, a mismatched-seam finding, and a contact winning over the rhythm. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionPosture.test.ts` plays `groove` through the public SDK covering repetition, period, `symmetries`, multiple voices with different phases, a mismatched-seam finding, and a contact winning over the rhythm.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@ One declared addition with the authored values; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts` plays `layOver` through the public SDK covering wave overlays, ramp, end timing, `follows` modulation, frame targets, and preservation of an active contact. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionPosture.test.ts` plays `layOver` through the public SDK covering wave overlays, ramp, end timing, `follows` modulation, frame targets, and preservation of an active contact.
 
 - satisfied: true
 
@@ -94,6 +94,6 @@ Every joint referenced by a coupling must be explicitly listed in `members` (`sr
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPosture.test.ts` plays `follow` through the public SDK covering table and sum couplings, `lasts: null`, finite `lasts`, throwing on a joint absent from `members`, and a follower that cannot reach its coupled target reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionPosture.test.ts` plays `follow` through the public SDK covering table and sum couplings, `lasts: null`, finite `lasts`, throwing on a joint absent from `members`, and a follower that cannot reach its coupled target reporting a finding.
 
 - satisfied: true

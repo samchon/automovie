@@ -14,9 +14,15 @@ export function cascadeEquations(
   for (const { rows, values } of ranks) {
     const width: number = free[0]!.length;
     if (width === 0) break;
-    const inside: number[][] = rows.map((row) => Array.from({ length: width }, (_, column: number): number =>
+    // Apply one common change of units before squaring. Scaling individual
+    // equations would change the compromise between contradictory rows.
+    let scale = 0;
+    for (const row of rows) for (const value of row) scale = Math.max(scale, Math.abs(value));
+    if (!scale) continue;
+    const normalized = rows.map((row) => row.map((value) => value / scale));
+    const inside: number[][] = normalized.map((row) => Array.from({ length: width }, (_, column: number): number =>
       row.reduce((sum, value, index) => sum + value * free[index]![column]!, 0)));
-    const wanted: number[] = rows.map((row, index) => row.reduce((sum, value, column) => sum - value * answer[column]!, values[index]!));
+    const wanted: number[] = normalized.map((row, index) => row.reduce((sum, value, column) => sum - value * answer[column]!, values[index]! / scale));
     const square: number[][] = Array.from({ length: width }, (_, left: number): number[] => Array.from({ length: width }, (__, right: number): number =>
       inside.reduce((sum, row) => sum + row[left]! * row[right]!, 0)));
     const turned: number[][] = square.map((_, row: number): number[] => square.map((__, column: number): number => Number(row === column)));
@@ -24,7 +30,7 @@ export function cascadeEquations(
       let off: number = 0;
       for (let p: number = 0; p < width; ++p)
         for (let q: number = p + 1; q < width; ++q) {
-          off += square[p]![q]! ** 2;
+          off += square[p]![q]! * square[p]![q]!;
           if (Math.abs(square[p]![q]!) < 1e-18) continue;
           const slope: number = (square[q]![q]! - square[p]![p]!) / (2 * square[p]![q]!);
           const tangent: number = (slope < 0 ? -1 : 1) / (Math.abs(slope) + Math.sqrt(slope * slope + 1));

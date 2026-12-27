@@ -46,15 +46,7 @@ export function readDrawTargetPixels<TOut extends Uint8Array | Uint16Array>(
     context.bindBuffer(context.PIXEL_PACK_BUFFER, pack);
     if (reused === undefined)
       context.bufferData(context.PIXEL_PACK_BUFFER, bytes, context.STREAM_READ);
-    context.readPixels(
-      0,
-      0,
-      width,
-      height,
-      context.RGBA,
-      type,
-      0,
-    );
+    context.readPixels(0, 0, width, height, context.RGBA, type, 0);
     sync = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (sync === null)
       throw new Error("The GPU refused a fence for a draw readback");

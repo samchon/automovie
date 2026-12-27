@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPieces,
@@ -12,11 +9,8 @@ import type {
 import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
 import { seeFrame } from "../frame-moving/seeFrame";
 import type { ITimed } from "../leg-solving/ITimed";
-import { EASED_PRODUCT } from "./EASED_PRODUCT";
 import type { IStraightRun } from "./IStraightRun";
-
-/** The product from which a movement that rises and falls once cannot arrive any more, less a rounding. */
-const MOST: number = EASED_PRODUCT * (1 - AutoMovieGeometryMath.pow(2, -20));
+import { MOST_PRODUCT } from "./MOST_PRODUCT";
 
 /**
  * Find the line to which the way of a run is drawn, with its time.
@@ -37,7 +31,10 @@ export function straightLine(
 ): IAutoMovieStagingResult<IStraightLine> {
   const { add, addScaled, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { passes, staging } = timed;
-  const start: number = Math.min(...movers.map((one) => one.start));
+  const start: number = movers.reduce(
+    (least, one) => Math.min(least, one.start),
+    second,
+  );
   const seconds: number = second - start;
   const from: ReturnType<typeof seeFrame> = seeFrame(
     timed,
@@ -69,7 +66,10 @@ export function straightLine(
     {
       peak,
       meets: share === null
-        ? { type: "product", product: Math.min(Math.max(product, 0), MOST) }
+        ? {
+            type: "product",
+            product: Math.min(Math.max(product, 0), MOST_PRODUCT),
+          }
         : { type: "share", share },
     },
   );
@@ -97,15 +97,17 @@ export function straightLine(
     chord,
     -end.value.rate,
   );
-  const across = (place: IAutoMovieVector3): IAutoMovieVector3 => {
-    const way: IAutoMovieVector3 = subtract(place, first.place);
-    return hasWay ? addScaled(way, chord, -dot(way, chord) / square) : way;
-  };
+  const transverse = (way: IAutoMovieVector3): IAutoMovieVector3 =>
+    hasWay ? addScaled(way, chord, -dot(way, chord) / square) : way;
+  const across = (place: IAutoMovieVector3): IAutoMovieVector3 => transverse(
+    subtract(place, first.place),
+  );
 
   return {
     success: true,
     value: {
       start,
+      transverse,
       at: (at) => {
         const seen: ReturnType<typeof seeFrame> = seeFrame(
           timed,
@@ -136,6 +138,7 @@ export function straightLine(
           success: true,
           value: {
             place: add(place, scale(subtract(line, place), straight)),
+            original: place,
             attitude,
             beside: (other) => length(subtract(across(other), plain)),
           },
@@ -147,6 +150,8 @@ export function straightLine(
 
 /** What a run is drawn to. */
 interface IStraightLine {
+  /** The part of a displacement or a velocity perpendicular to the chord. */
+  readonly transverse: (way: IAutoMovieVector3) => IAutoMovieVector3;
   /** The second from which on the frame is led to the target. */
   readonly start: number;
 
@@ -156,6 +161,9 @@ interface IStraightLine {
 
 /** What is wanted at one second, as seen from the frame in which the wish is stated. */
 interface IWanted {
+  /** Where the movement stood before it was drawn to the line. */
+  readonly original: IAutoMovieVector3;
+
   readonly place: IAutoMovieVector3;
 
   /** The attitude that the frame has on the way as it is without this. */

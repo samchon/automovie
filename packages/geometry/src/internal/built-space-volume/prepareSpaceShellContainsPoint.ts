@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMeshWinding,
   IAutoMovieSpaceShell,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,18 +14,18 @@ import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 export function prepareSpaceShellContainsPoint(
   shell: IAutoMovieSpaceShell,
 ): (point: IAutoMovieVector3) => boolean {
-  let winding: ReturnType<typeof createMeshWindingQuery> | null | undefined;
+  let winding: ReturnType<typeof prepareWinding> | undefined;
   return (point) => {
     if (winding === undefined) winding = prepareWinding(shell);
     if (winding === null) return false;
-    const answer: IAutoMovieMeshWinding = winding([point.x, point.y, point.z]);
+    const answer = winding([point.x, point.y, point.z]);
     return answer.surface || answer.inside;
   };
 }
 
 function prepareWinding(
   shell: IAutoMovieSpaceShell,
-): ReturnType<typeof createMeshWindingQuery> | null {
+) {
   const { triangles, vertices } = shell;
   const positions: number[] = [];
   for (let face = 0; face + 2 < triangles.length; face += 3) {
@@ -37,11 +36,14 @@ function prepareWinding(
     positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
   }
   if (positions.length === 0) return null;
-  return createMeshWindingQuery({
-    positions,
-    normals: null,
-    uvs: null,
-    indices: null,
-    skin: null,
-  });
+  return createMeshWindingQuery(
+    {
+      positions,
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: null,
+    },
+    true,
+  );
 }

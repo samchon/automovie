@@ -65,10 +65,7 @@ export function wrapEnd(
     }
     const p: IAutoMovieVector3 = addScaled(point, normals[nearest]!, -best);
     const a: IAutoMovieVector3 = ring[nearest]!;
-    const d: IAutoMovieVector3 = subtract(
-      ring[(nearest + 1) % n]!,
-      a,
-    );
+    const d: IAutoMovieVector3 = subtract(ring[(nearest + 1) % n]!, a);
     const share: number = dot(subtract(p, a), d) / dot(d, d);
     const at: number = nearest + Math.min(1, Math.max(0, share));
     return { point: p, entry: at, exit: at, exterior: false };

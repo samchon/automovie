@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerRegistry,
@@ -36,11 +37,12 @@ export function humanPolygonBind(
         const needs = HUMAN_BOUND_MEASURES[joint];
         if (!item || !next || !positive(item.radius) ||
             (needs !== undefined && !item[needs]) ||
-            (item.section && (!positive(item.section.depth) || !positive(item.section.breadth) ||
-              (item.section.height !== undefined &&
-                !Number.isFinite(item.section.height)))) ||
+            (item.section &&
+              (!positive(item.section.depth) ||
+              !positive(item.section.breadth))) ||
+            // Detect overflow in the lengths of the three foot landmarks.
             (item.foot && [item.foot.heel, item.foot.heelMiddle, item.foot.ballMiddle].some(
-              (p) => !Number.isFinite(Math.hypot(p.x, p.y, p.z)))) ||
+              (p) => AutoMovieGeometryMath.hypot(p.x, p.y, p.z) === Infinity)) ||
             (needs === "wristRadius" && !positive(item.wristRadius)) ||
             (item.foot &&
               (!positive(item.foot.heelBreadth) ||
@@ -99,5 +101,5 @@ function tuple(v: IAutoMovieVector3): Triple {
 }
 
 function positive(value: number | undefined): value is number {
-  return value !== undefined && Number.isFinite(value) && value > 0;
+  return value !== undefined && value > 0;
 }

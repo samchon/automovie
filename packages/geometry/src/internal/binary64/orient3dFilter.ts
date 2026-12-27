@@ -7,12 +7,6 @@ const ERROR_BOUND: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const SAFE_MIN: number = powerOfTwo(-250);
 const SAFE_MAX: number = powerOfTwo(300);
 
-function unsafeScalar(value: number): boolean {
-  if (value === 0) return false;
-  const mag: number = value < 0 ? -value : value;
-  return !(mag >= SAFE_MIN && mag <= SAFE_MAX);
-}
-
 /**
  * The first stage of `orient3d` alone: its determinant when plain arithmetic
  * already settles the sign, and zero when it does not.
@@ -80,4 +74,10 @@ export function orient3dFilter(
       (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
       (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz));
   return det > bound || -det > bound ? det : 0;
+}
+
+function unsafeScalar(value: number): boolean {
+  if (value === 0) return false;
+  const mag: number = value < 0 ? -value : value;
+  return !(mag >= SAFE_MIN && mag <= SAFE_MAX);
 }

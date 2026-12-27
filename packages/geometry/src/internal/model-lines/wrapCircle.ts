@@ -1,8 +1,8 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ICircleWrap } from "./ICircleWrap";
-import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay a taut line from one point to another over a circle about the origin.
@@ -26,7 +26,11 @@ export function wrapCircle(
   radius: number,
   side: IAutoMovieVector2 | null,
 ): ICircleWrap | null {
-  const [aa, bb, rr] = [a.x * a.x + a.y * a.y, b.x * b.x + b.y * b.y, radius * radius];
+  const [aa, bb, rr] = [
+    a.x * a.x + a.y * a.y,
+    b.x * b.x + b.y * b.y,
+    radius * radius,
+  ];
   const [dx, dy] = [b.x - a.x, b.y - a.y];
   const dd: number = dx * dx + dy * dy;
   if (!(radius > 0) || aa < rr || bb < rr || dd === 0) return null;
@@ -38,7 +42,9 @@ export function wrapCircle(
   // The line takes the way of the two chords over the side. The straight chord goes the
   // same way if both sweep the same angle, for two ways differ by whole turns.
   const around: number | null = side && winding(a, side) + winding(side, b);
-  if (clear && (around === null || Math.abs(around - winding(a, b)) < Math.PI)) return null;
+  if (clear && (around === null ||
+    Math.abs(around - winding(a, b)) < Math.PI))
+    return null;
   const [s, t] = [Math.sqrt(aa - rr), Math.sqrt(bb - rr)];
   const ways = ([1, -1] as const).map((sign) => {
     const from: IAutoMovieVector2 = {
@@ -63,8 +69,12 @@ export function wrapCircle(
   });
   const [ahead, astern] = [ways[0]!, ways[1]!];
   const way = around !== null
-    ? around > 0 ? ahead : astern
-    : astern.crossed || (!ahead.crossed && ahead.chord < astern.chord) ? ahead : astern;
+    ? around > 0
+      ? ahead
+      : astern
+    : astern.crossed || (!ahead.crossed && ahead.chord < astern.chord)
+      ? ahead
+      : astern;
   return way.crossed ? null : { from: way.from, to: way.to, turn: way.turn };
 }
 

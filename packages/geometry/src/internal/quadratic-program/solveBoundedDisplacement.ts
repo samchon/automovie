@@ -30,24 +30,24 @@ export function solveBoundedDisplacement(
   IAutoMovieSolveBoundedDisplacement.IResult | null
 > {
   if (
-    !Number.isFinite(input.tolerance) ||
-    input.tolerance <= 0 ||
-    !Number.isSafeInteger(input.maximumRounds) ||
-    input.maximumRounds <= 0
-  )
+    input.tolerance > 0 &&
+    Number.isSafeInteger(input.maximumRounds) &&
+    input.maximumRounds > 0
+  ) {
+    if (
+      input.upper.length !== input.mass.length ||
+      !input.mass.every((value) => value > 0)
+    )
+      return refuseGeometry(
+        "construction",
+        "Displacement needs positive masses and matching upper bounds.",
+        { path: "$input.mass", value: { mass: input.mass.length, upper: input.upper.length } },
+      );
+  } else
     return refuseGeometry(
       "construction",
       "Displacement needs positive tolerance and integer round budget.",
       { value: { tolerance: input.tolerance, maximumRounds: input.maximumRounds } },
-    );
-  if (
-    input.upper.length !== input.mass.length ||
-    input.mass.some((value: number): boolean => !Number.isFinite(value) || value <= 0)
-  )
-    return refuseGeometry(
-      "construction",
-      "Displacement needs positive masses and matching upper bounds.",
-      { path: "$input.mass", value: { mass: input.mass.length, upper: input.upper.length } },
     );
   // Use the same admission as the full QP, including currently clear rows.
   try {

@@ -1,11 +1,11 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderCost } from "../../renderBudgetPreflight/IAutoMovieRenderCost";
 import type { IAutoMovieRenderCostLimit } from "../../renderBudgetPreflight/IAutoMovieRenderCostLimit";
 import type { IAutoMovieRenderCostVerdict } from "../../renderBudgetPreflight/IAutoMovieRenderCostVerdict";
-
-/** Share of a value its named owners explain before the rest is left out. */
-const EXPLAINED: number = 0.8;
 
 /**
  * Judge the costs of measured pictures by the limits a production states.
@@ -31,7 +31,9 @@ export function judgeRenderCosts(
   const known: Map<string, (IAutoMovieRenderCost | undefined)[]> = new Map();
   for (const [at, costs] of pictures.entries())
     for (const cost of costs) {
-      let row: (IAutoMovieRenderCost | undefined)[] | undefined = known.get(cost.name);
+      let row: (IAutoMovieRenderCost | undefined)[] | undefined = known.get(
+        cost.name,
+      );
       if (row === undefined) {
         row = pictures.map((): undefined => undefined);
         known.set(cost.name, row);
@@ -42,7 +44,9 @@ export function judgeRenderCosts(
   const limited: Set<string> = new Set();
   const value: IAutoMovieRenderCostVerdict[] = [];
   for (const [index, limit] of limits.entries()) {
-    const row: (IAutoMovieRenderCost | undefined)[] | undefined = known.get(limit.cost);
+    const row: (IAutoMovieRenderCost | undefined)[] | undefined = known.get(
+      limit.cost,
+    );
     if (row === undefined) {
       const names: string = [...known.keys()].join(", ");
       errors.push({
@@ -61,11 +65,15 @@ export function judgeRenderCosts(
     value.push(judge(row, limit, most));
   }
   for (const [name, row] of known)
-    if (!limited.has(name)) value.push({ ...judge(row, null, most), cost: name });
+    if (!limited.has(name))
+      value.push({ ...judge(row, null, most), cost: name });
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
 }
+
+/** Share of a value its named owners explain before the rest is left out. */
+const EXPLAINED: number = 0.8;
 
 /** Judge one cost over all pictures. */
 function judge(
@@ -85,7 +93,9 @@ function judge(
   const at: { cost: IAutoMovieRenderCost; value: number } | undefined = complete
     ? measured[Math.max(0, Math.ceil((limit?.share ?? 1) * row.length) - 1)]
     : undefined;
-  const over: boolean = at !== undefined && limit !== null && at.value > limit.maximum;
+  const over: boolean = at !== undefined &&
+    limit !== null &&
+    at.value > limit.maximum;
   return {
     cost: first.name,
     unit: first.unit,
@@ -111,7 +121,10 @@ function explain(
 ): IAutoMovieRenderCost.IOwner[] {
   const named: IAutoMovieRenderCost.IOwner[] = [];
   let sum: number = 0;
-  for (const owner of [...owners].sort((a, b): number => (b.value ?? 0) - (a.value ?? 0))) {
+  for (
+    const owner of
+    [...owners].sort((a, b): number => (b.value ?? 0) - (a.value ?? 0))
+  ) {
     if (sum >= EXPLAINED * value || named.length >= most) break;
     named.push(owner);
     sum += owner.value ?? 0;

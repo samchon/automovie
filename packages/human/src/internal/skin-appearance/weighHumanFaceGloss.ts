@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
@@ -40,7 +43,11 @@ export function weighHumanFaceGloss(
   const wing: number = face.noseWing[0];
   const brow: number = face.browPeak[1];
   const half: number = face.eyeOuter[0] - face.eye[0];
-  const lower: number = U.smoothstepBetween(face.noseBase, face.mouthLine - 8, v);
+  const lower: number = U.smoothstepBetween(
+    face.noseBase,
+    face.mouthLine - 8,
+    v,
+  );
   let strength: number = GLOSS.cheek.strength;
   let width: number = GLOSS.cheek.width;
   const lay = (region: IHumanFaceGloss, share: number): void => {
@@ -53,7 +60,7 @@ export function weighHumanFaceGloss(
     U.smoothstepBetween(
       1.4,
       0.8,
-      Math.hypot(
+      AutoMovieGeometryMath.hypot(
         (u - face.eye[0]) / (1.2 * half),
         (v - face.eye[1]) / (0.7 * half),
       ),

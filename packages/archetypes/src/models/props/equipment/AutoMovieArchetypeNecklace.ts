@@ -9,12 +9,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { NECKLACE_BANDS } from "../../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../../internal/handheld-accessories/NECKLACE_CLASP";
+import { NECKLACE_DRESS } from "../../../internal/handheld-accessories/NECKLACE_DRESS";
 import { NECKLACE_FORMS } from "../../../internal/handheld-accessories/NECKLACE_FORMS";
 import { NECKLACE_SIZES } from "../../../internal/handheld-accessories/NECKLACE_SIZES";
 import { NECKLACE_UNITS } from "../../../internal/handheld-accessories/NECKLACE_UNITS";
 import { createNecklaceArchetype } from "../../../internal/handheld-accessories/createNecklaceArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired
@@ -30,6 +33,8 @@ export namespace AutoMovieArchetypeNecklace {
    * front-to-back axis to retain both measurements. A measurement the author
    * states takes the place of the published range.
    *
+   * Use `detail: "high"` to show the pendant's raised rim and the swelled clasp.
+   *
    * @param params Source location, chain or ribbon, optional scene ID and
    *   measurements of that kind.
    * @param seed Numeric seed for omitted measurements.
@@ -40,7 +45,12 @@ export namespace AutoMovieArchetypeNecklace {
     params: AutoMovieArchetypeNecklace.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeNecklace.Affordance> {
-    return createNecklaceArchetype(params, seed);
+    const { detail, ...necklace } = params;
+    return dressModel(
+      createNecklaceArchetype(necklace, seed),
+      detail,
+      NECKLACE_DRESS,
+    );
   }
 
   /**
@@ -153,9 +163,9 @@ export namespace AutoMovieArchetypeNecklace {
    * finite band measurements.
    */
   export interface IParams
-    extends Partial<
-      Record<Exclude<Dimension, "semiBreadth" | "semiDepth">, number>
-    > {
+    extends
+      Partial<Record<Exclude<Dimension, "semiBreadth" | "semiDepth">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

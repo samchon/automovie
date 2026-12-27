@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshTopologyOperations as Topology } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
 import type { IHumanStoredMesh } from "./IHumanStoredMesh";
@@ -11,15 +12,28 @@ import { restoreHumanSkinRows } from "./restoreHumanSkinRows";
  */
 export function restoreHumanMesh(stored: IHumanStoredMesh): IAutoMovieMesh {
   const { skin, physicalVertices, positions } = stored;
+  if (
+    physicalVertices &&
+    physicalVertices.vertices.length * 3 !== positions.length
+  )
+    throw new Error("Missing physical rows for the restored mesh.");
+  const count = physicalVertices
+    ? Topology.countPhysicalSources(physicalVertices.sources)!
+    : 0;
   return {
     ...stored,
     skin: skin === null ? null : restoreSkin(skin, positions.length / 3),
     ...(physicalVertices && {
       physicalVertices: {
         sources: physicalVertices.sources,
-        vertices: Array.from(physicalVertices.vertices, (source): number | null =>
-          source === -1 ? null : source,
-        ),
+        vertices: Array.from(physicalVertices.vertices, (
+          source,
+        ): number | null => {
+          if (source === -1) return null;
+          if (!Number.isSafeInteger(source) || source < 0 || source >= count)
+            throw new Error("Invalid physical source for the restored mesh.");
+          return source;
+        }),
       },
     }),
   } as IAutoMovieMesh;

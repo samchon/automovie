@@ -3,7 +3,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantNamed,
   IAutoMovieInstantReference,
-  IAutoMovieQuaternion,
+  IAutoMovieStagingRotation,
 } from "@automovie/interface";
 
 /**
@@ -43,21 +43,25 @@ export function beside(
   from: IAutoMovieFrameReference,
   { x = 0, y = 0, z = 0, turn = 0 }: IBeside,
 ): IAutoMovieFrameOffset {
-  const half: number = (turn * Math.PI) / 360;
   return {
     type: "offset",
     from,
-    by: {
-      position: { x, y, z },
-      rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
-    },
+    by: { position: { x, y, z }, rotation: turned("y", turn) },
   };
+}
+
+/** Axes that are turned by degrees about one of their own. */
+export function turned(
+  axis: "x" | "y" | "z",
+  degrees: number,
+): IAutoMovieStagingRotation {
+  return { x: 0, y: 0, z: 0, w: 1, turns: [{ axis, degrees }] };
 }
 
 /** The same place with other axes. */
 export function rotated(
   from: IAutoMovieFrameReference,
-  rotation: IAutoMovieQuaternion,
+  rotation: IAutoMovieStagingRotation,
 ): IAutoMovieFrameOffset {
   return {
     type: "offset",

@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
+import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -22,6 +23,8 @@ import type { IRegionReserve } from "./IRegionReserve";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { certifyMultiLevelSupport } from "./certifyMultiLevelSupport";
 import { isLimitedContact } from "./isLimitedContact";
+import { listRayContacts } from "./listRayContacts";
+import { listRoundContacts } from "./listRoundContacts";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
 import { measureMassSupport } from "./measureMassSupport";
@@ -29,8 +32,11 @@ import { measureRegionReserve } from "./measureRegionReserve";
 import { measureSupportRegion } from "./measureSupportRegion";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { preparePlainReserve } from "./preparePlainReserve";
 import { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { prepareRoundSupport } from "./prepareRoundSupport";
+import { prepareWeightSpread } from "./prepareWeightSpread";
+import { widestPair } from "./widestPair";
 
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -54,8 +60,11 @@ export function prepareBearingReader(
   testFeasible?: BearingFeasibility,
 ): IBearingReader {
   const fall: number = V.length(gravity);
-  const up: Vector = fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 };
+  const up: Vector = fall > 0
+    ? V.scale(gravity, -1 / fall)
+    : { x: 0, y: 1, z: 0 };
   const level: ILevelFrame = prepareLevelFrame(up);
+  const origin = contacts[0]!.corners[0]!;
   const fixed: IBearingQuestion["contacts"] = turnContacts(level);
   const isPlainContact = ({
     normal,
@@ -99,23 +108,26 @@ export function prepareBearingReader(
     ({ corners }, index) =>
       corners.map((corner) => ({ ...corner, bearers: [index] })),
   );
-  const near: number = ROUNDING * Math.max(...places.map(V.length));
+  const reaches: readonly number[] = places.map(V.length);
+  const near: number = ROUNDING * Math.max(...reaches);
   const height: number = places[0]!.y;
   const plain: boolean = fall > 0 && places.every(({ y }) => Math.abs(y - height) <= near) &&
     fixed.every(isPlainContact);
   const region: ILoadRegion | null = plain
     ? boundLoadPlaces(places, near)
     : null;
+  let plainReserve: ReturnType<typeof preparePlainReserve> | undefined;
   const rough: readonly number[] = contacts.map(
     ({ friction }) => friction ?? 0,
   );
   const minRough: number = rough.length > 0 ? Math.min(...rough) : 0;
   const maxRough: number = rough.length > 0 ? Math.max(...rough) : 0;
   // All corners lie in a circle of this length over the root of 3 (Jung, 1901), so no friction turns by more.
-  const wide: number = Math.max(
-    0,
-    ...(region?.corners ?? []).flatMap((a) => region!.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z))),
+  const span = (a: ILevelPoint, b: ILevelPoint) => AutoMovieGeometryMath.hypot(
+    a.x - b.x,
+    a.z - b.z,
   );
+  const wide = widestPair(region?.corners ?? [], span);
   const maxTwistFactor: number = (maxRough * wide) / Math.sqrt(3);
 
   // When not all contacts are plain on one level, build optional monotone coplanar plain-subset
@@ -177,8 +189,7 @@ export function prepareBearingReader(
         normal: contact.normal!,
         friction: contact.friction!,
       });
-      for (const pt of pts)
-        group.places.push({ ...pt, bearers: [contactIdx] });
+      for (const pt of pts) group.places.push({ ...pt, bearers: [contactIdx] });
     }
     if (othersAllowZero) {
       for (const group of levelGroups) {
@@ -189,12 +200,7 @@ export function prepareBearingReader(
         );
         const subMin: number = Math.min(...subRough);
         const subMax: number = Math.max(...subRough);
-        const subWide: number = Math.max(
-          0,
-          ...subRegion.corners.flatMap((a) =>
-            subRegion.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z)),
-          ),
-        );
+        const subWide = widestPair(subRegion.corners, span);
         plainSubsets.push({
           region: subRegion,
           height: group.height,
@@ -214,7 +220,8 @@ export function prepareBearingReader(
     }
   }
 
-  const limited: boolean = contacts.some(isLimitedContact);
+  const bearing: IBearingQuestion["contacts"] = listRayContacts(fixed);
+  const limited: boolean = bearing.some(isLimitedContact);
   let ownedSolver: IBoundedSupportSolver | null = isBoundedSupportSolver(
     testFeasible,
   )
@@ -227,24 +234,51 @@ export function prepareBearingReader(
   function turnContacts(frame: ILevelFrame): IBearingQuestion["contacts"] {
     return contacts.map((contact) => ({
       ...contact,
-      corners: contact.corners.map(frame.enter),
+      corners: contact.corners.map((corner) =>
+        frame.enter(V.subtract(corner, origin)),
+      ),
+      habit: contact.habit && contact.habit.map((corner) => frame.enter(V.subtract(corner, origin))),
       normal: contact.normal && frame.enter(contact.normal),
       ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
       ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
     }));
   }
   let fixedSeparation: ReturnType<typeof preparePyramidSeparation> | undefined;
-  function separation(turned: IBearingQuestion["contacts"]): ReturnType<typeof preparePyramidSeparation> {
-    if (turned !== fixed) return preparePyramidSeparation(turned);
-    if (fixedSeparation === undefined) fixedSeparation = preparePyramidSeparation(fixed);
+  function separation(
+    turned: IBearingQuestion["contacts"],
+  ): ReturnType<typeof preparePyramidSeparation> {
+    if (turned !== bearing) return preparePyramidSeparation(turned);
+    if (fixedSeparation === undefined)
+      fixedSeparation = preparePyramidSeparation(bearing);
     return fixedSeparation;
   }
   let fixedRound: ReturnType<typeof prepareRoundSupport> | undefined;
   function round(question: IBearingQuestion): ILoadRegion {
-    if (question.contacts !== fixed) return measureSupportRegion(question, tolerance, false);
-    fixedRound ??= prepareRoundSupport(fixed, tolerance, false);
+    if (question.contacts !== bearing)
+      return measureSupportRegion(question, tolerance, false);
+    fixedRound ??= prepareRoundSupport(bearing, tolerance, false);
     return fixedRound(question);
   }
+  let lastAway: {
+    readonly force: Vector;
+    readonly twist: number;
+    readonly line: Vector;
+    readonly away: ReturnType<typeof nearestOf>;
+  } | null = null;
+  let fixedDistance: ReturnType<typeof Balance.prepareSupportDistance> | undefined;
+  /** How far the line of a load runs outside of what the contacts bear, metres. */
+  function nearestOf(
+    { contacts: turned, force, twist }: IBearingQuestion,
+    line: Vector,
+  ): ReturnType<ReturnType<typeof Balance.prepareSupportDistance>> {
+    if (turned !== bearing)
+      return Balance.prepareSupportDistance({ contacts: listRoundContacts(turned), tolerance })(force, twist, line);
+    fixedDistance ??=
+      Balance.prepareSupportDistance({ contacts: listRoundContacts(bearing), tolerance });
+    return fixedDistance(force, twist, line);
+  }
+  /** The greatest turns of the regions, prepared where a load first turns. */
+  const spreads: Map<ILoadRegion, ReturnType<typeof prepareWeightSpread>> = new Map();
   let cachedAsk: {
     readonly fx: number;
     readonly fy: number;
@@ -266,20 +300,29 @@ export function prepareBearingReader(
     if (length > 0) {
       const along: Vector = V.scale(force, 1 / length);
       const twist: number = V.dot(moment, along);
-      const shift: Vector = V.scale(V.cross(force, moment), 1 / (length * length));
+      const shift: Vector = V.scale(
+        V.cross(force, moment),
+        1 / (length * length),
+      );
       const frame: ILevelFrame = V.dot(force, up) <= ROUNDING * length
         ? prepareLevelFrame(along)
         : level;
-      const turned: IBearingQuestion["contacts"] = frame === level ? fixed : turnContacts(frame);
-      const line: Vector = frame.enter(V.add(about, shift));
-      const centre: Vector = frame.enter(about);
-      const askNear: number = ROUNDING *
-        Math.max(
-          V.length(centre),
-          ...turned.flatMap(({ corners }) =>
-            corners.map((c) => V.length(c) + V.distance(c, centre)),
-          ),
-        );
+      const turned: IBearingQuestion["contacts"] = frame === level
+        ? fixed
+        : turnContacts(frame);
+      const centre: Vector = frame.enter(V.subtract(about, origin));
+      const line: Vector = V.add(centre, frame.enter(shift));
+      let furthest: number = V.length(centre);
+      if (turned === fixed)
+        places.forEach((corner, index) => {
+          furthest = Math.max(furthest, reaches[index]! + V.distance(corner, centre));
+        });
+      else
+        for (const { corners } of turned)
+          for (const corner of corners)
+            furthest =
+            Math.max(furthest, V.length(corner) + V.distance(corner, centre));
+      const askNear: number = ROUNDING * furthest;
       if (
         cachedAsk !== null &&
         (cachedAsk.fromFlat || cachedAsk.exact === exact) &&
@@ -297,7 +340,7 @@ export function prepareBearingReader(
         };
       }
       // Compute the region directly and cache it for identical subsequent (force, twist, height, near) queries.
-      const question: IBearingQuestion = {
+      const whole: IBearingQuestion = {
         contacts: turned,
         force: frame.enter(force),
         twist,
@@ -305,7 +348,8 @@ export function prepareBearingReader(
         near: askNear,
       };
       const flat: ILoadRegion | undefined = measureFlatSupport(
-        question, turned === fixed ? region ?? undefined : undefined,
+        whole,
+        turned === fixed ? (region ?? undefined) : undefined,
       );
       if (flat !== undefined) {
         cachedAsk = {
@@ -325,6 +369,10 @@ export function prepareBearingReader(
           value: measureRegionReserve(flat, line, askNear).reserve,
         };
       }
+      const bearers: IBearingQuestion["contacts"] = turned === fixed
+        ? bearing
+        : listRayContacts(turned);
+      const question: IBearingQuestion = { ...whole, contacts: bearers };
       // For limited contacts with `exact = false`, project the load line onto the bounded support
       // region in one sparse QP over free place variables `(x, z)` before outlining: certified
       // projection gives `0` inside, `-distance` outside, or `-Infinity` only on a certified empty
@@ -342,22 +390,32 @@ export function prepareBearingReader(
       }
       // For unrestricted contacts with `exact = false`, test single-point feasibility in 1 LP
       // using the inscribed 16-gon friction pyramid before outlining with round friction cones.
+      // Contacts that slide leave no room for rounding within their cones, so the last forces prove nothing there.
       if (
         !exact &&
         !limited &&
+        bearers === turned &&
         testFeasible !== undefined &&
         testFeasible(question, line, (matrix, bounds): boolean =>
           separation(turned)?.(matrix, bounds) ?? false,
         )
       )
         return { success: true, value: 0 };
+      // A sign or a miss needs the nearest place alone. Only a region without an end has to be outlined for it.
+      if (!exact && !limited) {
+        // Both sides of a second often ask the same.
+        if (
+          lastAway === null || !Object.is(lastAway.twist, twist) ||
+          !isSameVector(lastAway.force, force) || !isSameVector(lastAway.line, line)
+        )
+          lastAway = { force, twist, line, away: nearestOf(question, line) };
+        const { away } = lastAway;
+        if (!away.success) return { success: true, value: -Infinity };
+        if (away.distance !== null)
+          return { success: true, value: away.distance <= askNear ? 0 : -away.distance };
+      }
       const computed: ILoadRegion | undefined = limited
-        ? measureBoundedSupport(
-            question,
-            tolerance,
-            false,
-            getSolver().search,
-          )
+        ? measureBoundedSupport(question, tolerance, false, getSolver().search)
         : round(question);
       if (computed !== undefined) {
         cachedAsk = {
@@ -410,12 +468,14 @@ export function prepareBearingReader(
         const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
         if (push.y > 0) {
           const turn: Vector = level.enter(load.moment);
-          const { x, y, z }: Vector = level.enter(about);
+          const { x, y, z }: Vector = level.enter(V.subtract(about, origin));
           for (const sub of plainSubsets) {
             if (lean > sub.minRough * push.y) continue;
             const awayX: number = ((y - sub.height) * push.x - turn.z) / push.y;
             const awayZ: number = ((y - sub.height) * push.z + turn.x) / push.y;
-            const twist: number = Math.abs(turn.y + awayZ * push.x - awayX * push.z);
+            const twist: number = Math.abs(
+              turn.y + awayZ * push.x - awayX * push.z,
+            );
             if (twist > sub.maxTwistFactor * push.y) continue;
             const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
             const reserve: IRegionReserve = measureRegionReserve(
@@ -424,15 +484,11 @@ export function prepareBearingReader(
               sub.near,
             );
             if (reserve.reserve < 0) continue;
-            if (twist === 0)
-              return { success: true, value: reserve.reserve };
+            if (twist === 0) return { success: true, value: reserve.reserve };
             if (reserve.reserve > 0 && sub.wide > 0) {
-              const arms: readonly ILevelPoint[] = sub.region.corners.map(
-                ({ x: cx, z: cz }) => ({ x: cx - place.x, z: cz - place.z }),
-              );
               const held: number =
                 ((sub.minRough * push.y - lean) / sub.wide) *
-                spreadWeight(arms);
+                spreadOver(sub.region, place);
               if (twist < held)
                 return {
                   success: true,
@@ -451,23 +507,25 @@ export function prepareBearingReader(
     }
     const push: Vector = level.enter(load.force);
     const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
-    if (push.y === 0 && push.x === 0 && push.z === 0) return ask(load, about, exact);
+    if (push.y === 0 && push.x === 0 && push.z === 0)
+      return ask(load, about, exact);
     if (push.y <= 0 || lean > maxRough * push.y)
       return { success: true, value: -Infinity };
     if (lean > minRough * push.y) return ask(load, about, exact);
 
     // The place on the plane about which the load has no moment but that about the upright.
     const turn: Vector = level.enter(load.moment);
-    const { x, y, z }: Vector = level.enter(about);
+    const { x, y, z }: Vector = level.enter(V.subtract(about, origin));
     const awayX: number = ((y - height) * push.x - turn.z) / push.y;
     const awayZ: number = ((y - height) * push.z + turn.x) / push.y;
     const twist: number = Math.abs(turn.y + awayZ * push.x - awayX * push.z);
     const place: ILevelPoint = { x: x - awayX, z: z - awayZ };
     if (twist > maxTwistFactor * push.y)
       return { success: true, value: -Infinity };
+    if (!exact && twist === 0 && region.corners.length >= 3)
+      return { success: true, value: (plainReserve ??= preparePlainReserve(region, near))(place) };
     const reserve: IRegionReserve = measureRegionReserve(region, place, near);
-    if (twist === 0)
-      return { success: true, value: reserve.reserve };
+    if (twist === 0) return { success: true, value: reserve.reserve };
     if (reserve.reserve > 0 && !exact) {
       const held: number = turnMost(region, place, push.y, lean);
       return twist < held
@@ -489,21 +547,31 @@ export function prepareBearingReader(
 
   /** A turn about the upright through a place that friction can always hold, newton metres. */
   function turnMost(
-    { corners }: ILoadRegion,
+    held: ILoadRegion,
     place: ILevelPoint,
     push: number,
     lean: number,
   ): number {
-    const arms: readonly ILevelPoint[] = corners.map(({ x, z }) => ({
-      x: x - place.x,
-      z: z - place.z,
-    }));
-    return ((minRough * push - lean) / wide) * spreadWeight(arms);
+    return ((minRough * push - lean) / wide) * spreadOver(held, place);
+  }
+
+  function spreadOver(held: ILoadRegion, place: ILevelPoint): number {
+    const spread: ReturnType<typeof prepareWeightSpread> = spreads.get(held) ??
+      prepareWeightSpread(held.corners);
+    spreads.set(held, spread);
+    return spread(place);
   }
   return { read };
 }
 
-type BearingFeasibility = ((...args: Parameters<IBoundedSupportSolver>) => boolean) & {
+/** Whether two vectors have the same bits. */
+function isSameVector(a: Vector, b: Vector): boolean {
+  return Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
+}
+
+type BearingFeasibility = ((
+  ...args: Parameters<IBoundedSupportSolver>
+) => boolean) & {
   readonly project?: IBoundedSupportSolver["project"];
   readonly search?: IBoundedSupportSolver["search"];
 };
@@ -516,32 +584,4 @@ function isBoundedSupportSolver(
     candidate.project !== undefined &&
     candidate.search !== undefined
   );
-}
-
-/**
- * The greatest mean squared distance that parts of a weight on corners can have from the
- * place that they have in the mean, which is the origin here.
- *
- * Three corners around the place are enough, so all such triangles are compared.
- */
-function spreadWeight(arms: readonly ILevelPoint[]): number {
-  let most: number = 0;
-  for (const [i, a] of arms.entries())
-    for (const [j, b] of arms.slice(i + 1).entries())
-      for (const c of arms.slice(i + j + 2)) {
-        const whole: number = (b.x -
-          a.x) * (c.z -
-          a.z) -
-          (b.z -
-          a.z) * (c.x -
-          a.x);
-        if (whole === 0) continue;
-        const parts: readonly number[] = [b.x * c.z - b.z * c.x, c.x * a.z - c.z * a.x, a.x * b.z - a.z * b.x].map(
-          (part) => part / whole,
-        );
-        if (parts.some((part) => part < 0)) continue;
-        most =
-          Math.max(most, [a, b, c].reduce((sum, { x, z }, index) => sum + parts[index]! * (x * x + z * z), 0));
-      }
-  return most;
 }

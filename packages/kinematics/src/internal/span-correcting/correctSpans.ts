@@ -4,19 +4,29 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { tellAt } from "../finding-placing/tellAt";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import type { ICorrected } from "../leg-solving/ICorrected";
 import type { ILook } from "../leg-solving/ILook";
 import type { IMovement } from "../leg-solving/IMovement";
+import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { playMovement } from "../leg-solving/playMovement";
+import { repeatSolve } from "../span-recalling/repeatSolve";
+import { tieCorners } from "../stated-ties/tieCorners";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
+import { askBefore } from "./askBefore";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
+import { lookUntil } from "./lookUntil";
+import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
+import { prepareCorrections } from "./prepareCorrections";
+import { readSpanReach } from "./readSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
@@ -35,6 +45,12 @@ import { solveSpan } from "./solveSpan";
  * finds nothing at all, the movement stays as the round before has left it. Of what the joining of
  * a span tells, only that of the corrections which stay is told.
  *
+ * Where a limit asks for more time whatever is corrected, it is asked for at the first look, and nothing is
+ * solved at the old seconds.
+ *
+ * Where a known cut calls something off, nothing is corrected behind what the way up to there still reads
+ * (`lookUntil`), because the next leg plans it anew.
+ *
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
  */
@@ -43,31 +59,52 @@ export function correctSpans(
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
-  { growths, known, previous = null }: IFrom,
-  play: typeof playMovement = playMovement,
+  { growths, known, previous = null, distances = null, stretch = null }: IFrom,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
+  const until: number = lookUntil(timed, targets);
   const larger: IAutoMovieResolvedSpan[] = [];
+  // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
+  const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
   let last: ILook | null = previous;
+  let measured: ILook["distances"] | null = distances;
   for (let grown: number = 0; ; ) {
     const looked: ReturnType<typeof checkMovement> = checkMovement(
       timed,
       movement,
       step,
       last,
+      [],
+      until,
+      measured,
     );
     if (!looked.success) return looked;
     const look: ILook = looked.value;
     last = look;
+    measured = look.distances;
     const { checked } = look;
-    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(
-      timed,
-      step,
-      checked,
-      movement.locks ?? holdLocks(timed, movement.pieces),
+    const spans: readonly IAutoMovieResolvedSpan[] = mendableSpans(
+      cutSpans(
+        timed,
+        step,
+        checked,
+        movement.locks ?? holdLocks(timed, movement.pieces),
+      ),
+      checked.violations,
+      movement,
+      targets,
+      timed.staging.staging.tolerance,
     );
+    if (stretch !== null && movement === start && spans.length > 0) {
+      const asked: ReturnType<typeof askBefore> = askBefore(look, spans);
+      const { next }: IRetiming = asked.length === 0
+        ? { next: null, rounds: [] }
+        : stretch(asked);
+      if (next !== null)
+        return { success: true, value: { movement, works, look, grown, larger, rounds: [], next } };
+    }
     const plan: ReturnType<typeof planSpans> = planSpans(
       works,
       spans,
@@ -76,6 +113,14 @@ export function correctSpans(
       ids,
       known,
       targets,
+      timed.staging.staging.tolerance,
+      (statement, within, worst) =>
+        tieCorners(
+          { ...timed, pieces: look.pieces, tracks: look.tracks },
+          statement,
+          within,
+          worst,
+        ),
     );
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) =>
@@ -115,41 +160,97 @@ export function correctSpans(
       plan.works,
       checked,
     );
+    const { put, beside }: ReturnType<typeof prepareCorrections> = prepareCorrections(
+      plan.works,
+    );
     for (const [index, work] of plan.works.entries()) {
       if (works.includes(work)) continue;
       const taken: ISpanWork | null = shared(index, next);
       if (taken !== null) {
         next[index] = taken;
+        put(index, taken.corrections);
         continue;
       }
-      const otherCorrections: readonly IAutoMovieResolvedPieces[] = correctionsOf(
-        next.filter((one) => one !== work),
-      );
-      const relevantOther: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
-        timed,
-        work.span,
+      const { span } = work;
+      const reachOf = (): ISpanReach => {
+        const known: ISpanReach = reaches.get(span) ??
+          readSpanReach(timed, span, start);
+        reaches.set(span, known);
+        return known;
+      };
+      const relevantOther: readonly IAutoMovieResolvedPieces[] = beside(
+        index,
         work.between,
-        otherCorrections,
-        start.gaps ?? [],
-        start,
+        reachOf,
       );
       const below: IAutoMovieStagingResult<IMovement> = relevantOther.length === 0
         ? { success: true, value: start }
-        : play(timed, {
+        : playMovement(timed, {
             ...from,
             corrections: [...start.corrections, ...relevantOther],
           });
       if (!below.success) return stop(below, work);
-      const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(
-        timed,
-        below.value,
-        { ...work, copied: false },
-        targets,
-      );
+      const solve = (at: ITimed): IAutoMovieStagingResult<ISpanWork> =>
+        solveSpan(
+          at,
+          below.value,
+          { ...work, copied: false },
+          targets,
+          reachOf,
+        );
+      const { replay } = timed;
+      const solved: IAutoMovieStagingResult<ISpanWork> = replay === undefined
+        ? solve(timed)
+        : restore();
+
+      function restore(): IAutoMovieStagingResult<ISpanWork> {
+        const { pieces, locks, gaps, runs, masses, corrections, added, raised, moved, led, taken, outside } = below.value!;
+        const through: number = Math.max(reachOf().end, ...work.between);
+        const under: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
+          corrections,
+          work.between,
+          reachOf,
+        );
+        const held: boolean = work.under !== null && work.under.length === under.length &&
+          work.under.every((one, index) => one === under[index]);
+        const seconds: ReadonlySet<number> = new Set([
+          ...span.seconds,
+          ...work.between,
+        ]);
+        return repeatSolve(
+          timed,
+          replay!.now.spans,
+          replay!.before?.spans,
+          pieces,
+          through,
+          {
+            step,
+            work,
+            held,
+            under,
+            locks,
+            gaps,
+            masses,
+            runs,
+            raised,
+            moved,
+            led,
+            taken,
+            outside,
+            added: added.pieces,
+            parts: added.parts,
+            targetSeconds: targets.map(({ second }) => second),
+            targets: targets.filter(({ second }) => seconds.has(second)),
+          },
+          solve,
+          (value) => ({ ...value, span, under }),
+        );
+      }
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
+      put(index, solved.value.corrections);
     }
-    const played: IAutoMovieStagingResult<IMovement> = play(timed, {
+    const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...from,
       corrections: [...start.corrections, ...correctionsOf(next)],
     });
@@ -167,8 +268,16 @@ interface IFrom {
   /** Larger spans that earlier rounds of the step have found. */
   readonly known: readonly IAutoMovieResolvedSpan[];
 
-  /** A check of the same declarations and times, before this step moved anything. */
+  /** The last look before this work, whatever it saw. What still stands of it is not tested again. */
   readonly previous?: ILook | null;
+
+  /** Distances measured on the way to the start at the same declarations and times. */
+  readonly distances?: ILook["distances"] | null;
+
+  /** Asks for the time that no correction would save, before the first one. Absent, only what is left behind all of them asks. */
+  readonly stretch?: ((
+    violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
+  ) => IRetiming) | null;
 }
 
 function correctionsOf(

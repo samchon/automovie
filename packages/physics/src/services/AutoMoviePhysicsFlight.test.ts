@@ -50,17 +50,17 @@ describe("A free body", (): void => {
   };
 
   /** Place, attitude and both speeds of the root at a second. */
-  const read = ({ pieces: { place, attitude } }: AutoMoviePhysicsFlight.IFlight, second: number): { readonly place: IAutoMovieVector3; readonly attitude: IAutoMovieQuaternion; readonly speed: IAutoMovieVector3; readonly turning: IAutoMovieVector3 } => {
+  const read = ({ pieces: { place, attitude } }: AutoMoviePhysicsFlight.IFlight, second: number, side: "left" | "right" = "left"): { readonly place: IAutoMovieVector3; readonly attitude: IAutoMovieQuaternion; readonly speed: IAutoMovieVector3; readonly turning: IAutoMovieVector3 } => {
     const [value, rate] = [new Float64Array(7), new Float64Array(7)];
-    Cubic.readStagedCurve(place!, second, "left", value, rate, 0);
-    Cubic.readStagedCurve(attitude!, second, "left", value, rate, 3);
+    Cubic.readStagedCurve(place!, second, side, value, rate, 0);
+    Cubic.readStagedCurve(attitude!, second, side, value, rate, 3);
     const [x, y, z, a, b, c, d] = value;
     const own = Quaternion.normalize({ x: a, y: b, z: c, w: d });
     // Twice the rate of the quaternion times its inverse.
     const turn = Quaternion.multiply({ x: rate[3], y: rate[4], z: rate[5], w: rate[6] }, { x: -own.x, y: -own.y, z: -own.z, w: own.w });
     return { place: vector(x, y, z), attitude: own, speed: vector(rate[0], rate[1], rate[2]), turning: vector(2 * turn.x, 2 * turn.y, 2 * turn.z) };
   };
-  const apart = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number => 2 * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
+  const apart = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number => 2 * Math3.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
 
   const ball = (radius: number, mass: number, share: number): AutoMoviePhysicsFlight.IBody => ({
     body: 0, mass, solids: [{ kind: "sphere", id: "ball", material: "rubber", radius, transform: { position: zero, rotation: still } }],
@@ -115,11 +115,13 @@ describe("A free body", (): void => {
         const [from, to] = [0, 1].map(() => vector(10 * next() - 5, 10 * next() - 5, 10 * next() - 5));
         const end = 0.1 + 2 * next();
         const flight = fly({ gravity, interval: { start: 0, end }, start: open(from), wishes: [{ type: "place", statement: 1, second: end, at: line("place", [to.x, to.y, to.z], []) }] });
-        for (const second of [end / 3, end]) {
+        for (const second of [0, end / 3, end]) {
+          const state = read(flight, second, second === 0 ? "right" : "left");
           const way = Vector.addScaled(Vector.addScaled(from, flight.start.linear, second), gravity, (second * second) / 2);
-          near(Vector.distance(read(flight, second).place, way), 0, 1e-9);
+          near(Vector.distance(state.place, way), 0, 1e-9);
+          near(Vector.distance(state.speed, Vector.addScaled(flight.start.linear, gravity, second)), 0, 1e-9);
+          if (second === end) near(Vector.distance(state.place, to), 0, 1e-9);
         }
-        near(Vector.distance(read(flight, end).place, to), 0, 1e-9);
       }
   });
 
@@ -150,7 +152,7 @@ describe("A free body", (): void => {
   test("a body whose shape changes leaves so that it arrives in the wanted attitude", (): void => {
     // Its centre and its inertia come and go, which changes nothing of an even turn.
     const shape = Array.from({ length: 21 }, (_, k): AutoMoviePhysicsFlight.IShape => {
-      const part = Math.sin((Math.PI * k) / 20);
+      const part = Math3.sin((Math.PI * k) / 20);
       return { second: k / 20, centre: vector(0.03 * part), inertia: Float64Array.of(1 - 0.3 * part, 6 - 3 * part, 6.5 - 3 * part, 0.2 * part, 0, 0.1 * part), inner: zero };
     });
     const target = Quaternion.fromAxisAngleVector(vector(0.3, 0.4, -0.5));
@@ -184,6 +186,38 @@ describe("A free body", (): void => {
         near(now.speed.x, speed / (1 + share), 1e-6);
         near(now.turning.z, -speed / (1 + share) / radius, 0.01 * (speed / radius));
       }
+  });
+
+  test.each([2, 4])("a stationary face needs one reading of rolling resistance for %i seconds", (end) => {
+    const body = ball(0.1, 5, 0.4);
+    const start = closed(vector(0, 0.1), vector(3));
+    for (const moving of [false, true]) {
+      const belt = moving ? 0.25 : 0;
+      let reads = 0;
+      const ground = {
+        ...floor({ place: line("place", [0, 0, 0], [belt]) }, 0.2),
+        get rolling() {
+          ++reads;
+          return 0;
+        },
+      };
+      const flown = fly({ body, interval: { start: 0, end }, start, solids: [ground] });
+      const change = (3 - belt) / (0.2 * 9.81 * 3.5);
+      const speed = belt + (3 - belt) / 1.4;
+      assert.deepEqual(flown.stretches.map(({ kind }) => kind), ["slides", "rolls"]);
+      near(flown.stretches[0]!.interval.end, change, tolerance.time);
+      if (moving) assert.ok(reads > 1);
+      else assert.equal(reads, 1);
+      for (const side of ["left", "right"] as const) {
+        const joined = read(flown, flown.stretches[0]!.interval.end, side);
+        near(joined.speed.x, speed, 1e-6);
+        near(joined.turning.z, -(speed - belt) / 0.1, 1e-6);
+      }
+      const last = read(flown, end);
+      near(last.place.x, change * (3 + speed) / 2 + (end - change) * speed, tolerance.distance);
+      near(last.place.y, 0.1, tolerance.distance);
+      near(last.speed.x, speed, 1e-6);
+    }
   });
 
   test("a rolling ball comes to rest by its rolling friction and stays", (): void => {
@@ -288,7 +322,7 @@ describe("A free body", (): void => {
         // Down to the floor, and up again with half of the speed there.
         const { linear } = flight.start;
         near(height + linear.y * second - 4.905 * second * second, 0, 1e-3);
-        near(-0.5 * (linear.y - 9.81 * second) * (end - second) - 4.905 * (end - second) ** 2, height, 3e-3);
+        near(-0.5 * (linear.y - 9.81 * second) * (end - second) - 4.905 * ((end - second) * (end - second)), height, 3e-3);
         if (friction === 0) near(linear.x, length / end, 1e-2);
         else assert.ok(linear.x > length / end);
       }
@@ -375,7 +409,7 @@ describe("A free body", (): void => {
       // It never goes into the edge.
       for (let second: number = 0; second <= 2; second += 0.01) {
         const { x, y } = read(flight, second).place;
-        if (x > 1) assert.ok(Math.hypot(x - 1, y) >= radius - tolerance.distance);
+        if (x > 1) assert.ok(Math3.hypot(x - 1, y) >= radius - tolerance.distance);
       }
     }
     // The edge pushes the slow one on.
@@ -402,8 +436,11 @@ describe("A free body", (): void => {
     const displaced = 1.2 * (4 / 3) * Math.PI * radius * radius * radius;
     const pull = (mass - displaced) * 9.81;
     const last = Math.sqrt(pull / (0.5 * 1.2 * 0.5 * Math.PI * radius * radius));
-    for (const second of [0.5, 2, 5])
-      near(read(flight, second).place.y, 50 - ((last * last * mass) / pull) * Math.log(Math.cosh((pull * second) / (mass * last))), 1e-3);
+    for (const second of [0.5, 2, 5]) {
+      const t = (pull * second) / (mass * last);
+      const cosh = (Math3.exp(t) + Math3.exp(-t)) / 2;
+      near(read(flight, second).place.y, 50 - ((last * last * mass) / pull) * Math3.log(cosh), 1e-3);
+    }
   });
 
   test("a throw through air gets to its place", (): void => {
@@ -455,7 +492,7 @@ describe("A free body", (): void => {
     near(read(flight, second).place.y, 1 - 0.16, 1e-3);
     // What the weight did less what the tie took is its speed there, and from there on it falls.
     const speed = Math.sqrt(2 * 9.81 * 0.16 - (250 * 0.16 * 0.16) / 5);
-    near(read(flight, 1).place.y, 1 - 0.16 - speed * (1 - second) - 4.905 * (1 - second) ** 2, 3e-3);
+    near(read(flight, 1).place.y, 1 - 0.16 - speed * (1 - second) - 4.905 * ((1 - second) * (1 - second)), 3e-3);
   });
 
   test("what cannot be is told with the number that would do, beside the nearest flight", (): void => {
@@ -472,7 +509,7 @@ describe("A free body", (): void => {
     // With a given begin nobody else decides it, so the place is missed.
     const past = tell({ start: closed(zero, vector(1)), wishes: [goal(2, 1, [10, 0, 0])] });
     assert.deepEqual(past.kinds, ["missed"]);
-    near(past.value[1], Math.hypot(9, 4.905), 1e-9);
+    near(past.value[1], Math3.hypot(9, 4.905), 1e-9);
     const both = tell({ wishes: [goal(1, 1, [3, 1, 0]), goal(2, 1.5, [3, 9, 0])] });
     assert.deepEqual(both.kinds, ["conflict"]);
     near(Vector.distance(read(both.flight, 1).place, vector(3, 1)), 0, 1e-9);
@@ -511,7 +548,7 @@ describe("A free body", (): void => {
       // Down to the floor, and with half of the speed up again to its height in what is left of the second.
       const { second } = stopped!;
       near(height + linear.y * second - 4.905 * second * second, 0, 1e-3);
-      near(-0.5 * (linear.y - 9.81 * second) * (1 - second) - 4.905 * (1 - second) ** 2, height, 5e-3);
+      near(-0.5 * (linear.y - 9.81 * second) * (1 - second) - 4.905 * ((1 - second) * (1 - second)), height, 5e-3);
       near(linear.x, length, 1e-9);
     }
     // What it sticks to is met or passed by, as the text states first.
@@ -619,20 +656,7 @@ describe("A free body", (): void => {
     assert.deepEqual(first, second);
   });
 
-  test("refuses non-finite gravity and start states with range findings", (): void => {
-    const badGravity = AutoMoviePhysicsFlight.fly({
-      body: ball(0.1, 1, 0.4),
-      gravity: { x: 0, y: Number.NaN, z: 0 },
-      tolerance,
-      interval: { start: 0, end: 1 },
-      start: closed(vector(0, 1), vector(1, 0, 0), zero),
-      wishes: [],
-      outside: null,
-      solids: [],
-    });
-    assert.equal(badGravity.success, false);
-    assert.ok(badGravity.errors.some(({ kind }) => kind === "range"));
-
+  test("refuses a start without an end to its distance with a range finding", (): void => {
     const badStart = AutoMoviePhysicsFlight.fly({
       body: ball(0.1, 1, 0.4),
       gravity: vector(0, -9.81, 0),

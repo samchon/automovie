@@ -1,0 +1,65 @@
+import type {
+  IAutoMovieStagingHeld,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { placesRootAlone } from "../contact-resting/placesRootAlone";
+import { activeAt } from "../frame-moving/activeAt";
+import type { IMovement } from "../leg-solving/IMovement";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { placeMasses } from "./placeMasses";
+import { placesRoot } from "./placesRoot";
+
+/**
+ * Tell the poses that give a root its place where the mass of their body really is, if it misses them.
+ *
+ * A pose stands over its contacts at rest, and the centre that it finds is wanted of the mass. What the
+ * supports bear before and behind it may bring the mass beside that centre. The root goes aside with it, and
+ * no joint lies between a root and its place to make up for that. A pose that hears where the mass is
+ * leans over it and leaves the root where it is stated. Everything else that a pose asks for has joints
+ * between it and the root, and these are corrected behind the mass.
+ *
+ * @param movement The movement with its masses moved.
+ * @param held What stood against the places that were wanted of them.
+ * @param targets The poses from which these were wanted.
+ * @returns The places for each second at which such a pose is missed.
+ */
+export function hearMasses(
+  timed: ITimed,
+  movement: Pick<IMovement, "pieces" | "masses">,
+  held: readonly Pick<IAutoMovieStagingHeld, "statement" | "second">[],
+  targets: readonly Pick<IPosedTarget, "second" | "laid">[],
+): IAutoMovieStagingResult<ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]>> {
+  const { reads, schedule, staging } = timed;
+  const places: Map<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map();
+  for (const { second, laid } of targets) {
+    const missed = held.filter((one) => one.second === second);
+    if (missed.length === 0) continue;
+    const active: readonly number[] = [
+      ...activeAt(staging, schedule.seconds, second),
+    ];
+    const aside: readonly number[] = laid.filter(({ body, root }) =>
+      root && missed.some(({ statement }) => reads.statements[statement]!.may.some((
+        one,
+      ) => one.body === body && one.root)) &&
+      active.some((number) => placesRoot(staging.statements[number]!, body) || placesRootAlone(timed, body, number)),
+    ).map(({ body }) => body);
+    if (aside.length === 0) continue;
+    const there: ReturnType<typeof placeMasses> = placeMasses(
+      timed,
+      movement,
+      second,
+      true,
+    );
+    if (!there.success) return there;
+    places.set(
+      second,
+      there.value.filter(({ bodies }) =>
+        aside.some((body) => bodies.includes(body)),
+      ),
+    );
+  }
+  return { success: true, value: places };
+}

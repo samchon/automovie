@@ -11,7 +11,9 @@ import { jointedCopies } from "./jointedCopies";
  * @param build What the animal is made of.
  * @returns The rows for the draw; none for a sound build.
  */
-export function strayRides(build: IJointedBuild): IAutoMovieModelConstraint<never>[] {
+export function strayRides(
+  build: IJointedBuild,
+): IAutoMovieModelConstraint<never>[] {
   const carrier = jointedCarrier(build);
   return [...build.bodies, ...build.limbs].flatMap((part) =>
     jointedCopies(part)

@@ -85,7 +85,7 @@ describe("A recorded walk through the whole compilation", (): void => {
       const way = fit.statements.find((statement) => statement.type === "path");
       assert.ok(way?.type === "path" && way.course.type === "points");
       for (const { at, place } of way.course.points) {
-        assert.ok(at?.type === "instant");
+        assert.ok(at?.type === "instant" && (at.offset === undefined || typeof at.offset === "number"));
         const { position } = reader.frame("walker", null, at.offset ?? 0);
         assert.ok(Math.hypot(position.x - place.x, position.y - place.y, position.z - place.z) <= NEAR, `the root misses its place at ${at.offset}`);
       }

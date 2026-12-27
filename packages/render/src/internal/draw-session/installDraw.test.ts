@@ -38,7 +38,38 @@ describe("installDraw", (): void => {
     assert.deepEqual(events, ["create", "inspection", "draw", "disposed"]);
   });
 
-  test("leaves an unused draw page unprepared, even after it is hidden", (): void => {
+  test("releases the scene once when the page cannot make a renderer, and names that cause first", async (): Promise<void> => {
+    // A page of the host process has no document, so no canvas can be made.
+    const retirement: Error = new Error("scene kept a resource");
+    async function describe(dispose: () => void): Promise<unknown> {
+      const page: IAutoMovieRenderDrawGlobal = {};
+      AutoMovieRenderDraw.installAutoMovieDraw(() => ({
+        film: {
+          create: async (): Promise<IAutoMovieRenderDrawScene> => ({
+            scene: new Scene(), camera: new PerspectiveCamera(),
+            width: 4, height: 4, fps: 24, durationSeconds: 1,
+            seek: async (): Promise<void> => {},
+            dispose,
+          }),
+        },
+      }), page);
+      return page.__automovieDraw!.describe().then(
+        (): never => assert.fail("a renderer was made without a document"),
+        (error: unknown): unknown => error,
+      );
+    }
+    let released: number = 0;
+    const alone: unknown = await describe((): void => { ++released; });
+    assert.equal(released, 1);
+    assert.ok(alone instanceof Error && !(alone instanceof AggregateError));
+
+    const both: unknown = await describe((): void => { throw retirement; });
+    assert.ok(both instanceof AggregateError);
+    assert.deepEqual(both.errors.map(String), [String(alone), String(retirement)]);
+    assert.equal(both.errors[1], retirement);
+  });
+
+  test("leaves an unused draw page unprepared, even after it is hidden", async (): Promise<void> => {
     let offers: number = 0;
     let hide: (() => void) | undefined;
     const page: IAutoMovieRenderDrawGlobal = {
@@ -54,6 +85,7 @@ describe("installDraw", (): void => {
     }, page);
     assert.equal(offers, 0);
     hide!();
+    await assert.rejects(page.__automovieDraw!.describe(), /closed/u);
     assert.equal(offers, 0);
   });
 
@@ -98,4 +130,37 @@ describe("installDraw", (): void => {
     await setImmediate();
     assert.equal(preparations, 1);
   });
+});
+
+test("a scene that arrives after pagehide is released before inspection", async () => {
+  let hide!: () => void;
+  let start!: () => void;
+  let finish!: () => void;
+  const started = new Promise<void>((resolve) => { start = resolve; });
+  const prepared = new Promise<void>((resolve) => { finish = resolve; });
+  const events: string[] = [];
+  const target: IAutoMovieRenderDrawGlobal = {
+    addEventListener: (_type, listener) => { hide = listener; },
+  };
+  AutoMovieRenderDraw.installAutoMovieDraw(() => ({
+    film: {
+      create: async (): Promise<IAutoMovieRenderDrawScene> => {
+        start();
+        await prepared;
+        return {
+          scene: new Scene(), camera: new PerspectiveCamera(),
+          width: 4, height: 4, fps: 24, durationSeconds: 1,
+          seek: async () => {},
+          prepareInspection(): void { events.push("inspection"); },
+          dispose(): void { events.push("dispose"); },
+        };
+      },
+    },
+  }), target);
+  const call = target.__automovieDraw!.describe();
+  await started;
+  hide();
+  finish();
+  await assert.rejects(call, /closed/u);
+  assert.deepEqual(events, ["dispose"]);
 });

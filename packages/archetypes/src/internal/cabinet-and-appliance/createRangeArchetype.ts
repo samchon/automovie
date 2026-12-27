@@ -7,12 +7,12 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import { RANGE_BUILD } from "./RANGE_BUILD";
 import { RANGE_COLORS } from "./RANGE_COLORS";
 import { drawAppliance } from "./drawAppliance";

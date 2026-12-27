@@ -21,10 +21,12 @@ export function applyHumanEarPlate(
   const droop: number = M.radians(plate.droop);
   const horizontal: number = plate.length * M.cos(droop);
   const reach: number = horizontal * M.cos(sweep);
-  const lift: number = -plate.length * M.sin(droop) - (rise - up) * width * plate.taper;
+  const lift: number = -plate.length * M.sin(droop) -
+    (rise -
+    up) * width * plate.taper;
   const offset: number = horizontal * M.sin(sweep) - out;
   const place: IHumanEar["place"] = ([x, y, z]) => {
-    if (x <= back) return ear.place([x, y * width, z]);
+    if (x <= back) return ear.flat([x, y * width, z]);
     const along: number = x - back;
     const t: number = along / span;
     // Both maps are strictly increasing and start at unit slope. The
@@ -35,7 +37,7 @@ export function applyHumanEarPlate(
     const bend: number = t < 1 ? t * t * (3 - 2 * t) : 1;
     const narrow: number = bend * (1 - plate.tipCurvature * (1 - bend));
     const scale: number = (1 - narrow) + plate.taper * narrow;
-    return ear.place([
+    return ear.flat([
       back + distance,
       width * (up + (y - up) * scale) + lift * bend,
       z + offset * bend,

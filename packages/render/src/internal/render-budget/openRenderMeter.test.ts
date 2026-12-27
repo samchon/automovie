@@ -4,7 +4,10 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderCost } from "../../renderBudgetPreflight/IAutoMovieRenderCost";
 import type { IAutoMovieRenderMeasurePictureProps } from "../../renderBudgetPreflight/IAutoMovieRenderMeasurePictureProps";
+import { REPEAT_BATCHES } from "../repeat-batching/REPEAT_BATCHES";
+import type { IPictureBudget } from "./IPictureBudget";
 import { measureRenderPicture } from "./measureRenderPicture";
+import { openPictureBudget } from "./openPictureBudget";
 
 type Renderer = IAutoMovieRenderMeasurePictureProps<unknown>["renderer"];
 
@@ -65,6 +68,35 @@ test("sums every pass of a picture and divides it among the drawn objects", (): 
   assert.equal(renderer.info.autoReset, true);
 });
 
+test("a budget names the owners of a cost over its limit alone", async (): Promise<void> => {
+  const scene: THREE.Scene = new THREE.Scene();
+  const crate: THREE.Mesh = new THREE.Mesh();
+  crate.name = "crate";
+  scene.add(crate);
+  let read: number = 0;
+  Object.defineProperty(crate, "name", {
+    get: (): string => {
+      ++read;
+      return "crate";
+    },
+  });
+  const messages = async (maximum: number): Promise<string[]> => {
+    const renderer: Renderer = counting();
+    const budget: IPictureBudget = openPictureBudget({
+      renderer,
+      scene,
+      context: {} as WebGL2RenderingContext,
+      limits: [{ cost: "triangles", maximum }],
+    });
+    budget.draw((): void => submit(renderer, crate));
+    const { findings } = await budget.judge(undefined, "frame", { filmTime: 0 });
+    return findings.map(({ message }): string => message);
+  };
+  assert.deepEqual(await messages(12), []);
+  assert.equal(read, 0);
+  assert.match((await messages(11))[0]!, /crate 12/u);
+});
+
 describe("a picture that fails", (): void => {
   test("gives the renderer back as it was", (): void => {
     const renderer: Renderer = counting();
@@ -81,4 +113,23 @@ describe("a picture that fails", (): void => {
     assert.equal(renderer.renderBufferDirect, before);
     assert.equal(renderer.info.autoReset, true);
   });
+});
+
+test("each use of a pooled batch keeps the name it had at submission", () => {
+  const renderer = counting();
+  const batch = new THREE.Mesh();
+  REPEAT_BATCHES.add(batch);
+  const { costs } = measureRenderPicture({
+    renderer, scene: new THREE.Scene(),
+    draw(): void {
+      for (const name of ["front", "rear", "front"]) {
+        batch.name = name;
+        submit(renderer, batch);
+        batch.name = "";
+      }
+    },
+  });
+  assert.deepEqual(costs.find(({ name }) => name === "triangles")!.owners!.map(
+    ({ name, value }) => [name, value],
+  ), [["front", 24], ["rear", 12]]);
 });

@@ -141,7 +141,10 @@ export function layCoverSurface(
       ...layRound(ends, false, false, radius),
       ...ends.map((end, index) => layDiscSide(addScaled(end, axes[1], (index === 0 ? -1 : 1) * thick), axes[1], radius)),
     ],
-    ball: { centre: position, radius: AutoMovieGeometryMath.hypot(radius, halfLength) + thick },
+    ball: {
+      centre: position,
+      radius: AutoMovieGeometryMath.hypot(radius, halfLength) + thick,
+    },
   };
 
   function layRound(

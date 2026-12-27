@@ -1,5 +1,6 @@
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseTension } from "./ILooseTension";
+import { squared } from "./squared";
 
 /**
  * Read how far each piece of a cord is drawn, by its cell of the rig.
@@ -20,7 +21,7 @@ export function strainCord(
       3 * cells[2 * cell + 1],
     ];
     return Math.sqrt(
-      (all[b] - all[a]) ** 2 + (all[b + 1] - all[a + 1]) ** 2 + (all[b + 2] - all[a + 2]) ** 2,
+      squared(all[b] - all[a]) + squared(all[b + 1] - all[a + 1]) + squared(all[b + 2] - all[a + 2]),
     );
   }
   const wholes: Map<number, { long: number; short: number; cell: number; most: number }> = new Map();

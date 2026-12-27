@@ -13,8 +13,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { SHOWCASE_COLORS } from "./SHOWCASE_COLORS";
 import { touching } from "../contact-surfaces/touching";
+import { SHOWCASE_COLORS } from "./SHOWCASE_COLORS";
 
 type Dimension = AutoMovieArchetypeShowcase.Dimension;
 type Id = AutoMovieArchetypeShowcase.Affordance;

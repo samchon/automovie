@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryAnimationChannelsOperations,
   AutoMovieGeometryKeyframesOperations,
 } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieTrack } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieTrack,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -12,9 +15,6 @@ import { filmFinding } from "../diagnostics/filmFinding";
 
 const { SHOT_CHANNELS, resolveChannel, writeChannel } = AutoMovieGeometryAnimationChannelsOperations;
 const { ClipPlaybackInputError, prepareSampleClip } = AutoMovieGeometryKeyframesOperations;
-
-/** The lens and the exposure of a shot. */
-type IState = Pick<IBinding["shot"], "lens" | "exposure">;
 
 /**
  * Bind what the operator turns while a shot runs.
@@ -34,35 +34,70 @@ export function prepareAdjustments(
     ReturnType<typeof resolveChannel>,
     { readonly type: "target" }
   >[] = [];
-  for (const [i, { channel, times, values, interpolation }] of adjustments.entries()) {
+  for (
+    const [i, { channel, times, values, interpolation }] of
+    adjustments.entries()
+  ) {
     function tell(
       segments: readonly string[],
       value: unknown,
       expected: string,
       reason: string,
     ): void {
-      found.errors.push(filmFinding("film.prepare", "optics", ["adjustments", i, ...segments], value, expected,
-        `${reason} The number stays as the shot states it.`, "Correct this track of the shot."));
+      found.errors.push(
+        filmFinding(
+          "film.prepare",
+          "optics",
+          ["adjustments", i, ...segments],
+          value,
+          expected,
+          `${reason} The number stays as the shot states it.`,
+          "Correct this track of the shot.",
+        ),
+      );
     }
     const track: IAutoMovieTrack = {
-      channel: { ...channel }, times: [...times], values: [...values], interpolation,
+      channel: { ...channel },
+      times: [...times],
+      values: [...values],
+      interpolation,
     };
-    const target: ReturnType<typeof resolveChannel> = resolveChannel(rest, SHOT_CHANNELS, track);
+    const target: ReturnType<typeof resolveChannel> = resolveChannel(
+      rest,
+      SHOT_CHANNELS,
+      track,
+    );
     if (target.type !== "target") {
-      tell(["channel"], channel, "The address of a number of the lens or of the exposure", `The track ${target.reason}.`);
+      tell(
+        ["channel"],
+        channel,
+        "The address of a number of the lens or of the exposure",
+        `The track ${target.reason}.`,
+      );
       continue;
     }
     const address: string = target.path.join("/");
     if (turned.has(address)) {
-      tell(["channel"], channel, "One track for each number", `An earlier track turns "${target.key}".`);
+      tell(
+        ["channel"],
+        channel,
+        "One track for each number",
+        `An earlier track turns "${target.key}".`,
+      );
       continue;
     }
     let clip: ReturnType<typeof prepareSampleClip>;
     try {
-      clip = prepareSampleClip({ id: address, name: null, duration, loop: "none", tracks: [track] });
+      clip =
+        prepareSampleClip({ id: address, name: null, duration, loop: "none", tracks: [track] });
     } catch (error: unknown) {
       if (!(error instanceof ClipPlaybackInputError)) throw error;
-      tell([], error.value, "Increasing shot seconds inside the shot with one sample for each", `${error.message}.`);
+      tell(
+        [],
+        error.value,
+        "Increasing shot seconds inside the shot with one sample for each",
+        `${error.message}.`,
+      );
       continue;
     }
     const { min, inclusiveMin } = target.field.bounds;
@@ -71,8 +106,12 @@ export function prepareAdjustments(
       return inclusiveMin ? value! < min : value! <= min;
     });
     if (outside !== undefined) {
-      tell(["values"], values, `${inclusiveMin ? "No key below" : "Every key above"} ${min}`,
-        `"${target.key}" has no such value at ${outside} s.`);
+      tell(
+        ["values"],
+        values,
+        `${inclusiveMin ? "No key below" : "Every key above"} ${min}`,
+        `"${target.key}" has no such value at ${outside} s.`,
+      );
       continue;
     }
     turned.add(address);
@@ -104,5 +143,8 @@ export function prepareAdjustments(
     found,
   );
 }
+
+/** The lens and the exposure of a shot. */
+type IState = Pick<IBinding["shot"], "lens" | "exposure">;
 
 type IReader = (second: number, side?: AutoMovieCompilerSide) => IState;

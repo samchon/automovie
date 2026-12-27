@@ -3,12 +3,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Zero candidates of `P(t) + amplitude sin(offset + span t)` inside a closed
@@ -86,7 +86,9 @@ export function rootsViewSinPolynomial(
     for (let i: number = row.length - 1; i >= 0; i--)
       result = result * t + row[i]!;
     const angle: number = offset + span * t;
-    const wave: number = order % 2 === 0 ? sinBinary64(angle) : cosBinary64(angle);
+    const wave: number = order % 2 === 0
+      ? sinBinary64(angle)
+      : cosBinary64(angle);
     return result + (order % 4 < 2 ? 1 : -1) * amplitudes[order]! * wave;
   }
   function roots(order: number): number[] {

@@ -11,8 +11,6 @@ import { LURE_COLORS } from "./LURE_COLORS";
 import { LURE_UNITS } from "./LURE_UNITS";
 import { declareTrebleHook } from "./declareTrebleHook";
 
-type Dimension = AutoMovieArchetypeLure.Dimension;
-
 /**
  * A small fishing plug along `+Z`, centred on the origin: a tapered body with a
  * diving lip under its nose, which the line ties to, and two treble hooks.
@@ -121,3 +119,5 @@ export function createLureArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeLure.Dimension;

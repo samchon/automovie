@@ -24,9 +24,7 @@ export function resolveHumanPolygonFaceAnchors(
     ];
   }
   const head: IAutoMovieFigureBone | undefined = bones.get(roles.head);
-  const leftEye: IAutoMovieFigureBone | undefined = bones.get(
-    roles.eyes.left,
-  );
+  const leftEye: IAutoMovieFigureBone | undefined = bones.get(roles.eyes.left);
   const rightEye: IAutoMovieFigureBone | undefined = bones.get(
     roles.eyes.right,
   );

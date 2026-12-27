@@ -34,8 +34,14 @@ export function spanSphere(
   // Keep the squared radius in [2^-1022, 2^1022]. Moving smaller radii
   // up 600 places takes the least subnormal to 2^-474. Moving larger ones
   // down 600 takes the greatest finite radius below 2^424.
-  const factor: number = radius < MIN_UNSCALED ? UP : radius > MAX_UNSCALED ? DOWN : 1;
-  const offset: IAutoMovieVector3 = factor === 1 ? across : scale(across, factor);
+  const factor: number = radius < MIN_UNSCALED
+    ? UP
+    : radius > MAX_UNSCALED
+      ? DOWN
+      : 1;
+  const offset: IAutoMovieVector3 = factor === 1
+    ? across
+    : scale(across, factor);
   const r: number = radius * factor;
   const perpendicular: number = dot(offset, offset);
   const squaredRadius: number = r * r;
@@ -46,7 +52,8 @@ export function spanSphere(
   // A squared component, two additions and the subtraction can round a
   // miss to a tangent. The error bound only selects the exact calculation.
   let height: number;
-  if (Math.abs(square) <= 4 * Number.EPSILON * (squaredRadius + perpendicular)) {
+  if (Math.abs(square) <= 4 * Number.EPSILON * (squaredRadius +
+    perpendicular)) {
     const fraction = chordFraction(away, along, radius);
     if (fraction === undefined) return undefined;
     height = r * Math.sqrt(fraction);
@@ -73,7 +80,13 @@ function chordFraction(
   radius: number,
 ): number | undefined {
   const [x, y, z, a, b, c, r] = finiteBinary64Grid([
-    away.x, away.y, away.z, along.x, along.y, along.z, radius,
+    away.x,
+    away.y,
+    away.z,
+    along.x,
+    along.y,
+    along.z,
+    radius,
   ]);
   const u = y! * c! - z! * b!;
   const v = z! * a! - x! * c!;

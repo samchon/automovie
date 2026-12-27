@@ -34,36 +34,6 @@ import { stillSpans } from "../staged/stillSpans";
 const PERIOD: number = 1 / 24;
 
 /**
- * Dimensionless step-count rounding guard (`1e-6` frames) preventing binary64
- * division residue from adding an extra sample when `(end - start) / PERIOD`
- * is an exact integer; every free span still takes at least one step.
- */
-const PERIOD_STEP_EPSILON: number = 1e-6;
-
-interface IAttentionFreeTask {
-  readonly free: IAutoMovieMotionInterval;
-  readonly staticStill: boolean;
-  readonly speeds: Float64Array | null;
-}
-
-interface IAttentionSubjectTask {
-  readonly index: number;
-  readonly subject: string;
-  readonly number: number;
-  readonly body: IAutoMovieStagedBody;
-  readonly linksById: ReadonlyMap<string, IAutoMovieRigLink>;
-  readonly size: number;
-  failed: string | null;
-  readonly freeTasks: IAttentionFreeTask[];
-}
-
-interface ISampleTarget {
-  readonly taskIndex: number;
-  readonly speeds: Float64Array;
-  readonly sampleIndex: number;
-}
-
-/**
  * Find the spans in which a body of a staging stays still outside its declared holds.
  *
  * A body is still while the root mean square speed of its mass, and that of the
@@ -128,9 +98,15 @@ export function measureStagedAttention(
     onError: (reason: string) => void,
   ): IAutoMovieStagedBound | undefined {
     const found: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> = AutoMovieKinematicsMotionBounding.bound(
-      { motion, interval: { start: second, end: second }, bodies: Int32Array.of(bodyNumber), links: false },
+      {
+        motion,
+        interval: { start: second, end: second },
+        bodies: Int32Array.of(bodyNumber),
+        links: false,
+      },
     );
-    if (found.success) return found.value.find(({ link }): boolean => link === -1);
+    if (found.success)
+      return found.value.find(({ link }): boolean => link === -1);
     onError(found.errors[0]!.reason);
     return undefined;
   }
@@ -369,6 +345,36 @@ export function measureStagedAttention(
 }
 
 /**
+ * Dimensionless step-count rounding guard (`1e-6` frames) preventing binary64
+ * division residue from adding an extra sample when `(end - start) / PERIOD`
+ * is an exact integer; every free span still takes at least one step.
+ */
+const PERIOD_STEP_EPSILON: number = 1e-6;
+
+interface IAttentionFreeTask {
+  readonly free: IAutoMovieMotionInterval;
+  readonly staticStill: boolean;
+  readonly speeds: Float64Array | null;
+}
+
+interface IAttentionSubjectTask {
+  readonly index: number;
+  readonly subject: string;
+  readonly number: number;
+  readonly body: IAutoMovieStagedBody;
+  readonly linksById: ReadonlyMap<string, IAutoMovieRigLink>;
+  readonly size: number;
+  failed: string | null;
+  readonly freeTasks: IAttentionFreeTask[];
+}
+
+interface ISampleTarget {
+  readonly taskIndex: number;
+  readonly speeds: Float64Array;
+  readonly sampleIndex: number;
+}
+
+/**
  * Prove whether a compiled body has identically zero link and loose-part
  * velocity throughout `[start, end]` from its polynomial curve segments alone.
  */
@@ -381,7 +387,8 @@ function isBodyStillOn(
   if (body.placements.length === 0) return false;
   for (let i: number = 0; i < body.loose.length; ++i) {
     const loose = body.loose[i]!;
-    if (loose.interval.end >= start && loose.interval.start <= end) return false;
+    if (loose.interval.end >= start && loose.interval.start <= end)
+      return false;
   }
   if (body.parted !== undefined) {
     for (let i: number = 0; i < body.parted.length; ++i) {

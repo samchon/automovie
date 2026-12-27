@@ -69,10 +69,26 @@ export function drawDumpster(
     ],
     choices: {
       source: chooseBinModel(params, BIN_MODELS.dumpster, [
-        "width", "depth", "height", "top", "baseDepth", "mass",
+        "width",
+        "depth",
+        "height",
+        "top",
+        "baseDepth",
+        "mass",
       ]),
       parts: foreignSizes(BIN_UNITS, [
-        "width", "depth", "height", "top", "baseDepth", "mass", "wall", "waist", "lidThickness", "lidTravel", "pocketWidth", "pocketHeight",
+        "width",
+        "depth",
+        "height",
+        "top",
+        "baseDepth",
+        "mass",
+        "wall",
+        "waist",
+        "lidThickness",
+        "lidTravel",
+        "pocketWidth",
+        "pocketHeight",
       ]),
     },
   };

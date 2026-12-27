@@ -17,18 +17,18 @@ export function placketButtons(
   button: IAutoMovieGarmentSolid.IBody,
 ): Required<Pick<IAutoMovieGarmentDeclaration, "sites" | "solids">> {
   return {
-    sites: stations.map((y, i): IAutoMovieGarmentSite => ({
-      type: "ledge",
-      id: `button${i}`,
-      at: {
-        type: "line",
-        piece: "left.placket",
-        points: [{ x: 0, y: y + REACH }, { x: 0, y: y - REACH }],
-      },
-    })),
+    sites: stations.map(
+      (y, i): IAutoMovieGarmentSite => ({
+        type: "ledge",
+        id: `button${i}`,
+        at: {
+          type: "mark",
+          piece: "left.placket",
+          point: { x: 0, y },
+          toward: { x: 0, y: 0 },
+        },
+      }),
+    ),
     solids: stations.map((_, i) => solidAt(`button${i}`, button)),
   };
 }
-
-/** Metres of the line on either side of a button. Only its middle and its direction count. */
-const REACH: number = 0.001;

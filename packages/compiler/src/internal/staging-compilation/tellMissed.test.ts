@@ -20,14 +20,16 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { registerPasses } from "./registerPasses";
 import { tellMissed } from "./tellMissed";
 
-/** Numbers of the two goals in the list of statements. */
+/** Numbers of the two goals and of the relation in the list of statements. */
 const WISH = 2;
 const DEMAND = 3;
+const HOLD = 4;
 
-/** Two boxes. The first one shall be somewhere, once as a wish and once as a demand. */
+/** Two boxes that hold together. The first one shall be somewhere, once as a wish and once as a demand. */
 const resolved: IAutoMovieResolvedStaging = readStaging();
 
 describe("What the played motion does not reach", (): void => {
@@ -37,7 +39,34 @@ describe("What the played motion does not reach", (): void => {
       { severity: "warning", kind: "missed", segments: ["statements", WISH], value: 0.02 },
       { severity: "error", kind: "missed", segments: ["statements", DEMAND, "required"], value: 0.6 },
     ]);
-    assert.match(found[0]!.reason, /missed by 0\.02 m\..* from 1 s to 2 s, most at 1\.5 s\./);
+    assert.match(found[0]!.reason, /^The goal wish is missed by 0\.02 m\..* from 1 s to 2 s, most at 1\.5 s\./);
+  });
+
+  test("a relation that is missed is an error with its name and size, one that nobody decided a warning of another kind, and the same miss of a wish a warning", (): void => {
+    const undecided: IAutoMovieStagingAnswer = { ...met(), outcome: { type: "undecided", reason: "The rounds ended." }, worst: null };
+    const against = { type: "statement", statement: resolved.statements[DEMAND]!.address } as const;
+    for (const [answer, severity, kind, reason] of [
+      [nearest(0.02, 1, 2, 1.5), "error", "missed", /^The relation holds is missed by 0\.02 m\./],
+      // Yielding to what is stronger is a miss like any other one.
+      [nearest(0.02, 1, 2, 1.5, "m", [against]), "error", "missed", /^The relation holds is missed by 0\.02 m\..* Against it stands the statement demand\./],
+      [{ ...met(), outcome: { type: "impossible", remains: { value: 0.3, unit: "m" }, reason: "It is too far.", against: [] } }, "error", "missed", /^The relation holds cannot be met by any motion: .*0\.3 m are missing\./],
+      [undecided, "warning", "undecided", /^The relation holds was not decided: The rounds ended\./],
+    ] as const) {
+      const [wish, relation, ...rest] = tell({ statements: { [WISH]: [answer], [HOLD]: [answer] } });
+      assert.deepEqual(rest, []);
+      assert.deepEqual([relation!.severity, relation!.kind, relation!.segments], [severity, kind, ["statements", HOLD]]);
+      assert.match(relation!.reason, reason);
+      assert.deepEqual([wish!.severity, wish!.kind, wish!.segments], ["warning", kind, ["statements", WISH]]);
+    }
+  });
+
+  test("what a statement only prefers is a warning, also beside a smaller miss of what it states", (): void => {
+    const preferred: IAutoMovieStagingAnswer = { ...nearest(0.8, 0, 4, 4, "s"), part: "prefers", wish: true };
+    const found = tell({ statements: { [HOLD]: [preferred, nearest(0.1, 4, 4, 4, "s")] } });
+    assert.deepEqual(found.map(({ severity, segments, value }) => [severity, segments, value]), [
+      ["warning", ["statements", HOLD], 0.8],
+      ["error", ["statements", HOLD], 0.1],
+    ]);
   });
 
   test("many misses of one place are told once for each unit, where each is greatest", (): void => {
@@ -67,8 +96,8 @@ describe("What the played motion does not reach", (): void => {
       pairs: [{ a: "first", b: "second", meeting: null, least: { value: -0.01, unit: "m" }, answer: nearest(0.03, 0, 1, 1) }],
     });
     assert.deepEqual(found.map(({ severity, segments, value }) => [severity, segments, value]), [
-      ["warning", ["bodies", 1], -30],
-      ["warning", ["bodies", 0], 0.03],
+      ["error", ["bodies", 1], -30],
+      ["error", ["bodies", 0], 0.03],
     ]);
     assert.match(found[0]!.reason, /`speed` of hinge, 90 deg\/s/);
     assert.match(found[1]!.reason, /between first and second/);
@@ -78,10 +107,16 @@ describe("What the played motion does not reach", (): void => {
   test("a body that nothing bears is told at it, and where no amount would do no number is named", (): void => {
     const limit = { type: "limit", body: "second", part: "box", field: "support", limit: { value: 0, unit: "m" } } as const;
     const [tips] = tell({ limits: [{ limit, answer: nearest(-0.2, 1, 2, 2) }] });
-    assert.deepEqual([tips!.severity, tips!.kind, tips!.segments, tips!.value], ["warning", "missed", ["bodies", 1], -0.2]);
+    assert.deepEqual([tips!.severity, tips!.kind, tips!.segments, tips!.value], ["error", "missed", ["bodies", 1], -0.2]);
     const [falls] = tell({ limits: [{ limit, answer: nearest(-0.2, 1, 2, 2) }, { limit, answer: nearest(-Infinity, 2, 3, 2) }] });
     assert.deepEqual([falls!.kind, falls!.value], ["missed", null]);
     assert.match(falls!.reason, /`support` of box, 0 m, is missed, and no amount would do\..* from 2 s to 3 s/);
+  });
+
+  test("rounds that stopped before a meeting settled are told as undecided at its first body", (): void => {
+    const found = tell({ rounds: [{ work: "meeting", bodies: ["second", "first"], interval: { start: 0.25, end: 0.5 }, rounds: 4, remains: { value: 0.03, unit: "m" } }] });
+    assert.deepEqual(found.map(({ severity, kind, segments, value }) => [severity, kind, segments, value]), [["warning", "undecided", ["bodies", 1], 4]]);
+    assert.match(found[0]!.reason, /second, first stopped after 4 rounds from 0\.25 s to 0\.5 s with 0\.03 m remaining/);
   });
 });
 
@@ -102,7 +137,7 @@ function met(): IAutoMovieStagingAnswer {
 
 /** What a report with these answers and nothing else has told of it. */
 function tell(
-  given: Partial<Pick<IAutoMovieStagingReport, "limits" | "pairs">> & {
+  given: Partial<Pick<IAutoMovieStagingReport, "limits" | "pairs" | "rounds">> & {
     readonly statements?: Readonly<Record<number, readonly IAutoMovieStagingAnswer[]>>;
   },
   staging: IAutoMovieResolvedStaging = resolved,
@@ -110,11 +145,13 @@ function tell(
   return tellMissed({
     staging,
     report: {
-      type: "staging-report", staging: staging.staging.id, motion: "", asked: [], corrections: null, comfort: null, rounds: [],
+      type: "staging-report", staging: staging.staging.id, motion: "", asked: [], corrections: null, comfort: null,
+      rounds: given.rounds ?? [],
       limits: given.limits ?? [],
       pairs: given.pairs ?? [],
-      statements: staging.statements.map(({ address, location }, number) => ({
+      statements: staging.statements.map(({ statement, address, location }, number) => ({
         statement: address, location, answers: given.statements?.[number] ?? [], unread: [], assumed: [], removed: null,
+        ...(statement.type === "goal" && !statement.required && { wish: true }),
       })),
     },
   });
@@ -130,7 +167,10 @@ function readStaging(): IAutoMovieResolvedStaging {
   const staging: IAutoMovieStaging = {
     ...TRIAL_SETTING, id: "missed", end: atMoment("end"),
     bodies: [block("first"), block("second")],
-    statements: [momentAt("begin", 0), momentAt("end", 4), goal("wish", false), goal("demand", true)],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 4), goal("wish", false), goal("demand", true),
+      { type: "relation", id: "holds", during: spanOf(atMoment("begin")), meet: "frames", a: onBody("first"), b: onBody("second") },
+    ],
   };
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));

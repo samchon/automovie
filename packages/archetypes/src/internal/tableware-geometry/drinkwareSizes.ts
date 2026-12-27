@@ -1,7 +1,5 @@
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 
-type Dimension = AutoMovieArchetypeDrinkware.Dimension;
-
 /** The sizes of the parts one vessel has. */
 export function drinkwareSizes({
   outline,
@@ -28,3 +26,5 @@ export function drinkwareSizes({
     ...having(stem, "stemLength", "stemDiameter", "baseDiameter"),
   ];
 }
+
+type Dimension = AutoMovieArchetypeDrinkware.Dimension;

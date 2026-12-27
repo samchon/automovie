@@ -71,7 +71,7 @@ function pads(): readonly IStagedCase[] {
   // The pad of the middle finger lies on the back of the index, so both look the same way.
   const behind = (side: AutoMovieBodySide) => shifted(onPart("a", `${side}IndexPad`), { y: limbs.arm(-0.024) });
   const hidden = (name: string, side: AutoMovieBodySide, on: string): IStagedCase => touchCase(`gesture-cross-fingers-${name}`, {
-    touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: { Thumb, Index: [0, 0, 0, -6], Ring, Little } } }], wears: SMILE,
+    touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: { Thumb, Index: [0, 0, 0, -3], Ring, Little } } }], wears: SMILE,
   });
   return [
     signCase("gesture-heart-fingerHeart", "heartOfFingers"), signCase("gesture-cross-fingers-hopeful", "crossFingers"),
@@ -148,7 +148,7 @@ function spelling(): IStagedCase {
     sign: {
       near: { lead: { at: { out: 0.26, up: 0.17, ahead: 0.41, fingers: AXES.up, palm: AXES.ahead }, fingers: { Index: [index, index, index / 2], Middle: [middle, middle, middle / 2] } } }, times: { arrives, lasts: 0.15, back: 0.6 },
     },
-    times: { arrives, count: 0, cycle: 0.5, keep: 1, lasts: 0.15, back: 0.6 },
+    times: { arrives, passes: 0, cycle: 0.5, keep: 1, lasts: 0.15, back: 0.6 },
   });
   return standingCase("expressive-fingerspell", 2.65, () => [
     AutoMovieMotionSign.phrase({ id: "gesture", location: here(), from: BEGIN, body: "a", side: "right", stood: STAGE_START, signs: [letter(0, 80, 0.6), letter(0, 0, 0.2), letter(80, 0, 0.2)] }),

@@ -1,19 +1,21 @@
 import type {
   IAutoMovieFluidDomain,
+  IAutoMovieFluidDrops,
   IAutoMovieFluidState,
+  IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
 import { fluidCourantNumber } from "../internal/fluid-courant/fluidCourantNumber";
 import { fluidStateDigest } from "../internal/fluid-digest/fluidStateDigest";
+import { sampleFluidDrops } from "../internal/fluid-drops/sampleFluidDrops";
+import { prepareDropsAt } from "../internal/fluid-features/prepareDropsAt";
 import { prepareFluidFeature } from "../internal/fluid-features/prepareFluidFeature";
 import { validateFluidFeatures } from "../internal/fluid-features/validateFluidFeatures";
 import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
 import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
 import { sampleFluidDomain } from "../internal/fluid-solver/sampleFluidDomain";
 import { simulateFluidDomain } from "../internal/fluid-solver/simulateFluidDomain";
-import { prepareFluidDrops } from "../internal/fluid-drops/prepareFluidDrops";
-import { sampleFluidDrops } from "../internal/fluid-drops/sampleFluidDrops";
 import { fluidSurfaceGeometry } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { fluidSurfaceVertexCount } from "../internal/fluid-surface/fluidSurfaceVertexCount";
 import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
@@ -57,13 +59,17 @@ export namespace AutoMoviePhysicsFluid {
   }
 
   /**
-   * Bind emitters to the admitted domain without preparing a display mesh. Before the begin and behind
-   * the last step that can be solved the drops stand as at that step.
+   * Bind emitters to the admitted domain without preparing a display mesh.
+   *
+   * @returns The drops by second of the domain clock. Before the begin and behind the last step that can
+   *   be solved they stand as at that step, and a finding of the kind `range` tells the second.
    */
-  export function prepareDrops(domain: IAutoMovieFluidDomain) {
-    const replay = prepareFluidDomainReplay(domain);
-    const sample = prepareFluidDrops(domain);
-    return (elapsed: number) => sample(replay(fluidDomainStep(domain, elapsed)));
+  export function prepareDrops(
+    domain: IAutoMovieFluidDomain,
+  ): (
+    elapsed: number,
+  ) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops> {
+    return prepareDropsAt(domain);
   }
 
   /** Bind the grid once for surface samples with different depths. */

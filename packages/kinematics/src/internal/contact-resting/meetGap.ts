@@ -79,16 +79,13 @@ export function meetGap(
     timed,
     pieces,
     statement,
+    interval,
   );
   const origin = { x: 0, y: 0, z: 0 };
   const findings: IPasses.IFinding[] = [];
   let last: { readonly second: number; readonly limit: Limits["limit"] } | null = null;
   for (const unit of ["m", "deg"] as const) {
-    const first: ReturnType<typeof gapAt> = gapAt(
-      leaves,
-      leaves === 0 ? "right" : "left",
-      unit,
-    );
+    const first: ReturnType<typeof gapAt> = gapAt(leaves, unit);
     if (!first.success) return { ...first, value: null };
     if (first.value === null) continue;
     const bounds: Limits[] = [];
@@ -107,36 +104,36 @@ export function meetGap(
     const wants: AutoMovieKinematicsMeetingTime.IWanted | null = unit === "m" && sides.length === 1
       ? wantedReach(timed, contact)
       : null;
-    const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
-      interval,
-      step: AutoMovieGeometryMotionSampling.FRAME_STEP,
-      tolerance: tolerance.time,
-      target: (second) => {
-        const there: ReturnType<typeof gapAt> = gapAt(
-          second,
-          second === 0 ? "right" : "left",
-          unit,
-        );
-        if (!there.success) return there;
-        return {
-          success: true,
-          value: {
-            at: { x: there.value?.left ?? 0, y: 0, z: 0 },
-            recedes: sides.length === 1 ? Math.max(0, there.value?.rate ?? 0) : 0,
-          },
-        };
+    const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find(
+      {
+        interval,
+        step: AutoMovieGeometryMotionSampling.FRAME_STEP,
+        tolerance: tolerance.time,
+        target: (second) => {
+          const there: ReturnType<typeof gapAt> = gapAt(second, unit);
+          if (!there.success) return there;
+          return {
+            success: true,
+            value: {
+              at: { x: there.value?.left ?? 0, y: 0, z: 0 },
+              recedes: sides.length === 1
+                ? Math.max(0, there.value?.rate ?? 0)
+                : 0,
+            },
+          };
+        },
+        goers: bounds.map(({ speed, acceleration }) => ({
+          leaves,
+          at: origin,
+          start: 0,
+          speed,
+          acceleration,
+          braking: acceleration,
+          detour: 1,
+          wants,
+        })),
       },
-      goers: bounds.map(({ speed, acceleration }) => ({
-        leaves,
-        at: origin,
-        start: 0,
-        speed,
-        acceleration,
-        braking: acceleration,
-        detour: 1,
-        wants,
-      })),
-    });
+    );
     const { value: met } = found;
     if (met === null) return { ...found, value: null };
     const { limit }: Limits = bounds.reduce(

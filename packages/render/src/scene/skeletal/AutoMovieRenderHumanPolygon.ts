@@ -233,7 +233,9 @@ export namespace AutoMovieRenderHumanPolygon {
    *
    * @returns The figure's root object, its drawing, the pose port and disposal.
    */
-  export function createFigure(input: ICreateFigureProps | IBindFigureProps): IFigure {
+  export function createFigure(
+    input: ICreateFigureProps | IBindFigureProps,
+  ): IFigure {
     return createRenderPolygonFigure(input);
   }
 }

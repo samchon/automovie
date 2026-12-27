@@ -5,6 +5,7 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import type { UpdateDressing } from "../../../internal/model/UpdateDressing";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanUnderwearDraw } from "./IHumanUnderwearDraw";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
@@ -17,6 +18,12 @@ import { releaseHumanOutfit } from "./releaseHumanOutfit";
 // of two in a position attribute. The fit itself reads the unrounded metres.
 const DRAW_LIMIT = 3.4028234663852886e38;
 
+/** A curved finish shares its normals across the pieces at each seam. */
+interface IFinish {
+  readonly prefix: string;
+  readonly shade: (positions: readonly Float32Array[]) => number[][];
+}
+
 /** Bind the drawn surfaces to one fit after checking that each physical part is present. */
 export function mountHumanDressingFit(
   skin: IAutoMovieHumanPreparedSkin,
@@ -24,6 +31,7 @@ export function mountHumanDressingFit(
   acquire: () => IAutoMovieGarmentStretchFit,
   readSource = prepareHumanDrawSource(),
   required: boolean = false,
+  finish?: IFinish,
 ): IHumanUnderwearMount {
   const binding = prepareHumanWearerBinding(skin, instance);
   const surfaces = binding.surfaces.map(({ solid, part }) => ({
@@ -51,10 +59,13 @@ export function mountHumanDressingFit(
       order[i] = seen[row] ? ~row : row;
       seen[row] = 1;
     }
-    return { part, source, order };
+    return { part, source, order, corners: readCorners(part)?.slice() ?? null };
   });
   if (seen.includes(0)) throw new Error("Missing garment vertex binding.");
+  checkFaces();
   const fit: IAutoMovieGarmentStretchFit = acquire();
+  const update: UpdateDressing = fit.update.bind(fit);
+  const descriptions: string[] = [];
   const posed = new Float64Array(skin.coordinates.length);
   const draws: IHumanUnderwearDraw[] = fit.layers.map((
     layer: IAutoMovieGarmentStretchFit.ILayer,
@@ -69,7 +80,7 @@ export function mountHumanDressingFit(
       color: new THREE.Color(r, g, b), roughness: 0.88, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = "underwear." + layer.name;
+    mesh.name = (finish?.prefix ?? "underwear") + "." + layer.name;
     mesh.visible = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -88,6 +99,14 @@ export function mountHumanDressingFit(
   function checkWearer(): void {
     if (disposed) throw new Error("Disposed garment mount.");
     binding.check();
+    for (const { part, corners } of regions) {
+      const current: THREE.TypedArray | null = readCorners(part);
+      if (!current && !corners) continue;
+      if (!current || !corners || current.length !== corners.length)
+        throw new Error("Changed garment skin triangles.");
+      for (let i: number = 0; i < corners.length; ++i)
+        if (current[i] !== corners[i]) throw new Error("Changed garment skin triangle.");
+    }
   }
   return {
     checkWearer,
@@ -137,16 +156,29 @@ export function mountHumanDressingFit(
         for (let i = 0; i < points.length; i += 3)
           read(part, i / 3).toArray(points, i);
       }
-      const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers, false, obstacles);
+      descriptions.length = 0;
+      const report: IAutoMovieGarmentStretchFit.IReport = update(posed, layers, false, obstacles, descriptions);
       if (!report.success || report.findings?.length) {
-        const faults: string = `Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`;
+        const faults: string = [`Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`,
+          ...descriptions.filter(Boolean)].join(" ");
         // Without regions the pass ended early, and the layers still lie as in another pose.
         if (required || !report.regions.length) throw new Error(faults, { cause: report });
         console.error(faults);
       }
-      for (const { mesh, attribute } of draws) {
+      const normals: number[][] | undefined = finish?.shade(layers);
+      for (const [i, { mesh, attribute }] of draws.entries()) {
         attribute.needsUpdate = true;
-        mesh.geometry.computeVertexNormals();
+        if (!normals) mesh.geometry.computeVertexNormals();
+        else {
+          const normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
+            mesh.geometry.getAttribute("normal");
+          if (!normal) mesh.geometry.setAttribute("normal",
+            new THREE.Float32BufferAttribute(normals[i]!, 3).setUsage(THREE.DynamicDrawUsage));
+          else {
+            normal.array.set(normals[i]!);
+            normal.needsUpdate = true;
+          }
+        }
         mesh.geometry.computeBoundingSphere();
       }
       for (const { mesh } of draws) mesh.visible = true;
@@ -162,6 +194,60 @@ export function mountHumanDressingFit(
       ]));
     },
   };
+
+  function readCorners(part: THREE.SkinnedMesh): THREE.TypedArray | null {
+    const { index, drawRange } = part.geometry;
+    const count: number = index?.count ?? part.geometry.getAttribute("position").count;
+    if (drawRange.start === 0 && drawRange.count >= count &&
+        (!index || (index.itemSize === 1 && !index.normalized && index.array.length === count)))
+      return index?.array ?? null;
+    throw new Error("Invalid garment skin triangle range.");
+  }
+
+  // Morph regions can reorder faces. Consume each oriented source triangle
+  // exactly once, using a short incident list per source vertex only at mount.
+  function checkFaces(): void {
+    const { indices } = skin.bodyMesh;
+    const count: number = indices?.length ?? seen.length;
+    const head: Int32Array = new Int32Array(seen.length).fill(-1);
+    const next: Int32Array = new Int32Array(count / 3);
+    for (let i: number = 0; i < count; i += 3) {
+      const row: number = indices?.[i] ?? i;
+      next[i / 3] = head[row]!;
+      head[row] = i;
+    }
+    let remaining: number = count;
+    for (const { corners, order } of regions) {
+      const length: number = corners?.length ?? order.length;
+      for (let i: number = 0; i + 2 < length; i += 3) {
+        const a: number = row(i);
+        const b: number = row(i + 1);
+        const c: number = row(i + 2);
+        if (take(a, b, c) || take(b, c, a) || take(c, a, b)) remaining -= 3;
+        else throw new Error("Unexpected garment skin triangle.");
+      }
+
+      function row(i: number): number {
+        const slot: number | undefined = order[corners?.[i] ?? i];
+        if (slot === undefined) throw new Error("Invalid garment skin triangle vertex.");
+        return slot < 0 ? ~slot : slot;
+      }
+    }
+    if (remaining) throw new Error("Missing garment skin triangle.");
+
+    function take(a: number, b: number, c: number): boolean {
+      let prior: number = -1;
+      for (let i: number = head[a]!; i >= 0; i = next[i / 3]!) {
+        if ((indices?.[i + 1] ?? i + 1) === b && (indices?.[i + 2] ?? i + 2) === c) {
+          if (prior < 0) head[a] = next[i / 3]!;
+          else next[prior] = next[i / 3]!;
+          return true;
+        }
+        prior = i / 3;
+      }
+      return false;
+    }
+  }
 
   function read(part: THREE.SkinnedMesh, row: number): THREE.Vector3 {
     part.getVertexPosition(row, point);

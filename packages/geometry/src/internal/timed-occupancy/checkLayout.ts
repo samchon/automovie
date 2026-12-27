@@ -60,13 +60,7 @@ export function checkLayout(
       violations.push(
         violation("type", `${path}.b`, `An allowance must name two items, not "${allowance.a}" twice; it is left out`, allowance.b),
       );
-    if (
-      !(
-        Number.isFinite(allowance.start) &&
-        Number.isFinite(allowance.end) &&
-        allowance.start <= allowance.end
-      )
-    )
+    if (allowance.start > allowance.end)
       violations.push(
         violation("range", `${path}.end`, `An allowance must end at ${allowance.start} s or later, not at ${allowance.end} s; it is left out`, allowance.end),
       );

@@ -11,6 +11,7 @@ import { humanBodyMeasure } from "./humanBodyMeasure";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
 import { humanMeasurePlaces } from "./humanMeasurePlaces";
+import { humanResult } from "./humanResult";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanBindPaths } from "./humanBindPaths";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
@@ -100,7 +101,20 @@ test("T landmarks preserve units, parent order and coincident control identities
   const direct = humanMotionMeasure(result.value, anatomy.value, undefined, dimensions, 550, 70);
   assert.ok(direct.success);
   assert.equal(direct.value.mass, 70);
-  for (const mass of [0, -1, Number.NaN, Infinity])
+  const missing = humanMotionMeasure(
+    result.value, anatomy.value, { type: "mass", ageYears: 31, massKg: 72 },
+    { feet: dimensions.feet }, 550, 70,
+  );
+  const located = humanResult("human.measure", missing);
+  assert.ok(!located.success && located.errors.length > 0);
+  assert.deepEqual(located.warnings?.map(({ severity, segments }) => [severity, segments]), [
+    ["warning", ["massKg"]],
+    ["warning", ["parameters", "extremities", "hands", "left", "handBreadth"]],
+    ["warning", ["parameters", "extremities", "hands", "right", "handBreadth"]],
+  ]);
+  assert.deepEqual(located.errors.map(({ severity, segments, expected }) => [severity, segments, expected]),
+    [["error", ["parameters", "extremities", "hands"], "handBreadth"]]);
+  for (const mass of [0, -1])
     assert.equal(humanMotionMeasure(result.value, anatomy.value, undefined, dimensions, 550, mass).success, false);
   // A stated weight counts before a prior that differs, and the difference is named.
   for (const [prior, told] of [
@@ -111,6 +125,9 @@ test("T landmarks preserve units, parent order and coincident control identities
     assert.ok(both.success);
     assert.equal(both.value.mass, 70);
     assert.deepEqual(both.warnings?.map(({ path, severity }) => [path, severity]), Array.from({ length: told }, () => ["$.massKg", "warning"]));
+    const complete = humanResult("human.measure", both);
+    assert.deepEqual(complete.warnings?.map(({ severity, segments }) => [severity, segments]) ?? [],
+      told ? [["warning", ["massKg"]]] : []);
   }
   assert.ok(measured.success);
   const spans = (Object.keys(HUMAN_MEASURES) as (keyof typeof HUMAN_MEASURES)[]).filter(

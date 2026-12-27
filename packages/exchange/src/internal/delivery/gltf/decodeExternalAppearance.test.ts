@@ -14,12 +14,13 @@ import type {
 } from "@automovie/interface";
 import { type Document, type Node, WebIO } from "@gltf-transform/core";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
 import { createExportModel } from "../../test/export/createExportModel";
 import { createSkinRig } from "../../test/export/createSkinRig";
 import { decodeExternalAppearance } from "./decodeExternalAppearance";
+import { readExternalAsset } from "./readExternalAsset";
 
 function toGltfBytes(
   document: Record<string, unknown>,
@@ -149,8 +150,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "sheared.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -314,8 +314,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "skinned.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -430,8 +429,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "scaled-armature.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -499,8 +497,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "mirrored.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -547,8 +544,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "malformed-accessor.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -628,8 +624,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "material-uvs.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -730,8 +725,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "offscene-joint.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -799,8 +793,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "malformed-uri-skin.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -885,8 +878,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "sparse-morph.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -1010,8 +1002,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "normal-only-morphs.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );
@@ -1242,6 +1233,97 @@ describe("decodeExternalAppearance", (): void => {
     },
   );
 
+  test("reads a file once for all models that show it", async (): Promise<void> => {
+    const positions: Float32Array = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const packed = packBuffer([positions]);
+    const bytes: Uint8Array<ArrayBuffer> = toGltfBytes({
+      asset: { version: "2.0" },
+      nodes: [{ name: "shown_twice", mesh: 0 }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      buffers: [{ uri: packed.uri, byteLength: packed.byteLength }],
+      bufferViews: [{ buffer: 0, byteLength: positions.byteLength }],
+      accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] }],
+    });
+    const resource: IAutoMovieExportResource = {
+      id: "twice.gltf",
+      mimeType: "model/gltf+json",
+      digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes),
+      bytes: bytes.byteLength,
+      distributable: true,
+    };
+    const models: readonly IAutoMovieModel[] = ["first", "second"].map((id): IAutoMovieModel => ({
+      ...createExportModel(),
+      id,
+      origin: "imported",
+      asset: resource.id,
+      imported: {
+        lod: [{ level: "base", asset: resource.id, digest: resource.digest }],
+        assets: [{ path: resource.id, digest: resource.digest }],
+      },
+    }));
+    const admitted = AutoMovieExport.admit({
+      source: {
+        acquire: (): IAutoMovieExportSource.IGeneration => ({
+          revision: "r1",
+          basis: "right-handed-y-up",
+          metersPerUnit: 1,
+          captureBytes: bytes.byteLength,
+          models: [...models],
+          scenes: [{
+            id: "stage",
+            name: null,
+            cameras: [],
+            lights: [],
+            nodes: models.map(({ id }): IAutoMovieSceneDisplay["nodes"][number] => ({
+              id: `${id}-placed`,
+              model: id,
+              transform: {
+                translation: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+                scale: { x: 1, y: 1, z: 1 },
+              },
+              pose: null,
+              motion: null,
+            })),
+          }],
+          clips: [],
+          resources: [resource],
+          production: null,
+          outcomes: [],
+          release(): void {},
+        }),
+      },
+      request: {
+        type: "selection",
+        scene: "stage",
+        revision: "r1",
+        evaluation: { type: "rest" },
+        placements: models.map(({ id }) => ({ id: `${id}-placed`, parts: null })),
+        target: { format: "gltf", recipient: "glTF Transform 4.5", extensions: [], influences: 4 },
+        allow: [{ feature: "geometry", loss: "approximated", source: null }],
+        required: ["geometry"],
+        budgets: [],
+        limits: { captureBytes: 1_000_000, outputBytes: 1_000_000, samples: 100 },
+      },
+    });
+    assert.ok(admitted.success);
+    const parse = vi.spyOn(JSON, "parse");
+    try {
+      const prepared = await admitted.value.prepare(async (): Promise<Uint8Array> => bytes);
+      assert.ok(prepared.success, prepared.success ? "" : JSON.stringify(prepared.errors));
+      // Once for the files that it names, and once for its content.
+      assert.equal(parse.mock.calls.filter(([text]): boolean => text.includes("shown_twice") && text.includes("bufferViews")).length, 2);
+      const written = prepared.value.write();
+      assert.ok(written.success);
+      const { nodes } = JSON.parse(new TextDecoder().decode(
+        written.value.files.find(({ name }): boolean => name.endsWith(".gltf"))!.bytes,
+      ));
+      assert.equal(nodes.filter((node: { mesh?: number }): boolean => node.mesh !== undefined).length, 2);
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
   test("records an explicit primitive and accessor finding when VEC4 COLOR_0 drops vertex alpha", (): void => {
     const positions: Float32Array = new Float32Array([
       0, 0, 0,
@@ -1292,8 +1374,7 @@ describe("decodeExternalAppearance", (): void => {
     const masked = decodeExternalAppearance(
       model,
       "masked-alpha.gltf",
-      makeDoc(zeroAlphaColors),
-      (): null => null,
+      readExternalAsset(makeDoc(zeroAlphaColors), (): null => null),
       maskErrors,
       "models[0]",
     );
@@ -1313,8 +1394,7 @@ describe("decodeExternalAppearance", (): void => {
     const opaque = decodeExternalAppearance(
       model,
       "opaque-alpha.gltf",
-      makeDoc(opaqueColors),
-      (): null => null,
+      readExternalAsset(makeDoc(opaqueColors), (): null => null),
       opaqueErrors,
       "models[0]",
     );
@@ -1365,8 +1445,7 @@ describe("decodeExternalAppearance", (): void => {
     const decoded = decodeExternalAppearance(
       model,
       "alias-vs-exact.gltf",
-      toGltfBytes(gltf),
-      (): null => null,
+      readExternalAsset(toGltfBytes(gltf), (): null => null),
       errors,
       "models[0]",
     );

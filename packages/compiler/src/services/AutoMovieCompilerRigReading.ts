@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRecords,
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
+  IAutoMovieResolvedRig,
   IAutoMovieRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -24,6 +25,12 @@ export namespace AutoMovieCompilerRigReading {
   export interface IProps {
     /** Where the rigs that were made are recorded. */
     readonly records: IAutoMovieCompilerRecords;
+
+    /** Admission shared with requests that later name links of this same rig. */
+    readonly admit?: (
+      context: IAutoMovieCompilerQueryContext,
+      rig: IAutoMovieRig,
+    ) => IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null>;
 
     /**
      * Owner-registered rig readers keyed by declaration kind. Absent, only declared
@@ -103,6 +110,7 @@ export namespace AutoMovieCompilerRigReading {
       compute: (context, key: IDeclarationKey) =>
         readRig(context, key, {
           readers,
+          admit: props.admit,
           resolveReader: props.resolveReader,
         }),
     });
@@ -117,7 +125,10 @@ export namespace AutoMovieCompilerRigReading {
     const withDrawn = props.records.record({
       name: "rigReading.withDrawn",
       identity,
-      compute: (context, key: IDeclarationKey): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> => {
+      compute: (
+        context,
+        key: IDeclarationKey
+      ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> => {
         const made = read(context, key);
         if (made.value === null)
           return { success: false, value: null, errors: errorsOf(made), warnings: made.warnings ?? [] };
@@ -130,7 +141,7 @@ export namespace AutoMovieCompilerRigReading {
           distinctFindings([...errorsOf(made), ...errorsOf(far)]),
           far.warnings?.length
             ? distinctFindings([...(made.warnings ?? []), ...far.warnings])
-            : made.warnings ?? [],
+            : (made.warnings ?? []),
         );
       },
     });

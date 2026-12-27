@@ -1,10 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { SanitaryDimension } from "./SanitaryDimension";
 import { scaled } from "../authored-measures/scaled";
-
-type Dimension = SanitaryDimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+import type { SanitaryDimension } from "./SanitaryDimension";
 
 /** The sections of an upright rectangular wall from its foot to its top. */
 export function basinSection(width: Value, height: Value, depth: Value) {
@@ -12,6 +9,9 @@ export function basinSection(width: Value, height: Value, depth: Value) {
     CORNERS.map(({ x, z }) => ({ x: scaled(x, width), y, z: scaled(z, depth) })),
   );
 }
+type Dimension = SanitaryDimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** The corners of a rectangle round the origin, as shares of its sides. */
 const CORNERS = [

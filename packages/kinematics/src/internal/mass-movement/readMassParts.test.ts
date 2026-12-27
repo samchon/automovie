@@ -163,6 +163,23 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
       values: Float64Array.of(origin + second / 8, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
       rates: Float64Array.of(0.125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
     });
+    const duration = 1 / 256;
+    for (const origin of [0, 1099511627776]) {
+      const drift = (t: number, acceleration: number): IMassReading => {
+        const one = sample(origin, t);
+        one.values[0] = origin + 0.1 * t + acceleration * t * t / 2;
+        one.rates[0] = 0.1 + acceleration * t;
+        return one;
+      };
+      for (const a of [0, 0.00005, 2]) for (const last of [false, true]) {
+        const { force } = readMassLoad(
+          [mass], gravity, drift(0, a), drift(duration, a), duration, last,
+          { share: 0.5, rates: drift(duration / 2, a).rates },
+        );
+        assert.ok(Math.abs(force.x - 20 * a) < 1e-10);
+        assert.equal(force.y, 20 * 9.81);
+      }
+    }
     const loads = [1e-9, 1 / 256].flatMap((duration) =>
       [0, 1, -2, 1099511627776].flatMap((origin) => [true, false].map((last) => {
         const { force, moment } = readMassLoad(
@@ -177,15 +194,57 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
     // An interior speed at a noncentral time distinguishes a real pulse
     // from rest when both endpoint readings are identical.
     const rest: IMassReading = { ...sample(1, 0), rates: new Float64Array(12) };
-    const duration = 1e-9;
+    const pulse = 1e-9;
     for (const share of [0.25, 0.5, 0.75]) {
       const rates = new Float64Array(12);
-      rates[0] = 24 * duration * share * (1 - share);
+      rates[0] = 24 * pulse * share * (1 - share);
       for (const last of [false, true]) {
-        const { force } = readMassLoad([mass], gravity, rest, rest, duration, last, { share, rates });
+        const { force } = readMassLoad([mass], gravity, rest, rest, pulse, last, { share, rates });
         assert.ok(Math.abs(force.x - (last ? -480 : 480)) < 1e-10);
       }
     }
+  });
+
+  test("a body in free flight asks for no load, and the slightest push beyond rounding stays one", (): void => {
+    const part: IMassPart = {
+      body: 0, link: 0, mass: 20, spread: { x: 0, y: 0, z: 0 },
+      at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const forces = [0.37, 1.13, 2.71].flatMap((begin) => [0.05, 1 / 60, 1e-5].flatMap((seconds) => {
+      /** A throw with `push` newtons beside the weight along the first axis. */
+      const sample = (second: number, push: number): IMassReading => {
+        const bend: number = push / part.mass;
+        return {
+          values: Float64Array.of(0.3 + 1.7 * second + (bend * second * second) / 2, 4 + 3.1 * second - (9.81 * second * second) / 2, -0.7 * second, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+          rates: Float64Array.of(1.7 + bend * second, 3.1 - 9.81 * second, -0.7, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        };
+      };
+      return [false, true].map((last) => [0, 1e-3].map((push) => readMassLoad(
+        [part], { x: 0, y: -9.81, z: 0 }, sample(begin, push), sample(begin + seconds, push), seconds, last,
+        { share: 0.5, rates: sample(begin + seconds / 2, push).rates },
+      ).force));
+    }));
+    for (const [flown, pushed] of forces) {
+      assert.deepEqual(flown, { x: 0, y: 0, z: 0 });
+      assert.ok(Math.abs(pushed!.x - 1e-3) < 1e-6, `${pushed!.x} N`);
+    }
+  });
+
+  // A knot of the body beside a frame of the forces on it cuts a movement into such a part.
+  test.each([1e-12, 1e-9])("places that round apart add no force to an even motion of %d seconds", (duration): void => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const mass: IMassPart = {
+      body: 0, link: 0, mass: 20, spread: zero,
+      at: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const rates = Float64Array.of(8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // The end is off by 64 units in the last place of a metre, as after a chain of links.
+    const sample = (x: number): IMassReading => ({ values: Float64Array.of(x, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1), rates });
+    for (const last of [false, true])
+      assert.deepEqual(
+        readMassLoad([mass], { x: 0, y: -9.81, z: 0 }, sample(1), sample(1 + 8 * duration + 64 * Number.EPSILON), duration, last, { share: 0.5, rates }).force,
+        { x: 0, y: 20 * 9.81, z: 0 },
+      );
   });
 
   test("hoists placing.now to B lookups for B bodies regardless of part count, preserves first-failure order, streams bends without 12P allocation, and matches reference Object.is-identically", (): void => {
@@ -284,7 +343,7 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
       beginFast.value.values.map = origMap;
       assert.equal(mapCalls, 0, "readMassLoad must stream bends without 12P Float64Array.map allocation");
 
-      const refLoad = referenceReadMassLoad(
+      const summed = referenceReadMassLoad(
         parts,
         gravity,
         beginRef.value,
@@ -292,6 +351,8 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
         seconds,
         last,
       );
+      // Without an acceleration the weight alone acts, which turns nothing about the centre. The sum holds only rounding.
+      const refLoad = seconds === 0 ? { ...summed, moment: { x: 0, y: 0, z: 0 } } : summed;
       for (const field of ["force", "moment", "centre"] as const) {
         for (const axis of ["x", "y", "z"] as const) {
           assert.equal(

@@ -64,6 +64,26 @@ describe("bindLightPattern", (): void => {
     }
   });
 
+  test("names once what a distribution leaves out, also when it binds the same again", (): void => {
+    const store: ILightPatternStore = createLightPatternStore();
+    try {
+      const light: THREE.PointLight = new THREE.PointLight();
+      const short: IAutoMovieLightPattern = { distribution: { polar: [0, 90, 180], shares: [[1]] } };
+      for (const bound of [short, short]) {
+        bindLightPattern(store, light, bound, Math.PI);
+        assert.deepEqual(
+          readDrawFaults(light).map(({ code, about }): unknown[] => [code, about]),
+          [["light-pattern", "distribution"]],
+        );
+      }
+      assert.ok(light.decay > 4);
+      bindLightPattern(store, light, pattern, Math.PI);
+      assert.deepEqual(readDrawFaults(light), []);
+    } finally {
+      store.dispose();
+    }
+  });
+
   test("draws a light that finds no slot plainly and names it", (): void => {
     const store: ILightPatternStore = createLightPatternStore();
     try {

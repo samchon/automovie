@@ -10,16 +10,23 @@ import type {
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
-import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
-import { compose, of } from "../rigid-transforms/transform";
+import { compose, identity, of } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
+import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
+import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
+import { prepareSeparationHull } from "../shape-separation/prepareSeparationHull";
+import { separateCores } from "../shape-separation/separateCores";
 import { add } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
+import type { IPlacedCore } from "./IPlacedCore";
 import type { ModelIssues } from "./ModelIssues";
 import { admitModelSolid } from "./admitModelSolid";
 import { modelSolidCore } from "./modelSolidCore";
+import { packPlace } from "./packPlace";
 import type { poseModel } from "./poseModel";
-import { posedSolids } from "./posedSolids";
+import { posedCores } from "./posedCores";
+import type { prepareModelCores } from "./prepareModelCores";
+import { touchDistance } from "./touchDistance";
 
 /**
  * Measure the contents in the cavity's axes. Only a transfer needs the gate's swept
@@ -27,7 +34,7 @@ import { posedSolids } from "./posedSolids";
  * where it does, and what does not fit or pass is told beside it.
  */
 export function modelCavity(
-  record: IModelRecord, posed: ReturnType<ReturnType<typeof poseModel>>,
+  record: IModelRecord, cores: ReturnType<typeof prepareModelCores>, posed: ReturnType<ReturnType<typeof poseModel>>,
   state: IAutoMovieModelReader.IState, request: IAutoMovieModelCavityRequest, issues: ModelIssues,
 ): IAutoMovieModelCavitySample {
   const { id, load, transfer } = request;
@@ -77,34 +84,33 @@ export function modelCavity(
       if (item.parent && links.has(item.parent)) links.add(item.id);
       if (links.has(item.id)) parts.push(...item.parts);
     }
-    const gjk = preparePhysicalShapeGjkAdmitted();
     const lost = (reason: string, part: string): void =>
       issues.tell("model.cavity", "reference", [id, "gate"], reason, part);
-    const obstacles = posedSolids(record, posed.parts, parts, true, lost).map(
-      (shape) => gjk.admit(modelSolidCore(shape)),
+    const obstacles: readonly IPlacedCore[] = posedCores(
+      record,
+      cores,
+      posed.parts,
+      parts,
+      lost,
     );
     if (!obstacles.length) lost(`Missing gate solids on ${joint.id}`, joint.id);
     const start = compose(site.frame, parent);
     const offset = rotateVector(site.frame.rotation, transfer);
-    let met: "contact" | "uncertain" | null = null;
-    for (const shape of shapes) {
+    const place: Float64Array = packPlace(identity());
+    const paths: readonly IPlacedCore[] = shapes.map((shape) => {
       // Translation of a convex core spans exactly the hull of its two endpoint copies.
       const { points, radius } = modelSolidCore(shape, start);
-      const path = gjk.admit({
-        points: [
-          ...points,
-          ...points.map((p: IAutoMovieVector3) => add(p, offset)),
-        ],
-        radius,
-      });
-      for (const obstacle of obstacles) {
-        const bound = gjk.query(path, obstacle);
-        if (bound.upper <= 0) met = "contact";
-        else if (bound.lower <= 0) met ??= "uncertain";
-      }
-    }
-    if (met) issues.tell("model.cavity", met, [id, "gate"],
-      `Cannot clear ${joint.id} while transferring ${load.id}.`, joint.id);
+      return { place, core: prepareSeparationHull([...points, ...points.map((
+        p: IAutoMovieVector3,
+      ) => add(p, offset))], radius) };
+    });
+    const work: ISeparationWorkspace = createSeparationWorkspace(
+      [...paths, ...obstacles].map(({ core }) => core),
+    );
+    if (paths.some((a) => obstacles.some((b) =>
+      separateCores(a.core, a.place, 0, b.core, b.place, 0, touchDistance(a, b), work, null))))
+      issues.tell("model.cavity", "contact", [id, "gate"],
+        `Cannot clear ${joint.id} while transferring ${load.id}.`, joint.id);
   }
   return { type: "cavity", room };
 

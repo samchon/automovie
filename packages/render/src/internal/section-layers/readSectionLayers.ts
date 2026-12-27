@@ -4,7 +4,7 @@ import type { IAutoMovieRenderSectionLayer } from "../../scene/inspection/IAutoM
 import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibleInHierarchy";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
-import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -27,6 +27,9 @@ export function readSectionLayers(
   const layers: { layer: string; positions: number[]; indices: number[] }[] = [...patterns].map(
     (layer: string) => ({ layer, positions: [], indices: [] }),
   );
+  const matchers: ReturnType<typeof prepareInspectionPatterns>[] = layers.map(
+    ({ layer }) => prepareInspectionPatterns([layer]),
+  );
   for (const { path, object } of listRenderInspectionPaths(scene)) {
     if (
       !isMesh(object) ||
@@ -35,8 +38,8 @@ export function readSectionLayers(
     )
       continue;
     const identity: string = identities.objects.get(object)!;
-    const chosen: typeof layers = layers.filter(({ layer }): boolean =>
-      matchInspectionIdentity(path, identity, layer),
+    const chosen: typeof layers = layers.filter((_, at: number): boolean =>
+      matchers[at]!(path, identity),
     );
     if (
       chosen.length === 0 ||

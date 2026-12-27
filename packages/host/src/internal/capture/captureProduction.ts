@@ -18,7 +18,9 @@ import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { readFfmpegMajor } from "../ffmpeg/readFfmpegMajor";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
-import { hashFile } from "../file/hashFile";
+import type { InstalledFileHash } from "../file/InstalledFileHash";
+import { createInstalledFileHash } from "../file/createInstalledFileHash";
+import { hashPresent } from "../file/hashPresent";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { PAGE_BACKEND_DEFAULT } from "../page/PAGE_BACKEND_DEFAULT";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
@@ -129,7 +131,8 @@ export async function captureProduction(
       load: (id: "ffmpeg-static"): string | null =>
         loadProductionDependency<string | null>(root, id),
     });
-    const fileSha256: string = await hashFile(file);
+    const hash: InstalledFileHash = createInstalledFileHash();
+    const fileSha256: string = await hashPresent(hash, file);
     const probe: AutoMovieHostCapture.IVideoProbe = await probeCaptureVideo(
       ffmpeg,
       file,
@@ -151,7 +154,7 @@ export async function captureProduction(
         clock: string,
       ): Promise<IAutoMovieCaptureVideoSource.IPresentation> => {
         await runFfmpeg(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
-        if ((await hashFile(file)) !== fileSha256)
+        if ((await hashPresent(hash, file)) !== fileSha256)
           throw new Error(
             `Video ${file} changed during capture. Run the capture again.`,
           );

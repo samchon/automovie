@@ -40,6 +40,13 @@ describe("When two values of a coordinate are one", (): void => {
     };
     assert.equal(channel({ unit: "1", range: { least: -2, most: 6 }, tolerance: 0.25 }), 0.25);
     assert.equal(channel({ unit: "1", range: { least: -2, most: 6 } }), 0.008);
+    const full = { least: -Number.MAX_VALUE, most: Number.MAX_VALUE };
+    assert.equal(channel({ unit: "1", range: full }), Number.MAX_VALUE * 0.002);
+    assert.equal(channel({ unit: "1", range: full, tolerance: 0.125 }), 0.125);
+    const strict = AutoMovieKinematicsRigAdmission.admit({
+      rig: { ...SIX_LEGGED_RIG, channels: [{ id: "lamp", rest: 0, unit: "1", range: full, tolerance: 0 }] },
+    });
+    assert.equal(strict.success, false);
     assert.equal(channel({ unit: "1", range: null }), 0);
     assert.equal(channel({ unit: "m", range: null }), TOLERANCE.distance);
   });

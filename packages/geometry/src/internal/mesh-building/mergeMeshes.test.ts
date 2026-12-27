@@ -112,3 +112,28 @@ describe("mergeMeshes", (): void => {
     assert.throws(() => mergeMeshes([{ ...triangle(0), reliefWeights: [1] }]), /^Error: mesh merge member\[0\] needs one relief weight per vertex$/);
   });
 });
+
+test("merging an empty table and a sparse run preserves the used source IDs", () => {
+  const last: number = Number.MAX_SAFE_INTEGER;
+  const empty: IAutoMovieMesh = {
+    positions: [], indices: [], normals: null, uvs: null, skin: null,
+    physicalVertices: { sources: [], vertices: [] },
+  };
+  const mesh: IAutoMovieMesh = {
+    ...triangle(0),
+    physicalVertices: {
+      sources: [
+        { domain: "unused", id: 8 },
+        { domain: "surface", id: last - 1 },
+        { domain: "surface", id: last },
+      ],
+      vertices: [2, 1, null],
+    },
+  };
+  assert.deepEqual(mergeMeshes([empty, mesh]).physicalVertices, {
+    sources: [{ domain: "surface", id: last }, { domain: "surface", id: last - 1 }],
+    vertices: [0, 1, null],
+  });
+  empty.physicalVertices!.sources.push({ domain: "unused", id: 0, count: 0 });
+  assert.throws(() => mergeMeshes([empty, mesh]), /physicalVertices/);
+});

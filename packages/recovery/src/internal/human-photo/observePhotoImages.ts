@@ -12,8 +12,8 @@ import type { IPhotoRegion } from "../../photo/runtime";
 import type { IPhotoDetection } from "../../photo/runtime/structures/IPhotoDetection";
 import type { IPhotoDetectorResult } from "../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoFace } from "../../photo/runtime/structures/IPhotoFace";
-import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { refusePhotoInput } from "../photo-measure/refusePhotoInput";
+import { admitPhotoPortraits } from "./admitPhotoPortraits";
 
 /**
  * Read each photo in order. An unreadable one stays in its place without marks.

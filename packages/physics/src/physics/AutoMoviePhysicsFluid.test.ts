@@ -215,13 +215,64 @@ describe("AutoMoviePhysicsFluid.initial and prepareDrops", () => {
       depth: 0.5,
       overrides: { id: "drops", emitters: [emitter("jet", 1)] },
     });
-    const sample = AutoMoviePhysicsFluid.prepareDrops(base);
-    const atHalf = sample(0.5);
-    assert.ok(atHalf.particles.length > 0);
-    for (const drop of atHalf.particles) {
+    const { value: { particles }, success } = AutoMoviePhysicsFluid.prepareDrops(base)(0.5);
+    assert.ok(success);
+    assert.ok(particles.length > 0);
+    for (const drop of particles) {
       assert.equal(drop.emitter, "jet");
       assert.ok(drop.ageRatio >= 0 && drop.ageRatio <= 1);
-      assert.ok(Number.isFinite(drop.position.y));
+    }
+
+    // Four times the length in half the time: speeds are 8 times and accelerations 16 times as great.
+    const [length, time]: readonly number[] = [4, 1 / 2];
+    const jet: IAutoMovieFluidEmitter = emitter("jet", 1);
+    const greater: IAutoMovieFluidDomain = flatBasin({
+      columns: 4,
+      rows: 3,
+      depth: 0.5 * length,
+      overrides: {
+        id: "drops",
+        grid: { ...base.grid, cellX: base.grid.cellX * length, cellZ: base.grid.cellZ * length },
+        solver: {
+          ...base.solver,
+          fixedStepDuration: base.solver.fixedStepDuration * time,
+          gravity: (base.solver.gravity * length) / time / time,
+          referenceDepth: base.solver.referenceDepth * length,
+        },
+        emitters: [{
+          ...jet,
+          rate: jet.rate / time,
+          lifetime: jet.lifetime * time,
+          speed: (jet.speed * length) / time,
+          size: jet.size * length,
+        }],
+      },
+    });
+    const scaledDrops = AutoMoviePhysicsFluid.prepareDrops(greater)(0.5 * time);
+    assert.ok(scaledDrops.success);
+    assert.deepEqual(
+      scaledDrops.value.particles.map(({ index, position: { x, y, z } }) => [index, x, y, z]),
+      particles.map(({ index, position: { x, y, z } }) => [index, x * length, y * length, z * length]),
+    );
+  });
+
+  it("tells a second before the begin and one behind the last step, and keeps the drops of the nearest step", () => {
+    for (const [dt, maxSteps] of [[1 / 64, 8], [1, 3]]) {
+      const base = flatBasin({ columns: 2, rows: 1, depth: 0.5 });
+      const sample = AutoMoviePhysicsFluid.prepareDrops({
+        ...base,
+        solver: { ...base.solver, fixedStepDuration: dt, maxSteps, gravity: 1 / 64 },
+        emitters: [emitter("jet", 1)],
+      });
+      const last: number = dt * maxSteps;
+      for (const [second, step] of [[-dt, 0], [0, 0], [last, maxSteps], [1.5 * last, maxSteps]]) {
+        const read = sample(second);
+        assert.equal(read.value.step, step);
+        assert.deepEqual(
+          read.success ? [] : read.errors.map(({ kind, value }) => [kind, value]),
+          second < 0 || second > last ? [["range", second]] : [],
+        );
+      }
     }
   });
 });

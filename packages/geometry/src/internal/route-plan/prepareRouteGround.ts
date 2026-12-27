@@ -58,9 +58,7 @@ export function prepareRouteGround(
   }
   const under = flatGrounds
     ? null
-    : collisionIndex(
-        grounds.map(({ bounds }, index) => ({ bounds, index })),
-      );
+    : collisionIndex(grounds.map(({ bounds }, index) => ({ bounds, index })));
   const rims: readonly IRim[] = grounds.flatMap(({ rings, rim }, ground) =>
     rings.flatMap((ring) =>
       ring.map((a, i) => lineOf(a, ring[(i + 1) % ring.length]!, rim, ground)),
@@ -189,7 +187,10 @@ export function prepareRouteGround(
         Math.max(most, Math.abs(min.x - x), Math.abs(max.x - x), Math.abs(min.z - z), Math.abs(max.z - z)), 0);
       // A box twice as wide until it holds the rims of both sides, or every rim.
       for (let within: number = NEAR;; within *= 2) {
-        for (const a of queryRims(x - within, z - within, x + within, z + within)) {
+        for (
+          const a of
+          queryRims(x - within, z - within, x + within, z + within)
+        ) {
           const cross: number = dx * a.dz - dz * a.dx;
           if (cross === 0) continue;
           const share: number = ((a.x - x) * dz - (a.z - z) * dx) / cross;

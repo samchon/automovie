@@ -27,7 +27,9 @@ export function admitShapeUpdate(
 ): IAdmittedShapeUpdate {
   const misfit: string | null = findRigMisfit(shape.rig, rig);
   if (misfit !== null) tell("rig", misfit);
-  const kept: IAutoMovieRenderShapeUpdate["rig"] = misfit === null ? shape.rig : undefined;
+  const kept: IAutoMovieRenderShapeUpdate["rig"] = misfit === null
+    ? shape.rig
+    : undefined;
 
   const positions: IAutoMovieRenderShapeUpdate["positions"] = keep(shape.positions, (
     id,
@@ -116,10 +118,15 @@ function findRigMisfit(
   drawn: IPreparedShapeRig | null,
 ): string | null {
   if (given === undefined || given === drawn?.rig) return null;
-  if (drawn === null) return "The update carries a rig, but the model has none.";
-  const parents: ReadonlyMap<string, string> = parentsOf(drawn.rig.rig.joints ?? []);
+  if (drawn === null)
+    return "The update carries a rig, but the model has none.";
+  const parents: ReadonlyMap<string, string> = parentsOf(
+    drawn.rig.rig.joints ?? [],
+  );
   const next: ReadonlyMap<string, string> = parentsOf(given.rig.joints ?? []);
-  const ids: ReadonlySet<string> = new Set(given.rig.links.map(({ id }): string => id));
+  const ids: ReadonlySet<string> = new Set(
+    given.rig.links.map(({ id }): string => id),
+  );
   const astray: string | undefined =
     drawn.rig.rig.links.find(({ id }): boolean => !ids.has(id))?.id ??
     given.rig.links.find(

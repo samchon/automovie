@@ -159,7 +159,11 @@ export namespace AutoMovieArchetypeCoat {
     params: IParams,
     options?: AutoMovieArchetypeShirt.IBlockOptions,
   ): AutoMovieArchetypeGarment.IBlock {
-    return upperBlock(params, (cut, attached) => declareCoat(undefined, cut, attached), options);
+    return upperBlock(
+      params,
+      (cut, attached) => declareCoat(undefined, cut, attached),
+      options,
+    );
   }
 
   /**

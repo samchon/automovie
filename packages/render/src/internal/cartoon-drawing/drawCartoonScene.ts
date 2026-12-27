@@ -29,7 +29,9 @@ export function drawCartoonScene(
   try {
     draw(renderer, scene, camera, style);
   } catch (error) {
-    restoreRenderModeState([(): void => disposeCartoonStage(renderer)], { error });
+    restoreRenderModeState([(): void => disposeCartoonStage(renderer)], {
+      error,
+    });
   }
 }
 
@@ -39,7 +41,9 @@ function draw(
   camera: THREE.Camera,
   style: IAutoMovieRenderStyleCartoon,
 ): void {
-  const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(scene);
+  const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(
+    scene,
+  );
   const units: ICartoonUnit[] = collectCartoonUnits(scene, camera);
   const line: THREE.Vector4 = readCartoonLine(
     camera,

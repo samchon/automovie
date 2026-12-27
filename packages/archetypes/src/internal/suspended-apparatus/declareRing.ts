@@ -97,13 +97,16 @@ export function declareRing(
   const gives = params.give === undefined
     ? []
     : sides.flatMap(({ name, lean }) =>
-        levels.map((_, index) => saggingBar<AutoMovieArchetypeRing.Dimension>({
-          part: `${name}Rope${index + 1}`,
-          span: size,
-          sag: { dimension: "give" },
-          about: { x: lean, y: 0, z: 0 },
-          wire: true,
-        })));
+        levels.map((_, index) =>
+          saggingBar<AutoMovieArchetypeRing.Dimension>({
+            part: `${name}Rope${index + 1}`,
+            span: size,
+            sag: { dimension: "give" },
+            about: { x: lean, y: 0, z: 0 },
+            wire: true,
+          }),
+        ),
+      );
   return {
     type: "model", location: params.location, id: params.id ?? "ring",
     name: "ring",

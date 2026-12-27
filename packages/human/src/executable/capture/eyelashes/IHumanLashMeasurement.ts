@@ -16,11 +16,13 @@ export interface IHumanLashMeasurement {
   globeCrossings: number | null;
 
   /**
-   * Least distance from a shaft point outside the globe's bounding sphere,
-   * metres, or null without a globe. A positive value proves clearance; a
-   * negative value alone proves no contact.
+   * Minimum centreline clearance over complete segments, metres, or null
+   * without a globe. A negative bound alone cannot establish contact.
    */
   globeClearance: number | null;
+
+  /** Minimum clearance from the globe's bounding sphere at root radius, metres. */
+  globeSurfaceClearance: number | null;
 
   /**
    * Least gap between upper and lower shaft surfaces at root radius,

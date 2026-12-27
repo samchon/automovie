@@ -30,30 +30,29 @@ export function admitPhotoFit(
     expected: string,
     fix: string,
   ): boolean {
-    if (!valid)
-      errors.push(refusePhotoInput(path, value, expected, fix));
+    if (!valid) errors.push(refusePhotoInput(path, value, expected, fix));
     return valid;
   }
   function positive(value: number, path: string): boolean {
     return check(
-      value > 0 && value < Infinity,
+      value > 0,
       path,
       value,
-      "a finite positive number",
+      "a positive number",
       "Supply a positive number.",
     );
   }
-  function finite(
+  function dimensions(
     values: readonly number[],
     count: number,
     path: string,
   ): boolean {
     return check(
-      values.length === count && values.every(Number.isFinite),
+      values.length === count,
       path,
       values,
-      `${count} finite numbers`,
-      "Supply finite numbers.",
+      `${count} coordinates`,
+      "Supply every coordinate.",
     );
   }
   const paths: Set<string> = new Set();
@@ -67,15 +66,12 @@ export function admitPhotoFit(
       const at: string = `$input.model.parameters[${j}]`;
       check(!paths.has(path), at + ".path", path, "a path of its own", "Name each parameter once.");
       paths.add(path);
-      const from: number = check(Number.isFinite(start) && start >= minimum && start <= maximum, at + ".start", start,
-        "a finite value within the limits", "Start inside the limits.")
+      const from: number = check(start >= minimum && start <= maximum, at + ".start", start,
+        "a value within the limits", "Start inside the limits.")
         ? start
-        : Math.min(maximum, Math.max(minimum, [start, minimum, maximum, 0].find(Number.isFinite)!));
+        : Math.min(maximum, Math.max(minimum, start));
       const sized: boolean = positive(step, at + ".step");
-      const known: boolean = prior !== undefined && [
-        finite([prior.mean], 1, at + ".prior.mean"),
-        positive(prior.deviation, at + ".prior.deviation"),
-      ].every((valid: boolean): boolean => valid);
+      const known = prior !== undefined && positive(prior.deviation, at + ".prior.deviation");
       return {
         ...rest, ...(known ? { prior } : {}), start: from,
         // Without a step the value's own size is the scale of its changes.
@@ -98,13 +94,13 @@ export function admitPhotoFit(
     const at: string = `$input.views[${i}]`;
     const placed: boolean = (camera.type === "perspective"
       ? [
-          finite(camera.intrinsic, 9, at + ".camera.intrinsic"),
-          finite(camera.pose.rotation, 9, at + ".camera.pose.rotation"),
-          finite(camera.pose.translation, 3, at + ".camera.pose.translation"),
+          dimensions(camera.intrinsic, 9, at + ".camera.intrinsic"),
+          dimensions(camera.pose.rotation, 9, at + ".camera.pose.rotation"),
+          dimensions(camera.pose.translation, 3, at + ".camera.pose.translation"),
         ]
       : [
-          finite(camera.rotation, 9, at + ".camera.rotation"),
-          finite(camera.offset, 2, at + ".camera.offset"),
+          dimensions(camera.rotation, 9, at + ".camera.rotation"),
+          dimensions(camera.offset, 2, at + ".camera.offset"),
           positive(camera.scale, at + ".camera.scale"),
         ]).every((valid: boolean): boolean => valid);
     if (!placed)
@@ -113,14 +109,14 @@ export function admitPhotoFit(
       { pixel, deviationPx },
       k: number,
     ): boolean =>
-      [finite(pixel, 2, `${at}.landmarks[${k}].pixel`), positive(deviationPx, `${at}.landmarks[${k}].deviationPx`)]
+      [dimensions(pixel, 2, `${at}.landmarks[${k}].pixel`), positive(deviationPx, `${at}.landmarks[${k}].deviationPx`)]
         .every((valid: boolean): boolean => valid));
     if (!outline) return { camera, landmarks: marks };
     const points: typeof outline.points = outline.points.filter((
       point,
       k: number,
     ): boolean =>
-      finite(point, 2, `${at}.outline.points[${k}]`));
+      dimensions(point, 2, `${at}.outline.points[${k}]`));
     return positive(outline.deviationPx, at + ".outline.deviationPx")
       ? { camera, landmarks: marks, outline: { ...outline, points } }
       : { camera, landmarks: marks };

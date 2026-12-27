@@ -25,7 +25,9 @@ export function affordanceContact(site: IAutoMovieModelPlace): {
       return { points: [frame.position], normal: null, lift: 0 };
     case "line":
       return {
-        points: (surface.closed ? [...surface.points, surface.points[0]!] : surface.points).map(at),
+        points: (surface.closed ? [...surface.points, surface.points[0]!] : surface.points).map(
+          at,
+        ),
         normal: null,
         lift: surface.radius,
       };

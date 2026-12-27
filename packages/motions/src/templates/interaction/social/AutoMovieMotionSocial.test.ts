@@ -2,6 +2,7 @@ import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interfa
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
@@ -10,13 +11,19 @@ import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
-import { turnedBy } from "../../../internal/statement/turnedBy";
+import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
+import { traceContact } from "../../../internal/test/staging/traceContact";
 import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionSocial } from "./AutoMovieMotionSocial";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
@@ -38,8 +45,83 @@ const box = (id: string, at: IAutoMovieVector3) => placeBox({ id, half: { x: 0.0
 const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } });
 const bend = (value: number) => [{ coordinate: { body: "member", of: "bend" }, value }] as const;
 
-function assertSeconds(played: IPlayedActs, act: string, seconds: Readonly<Record<string, number>>): void {
-  for (const [name, second] of Object.entries(seconds)) assertNear(played.second(`${act}/${name}`), second, name);
+/** Read every landing from both sides, including the steps after the cycle. */
+function checkLanding({ played, errors }: Pick<ReturnType<typeof drawActs>, "played" | "errors">, passes: number): void {
+  const index = played.motion.bodies.findIndex(({ id }) => id === "walker");
+  const walker = played.motion.bodies[index]!;
+  // Four legs take turns every half second. The first swing ends with leg 0,
+  // and the last leg has no new support when the walk ends.
+  const hips = walkerHips(4);
+  const order = [0, 3, 1, 2];
+  const landings = Array.from({ length: passes * 4 + 2 }, (_, i) => {
+    const leg = order[i % 4]!;
+    const at = (i + 1) / 2;
+    const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg);
+    // The trunk passes the foot midway through its 1.6 s stance.
+    const hip = hips[leg]!;
+    const target = { ...hip, z: hip.z + 0.24 * (at + 0.8) };
+    const sides = (["left", "right"] as const).map((side) => {
+      const sample = played.reader.read({ second: at, side, rates: true });
+      const state = sample.bodies[index];
+      assert.ok(state?.type === "present" && state.rates);
+      return { side, foot: played.pose("walker", sample)("foot" + leg).position, angle: state.values[knee]!, rate: state.rates[knee]! };
+    });
+    return { leg, at, target, sides };
+  });
+  // A scalar cubic's acceleration is affine. Its largest magnitude is at an end,
+  // even for a piece shorter than the spacing of the displayed samples.
+  const excessive: { leg: number; start: number; end: number; left: number; right: number }[] = [];
+  for (const leg of order) {
+    const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg);
+    const curve = played.motion.curves[walker.coordinates[knee]!]!;
+    for (let i = 0; i + 1 < curve.times.length; ++i) {
+      const start = curve.times[i]!;
+      const end = curve.times[i + 1]!;
+      const left = 2 * curve.coefficients[4 * i + 2]!;
+      const right = left + 6 * curve.coefficients[4 * i + 3]! * (end - start);
+      if (Math.max(Math.abs(left), Math.abs(right)) <= 10800) continue;
+      excessive.push({ leg, start, end, left, right });
+    }
+  }
+  const evidence = () => JSON.stringify({
+    landings, excessive, trace: errors.length ? traceActFailure(played) : undefined,
+    first: traceContact(played, [...excessive].sort((a, b) => a.start - b.start).slice(0, 1)
+      .flatMap(({ start, end }) => [start, end]), { walker: order.map((leg) => "foot" + leg) }),
+    rounds: played.report.rounds,
+    limits: played.report.limits.filter(({ limit }) => limit.part?.startsWith("knee")),
+    errors: errors.map(({ kind, path, reason }) => ({ kind, path, reason })),
+  });
+  if (errors.length) assert.deepEqual(errors, [], evidence());
+  if (excessive.length) assert.fail(evidence());
+  for (const { sides, target } of landings) {
+    for (const { rate, foot } of sides) {
+      assertNear(distanceOf(foot, target), 0, evidence);
+      if (Math.abs(rate) > 1080) assert.fail(evidence());
+    }
+    assertNear(sides[0]!.angle, sides[1]!.angle, evidence, 1e-8);
+  }
+}
+
+function assertSeconds(played: IPlayedActs, act: string, seconds: Readonly<Record<string, number>>, evidence: string = ""): void {
+  for (const [name, second] of Object.entries(seconds)) assertNear(played.second(`${act}/${name}`), second, name + evidence);
+}
+
+function assertFlight(played: IPlayedActs, share: number): string {
+  const low: number = played.second("bumps/low");
+  const leave: number = played.second("bumps/leave");
+  const contact: number = played.second("bumps/contact");
+  const parts: number = played.second("bumps/parts");
+  const land: number = played.second("bumps/land");
+  const gaps = [contact, parts].map((second) => distanceOf(
+    played.frame("one", "flank0", second, "left").position,
+    played.frame("two", "flank1", second, "left").position,
+  ));
+  const roots = [low, leave, contact, parts, land].map((second) => ["one", "two"].map((id) => played.frame(id, null, second).position));
+  const labels: string = JSON.stringify({ low, leave, contact, parts, land, gaps, roots });
+  assertNear(contact, leave + share * (land - leave), labels);
+  assertNear(parts - contact, 0.05, labels);
+  for (const gap of gaps) assertNear(gap, 0, labels);
+  return labels;
 }
 
 function assertTogether(played: IPlayedActs, one: string, two: string, seconds: readonly number[]): void {
@@ -59,6 +141,14 @@ function missOf(played: IPlayedActs, id: string, target: string, second: number)
 }
 
 const attends = (id: string, target: string) => ({ frame: tip(id), axis: { x: 0, y: 1, z: 0 }, toward: onPart(target, "middle"), within: 2 });
+
+function flightSides(played: Required<IPlayedActs>, group: string) {
+  const seconds = played.motion.instants.filter(({ statement }) => statement.path[0] === group &&
+    ["leave", "contact", "parts", "land", "end"].includes(String(statement.path.at(-1))))
+    .flatMap(({ second }) => second === null ? [] : [second]);
+  const feet = ["foot0", "foot1", "foot2", "foot3"];
+  return traceContact(played, seconds, { one: ["flank0", ...feet], two: ["flank1", ...feet] });
+}
 
 describe("What bodies do with each other in company", (): void => {
   test("two ends stay hooked until the stamp upon them is over", (): void => {
@@ -117,11 +207,58 @@ describe("What bodies do with each other in company", (): void => {
   });
 
   test("two bodies that stand apart jump at one moment, touch in the air and land where they stood", (): void => {
-    // Their flanks are 0.1 m from the middle, so 0.1 m lies between them.
-    const [height, apart] = [0.52, 0.3];
-    const still = turnedBy("y", 0);
+    meetInFlight(0.3, false);
+  });
+
+  // The legs stand 0.1 m aside of each root and are 0.03 m thick, so the roots need more than 0.23 m between them.
+  test.each([0.25, 0.3])("the flight contact is independent of the clock when the roots start %s m apart", (apart): void => {
+    meetInFlight(apart, true);
+  });
+
+  test.each(["single", "close", "separate"] as const)("the first takeoff and the knee clock with %s supports", (kind): void => {
+    const apart = kind === "separate" ? 0.3 : 0.25;
+    const one = placeWalker({ id: "one", legs: 4, height: 0.52, speed: 0 });
+    const two = placeWalker({ id: "two", legs: 4, height: 0.52, speed: 0, x: apart });
     const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
-      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart(id, `foot${leg}`) }));
+      const feet = walkerHips(4).map((hip, leg) => ({
+        a: worldAt({ x: hip.x + x, y: 0, z: hip.z }), b: onPart(id, `foot${leg}`),
+      }));
+      return { leaves: feet, lands: feet, turns: null, air: UNSTATED, low: {
+        ...UNSTATED, root: { frame: onPart(id), in: { type: "world" }, place: { x, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } },
+      } };
+    };
+    const clock = { id: "starts", from: STAGE_START, crouches: 0.4, pushes: 0.25, flies: 0.4, lasts: 0.5 };
+    const { played, errors } = drawActs({
+      seconds: 1.8,
+      bodies: kind === "single" ? [one] : [one, two],
+      statements: [kind === "single"
+        ? AutoMovieMotionPassage.jump({ ...clock, ...jump("one", 0), air: { ...UNSTATED, share: 0.5 } })
+        : AutoMovieMotionSocial.chestBump({
+            ...clock, jumps: [jump("one", 0), jump("two", apart)], share: 0.5, dwell: 0.05,
+            meets: [{ a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN }],
+          })],
+    });
+    const times = ["low", "leave", kind === "single" ? "air" : "contact", "land"].map((name) => played.second(`starts/${name}`));
+    const poses = times.map((t) => ({
+      t, root: played.frame("one", null, t, "left"), knees: [0, 1].map((leg) => played.value("one", `knee${leg}`, t, "bend", "left")),
+      gap: kind === "single" ? null : distanceOf(played.frame("one", "flank0", t, "left").position, played.frame("two", "flank1", t, "left").position),
+    }));
+    const limits = played.report.limits.filter(({ limit }) => limit.part === "knee1");
+    const duration = played.report.rounds.filter(({ work }) => work === "duration");
+    const evidence = JSON.stringify({
+      kind, poses, limits, duration, errors: errors.map(({ reason }) => reason), trace: errors.length ? traceActFailure(played) : undefined,
+      sides: errors.length ? flightSides(played, "starts") : undefined,
+    });
+    assert.deepEqual(errors, [], evidence);
+    if (kind !== "single") assertNear(poses[2]!.gap!, 0, evidence);
+    for (const [i, second] of [0.4, 0.65, 0.85, 1.05].entries()) assertNear(times[i]!, second, evidence);
+  });
+
+  function meetInFlight(apart: number, fixed: boolean): void {
+    // Each flank lies 0.1 m from its own root.
+    const height: number = 0.52;
+    const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
+      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart(id, `foot${leg}`) }));
       return { leaves: feet, lands: feet, turns: null, air: UNSTATED, low: { ...UNSTATED, root: { frame: onPart(id), in: { type: "world" }, place: { x, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } } } };
     };
     const played = playActs({
@@ -131,11 +268,15 @@ describe("What bodies do with each other in company", (): void => {
         placeWalker({ id: "one", legs: 4, height, speed: 0 }), placeWalker({ id: "two", legs: 4, height, speed: 0, x: apart }),
       ],
       statements: [AutoMovieMotionSocial.chestBump({
-        id: "bumps", from: STAGE_START, jumps: [jump("one", 0), jump("two", apart)], crouches: 0.4, pushes: 0.25, flies: 0.4, share: 0.5, dwell: 0.05, lasts: 0.5,
+        id: "bumps", from: STAGE_START, jumps: [jump("one", 0), jump("two", apart)],
+        crouches: fixed ? { ...STAGE_START, offset: 0.4 } : 0.4,
+        pushes: fixed ? { ...STAGE_START, offset: 0.65 } : 0.25,
+        flies: fixed ? { ...STAGE_START, offset: 1.05 } : 0.4,
+        share: 0.5, dwell: 0.05, lasts: fixed ? { ...STAGE_START, offset: 1.55 } : 0.5,
         meets: [{ a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN }],
       })],
-    });
-    assertSeconds(played, "bumps", { low: 0.4, leave: 0.65, contact: 0.85, parts: 0.9, land: 1.05, end: 1.55 });
+    }, (read) => JSON.stringify(flightSides(read, "bumps")));
+    assertSeconds(played, "bumps", { low: 0.4, leave: 0.65, contact: 0.85, parts: 0.9, land: 1.05, end: 1.55 }, assertFlight(played, 0.5));
     for (const second of [0.85, 0.9]) {
       assertNear(distanceOf(played.frame("one", "flank0", second, "left").position, played.frame("two", "flank1", second, "left").position), 0, `flank at flank at ${second}`);
       assert.ok(played.frame("one", null, second).position.y > height + 0.1, `they are in the air at ${second}`);
@@ -143,11 +284,11 @@ describe("What bodies do with each other in company", (): void => {
     for (const [id, x] of [["one", 0], ["two", apart]] as const) walkerHips(4).forEach((hip, leg): void => {
       for (const second of [1.05, 1.5]) assertNear(distanceOf(played.frame(id, `foot${leg}`, second).position, { x: x + hip.x, y: 0, z: hip.z }), 0, `foot ${leg} of ${id} at ${second}`);
     });
-  });
+  }
 
   test("a body walks through while a joint makes it narrow and an end moves something aside", (): void => {
-    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, stride: 0.24, passes: 2 });
-    const played = playActs({
+    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
+    const drawn = drawActs({
       seconds: last,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.24 }), member,
@@ -158,6 +299,8 @@ describe("What bodies do with each other in company", (): void => {
         shows: [{ begins: 0.2, bends: bend(-30), arrives: 0.4, lasts: 0.3 }], parts: [{ begins: 0.5, a: onPart("crowd", "top"), b: tip("arm"), hold: OPEN, arrives: 0.6, lasts: 0.3 }],
       })],
     });
+    checkLanding(drawn, 1);
+    const { played } = drawn;
     assertNear(played.second("goes/end"), last, "it ends with the steps");
     for (const second of [0, 0.8, 1.6]) assertNear(played.frame("walker", null, second).position.z, 0.24 * second, `trunk at ${second}`, 0.003);
     assertNear(played.value("member", "bend", 0.2), -80, "it is wide before", 0.01);
@@ -211,8 +354,46 @@ describe("What bodies do with each other in company", (): void => {
     assertAt(played, "face", BACK, [1.9]);
   });
 
+  test.each(["still", "both", "reversed", "leading", "following"])("a clasp without a grasp keeps both tips together with %s shake targets", (kind): void => {
+    const frames: readonly [ReturnType<typeof tip>, ...ReturnType<typeof tip>[]] = kind === "leading" ? [tip("a")]
+      : kind === "following" ? [tip("b")]
+        : kind === "reversed" ? [tip("b"), tip("a")] : [tip("a"), tip("b")];
+    const { played, errors } = drawActs({
+      seconds: 3, bodies: [...pair("a", "b"), ...pair("c", "d", 1)],
+      statements: [AutoMovieMotionSocial.pinkyPromise({
+        id: "hooks", from: STAGE_START, arrives: 0.8, receives: UNSTATED,
+        bearings: [], balanced: [], offers: place("a", MEETS, 0.8),
+        hook: {
+          clasp: clasp("a", "b"), closes: [], loads: 0.1,
+          shake: kind === "still" ? null : { frames, along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0.1 },
+        },
+        stamp: { a: tip("c"), b: tip("d"), hold: OPEN }, stamps: 0.3, presses: 0.2,
+        returns: [place("a", BACK, 0.4)],
+      })],
+    });
+    const readings = [0.9, 1, 1.1, 1.2, 1.3].flatMap((second) => (["left", "right"] as const).map((side) => {
+      const a = played.frame("a", "tip", second, side).position;
+      const b = played.frame("b", "tip", second, side).position;
+      return {
+        second, side, a, b, gap: distanceOf(a, b),
+        joints: ["a", "b"].map((id) => ["turn", "lift", "bend"].map((of) => played.value(id, of, second, undefined, side))),
+      };
+    }));
+    const evidence: string = JSON.stringify({ kind, readings });
+    assert.deepEqual(errors, [], evidence);
+    for (const { gap, second, a } of readings) {
+      assertNear(gap, 0, evidence);
+      if (kind === "both" || kind === "reversed" || kind === "still") {
+        const offset: number = kind === "still" ? 0 : second === 1 ? 0.02 : second === 1.2 ? -0.02 : 0;
+        assertNear(a.y, MEETS.y + offset, evidence, 0.005);
+      }
+    }
+  });
+
   test("pinkyPromise covers shake, non-empty closes, bearings/balanced, and join continuity", (): void => {
-    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
+    // A finger hooks from a little more than the thickness of what it closes on. Bent by -68 degrees this bar is 0.05 m
+    // away from the other one, which is 0.04 m thick.
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -68 } });
     const played = playActs({
       seconds: 3, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1), finger],
       statements: [AutoMovieMotionSocial.pinkyPromise({
@@ -222,19 +403,27 @@ describe("What bodies do with each other in company", (): void => {
         hook: {
           clasp: clasp("one", "two"),
           closes: [{
-            on: { bodies: ["two"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
+            on: { bodies: ["two"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -68 }],
             members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
             parts: null,
           }],
           loads: 0.1,
-          shake: { frames: [tip("one"), tip("two")], along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0 },
+          shake: { frames: [tip("one"), tip("two")], along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0.1 },
         },
         stamp: { a: tip("thumb"), b: tip("other"), hold: OPEN }, stamps: 0.3, presses: 0.2,
         returns: [place("one", BACK, 0.4)],
       })],
     });
     assertSeconds(played, "promises", { contact: 0.8, stamped: 1.6, leaves: 1.8, end: 2.2 });
-    assertNear(played.frame("one", "tip", 1.0).position.y, MEETS.y + 0.02, "shake peaks", 0.005);
+    const shake = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.6, 1.8].map((second) => ({
+      second,
+      one: played.frame("one", "tip", second).position,
+      two: played.frame("two", "tip", second).position,
+    }));
+    assertNear(played.frame("one", "tip", 1.0).position.y, MEETS.y + 0.02, `shake peaks ${JSON.stringify(shake)}`, 0.005);
+    assertAt(played, "one", MEETS, [0.8, 0.9, 1.3, 1.6, 1.8]);
+    assertTogether(played, "one", "two", shake.map(({ second }) => second));
+    assertNear(played.frame("one", "tip", 1.2).position.y, MEETS.y - 0.02, "shake trough", 0.005);
     for (const join of [0.8, 1.6, 1.8]) {
       assertNear(distanceOf(played.frame("one", "tip", join, "left").position, played.frame("one", "tip", join).position), 0, `join continuity at ${join}`, 0.005);
     }
@@ -269,22 +458,30 @@ describe("What bodies do with each other in company", (): void => {
     assertAt(played, "one", { x: 0.4, y: 0.85, z: 0.45 }, [2.1]);
   });
 
-  test("secretHandshake covers posed/gripping contact, loads, and continuity between contacts", (): void => {
+  test("a beat closes on its partner while another end takes a pose, and nothing jumps where it parts", (): void => {
+    // Each tip begins on its own side, and the open jaw looks away from the other arm. Both arms reach halfway, where
+    // both bars are level enough for the jaw to stand beside the other bar and not below it, so neither leads.
+    const apart = { turn: 20, lift: 55, bend: -110 };
+    const jaw = { body: "palm", of: "jaw" };
     const played = playActs({
-      seconds: 2.6, bodies: [...pair("palm", "palms"), ...pair("fist", "fists", 1)],
+      seconds: 2.6,
+      bodies: [
+        placeJawedReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 0 }, values: apart }),
+        placeReacher({ id: "palms", length: 0.45, at: { x: 0, y: 0, z: 1.7 }, facing: 180, values: apart }),
+        ...pair("fist", "fists", 1),
+      ],
       statements: [AutoMovieMotionSocial.secretHandshake({
         id: "greets", from: STAGE_START, stance: { bearings: [], balanced: [] },
         beats: [
           {
             meets: [{
-              grip: clasp("palm", "palms"),
+              grip: { a: tip("palm"), b: tip("palms"), hold: OPEN },
               closes: {
-                on: { bodies: ["palms"] }, depth: 0.001, opens: [{ coordinate: { body: "palm", of: "bend" }, value: -80 }],
-                members: [{ solid: { body: "palm", part: "far" }, by: [{ body: "palm", of: "bend" }], later: 0, spread: 0.5 }],
-                parts: null,
+                on: { bodies: ["palms"] }, depth: 0.001, opens: [{ coordinate: jaw, value: 0.1 }], parts: null,
+                members: [{ solid: { body: "palm", part: "jaw" }, by: [jaw], later: 0, spread: 0.001 }],
               },
             }],
-            arrives: 0.7, loads: 0.2, stays: 0.4, draws: [],
+            arrives: 0.8, loads: 0.2, stays: 0.4, draws: [],
             pose: { root: null, named: [], joints: [{ body: "fist", ramp: 0.2, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "turn", value: 15 }] }] }], free: [] },
           },
           { meets: [{ grip: clasp("fist", "fists"), closes: null }], arrives: 0.5, loads: 0.15, stays: 0.3, draws: [], pose: UNSTATED },
@@ -292,16 +489,18 @@ describe("What bodies do with each other in company", (): void => {
         returns: [],
       })],
     });
-    assertSeconds(played, "greets", { contact0: 0.7, leaves0: 1.1, contact1: 1.6, leaves1: 1.9, end: 1.9 });
-    assertNear(played.value("fist", "turn", 0.7), 15, "beat 0 pose applied", 1);
-    assertNear(distanceOf(played.frame("palm", "tip", 1.1, "left").position, played.frame("palm", "tip", 1.1).position), 0, "continuity between contacts", 0.005);
+    assertSeconds(played, "greets", { contact0: 0.8, leaves0: 1.2, contact1: 1.7, leaves1: 2, end: 2 });
+    assertNear(played.value("fist", "turn", 0.8), 15, "beat 0 pose applied", 1);
+    assertTogether(played, "palm", "palms", [0.8, 1, 1.2]);
+    const closed = readClosingGap(played, "palm", ["jaw"], "palms")(1, 1.2, 12);
+    for (const { least } of [closed.first, closed.last]) assertNear(least, 0, () => `the jaw touches the partner ${JSON.stringify(closed)}`, 0.002);
+    assertNear(distanceOf(played.frame("palm", "tip", 1.2, "left").position, played.frame("palm", "tip", 1.2).position), 0, "continuity between contacts", 0.005);
   });
 
   test("chestBump covers alternate share, turns, lasts: null, and multiple meetings", (): void => {
     const [height, apart] = [0.52, 0.3];
-    const still = turnedBy("y", 0);
     const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
-      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart(id, `foot${leg}`) }));
+      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart(id, `foot${leg}`) }));
       return {
         leaves: feet, lands: feet,
         turns: { frame: onPart(id), in: { type: "world" }, axis: { x: 0, y: 1, z: 0 }, count: 0, hold: { turnY: { type: "held", value: 0 } } },
@@ -321,14 +520,63 @@ describe("What bodies do with each other in company", (): void => {
           { a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN },
         ],
       })],
-    });
-    assertNear(played.second("bumps/contact"), 0.5 + 0.4 * 0.4, "share 0.4 shifts contact moment");
+    }, (read) => JSON.stringify(flightSides(read, "bumps")));
+    assertNear(played.second("bumps/contact"), 0.5 + 0.4 * 0.4, `share 0.4 shifts contact moment ${assertFlight(played, 0.4)}`);
     assertNear(distanceOf(played.frame("one", "flank0", 0.66, "left").position, played.frame("two", "flank1", 0.66, "left").position), 0, "multi-meet contact");
   });
 
+  test.each([1, 2])("an isolated crowd path keeps its end velocity after %s passes", (passes): void => {
+    const speed = 0.24;
+    const { steps, seconds } = walkerSteps({ legs: 4, height: 0.52, speed, passes });
+    const { played, errors } = drawActs({
+      seconds,
+      bodies: [
+        placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
+        placeWalker({ id: "walker", legs: 4, height: 0.52, speed }),
+      ],
+      statements: [AutoMovieMotionSocial.crowdNavigate({ id: "lane", from: STAGE_START, steps, gaps: [], shows: [], parts: [] })],
+    });
+    checkLanding({ played, errors }, passes);
+    const finish = played.second("lane/end");
+    const index = played.motion.bodies.findIndex(({ id }) => id === "walker");
+    const state = played.reader.read({ second: finish, side: "left", rates: true }).bodies[index];
+    assert.ok(state?.type === "present" && state.velocities);
+    assertNear(state.velocities[2]!, speed, "the trunk still travels at the stated speed");
+    const trace = [finish, seconds].map((second) => ({
+      second, left: played.frame("walker", null, second, "left").position.z, right: played.frame("walker", null, second).position.z,
+    }));
+    const evidence = JSON.stringify({
+      finish, seconds, trace, errors: errors.map(({ reason }) => reason), limits: errors.length ? traceActFailure(played) : undefined,
+    });
+    assert.deepEqual(errors, [], evidence);
+    assertNear(finish, seconds, evidence);
+    for (const { left, right } of trace) {
+      assertNear(left, speed * seconds, evidence);
+      assertNear(right, speed * seconds, evidence);
+    }
+  });
+
+  test.each([false, true])("an additional post changes no landing with a distant gap requested %s", (clear): void => {
+    const { steps, seconds } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
+    const drawn = drawActs({
+      seconds,
+      bodies: [
+        placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
+        placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.24 }),
+        box("post", { x: 1.5, y: 0.52, z: 0.3 }),
+      ],
+      statements: [AutoMovieMotionSocial.crowdNavigate({
+        id: "lane", from: STAGE_START, steps, shows: [], parts: [],
+        gaps: clear ? [{ a: { bodies: ["walker"] }, b: { bodies: ["post"] }, margin: 0.12, yields: "a" }] : [],
+      })],
+    });
+    checkLanding(drawn, 1);
+    assertNear(drawn.played.second("lane/end"), seconds, "one pass");
+  });
+
   test("crowdNavigate asserts gap clearance and plays without shows or parts", (): void => {
-    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, stride: 0.24, passes: 2 });
-    const played = playActs({
+    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, speed: 0.24, passes: 1 });
+    const drawn = drawActs({
       seconds: last,
       bodies: [
         placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
@@ -341,15 +589,70 @@ describe("What bodies do with each other in company", (): void => {
         shows: [], parts: [],
       })],
     });
+    checkLanding(drawn, 1);
+    const { played } = drawn;
     assertNear(played.second("goes/end"), last, "ends with steps without shows or parts");
     for (const second of [0.2, 0.8, 1.4]) {
       assert.ok(distanceOf(played.frame("walker", null, second).position, played.frame("post", null, second).position) >= 0.12, `gap kept at ${second}`);
     }
   });
 
+  test.each(["whole", "before", "after"] as const)("a turn has support %s around the pivot interval", (support): void => {
+    const pivots = walkerHips(4).map((hip, leg) => ({
+      a: worldAt({ x: hip.x, y: 0, z: hip.z }), b: onPart("walker", `foot${leg}`),
+    }));
+    const [first, ...others] = pivots;
+    assert.ok(first);
+    const stand = (id: string, start: number, lasts: number | null) => AutoMovieMotionContact.bear({
+      id, from: { ...STAGE_START, offset: start }, lasts, pose: UNSTATED, balanced: [], ends: [first, ...others],
+    });
+    const { played, errors } = drawActs({
+      seconds: 1.8,
+      bodies: [
+        placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 }),
+        placeReacher({ id: "eyes", length: 0.4, at: { x: 2, y: 0, z: 0 } }),
+        box("speaker", { x: 2.3, y: 1, z: 2 }),
+      ],
+      statements: [
+        ...(support === "after" ? [] : [stand("wait", 0, 0.2)]),
+        AutoMovieMotionSocial.turnToSpeaker({
+          id: "turns", from: STAGE_START, lasts: 0.4,
+          looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.5 }],
+          pivot: {
+            begins: 0.2, arrives: 0.8, balanced: ["walker"], pivots,
+            faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+          },
+        }),
+        ...(support === "before" ? [] : [stand("stay", 1, null)]),
+      ],
+    });
+    const faced = played.second("turns/faced");
+    const roots = [0, 0.2, faced, 1.4].map((t) => ({ t, ...played.frame("walker", null, t, "left") }));
+    const evidence = JSON.stringify({
+      support, roots, errors: errors.map(({ reason }) => reason), trace: errors.length ? traceActFailure(played) : undefined,
+    });
+    // Without the stand before it nothing bears the walker until the pivot begins, and that is told.
+    if (support === "after") {
+      assert.ok(errors.some(({ reason }) => reason.includes("The limit `support` of")), evidence);
+      return;
+    }
+    assert.deepEqual(errors, [], evidence);
+    assertNear(faced, 1, evidence);
+    const { y, w } = roots[2]!.rotation;
+    const expected = rotatedBy("y", 12);
+    const limit = rotatedBy("y", 0.6);
+    assert.ok(Math.abs(y * expected.w - w * expected.y) <= limit.y, evidence);
+  });
+
   test("turnToSpeaker covers pivot turn on bearing feet", (): void => {
-    const hips = walkerHips(4);
-    const still = turnedBy("y", 0);
+    const pivots = walkerHips(4).map((hip, leg) => ({
+      a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: LEVEL } }, b: onPart("walker", `foot${leg}`),
+    }));
+    const [first, ...others] = pivots;
+    assert.ok(first);
+    const stand = (id: string, start: number, lasts: number | null) => AutoMovieMotionContact.bear({
+      id, from: { ...STAGE_START, offset: start }, lasts, pose: UNSTATED, balanced: [], ends: [first, ...others],
+    });
     const played = playActs({
       seconds: 1.8,
       bodies: [
@@ -358,15 +661,19 @@ describe("What bodies do with each other in company", (): void => {
         placeReacher({ id: "eyes", length: 0.4, at: { x: 2, y: 0, z: 0 } }),
         box("speaker", { x: 2.3, y: 1, z: 2 }),
       ],
-      statements: [AutoMovieMotionSocial.turnToSpeaker({
-        id: "turns", from: STAGE_START, lasts: 0.4,
-        looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.5 }],
-        pivot: {
-          begins: 0.2, arrives: 0.8, balanced: ["walker"],
-          pivots: hips.map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart("walker", `foot${leg}`) })),
-          faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
-        },
-      })],
+      statements: [
+        // The pivots bear it only while it turns, so it stands on the same places before and after.
+        stand("wait", 0, 0.2),
+        AutoMovieMotionSocial.turnToSpeaker({
+          id: "turns", from: STAGE_START, lasts: 0.4,
+          looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.5 }],
+          pivot: {
+            begins: 0.2, arrives: 0.8, balanced: ["walker"], pivots,
+            faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+          },
+        }),
+        stand("stay", 1, null),
+      ],
     });
     assertNear(played.second("turns/faced"), 1.0, "faced waits for pivot arrival");
     const { y, w } = played.frame("walker", null, 1.0, "left").rotation;

@@ -1,5 +1,8 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieRigidTransform, IAutoMovieStagingMeeting } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingMeeting,
+} from "@automovie/interface";
 
 import type { createTouchStage } from "./createTouchStage.ts";
 
@@ -104,7 +107,11 @@ function passing(a: string, b: string): IAutoMovieStagingMeeting {
   return {
     type: "meeting",
     id: `${a} passes ${b}`,
-    during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+    during: {
+      type: "interval",
+      from: { type: "instant", id: "start" },
+      to: null,
+    },
     a: { bodies: [a] },
     b: { bodies: [b] },
     law: { type: "pass" },

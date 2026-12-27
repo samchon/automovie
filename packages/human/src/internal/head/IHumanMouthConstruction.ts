@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanDentition, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDentition,
+  IAutoMovieHumanOralAnatomy,
+} from "@automovie/interface";
 
 /** What the mouth is placed from and what the placement returns. */
 export namespace IHumanMouthConstruction {

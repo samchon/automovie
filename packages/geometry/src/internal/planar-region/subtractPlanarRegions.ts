@@ -25,10 +25,32 @@ export function subtractPlanarRegions(
     "difference",
   );
   if (!cut.success) return cut;
+  if (openings.length < 2) return cut;
+  const spans = openings.map(({ outer }) => {
+    let left = Infinity;
+    let right = -Infinity;
+    let bottom = Infinity;
+    let top = -Infinity;
+    for (const { x, y } of outer) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      bottom = Math.min(bottom, y);
+      top = Math.max(top, y);
+    }
+    return { left, right, bottom, top };
+  });
   const warnings: IAutoMovieGeometryError[] = [];
   for (const [later, opening] of openings.entries())
     for (let earlier: number = 0; earlier < later; ++earlier) {
-      if (!spansMeet(openings[earlier]!, opening)) continue;
+      const a = spans[earlier]!;
+      const b = spans[later]!;
+      if (
+        a.left >= b.right ||
+        b.left >= a.right ||
+        a.bottom >= b.top ||
+        b.bottom >= a.top
+      )
+        continue;
       const shared: ReturnType<typeof combinePlanarRegions> =
         combinePlanarRegions([openings[earlier]!], [opening], "intersection");
       // A shared area that cannot be bounded is an area too.
@@ -52,22 +74,6 @@ export function subtractPlanarRegions(
       });
     }
   return warnings.length === 0 ? cut : { ...cut, warnings };
-}
-
-/** Whether the extents of two openings overlap along both axes. */
-function spansMeet(
-  a: IAutoMoviePlanarRegion,
-  b: IAutoMoviePlanarRegion,
-): boolean {
-  return (["x", "y"] as const).every((axis): boolean => {
-    const [one, two]: number[][] = [a, b].map(({ outer }): number[] =>
-      outer.map((corner): number => corner[axis]),
-    );
-    return (
-      Math.min(...one!) < Math.max(...two!) &&
-      Math.min(...two!) < Math.max(...one!)
-    );
-  });
 }
 
 /** Area of a region without its holes, in square metres. */

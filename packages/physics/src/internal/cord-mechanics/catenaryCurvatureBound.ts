@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhysicsCordMechanics";
 import type { IFinding } from "../findings/IFinding";
@@ -30,7 +33,11 @@ export function catenaryCurvatureBound(
   const { from, to, length, gravity } = props;
   const producer: string = "AutoMoviePhysicsCordMechanics.catenaryCurvature";
   const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
-  const distance: number = AutoMovieGeometryMath.hypot(delta.x, delta.y, delta.z);
+  const distance: number = AutoMovieGeometryMath.hypot(
+    delta.x,
+    delta.y,
+    delta.z,
+  );
   const scale: number = gravity === undefined
     ? 1
     : Math.max(Math.abs(gravity.x), Math.abs(gravity.y), Math.abs(gravity.z));
@@ -69,34 +76,54 @@ export function catenaryCurvatureBound(
       "Supply a gravity vector with a defined direction.",
     ));
   const findings = warnings.length === 0 ? {} : { warnings };
-  if (errors.length > 0) return { success: false, value: null, errors, ...findings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, ...findings };
   if (length === distance) return { success: true, value: 0, ...findings };
 
   const vertical: IAutoMovieVector3 = gravity === undefined
     ? { x: 0, y: 1, z: 0 }
     : AutoMovieGeometryVector3.normalize({
-        x: gravity.x / scale, y: gravity.y / scale, z: gravity.z / scale,
+        x: gravity.x / scale,
+        y: gravity.y / scale,
+        z: gravity.z / scale,
       });
-  const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(delta, vertical);
-  const wide: number = AutoMovieGeometryMath.hypot(across.x, across.y, across.z);
+  const across: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+    delta,
+    vertical,
+  );
+  const wide: number = AutoMovieGeometryMath.hypot(
+    across.x,
+    across.y,
+    across.z,
+  );
   if (wide === 0) return { success: true, value: Infinity, ...findings };
   const value: number = curvatureOf(length, distance, wide);
   // A finite horizontal span can still give an overflowing curvature.
-  if (value > 0 && value < Infinity) return { success: true, value, ...findings };
+  if (value > 0 && value < Infinity)
+    return { success: true, value, ...findings };
   return {
-    success: false, value: null, ...findings,
-    errors: [createFinding(
-      producer, "range", null, "a representable curvature for a slack span",
-      "The span cannot resolve the curvature at this numerical scale.",
-      "Check the span and cord length.",
-    )],
+    success: false,
+    value: null,
+    ...findings,
+    errors: [
+      createFinding(
+        producer,
+        "range",
+        null,
+        "a representable curvature for a slack span",
+        "The span cannot resolve the curvature at this numerical scale.",
+        "Check the span and cord length.",
+      ),
+    ],
   };
 }
 
 function curvatureOf(length: number, distance: number, wide: number): number {
   // L² - v² = w² + (L - d)(L + d), d the anchor distance. Taking the
   // difference first preserves slack even one representable step above taut.
-  const excess: number = Math.sqrt(((length - distance) / length) * (1 + distance / length));
+  const excess: number = Math.sqrt(
+    ((length - distance) / length) * (1 + distance / length),
+  );
   const ratio: number = (length / wide) * excess;
   // Beyond one reciprocal ulp, sqrt(1 + ratio²) - 1 is bounded by ratio
   // to working precision. Split the root before the ratio can overflow.

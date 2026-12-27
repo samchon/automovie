@@ -1,4 +1,6 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+import type { IAutoMovieResolvedFrame } from "@automovie/interface";
+
 import type { IFrameNames } from "./IFrameNames";
 import type { IMomentReader } from "./IMomentReader";
 import type { IReading } from "./IReading";
@@ -13,6 +15,7 @@ export function entryFrameNames(
 ): IFrameNames {
   return {
     address: reader.address,
+    fixed: (reading.frames ??= fixedNames()),
     bodies: reading.bodies,
     layoutOf: (body: number) => bodyLayout(reading, body),
     momentOf: (moment, segments: Reading.ReadingPath) =>
@@ -21,5 +24,21 @@ export function entryFrameNames(
       ids.flatMap((id: string, index: number): readonly number[] =>
         findStatements(reading, reader, [...segments, index], id),
       ),
+  };
+}
+
+/** A reading owns the index. Only successful names without a surface point are shared. */
+function fixedNames(): NonNullable<IFrameNames["fixed"]> {
+  const bodies = new Map<string, Map<string | undefined, IAutoMovieResolvedFrame>>();
+  return (body, frame, read) => {
+    let names = bodies.get(body);
+    const known = names?.get(frame);
+    if (known) return known;
+    const found = read();
+    if (found !== null) {
+      if (!names) bodies.set(body, (names = new Map()));
+      names.set(frame, found);
+    }
+    return found;
   };
 }

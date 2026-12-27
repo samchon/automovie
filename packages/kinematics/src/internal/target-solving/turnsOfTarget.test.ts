@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieRig,
   IAutoMovieStaging,
@@ -24,6 +25,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
 import { leadTargets } from "./leadTargets";
+import { turnGoals } from "./turnGoals";
 import { turnsOfTarget } from "./turnsOfTarget";
 
 const OPEN = { type: "open" } as const;
@@ -76,6 +78,30 @@ const spin = (ranges: readonly [number, number], count: number, up?: number): Re
 const valuesOf = ({ value }: ReturnType<typeof turnsOfTarget>): readonly number[] => [...value.bodies[0]!.values];
 
 describe("Whole turns on the way to a wanted attitude", (): void => {
+  test("a stronger zero count keeps the hinges at rest in either declaration order", () => {
+    const strong = { ...turns("spindle", "tip", "end", 0, 0), id: "stay", rank: 1 };
+    const weak = { ...turns("spindle", "tip", "end", 0, 1), id: "spin", rank: 2 };
+    for (const goals of [[strong, weak], [weak, strong]])
+      withTimed({
+        ...TRIAL_SETTING, id: "priority", end: atMoment("end"),
+        bodies: [placeBody("spindle", spindle([500, 170]), {}, true)],
+        statements: [momentAt("begin", 0), momentAt("end", 4), ...goals],
+      }, (timed) => {
+        const { pieces } = valueOf(layBase(timed));
+        const pose = valueOf(readPose({
+          passes: timed.passes, staging: timed.staging, pieces, bodies: [0], second: 4, side: "left",
+        }));
+        const missed: unknown[] = [];
+        const answer = turnGoals({
+          ...timed, passes: { ...timed.passes, tell: (finding) => { missed.push(finding.value); } },
+        }, { pieces }, {
+          second: 4, statements: [2, 3], open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+        }, [], pose);
+        assert.deepEqual([...answer.bodies[0]!.values], [0, 0]);
+        assert.deepEqual(missed, [1]);
+      });
+  });
+
   test("the joints turn by the count beside the part that remains, either way about the axis", (): void => {
     for (const [count, up] of [[2, 1], [-3, 1], [2, -1], [0, 1]] as const) {
       const answer = spin([2000, 170], count, up);
@@ -121,5 +147,43 @@ describe("Whole turns in a flight", (): void => {
       near(axis.y, 1, 1e-12, "the axis");
     }
     assert.equal(fly([turns("crate", undefined, "end", 0, 0)]), null);
+  });
+
+  test("each distinct pose is read once and one sweep tells the axes of all hinges", (): void => {
+    const work = (frame: string | undefined, at: string) => withTimed({
+      ...TRIAL_SETTING, id: "flight", end: atMoment("end"),
+      bodies: [placeBody("spindle", spindle([500, 500]))],
+      statements: [momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4), turns("spindle", frame, at, 0, 3)],
+    }, (timed: ITimed) => {
+      const { pieces } = valueOf(layBase(timed));
+      let reads = 0;
+      let sweeps = 0;
+      const observed = pieces.map((piece): IAutoMovieResolvedPieces => ({
+        ...piece,
+        // A pose asks once which links are off, however many joints it reads.
+        get parted(): NonNullable<IAutoMovieResolvedPieces["parted"]> {
+          ++reads;
+          return piece.parted ?? [];
+        },
+      }));
+      const turn = valueOf(turnsOfFlight({
+        ...timed,
+        passes: {
+          ...timed.passes,
+          sweepTree: (props) => {
+            ++sweeps;
+            return timed.passes.sweepTree(props);
+          },
+        },
+      }, { pieces: observed }, 0, { start: 0, end: 4 }));
+      assert.equal(turn?.count, 3);
+      near(turn!.axis.y, 1, 1e-12, "the axis");
+      return { reads, sweeps };
+    });
+    assert.deepEqual([work(undefined, "end"), work("h0Link", "half"), work("tip", "end")], [
+      { reads: 2, sweeps: 1 },
+      { reads: 3, sweeps: 1 },
+      { reads: 2, sweeps: 1 },
+    ]);
   });
 });

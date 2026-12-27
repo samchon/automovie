@@ -19,9 +19,10 @@ import { trailsFrame } from "./trailsFrame";
 /**
  * Tell what a statement compares, and which of it may move for the statement.
  *
- * Between two frames nobody goes to the other unless the author says who leads. A goal and
- * a path of a frame go to their target, which does not come along. An addition on a frame moves
- * that frame, and not the one in whose axes it does so. A frame with a delay goes to nothing.
+ * Between two frames nobody goes to the other unless the author says who leads. The follower of a
+ * table goes to a leader of which alone something is asked. A goal and a path of a frame go to
+ * their target, which does not come along. An addition on a frame moves that frame, and not the one
+ * in whose axes it does so. A frame with a delay goes to nothing.
  *
  * @param roots The numbering, by `numberUnknowns`.
  */
@@ -30,6 +31,7 @@ export function readSources(
   roots: Int32Array,
   resolved: IAutoMovieResolvedStatement,
   atoms: readonly ResolvedAtom[],
+  wished: (body: number) => boolean,
 ): IStatementSources {
   const { statement, frames, sets, bodies } = resolved;
   const sources: IStatementSources = {
@@ -62,18 +64,36 @@ export function readSources(
     case "coupling": {
       // A direction is read between the frames of its relation, and the coordinates by themselves.
       const source: IReadSource = openSource(sources.compared);
+      const leader: IReadSource = { ends: [], unknowns: [], world: false };
+      const follower: IReadSource = { ends: [], unknowns: [], world: false };
       for (const atom of atoms) {
         if (atom.path[0] !== "tie") continue;
+        const side: IReadSource | null = atom.path[1] === "leader"
+          ? leader
+          : atom.path[1] === "follower"
+            ? follower
+            : null;
         addNamed(source, atom);
+        if (side) addNamed(side, atom);
         if (atom.type !== "statement") continue;
         sources.statements.add(atom.statement);
         const { statement: named, frames: ends } = staging.statements[atom.statement]!;
         if (named.type !== "relation") continue;
         const between: IReadSource = openSource(sources.compared);
-        for (const frame of ends.slice(0, 2))
+        for (const frame of ends.slice(0, 2)) {
           addFrameEnds(staging, sources, between, frame);
+          if (side) addFrameEnds(staging, sources, side, frame);
+        }
       }
       sources.lets = "all";
+      // A leader that has a way of its own keeps it. Without one, what moves the follower moves the leader.
+      if (
+        bodiesOf(roots, leader).some(wished) &&
+        !bodiesOf(roots, follower).some(wished)
+      ) {
+        sources.moved = follower;
+        sources.lets = "moved";
+      }
       break;
     }
     case "goal":
@@ -238,6 +258,26 @@ export function readSources(
     if (atom.type === "frame")
       addFrameEnds(staging, sources, source, atom.frame);
   }
+}
+
+/** Numbers of the bodies that own what a source reads. */
+function bodiesOf(
+  roots: Int32Array,
+  { ends, unknowns }: IReadSource,
+): readonly number[] {
+  return [
+    ...ends.map(({ body }) => body),
+    ...unknowns.map((unknown) => {
+      let low: number = 0;
+      let high: number = roots.length - 1;
+      while (high - low > 1) {
+        const middle: number = (high + low) >>> 1;
+        if (roots[middle]! > unknown) high = middle;
+        else low = middle;
+      }
+      return low;
+    }),
+  ];
 }
 
 const FRAME_DIRECTIONS = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;

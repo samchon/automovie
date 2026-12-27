@@ -15,9 +15,6 @@ import { invertMotion } from "../frame-moving/invertMotion";
 import type { ITimed } from "../leg-solving/ITimed";
 import { linkFrame } from "../staging-reporting/linkFrame";
 
-/** Stretches into which the time of the cut is divided. A quarter of a circle leaves its chord by 3 in 1,000 then. */
-const STRETCHES: number = 10;
-
 /**
  * Read the surface that an edge sweeps against the root of a body, as a line that is led along one way.
  *
@@ -100,6 +97,9 @@ export function sweepEdge(
     },
   };
 }
+
+/** Stretches into which the time of the cut is divided. A quarter of a circle leaves its chord by 3 in 1,000 then. */
+const STRETCHES: number = 10;
 
 /** What an edge sweeps, in the frame in which the rest places of the part are stated. */
 interface ISweptEdge

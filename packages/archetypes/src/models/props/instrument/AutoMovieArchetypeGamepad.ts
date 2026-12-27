@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GAMEPAD_BUILD } from "../../../internal/gamepad/GAMEPAD_BUILD";
 import { GAMEPAD_COLORS } from "../../../internal/gamepad/GAMEPAD_COLORS";
 import { GAMEPAD_UNITS } from "../../../internal/gamepad/GAMEPAD_UNITS";
 import { createGamepadArchetype } from "../../../internal/gamepad/createGamepadArchetype";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a dual-handle game controller with sticks and triggers. */
 export namespace AutoMovieArchetypeGamepad {
@@ -24,7 +27,12 @@ export namespace AutoMovieArchetypeGamepad {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createGamepadArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createGamepadArchetype(own, seed),
+      detail,
+      PROP_DETAILS.gamepad,
+    );
   }
 
   /**
@@ -98,7 +106,10 @@ export namespace AutoMovieArchetypeGamepad {
     | "mass";
 
   /** Source location, optional scene ID and every authored dimension. */
-  export interface IParams extends Record<AuthoredDimension, number> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Record<AuthoredDimension, number> {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

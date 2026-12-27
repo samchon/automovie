@@ -19,7 +19,9 @@ export function choiceOf(
       [choice.admits]: admits,
     }: Readonly<Record<string, unknown>> = { ...test };
     if (typeof variable !== "string" || admits === undefined) continue;
-    const values: readonly unknown[] = Array.isArray(admits) ? admits : [admits];
+    const values: readonly unknown[] = Array.isArray(admits)
+      ? admits
+      : [admits];
     const before: ReadonlySet<unknown> | undefined = found.get(variable);
     found.set(
       variable,

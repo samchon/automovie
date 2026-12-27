@@ -20,6 +20,11 @@ export function retimeCorrections(
   const { violations } = checked;
   // A fitted approach can introduce drawing knots even before the first correction.
   if (!violations.some(isRateLimit))
-    return { measured: violations, violations, findings: [] };
-  return limitsBelowAdded(timed, movement, violations, rateCoordinates(checked));
+    return { measured: violations, violations, coordinates: new Int32Array(violations.length).fill(-1), findings: [] };
+  return limitsBelowAdded(
+    timed,
+    movement,
+    violations,
+    rateCoordinates(checked),
+  );
 }

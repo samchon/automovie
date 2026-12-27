@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanDesign, IAutoMovieHumanError } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDesign,
+  IAutoMovieHumanError,
+} from "@automovie/interface";
 
 import { HUMAN_DESIGN_SITES } from "./HUMAN_DESIGN_SITES";
 import type { HumanParameterForm } from "./HumanParameterForm";
@@ -13,7 +16,14 @@ export function readHumanDesignTargets(
 ): unknown {
   const pins: boolean = path.endsWith(".pins");
   if (!Array.isArray(input)) {
-    errors.push(humanParameterError("syntax", path, "a list of sites", "Invalid design rows."));
+    errors.push(
+      humanParameterError(
+        "syntax",
+        path,
+        "a list of sites",
+        "Invalid design rows.",
+      ),
+    );
     return undefined;
   }
   const rows: IRow[] = [];
@@ -31,7 +41,9 @@ export function readHumanDesignTargets(
       return;
     }
     const absolute: boolean = row.mm !== undefined;
-    if (absolute === (row.ratio !== undefined) || absolute === (row.reference !== undefined))
+    if (
+      absolute === (row.ratio !== undefined) || absolute === (row.reference !== undefined)
+    )
       errors.push(humanParameterError("syntax", at, "mm or a ratio and reference",
         "A target needs exactly one length rule."));
     for (const key of ["mm", "ratio"] as const) {

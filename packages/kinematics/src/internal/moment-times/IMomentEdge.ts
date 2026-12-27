@@ -19,6 +19,9 @@ export interface IMomentEdge {
    */
   readonly duration: number;
 
+  /** An upper bound reverses the endpoints, even when they name the same moment. */
+  readonly upper?: boolean;
+
   /** Number of the moment from which it counts. */
   readonly tail: number;
 

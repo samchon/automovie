@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExpression.test.ts` plays `show` through the SDK and asserts the rise/hold/fall envelope, trail lag and linger, blinks, and eye target. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionExpression.test.ts` reads the declaration of `show` for the rise, the hold and the fall, the lag and the linger of what follows, the begin of the blinks and the target of the eyes. It plays no face.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionExpression.ts#AutoMovieMotionExpression.blink
 
@@ -34,7 +34,7 @@ Count and seconds are the author's; shut and open are the two ends of the channe
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExpression.test.ts` plays `blink` through the SDK and asserts the blink count, close/dwell/open timings, and both lids' values. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionExpression.test.ts` reads the declaration of `blink` for the count of its passes and the seconds and values of both lids in one. It plays no blink.
 
-- satisfied: true
+- satisfied: false
 

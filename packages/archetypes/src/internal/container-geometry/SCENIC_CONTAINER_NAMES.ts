@@ -1,6 +1,5 @@
 import type { IScenicContainerInputs } from "./IScenicContainerInputs";
 
-
 /** Readable names for the five scene props. */
 export const SCENIC_CONTAINER_NAMES: Readonly<
   Record<IScenicContainerInputs.Kind, string>

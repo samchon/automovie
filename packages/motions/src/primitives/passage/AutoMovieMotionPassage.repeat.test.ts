@@ -1,0 +1,116 @@
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
+import { AutoMovieKinematicsMomentTimes, AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { onPart } from "../../internal/statement/onPart";
+import { sum } from "../../internal/statement/sum";
+import { readStillRigs } from "../../internal/test/matrix/readStillRigs";
+import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../internal/test/staging/assertNear";
+import { findStatement } from "../../internal/test/staging/findStatement";
+import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { worldAt } from "../../internal/test/staging/worldAt";
+import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
+import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
+
+/** Read names in the actual cycle scopes and solve the declared clock without solving a pose. */
+function schedule(act: IAutoMovieStagingGroup) {
+  const bodies = [
+    placeReacher({ id: "arm", length: 0.4, at: ORIGIN }),
+    placeBox({ id: "table", at: ORIGIN, half: { x: 0.5, y: 0.1, z: 0.5 }, mass: null }),
+  ];
+  const read = AutoMovieKinematicsStagingReading.read({
+    rigs: readStillRigs(bodies.map((body) => ({ body }))),
+    staging: {
+      type: "staging", id: "cycle", gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, report: [],
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 }, bodies,
+      statements: [{ type: "instant", id: STAGE_START.id, at: { type: "second", second: 0 } }, act],
+      end: { type: "instant", id: `${act.id}/end` },
+    },
+  });
+  if (!read.success) assert.fail(JSON.stringify(read.errors));
+  const { moments, durations, statements } = read.value;
+  const times = AutoMovieKinematicsMomentTimes.solve({ moments, durations, events: [], cuts: [], wanted: [], tolerance: 0.001 });
+  if (!times.success) assert.fail(JSON.stringify(times.errors));
+  const { seconds } = times.value;
+  return (id: string) => statements.filter(({ statement }) => statement.id === id)
+    .map(({ from, to }) => [seconds[from]!, seconds[to]!] as const);
+}
+
+const common = { id: "repeat", from: STAGE_START, period: { least: 1, most: 1 }, count: 2 };
+
+test.each([0, 0.25])("contacts and support across a pass end at phase %s", (phase) => {
+  const tip = onPart("arm", "tip");
+  const edge = { over: 0, clear: 0 };
+  for (const span of [
+    { from: 0.8, to: 1.2 }, { from: 1.6, to: 2.4, of: 2 }, { from: 0.8, to: sum(1, 0.2) },
+  ]) {
+    const contact = { ...span, a: onPart("table", "top"), b: tip, begin: edge, end: edge, sets: null };
+    const passage = schedule(AutoMovieMotionPassage.repeat({
+      ...common,
+      parts: [{
+        id: "part", phase, positions: [], contacts: [contact], joints: [],
+        balanced: [{ ...span, bodies: ["arm"] }],
+      }],
+    }));
+    const check = (times: ReturnType<ReturnType<typeof schedule>>) => {
+      assert.equal(times.length, 2);
+      for (const [pass, [from, to]] of times.entries()) {
+        assertNear(from, phase + pass + 0.8, "touch", 1e-9);
+        assertNear(to, phase + (pass ? 2 : 1.2), "release", 1e-9);
+      }
+    };
+    check(passage("partTouch0"));
+    check(passage("partBalance0"));
+    if (phase === 0) {
+      const reach = schedule(AutoMovieMotionReach.repeat({
+        ...common, touches: [contact],
+        places: [{ end: tip, target: worldAt(ORIGIN), share: 0.5, sets: null }],
+      }));
+      check(reach("touch0"));
+    }
+  }
+});
+
+test("two pass numbers that spell the same alias keep two distinct moments", () => {
+  const at = schedule(AutoMovieMotionPassage.repeat({
+    ...common, count: 12, parts: [{
+      id: "voice", phase: 0, contacts: [], joints: [],
+      positions: ["low", "low1"].map((name, i) => ({
+        name, share: i ? 1 : 0.5, named: [], root: null,
+        bends: [{ coordinate: { body: "arm", of: "lift" }, value: i ? 20 : 10 }],
+      })),
+    }],
+  }));
+  for (const [alias, second] of [["low0", 0.5], ["low11", 11.5], ["low11-", 2], ["low111", 12]] as const) {
+    const times = at(alias);
+    assert.equal(times.length, 1);
+    assertNear(times[0]![0], second, alias, 1e-9);
+  }
+});
+
+test.each([1, 32, 64])("a position looks up %i written axes without rescanning the preceding bends", (count) => {
+  let reads = 0;
+  const bends = Array.from({ length: count }, (_, i) => ({
+    coordinate: { body: "arm", get of() { ++reads; return `hinge${i}`; } }, value: 1,
+  }));
+  const root = (id: string) => ({
+    frame: onPart(id), in: worldAt(ORIGIN), place: { x: 0 }, spread: { distance: 0.001, angle: 0.5 },
+  });
+  const act = AutoMovieMotionPassage.repeat({
+    ...common, parts: [{
+      id: "voice", phase: 0, contacts: [], joints: [],
+      positions: [
+        { name: "first", share: 0.5, root: root("arm"), named: [], bends },
+        { name: "second", share: 1, root: root("other"), named: [], bends: [...bends].reverse() },
+      ],
+    }],
+  });
+  const { statements } = findStatement(act, "way/pass", "cycle").members[0]!;
+  const starts = statements.flatMap((one) => one.type === "goal" && one.id.endsWith("second") && one.approach?.from ? [one.id] : []);
+  assert.deepEqual(starts, ["rootsecond"]);
+  assert.ok(reads > 0 && reads <= 12 * count, `${reads} reference reads`);
+});

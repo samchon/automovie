@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentInput } from "./environmentInput";
@@ -176,7 +177,7 @@ test("environmentInput preserves object prop parts and body for environmentObjec
           success: true,
           value: { key: `k-${source.id}`, model: { id: source.id, name: source.id } },
         }),
-        product: (pub: { model: { id: string } }, demand: { type: string }) => {
+        [LENT_PRODUCT]: (pub: { model: { id: string } }, demand: { type: string }) => {
           const s = scenes[pub.model.id]!;
           if (demand.type === "scene") return { success: true, value: s };
           if (demand.type === "fixedParts") return { success: true, value: s.parts.map((p) => p.id) };

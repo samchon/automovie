@@ -30,7 +30,6 @@ export function pairRows(
   { props, ground, statements, bodies, freedoms }: IPoseProblem,
   scene: IMeasuringScene,
   findings: StagedFinding[],
-  read: typeof readSolids = readSolids,
   prunedOut?: IPoseState.IPrunedPair[],
 ): readonly IRankedRow[] {
   const { solids, staging } = props;
@@ -129,23 +128,8 @@ export function pairRows(
     const qy: number = swept.frames[frameOff + 4]!;
     const qz: number = swept.frames[frameOff + 5]!;
     const qw: number = swept.frames[frameOff + 6]!;
-    const q2: number = qx * qx + qy * qy + qz * qz + qw * qw;
-    const validBall: boolean =
-      isFiniteNumber(lx) &&
-      isFiniteNumber(ly) &&
-      isFiniteNumber(lz) &&
-      radius >= 0 &&
-      radius < Infinity &&
-      isFiniteNumber(px) &&
-      isFiniteNumber(py) &&
-      isFiniteNumber(pz) &&
-      isFiniteNumber(qx) &&
-      isFiniteNumber(qy) &&
-      isFiniteNumber(qz) &&
-      isFiniteNumber(qw) &&
-      q2 >= 0.999999 &&
-      q2 <= 1.000001;
-    if (!validBall) {
+    // A solid without an end has no ball around it.
+    if (radius === Infinity) {
       ballCache.set(solid, null);
       return null;
     }
@@ -155,19 +139,12 @@ export function pairRows(
     const dcx: number = lx + qw * tx + qy * tz - qz * ty;
     const dcy: number = ly + qw * ty + qz * tx - qx * tz;
     const dcz: number = lz + qw * tz + qx * ty - qy * tx;
-    const wx: number = px + dcx;
-    const wy: number = py + dcy;
-    const wz: number = pz + dcz;
-    if (!isFiniteNumber(wx) || !isFiniteNumber(wy) || !isFiniteNumber(wz)) {
-      ballCache.set(solid, null);
-      return null;
-    }
     const world: IWorldBall = {
       body,
       local,
-      x: wx,
-      y: wy,
-      z: wz,
+      x: px + dcx,
+      y: py + dcy,
+      z: pz + dcz,
       dcx,
       dcy,
       dcz,
@@ -178,6 +155,22 @@ export function pairRows(
   };
 
   let columnsByBody: Map<number, IMeasuringScene.IColumns> | null = null;
+  // A step bound and a distance derivative use the same sweep. Keep its
+  // original columns only for the links asked for in this call.
+  const byBody = new Map<number, Map<number, Float64Array>>();
+  const readMoves = (body: number, link: number): Float64Array | undefined => {
+    let links = byBody.get(body);
+    const known = links?.get(link);
+    if (known !== undefined) return known;
+    const columns = scene.moves.get(body)?.get(link);
+    if (columns === undefined) return undefined;
+    if (links === undefined) {
+      links = new Map();
+      byBody.set(body, links);
+    }
+    links.set(link, columns);
+    return columns;
+  };
   const moveBoundCache: Map<number, number> = new Map();
   const moveBoundOf = (solid: number, ball: IWorldBall): number => {
     const cached: number | undefined = moveBoundCache.get(solid);
@@ -189,12 +182,14 @@ export function pairRows(
         columnsByBody.set(col.body, col);
       }
     }
-    const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(ball.body);
-    if (own === undefined) {
+    const own: IMeasuringScene.IColumns | undefined = columnsByBody.get(
+      ball.body,
+    );
+    if (own === undefined || own.freedoms.length === 0) {
       moveBoundCache.set(solid, 0);
       return 0;
     }
-    const moves: Float64Array | undefined = scene.moves.get(ball.body)?.get(ball.local);
+    const moves: Float64Array | undefined = readMoves(ball.body, ball.local);
     if (moves === undefined || moves.length < 6 || moves.length % 6 !== 0) {
       moveBoundCache.set(solid, Infinity);
       return Infinity;
@@ -226,20 +221,9 @@ export function pairRows(
           ? DIRECT_SHIFT_FACTOR
           : DIRECT_TURN_FACTOR;
       const maxDelta: number = freedom.scale * freedom.step * stepFactor;
-      if (
-        speed >= 0 &&
-        speed < Infinity &&
-        maxDelta >= 0 &&
-        maxDelta < Infinity
-      ) {
-        total += speed * maxDelta;
-      } else {
-        moveBoundCache.set(solid, Infinity);
-        return Infinity;
-      }
+      total += speed * maxDelta;
     }
-    const bound: number =
-      total >= 0 && total < Infinity ? total * (1 + FP_EPSILON) : Infinity;
+    const bound: number = total * (1 + FP_EPSILON);
     moveBoundCache.set(solid, bound);
     return bound;
   };
@@ -255,7 +239,17 @@ export function pairRows(
     string,
     { readonly most: number; readonly tolerance: number; row?: number }
   > = new Map();
+  /** Metres that one step can bring a solid. One without an end that moves can come from anywhere. */
+  const stepOf = (solid: number): number => {
+    const ball: IWorldBall | null = ballOf(solid);
+    if (ball !== null) return moveBoundOf(solid, ball);
+    const body: number = bodyOfSolid(first, solid);
+    return scene.columns.some((one) => one.body === body) ? Infinity : 0;
+  };
+  /** Metres beside its gap beyond which every bounded pair is met behind any step, or infinite where one asks for its distance. */
+  let cutoff: number = prunedOut === undefined ? Infinity : 0;
   const boundedEntries: {
+    readonly number: number;
     readonly own: readonly number[];
     readonly asked: IAskedRange;
     readonly tolerance: number;
@@ -266,6 +260,7 @@ export function pairRows(
     if (rawOwn.length === 0) continue;
     if (asked.most < Infinity) {
       for (let i: number = 0; i < rawOwn.length; ++i) {
+        if (pairs[rawOwn[i]!]!.selected) continue;
         const key: string = pairKey(pairs[rawOwn[i]!]!.pair);
         const prev = boundedMost.get(key);
         if (
@@ -279,11 +274,6 @@ export function pairRows(
     let own: readonly number[] = rawOwn;
     if (
       prunedOut !== undefined &&
-      tolerance > 0 &&
-      tolerance < Infinity &&
-      slack >= 0 &&
-      slack < Infinity &&
-      asked.least < Infinity &&
       (rawOwn.length > 1 || asked.most === Infinity)
     ) {
       const lbs: Float64Array = new Float64Array(rawOwn.length);
@@ -303,18 +293,14 @@ export function pairRows(
         const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
         const rSum: number = bA.r + bB.r;
         const fpMargin: number = FP_EPSILON * (1 + dist + rSum);
-        const lb: number = dist - rSum - fpMargin;
-        const ub: number = dist + rSum + fpMargin;
-        if (isFiniteNumber(lb) && isFiniteNumber(ub)) {
-          lbs[i] = lb;
-          provable[i] = 1;
-          ballsA[i] = bA;
-          ballsB[i] = bB;
-          if (ub < minUB) minUB = ub;
-        }
+        lbs[i] = dist - rSum - fpMargin;
+        provable[i] = 1;
+        ballsA[i] = bA;
+        ballsB[i] = bB;
+        minUB = Math.min(minUB, dist + rSum + fpMargin);
       }
       const needsNearest: boolean = asked.most < Infinity;
-      const canPrune: boolean = !needsNearest || isFiniteNumber(minUB);
+      const canPrune: boolean = !needsNearest || minUB < Infinity;
       if (canPrune) {
         const hasLower: boolean = asked.least > -Infinity;
         const baseLower: number = hasLower
@@ -335,13 +321,9 @@ export function pairRows(
             }
             if (lbs[i]! > baseLower) {
               const pair = pairs[pairIdx]!.pair;
-              const moveBound: number =
-                moveBoundOf(pair.a, ballsA[i]!) +
-                moveBoundOf(pair.b, ballsB[i]!);
               if (
-                moveBound >= 0 &&
-                moveBound < Infinity &&
-                lbs[i]! > baseLower + moveBound
+                lbs[i]! >
+                  baseLower + moveBoundOf(pair.a, ballsA[i]!) + moveBoundOf(pair.b, ballsB[i]!)
               ) {
                 prunedOut.push({
                   rank: pairs[pairIdx]!.rank,
@@ -359,24 +341,53 @@ export function pairRows(
     }
     if (own.length === 0) continue;
     for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
-    boundedEntries.push({ own, asked, tolerance });
+    boundedEntries.push({ number, own, asked, tolerance });
+    // A bounded distance alone that one step cannot reach needs no more than a proof that it is far enough.
+    if (asked.most < Infinity || asked.least === -Infinity) cutoff = Infinity;
+    for (let i: number = 0; i < own.length && cutoff < Infinity; ++i) {
+      const { pair } = pairs[own[i]!]!;
+      cutoff = pair.type === "inside" ? Infinity : Math.max(
+        cutoff,
+        asked.least + slack + AT_BOUND * tolerance + stepOf(pair.a) + stepOf(pair.b) - pair.gap,
+      );
+    }
   }
   let shared: readonly ISolidGap[] | null = null;
   if (allBounded.length > 0) {
     const before: number = findings.length;
-    const gaps: readonly ISolidGap[] = read(
+    let gaps: readonly ISolidGap[] = readSolids(
       scene,
       solids,
       allBounded,
-      null,
+      cutoff === Infinity ? null : cutoff,
       findings,
+      undefined,
+      readMoves,
     );
+    if (cutoff < Infinity) {
+      if (findings.length > before) {
+        // Beside a pair that has no distance, a far one could not be told from it.
+        findings.length = before;
+        gaps =
+          readSolids(scene, solids, allBounded, null, findings, undefined, readMoves);
+      } else {
+        gaps =
+          gaps.filter(({ pair, distance, exact }) => exact || distance < gapOf(pair) + cutoff);
+        let there: number = 0;
+        for (const { number, own } of boundedEntries)
+          for (const pair of own)
+            if (gaps[there]?.pair === pair) ++there;
+            else prunedOut!.push({ rank: pairs[pair]!.rank, statement: number, pair });
+        prunedOut!.sort((a, b) => a.statement - b.statement || a.pair - b.pair);
+      }
+    }
     // An upper-only request for several pairs can omit the Jacobian of all
     // but its nearest one. A kept distance always needs the full derivative.
     if (
       kept.length > 0 &&
       findings.length === before &&
       gaps.length === allBounded.length &&
+      !allBounded.some((number) => pairs[number]!.selected) &&
       boundedEntries.every(({ own, asked }) => own.length === 1 || asked.least > -Infinity)
     )
       shared = gaps;
@@ -395,7 +406,12 @@ export function pairRows(
         }
       }
       for (const row of boundSolids(stmtGaps, gapOf, asked, slack, tolerance)) {
-        if (kept.length > 0 && row.asked.most < Infinity && row.asked.least === -Infinity) {
+        if (
+          kept.length > 0 &&
+          !pairs[row.pair]!.selected &&
+          row.asked.most < Infinity &&
+          row.asked.least === -Infinity
+        ) {
           const cap = boundedMost.get(pairKey(pairs[row.pair]!.pair));
           if (cap?.most === row.asked.most && cap.tolerance === tolerance)
             cap.row = found.length;
@@ -405,45 +421,50 @@ export function pairRows(
     }
   }
 
-  const near: number = slack +
-    bodies.reduce((
-    most: number,
-    { reach },
-  ): number => Math.max(most, reach), 0);
   if (kept.length > 0) {
-    let keptQuery: readonly number[] = kept;
-    if (prunedOut !== undefined && near >= 0 && near < Infinity) {
-      const filtered: number[] = [];
-      for (let i: number = 0; i < kept.length; ++i) {
-        const pairIdx: number = kept[i]!;
-        const pair = pairs[pairIdx]!.pair;
-        if (pair.type === "apart" && isFiniteNumber(pair.gap)) {
-          const bA: IWorldBall | null = ballOf(pair.a);
-          const bB: IWorldBall | null = ballOf(pair.b);
-          if (bA !== null && bB !== null) {
-            const dx: number = bA.x - bB.x;
-            const dy: number = bA.y - bB.y;
-            const dz: number = bA.z - bB.z;
-            const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            const rSum: number = bA.r + bB.r;
-            const fpMargin: number = FP_EPSILON * (1 + dist + rSum);
-            if (dist - rSum - fpMargin > pair.gap + near) continue;
-          }
+    const distanceTolerance = staging.staging.tolerance.distance;
+    const near = slack +
+      bodies.reduce((most, { reach }) => Math.max(most, reach), 0);
+    // Joint and site reach alone omits solids offset from a turning link.
+    // Keep the original neighbourhood and also every gap one step can close.
+    let reading = near;
+    const keptQuery: number[] = [];
+    for (const index of kept) {
+      const { pair } = pairs[index]!;
+      const limit = pair.type === "inside"
+        ? Infinity
+        : Math.max(
+            near,
+            slack + AT_BOUND * distanceTolerance + stepOf(pair.a) + stepOf(pair.b),
+          );
+      if (prunedOut !== undefined && limit < Infinity) {
+        const a = ballOf(pair.a);
+        const b = ballOf(pair.b);
+        if (a !== null && b !== null) {
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dz = a.z - b.z;
+          const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const radii = a.r + b.r;
+          const margin = FP_EPSILON * (1 + distance + radii);
+          if (distance - radii - margin > pair.gap + limit) continue;
         }
-        filtered.push(pairIdx);
       }
-      keptQuery = filtered;
+      keptQuery.push(index);
+      reading = Math.max(reading, limit);
     }
     if (keptQuery.length > 0) {
       // An exact directed witness and its derivative belong to this pose.
       // A kept row may use them strictly inside its own near cutoff, even
       // when the two requests contain other pairs or have different orders.
-      const close: readonly ISolidGap[] = keptGaps(keptQuery, shared, near);
-      const distanceTolerance: number = staging.staging.tolerance.distance;
+      const close: readonly ISolidGap[] = keptGaps(
+        keptQuery,
+        shared,
+        near,
+        reading,
+      );
       if (boundedMost.size === 0) {
-        boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(
-          add,
-        );
+        boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(add);
       } else {
         for (let i: number = 0; i < close.length; ++i) {
           const one: ISolidGap = close[i]!;
@@ -490,15 +511,28 @@ export function pairRows(
     query: readonly number[],
     boundedGaps: readonly ISolidGap[] | null,
     cutoff: number,
+    reading: number,
   ): readonly ISolidGap[] {
-    const fresh = (numbers: readonly number[], skipped?: readonly number[]): readonly ISolidGap[] =>
-      read(scene, solids!, numbers, cutoff, findings, skipped).filter(
-        ({ pair, distance, exact }) => exact || distance <= gapOf(pair) + cutoff,
+    const fresh = (
+      numbers: readonly number[],
+      skipped?: readonly number[],
+    ): readonly ISolidGap[] =>
+      readSolids(
+        scene,
+        solids!,
+        numbers,
+        reading === Infinity ? null : reading,
+        findings,
+        skipped,
+        readMoves,
       );
     if (boundedGaps === null || cutoff < 0) return fresh(query);
     // The bounded read had no cutoff. Only the kept gap limits reuse of
     // its exact distance, even when the two declarations differ.
-    if (boundedGaps.length === query.length && boundedGaps.every(({ pair, distance, exact }, index) => {
+    if (boundedGaps.length === query.length && boundedGaps.every((
+      { pair, distance, exact },
+      index,
+    ) => {
       const a = pairs[pair]!.pair;
       const b = pairs[query[index]!]!.pair;
       return exact && a.type === b.type && a.a === b.a && a.b === b.b &&
@@ -527,7 +561,9 @@ export function pairRows(
       return null;
     });
     if (needed.length === query.length) return fresh(query);
-    const measured: readonly ISolidGap[] = needed.length === 0 ? [] : fresh(needed, skipped);
+    const measured: readonly ISolidGap[] = needed.length === 0
+      ? []
+      : fresh(needed, skipped);
     // A missing or proven-far pair has no reading. Do not advance over
     // the next returned row until its original declaration is reached.
     const out: ISolidGap[] = [];
@@ -535,15 +571,11 @@ export function pairRows(
     for (let i = 0; i < query.length; ++i) {
       const match: ISolidGap | null | undefined = matched[i];
       if (match) out.push(match);
-      else if (measured[cursor]?.pair === query[i]) out.push(measured[cursor++]!);
+      else if (measured[cursor]?.pair === query[i])
+        out.push(measured[cursor++]!);
     }
     return out;
   }
-}
-
-/** Positive finite number guard (rejects NaN and ±Infinity). */
-function isFiniteNumber(value: number): boolean {
-  return value > -Infinity && value < Infinity;
 }
 
 const RADIAN: number = Math.PI / 180;

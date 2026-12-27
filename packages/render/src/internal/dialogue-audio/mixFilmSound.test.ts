@@ -1,4 +1,4 @@
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,7 +8,6 @@ import type {
   IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
-import { lowerFilmEventSound } from "../production-scheduling/lowerFilmEventSound";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { mixFilmSound } from "./mixFilmSound";
@@ -17,7 +16,7 @@ describe("mixFilmSound", (): void => {
   /** A 1 kHz tone of amplitude 0.25, about -16 LUFS, inside the mix's correction. */
   const speech: Float32Array = Float32Array.from(
     { length: 24_000 },
-    (_: unknown, index: number): number => 0.25 * Math.sin((2 * Math.PI * 1000 * index) / 48_000),
+    (_: unknown, index: number): number => 0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
   );
   const line = createDialogueReceiptFixture({ line: "l1", text: "hello", samples: speech, sampleRate: 48_000 });
   const tone = createDialogueReceiptFixture({ line: "cue", text: "x", samples: new Float32Array(48_000).fill(0.1), sampleRate: 48_000 });
@@ -58,11 +57,11 @@ describe("mixFilmSound", (): void => {
     timeSeconds: 14 / 24,
     emitter: { x: 1, y: 0, z: -2 },
     listener: { x: 0, y: 0, z: 0 },
-    distanceMeters: Math.hypot(1, 2),
+    distanceMeters: AutoMovieGeometryMath.hypot(1, 2),
     memberCount: 1,
     spreadRadiusMeters: 0,
     densityGain: 1,
-    pan: 1 / Math.hypot(1, 2),
+    pan: 1 / AutoMovieGeometryMath.hypot(1, 2),
     attenuation: 1 / (1 + 0.08 * 5),
     contact: { participants: [{ subject: "door", material: "wood", edges: [0.9, 0.045, 0.045] }], impactSpeed: 2 },
     seed: 7,
@@ -140,7 +139,10 @@ describe("mixFilmSound", (): void => {
   function energy(wav: Uint8Array, from: number, to: number): number {
     const view: DataView = new DataView(wav.buffer, wav.byteOffset + 44, wav.byteLength - 44);
     let sum: number = 0;
-    for (let offset: number = from * 2000 * 4; offset < to * 2000 * 4; offset += 2) sum += view.getInt16(offset, true) ** 2;
+    for (let offset: number = from * 2000 * 4; offset < to * 2000 * 4; offset += 2) {
+      const sample: number = view.getInt16(offset, true);
+      sum += sample * sample;
+    }
     return sum;
   }
 
@@ -185,21 +187,6 @@ describe("mixFilmSound", (): void => {
     assert.deepEqual(reads.filter((path: string): boolean => path === "cue.wav"), ["cue.wav"]);
   });
 
-  test("places a retained event only on the incoming side at 30000/1001 fps", (): void => {
-    const cut: number = 7 / (30_000 / 1001);
-    const source = {
-      shot: "knock",
-      events: [{ id: "tap", seconds: cut }],
-    } as const;
-    const prepared = lowerFilmEventSound(createTestProduction([
-      { ...source, duration: cut },
-      { ...source, start: cut, duration: 1.001 - cut },
-    ], { numerator: 30_000, denominator: 1001 }));
-    assert(prepared.success);
-    assert.deepEqual(prepared.value.events.map(({ id, frame }) => [id, frame]),
-      [["1:knock:tap", 7]]);
-  });
-
   test("starts an event on the sample of its frame at 30000/1001 fps", async (): Promise<void> => {
     const mixed: IAutoMovieMixFilmSound.IResult = requireVideoValue(await mixFilmSound({
       sound: { lines: [], cues: [], speakers: [] },
@@ -220,7 +207,7 @@ describe("mixFilmSound", (): void => {
     // of the played trim. The tone gives the master a sustained level.
     const samples: Float32Array = new Float32Array(44_100);
     for (let i: number = 22_050; i < samples.length; ++i)
-      samples[i] = 0.1 * Math.sin(2 * Math.PI * 1000 * i / 44_100);
+      samples[i] = 0.1 * AutoMovieGeometryMath.sin(2 * Math.PI * 1000 * i / 44_100);
     samples[33_075] = 0.3;
     const bytes: Uint8Array = createDialogueReceiptFixture({
       line: "pulse", text: "pulse", samples, sampleRate: 44_100,

@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import { landingLinks } from "../frame-reading/landingLinks";
 import { massGroup } from "../frame-reading/massGroup";
 import { sweepTree } from "../tree-sweep/sweepTree";
 import type { IMeasuringGround } from "./IMeasuringGround";
@@ -21,8 +22,9 @@ import type { StatementAsk } from "./StatementAsk";
  * common mass is not known is swept without it, so that its frames still have their places.
  * Whoever reads the mass tells what is missing.
  *
- * @param velocities Whether links get the velocities of a pose that has rates.
- * @param derivativeBodies Bodies with unknowns. Known rates also need columns for drift.
+ * @param velocities Whether links get the velocities of a pose that has rates. Those of a body with
+ *   unknowns come from its columns, because only a part of its freedoms may be known.
+ * @param derivativeBodies Bodies with unknowns. Only their links need a column for each freedom.
  * @param knownMasses Optional read-only table of precomputed link masses per body index.
  * @param plan Optional precomputed per-body link lists and mass flags (must match current `asks`).
  * @param asks Optional statement asks to traverse directly without allocating intermediate frame arrays.
@@ -58,7 +60,8 @@ export function sweepBodies(
       }
     };
     const visit = (frame: IAutoMovieResolvedFrame): void => {
-      if (frame.type === "fixed" && frame.body >= 0) add(frame.body, frame.link);
+      if (frame.type === "fixed" && frame.body >= 0)
+        add(frame.body, frame.link);
       if (
         frame.type !== "derived" ||
         frame.rule.type === "held" ||
@@ -69,6 +72,7 @@ export function sweepBodies(
       if (frame.rule.type === "mass")
         for (const body of massGroup(relations, frame.bodies))
           wantsMassFlag![body] = 1;
+      for (const [body, link] of landingLinks(frame, bodies)) add(body, link);
       for (let i: number = 0; i < frame.of.length; ++i) visit(frame.of[i]!);
     };
     for (let i: number = 0; i < frames.length; ++i) visit(frames[i]!);
@@ -146,9 +150,7 @@ export function sweepBodies(
           if (mask[link] === 1) asked[pos++] = link;
       }
     }
-    const wantsDerivatives: boolean =
-      derivativeBodies?.has(one.body) === true ||
-      (!velocities && one.velocity !== null && one.rates !== null);
+    const wantsDerivatives: boolean = derivativeBodies?.has(one.body) === true;
     const rig = bodies[one.body]!.rig;
     const precomputed: readonly IAutoMovieRigMass[] | undefined =
       wantsMass ? knownMasses?.get(one.body) : undefined;
@@ -163,7 +165,7 @@ export function sweepBodies(
           links: asked,
           ...(wantsDerivatives ? { derivatives: asked } : {}),
           mass,
-          velocities: velocities && one.velocity !== null && one.rates !== null,
+          velocities: velocities && !wantsDerivatives && one.velocity !== null && one.rates !== null,
         },
       },
     );

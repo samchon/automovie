@@ -48,7 +48,12 @@ const SIDE_ROWS = [
     id: "leftLittle",
     out: LEFT,
     up: true,
-    keys: ["leftLittleKey1", "leftLittleKey2", "leftLittleKey3", "leftLittleKey4"],
+    keys: [
+      "leftLittleKey1",
+      "leftLittleKey2",
+      "leftLittleKey3",
+      "leftLittleKey4",
+    ],
   },
   {
     id: "rightLittle",
@@ -103,7 +108,11 @@ export function declareSaxophone(
       cast: {
         from: {
           part: null,
-          offset: { x: scaled(out.x, bodyDiameter), y, z: scaled(out.z, bodyDiameter) },
+          offset: {
+            x: scaled(out.x, bodyDiameter),
+            y,
+            z: scaled(out.z, bodyDiameter),
+          },
         },
         toward: { x: -out.x, y: 0, z: -out.z },
       },
@@ -185,7 +194,9 @@ export function declareSaxophone(
           ...sideRodAt(build.sideKeys[id], row.out),
           facing: {
             out: { x: row.out.x, y: 0, z: row.out.z },
-            along: { to: sideRodAt(build.sidePosts[row.id][row.up ? 1 : 0], row.out) },
+            along: {
+              to: sideRodAt(build.sidePosts[row.id][row.up ? 1 : 0], row.out),
+            },
           },
         },
         diameter: keyDiameter,

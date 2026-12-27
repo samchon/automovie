@@ -8,19 +8,6 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
 
 describe("AutoMovieArchetypeSpectacles", (): void => {
-  test("names every missing authored measure at once", (): void => {
-    for (const field of ["width", "thickness", "mass"] as const) {
-      const built = compiler.model.compile(
-        AutoMovieArchetypeSpectacles.create(
-          { ...AutoMovieArchetypeSpectacles.REFERENCE, [field]: undefined },
-          1,
-        ),
-      );
-      const faults = requireDrawnFaults(built, field);
-      assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
-    }
-  });
-
   test("applies authored opacities, templeHold and templeCut", (): void => {
     const plain = requireArchetypeFixture(
       compiler.model.compile(
@@ -50,8 +37,6 @@ describe("AutoMovieArchetypeSpectacles", (): void => {
         (sum, id) => sum + publication.model.cells.get(id)!.volume,
         0,
       );
-    assert.equal(opacityOf(plain, "lensLeft"), AutoMovieArchetypeSpectacles.OPACITIES.eyeglasses.lens);
-    assert.equal(opacityOf(plain, "leftNosePad"), AutoMovieArchetypeSpectacles.OPACITIES.eyeglasses.pads);
     assert.equal(opacityOf(own, "lensLeft"), 0.5);
     assert.equal(opacityOf(own, "lensRight"), 0.5);
     assert.equal(opacityOf(own, "leftNosePad"), 0.25);

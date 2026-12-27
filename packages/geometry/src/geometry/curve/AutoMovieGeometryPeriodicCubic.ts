@@ -2,17 +2,15 @@ import { createPeriodicCubic } from "../../internal/periodic-cubic/createPeriodi
 import type { IAutoMoviePeriodicCubic } from "../construction/IAutoMoviePeriodicCubic";
 
 /**
- * The existing periodic cubic's value reader and a local outward range.
- * Preparation and reading retain the original 64 Jacobi sweeps and literal
- * expression. Range conversion encloses that computed reader, not an exact
- * solution of the infinite-precision cyclic equations or tight extrema.
+ * The periodic cubic through equally spaced controls: a value reader and an outward range.
+ * The range encloses the computed reader, not the exact solution of the cyclic
+ * equations, and its ends need not be extrema.
  */
 export namespace AutoMovieGeometryPeriodicCubic {
   /**
-   * Prepare the same cyclic curvature solve once for both current consumers.
-   * Values contain at least three finite controls and remain unchanged for the
-   * reader lifetime. Value reading retains the original caller-owned admission;
-   * range validates those premises and its finite proof arithmetic explicitly.
+   * Solve the cyclic curvatures once for both readers.
+   *
+   * @param values Three controls or more, which stay unchanged as long as the readers are used.
    */
   export function create(
     values: readonly number[],

@@ -15,7 +15,6 @@ import type {
 
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
-import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -75,12 +74,27 @@ function buildWalkwayRecord(count: number): IModelRecord {
     input,
     (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
       issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
-    digestTestContent,
     issues,
   );
   assert.equal(issues.errors.length, 0);
   return record;
 }
+
+test("a batch reads only the state of a prepared table and keeps its neighbour's finding", () => {
+  const reader = modelReader(buildWalkwayRecord(1), { tables: ["state"], sites: [] });
+  let skipped = 0;
+  let measured = 0;
+  const [absent, active] = reader.batch([
+    { type: "pose", get state() { ++skipped; return { travel_0: [0.75] }; } },
+    { type: "state", get state() { ++measured; return { travel_0: [0.25] }; } },
+  ] as const);
+  assert.equal(skipped, 0);
+  assert.equal(measured, 1);
+  assert.ok(!absent.success);
+  assert.deepEqual(absent.errors.map(({ reason }) => reason), ["Unprepared table."]);
+  assert.ok(active.success);
+  assert.deepEqual(active.value.state.travel_0, [0.25]);
+});
 
 function testCarriage(
   size: number, lines: readonly IAutoMovieModelLine[], indices?: readonly number[],
@@ -100,7 +114,7 @@ function testCarriage(
     lines, ...(indices && { indices: { lines: indices } }), materials: [], fragments: [], images: [], physics: null,
   };
   const record: IModelRecord = assembleModel(input, (shape, physical, index) =>
-    issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues);
+    issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), issues);
   return { record, issues };
 }
 
@@ -482,6 +496,47 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     assert.ok(Math.abs(secondCoupled.value!.frame.translation.x - 0.7) < 1e-12);
   });
 
+  test("places the kept drawings in every pose and every reposed model without a copy", (): void => {
+    const record: IModelRecord = buildWalkwayRecord(2);
+    const kept = record.model.parts.map(({ geometry }) => geometry);
+    const reader: IAutoMovieModelReader = modelReader(record, { tables: ["pose", "repose"], sites: [] });
+    const reads: readonly (readonly IAutoMovieModelPart[])[] = [0, 0.3, 0.6].map((travel) => {
+      const sample = reader.read({ type: "pose", state: { travel_0: [travel] } });
+      assert.ok(sample.success);
+      const { parts } = sample.value;
+      assert.ok(Math.abs(parts[0]!.transform!.translation.x - travel) < 1e-12);
+      return parts;
+    });
+    const reposed = reader.read({ type: "repose", contacts: {} });
+    assert.ok(reposed.success);
+    for (const parts of [...reads, reposed.value.model.parts])
+      parts.forEach(({ geometry }, i) => assert.equal(geometry, kept[i]));
+  });
+
+  test("looks through a kept drawing once, however often its poses are read", (): void => {
+    const base: IModelRecord = buildWalkwayRecord(1);
+    let walks: number = 0;
+    const geometry: IAutoMovieModelPart["geometry"] = {
+      type: "mesh",
+      mesh: {
+        get positions(): number[] {
+          ++walks;
+          return [0, 0, 0, 1, 0, 0, 0, 1, 0];
+        },
+        normals: null, uvs: null, indices: null, skin: null,
+      },
+    };
+    const record: IModelRecord = {
+      ...base,
+      model: { ...base.model, parts: base.model.parts.map((part) => ({ ...part, geometry })) },
+    };
+    const reader: IAutoMovieModelReader = modelReader(record, { tables: ["pose", "repose"], sites: [] });
+    for (const travel of [0, 0.3])
+      assert.ok(reader.read({ type: "pose", state: { travel_0: [travel] } }).success);
+    assert.ok(reader.read({ type: "repose", contacts: {} }).success);
+    assert.equal(walks, 1);
+  });
+
   test("resolves statedRig channels, periodic/oneWay/push couplings, freedoms, multi-form surfaces, line extents, and merged fill rooms", (): void => {
     const issues: ModelIssues = new ModelIssues();
     const record: IModelRecord = assembleModel(
@@ -622,7 +677,6 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       },
       (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
         issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
-      digestTestContent,
       issues,
     );
     assert.equal(issues.errors.length, 0);

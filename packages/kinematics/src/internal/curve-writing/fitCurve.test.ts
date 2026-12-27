@@ -6,8 +6,15 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IFittedBefore } from "./IFittedBefore";
 import { fitCurve } from "./fitCurve";
 import { fitTurning } from "./fitTurning";
+
+/** The components of a movement at one second with their change per second. */
+interface INumbers {
+  readonly values: readonly number[];
+  readonly rates: readonly number[];
+}
 
 /** A tremor of 1 mm at 40 rad/s, whose speed is up to 0.04 m/s. */
 const [WIDTH, FREQUENCY]: readonly [number, number] = [0.001, 40];
@@ -18,7 +25,7 @@ function fit(tolerance: number, rate?: number): IAutoMovieStagedCurve {
     kind: "scalar", seconds: [0, 1], tolerance, ...(rate === undefined ? {} : { rate }), name: "A tremor", tell: ({ reason }) => assert.fail(reason),
     read: (second) => ({
       success: true,
-      value: { values: Float64Array.of(WIDTH * Math.sin(FREQUENCY * second)), rates: Float64Array.of(WIDTH * FREQUENCY * Math.cos(FREQUENCY * second)) },
+      value: { values: Float64Array.of(WIDTH * AutoMovieGeometryMath.sin(FREQUENCY * second)), rates: Float64Array.of(WIDTH * FREQUENCY * AutoMovieGeometryMath.cos(FREQUENCY * second)) },
     }),
   });
   assert.ok(curve.success);
@@ -30,11 +37,62 @@ function missedBy(curve: IAutoMovieStagedCurve): number {
   const [value, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(1), new Float64Array(1)];
   return Math.max(...Array.from({ length: 1000 }, (_, index) => {
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, index / 1000, "right", value, rate, 0);
-    return Math.abs(rate[0]! - WIDTH * FREQUENCY * Math.cos((FREQUENCY * index) / 1000));
+    return Math.abs(rate[0]! - WIDTH * FREQUENCY * AutoMovieGeometryMath.cos((FREQUENCY * index) / 1000));
   }));
 }
 
 describe("A curve of a movement that is known at every second", (): void => {
+  test("a movement at rest at both ends and the middle can still miss by two millimetres", (): void => {
+    const fitted = fitCurve({
+      kind: "scalar", seconds: [0, 1], tolerance: 0.001, name: "Two rises", tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        const q: number = t * (1 - t) * (t - 0.5);
+        const rate: number = (1 - 2 * t) * (t - 0.5) + t * (1 - t);
+        return { success: true, value: { values: Float64Array.of(q * q), rates: Float64Array.of(2 * q * rate) } };
+      },
+    });
+    assert.ok(fitted.success);
+    for (const t of [0.25, 0.75]) {
+      const value = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(fitted.value, t, "right", value, new Float64Array(1), 0);
+      assert.ok(Math.abs(value[0]! - 9 / 4096) <= 0.001);
+    }
+  });
+
+  test("is read anew only between the seconds in which it moves otherwise than before", (): void => {
+    const reads: number[] = [];
+    // An attitude that turns slowly, and between the first and the second second `turns` whole times more.
+    const lay = (turns: number, seconds: readonly number[], before?: IFittedBefore<IAutoMovieStagedCurve>): IAutoMovieStagedCurve => {
+      reads.length = 0;
+      const curve = fitCurve({
+        kind: "attitude", seconds, tolerance: 1e-4, name: "A turn", tell: ({ reason }) => assert.fail(reason), ...(before === undefined ? {} : { before }),
+        read: (second) => {
+          reads.push(second);
+          const u: number = 1 < second && second <= 2 ? second - 1 : 0;
+          const half: number = 0.15 * second + (second === 2 ? 0 : Math.PI * turns * u * u * (3 - 2 * u));
+          const rate: number = 0.15 + Math.PI * turns * 6 * u * (1 - u);
+          return { success: true, value: { values: Float64Array.of(0, AutoMovieGeometryMath.sin(half), 0, AutoMovieGeometryMath.cos(half)), rates: Float64Array.of(0, rate * AutoMovieGeometryMath.cos(half), 0, -rate * AutoMovieGeometryMath.sin(half)) } };
+        },
+      });
+      assert.ok(curve.success);
+      return curve.value;
+    };
+    const plain = ({ times, coefficients }: IAutoMovieStagedCurve): readonly (readonly number[])[] => [[...times], Array.from(coefficients, (one) => one + 0)];
+    const seconds: readonly number[] = [0, 0.5, 1, 2, 3, 4];
+    const quiet: IAutoMovieStagedCurve = lay(0, seconds);
+    const isSame = (start: number, end: number): boolean => end <= 1 || 2 <= start;
+    // One whole turn brings the other form of every later attitude, two bring the same one.
+    for (const turns of [1, 2])
+      for (const next of [seconds, [0, 0.5, 1, 1.5, 2, 3, 4], [0, 1, 2, 3, 4]]) {
+        const fresh: IAutoMovieStagedCurve = lay(turns, next);
+        const again: IAutoMovieStagedCurve = lay(turns, next, { seconds, curves: quiet, isSame });
+        assert.deepEqual(plain(again), plain(fresh));
+        // Neighbours that did not stand beside each other before are written anew as well.
+        const [from, to]: readonly [number, number] = next.includes(0.5) ? [1, 2] : [0, 2];
+        assert.ok(reads.length > 0 && reads.every((second) => from <= second && second <= to), String(reads));
+      }
+  });
+
   test("rounding a tiny displacement cannot reverse or bend the fitted velocity", (): void => {
     const start = 1;
     const length = 4 * Number.EPSILON;
@@ -64,12 +122,82 @@ describe("A curve of a movement that is known at every second", (): void => {
     }
   });
 
+  describe("between two knots that differ by rounding", (): void => {
+    // Two limbs of a body have a knot there, each found for itself.
+    const [first, second]: readonly [number, number] = [0.4, 0.4 + 5e-14];
+    // Numbers that come through a chain of links are rounded as its frames are, also beside zero.
+    const chained = (value: number): number => value + 8 - 8;
+    const SPEED = 0.3;
+    const { cos, sin } = AutoMovieGeometryMath;
+    const places = (x: number, z: number) => (time: number): INumbers => ({
+      values: [x + SPEED * time, 0.5, z - SPEED * time], rates: [SPEED, 0, -SPEED],
+    });
+    const lay = (kind: IAutoMovieStagedCurve["kind"], movement: (time: number) => INumbers): IAutoMovieStagedCurve => {
+      const fitted = fitCurve({
+        kind, seconds: [0, first, second, 1], tolerance: 1e-3, shortest: 1e-3, name: "A chain", tell: ({ reason }) => assert.fail(reason),
+        read: (time) => {
+          const { values, rates } = movement(time - first);
+          return { success: true, value: { values: Float64Array.from(values, chained), rates: Float64Array.from(rates) } };
+        },
+      });
+      assert.ok(fitted.success);
+      return fitted.value;
+    };
+
+    test.each<[string, IAutoMovieStagedCurve["kind"], (time: number) => INumbers]>([
+      ["a scalar beside zero", "scalar", (time) => ({ values: [SPEED * time], rates: [SPEED] })],
+      ["a scalar far from zero", "scalar", (time) => ({ values: [0.7 + SPEED * time], rates: [SPEED] })],
+      ["a place that passes zero", "place", places(0, 0.7)],
+      ["an attitude that passes zero", "attitude", (time) => ({
+        values: [0, sin(SPEED * time), 0, cos(SPEED * time)], rates: [0, SPEED * cos(SPEED * time), 0, -SPEED * sin(SPEED * time)],
+      })],
+    ])("%s keeps its even speed", (_, kind, movement): void => {
+      const curve: IAutoMovieStagedCurve = lay(kind, movement);
+      const [value, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(curve.width), new Float64Array(curve.width)];
+      for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+        const time: number = first + share * (second - first);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, time, share === 1 ? "left" : "right", value, rate, 0);
+        for (const [axis, wanted] of movement(time - first).rates.entries())
+          assert.ok(Math.abs(rate[axis]! - wanted) <= 1e-9, `${share} of the way, component ${axis}: ${rate[axis]} instead of ${wanted}`);
+      }
+    });
+
+    test("a jump stays a jump", (): void => {
+      const JUMP = 0.005;
+      const curve: IAutoMovieStagedCurve = lay("scalar", (time) => ({
+        values: [JUMP * Math.min(1, Math.max(0, time / (second - first)))], rates: [0],
+      }));
+      const value: Float64Array = new Float64Array(1);
+      for (const [time, side, wanted] of [[first, "right", 0], [second, "left", JUMP], [second, "right", JUMP]] as const) {
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, time, side, value);
+        assert.ok(Math.abs(value[0]! - wanted) <= 1e-12, `${value[0]} instead of ${wanted} on the ${side}`);
+      }
+    });
+  });
+
   test("a tremor below the error of a place is followed where its speed is asked for", (): void => {
     const [loose, rate]: readonly [IAutoMovieStagedCurve, number] = [fit(0.05), 0.002];
     assert.equal(loose.times.length, 2);
     assert.ok(missedBy(loose) > rate);
     // A cubic is compared near the places at which its speed errs most, so little is missed between them.
     assert.ok(missedBy(fit(0.05, rate)) <= 1.1 * rate);
+  });
+
+  test("the change of a speed is compared only over a time in which the digits of the places show one", (): void => {
+    const [bent, start]: readonly [number, number] = [0.02, 0.96];
+    // What comes through a chain of links has lost the digits below those of its frames.
+    const chained = (value: number): number => value + 64 - 64;
+    for (const [length, isFollowed] of [[2e-12, false], [0.5, true]] as const) {
+      const curve = fitCurve({
+        kind: "scalar", seconds: [start, start + length], tolerance: 0.001, shortest: 0.001, change: bent, name: "A quartic", tell: ({ reason }) => assert.fail(reason),
+        read: (second) => ({
+          success: true,
+          value: { values: Float64Array.of(chained(0.3 * second + 0.1 * AutoMovieGeometryMath.pow(second, 4))), rates: Float64Array.of(chained(0.3 + 0.4 * AutoMovieGeometryMath.pow(second, 3))) },
+        }),
+      });
+      assert.ok(curve.success);
+      assert.equal(curve.value.times.length > 2, isFollowed, `${length} s`);
+    }
   });
 
   test("fitCurve and fitTurning stop on a kink stall or time floor without runaway halving", (): void => {
@@ -124,8 +252,10 @@ describe("A curve of a movement that is known at every second", (): void => {
   test("fitCurve and fitTurning accurately resolve localized smooth Gaussian pulses without stalling", (): void => {
     const center: number = 0.5;
     const sigma: number = 0.03;
-    const gaussian = (t: number): number =>
-      AutoMovieGeometryMath.exp(-(((t - center) / sigma) ** 2));
+    const gaussian = (t: number): number => {
+      const offset = (t - center) / sigma;
+      return AutoMovieGeometryMath.exp(-offset * offset);
+    };
     const gaussianRate = (t: number): number =>
       (-2 * (t - center) / (sigma * sigma)) * gaussian(t);
 
@@ -382,13 +512,17 @@ describe("A curve of a movement that is known at every second", (): void => {
     );
     assert.ok(ulpLinear.success);
     assert.deepEqual(Array.from(ulpLinear.value.times), [t0, t1]);
-    for (let i: number = 0; i < ulpLinear.value.coefficients.length; ++i)
-      assert.ok(
-        ulpLinear.value.coefficients[i]! > -Infinity && ulpLinear.value.coefficients[i]! < Infinity,
-        `coefficient ${i} must be finite, got ${ulpLinear.value.coefficients[i]}`,
-      );
-    // Cubic and quadratic coefficients must be 0 (exact linear interpolation, no 1/length^3 blowup).
-    assert.equal(ulpLinear.value.coefficients[2], 0);
-    assert.equal(ulpLinear.value.coefficients[3], 0);
+    const initial = [-0.3274719538669982, -0.41649359707595984, 0.19356523340292503];
+    const slopes = [-327.6, -107.6, -375.9];
+    const { coefficients } = ulpLinear.value;
+    assert.equal(coefficients.length, 12);
+    for (const [axis, start] of initial.entries()) {
+      assert.equal(coefficients[4 * axis], start);
+      // Rounding the last value costs at most one unit in the last place before division.
+      const allowance = Number.EPSILON * Math.abs(start) / (t1 - t0);
+      assert.ok(Math.abs(coefficients[4 * axis + 1]! - slopes[axis]!) <= allowance);
+      assert.equal(coefficients[4 * axis + 2], 0);
+      assert.equal(coefficients[4 * axis + 3], 0);
+    }
   });
 });

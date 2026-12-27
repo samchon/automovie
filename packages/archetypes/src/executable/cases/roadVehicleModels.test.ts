@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { drawnPoints } from "../../internal/test/archetypes/drawnPoints";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -14,6 +15,7 @@ import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieA
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { explainArchetypeFaults } from "./internal/explainArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const near = (actual: number, expected: number, label: string): void =>
@@ -27,6 +29,9 @@ const siteOf = ({ model }: IAutoMovieModelPublication, id: string): IAutoMovieMo
   assert.ok(site, id);
   return site;
 };
+
+/** Outer diameter of a tyre, metres, from its marking: width in millimetres, height in percent of it, rim in inches. */
+const tyreOf = (width: number, aspect: number, rim: number): number => rim * 0.0254 + (2 * width * aspect) / 100000;
 
 /** How far the axis of a steered fork leans from upright, degrees. */
 const rakeOf = (machine: IAutoMovieModelPublication): number =>
@@ -98,54 +103,245 @@ describe("a car", (): void => {
     }
   });
 
-  // The figures each class's sources give per model; the rest are drawn.
-  for (const [kind, read] of [
+  // Honda UK's Jazz page, Toyota's Corolla, Ford's 2023 Transit Custom (p. 2 and 3) and 2025 Ranger
+  // (p. 2 and 3) specifications: metres and kilograms, inches and pounds where Ford states those.
+  for (const [params, figures] of [
     [
-      "hatchback",
-      ["length", "width", "height", "wheelbase", "wheelDiameter", "lockTurns"],
+      { ...CAR_INPUTS.hatchback, kind: "hatchback", model: "jazzElegance" },
+      { length: 4.089, width: 1.694, height: 1.526, wheelbase: 2.517, tyre: tyreOf(185, 60, 15) },
     ],
-    ["sedan", ["width", "wheelbase"]],
-    ["van", ["length", "wheelbase"]],
-    ["pickup", ["height", "mass", "bedFloor"]],
+    [
+      { ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" },
+      { length: 4.63, width: 1.78, wheelbase: 2.7 },
+    ],
+    [
+      { ...CAR_INPUTS.van, kind: "van", model: "transitL1", tyre: "r16c" },
+      { length: 5.05, width: 2.032, wheelbase: 3.1, mass: 1892, tyre: tyreOf(215, 65, 16) },
+    ],
+    [
+      { ...CAR_INPUTS.pickup, kind: "pickup", model: "ranger4x4", tyre: "r17" },
+      {
+        length: 210.6 * 0.0254, width: 75.5 * 0.0254, height: 74.4 * 0.0254, wheelbase: 128.7 * 0.0254,
+        mass: 4415 * 0.45359237, bedFloor: 34.7 * 0.0254, tyre: tyreOf(255, 70, 17),
+      },
+    ],
   ] as const)
-    test(`draws each ${kind} as one read model whole, over 100 seeds`, (): void => {
-      const verified = new Set<string>();
-      const sizes = (dimensions: Readonly<Partial<Record<string, number>>>) =>
-        read.map((id) => dimensions[id]);
-      const readDimensions = (
-        declaration: ReturnType<typeof AutoMovieArchetypeCar.create>,
-      ) => requireArchetypeFixture(
-        compiler.model.product(declaration, { type: "dimensions" }),
-      );
-      for (let seed: number = 0; seed < 100; ++seed) {
-        const declaration = AutoMovieArchetypeCar.create(
-          { ...CAR_INPUTS[kind], kind, drive: "left" },
-          seed,
-        );
-        const drawn = sizes(readDimensions(declaration));
-        const signature: string = drawn.join("/");
-        if (!verified.has(signature)) {
-          const car = requireArchetypeFixture(compiler.model.compile(declaration));
-          const { model, tyre } = car.model.provenance.models;
-          assert.ok(model);
-          const selected = AutoMovieArchetypeCar.create({
-            ...CAR_INPUTS[kind], kind,
-          }, seed + 1);
-          const choice = selected.draw.choices!.kind!.options[kind]!.choices!.model!;
-          choice.value = model;
-          if (tyre !== undefined) choice.options[model]!.choices!.tyre!.value = tyre;
-          const expected = sizes(readDimensions(selected));
-          assert.deepEqual(drawn, expected, `seed ${seed}: ${model}/${tyre}`);
-          assert.deepEqual(
-            sizes(car.model.dimensions),
-            expected,
-            `seed ${seed}: ${model}/${tyre}`,
-          );
-          verified.add(signature);
+    test(`the body of a ${params.model} has its maker's sizes`, (): void => {
+      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create(params, 7)));
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent"], sites: [] }));
+      const measured: Readonly<Record<string, () => number>> = {
+        length: () => archetypeExtent(reader, "z").size,
+        // A car without a cockpit has no mirrors, which alone do not count.
+        width: () => archetypeExtent(reader, "x").size,
+        height: () => archetypeExtent(reader, "y").high,
+        wheelbase: () => siteOf(car, "frontLeftSpin").frame.translation.z - siteOf(car, "rearLeftSpin").frame.translation.z,
+        tyre: () => archetypeExtent(reader, "y", ["wheel-front-left"]).size,
+        bedFloor: () => archetypeExtent(reader, "y", ["bed-floor"]).high,
+        mass: () => car.model.properties!.mass,
+      };
+      for (const [name, figure] of Object.entries(figures)) near(measured[name]!(), figure, name);
+    });
+
+  /** A built car's left side doors: its reader and the parts of one door. */
+  const doorsOf = (car: IAutoMovieModelPublication) => {
+    const reader = requireArchetypeFixture(compiler.model.prepare(car, {
+      tables: ["extent", "gap", "crossings"], sites: [],
+    }));
+    const drawn = new Set(car.model.parts.map(({ id, name }) => name ?? id));
+    const jointOf = (name: "driver" | "rear-left") => name === "driver" ? "driverDoor" : "rearLeftDoor";
+    const sheetsOf = (name: string): string[] => [`door-${name}`, `door-frame-${name}`, `door-skin-${name}`];
+    const gap = (state: Readonly<Record<string, number[]>>, from: string[], to: string[]): number => {
+      const result = reader.read({ type: "gap", state, from, to });
+      assert.ok(result.success, `${from.join(", ")} to ${to.join(", ")}: ${explainArchetypeFaults(result)}`);
+      return result.value.metres;
+    };
+    return {
+      reader, drawn, jointOf, sheetsOf, gap,
+      /** The clearance between a leaf open by some degrees and the body behind it. */
+      behind: (name: "driver" | "rear-left", angle: number): number => gap(
+        { [jointOf(name)]: [angle] },
+        sheetsOf(name),
+        (name === "driver" ? sheetsOf("rear-left") : ["boot-left", "bed-left", "cab-back"])
+          .concat("side-driver", "bulkhead").filter((id) => drawn.has(id)),
+      ),
+      /**
+       * What a finger 20 mm thick meets on its way in under the rod and over it, 0.5 mm off, at three places
+       * along the grip: crossings of skin, frame, handle and leaf. Then the room behind the rod.
+       */
+      finger: (name: "driver" | "rear-left") => {
+        const { frame: { translation: rod }, length } = siteOf(car, `${jointOf(name)}Grip`);
+        const handle = `door-handle-${name}`;
+        const count = (part: string, y: number, z: number): number => {
+          const line = (across: number) => ({ at: { x: rod.x + across, y: rod.y + y, z: rod.z + z } });
+          return requireArchetypeFixture(reader.read({
+            type: "crossings", state: {}, parts: [part], from: line(0.05), to: line(-0.08),
+          })).count;
+        };
+        return {
+          met: [-0.0305, -0.0105, 0.0105, 0.0305].flatMap((y) => [-0.45, 0, 0.45].map((share) =>
+            [`door-skin-${name}`, `door-frame-${name}`, handle, `door-${name}`]
+              .map((part) => count(part, y, share * length!)))),
+          room: gap({}, [handle], [`door-${name}`]),
+        };
+      },
+    };
+  };
+  const SWING = [0, 1, 2, 5, 10, 12, 18, 25] as const;
+
+  for (const [kind, names] of [
+    ["sedan", ["driver", "rear-left"]],
+    ["hatchback", ["driver", "rear-left"]],
+    ["van", ["driver"]],
+    ["pickup", ["driver", "rear-left"]],
+  ] as const)
+    test(`the flush side doors of a ${kind} swing free of the body before them, and their pockets are shut behind`, (): void => {
+      const car = build({ kind, drive: "left" });
+      const { reader, drawn, jointOf, sheetsOf, gap, behind, finger } = doorsOf(car);
+      const pillars = ["pillar-front-left", "pillar-mid-driver", "pillar-rear-left"].filter((id) => drawn.has(id));
+      for (const name of names) {
+        const joint: string = jointOf(name);
+        const glass = `window-${name}`;
+        // What ends at the hinge ahead of the leaf: the wing, or the shut front door.
+        const ahead = archetypeExtent(reader, "z", name === "driver" ? ["wing-front-left"] : sheetsOf("driver")).low;
+        for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+          const state = { [joint]: [share * siteOf(car, joint).travel!] };
+          const front: number = archetypeExtent(reader, "z", [...sheetsOf(name), `door-handle-${name}`], state).high;
+          assert.ok(front <= ahead + 1e-9, `${name} at ${share}: ${front} goes past ${ahead}`);
+          const metres: number = gap(state, [glass], pillars);
+          assert.ok(metres >= 0.002, `${name} at ${share}: the glass is ${metres} off the pillars`);
+        }
+        // Behind the leaf lies a shut line of 5 mm. A corner that lies deeper than the outer edge swings on a
+        // longer radius. The shortest leaf ends 0.2 m from its hinge, at the foot of the hatchback's cut: its
+        // skin, 20 mm thick, goes 1 mm past the edge there. The sheets behind it, down to 60 mm, end 10 mm
+        // earlier and stay inside: the root of 0.19^2 + 0.06^2 is 0.1993.
+        for (const angle of SWING) {
+          const metres: number = behind(name, angle);
+          assert.ok(metres >= 0.003, `${name} at ${angle} degrees: ${metres} off the body behind`);
+        }
+        // The lowered glass stays inside the bottom of the pocket, the depth of the frame.
+        const pocket: number = archetypeExtent(reader, "x", [`door-frame-${name}`]).low;
+        assert.ok(archetypeExtent(reader, "x", [glass]).high <= pocket - 0.002, `${name} glass`);
+        // A finger meets nothing but the two faces of the leaf that shuts the pocket.
+        const { met, room } = finger(name);
+        assert.deepEqual(met, met.map(() => [0, 0, 0, 2]), name);
+        assert.ok(room >= 0.025 - 1e-9, `${name}: ${room} behind the rod`);
+      }
+    });
+
+  test("a van's sliding door is flush while shut, comes out of its opening and clears it, its arm in the groove", (): void => {
+    const { sliding } = AutoMovieArchetypeCar.BUILD;
+    /** The least clearances over the whole way of a leaf that is guided so. */
+    const slide = (guide: Pick<typeof sliding, "release" | "arm">) => {
+      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+        ...CAR_INPUTS.van, kind: "van", drive: "left", build: { sliding: { ...sliding, ...guide } },
+      }, 7)));
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent", "gap"], sites: [] }));
+      const way: number = siteOf(car, "slidingDoor").travel!;
+      const read = (part: string, axis: "x" | "z", at = 0) => archetypeExtent(reader, axis, [part], { slidingDoor: [at] });
+      const gap = (from: string[], to: string[]) => (at: number): number =>
+        requireArchetypeFixture(reader.read({ type: "gap", state: { slidingDoor: [at] }, from, to })).metres;
+      const least = (measure: (at: number) => number): number => Math.min(
+        ...[0, 0.001, 0.002, 0.003, 0.0032, 0.0034, 0.0035, 0.01, 0.25 * way, 0.5 * way, way].map(measure));
+      return {
+        body: least(gap(["door-sliding", "door-skin-sliding"], ["side-kerb-rear", "sliding-header", "bulkhead"])),
+        arm: least(gap(["sliding-arm"], ["side-kerb-rear"])),
+        // Driven from the left, its kerb side is the right, at -X.
+        reached: least((at) => read("sliding-arm", "x", at).high - read("side-kerb-rear", "x").low),
+        proud: read("side-kerb-rear", "x").low - read("door-skin-sliding", "x").low,
+        // The opening lies behind the bulkhead.
+        left: read("door-sliding", "z", way).high - read("bulkhead", "z").low + siteOf(car, "slidingAperture").width!,
+      };
+    };
+    // Over the first 3.5 mm of its way back it comes out by its own 55 mm and the shut line's 5 mm. At 55 mm it
+    // has gone 3.21 mm back, so 1.79 mm are left of the shut line behind it. The arm, 30 mm high, runs in the
+    // middle of a groove of 50 mm and reaches 63 mm in, 60 mm less with the leaf out.
+    const stock = slide(sliding);
+    near(stock.proud, 0, "flush with the wall");
+    assert.ok(stock.body >= 0.0015, `the leaf is ${stock.body} off the body`);
+    assert.ok(stock.arm >= 0.005 - 1e-9, `the arm is ${stock.arm} off the wall`);
+    assert.ok(stock.reached >= 0.003 - 1e-9, `the arm reaches ${stock.reached} into the groove`);
+    assert.ok(stock.left <= 0, `${stock.left} of the leaf is left in the opening`);
+    // Out over 20 mm of the way, the leaf meets the wall behind it, and an arm of 30 mm leaves the groove.
+    const late = slide({ release: 0.02, arm: { ...sliding.arm, depth: 0.03 } });
+    assert.equal(late.body, 0);
+    assert.ok(late.reached < 0, `the arm reaches ${late.reached} into the groove`);
+  });
+
+  for (const detail of ["low", "high"] as const)
+    test(`a right-hand-drive Transit keeps its ${detail} grips on the moving leaves`, () => {
+      const model = AutoMovieArchetypeCar.create({
+        ...CAR_INPUTS.van, kind: "van", drive: "right", model: "transitL1", tyre: "r16c", detail,
+      }, 7);
+      const built = prepareArchetype(model, { tables: ["mesh", "extent", "gap"] });
+      const { reader, publication } = built;
+      near(archetypeExtent(reader, "x").size, 2.032, "shut width");
+      const points = drawnPoints(model, built);
+      for (const piece of ["door-handle-sliding", "door-skin-sliding"]) {
+        const outside = Math.max(...points(piece).map(({ x }) => x));
+        near(outside, 1.016, piece);
+      }
+      const way = siteOf(publication, "slidingDoor").travel!;
+      for (const travel of [0, way / 2, way]) {
+        const state = { slidingDoor: [travel] };
+        const grip = "door-handle-sliding";
+        const edge = archetypeExtent(reader, "x", [grip], state);
+        near(edge.high, travel === 0 ? 1.016 : 1.076, "guided release");
+        near(requireArchetypeFixture(reader.read({
+          type: "gap", state, from: [grip], to: ["door-sliding"],
+        })).metres, 0.025, "sliding pocket");
+      }
+      for (const [side, joint, sign] of [
+        ["left", "cargoLeftDoor", 1], ["right", "cargoRightDoor", -1],
+      ] as const) {
+        const grip = `rear-door-handle-${side}`;
+        for (const angle of [0, 90, 180]) {
+          const state = { [joint]: [angle] };
+          const gap = (from: string, to: string): number => requireArchetypeFixture(reader.read({
+            type: "gap", state, from: [from], to: [to],
+          })).metres;
+          const leaf = `rear-door-${side}`;
+          near(gap(grip, leaf), 0.025, `${side} fingers at ${angle}`);
+          for (const end of ["left", "right"]) {
+            near(gap(grip, `${grip}-${end}`), 0, end);
+            near(gap(`${grip}-${end}`, leaf), 0, end);
+          }
+          const { low, high } = archetypeExtent(reader, "x", [grip], state);
+          const centre = sign * (low + high) / 2;
+          assert.ok(angle === 0 ? centre > 0 && centre < 1.016 : centre > 1.016, `${side} at ${angle}`);
         }
       }
-      assert.ok(verified.size > 0, kind);
     });
+
+  test("runs a leaf without a rebate into the body, and shows a shallow pocket that holds no finger", (): void => {
+    // The contrast to the stock doors. A square corner 60 mm deep swings 8.8 mm past an edge 0.2 m from the
+    // hinge, over a shut line of 5 mm. A pocket 44 mm high leaves 12 mm on each side of a rod of 20 mm.
+    const { door } = AutoMovieArchetypeCar.BUILD;
+    const { behind, finger } = doorsOf(requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      ...CAR_INPUTS.hatchback, kind: "hatchback", drive: "left",
+      build: { door: { ...door, rebate: 0, pocket: { depth: 0.025, height: 0.044 } } },
+    }, 7))));
+    assert.ok(SWING.some((angle) => behind("rear-left", angle) < 0.003));
+    const { met, room } = finger("rear-left");
+    assert.deepEqual(met.map(([skin]) => skin), [2, 2, 2, 0, 0, 0, 0, 0, 0, 2, 2, 2]);
+    assert.ok(room < 0.025, `${room} behind the rod`);
+  });
+
+  test("reports a rear door whose edge over the wheel cuts into its handle's pocket", (): void => {
+    // The edge leans by 45 degrees, 0.3976 m from the arch's middle at the outer sheet and 0.4076 m at the
+    // frame. Under the stock belt of 0.921 m the pocket's lower rear corner lies at 0.4217 m. A belt 10 mm
+    // lower takes 7.1 mm from that and still leaves metal, one 41 mm lower takes 29 mm and leaves none.
+    const under = (beltHeight: number) => AutoMovieArchetypeCar.create({
+      ...CAR_INPUTS.hatchback, kind: "hatchback", model: "civicSport", beltHeight,
+    }, 7);
+    requireArchetypeFixture(compiler.model.compile(under(0.911)));
+    const car = under(0.88);
+    const faults = requireDrawnFaults(compiler.model.compile(car));
+    assert.deepEqual(faults.map(({ segments: [, index, ...field] }) => {
+      const part = car.parts[Number(index)]!;
+      return ["id" in part && part.id, ...field];
+    }), ["left", "right"].flatMap((side) => ["skin", "frame"].map((sheet) =>
+      [`door-${sheet}-rear-${side}`, "shape", "holes"])));
+  });
 
   test("lets no caller's change to a part list reach another pose", (): void => {
     const car = requireArchetypeFixture(compiler.model.compile(
@@ -389,21 +585,20 @@ describe("a bicycle's running gear", (): void => {
 describe("a bicycle's frame", (): void => {
   const build = (
     params: Partial<AutoMovieArchetypeBicycle.IParams>,
-    seed?: number,
   ) =>
     requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, ...params }, seed),
+      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, ...params }),
     ));
   const axle = (bicycle: ReturnType<typeof build>, id: "front" | "rear") =>
     bicycle.model.affordances.find((site) => site.id === `${id}Spin`)!.frame.translation;
 
-  test("keeps level axles and a road bicycle's wheelbase over 24 seeds", (): void => {
-    for (let seed: number = 1; seed <= 24; ++seed) {
-      const bicycle = build({}, seed);
-      near(axle(bicycle, "front").y, axle(bicycle, "rear").y, `${seed} level`);
+  test("keeps level axles and a road bicycle's wheelbase from the shortest stock stem to the longest", (): void => {
+    for (const stem of [0.07, 0.14]) {
+      const bicycle = build({ stem });
+      near(axle(bicycle, "front").y, axle(bicycle, "rear").y, `${stem} level`);
       const wheelbase: number =
         axle(bicycle, "front").z - axle(bicycle, "rear").z;
-      assert.ok(wheelbase >= 0.95 && wheelbase <= 1.06, `${seed}: ${wheelbase}`);
+      assert.ok(wheelbase >= 0.95 && wheelbase <= 1.06, `${stem}: ${wheelbase}`);
     }
   });
 
@@ -522,76 +717,23 @@ describe("a motorcycle's seating and models", (): void => {
   });
 
   // Honda UK's CB500 Hornet and PCX125 pages, Yamaha's 2019 MT-07 factsheet.
-  test("builds each read model whole over 200 seeds", (): void => {
-    const tyre = (width: number, aspect: number, rim: number): number =>
-      rim * AutoMovieArchetypeUnits.INCH + (2 * width * aspect) / 100000;
-    for (const [kind, models] of [
-      [
-        "motorcycle",
-        [
-          [0.785, 1.41, 0.8, tyre(120, 70, 17), tyre(160, 60, 17), 191],
-          [0.805, 1.4, 0.745, tyre(120, 70, 17), tyre(180, 55, 17), 182],
-        ],
-      ],
-      [
-        "scooter",
-        [[0.763, 1.315, 0.74, tyre(110, 70, 14), tyre(130, 70, 13), 134]],
-      ],
-    ] as const) {
-      const seen = new Set<number>();
-      for (let seed: number = 0; seed < 200; ++seed) {
-        const dimensions = requireArchetypeFixture(compiler.model.product(
-          AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS[kind] }, seed),
-          { type: "dimensions" },
-        ));
-        const drawn: number[] = [
-          dimensions.seatHeight!,
-          dimensions.wheelbase!,
-          dimensions.width!,
-          dimensions.frontWheelDiameter!,
-          dimensions.wheelDiameter!,
-          dimensions.mass!,
-        ];
-        const at: number = models.findIndex((model) =>
-          model.every((value, i) => Math.abs(value - drawn[i]!) <= 1e-6),
-        );
-        assert.ok(at >= 0, `${kind} ${seed}: ${drawn.join(", ")}`);
-        if (!seen.has(at)) {
-          const bike = build(kind, seed);
-          const reader = requireArchetypeFixture(compiler.model.prepare(bike, {
-            tables: ["extent"], sites: [],
-          }));
-          const extentOf = (along: "x" | "y" | "z", part: string): readonly [number, number] => {
-            const { min, max } = requireArchetypeFixture(reader.read({
-              type: "extent", state: {}, parts: [part],
-              along: { x: 0, y: 0, z: 0, [along]: 1 },
-            }));
-            return [min, max];
-          };
-          const front = extentOf("z", "wheel-front");
-          const rear = extentOf("z", "wheel-rear");
-          const size = (along: "x" | "y", part: string): number => {
-            const [low, high] = extentOf(along, part);
-            return high - low;
-          };
-          const figures: number[] = [
-            extentOf("y", "seat")[1],
-            (front[0] + front[1]) / 2 - (rear[0] + rear[1]) / 2,
-            size("x", "handlebar"),
-            size("y", "wheel-front"),
-            size("y", "wheel-rear"),
-            bike.model.properties!.mass,
-          ];
-          assert.ok(
-            models[at]!.every((value, i) => Math.abs(value - figures[i]!) <= 1e-6),
-            `${kind} ${seed} geometry: ${figures.join(", ")}`,
-          );
-          seen.add(at);
-        }
-      }
-      assert.equal(seen.size, models.length, kind);
-    }
-  });
+  for (const [params, seat, wheelbase, width, frontTyre, rearTyre, mass] of [
+    [{ ...MOTORCYCLE_INPUTS.motorcycle, model: "cb500Hornet" }, 0.785, 1.41, 0.8, tyreOf(120, 70, 17), tyreOf(160, 60, 17), 191],
+    [{ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07" }, 0.805, 1.4, 0.745, tyreOf(120, 70, 17), tyreOf(180, 55, 17), 182],
+    [{ ...MOTORCYCLE_INPUTS.scooter, model: "pcx125" }, 0.763, 1.315, 0.74, tyreOf(110, 70, 14), tyreOf(130, 70, 13), 134],
+  ] as const)
+    test(`the body of a ${params.model} has its maker's sizes`, (): void => {
+      const bike = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeMotorcycle.create(params, 7)));
+      const reader = requireArchetypeFixture(compiler.model.prepare(bike, { tables: ["extent"], sites: [] }));
+      const front = archetypeExtent(reader, "z", ["wheel-front"]);
+      const rear = archetypeExtent(reader, "z", ["wheel-rear"]);
+      near(archetypeExtent(reader, "y", ["seat"]).high, seat, "seat height");
+      near((front.low + front.high) / 2 - (rear.low + rear.high) / 2, wheelbase, "wheelbase");
+      near(archetypeExtent(reader, "x", ["handlebar"]).size, width, "width");
+      near(archetypeExtent(reader, "y", ["wheel-front"]).size, frontTyre, "front tyre");
+      near(archetypeExtent(reader, "y", ["wheel-rear"]).size, rearTyre, "rear tyre");
+      near(bike.model.properties!.mass, mass, "mass");
+    });
 });
 
 describe("a car offered on one tyre", (): void => {

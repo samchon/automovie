@@ -9,7 +9,6 @@ import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
-import { runWay } from "./runWay";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
 
@@ -28,7 +27,11 @@ export function locomotionCases(): readonly IStagedCase[] {
   return [
     travelled("walk", { steps: four, seconds: 0.6, still: 0.5 }, () => [seen.moved(onPart("a"), "goes/begin", "goes/still", { most: limbs.leg(0.032) })], 0.7),
     wayCase("locomotion-travel-run", {
-      goes: wayCase.runs({ by: "leg", steps: runWay.paced([[0.54, 0.28, 0.04], [0.75, 0.27, 0.06], ...Array.from({ length: 6 }, () => [0.91, 0.26, 0.09] as const), [0.81, 0.27, 0.06], [0.59, 0.28, 0.04], [0.43, 0.28, 0.03]]) }),
+      goes: wayCase.runs({ by: "leg", steps: [
+        { z: 0.54, stands: 0.28, flies: 0.04 }, { z: 1.29, stands: 0.27, flies: 0.06 }, { z: 2.2, stands: 0.26, flies: 0.09 }, { z: 3.11, stands: 0.26, flies: 0.09 },
+        { z: 4.02, stands: 0.26, flies: 0.09 }, { z: 4.93, stands: 0.26, flies: 0.09 }, { z: 5.84, stands: 0.26, flies: 0.09 }, { z: 6.75, stands: 0.26, flies: 0.09 },
+        { z: 7.56, stands: 0.27, flies: 0.06 }, { z: 8.15, stands: 0.28, flies: 0.04 }, { z: 8.58, stands: 0.28, flies: 0.03 },
+      ] }),
       also: () => [seen.moved(onPart("a"), "goes/land4", "goes/land6", { least: limbs.leg(1.5) }, AXES.ahead)],
     }),
     travelled("backpedal", { steps: back, seconds: 0.62, on: walkWay.BACK, arms: { swings: 0.1 } }, () => [faces([1, 0, 0], ["goes/land2", `goes/land${back.length}`])]),

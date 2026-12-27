@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsImpact } from "@automovie/physics";
 
@@ -12,6 +13,17 @@ import type { IPasses } from "../leg-solving/IPasses";
 export interface IStrike {
   /** Number of the statement. */
   readonly statement: number;
+
+  /** The meeting selecting the solids of a goal, absent for relation edges. */
+  readonly meeting?: number;
+
+  /** Contact measured for a target with no attached frame, in world axes. */
+  readonly witness?: {
+    /** Midpoint of the two surface witnesses, metres. */
+    readonly point: IAutoMovieVector3;
+    /** Unit normal from the striking surface to the struck surface. */
+    readonly normal: IAutoMovieVector3;
+  };
 
   /** The second. */
   readonly second: number;

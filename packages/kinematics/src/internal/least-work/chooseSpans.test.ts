@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { chainCurves } from "../curve-writing/chainCurves";
+import { lineCurve } from "../curve-writing/lineCurve";
+import { standCurve } from "../curve-writing/standCurve";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
@@ -100,6 +104,48 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
       assert.deepEqual(result.value.flatMap(({ unknowns }) => unknowns), [
         { body: 0, root: false, coordinates: Int32Array.of(0) },
       ]);
+    });
+  });
+
+  test("a mass that leads its root keeps it from a span, and one that only shares the weight does not", (): void => {
+    const interval = { start: 0, end: 1 };
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    withTimed({
+      ...TRIAL_SETTING, id: "led-or-weighed", end: atMoment("end"),
+      bodies: [placeBody("arm", drawChain("arm", [{ length: 0.3 }]), { place: TRIAL_ORIGIN })],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        {
+          ...baseOf("posture", "arm", during, [], { root: { in: { type: "world" }, keys: [{ at: atMoment("begin"), place: TRIAL_ORIGIN }] } }),
+          correction: { root: true },
+        },
+        {
+          type: "goal", id: "aim", when: during,
+          aim: {
+            type: "frame", in: { type: "world" }, frame: onBody("arm", "tip"),
+            hold: { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          },
+        },
+      ],
+    }, ({ staging, schedule, reads }) => {
+      const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
+      const opensRoot = (leads: boolean | undefined): boolean => {
+        const result = chooseSpans({
+          staging, schedule, reads, interval, pieces: [], clearances: [], wanted: [], last: null,
+          masses: [{
+            bodies: Int32Array.of(0), phase: 0, interval, mass: 1, load: null, ...(leads === undefined ? {} : { leads }),
+            centre: { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) },
+          }],
+        }, [{
+          statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+          bodies: Int32Array.of(0), interval: { start: 0.25, end: 0.75 }, worst: 0.5,
+          weight: 2, cells: { first: 0, weights: Float64Array.of(2) },
+          remains: { value: 0.2, unit: "m" }, reads: [],
+        }]);
+        assert.ok(result.success);
+        return result.value.some(({ unknowns }) => unknowns.some(({ body, root }) => body === 0 && root));
+      };
+      assert.deepEqual([undefined, true, false].map(opensRoot), [false, false, true]);
     });
   });
 
@@ -231,6 +277,158 @@ describe("chooseSpans coordinate and attachment-chain target seeding", (): void 
         assert.ok(seconds.includes(1.1), `decided-root pelvisDip (1.1) must be seeded, got ${seconds}`);
         assert.ok(!seconds.includes(1.4), `unrelated-branch rightKey (1.4) must NOT be seeded, got ${seconds}`);
         assert.ok(!seconds.includes(1.8), `unrelated-branch rightReach (1.8) must NOT be seeded, got ${seconds}`);
+      },
+    );
+  });
+
+  test("the bends of a laid curve are told as bends, whoever has laid it", (): void => {
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    /** The spans of an arm whose tip is missed while its hinge zigzags at every quarter second, with other statements beside. */
+    const spansOf = (others: readonly IAutoMovieStagingStatement[]) =>
+      withTimed(
+        {
+          ...TRIAL_SETTING,
+          id: "zigzag",
+          end: atMoment("end"),
+          bodies: [placeBody("arm", drawChain("arm", [{ length: 0.3 }]), { place: TRIAL_ORIGIN })],
+          statements: [
+            momentAt("begin", 0),
+            momentAt("end", 2),
+            {
+              type: "goal",
+              id: "aim",
+              when: during,
+              aim: {
+                type: "frame",
+                in: { type: "world" },
+                frame: onBody("arm", "tip"),
+                hold: { x: { type: "open" }, y: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+              },
+            },
+            ...others,
+          ],
+        },
+        ({ staging, schedule, reads }) => {
+          const interval = { start: 0, end: 2 };
+          const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
+          const zigzag = chainCurves(
+            Array.from({ length: 8 }, (_, index) =>
+              lineCurve("scalar", index / 4, (index + 1) / 4, [index % 2 === 0 ? -20 : 20], [index % 2 === 0 ? 20 : -20])),
+          );
+          const result = chooseSpans(
+            {
+              staging, schedule, reads, interval, clearances: [], wanted: [], last: null, masses: [],
+              pieces: [{
+                body: 0, interval, holder: -1,
+                place: standCurve("place", [0, 0, 0], interval),
+                attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+                coordinates: [zigzag],
+                still: new Float64Array(1),
+              }],
+            } as unknown as AutoMovieKinematicsBaseChecking.IProps,
+            [{
+              statement,
+              of: { type: "statement", statement: staging.statements[statement]!.address },
+              bodies: Int32Array.of(0),
+              interval,
+              worst: 1.1,
+              weight: 1,
+              cells: { first: 0, weights: Float64Array.of(1) },
+              remains: { value: 0.02, unit: "m" },
+              reads: [],
+            }],
+          );
+          assert.ok(result.success);
+          return result.value.map(({ seconds, bends }) => ({ seconds: [...seconds], bends: bends?.map(({ second }) => second) }));
+        },
+      );
+    const plain = spansOf([]);
+    assert.deepEqual(plain.map(({ bends }) => bends), [[0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75]]);
+    assert.ok(plain[0]!.seconds.every((second) => second === 0 || second === 2 || second === 1.1), JSON.stringify(plain));
+    assert.deepEqual(
+      spansOf([{
+        type: "addition",
+        id: "shakes",
+        during,
+        ramp: 0.25,
+        law: { type: "wave", period: 0.5, sines: [{ amplitude: 20, phase: 90 }] },
+        on: [{ type: "coordinate", coordinate: { body: "arm", of: "joint-1", axis: "turn" }, factor: 1 }],
+      }]),
+      plain,
+    );
+  });
+
+  test("misses that overlap become one span whose readings grow with their number", (): void => {
+    const count = 16;
+    const during = spanOf(atMoment("begin"), atMoment("end"));
+    withTimed(
+      {
+        ...TRIAL_SETTING, id: "chain", end: atMoment("end"),
+        bodies: [placeBody("arm", drawChain("arm", [{ length: 0.3 }]), { place: TRIAL_ORIGIN })],
+        statements: [
+          momentAt("begin", 0), momentAt("end", count + 1),
+          {
+            type: "goal", id: "aim", when: during,
+            aim: {
+              type: "frame", in: { type: "world" }, frame: onBody("arm", "tip"),
+              hold: { x: { type: "open" }, y: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+            },
+          },
+        ],
+      },
+      ({ staging, schedule, reads }) => {
+        const statement: number = staging.statements.findIndex((one) => one.statement.id === "aim");
+        const choose = (misses: number) => {
+          let readings: number = 0;
+          let others: number = 0;
+          let named: number = 0;
+          const watched = {
+            ...staging,
+            statements: staging.statements.map((one, number) => (number !== statement ? one : {
+              ...one,
+              get moments() {
+                ++named;
+                return one.moments;
+              },
+            })),
+          };
+          const counted = {
+            ...reads,
+            statements: reads.statements.map((one, number) => (number !== statement ? one : {
+              ...one,
+              get moves() {
+                ++readings;
+                return one.moves;
+              },
+              get may() {
+                ++others;
+                return one.may;
+              },
+            })),
+          };
+          const result = chooseSpans(
+            {
+              staging: watched, schedule, reads: counted, interval: { start: 0, end: count + 1 }, clearances: [], wanted: [], last: null, masses: [], pieces: [],
+            } as unknown as AutoMovieKinematicsBaseChecking.IProps,
+            Array.from({ length: misses }, (_, index): IFinding => ({
+              statement, of: { type: "statement", statement: staging.statements[statement]!.address },
+              bodies: Int32Array.of(0), interval: { start: index, end: index + 1.2 }, worst: index + 0.5, weight: 1 + index,
+              cells: { first: 0, weights: Float64Array.of(1) }, remains: { value: 0.02, unit: "m" }, reads: [],
+            })),
+          );
+          assert.ok(result.success);
+          assert.equal(result.value.length, 1);
+          // Its targets and its edges are the same for every miss, so each of them reads its moments once.
+          assert.equal(named, 2);
+          // The missed statement is already open. Only its moves seed the correction.
+          assert.equal(others, 0);
+          const [span] = result.value;
+          assert.deepEqual([[...span!.violations], span!.worst], [Array.from({ length: misses }, (_, index) => index), misses - 0.5]);
+          return readings;
+        };
+        const some: number = choose(count / 2);
+        const all: number = choose(count);
+        assert.ok(some > 0 && all > 0 && all <= 2 * some, `${some} readings of ${count / 2} misses, ${all} of ${count}`);
       },
     );
   });

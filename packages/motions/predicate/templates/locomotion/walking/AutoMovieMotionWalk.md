@@ -2,39 +2,78 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One course declares the still, every off, passing and landing with the passing of the support and the balance before and after (`AutoMovieMotionWalk.ts:365-368`).
+One course declares the still, every leaving, passing and landing with the passing of the support and the balance before and after.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`loads`, `shared`, `lifts`, `on`, and `arms` (`{ swings, out } | null`) are required authored inputs of `IWalk` (`AutoMovieMotionWalk.ts:116-184`, `internal/locomotion/walkHelpers.ts:147-215`); the builder supplies no default arm swing, sole roll, double-support share, load wait, or swing lift.
+`internal/locomotion/walkHelpers.ts` states places between the feet, heights, turns and the seconds of each beat as sums of the authored numbers, and the greater one of two heights by `greatest`. Every beat is counted from the one before it, so a step that takes longer moves all later ones. `loads`, `shared`, `lifts`, `on` and `arms` are required inputs. The code only counts steps, compares and chooses.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` checks structural declarations and plays `walk` through the SDK covering step order, join continuity, `slope`, `waits`, `toes`, `passes`, `bobs`, `sinks`, `leans`, `arms`, and `carries`. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionWalk.test.ts` reads from the declaration the order and the seconds of the beats, the parts of the soles that bear, `slope`, `waits`, `toes`, `passes`, `bobs`, `leans`, `arms`, `trunk` and `carries`. No test plays the whole action, so the continuity at its joins is unproven.
+
+- satisfied: false
+
+# src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.evenly
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One call of `AutoMovieMotionPassage.steps` states the stand and the swing of each foot once, how often they come again and how far each pass lies ahead.
 
 - satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`evenSteps` gives the shares of a pass, the places and the seconds as sums of the authored step, seconds and passes.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`, and those with four and twelve steps fail in kinematics.
+
+- satisfied: false
+
+# src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.evenSteps
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+It returns the arguments of `AutoMovieMotionPassage.steps`, for an act that takes the steps beside what the hands do.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`internal/locomotion/walkHelpers.ts` states each share, place and second as a sum of the authored numbers, which the compiler reads.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. Of its cases those with four and twelve steps fail in kinematics.
+
+- satisfied: false
 
 # src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.onMarks
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One course declares each leaving, passing and landing on a stated mark with the contacts that bear and the balance before and after (`AutoMovieMotionWalk.ts:521-551`).
+One course declares each leaving, passing and landing on a stated mark with the contacts that bear and the balance before and after.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`shared`, `loads`, and each mark's `lift` are required authored inputs of `IMarks` and `IMark` (`AutoMovieMotionWalk.ts:212-238,248-262`); the builder chooses no default clearance or wait durations.
+`shared`, `loads` and the `lift` of each mark are required inputs. The seconds of a swing and of the time in which both feet bear, and the weights between two marks, are stated as sums of them.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` plays `onMarks` through the SDK covering `ground`, `rests`, `waits`, `leans`, `lift`, `until`, beat order, and join continuity. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionWalk.test.ts` reads `ground`, `waits`, `lift`, `until`, the contacts and their beats from the declaration, and draws one step of a walker to show that an absent support holds no foot. No test plays the whole action, so the continuity at its joins is unproven.
 
-- satisfied: true
-
+- satisfied: false

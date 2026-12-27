@@ -6,13 +6,6 @@ import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightTime } from "./IFlightTime";
 
 /**
- * Fixed film-second fallback (`1 s`) used only when neither gravity nor an
- * initial speed sets a physical time scale; always reported via a `"missing"`
- * finding in `report.tell`.
- */
-const ASSUMED: number = 1;
-
-/**
  * Find how long a body flies over a way under its weight alone.
  *
  * With the way `D`, the weight `g` and the time `T` it leaves with `D / T - g T / 2`. So a highest place, a direction
@@ -90,7 +83,10 @@ export function timeShot(
       const pull: IAutoMovieVector3 = across(gravity);
       const square: number = Vector.dot(pull, pull);
       const seconds: number = Math.sqrt(
-        Math.max(0, square === 0 ? 0 : (2 * Vector.dot(across(way), pull)) / square),
+        Math.max(
+          0,
+          square === 0 ? 0 : (2 * Vector.dot(across(way), pull)) / square,
+        ),
       );
       return seconds > 0 && holds(wish, seconds) ? seconds : null;
     }
@@ -117,7 +113,8 @@ export function timeShot(
     const speed: IAutoMovieVector3 = leave(seconds);
     const rise: number = Vector.dot(speed, up);
     if (wish.type === "height")
-      return Math.abs((rise * Math.abs(rise)) / (2 * weight) - wish.above - lift) <= tolerance;
+      return Math.abs((rise * Math.abs(rise)) / (2 * weight) - wish.above - lift) <=
+        tolerance;
     if (wish.type === "direction") {
       const along: number = Vector.dot(speed, wish.direction);
       return along > 0 &&
@@ -183,11 +180,15 @@ export function timeShot(
     const speed: number = Vector.length(leave(seconds));
     const same: number = tolerance / seconds;
     if (speed >= slow - same && speed <= fast + same) {
-      drop(exact.filter((wish) => wish !== leads.wish && !holds(wish, seconds)), seconds);
+      drop(
+        exact.filter((wish) => wish !== leads.wish && !holds(wish, seconds)),
+        seconds,
+      );
       return only(seconds);
     }
     // Of two statements that contradict each other the first in the text counts.
-    const slows: boolean = wishes.findIndex(({ type }) => type === "speed") < wishes.indexOf(leads.wish);
+    const slows: boolean = wishes.findIndex(({ type }) => type === "speed") <
+      wishes.indexOf(leads.wish);
     const lost: readonly number[] = slows ? own : speeds;
     report.tell(
       "conflict",
@@ -198,13 +199,19 @@ export function timeShot(
       lost,
     );
     if (!slows) {
-      drop(exact.filter((wish) => wish !== leads.wish && !holds(wish, seconds)), seconds);
+      drop(
+        exact.filter((wish) => wish !== leads.wish && !holds(wish, seconds)),
+        seconds,
+      );
       return only(seconds);
     }
     open = [];
   }
   const range: IFlightTime = findRange();
-  drop(open.filter((wish) => !holds(wish, range.prefers)), range.prefers);
+  drop(
+    open.filter((wish) => !holds(wish, range.prefers)),
+    range.prefers,
+  );
   return answer(range);
 
   /** The times that the speed admits. */
@@ -251,7 +258,12 @@ export function timeShot(
         "Allow this speed, or bring the place nearer.",
         speeds,
       );
-      return { least: slowest, most: slowest, prefers: slowest, several: false };
+      return {
+        least: slowest,
+        most: slowest,
+        prefers: slowest,
+        several: false,
+      };
     }
     /** Both times at which it leaves with a speed. */
     const bound = (speed: number): readonly [number, number] => {
@@ -269,6 +281,13 @@ export function timeShot(
     return { least: early, most: before, prefers: before, several: true };
   }
 }
+
+/**
+ * Fixed film-second fallback (`1 s`) used only when neither gravity nor an
+ * initial speed sets a physical time scale; always reported via a `"missing"`
+ * finding in `report.tell`.
+ */
+const ASSUMED: number = 1;
 
 /** The time of a flight, and that at which it is at the place on its way. */
 interface IShot extends IFlightTime {

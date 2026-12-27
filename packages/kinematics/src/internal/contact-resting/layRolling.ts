@@ -37,7 +37,7 @@ export function layRolling(
   plan: IRollingPlan = leadsOfRolling(timed),
   before?: IMadeMovement.IRolled,
 ): IAutoMovieStagingResult<IMadeMovement.IRolled> {
-  const { passes, staging } = timed;
+  const { staging } = timed;
   const layers: IMadeMovement.ILayer[] = [];
   const changes: Map<number, IPieceChange[]> =
     before === undefined ? new Map() : findPieceChanges(before.given, pieces);
@@ -71,7 +71,7 @@ export function layRolling(
     const own: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
       isKept && isSameList(old!.below, below)
         ? { success: true, value: old!.pieces }
-        : foldAll(passes, below, corrections, staging.staging.tolerance);
+        : foldAll(timed, below, corrections);
     if (!own.success) return own;
     layers.push({ layer, below, corrections, pieces: own.value, findings });
     if (before !== undefined)
@@ -83,7 +83,8 @@ export function layRolling(
       ]);
     if (corrections.length === 0) continue;
     let next: number = 0;
-    all = all.map((one) => (one.body === layer.body ? own.value[next++]! : one));
+    all =
+      all.map((one) => (one.body === layer.body ? own.value[next++]! : one));
   }
   return {
     success: true,
@@ -107,7 +108,11 @@ function roll(
   const rolled = locateFindings(
     staging,
     staging.statements,
-    AutoMovieKinematicsSurfaceRolling.roll({ staging: passes.prepareSurfaces(staging), pieces, ...layer }),
+    AutoMovieKinematicsSurfaceRolling.roll({
+      staging: passes.prepareSurfaces(staging),
+      pieces,
+      ...layer,
+    }),
   );
   const findings: IPasses.IFinding[] = rolled.success ? [] : [...rolled.errors];
   findings.push(...(rolled.warnings ?? []));

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { AutoMovieVector3Tuple, IAutoMovieQuaternion } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -43,6 +44,7 @@ function skin(): IHumanLashSkin {
     bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
     coordinates: new Float64Array(positions.length),
     owners: ["trunk"],
+    stationSpans: Float64Array.of(0, 0),
     restBones: [{
       bone: "rightEye",
       worldPosition: { x: CENTRE[0], y: CENTRE[1], z: CENTRE[2] },
@@ -76,7 +78,7 @@ function set(): IHumanLashSet {
     };
   }
   function row(lash: IHumanLashRoot): IHumanLashRow {
-    return { side: "right", row: lash.row, eye: CENTRE, span: 0.01, roots: [lash] };
+    return { side: "right", row: lash.row, eye: CENTRE, span: 0.01, roots: [lash], piercing: [] };
   }
   return {
     side: "right", color: "black", length: 10,
@@ -101,14 +103,14 @@ test("lashes leaving their lids apart clear the lids, the globe and each other",
   const clear: IHumanLashMeasurement = measure(set(), lids(), shafts(UPPER, LOWER), globe());
   const reach: number = HUMAN_LASH_LAW.upper.diameter / 2 + HUMAN_LASH_LAW.lower.diameter / 2;
   // Each shaft is a 2:1 then a 3:4 run, 4.47 and 5 mm long.
-  const length: number = Math.hypot(0.004, 0.002) + Math.hypot(0.003, 0.004);
+  const length: number = AutoMovieGeometryMath.hypot(0.004, 0.002) + AutoMovieGeometryMath.hypot(0.003, 0.004);
   assert.equal(clear.side, "right");
   assert.equal(clear.lashes, 2);
   assert.ok(nclose(clear.attachment, 0, 1e-15));
   assert.equal(clear.lidCrossings, 0);
   assert.equal(clear.globeCrossings, 0);
   // The nearest shaft points are the roots, 12.04 mm from the centre.
-  assert.ok(nclose(clear.globeClearance!, Math.hypot(0.012, 0.001) - GLOBE, 1e-15));
+  assert.ok(nclose(clear.globeClearance!, AutoMovieGeometryMath.hypot(0.012, 0.001) - GLOBE, 1e-15));
   // The shafts diverge from roots 2 mm apart along the margin.
   assert.ok(nclose(clear.rowClearance, 0.002 - reach, 1e-15));
   assert.equal(clear.rowContacts, 0);
@@ -155,4 +157,48 @@ test("measurement refuses another skin generation or mismatched shafts", (): voi
     /skin generation it was prepared for/u,
   );
   assert.throws((): IHumanLashMeasurement => measure(set(), lids(), shafts(UPPER, LOWER.slice(1))), RangeError);
+});
+
+
+test("the interior of a shaft can cross the globe while both ends stay outside", () => {
+  const measure = prepareHumanLashInspection(skin());
+  const chord: AutoMovieVector3Tuple[] = [[0.012, 0, 0.029], [-0.012, 0, 0.031], [-0.014, 0, 0.031]];
+  const result = measure(set(), lids(), shafts(chord, LOWER), globe());
+  assert.ok(nclose(result.globeClearance!, -GLOBE, 1e-15));
+  assert.ok(nclose(result.globeSurfaceClearance!, -GLOBE - HUMAN_LASH_LAW.upper.diameter / 2, 1e-15));
+  assert.equal(measure(set(), lids(), shafts(chord, LOWER)).globeSurfaceClearance, null);
+});
+
+test("a length change refreshes the extra posed lid corners including a remote triangle tip", () => {
+  const source = skin();
+  const lash = set();
+  const rest = [...lids(), 0.025, 0, 0.027, 0.025, 0, 0.031, 0.025, 0.05, 0.029];
+  const live = rest.slice();
+  const sparse = new Float64Array(rest.length);
+  const mesh = { ...source.bodyMesh, positions: rest, indices: [...source.bodyMesh.indices!, 20, 21, 22] };
+  const drawn = { ...source, bodyMesh: mesh };
+  const read = (vertex: number): void => {
+    sparse.set(live.slice(3 * vertex, 3 * vertex + 3), 3 * vertex);
+  };
+  lash.vertices.forEach(read);
+  const reads: number[][] = [];
+  const measure = prepareHumanLashInspection(drawn, (vertices) => {
+    reads.push([...vertices]);
+    vertices.forEach(read);
+  });
+  const long = shafts([UPPER[0]!, UPPER[1]!, [0.031, 0.003, 0.029]], LOWER);
+  const short = shafts(UPPER, LOWER);
+  for (const [shaft, depth, expected] of [
+    [short, 0.025, 0], [long, 0.025, 1], [long, 0.035, 0], [short, 0.025, 0], [long, 0.025, 1],
+  ] as const) {
+    live[60] = live[63] = live[66] = depth;
+    const result = measure(lash, sparse, shaft);
+    assert.equal(result.lidCrossings, expected);
+    assert.deepEqual(result, prepareHumanLashInspection(drawn)(lash, live, shaft));
+    const rows = reads.at(-1)!;
+    assert.equal(rows.length, shaft === long ? 18 : 15);
+    assert.equal(new Set(rows).size, rows.length);
+    assert.ok(rows.every((v) => !lash.vertices.includes(v)));
+  }
+  assert.equal(reads.length, 5);
 });

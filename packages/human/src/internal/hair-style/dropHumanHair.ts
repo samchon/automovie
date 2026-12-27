@@ -60,7 +60,7 @@ export function dropHumanHair(
     heading[1] = (1 - share) * heading[1]! - share;
     heading[2]! *= 1 - share;
     if (k > last - bent && turn !== 0) curlIn(heading, x, z, turn / bent);
-    const far: number = Math.hypot(x, y, z);
+    const far: number = AutoMovieGeometryMath.hypot(x, y, z);
     // Near the skin nothing goes into it.
     if (far - shell.radius(x, y, z) < 1.5 * margin && y > shell.base) {
       const inward: number = (heading[0]! * x +
@@ -82,7 +82,7 @@ export function dropHumanHair(
       1]! < body.roof + 0.03)
       side = body.side(path[at]!, path[at + 2]!);
     way.set(heading);
-    const flat: number = Math.max(1e-6, Math.hypot(x, z));
+    const flat: number = Math.max(1e-6, AutoMovieGeometryMath.hypot(x, z));
     const out: number = Math.max(0, (heading[0]! * x + heading[2]! * z) / flat);
     let met: boolean = false;
     for (let pass: number = 0; pass < 3; ++pass) {
@@ -110,7 +110,11 @@ export function dropHumanHair(
         axis]! + step * way[axis]!;
     }
     holdHumanHair(path, at, step, shell, body, margin, side);
-    for (let axis: number = 0; axis < 3; ++axis) way[axis] = (path[at + axis]! - path[at - 3 + axis]!) / step;
+    for (let axis: number = 0; axis < 3; ++axis)
+      way[axis] = (path[at +
+      axis]! -
+      path[at - 3 +
+      axis]!) / step;
     // The body only holds the hair off. It gives it no way of its own. An ear
     // likewise, or a short end would stand out below it.
     if (met) {
@@ -140,7 +144,7 @@ function curlIn(
   z: number,
   angle: number,
 ): void {
-  const away: number = Math.max(1e-6, Math.hypot(x, z));
+  const away: number = Math.max(1e-6, AutoMovieGeometryMath.hypot(x, z));
   // The axis is the ground's direction crossed with the way to the head.
   const ax: number = z / away;
   const az: number = -x / away;
@@ -154,7 +158,7 @@ function curlIn(
 }
 
 function unit(v: Float64Array): void {
-  const size: number = Math.hypot(v[0]!, v[1]!, v[2]!) || 1;
+  const size: number = AutoMovieGeometryMath.hypot(v[0]!, v[1]!, v[2]!) || 1;
   v[0]! /= size;
   v[1]! /= size;
   v[2]! /= size;

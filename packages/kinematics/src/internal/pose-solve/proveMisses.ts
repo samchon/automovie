@@ -1,32 +1,28 @@
 import { takeStaged } from "../staged-answers/takeStaged";
-import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
-import { sweepScene } from "../statement-measuring/sweepScene";
+import type { IAskedPlace } from "./IAskedPlace";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { IProvenMiss } from "./IProvenMiss";
+import { placeOfAsk } from "./placeOfAsk";
+import { provePlace } from "./provePlace";
 import { proveSpan } from "./proveSpan";
 import { proveValue } from "./proveValue";
-
-const PLACES: readonly string[] = ["x", "y", "z"];
 
 /**
  * Prove of missed wishes that no pose within the ranges can meet them.
  *
- * A place, or a distance of two frames, is compared with what the chains to both frames can
- * span at all. A value is compared with the ranges of its coordinates. Directions of a turn
- * and frames that a rule makes are not proven here, so their misses stay without a proof.
+ * A place, also that of a surface over a plane, or a distance of two frames, is compared with what
+ * the chains to both frames can span at all. A value is compared with the ranges of its coordinates.
+ * Directions of a turn and frames that a rule makes are not proven here, so their misses stay without
+ * a proof.
  */
 export function proveMisses(
   problem: IPoseProblem,
-  state: Pick<IPoseState, "pose" | "rows">,
+  state: Pick<IPoseState, "pose" | "scene" | "rows">,
 ): readonly IProvenMiss[] {
-  const { props, ground, statements, additions, findings } = problem;
-  const scene: IMeasuringScene = sweepScene(
-    ground,
-    state.pose,
-    props.part.unknowns,
-  );
+  const { ground, statements, additions, findings } = problem;
+  const { scene } = state;
   const found: IProvenMiss[] = [];
   const all: readonly IPoseRow[] = state.rows.flat().filter(
     ({ pair }) => pair < 0,
@@ -38,19 +34,29 @@ export function proveMisses(
     const missed: readonly IPoseRow[] = own.filter(
       ({ lower, upper }) => lower > 1 || upper < -1,
     );
-    const asks = ground.asks.get(statement)!;
+    // What only stays although nobody asks for it is no wish.
+    const asks = ground.asks.get(statement)!.filter(
+      (one) => one.type !== "place" || one.kept !== true,
+    );
     const [ask] = asks;
     if (missed.length === 0 || ask === undefined || asks.length > 1) continue;
     if (ask.type === "values")
-      for (const { use, asked } of ask.values) {
-        const proof = proveValue(problem, state, missed, use, asked);
+      for (const row of missed) {
+        if (row.ask !== ask || row.key === undefined) continue;
+        const proof = proveValue(
+          problem,
+          state,
+          row,
+          row.key.use,
+          row.key.asked,
+        );
         if (proof !== null) found.push({ statement, ...proof });
       }
     else if (ask.type === "measure" && ask.reader.type === "coordinate") {
       const proof = proveValue(
         problem,
         state,
-        missed,
+        missed[0]!,
         ask.reader.use,
         ask.asked,
       );
@@ -71,30 +77,16 @@ export function proveMisses(
         ),
         findings,
       );
-      if (proof !== null) found.push({ statement, parts: [null], ...proof });
-    } else if (
-      ask.type === "place" ||
-      (ask.type === "hold" &&
-      ask.surfaces === null)
-    ) {
-      const places: readonly IPoseRow[] = own.filter(
-        ({ part }) => part !== null && PLACES.includes(part),
-      );
-      const lacking: IPoseRow | undefined = places.find(
-        (row: IPoseRow): boolean => missed.includes(row),
-      );
-      if (lacking === undefined) continue;
-      const [a, b] = ask.type === "place"
-        ? [ask.in, ask.frame]
-        : [ask.a, ask.b];
+      if (proof !== null)
+        found.push({ statement, rows: [missed[0]!], ...proof });
+    } else {
+      const placed: IAskedPlace | null = placeOfAsk(ask);
+      if (placed === null) continue;
       const proof = takeStaged(
-        proveSpan(problem, scene, a, b, places, lacking.tolerance),
+        provePlace(problem, scene, placed, own),
         findings,
       );
-      if (proof !== null)
-        found.push({ statement, parts: places.map((
-        { part },
-      ) => part), ...proof });
+      if (proof !== null) found.push({ statement, ...proof });
     }
   }
   return found;

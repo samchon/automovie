@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference,
 
 import { outOf } from "../../../internal/whole-body/outOf";
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { at } from "../../../internal/statement/at";
 import { after } from "../../../internal/statement/after";
 import { during } from "../../../internal/statement/during";
@@ -22,6 +23,7 @@ import { BEGIN } from "./BEGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
+import { circled } from "./circled";
 import { companyCase } from "./companyCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
@@ -100,11 +102,12 @@ function dices(style: string, lift: number, push: number, slope: number): IStage
 /** The tip stays on the board while the edge rises and falls about it. */
 function rocks(name: string, sizes: typeof EICHENLAUB | typeof LONG_KNIFE, arm: number): IStagedCase {
   const [edge, tip] = [onPart("knife", "face"), onPart("knife", "tip")];
-  const rise: number = arm * Math.sin((18 * Math.PI) / 180);
   /** Only its height is stated. */
   const height: IAutoMovieDirections = { ...ANYHOW, x: OPEN, z: OPEN };
-  const up = (metres: number): IAutoMovieFrameReference => worldAt({ x: CUT.x, y: TOP + metres, z: CUT.z });
-  const [first, ...others] = Array.from({ length: CUT.count - 1 }).flatMap((): readonly propAct.IStop[] => [[up(rise), CUT.seconds / 2], [up(0.001), CUT.seconds / 2]]);
+  const board = { x: CUT.x, y: TOP, z: CUT.z };
+  // As high as an arm that has turned up from the board.
+  const [up, down] = [circled(worldAt(board), { z: arm }, "x", -18), worldAt({ ...board, y: TOP + 0.001 })];
+  const [first, ...others] = Array.from({ length: CUT.count - 1 }).flatMap((): readonly propAct.IStop[] => [[up, CUT.seconds / 2], [down, CUT.seconds / 2]]);
   return companyCase(`kitchen-rockDice${name}`, {
     seconds: 0.3 + 0.8 + 4 * CUT.seconds + 0.9, tables: [workBench()], things: () => [knife(sizes)],
     does: () => [
@@ -202,7 +205,7 @@ function rollsDough(): IStagedCase {
     seconds: 4, tables: [workBench()], boxes: [dough(0.52, { form: { width: 0.2, height: thick, depth: 0.24 }, sites: { middle: [2, 2] } })],
     things: () => [lying(create({ location: here(), id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), { at: workBench.place(0, 0.46, thick) })],
     does: () => [
-      ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
+      ...SIDES.flatMap((side) => [propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.grippedThick, 0.8, null), ...steadies(`${side} holds`, side, BEGIN, grip(side), 0.8, null)]),
       propAct.leads("rolls", at("left holds/contact"), pin, [[on(far), 0.6], [on(near), 0.5], [on(far), 0.6], [on(near), 0.5]]), playRows("leans", 1.1, pulsed(still(leans), [leans], { count: 2, seconds: 1.1, rise: 0.6 })),
       // The first way thins what lies before the pin, and the way back the rest.
       softBlock.forms("goes thin", "dough", during(at("left holds/contact"), at("rolls/arrival0")), { width: 0.24, height: (along) => (along === -0.5 ? thick : thin), depth: 0.3 }),
@@ -223,14 +226,14 @@ const HANDLE: number = 0.012;
 /** The blade goes round in a pan that the other hand holds. */
 function stirs(): IStagedCase {
   const [middle, blade] = [{ x: -0.02, y: TOP + 0.05, z: 0.66 }, onPart("spatula", "workingFace")];
-  const place = (x: number, z: number): IAutoMovieFrameReference => outAt({ x: middle.x + x, y: middle.y, z: middle.z + z }, { x: 0, y: 0.714, z: 0.7 }, { x: 0, y: -0.7, z: 0.714 });
+  const place = (on: IAutoMovieFrameReference): IAutoMovieFrameReference => outAt(ORIGIN, { x: 0, y: 0.714, z: 0.7 }, { x: 0, y: -0.7, z: 0.714 }, on);
   return companyCase("kitchen-stir", {
     // The handle of the pan points to the left hand.
     seconds: 4.2, tables: [workBench()], things: () => [pan({ at: workBench.place(middle.x, middle.z), facing: 135 }), loose(create({ location: here(), id: "spatula", kind: "spatula", ...REFERENCE.spatula }, 1))],
     does: () => [
-      ...wields("spatula", 0.01), propAct.shapes("grips too", BEGIN, "left", FINGERS.gripped, 0.8, at("stirs/end")),
+      ...wields("spatula", 0.01), propAct.shapes("grips too", BEGIN, "left", barGrip.closed(HANDLE), 0.8, at("stirs/end")),
       ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("pan", "grip"), radius: HANDLE }), 0.8, "stirs/end"),
-      propAct.leads("comes", BEGIN, blade, [[place(0.04, 0), 0.8]], nearly(35)), rounds({ id: "stirs", from: at("comes/arrival0"), end: blade, places: propAct.circle(place, 0.04), count: 3, seconds: 0.8, hold: nearly(35) }), propAct.home(at("stirs/end"), "right", 0.6),
+      propAct.leads("comes", BEGIN, blade, [[place(worldAt({ ...middle, x: middle.x + 0.04 })), 0.8]], nearly(35)), rounds({ id: "stirs", from: at("comes/arrival0"), end: blade, places: propAct.circle(worldAt(middle), 0.04, place), count: 3, seconds: 0.8, hold: nearly(35) }), propAct.home(at("stirs/end"), "right", 0.6),
       seen.apart(blade, worldAt(middle), ["comes/arrival0", "stirs/end"], { least: 0.035, most: 0.045 }), seen.moved(onPart("pan"), "comes/arrival0", "stirs/end", { most: 0.003 }),
     ],
   });
@@ -246,7 +249,7 @@ function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantRef
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "pan", grip: barGrip.join("right", { on: onPart("pan", "grip"), radius: HANDLE, hold: "firm" }), lies: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.8, holds: at("puts/leaves"),
-        closes: propAct.WHOLE_HAND,
+        closes: { ...propAct.WHOLE_HAND, radius: HANDLE },
       }),
       ...moves(at("takes/end")), propAct.puts({ id: "puts", from: at(last), thing: "pan", on: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.6 }), seen.moved(onPart("pan"), "takes/contact", "puts/leaves", { most: 0.004 }),
     ],
@@ -254,9 +257,9 @@ function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantRef
 }
 
 function swirls(): IStagedCase {
-  const place = (x: number, z: number): IAutoMovieFrameReference => outAt({ x: HOB.x + x, y: TOP + 0.05, z: 0.64 + z }, AXES.up, AXES.back);
-  const thing = onPart("pan");
-  return moved("kitchen-swirl-pan", 5.6, (from) => [propAct.leads("comes", from, thing, [[place(0.04, 0), 0.6]]), rounds({ id: "swirls", from: at("comes/arrival0"), end: thing, places: propAct.circle(place, 0.04), count: 2, seconds: 1 })], "swirls/end");
+  const [thing, middle] = [onPart("pan"), { x: HOB.x, y: TOP + 0.05, z: 0.64 }];
+  const place = (on: IAutoMovieFrameReference): IAutoMovieFrameReference => outAt(ORIGIN, AXES.up, AXES.back, on);
+  return moved("kitchen-swirl-pan", 5.6, (from) => [propAct.leads("comes", from, thing, [[place(worldAt({ ...middle, x: middle.x + 0.04 })), 0.6]]), rounds({ id: "swirls", from: at("comes/arrival0"), end: thing, places: propAct.circle(worldAt(middle), 0.04, place), count: 2, seconds: 1 })], "swirls/end");
 }
 
 /** The pan dips ahead, is snapped up and back, and twice catches the slice that it has thrown, turned over. */

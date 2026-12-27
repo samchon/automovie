@@ -6,12 +6,12 @@ import type {
 
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
-import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IFigureTurn } from "./IFigureTurn";
 import { coneRows } from "./coneRows";
 import { encloseRange } from "./encloseRange";
 import { figureTurn } from "./figureTurn";
+import { flexedRow } from "./flexedRow";
 
 /**
  * The turns of a joint of a person, each by the angle that the clinic reads.
@@ -37,21 +37,21 @@ export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
   return order.flatMap((name): readonly IAutoMovieRigAxis[] => {
     const range: IHumanAngleRange | null = limits[name];
     if (range === null) return [];
-    const flexed: IHumanFlexedCeiling | null | undefined =
-      name === "abduction" ? limits.abductionFlexed : name === "twist" ? limits.twistFlexed : null;
     const turn: IFigureTurn | null = figureTurn(bone, name, limits);
     const direction: IAutoMovieVector3 = directionOf(name);
-    const rows: readonly IAutoMovieRigRangeBy.IRow[] | null = turn
-      ? turn.rows
-      : name === "abduction"
-        ? coneRows(limits)
-        : flexed
-          ? [
-              { at: 0, least: range.min, most: range.max },
-              { at: flexed.flexion, least: flexed.min ?? range.min, most: flexed.max },
-            ]
-          : null;
-    const taken: number = turn ? turn.at(restOf(turn.by)) : 0;
+    const { flexion, twistFlexed } = limits;
+    let rows: readonly IAutoMovieRigRangeBy.IRow[] | null = null;
+    if (turn) rows = turn.rows;
+    else if (name === "abduction") rows = coneRows(limits);
+    else if (name === "twist" && flexion && twistFlexed)
+      rows = flexion.min === flexion.max
+        ? [flexedRow(range, twistFlexed, flexion.min, 0)]
+        : [
+            { at: 0, least: range.min, most: range.max },
+            { at: twistFlexed.flexion, least: twistFlexed.min ?? range.min, most: twistFlexed.max },
+          ];
+    const fixed: IAutoMovieRigRangeBy.IRow | undefined = rows?.length === 1 ? rows[0] : undefined;
+    const taken: number = turn ? turn.at(fixed?.at ?? restOf(turn.by)) : 0;
     const rest: number = restOf(name) - taken;
     return [
       ...(turn
@@ -62,12 +62,12 @@ export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
         motion: "turn",
         direction,
         range: encloseRange(
-          { least: range.min, most: range.max },
+          fixed ? { least: fixed.least, most: fixed.most } : { least: range.min, most: range.max },
           rest,
           ...(rows ?? []).flatMap(({ least, most }) => [least, most]),
         ),
         rest,
-        ...(rows
+        ...(rows && rows.length > 1
           ? { rangeBy: { coordinate: { of: bone, axis: turn?.by ?? "flexion" }, rows } }
           : {}),
       },

@@ -1,6 +1,5 @@
 import {
   addMotionKeyFractions,
-  compareMotionKeyFractions,
   divideMotionKeyFractions,
   multiplyMotionKeyFractions,
   subtractMotionKeyFractions,
@@ -8,6 +7,7 @@ import {
 } from "../exact-polynomials/motionKeyFraction";
 import type { IRegionEdge } from "./IRegionEdge";
 import type { IRegionPoint } from "./IRegionPoint";
+import { compareRegionPlaces } from "./compareRegionPlaces";
 import { regionPoint } from "./regionPoint";
 import { regionTurn } from "./regionTurn";
 
@@ -26,8 +26,23 @@ export function splitRegionEdges(
         [to.key, to],
       ]),
   );
-  for (let i: number = 0; i < edges.length; i++)
-    for (let j: number = i + 1; j < edges.length; j++) {
+  // Edges whose boxes lie apart share nothing. Rounding keeps the order of
+  // coordinates, so boxes that meet still do when they are rounded.
+  const boxes = edges.map(({ from, to }) => ({
+    left: Math.min(from.near.x, to.near.x),
+    right: Math.max(from.near.x, to.near.x),
+    low: Math.min(from.near.y, to.near.y),
+    high: Math.max(from.near.y, to.near.y),
+  }));
+  const order: number[] = [...edges.keys()].sort(
+    (i, j) => boxes[i]!.left - boxes[j]!.left,
+  );
+  for (const [rank, i] of order.entries())
+    for (let next: number = rank + 1; next < order.length; ++next) {
+      const j: number = order[next]!;
+      const [one, other] = [boxes[i]!, boxes[j]!];
+      if (other.left > one.right) break;
+      if (other.low > one.high || other.high < one.low) continue;
       const a: IRegionEdge = edges[i]!;
       const b: IRegionEdge = edges[j]!;
       const sides: readonly number[] = [
@@ -50,15 +65,13 @@ export function splitRegionEdges(
       }
     }
   return edges.flatMap((edge: IRegionEdge, index: number): IRegionEdge[] => {
+    if (cuts[index]!.size === 2) return [edge];
     const axis: "x" | "y" =
-      compareMotionKeyFractions(edge.from.x, edge.to.x) === 0 ? "y" : "x";
-    const sign: number = compareMotionKeyFractions(
-      edge.to[axis],
-      edge.from[axis],
-    );
+      compareRegionPlaces(edge.from, edge.to, "x") === 0 ? "y" : "x";
+    const sign: number = compareRegionPlaces(edge.to, edge.from, axis);
     const points: IRegionPoint[] = [...cuts[index]!.values()].sort(
       (a: IRegionPoint, b: IRegionPoint): number =>
-        sign * compareMotionKeyFractions(a[axis], b[axis]),
+        sign * compareRegionPlaces(a, b, axis),
     );
     return points
       .slice(1)
@@ -74,10 +87,11 @@ export function splitRegionEdges(
 
 /** Whether a point on the line of an edge lies on the edge. */
 function within({ from, to }: IRegionEdge, point: IRegionPoint): boolean {
+  if (point === from || point === to) return true;
   return (["x", "y"] as const).every(
     (axis: "x" | "y"): boolean =>
-      compareMotionKeyFractions(from[axis], point[axis]) *
-        compareMotionKeyFractions(point[axis], to[axis]) >=
+      compareRegionPlaces(from, point, axis) *
+        compareRegionPlaces(point, to, axis) >=
       0,
   );
 }

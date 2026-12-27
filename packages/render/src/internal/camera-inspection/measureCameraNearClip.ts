@@ -108,7 +108,11 @@ export function measureCameraNearClip(
   // 2. Clip each drawn triangle to the frame and find its deepest near intrusion.
   const deepestPoint: Vector3 = new Vector3();
   let deepest: IMeasureCameraNearClipDeepest | undefined;
-  const corners: [Vector3, Vector3, Vector3] = [new Vector3(), new Vector3(), new Vector3()];
+  const corners: [Vector3, Vector3, Vector3] = [
+    new Vector3(),
+    new Vector3(),
+    new Vector3(),
+  ];
   const [c0, c1, c2]: typeof corners = corners;
   const polygon: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
   const scratch: Vector3[] = Array.from({ length: 8 }, () => new Vector3());

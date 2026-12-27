@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { groupPieces } from "../piece-joining/groupPieces";
 import { isSameList } from "../piece-joining/isSameList";
 import type { IMadeMovement } from "./IMadeMovement";
 
@@ -35,13 +36,14 @@ export function layByBody(
   const laid: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
     lay(open);
   if (!laid.success) return laid;
+  const groups = groupPieces(laid.value);
   return {
     success: true,
     value: new Map(
       [...from].map(([body, own]): [number, IMadeMovement.IPart] => [
         body,
         open.has(body)
-          ? { from: own, pieces: laid.value.filter((one) => one.body === body) }
+          ? { from: own, pieces: groups.get(body) ?? [] }
           : before!.get(body)!,
       ]),
     ),

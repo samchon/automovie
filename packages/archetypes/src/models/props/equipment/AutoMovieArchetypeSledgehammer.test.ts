@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
       const least: number =
         HICKORY * Math.PI * (handle.x.size / 2) ** 2 * handle.y.size;
       assert.ok(
-        (publication.model.masses.handle ?? Number.NaN) >= least - 1e-12,
+        publication.model.masses.handle! >= least - 1e-12,
         `${length}: ${publication.model.masses.handle} under ${least}`,
       );
     }

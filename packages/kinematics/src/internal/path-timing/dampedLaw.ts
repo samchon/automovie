@@ -81,6 +81,14 @@ export function dampedLaw(
   const count: number = Math.ceil(
     over / Math.min(LONGEST_PIECE, AutoMovieGeometryMath.pow(128 * rest, 1 / 4)),
   );
+  if (!Number.isSafeInteger(count) || 4 * count + 4 > 0xffff_ffff)
+    return refusePath({
+      kind: "range",
+      value: frequency,
+      expected: "A damped approach whose cubic coefficients fit in one array",
+      reason: "At this frequency the requested timing precision needs too many pieces.",
+      fix: "Use a higher frequency.",
+    });
   const turns: readonly number[] = Array.from(
     { length: count + 1 },
     (_, at: number): number => (over * at) / count,

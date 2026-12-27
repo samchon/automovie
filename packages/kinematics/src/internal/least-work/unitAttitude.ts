@@ -1,20 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
-/** Tolerance of unit quaternion length at knots, matching `checkCurve`. */
-const UNIT: number = 1e-6;
-
-/** Minimum allowed quaternion norm at the midpoint of a piece, matching `checkCurve`. */
-const MIDDLE: number = 0.5;
-
-/** Target midpoint norm when re-projecting an invalid attitude piece onto S^3. */
-const SUBDIVIDE_MID: number = 0.75;
-
-/** Maximum dyadic subdivisions per invalid piece during S^3 re-projection. */
-const MAX_SPLITS: number = 8;
-
-/** Threshold below which a quaternion is treated as degenerate during projection. */
-const ZERO_NORM: number = 1e-12;
+import { boundAttitude } from "../staged-motion/boundAttitude";
+import { checkAttitude } from "../staged-motion/checkAttitude";
 
 /**
  * Re-project a composed attitude curve onto S^3 only when it violates unit-sphere validity.
@@ -24,13 +12,14 @@ const ZERO_NORM: number = 1e-12;
  * or cutting pushes knots off S^3 or produces an interior dip below `0.5`, each piece is refit
  * from its exact normalized samples `u = q / ||q||`, `u' = (q' - u (u . q')) / ||q||` with
  * hemisphere alignment and bounded midpoint subdivision so every knot has length 1 and every
- * piece midpoint stays at least `0.5`.
+ * piece stays at least `0.5` in length. An unresolved bound leaves the curve unchanged.
  */
 export function unitAttitude(
   curve: IAutoMovieStagedCurve,
 ): IAutoMovieStagedCurve {
   if (curve.kind !== "attitude") return curve;
-  if (isValidAttitude(curve)) return curve;
+  const fault = checkAttitude(curve);
+  if (fault === null || fault.found === null) return curve;
 
   const { times, coefficients } = curve;
   const pieces: number = times.length - 1;
@@ -64,115 +53,14 @@ export function unitAttitude(
   };
 }
 
-function isValidAttitude(curve: IAutoMovieStagedCurve): boolean {
-  const { times, coefficients } = curve;
-  const pieces: number = times.length - 1;
-  const lengths: (readonly [number, number, number])[] = [];
-  for (let i: number = 0; i < pieces; ++i) {
-    const span: number = times[i + 1]! - times[i]!;
-    lengths.push([
-      pieceNormAt(coefficients, 16 * i, 0),
-      certifiedPieceMinNorm(coefficients, 16 * i, 0, span, MIDDLE),
-      pieceNormAt(coefficients, 16 * i, span),
-    ]);
-  }
-  const isNear = (length: number, most: number): boolean =>
-    Math.abs(length - 1) <= most;
-  const isUnit = (knot: number): boolean =>
-    (knot === 0 || isNear(lengths[knot - 1]![2], UNIT)) &&
-    (knot === pieces || isNear(lengths[knot]![0], UNIT));
-  const isWhole = (length: number, knot: number): boolean =>
-    isNear(length, UNIT) ||
-    isNear(length, UNIT + leavesSphereAt(curve, knot, isUnit));
-  for (let i: number = 0; i < pieces; ++i) {
-    const [begin, middle, end] = lengths[i]!;
-    if (!isWhole(begin, i) || !isWhole(end, i + 1) || !(middle >= MIDDLE))
-      return false;
-  }
-  return true;
-}
+/** Target minimum norm when re-projecting an invalid attitude piece onto S^3. */
+const SUBDIVIDE_MID: number = 0.75;
 
-/** Sound whole-piece lower bound on `||q(u)||` over `u in [a, b]` via exact quadratic derivative bounds. */
-function certifiedPieceMinNorm(
-  coefficients: Float64Array,
-  base: number,
-  a: number,
-  b: number,
-  threshold: number,
-  depth: number = 0,
-): number {
-  const mid: number = a + (b - a) / 2;
-  let sq: number = 0;
-  let lipSq: number = 0;
-  for (let c: number = 0; c < 16; c += 4) {
-    const c0: number = coefficients[base + c]!;
-    const c1: number = coefficients[base + c + 1]!;
-    const c2: number = coefficients[base + c + 2]!;
-    const c3: number = coefficients[base + c + 3]!;
-    const val: number = c0 + mid * (c1 + mid * (c2 + mid * c3));
-    sq += val * val;
-    const da: number = Math.abs(c1 + a * (2 * c2 + 3 * c3 * a));
-    const db: number = Math.abs(c1 + b * (2 * c2 + 3 * c3 * b));
-    let maxD: number = da > db ? da : db;
-    if (c3 !== 0) {
-      const vertex: number = -c2 / (3 * c3);
-      if (vertex > a && vertex < b) {
-        const dv: number = Math.abs(c1 + vertex * (2 * c2 + 3 * c3 * vertex));
-        if (dv > maxD) maxD = dv;
-      }
-    }
-    lipSq += maxD * maxD;
-  }
-  const midNorm: number = Math.sqrt(sq);
-  if (midNorm < threshold) return midNorm;
-  const lb: number = midNorm - 0.5 * (b - a) * Math.sqrt(lipSq);
-  if (lb >= threshold) return lb;
-  if (depth >= 12 || !(mid > a && mid < b)) return Math.max(0, lb);
-  const left: number = certifiedPieceMinNorm(coefficients, base, a, mid, threshold, depth + 1);
-  if (left < threshold) return left;
-  return certifiedPieceMinNorm(coefficients, base, mid, b, threshold, depth + 1);
-}
+/** Maximum dyadic subdivisions per invalid piece during S^3 re-projection. */
+const MAX_SPLITS: number = 8;
 
-function leavesSphereAt(
-  { times, coefficients }: IAutoMovieStagedCurve,
-  knot: number,
-  isUnit: (knot: number) => boolean,
-): number {
-  const last: number = times.length - 1;
-  let before: number = knot - 1;
-  let after: number = knot + 1;
-  while (before >= 0 && !isUnit(before)) --before;
-  while (after <= last && !isUnit(after)) ++after;
-  if (before < 0 || after > last) return 0;
-  let squared: number = 0;
-  for (let c: number = 0; c < 16; c += 4) {
-    const end: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
-      coefficients,
-      16 * (after - 1) + c,
-      times[after]! - times[after - 1]!,
-    );
-    const mid: number = (coefficients[16 * before + c]! + end) / 2;
-    squared += mid * mid;
-  }
-  return 1 - Math.sqrt(squared);
-}
-
-function pieceNormAt(
-  coefficients: Float64Array,
-  base: number,
-  u: number,
-): number {
-  let squared: number = 0;
-  for (let c: number = 0; c < 16; c += 4) {
-    const value: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
-      coefficients,
-      base + c,
-      u,
-    );
-    squared += value * value;
-  }
-  return Math.sqrt(squared);
-}
+/** Threshold below which a quaternion is treated as degenerate during projection. */
+const ZERO_NORM: number = 1e-12;
 
 function evalProjected(
   coefficients: Float64Array,
@@ -289,10 +177,10 @@ function emitPiece(
       end.dq[c]!,
     );
   }
-  const midNorm: number = certifiedPieceMinNorm(buf, 0, 0, span, SUBDIVIDE_MID);
   if (
-    midNorm >= SUBDIVIDE_MID ||
-    (depth >= MAX_SPLITS && certifiedPieceMinNorm(buf, 0, 0, span, MIDDLE) >= MIDDLE)
+    boundAttitude(buf, 0, span, SUBDIVIDE_MID) === "safe" ||
+    (depth >= MAX_SPLITS &&
+      boundAttitude(buf, 0, span, checkAttitude.MIDDLE) === "safe")
   ) {
     outTimes.push(b);
     for (let k: number = 0; k < 16; ++k) outCoeffs.push(buf[k]!);

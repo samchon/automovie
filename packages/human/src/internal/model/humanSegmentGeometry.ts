@@ -33,8 +33,7 @@ export function humanSegmentGeometry(
     if (HUMAN_PHALANGES.has(bone)) radii.set(bone, radius);
   const ends: Map<string, Point> = new Map();
   for (const { parent, origin } of layout)
-    if (parent && HUMAN_PHALANGES.has(parent))
-      ends.set(parent, origin);
+    if (parent && HUMAN_PHALANGES.has(parent)) ends.set(parent, origin);
   const carriers = new Map(layout.map((row) => [row.bone, row]));
   const shapes = new Map<string, IAutoMoviePhysicalShape[]>();
   const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();

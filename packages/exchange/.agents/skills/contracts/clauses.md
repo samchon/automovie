@@ -10,7 +10,7 @@ Delete a part that breaks this clause whole and write it new, whatever its size,
 
 ## Honest findings
 
-Name every unsupported, damaged, inconsistent or non-finite input with its location, keep what can be read or written, and report what was left out or changed. Never guess a value or unit that the format leaves out, and never replace one in silence. Refuse only where nothing can be produced. Bound a size before allocating for it or looping over it, and state the result when a bound ends work. A missing check for a value that a type or the format forbids is a break of this clause.
+Name every unsupported, damaged or inconsistent input with its location, keep what can be read or written, and report what was left out or changed. Never guess a value or unit that the format leaves out, and never replace one in silence. Refuse only where nothing can be produced. Bound a size before allocating for it or looping over it, and state the result when a bound ends work. A missing check for a value that the format forbids is a break of this clause.
 
 ## Named method
 

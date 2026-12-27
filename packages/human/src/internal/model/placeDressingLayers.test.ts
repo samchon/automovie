@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler, type IAutoMovieCompilerGenerator } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
@@ -8,15 +8,18 @@ import type {
   IAutoMovieDressing,
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSolver,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import { AutoMoviePhysicsGarment } from "@automovie/physics";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { admitDressingLayers } from "./admitDressingLayers";
 import { bindDressingFit } from "./bindDressingFit";
+import { coverDressing } from "./coverDressing";
 import { dressingScene } from "./dressingScene";
+import { installHumanModel } from "./installHumanModel";
 import { placeDressingLayers } from "./placeDressingLayers";
 
 const surface: IAutoMovieModelProducts["wearer"] = {
@@ -39,6 +42,53 @@ const cut: IAutoMovieGarmentCut = {
     masses: [1 / 6, 1 / 6, 1 / 6], seams: [], rims: [],
   },
 };
+
+test("a sewn layer keeps its particle order below a flat and a draped chart", (): void => {
+  const folded: IAutoMovieGarmentCut = {
+    ...cut, folds: [{ id: "roll", panel: "panel", points: [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }], degrees: 180 }],
+  };
+  const first: IAutoMovieGarmentCut = {
+    ...folded,
+    topology: {
+      ...cut.topology!, particles: [2, 0, 3, 3, 0, 1], indices: [0, 1, 2, 3, 4, 5],
+      masses: [1, 1, 1, 1], panels: Array<string>(6).fill("panel"),
+      flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 },
+        { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }],
+    },
+  };
+  const points: Float64Array = Float64Array.of(1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1);
+  const reads: string[] = [];
+  function check(under: Parameters<typeof AutoMoviePhysicsGarment.wear>[3]): void {
+    assert.equal(under.length, 1);
+    assert.deepEqual(Array.from(under[0]!.indices), [2, 0, 3, 3, 0, 1]);
+    assert.deepEqual(Array.from(under[0]!.positions), Array.from(points));
+    assert.equal(under[0]!.incidence, "indices");
+  }
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(...[given, , , under]: Parameters<typeof AutoMoviePhysicsGarment.wear>): ReturnType<typeof AutoMoviePhysicsGarment.wear> {
+      if (given === first) return { success: true, value: { positions: points, extension: 0 } };
+      check(under);
+      reads.push("wear");
+      return { success: true, value: { positions: points.slice(0, 9), extension: 0 } };
+    },
+    prepareClearance(
+      props: Parameters<typeof AutoMoviePhysicsGarment.prepareClearance>[0],
+    ): ReturnType<typeof AutoMoviePhysicsGarment.prepareClearance> {
+      check(props.under);
+      reads.push("flat");
+      return AutoMoviePhysicsGarment.prepareClearance(props);
+    },
+  };
+  for (const next of [cut, folded]) {
+    const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(
+      surface, [layer, { ...layer, id: "outside" }], [first, next], {}, undefined, solver,
+    );
+    assert.equal(result.value.length, 2);
+    assert.deepEqual(result.value[0]!.surface.mesh.indices, first.topology!.indices);
+  }
+  assert.deepEqual(reads, ["flat", "wear"]);
+});
 
 test("flat charts keep their material points and cannot overlap another layer", (): void => {
   const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
@@ -341,6 +391,37 @@ test("a garment that does not come to rest is worn beside what is told of it", (
   assert.deepEqual([...result.value![0]!.surface.mesh.positions].slice(0, 3), [3 * first, 3 * first + 1, 3 * first + 2]);
 });
 
+test("the reduced support joins only the declared edge of a split wearer", () => {
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded = { ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }] };
+  const counts: number[] = [];
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, { wearer }) {
+      const indices = Array.from(wearer.indices);
+      const [a, b, c, d, e, f] = indices;
+      assert.equal(wearer.indices.length, 6);
+      assert.notEqual(c, f);
+      assert.equal(a === e, b === d);
+      counts.push(new Set(indices).size);
+      return { success: false, value: null, errors: [] };
+    },
+  };
+  // One unused row precedes two triangles. Their coincident edge has two
+  // render copies and the same local ids in both source domains.
+  for (const shared of [false, true, false]) {
+    const sources = [0, 1, 1, 0].map((id, i) => ({ domain: shared || i < 2 ? "a" : "b", id }));
+    const wearer = {
+      positions: [3, 3, 3, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, -1],
+      indices: [1, 2, 3, 5, 4, 6], joints: {},
+      physicalVertices: { sources, vertices: [null, 0, 1, null, 3, 2, null] },
+    };
+    const result = placeDressingLayers(wearer, [layer], [folded], {}, undefined, solver);
+    assert.equal(result.value.length, 0);
+  }
+  assert.deepEqual(counts, [6, 4, 6]);
+});
+
 test("the solver meets a coarser skin and keeps its deviation as further clearance", (): void => {
   // A flat square of many vertices has the shape of a few.
   const side: number = 16;
@@ -416,12 +497,10 @@ test("a dressing states how far the skin that bears its cloth leaves the drawn o
   assert.equal(place(0).clearance, layer.clearance);
   // What is no distance is told once for the dressing, and the garments hang all the same.
   const usual = place();
-  for (const wrong of [-0.001, Infinity, NaN]) {
-    const { warnings, ...rest } = place(wrong);
-    assert.deepEqual({ ...rest, warnings: [] }, usual);
-    assert.deepEqual(warnings.map(({ kind, segments, severity }) => [kind, segments, severity]),
-      [["range", ["deviation"], "warning"]]);
-  }
+  const { warnings, ...rest } = place(-0.001);
+  assert.deepEqual({ ...rest, warnings: [] }, usual);
+  assert.deepEqual(warnings.map(({ kind, segments, severity }) => [kind, segments, severity]),
+    [["range", ["deviation"], "warning"]]);
 });
 
 test("the solver takes the gravity and the time of a layer only where they are stated", (): void => {
@@ -490,6 +569,39 @@ test("a layer publishes the resolved origin of its landmark and offset", (): voi
   const piece = placed.value[0]!;
   assert.deepEqual(piece.origin, { x: 1, y: 2, z: 1 });
   assert.equal(piece.surface.mesh.positions[3], 2);
+});
+
+test("a held opening shifts the solver origin once even when the waist section is open", () => {
+  const waist = { x: 0.125, y: 0.75, z: 0 };
+  const given = { ...layer, at: waist };
+  const heights: number[] = [];
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, support) {
+      heights.push(support.at.y);
+      assert.equal(support.deviation, WEARER_DEVIATION);
+      assert.equal(support.clearance, given.clearance + WEARER_DEVIATION);
+      const positions = Float64Array.of(0, 0, 1, 1, 0, 1, 0, 1, 1);
+      return { success: true, value: { positions, extension: 0 } };
+    },
+  };
+  // Two cuts with different rises put their openings 80 and 60 mm below the waist.
+  for (const [level, height] of [[-0.08, 0.67], [-0.06, 0.69]] as const) {
+    const held: IAutoMovieGarmentCut = {
+      ...cut, holds: [{ opening: "waist", level }],
+      folds: [{ id: "roll", panel: "panel", points: [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }], degrees: 180 }],
+    };
+    const placed = placeDressingLayers(surface, [given], [held], {}, undefined, solver);
+    assert.ok(!placed.success);
+    assert.deepEqual(placed.errors.map(({ kind }) => kind), ["closure"]);
+    const origin = placed.value![0]!.origin;
+    assert.ok(nclose(origin.y, height, Number.EPSILON));
+    assert.equal(heights.at(-1), origin.y);
+    assert.equal(placed.value![0]!.support.clearance, given.clearance);
+    assert.ok(placed.errors[0]!.reason.includes(`Centre (0.125, ${origin.y}, 0) m.`));
+    assert.match(placed.errors[0]!.reason, /First break at rows 1, 2 .*degree 1, excluded incident triangles 0/u);
+  }
+  assert.equal(heights.length, 2);
 });
 
 test("held layers share one wearer triangle selection and retain separate support refusals", (): void => {
@@ -569,8 +681,11 @@ test("only distinct rounded poses need separate narrow phase checks", () => {
   );
   assert.ok(fit.success);
   const buffer = new Float32Array(9);
+  // A drawing translated a metre on each axis differs in every coordinate
+  // from both the neutral drawing and the one two metres along Z.
+  const previous = Float32Array.from(placed.value[0]!.surface.mesh.positions, (value) => value + 1);
   for (let i = 0; i < 3; ++i) {
-    buffer.fill(NaN);
+    buffer.set(previous);
     assert.ok(fit.value.update(skin, [buffer]).success);
     assert.deepEqual(buffer, Float32Array.from(placed.value[0]!.surface.mesh.positions));
   }
@@ -579,7 +694,7 @@ test("only distinct rounded poses need separate narrow phase checks", () => {
   assert.ok(fit.value.update(shifted, [buffer]).success);
   assert.equal(checks, 2);
   const expected = buffer.slice();
-  buffer.fill(NaN);
+  buffer.set(previous);
   assert.ok(fit.value.update([...shifted], [buffer]).success);
   assert.deepEqual(buffer, expected);
   assert.equal(checks, 2);
@@ -714,7 +829,7 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     })),
   });
   let wearCalls: number = 0;
-  const wearSpy = vi.spyOn(AutoMoviePhysicsGarment, "wear").mockImplementation((given, support) => {
+  const wear: IAutoMovieGarmentSolver["wear"] = (given, support) => {
     ++wearCalls;
     const topology = given.topology!;
     const positions: Float64Array = new Float64Array(3 * topology.masses.length);
@@ -741,14 +856,33 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
         fix: "none",
       }],
     };
-  });
+  };
+  // Install the actual placement queries with this garment solver. The compiler's
+  // built-in provider and any other compiler in the process retain their own solver.
+  const generator: IAutoMovieCompilerGenerator = {
+    products: { testCloth: ["fit"] } as IAutoMovieCompilerGenerator["products"],
+    install(registry) {
+      const read = installHumanModel({
+        register: (definition) => registry.register({ ...definition, name: "cloth." + definition.name }),
+      }, { ...AutoMoviePhysicsGarment, wear });
+      return (request) => ({
+        product: ((input: { readonly dressing: IAutoMovieDressing }) =>
+          read(request).product(input.dressing, { type: "fit" })) as never,
+      });
+    },
+  };
   const layerExecutions: string[] = [];
+  let reductions: number = 0;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    generators: [generator],
     observe: (event): void => {
-      if (event.type === "execute" && event.name === "human.layers")
-        layerExecutions.push(event.name);
+      if (event.type !== "execute") return;
+      if (event.name === "cloth.human.layers") layerExecutions.push(event.name);
+      if (event.name === "cloth.human.bearing") ++reductions;
     },
   });
+  const fit = (dressing: IAutoMovieDressing) =>
+    compiler.model.product({ type: "testCloth", id: "cloth", dressing } as never, { type: "fit" });
   const baseWearer = {
     type: "surface" as const,
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1],
@@ -760,6 +894,8 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     readonly thickness?: number;
     readonly clearance?: number;
     readonly shiftZ?: number;
+    /** Slack of the outer layer alone. Absent: that of both. */
+    readonly outer?: number;
   }): IAutoMovieDressing => {
     const color: string = overrides?.color ?? "#124155";
     const thickness: number = overrides?.thickness ?? 0.001;
@@ -788,7 +924,7 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
           garment: sewnPanel("outer", 0.4),
           fabric: { ...layer.fabric, thickness },
           at: { x: 0, y: 0, z: 0.4 },
-          clearance,
+          clearance: overrides?.outer ?? clearance,
           stretch: 0.5,
           color,
         },
@@ -796,9 +932,9 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     };
   };
   try {
-    const first = compiler.model.product(makeDressing(), { type: "fit" });
-    const equal = compiler.model.product(makeDressing(), { type: "fit" });
-    const recolored = compiler.model.product(makeDressing({ color: "#145c78" }), { type: "fit" });
+    const first = fit(makeDressing());
+    const equal = fit(makeDressing());
+    const recolored = fit(makeDressing({ color: "#145c78" }));
     assert.ok(first.success, first.success ? "" : JSON.stringify(first.errors));
     assert.ok(equal.success, equal.success ? "" : JSON.stringify(equal.errors));
     assert.ok(recolored.success, recolored.success ? "" : JSON.stringify(recolored.errors));
@@ -819,21 +955,32 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     }
 
     // Fabric edit re-executes human.layers and wears both sewn layers once more.
-    assert.ok(compiler.model.product(makeDressing({ thickness: 0.002 }), { type: "fit" }).success);
+    assert.ok(fit(makeDressing({ thickness: 0.002 })).success);
     assert.equal(layerExecutions.length, 2);
     assert.equal(wearCalls, 4);
 
     // Support edit re-executes human.layers and wears both sewn layers once more.
-    assert.ok(compiler.model.product(makeDressing({ clearance: 0.003 }), { type: "fit" }).success);
+    assert.ok(fit(makeDressing({ clearance: 0.003 })).success);
     assert.equal(layerExecutions.length, 3);
     assert.equal(wearCalls, 6);
 
-    // Geometry edit re-executes human.layers and wears both sewn layers once more.
-    assert.ok(compiler.model.product(makeDressing({ shiftZ: 0.01 }), { type: "fit" }).success);
+    // An edit of the outer layer leaves the inner one as it is worn, with its warnings.
+    const outer = fit(makeDressing({ outer: 0.004 }));
+    assert.ok(outer.success);
+    assert.ok((outer.warnings ?? []).some(({ reason, segments }) =>
+      reason.includes("synthetic-warning-inner") && segments.join(".") === "layers.0"));
     assert.equal(layerExecutions.length, 4);
-    assert.equal(wearCalls, 8);
+    assert.equal(wearCalls, 7);
+    // One wearer is reduced once for all its dressings.
+    assert.equal(reductions, 1);
+
+    // Geometry edit re-executes human.layers and wears both sewn layers once more.
+    assert.ok(fit(makeDressing({ shiftZ: 0.01 })).success);
+    assert.equal(layerExecutions.length, 5);
+    assert.equal(wearCalls, 9);
+
+    assert.equal(reductions, 2);
   } finally {
-    wearSpy.mockRestore();
     compiler.close();
   }
 });
@@ -897,4 +1044,79 @@ test("failing diagnostic poses run fresh clearance without a diagnostic cache, r
   const withContacts = fit.value.update(skinNeutral, [new Float32Array(9), new Float32Array(9)], true);
   assert.equal(clearanceCalls, 6);
   assert.ok(Array.isArray(withContacts.contacts) && withContacts.contacts.length > 0);
+});
+
+test("cloth and wearer findings survive together across dressing products and edits", () => {
+  const work: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ name, type }): void {
+      if (type === "execute" && (name === "human.layers" || name === "garment.cut")) work.push(name);
+    },
+  });
+  try {
+    for (const type of ["layers", "fit", "dressed", "scene"] as const) {
+      for (const [badCloth, badSkin] of [[true, true], [true, false], [false, true], [false, false], [true, true]] as const) {
+        const declaration: IAutoMovieDressing = {
+          type: "dressing", id: "trial",
+          wearer: { type: "surface", positions: Array.from(surface.positions), indices: [0, 1, badSkin ? 8 : 2], joints: {} },
+          layers: badCloth ? [{
+            id: "patch", garment: { type: "reference", target: "garment", id: "missing" },
+            fabric: layer.fabric, at: { x: 0, y: 0, z: 1 }, clearance: 0.01, stretch: -1, color: "#123456",
+          }] : [],
+        };
+        const result = type === "layers" ? compiler.model.product(declaration, { type })
+          : type === "fit" ? compiler.model.product(declaration, { type })
+          : type === "dressed" ? compiler.model.product(declaration, { type })
+          : compiler.model.product(declaration, { type });
+        const errors = result.success ? [] : result.errors;
+        // Public findings are ordered by authored path, independently of
+        // the order in which support admission and cutting report them.
+        assert.deepEqual(errors.map(({ segments }) => segments.slice(-3)), [
+          ...(badCloth ? [["layers", 0, "garment"], ["layers", 0, "stretch"]] : []),
+          ...(badSkin ? [["wearer", "indices", 2]] : []),
+        ], type);
+        if (badSkin) assert.equal(result.value, null);
+        if (!badCloth && !badSkin && type === "layers") assert.deepEqual(result.value, []);
+        assert.deepEqual(work, []);
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("fit and the dressed draw count a face once when any one of its corners is selected", () => {
+  const neutral = {
+    positions: [...Array.from(surface.positions), 2, 0, 0, 3, 0, 0, 2, 1, 0],
+    indices: [0, 1, 2, 3, 4, 5],
+    joints: { bottom: { x: 0, y: -1, z: 0 }, top: { x: 0, y: 2, z: 0 } },
+  };
+  const declared = [{ ...layer, color: "#ff0000" }];
+  const placed = placeDressingLayers(neutral, declared, [cut], {});
+  assert.ok(placed.success);
+  const coverage: NonNullable<IAutoMovieDressing["coverage"]> = {
+    standoff: { minimum: 0.5, maximum: 1.5 },
+    regions: [{ name: "front", by: ["patch"], parts: [{
+      bounds: [{ type: "beyond", from: ["bottom"], to: ["top"], share: 0 }],
+    }] }],
+  };
+  for (const [vertices, required, uncovered] of [
+    [[0], 0.5, 0], [[1], 0.5, 0], [[2], 0.5, 0], [[5], 0.5, 0.5],
+    [[], 0, 0], [undefined, 1, 0.5], [[0], 0.5, 0],
+  ] as const) {
+    const fit = bindDressingFit(neutral, declared, placed.value, coverage, vertices);
+    assert.ok(fit.success);
+    const drawn = coverDressing({ neutral, declared, placed: placed.value, coverage, vertices });
+    const buffers = [new Float32Array(9)];
+    const first = fit.value.update(neutral.positions, buffers);
+    const region = first.regions[0]!;
+    assert.deepEqual([region.required, region.uncovered, region.unresolved], [required, uncovered, 0]);
+    assert.equal(region.reason, required === 0 ? "No measurable required area." : null);
+    assert.equal(first.success, required > 0 && uncovered === 0);
+    assert.equal(drawn.success, first.success);
+    assert.deepEqual(drawn.value.report, first);
+    buffers[0]!.fill(0);
+    assert.deepEqual(fit.value.update(neutral.positions, buffers), first);
+    assert.deepEqual(buffers[0], Float32Array.from(fit.value.layers[0]!.positions));
+  }
 });

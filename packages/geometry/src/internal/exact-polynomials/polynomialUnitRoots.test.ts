@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import { polynomialUnitRoots } from "./polynomialUnitRoots";
 
-const near = (actual: readonly number[], expected: readonly number[]): void => {
+/** Evaluations of a polynomial, by its degree. */
+const READS: number[] = vi.hoisted(() => []);
+vi.mock(import("./horner"), async (load) => {
+  const { horner } = await load();
+  return {
+    horner(coefficients: readonly number[], degree: number, x: number): number {
+      READS[degree] = (READS[degree] ?? 0) + 1;
+      return horner(coefficients, degree, x);
+    },
+  };
+});
+
+const near = (actual: readonly number[], expected: readonly number[], error: number = 1e-15): void => {
   assert.equal(actual.length, expected.length, `${actual}`);
   actual.forEach((v: number, i: number): void =>
-    assert.ok(Math.abs(v - expected[i]!) <= 1e-15, `${v} vs ${expected[i]}`),
+    assert.ok(Math.abs(v - expected[i]!) <= error, `${v} vs ${expected[i]}`),
   );
 };
 
@@ -75,6 +87,23 @@ describe("polynomialUnitRoots", () => {
     assert.deepEqual(polynomialUnitRoots([3]), []);
     assert.deepEqual(polynomialUnitRoots([0, 0]), []);
     assert.deepEqual(polynomialUnitRoots([2, -1]), []);
+  });
+
+  test("divides a cubic and a quartic at stationary points that no iteration below a cubic finds", () => {
+    // (5x - 1)(5x - 2)(5x - 4) is stationary at (7 - √7) / 15 and (7 + √7) / 15.
+    const cubic: readonly number[] = [-8, 70, -175, 125];
+    // The slope at a root is at least 1/125 of the greatest coefficient, so the rounding of
+    // Horner's rule, at most 90 units of 2^-52 of it, moves a root by less than 3e-12.
+    const error: number = 3e-12;
+    READS.length = 0;
+    near(polynomialUnitRoots(cubic), [0.2, 0.4, 0.8], error);
+    // The steps toward a root of the cubic read its derivative. Nothing reads the second one.
+    assert.equal(READS[1], undefined);
+    assert.ok(READS[2]! < READS[3]!);
+    READS.length = 0;
+    // The same cubic times (5x - 3).
+    near(polynomialUnitRoots([24, -250, 875, -1250, 625]), [0.2, 0.4, 0.6, 0.8], error);
+    assert.equal(READS[1], undefined);
   });
 
   test("ignores trailing zero coefficients", () => {

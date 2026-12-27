@@ -22,10 +22,15 @@ export function openCoordinates(
   const { coordinatesOf, followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
   const led: readonly ILedCoordinate[] = listLedCoordinates(rig);
   /** What a sum gives whose slopes change with its coordinates. */
-  const summed: readonly Pick<ILedCoordinate, "follower" | "leaders">[] = rig.couplings.flatMap((coupling) =>
-    coupling.type === "sum" && (coupling.tables || coupling.times)
-      ? followersOf(coupling).map((follower) => ({ follower, leaders: leadersOf(coupling, follower) }))
-      : []);
+  const summed: readonly Pick<ILedCoordinate, "follower" | "leaders">[] = rig.couplings.flatMap(
+    (coupling) =>
+      coupling.type === "sum" && (coupling.tables || coupling.times)
+        ? followersOf(coupling).map((follower) => ({
+            follower,
+            leaders: leadersOf(coupling, follower),
+          }))
+        : [],
+  );
   const ties: readonly (readonly number[])[] = [
     ...rig.couplings.flatMap((coupling): (readonly number[])[] => (coupling.type === "sum" && coupling.least === coupling.most ? [coordinatesOf(coupling)] : [])),
     ...led.map(({ follower, leaders }): readonly number[] => [...leaders, follower]),
@@ -33,20 +38,19 @@ export function openCoordinates(
       { coordinates },
     ): number[] => Array.from(coordinates)),
   ];
-  const isOpen = (coordinate: number): boolean => !stated.has(coordinate) &&
+  // A part assigned zero of a shared turn cannot transmit the tread's turn.
+  const fixed = new Set<number>();
+  for (const { coordinates, shares } of rig.shares)
+    shares?.forEach((share, index) => {
+      if (share === 0) fixed.add(coordinates[index]!);
+    });
+  const isOpen = (coordinate: number): boolean => !stated.has(coordinate) && !fixed.has(coordinate) &&
     rig.coordinates[coordinate]!.least < rig.coordinates[coordinate]!.most;
   const found: Set<number> = new Set(seeds.filter(isOpen));
   for (const one of found)
     for (const tie of ties)
-    if (tie.includes(one))
-    for (
-    const other of
-    tie
-  )
-    if (
-    isOpen(other)
-  )
-    found.add(other);
+      if (tie.includes(one))
+        for (const other of tie) if (isOpen(other)) found.add(other);
   const rest: Float64Array = Float64Array.from(
     rig.coordinates,
     (one): number => one.rest,
@@ -61,12 +65,9 @@ export function openCoordinates(
     ),
   );
   // A follower may stand still at rest alone, as a slide does at the dead centre of its crank.
+  const followed = [...led, ...summed];
   for (const one of moving)
-    for (const { follower, leaders } of [...led, ...summed])
-    if (
-    leaders.includes(one) &&
-    open.includes(follower)
-  )
-    moving.add(follower);
+    for (const { follower, leaders } of followed)
+      if (leaders.includes(one) && found.has(follower)) moving.add(follower);
   return open.filter((coordinate: number): boolean => moving.has(coordinate));
 }

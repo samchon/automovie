@@ -71,7 +71,10 @@ export function deriveHumanTongueRig(
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const length: number = tongue.tip - tongue.back;
   const scale: number = length / law.length;
-  const { joints, motions: rows }: ReturnType<typeof divideHumanTongue> = divideHumanTongue(law, length);
+  const { joints, motions: rows }: ReturnType<typeof divideHumanTongue> = divideHumanTongue(
+    law,
+    length,
+  );
   const inverse = (q: AutoMovieQuaternionTuple): AutoMovieQuaternionTuple => [
     -q[0],
     -q[1],
@@ -152,12 +155,15 @@ export function deriveHumanTongueRig(
       direction: 1 | -1,
       side: 1 | -1,
     ): void => {
-      const [flexion, abduction, twist, x, y, sz] = row.values.map((value: number): number => gain * value) as
+      const [flexion, abduction, twist, x, y, sz] = row.values.map(
+        (value: number): number => gain * value,
+      ) as
         [number, number, number, number, number, number];
-      const slide: AutoMovieVector3Tuple = Q.rotate(
-        slideFrame(p),
-        [(x * scale) / 1000, (y * scale) / 1000, (side * sz * scale) / 1000],
-      );
+      const slide: AutoMovieVector3Tuple = Q.rotate(slideFrame(p), [
+        (x * scale) / 1000,
+        (y * scale) / 1000,
+        (side * sz * scale) / 1000,
+      ]);
       motions.push({
         field: row.field,
         direction,
@@ -265,7 +271,9 @@ export function deriveHumanTongueRig(
     joint: string,
     fields: IHumanTongueLaw.IStage["pose"],
   ): Omit<IHumanChannelMotion.IStage, "at"> {
-    const sum: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
+    const sum: [number, number, number, number, number, number] = [
+      0, 0, 0, 0, 0, 0,
+    ];
     for (const [field, weight] of Object.entries(fields) as [
       keyof IAutoMovieHumanTonguePose,
       number,
@@ -287,17 +295,27 @@ export function deriveHumanTongueRig(
     const [flexion, abduction, twist, x, y, z]: typeof sum = sum;
     return { flexion, abduction, twist, translation: { x, y, z } };
   }
-  const still = ({ flexion, abduction, twist, translation }: Omit<IHumanChannelMotion.IStage, "at">): boolean =>
-    [flexion, abduction, twist, translation!.x, translation!.y, translation!.z].every((v: number): boolean => v === 0);
+  const still = (
+    { flexion, abduction, twist, translation }: Omit<IHumanChannelMotion.IStage, "at">,
+  ): boolean =>
+    [flexion, abduction, twist, translation!.x, translation!.y, translation!.z].every(
+      (v: number): boolean => v === 0,
+    );
 
   // Each channel of the face: every control that it sets at its weight.
   const expressionJoints: IHumanChannelMotion[] = [];
   for (const [channel, stages] of Object.entries(law.channels))
     for (const { helper } of placed) {
       const way: readonly IHumanChannelMotion.IStage[] = stages.slice(0, -1).map(
-        ({ at, pose: fields }): IHumanChannelMotion.IStage => ({ at, ...pose(helper, fields) }),
+        ({ at, pose: fields }): IHumanChannelMotion.IStage => ({
+          at,
+          ...pose(helper, fields),
+        }),
       );
-      const full: Omit<IHumanChannelMotion.IStage, "at"> = pose(helper, stages.at(-1)!.pose);
+      const full: Omit<IHumanChannelMotion.IStage, "at"> = pose(
+        helper,
+        stages.at(-1)!.pose,
+      );
       if ([...way, full].every(still)) continue;
       expressionJoints.push({
         channel,

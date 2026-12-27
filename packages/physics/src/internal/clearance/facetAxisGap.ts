@@ -18,7 +18,8 @@ export function facetAxisGap(
     const a: number = x * tree[at]! + y * tree[at + 1]! + z * tree[at + 2]!;
     const b: number = x * tree[at + 3]! + y * tree[at + 4]! + z * tree[at + 5]!;
     const c: number = x * tree[at + 6]! + y * tree[at + 7]! + z * tree[at + 8]!;
-    gap = Math.max(gap, Math.min(a, b, c) - axes[i + 4]!, axes[i + 3]! - Math.max(a, b, c));
+    gap =
+      Math.max(gap, Math.min(a, b, c) - axes[i + 4]!, axes[i + 3]! - Math.max(a, b, c));
     if (gap - error > limit) break;
   }
   return Number.isFinite(gap) ? gap - error : -Infinity;

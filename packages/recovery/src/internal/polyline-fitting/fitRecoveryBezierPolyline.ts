@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCurveMath64,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   AutoMovieBernsteinPolynomial64,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
@@ -48,7 +50,8 @@ export function fitRecoveryBezierPolyline(
   return settleRecoveryInput(
     input,
     ["toleranceMm", "maxSpans"],
-    (settled: IAutoMoviePolylineFitInput): ReturnType<typeof fit> => fit(settled, observeCorrespondence),
+    (settled: IAutoMoviePolylineFitInput): ReturnType<typeof fit> =>
+      fit(settled, observeCorrespondence),
   );
 }
 
@@ -284,7 +287,7 @@ function fit(
         points[split + 1]!,
         points[split - 1]!,
       );
-      if (Math.hypot(...center) === 0)
+      if (recoveryNorm(center) === 0)
         center =
           AutoMovieGeometryCurveMath64.sub(points[split]!, points[split - 1]!);
       const direction: AutoMovieVector3Tuple | null = unit(center);
@@ -624,14 +627,14 @@ function distance(
   a: AutoMovieVector3Tuple,
   b: AutoMovieVector3Tuple,
 ): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 /**
  * Normalize a measurable tangent without inventing a direction at degeneracy.
  */
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
-  const length: number = Math.hypot(...a);
+  const length: number = recoveryNorm(a);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (length <= 0 || length === Infinity) return null;
   return AutoMovieGeometryCurveMath64.scale(a, 1 / length);

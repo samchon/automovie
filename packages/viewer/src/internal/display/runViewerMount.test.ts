@@ -28,19 +28,21 @@ describe("runViewerMount", (): void => {
     options: AutoMovieViewer.IMountOptions = {},
     onFrame: AutoMovieViewer.FrameProducer = (): undefined => undefined,
     draws: () => boolean = (): boolean => true,
+    page: { readonly canvas?: HTMLCanvasElement; readonly cancel?: () => void } = {},
   ): IBench {
+    const shown: HTMLCanvasElement = page.canvas ?? canvas;
     const log: string[] = [];
     let width: number = 100;
     let size: AutoMovieViewerDisplay.IDrawingSize | null = null;
     let next: ((nowMs: number) => void) | null = null;
     const mount: IViewerMount = {
-      canvas,
+      canvas: shown,
       scene: new THREE.Scene(),
       camera: new THREE.PerspectiveCamera(),
       options: {
         ...options,
         onDrawn: (drawing: AutoMovieViewer.IDrawing): void => {
-          assert.equal(drawing.canvas, canvas);
+          assert.equal(drawing.canvas, shown);
           log.push(`drawn ${drawing.index} at ${drawing.seconds}`);
           options.onDrawn?.(drawing);
         },
@@ -74,6 +76,7 @@ describe("runViewerMount", (): void => {
         },
         cancel: (): void => {
           next = null;
+          page.cancel?.();
         },
       },
     };
@@ -217,6 +220,29 @@ describe("runViewerMount", (): void => {
     handle.completeFrame(7);
     handle.completeFrame();
     assert.deepEqual(log, ["drawn 1 at 7", "drawn 2 at 7"]);
+  });
+
+  test("lets a held producer go although the page cannot cancel the pending frame", (): void => {
+    const refusal: Error = new Error("no such frame");
+    const resumed: boolean[] = [];
+    let control: AutoMovieViewerDisplay.ICompletedFrame["control"];
+    const observed: HTMLCanvasElement = {
+      getAttribute: (): string => "on",
+      dispatchEvent: (event: CustomEvent<AutoMovieViewerDisplay.ICompletedFrame>): boolean => {
+        ({ control } = event.detail);
+        return true;
+      },
+    } as unknown as HTMLCanvasElement;
+    const { handle, frame }: IBench = bench(
+      { freezeCompleted: () => (resume: boolean): void => void resumed.push(resume) },
+      (): undefined => undefined,
+      (): boolean => true,
+      { canvas: observed, cancel: (): never => { throw refusal; } },
+    );
+    frame(0);
+    control!.freeze!();
+    assert.throws((): void => handle.stop(), (error: unknown): boolean => error === refusal);
+    assert.deepEqual(resumed, [false]);
   });
 
   test("is stopped by its owner without a further frame", (): void => {

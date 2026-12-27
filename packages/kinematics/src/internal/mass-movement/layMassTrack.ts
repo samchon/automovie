@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryMath,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -8,23 +8,32 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { BORNE } from "./BORNE";
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
+import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
-import { limitMonotoneTangents } from "../motion-path/timing/limitMonotoneTangents";
+import type { IMovingContact } from "./IMovingContact";
 import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
+import { foldedHeight } from "./foldedHeight";
+import { followMassLeads } from "./followMassLeads";
+import { groupMassWants } from "./groupMassWants";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
+import { listSwingKnots } from "./listSwingKnots";
+import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
 import { raiseMassPlace } from "./raiseMassPlace";
+import { reachedHeights } from "./reachedHeights";
 import { readInnerRate } from "./readInnerRate";
+import { readMassBase } from "./readMassBase";
 import { solveMassRate } from "./solveMassRate";
 import { sortSeconds } from "./sortSeconds";
 import { stepMassDrive } from "./stepMassDrive";
@@ -43,13 +52,10 @@ const ASIDE: number = 1e-6;
 const DIP: number = 4 / 27;
 
 /** Least part of its time in which a landing is taken up. It loads the contacts with 9 weights. */
-const HARD: number = 1 / 4;
+const HARD: number = (1 - BORNE) / 4;
 
 /** Seconds, as a part of a stretch, over which the change of a rate is read. */
 const BESIDE: number = AutoMovieGeometryMath.pow(2, -12);
-
-/** Parts of a whole swing between two knots. The cubic between them errs by a thousandth of it. */
-const SWING: number = 8;
 
 /**
  * Lay the level way of a common mass, or its height, through keys.
@@ -57,15 +63,16 @@ const SWING: number = 8;
  * A key stands at each change of what bears the mass, at each wish and at both ends. Between a key
  * and the next place that is wanted the mass goes on evenly beside what carries it, and each key
  * is brought to where its contacts bear the mass. The keys are joined by cubics that do not run
- * beyond them.
- *
- * A movement that repeats begins where its first and its last contacts bear it, and passes from one
- * pass to the next with one speed. It goes evenly between the places that are wanted, so equal steps
- * get equal keys.
+ * beyond them. Where the chains do not reach the height between two keys, another one stands at the
+ * second at which they lack the most.
  *
  * Where forces alone decide the movement, as in the air, on a slide or on a swing, it follows from
  * them, and its first speed is the one that gets to the key behind it. A run from the begin of the
  * group has the speed of that, and arrives where it does.
+ *
+ * Contacts without a joint to the root have the mass at their own place and speed wherever they hold it. So a
+ * mass that is borne comes to their begin with both. One that lands on them out of the air arrives as it
+ * falls, and goes on with them.
  *
  * Over even ground the mass balances on a way of its own. There a key stands on that way, and only
  * what is wanted, a given speed and a push lead it aside.
@@ -73,16 +80,30 @@ const SWING: number = 8;
  * @param level The level way for the height, or `null` where the level way itself is asked for.
  * @param leans The ways on which the mass balances, by stretch.
  * @param burdens What other groups lay on this one, for a place of its centre.
+ * @param leads What contacts without a joint to the root settle, by stretch.
+ * @param candidates Sorted reach samples shared only while lowering this same track.
+ * @param lowered More seconds at which the height has a key, because the chains did not reach it there without one.
  */
 export function layMassTrack(
   course: IMassCourse,
   world: IMassWorld,
-  carry: (stretch: number, second: number, side: AutoMovieCompilerSide) => IMassPoint,
+  carry: (
+    stretch: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IMassPoint,
   level: IMassTrack | null,
   leans: readonly (IMassLean | null)[],
-  burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
+  burdens: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    centre: Vector,
+  ) => readonly IMassBurden[],
+  leads: readonly (readonly IMassLed[])[],
+  lowered: readonly number[] = [],
+  candidates?: readonly number[],
 ): IMassTrack {
-  const { stretches, start, wants, base, repeats } = course;
+  const { stretches, start, end, wants, base } = course;
   const { frame, fall, near, close } = world;
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
@@ -91,7 +112,8 @@ export function layMassTrack(
       from,
       ...stretches.map((one) => one.end),
       ...wants.map(({ second }) => second),
-      ...(base ? listCurveKnots(base) : []),
+      ...(base ? listCurveKnots(base, from, to) : []),
+      ...lowered,
     ].filter((second) => second >= from && second <= to),
     near,
   );
@@ -102,21 +124,49 @@ export function layMassTrack(
   const lawOf = (key: number): IMassStretch["law"] | undefined => stretches[inside[key]!]?.law;
   const isDriven = (key: number): boolean => {
     const law: IMassStretch["law"] | undefined = lawOf(key);
-    return !base && law !== undefined && (level ? law === "free" : law !== "borne");
+    return !base &&
+      law !== undefined &&
+      (level ? law === "free" : law !== "borne");
   };
-  const wanted: readonly (readonly IMassWant[])[] = seconds.map((second) =>
-    wants.filter((one) =>
-      Math.abs(one.second - second) <= near &&
-      one.along.some(({ direction }) => V.length(only(direction)) > ASIDE),
-    ),
+  const wanted = groupMassWants(seconds, wants, near, (one) =>
+    one.along.some(({ direction }) => V.length(only(direction)) > ASIDE),
   );
-  const isAnchor = (key: number): boolean => (key === count && (course.end ?? repeats) !== null) || (wanted[key]!.length > 0 && !(isDriven(key - 1) && isDriven(key)));
   /** The stretch that begins at a key, with all that sets in there. */
   const entered: readonly (IMassStretch | null)[] = seconds.map((_, key) =>
     (key < count && inside[key] !== inside[key - 1]
       ? stretches[inside[key]!]!
       : null),
   );
+  // A future anchor and the preceding joins depend only on the keys. A
+  // return from beside a lean also depends on the current offset, so keep
+  // the possible stops and still decide each return with that offset.
+  const anchors = new Int32Array(count + 2);
+  anchors[count + 1] = count + 1;
+  const joins = new Int32Array(count + 1);
+  const stops = !level && !base && leans.some(Boolean)
+    ? {
+        entered: new Int32Array(count + 1),
+        possible: new Int32Array(count + 1),
+        asked: new Int32Array(count + 1),
+      }
+    : null;
+  for (let key: number = count; key >= 0; --key) {
+    const led: boolean = setsIn(key);
+    anchors[key] = (key === count && end !== null) || led ||
+      (wanted[key]!.length > 0 && !(isDriven(key - 1) && isDriven(key)))
+      ? key : anchors[key + 1]!;
+    if (stops) {
+      stops.entered[key] = key === count || led ? key : stops.entered[key + 1]!;
+      stops.possible[key] = key === count || led || wanted[key]!.length ||
+        leanOf(key - 1)?.run !== leanOf(key)?.run ? key : stops.possible[key + 1]!;
+    }
+  }
+  for (let key: number = 1; key <= count; ++key) {
+    joins[key] = entered[key - 1]?.joins.length ? key - 1 : joins[key - 1]!;
+    if (stops)
+      stops.asked[key] = wanted[key]!.length ? key : stops.asked[key - 1]!;
+  }
+  const isAnchor = (key: number): boolean => anchors[key] === key;
   const kicks: readonly Vector[] = entered.map((one) =>
     (one
       ? only(
@@ -134,25 +184,24 @@ export function layMassTrack(
   // Each key has a place and a rate before what joins and pushes there, and one behind it.
   const comes: Vector[] = [only(start.place)];
   const goes: Vector[] = [];
-  const arrives: (Vector | null)[] = [repeats ? null : only(start.rate)];
+  const arrives: (Vector | null)[] = [only(start.rate)];
   const leaves: (Vector | null)[] = [];
   const drives: IDrive[] = [];
-  let end: IMassPoint | null = course.end;
-  if (repeats) {
-    comes[0] = beginPass(repeats);
-    const { y }: Vector = level ? comes[0] : start.place;
-    const first: Vector = level ? { ...start.place, y } : { ...comes[0], y };
-    end = { place: V.add(repeats.turn(first), repeats.shift), rate: NONE };
-  }
+  /** Whether the reach of the chains leaves the height at a key as it comes. */
+  const unbound: boolean[] = [];
+  const caps: readonly number[] = level && !base ? listCaps() : [];
   let origin: number = 0;
   enter(0);
   for (let key: number = 0; key < count;) {
     if (!isDriven(key)) {
       const next: number = key + 1;
-      comes[next] = next === count && end
-        ? only(end.place)
-        : settle(next, aim(key, next));
-      arrives[next] = next === count && end && !repeats ? only(end.rate) : null;
+      const aimed: Vector = aim(key, next);
+      const low: Vector = lower(key, next, aimed);
+      comes[next] =
+        next === count && end ? only(end.place) : meetLeads(next, settle(next, low));
+      unbound[next] =
+        level !== null && !base && aimed.y <= caps[next]! && V.distance(comes[next]!, low) <= close;
+      arrives[next] = next === count && end ? only(end.rate) : null;
       enter(next);
       if (isAnchor(next) || entered[next]?.joins.length) origin = next;
       key = next;
@@ -174,7 +223,6 @@ export function layMassTrack(
     origin = last;
     key = last;
   }
-  if (repeats) tiePasses(repeats);
 
   const pieces: IPiece[] = [];
   let first: number = 0;
@@ -186,39 +234,87 @@ export function layMassTrack(
         pieces.push({
           from: state.second,
           to: (states[number + 1]?.second ?? seconds[next])!,
-          read: (second) => step(index, state, second),
+          read: (second) => {
+            const nextState = states[number + 1];
+            if (second === (nextState?.second ?? seconds[next])) {
+              const { place, rate } = nextState ?? drives[next]!.comes;
+              return { place, rate };
+            }
+            return step(index, state, second);
+          },
         });
       first = next;
     } else if (next === count || isDriven(next) || breaks(next)) {
-      pieces.push(...joinKeys(first, next));
+      for (const piece of joinKeys(first, next)) pieces.push(piece);
       first = next;
     }
   }
-  return {
-    seconds: [...pieces.map((piece) => piece.from), to],
-    read: (second, side) => {
-      let [low, high]: [number, number] = [0, pieces.length];
-      while (high - low > 1) {
-        const middle: number = (low + high) >> 1;
-        const begun: number = pieces[middle]!.from;
-        if (side === "left" ? begun < second : begun <= second) low = middle;
-        else high = middle;
+  const looked = candidates ?? (level && !base && stretches.some(({ source }) => source.reaches?.length)
+    ? [...level.seconds, ...leans.flatMap((lean) => lean?.seconds ?? [])].sort((
+      a,
+      b,
+    ) => a - b)
+    : []);
+  const unreached: readonly number[] = listUnreached();
+  return unreached.length > 0
+    ? layMassTrack(
+        course,
+        world,
+        carry,
+        level,
+        leans,
+        burdens,
+        leads,
+        [...lowered, ...unreached],
+        looked,
+      )
+    : { seconds: [...pieces.map((piece) => piece.from), to], read };
+
+  function read(second: number, side: AutoMovieCompilerSide): IMassPoint {
+    let [low, high]: [number, number] = [0, pieces.length];
+    while (high - low > 1) {
+      const middle: number = (low + high) >> 1;
+      const begun: number = pieces[middle]!.from;
+      if (side === "left" ? begun < second : begun <= second) low = middle;
+      else high = middle;
+    }
+    const piece: IPiece = pieces[low]!;
+    return piece.read(Math.min(Math.max(second, piece.from), piece.to), side);
+  }
+
+  /**
+   * The seconds at which the chains reach the height least, one between two keys, where they do not reach it.
+   *
+   * The way between two keys knows nothing of the chains, which reach less the farther the level way
+   * goes aside. That way bends at its knots, so these are looked at. A key at each of them would have a
+   * mass that comes down rest there each time, and it would go down long before it has to.
+   */
+  function listUnreached(): readonly number[] {
+    if (!level || !looked.length) return [];
+    let next: number = 0;
+    return inside.flatMap((stretch, key) => {
+      while (next < looked.length && looked[next]! <= seconds[key]! + near)
+        ++next;
+      const until: number = seconds[key + 1]! - near;
+      if (isDriven(key) || !stretches[stretch]!.source.reaches?.length)
+        return [];
+      let [worst, most]: [number | null, number] = [null, world.tolerance];
+      for (; next < looked.length && looked[next]! < until; ++next) {
+        const second: number = looked[next]!;
+        const over: number = read(second, "left").place.y - (heightsAt(stretch, second, "left", level.read(second, "left").place)?.[1] ?? Infinity);
+        if (over > most) [worst, most] = [second, over];
       }
-      const piece: IPiece = pieces[low]!;
-      return piece.read(
-        Math.min(Math.max(second, piece.from), piece.to),
-        side,
-      );
-    },
-  };
+      return worst === null ? [] : [worst];
+    });
+  }
 
   function only({ x, y, z }: Vector): Vector {
     return level ? { x: 0, y, z: 0 } : { x, y: 0, z };
   }
 
-  /** Whether the speed jumps at a key between two others, by a push or by what carries the mass. */
+  /** Whether a run of keys ends at one between two others: a contact at the root sets in, or the speed jumps by a push or by what carries the mass. */
   function breaks(key: number): boolean {
-    return V.length(kicks[key]!) > 0 || V.distance(
+    return setsIn(key) || V.length(kicks[key]!) > 0 || V.distance(
       carriedAt(key - 1, seconds[key]!, "left").rate,
       carriedAt(key, seconds[key]!, "right").rate,
     ) > close;
@@ -269,24 +365,160 @@ export function layMassTrack(
     if (!own.length) return place;
     if (level) return only(raiseMassPlace(complete(key, place), own));
     // A lean already follows the level part of a slanted wish. Project from the
-    // preceding anchor so the height still to be raised does not move it twice.
-    const slanted: boolean = own.some(({ along }) =>
-      along.some(({ direction: { y } }) => Math.abs(y) > ASIDE),
+    // preceding anchor along that part, so the height still to be raised does not move it twice.
+    const first: Vector | undefined = leadAt(key) ? goes[origin] : undefined;
+    const before: Vector = own.flatMap(({ along }) => along).reduce(
+      (from: Vector, { direction }) => {
+        const part: Vector = only(direction);
+        const square: number = V.dot(part, part);
+        return first && Math.abs(direction.y) > ASIDE && square > ASIDE * ASIDE
+          ? V.addScaled(
+              from,
+              part,
+              V.dot(V.subtract(first, from), part) / square,
+            )
+          : from;
+      },
+      place,
     );
-    const before: Vector = slanted && leadAt(key) ? goes[origin] ?? place : place;
     return only(pullMassPlace(complete(key, before), own));
   }
 
-  /** Bring the place before a key to what is wanted there, and then to where it is borne. */
+  /**
+   * Bring the place before a key to what is wanted there, and then to where it is borne. A mass that
+   * comes on the way on which it balances is as near to it already as its supports bear.
+   */
   function settle(key: number, place: Vector): Vector {
     const wished: boolean = wanted[key]!.length > 0;
     const pulled: Vector = pull(key, place);
     const way: Vector | null = leadAt(key);
     if (!way) return bound(key, pulled, wished || base !== null);
+    // Only the way beside a base is laid without what is wanted. A flight between two supports of a lean lands
+    // where they catch it, and not only where they lie under it.
+    if (!base && (leanOf(key - 1) || !isDriven(key - 1))) return place;
     if (!wished) return pulled;
     // On its way the mass may be beside its supports, so it is never held farther off than there.
     const borne: Vector = bound(key, pulled, true);
     return V.distance(way, pulled) < V.distance(borne, pulled) ? way : borne;
+  }
+
+  /** What contacts without a joint to the root settle here in the time behind a key. */
+  function leadsBehind(key: number): readonly IMassLed[] {
+    return (leads[inside[key]!] ?? []).filter((one) => (level
+      ? one.upright
+      : one.level.length > 0));
+  }
+
+  /**
+   * Whether such contacts begin to settle something at a key. What joins there moves the common centre, so
+   * they say nothing of it before.
+   */
+  function setsIn(key: number): boolean {
+    return key > 0 &&
+      key < count &&
+      inside[key] !== inside[key -
+      1] &&
+      !entered[key]!.joins.length &&
+      leadsBehind(key).length > leadsBehind(key - 1).length;
+  }
+
+  /** Bring what is known of the mass at a key to what such contacts settle of it on one side. */
+  function followLeads(
+    key: number,
+    side: AutoMovieCompilerSide,
+    point: IMassPoint,
+  ): IMassPoint {
+    const [second, own]: readonly [number, readonly IMassLed[]] = [
+      seconds[key]!,
+      leadsBehind(side === "left" ? key - 1 : key),
+    ];
+    return own.length
+      ? followMassLeads(
+          own,
+          point,
+          own.map(({ read }) => read(second, side)),
+          level && level.read(second, side),
+        )
+      : point;
+  }
+
+  /** Leave a key where such contacts have the mass on either side of it. No other contact, no wish and no reach takes the root off them. */
+  function meetLeads(key: number, place: Vector): Vector {
+    const before: IMassPoint = followLeads(key, "left", { place, rate: NONE });
+    return (setsIn(key) ? followLeads(key, "right", before) : before).place;
+  }
+
+  /**
+   * Bring a height that nobody states so low that what bears the mass never has to pull it down.
+   *
+   * One cubic goes the way `D` over the time `T` between the rates `r` and `s`. At its ends it asks
+   * for no more than a part `g` of the fall, which leaves the rest of the weight on the contacts, where `(4 r + 2 s) T - g T² <= 6 D <= (2 r + 4 s) T + g T²`. So a
+   * mass that comes down goes on down until it can rest, and one that has to be low soon is low
+   * in time.
+   */
+  function lower(key: number, next: number, place: Vector): Vector {
+    if (!level || base || isAnchor(next)) return place;
+    const [begun, ended]: readonly [IMassPoint, Vector] = [
+      carriedAt(key, seconds[key]!, "right"),
+      carriedAt(key, seconds[next]!, "left").place,
+    ];
+    const rate: number = leaves[key] ? leaves[key]!.y - begun.rate.y : 0;
+    // One that its chains stop goes on from there at rest.
+    const time: number = seconds[next]! - seconds[key]!;
+    const stopped: number | null = rate < 0
+      ? sinkTime(key, seconds[key]!, rate, goes[key]!.y)
+      : null;
+    const taken: number = stopped !== null && stopped < time ? stopped : time;
+    const rests: number = rate < 0
+      ? goes[key]!.y + ended.y - begun.place.y + (rate * taken) / 3 + fallOver(key, taken < time ? time - taken : time)
+      : Infinity;
+    return { ...place, y: Math.min(place.y, rests, caps[next]!) };
+  }
+
+  /** The greatest height at each key from which the mass still gets under all that its reach allows later. */
+  function listCaps(): readonly number[] {
+    const found: number[] = seconds.map(() => Infinity);
+    for (let key: number = count; key > 0; --key) {
+      if (!isDriven(key - 1))
+        found[key] = Math.min(found[key]!, reachAt(key - 1, key, "left"));
+      if (key === count || isDriven(key)) continue;
+      const shift: number = carriedAt(key, seconds[key + 1]!, "left").place.y -
+        carriedAt(key, seconds[key]!, "right").place.y;
+      // A mass that joins there moves the common centre, so what bounds it later says nothing before.
+      const later: number = entered[key + 1]?.joins.length
+        ? Infinity
+        : found[key + 1]!;
+      const joined: boolean = Boolean(entered[key]?.joins.length);
+      if (!joined)
+        found[key] =
+          Math.min(found[key]!, reachAt(key, key, "right"), later - shift + fallOver(key));
+    }
+    return found;
+  }
+
+  /** The greatest height that the chains between a key and the next one allow at one of both. */
+  function reachAt(
+    key: number,
+    at: number,
+    side: AutoMovieCompilerSide,
+  ): number {
+    return heightsAt(inside[key]!, seconds[at]!, side, level!.read(seconds[at]!, side).place)?.[1] ??
+      Infinity;
+  }
+
+  /** How far the mass gets down between a key and the next one, from rest to rest, by what it leaves of its weight and what pulls it. */
+  function fallOver(
+    key: number,
+    time: number = seconds[key +
+    1]! -
+    seconds[key]!,
+  ): number {
+    const { holders, source: { contacts, mass } } = stretches[inside[key]!]!;
+    const pull: number = contacts.reduce(
+      (sum, { at }) => sum + (at.normal === null ? Infinity : (at.pull ?? 0)),
+      holders.length > 0 ? Infinity : 0,
+    );
+    return (time * time * (fall * (1 - BORNE) + pull / mass)) / 6;
   }
 
   /** The way on which the mass balances in the time behind a key. */
@@ -296,46 +528,139 @@ export function layMassTrack(
 
   /** Where the mass balances at a key, as seen before it if it does so there, or `null`. */
   function leadAt(key: number): Vector | null {
-    const [before, after]: readonly (IMassLean | null)[] = [leanOf(key - 1), leanOf(key)];
+    const [before, after]: readonly (IMassLean | null)[] = [
+      leanOf(key - 1),
+      leanOf(key),
+    ];
     return before
       ? before.read(seconds[key]!, "left").place
       : after && after.read(seconds[key]!, "right").place;
   }
 
-  /** Where the mass is at a key on the way on which it balances, led aside to what is wanted next. */
+  /**
+   * Where the mass is at a key on the way on which it balances.
+   *
+   * That way comes as near to what is wanted as the supports bear, so no wish leads the mass beside it.
+   * Where a landing or a contact at the root has left it there, a load that goes as far aside bears it on,
+   * and only the borders of the supports bring it back. A stated end takes it to its place, evenly in time as far as
+   * these borders allow, and so does a contact without a joint to the root that sets in. The next wish brings it
+   * back onto its way, unless what is wanted lies nearer to where the load beside that way bears it. Where no wish
+   * follows, the place that was wanted last does so by the end of the way.
+   */
   function aimLeant(way: Vector, last: number, key: number): Vector {
-    const { run }: IMassLean = (leanOf(key - 1) ?? leanOf(key))!;
-    let anchor: number = key;
-    while (anchor <= count && !isAnchor(anchor)) ++anchor;
-    if (anchor > count || anchor === key || leanOf(anchor - 1)?.run !== run) return way;
-    const until: Vector = leadAt(anchor)!;
-    const wantedThere: Vector = anchor === count && end ? only(end.place) : pull(anchor, until);
-    const before: number = leanOf(origin)?.run === run ? origin : last;
-    const begun: IMassLean | null = leanOf(before);
-    const aside: Vector = begun?.run === run
-      ? V.subtract(goes[before]!, begun.read(seconds[before]!, "right").place)
-      : NONE;
-    const share: number = (seconds[key]! - seconds[before]!) / (seconds[anchor]! - seconds[before]!);
-    return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(wantedThere, until), share));
+    const before: IMassLean | null = leanOf(last);
+    if (before?.run !== (leanOf(key - 1) ?? leanOf(key))!.run) return way;
+    const aside: Vector = V.subtract(
+      goes[last]!,
+      before.read(seconds[last]!, "right").place,
+    );
+    const isAside: boolean = V.length(aside) > close;
+    let stop: number = isAside ? stops!.possible[key]! : stops!.entered[key]!;
+    if (isAside)
+      while (stop < count && !setsIn(stop) && !comesBack(stop)) {
+        // Each run number occurs on one contiguous set of stretches.
+        if (leanOf(stop)?.run !== before.run) return bearAside(key, way, aside);
+        stop = stops!.possible[stop + 1]!;
+      }
+    if (
+      (stop < count ||
+      end ||
+      (isAside &&
+      comesBack(stop))) &&
+      leanOf(stop - 1)?.run === before.run
+    ) {
+      const there: Vector = leadAt(stop)!;
+      const share: number = (seconds[key]! -
+        seconds[last]!) /
+        (seconds[stop]! -
+        seconds[last]!);
+      const met: Vector = stop === count && end
+        ? only(end.place)
+        : setsIn(stop)
+          ? meetLeads(stop, there)
+          : there;
+      if (key === stop) return met;
+      const beside: Vector = V.addScaled(
+        V.scale(aside, 1 - share),
+        V.subtract(met, there),
+        share,
+      );
+      return V.length(beside) > close ? bearAside(key, way, beside) : way;
+    }
+    return isAside ? bearAside(key, way, aside) : way;
+
+    /** Where a load that goes as far aside bears the mass, or its way where the borders keep it farther off than that. */
+    function bearAside(at: number, own: Vector, by: Vector): Vector {
+      const led: Vector = V.add(own, by);
+      const borne: Vector = bound(at, led, true, false);
+      return V.distance(own, led) < V.distance(borne, led) ? own : borne;
+    }
+
+    /** Whether its way has the mass nearer to what is wanted at a key than a load beside it would. */
+    function comesBack(at: number): boolean {
+      let asked: number = at;
+      if (
+        !wanted[at]!.length &&
+        (at === count ||
+        leanOf(at)?.run !== before!.run)
+      )
+        asked = stops!.asked[at]!;
+      const own: Vector | null = wanted[asked]?.length ? leadAt(at) : null;
+      if (!own) return false;
+      // What was wanted before goes on with what carries the mass.
+      const gone: Vector = V.subtract(carriedBefore(at), carriedBefore(asked));
+      const missOf = (place: Vector): number => {
+        const then: Vector = V.subtract(place, gone);
+        return V.distance(then, pull(asked, then));
+      };
+      return missOf(own) < missOf(bearAside(at, own, aside));
+    }
   }
 
-  function bound(key: number, place: Vector, wished: boolean): Vector {
-    const joined: IMassStretch | null = key > 0 && entered[key]?.joins.length ? entered[key]! : null;
+  /**
+   * Bring a place at a key to where the contacts bear it.
+   *
+   * @param isEither Whether those on one side of the key may do so alone.
+   */
+  function bound(
+    key: number,
+    place: Vector,
+    wished: boolean,
+    isEither: boolean = wished &&
+    !base,
+  ): Vector {
+    const joined: IMassStretch | null = key > 0 && entered[key]?.joins.length
+      ? entered[key]!
+      : null;
     const [shift, unit]: readonly Vector[] = joined
-      ? [NONE, { x: 1, y: 1, z: 1 }].map((one) => joinMass(joined, { place: one, rate: NONE }, frame).place)
+      ? [NONE, { x: 1, y: 1, z: 1 }].map(
+          (one) => joinMass(joined, { place: one, rate: NONE }, frame).place,
+        )
       : [NONE, { x: 1, y: 1, z: 1 }];
     // What bounds the mass behind the key is turned to the mass before it.
     const kept: number = unit!.x - shift!.x;
     const sides: readonly (readonly [key: number, side: AutoMovieCompilerSide])[] =
-      [[key - 1, "left"], [key, "right"]];
+      [
+        [key - 1, "left"],
+        [key, "right"],
+      ];
     if (level) {
       let [least, most]: [number, number] = [-Infinity, Infinity];
+      const before: Vector = complete(key, place);
       for (const [own, side] of sides) {
+        const behind: boolean = side === "right" && kept > 0;
         const heights = own < 0 || own >= count || isDriven(own)
-          ? undefined
-          : stretches[inside[own]!]!.source.heights;
+          ? null
+          : heightsAt(
+              inside[own]!,
+              seconds[key]!,
+              side,
+              behind && joined
+                ? joinMass(joined, { place: before, rate: NONE }, frame).place
+                : before,
+            );
         if (!heights) continue;
-        const [low, high]: readonly number[] = side === "right" && kept > 0
+        const [low, high]: readonly number[] = behind
           ? heights.map((height) => (height - shift!.y) / kept)
           : heights;
         // Of bounds that leave nothing between them the mean is taken.
@@ -347,17 +672,64 @@ export function layMassTrack(
       return { x: 0, y, z: 0 };
     }
     const regions = sides.flatMap(([own, side]) => {
-      const found = regionsAt(own, seconds[key]!, side, complete(key, place), wished);
+      const found = regionsAt(
+        own,
+        seconds[key]!,
+        side,
+        complete(key, place),
+        wished,
+      );
       if (!found) return [];
       if (side === "left" || !(kept > 0) || !joined) return [found];
-      const turn = (region: NonNullable<typeof found>["whole"]): typeof region => ({
-        corners: region.corners.map(({ x, z }) => ({ x: (x - shift!.x) / kept, z: (z - shift!.z) / kept })),
-        sides: region.sides.map(({ x, z, most }) => ({ x, z, most: (most - x * shift!.x - z * shift!.z) / kept })),
+      const turn = (
+        region: NonNullable<typeof found>["whole"],
+      ): typeof region => ({
+        corners: region.corners.map(({ x, z }) => ({
+          x: (x - shift!.x) / kept,
+          z: (z - shift!.z) / kept,
+        })),
+        sides: region.sides.map(({ x, z, most }) => ({
+          x,
+          z,
+          most: (most - x * shift!.x - z * shift!.z) / kept,
+        })),
       });
-      return [{ whole: turn(found.whole), habit: found.habit && turn(found.habit) }];
+      return [
+        { whole: turn(found.whole), habit: found.habit && turn(found.habit) },
+      ];
     });
-    const { x, z } = clampMassPlace(place, regions, wished ? "wished" : "kept", close);
-    return { x, y: 0, z };
+    const clamp = (own: typeof regions): Vector => {
+      const { x, z } = clampMassPlace(
+        place,
+        own,
+        wished ? "wished" : "kept",
+        close,
+      );
+      return { x, y: 0, z };
+    };
+    // A place that is wanted where contacts come or go has to be borne by those on one side only.
+    return isEither && regions.length > 1
+      ? nearestOf(
+          place,
+          regions.map((one) => clamp([one])),
+        )
+      : clamp(regions);
+  }
+
+  /** The heights that the chains of a stretch allow over a level place, or `null` for all. */
+  function heightsAt(
+    stretch: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+    place: Vector,
+  ): readonly [number, number] | null {
+    return reachedHeights(
+      stretches[stretch]!.source.reaches,
+      second,
+      side,
+      place,
+      frame,
+    );
   }
 
   /** What bears the mass at a second within the time behind a key, or nothing. */
@@ -372,28 +744,30 @@ export function layMassTrack(
     const stretch: IMassStretch = stretches[inside[key]!]!;
     const { law, holders, source: { contacts } } = stretch;
     // One that another holds may be wanted outside its own contacts, because the hold gives the rest.
-    if (law !== "borne" || !contacts.length || (wished && holders.length && !base)) return null;
+    if (
+      law !== "borne" ||
+      !contacts.length ||
+      (wished &&
+      holders.length &&
+      !base)
+    )
+      return null;
     let change: Vector;
-    if (base) {
-      const spot = Cubic.locateCurvePiece(
-        base.times,
-        second,
-        side,
-        base.repeats?.count ?? 1,
-      );
-      change = spot.outside
-        ? NONE
-        : only(
-            frame.enter({
-              x: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece), spot.seconds),
-              y: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece + 1), spot.seconds),
-              z: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece + 2), spot.seconds),
-            }),
-          );
-    } else if (!leanOf(key) && stretch.law === "borne" && contacts.every(({ moves }) => !moves)) {
+    if (base && !leanOf(key)) {
+      change = only(readMassBase(base, frame, second, side).change);
+    } else if (
+      !leanOf(key) &&
+      stretch.law === "borne" &&
+      contacts.every((
+      { moves, patches }: IMovingContact,
+    ) => !moves && !patches)
+    ) {
       change = NONE;
     } else {
-      const beside: number = BESIDE * (stretch.end - stretch.begin) * (side === "left" ? -1 : 1);
+      const beside: number = BESIDE *
+        (stretch.end -
+        stretch.begin) *
+        (side === "left" ? -1 : 1);
       change = V.scale(
         V.subtract(
           carriedAt(key, second + beside, side).rate,
@@ -428,49 +802,74 @@ export function layMassTrack(
     if (base) return carriedBefore(key);
     const way: Vector | null = leadAt(key);
     if (way) return aimLeant(way, last, key);
-    let anchor: number = key;
-    while (anchor <= count && !isAnchor(anchor)) ++anchor;
+    const anchor: number = anchors[key]!;
     const before: number = anchor > count || anchor === key ? last : origin;
     const carried: Vector = carriedAt(before, seconds[before]!, "right").place;
     const own: Vector = V.subtract(goes[before]!, carried);
     const shifted: Vector = V.add(own, carriedBefore(key));
     if (anchor > count || anchor === key) return shifted;
-    let [place, beside]: [Vector, Vector] = [V.add(own, carriedBefore(anchor)), carriedBefore(anchor)];
-    place = anchor === count && end ? only(end.place) : pull(anchor, place);
+    let [place, beside]: [Vector, Vector] = [
+      V.add(own, carriedBefore(anchor)),
+      carriedBefore(anchor),
+    ];
+    place =
+      anchor === count && end ? only(end.place) : meetLeads(anchor, pull(anchor, place));
     // What joins on the way moves the common centre, so its place is followed back.
-    for (let one: number = anchor - 1; one > before; --one) {
+    for (let one: number = joins[anchor]!; one > before; one = joins[one]!) {
       const joined: IMassStretch | null = entered[one]!;
       if (!joined?.joins.length) continue;
       const here: Vector = carriedBefore(one);
       place = V.add(V.subtract(place, beside), here);
-      const zero: Vector = only(joinMass(joined, { place: NONE, rate: NONE }, frame).place);
-      const kept: number = 1 - joined.joins.reduce((sum, { mass }) => sum + mass, 0) / joined.source.mass;
+      const zero: Vector = only(
+        joinMass(joined, { place: NONE, rate: NONE }, frame).place,
+      );
+      const kept: number = 1 -
+        joined.joins.reduce((sum, { mass }) => sum + mass, 0) / joined.source.mass;
       if (kept > 0) place = V.scale(V.subtract(place, zero), 1 / kept);
       beside = here;
     }
-    const share: number = (seconds[key]! - seconds[before]!) / (seconds[anchor]! - seconds[before]!);
-    return V.addScaled(shifted, V.subtract(V.subtract(place, beside), own), share);
+    const share: number = (seconds[key]! -
+      seconds[before]!) /
+      (seconds[anchor]! -
+      seconds[before]!);
+    return V.addScaled(
+      shifted,
+      V.subtract(V.subtract(place, beside), own),
+      share,
+    );
   }
 
   /** Go over a key, with what joins and pushes there. */
   function enter(key: number): void {
     const stretch: IMassStretch | null = entered[key]!;
     const rate: Vector | null = arrives[key]!;
+    const jump = (side: AutoMovieCompilerSide): Vector => only(
+      readMassBase(base!, frame, seconds[key]!, side).place,
+    );
     goes[key] = base && key < count
-      ? V.add(V.subtract(comes[key]!, carriedBefore(key)), carriedAt(key, seconds[key]!, "right").place)
+      ? V.add(V.subtract(comes[key]!, jump("left")), jump("right"))
       : stretch?.joins.length
         ? only(joinMass(stretch, { place: comes[key]!, rate: NONE }, frame).place)
         : comes[key]!;
-    leaves[key] = rate && V.add(rate, kicks[key]!);
+    leaves[key] = rate && leaveWith(key, rate);
+  }
+
+  /** The rate behind a key, from the one before it. What contacts at the root settle takes up all that a push or a fall brings there. */
+  function leaveWith(key: number, rate: Vector): Vector {
+    const pushed: Vector = V.add(rate, kicks[key]!);
+    return setsIn(key)
+      ? followLeads(key, "right", { place: goes[key]!, rate: pushed }).rate
+      : pushed;
   }
 
   /** The movement by known forces from one key to another, behind the first one. */
   function driveFrom(
     key: number,
-    last: number,
+    spans: readonly (readonly IDriveSpan[])[],
     rate: Vector,
     pushed: boolean = true,
   ): readonly IDrive[] {
+    const last: number = key + spans.length;
     let point: IMassPoint = { place: goes[key]!, rate };
     const run: IDrive[] = [];
     let before: IMassPoint = point;
@@ -489,14 +888,11 @@ export function layMassTrack(
       const states: (IMassPoint & { readonly second: number })[] = [];
       const begun: IMassPoint = point;
       if (own < last)
-        for (const second of listKnots(own)) {
-          const state = states[states.length - 1];
-          if (state) point = step(own, state, second);
+        for (const { second, advance } of spans[own - key]!) {
           states.push({ ...point, second });
+          point = advance(point);
         }
       run.push({ key: own, comes: before, goes: begun, states });
-      if (own < last)
-        point = step(own, states[states.length - 1]!, seconds[own + 1]!);
     }
     return run;
   }
@@ -508,20 +904,27 @@ export function layMassTrack(
   ): IMassPoint {
     const stretch: IMassStretch = stretches[inside[key]!]!;
     return second > state.second
-      ? stepMassDrive(stretch, state.second, second, state, dropOf(stretch), !level, world)
+      ? stepMassDrive(stretch, state.second, second, stretch.law === "swings" ? dropOf(stretch) : 0, !level, world)(
+          state,
+        )
       : state;
   }
 
   /** How far the mass hangs below its contacts. */
   function dropOf({ source: { contacts } }: IMassStretch): number {
-    return meanHeight(contacts.flatMap(({ at: { corners } }) => corners)) - start.place.y;
+    return meanHeight(contacts.flatMap(({ at: { corners } }) => corners)) -
+      start.place.y;
   }
 
   /** The seconds from a key on at which the forces of a drive begin a new piece. */
-  function listKnots(key: number): readonly number[] {
+  function listKnots(key: number, drop: number): readonly number[] {
     const stretch: IMassStretch = stretches[inside[key]!]!;
     const { law, source: { applied, contacts } } = stretch;
-    const [begin, finish]: readonly [number, number] = [seconds[key]!, seconds[key + 1]!];
+    const [begin, finish]: readonly [number, number] = [
+      seconds[key]!,
+      seconds[key + 1]!,
+    ];
+    if (law === "free" && applied.length === 0) return [begin];
     const curves = [
       ...applied.map(({ force }) => force),
       ...(law === "slides" || law === "rolls" ? contacts : []).flatMap(
@@ -531,30 +934,58 @@ export function layMassTrack(
           moves?.attitude ?? null,
         ],
       ),
-    ].flatMap((curve) => (curve ? listCurveKnots(curve) : []));
-    const swings: number[] = [];
-    if (law === "swings") {
-      const part: number = (2 * Math.PI) / (SWING * Math.sqrt(fall / dropOf(stretch)));
-      for (let second: number = begin + part; second < finish; second += part)
-        swings.push(second);
-    }
+    ].flatMap((curve) => (curve ? listCurveKnots(curve, begin + near, finish - near) : []));
+    const swings = law === "swings"
+      ? listSwingKnots(
+          begin,
+          finish,
+          (2 * Math.PI) / (SWING * Math.sqrt(fall / drop)),
+          world,
+        )
+      : [];
     return sortSeconds(
-      [begin, ...[...curves, ...swings].filter((second) => second > begin + near && second < finish - near)],
+      [
+        begin,
+        ...[...curves, ...swings].filter((second) => second > begin + near && second < finish - near),
+      ],
       near,
     );
   }
 
   /** Find how a run by known forces goes, from its first speed. */
   function findRun(key: number, last: number): readonly IDrive[] {
+    // Every starting speed sees the same knots and forces. This table dies
+    // with the run, before another run or a change of height can use it.
+    const spans: IDriveSpan[][] = [];
+    let free: boolean = true;
+    for (let own: number = key; own < last; ++own) {
+      const stretch: IMassStretch = stretches[inside[own]!]!;
+      free &&=
+        stretch.law === "free" && (own === key ||
+        !entered[own]?.joins.length);
+      const drop: number = stretch.law === "swings" ? dropOf(stretch) : 0;
+      const knots = listKnots(own, drop);
+      spans.push(
+        knots.map((second, index) => ({
+          second,
+          advance: stepMassDrive(
+            stretch,
+            second,
+            index + 1 < knots.length ? knots[index + 1]! : seconds[own + 1]!,
+            drop,
+            !level,
+            world,
+          ),
+        })),
+      );
+    }
     const known: Vector | null = leaves[key]!;
-    if (known) return driveFrom(key, last, known);
-    // A pass that begins with it has the mean speed of all passes.
-    const before: Vector = key
-      ? V.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate)
-      : V.scale(V.subtract(only(end!.place), goes[0]!), 1 / (to - from));
-    const onward: Vector = V.add(before, kicks[key]!);
-    let led: boolean = false;
-    for (let one: number = last; one <= count && !led; ++one) led = isAnchor(one);
+    if (known) return driveFrom(key, spans, known);
+    const onward: Vector = V.add(
+      V.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate),
+      kicks[key]!,
+    );
+    const led: boolean = anchors[last]! <= count;
     if (!led) {
       // The end of playback is not a landing. Only a flight with a receiving
       // support or an airborne goal needs a departure speed solved here.
@@ -564,30 +995,42 @@ export function layMassTrack(
         flies = lawOf(own) === "free";
         released &&= wanted[own + 1]!.length === 0;
       }
-      if (!flies || released) return driveFrom(key, last, onward);
+      if (!flies || released) return driveFrom(key, spans, onward);
     }
 
-    const still: readonly IDrive[] = driveFrom(key, last, NONE);
+    const still: readonly IDrive[] = driveFrom(key, spans, NONE);
     const axes: readonly Vector[] = level ? [Y] : [X, Z];
-    const moved = axes.map((axis) => driveFrom(key, last, axis));
+    // In free flight additive impulses leave the derivative of place
+    // with respect to departure speed equal to the elapsed time.
+    const moved = free ? null : axes.map((axis) => driveFrom(key, spans, axis));
     const solve = (target: Vector, own: number): Vector | null => solveMassRate(
       target,
       still[own - key]!.comes.place,
-      axes.map((axis, index) => [axis, V.subtract(moved[index]![own - key]!.comes.place, still[own - key]!.comes.place)]),
+      axes.map((axis, index) => [
+        axis,
+        moved
+          ? V.subtract(
+              moved[index]![own - key]!.comes.place,
+              still[own - key]!.comes.place,
+            )
+          : V.scale(axis, seconds[own]! - seconds[key]!),
+      ]),
       seconds[own]! - seconds[key]!,
     );
     let place: Vector = aim(key, last);
     if (!led) {
-      const pushed: Vector = driveFrom(key, last, kicks[key]!)[last - key]!.comes.place;
-      const alone: Vector = driveFrom(key, last, NONE, false)[last - key]!.comes.place;
+      const pushed: Vector = driveFrom(key, spans, kicks[key]!)[last -
+        key]!.comes.place;
+      const alone: Vector = driveFrom(key, spans, NONE, false)[last -
+        key]!.comes.place;
       place = V.add(place, V.subtract(pushed, alone));
     }
     const land = (at: Vector): Vector => (last === count && end
       ? only(end.place)
-      : settle(last, at));
+      : meetLeads(last, settle(last, at)));
     place = land(place);
     let rate: Vector = solve(place, last) ?? onward;
-    let run: readonly IDrive[] = driveFrom(key, last, rate);
+    let run: readonly IDrive[] = driveFrom(key, spans, rate);
     // Places that are wanted on the way are met in turn, the strongest last, and then the landing.
     const inner: readonly number[] = run.slice(1, -1)
       .map(({ key: own }) => own)
@@ -597,16 +1040,20 @@ export function layMassTrack(
     for (const own of inner) {
       const at: Vector = run[own - key]!.comes.place;
       const target: Vector = pull(own, at);
-      const next: Vector | null = V.distance(target, at) > close ? solve(target, own) : null;
+      const next: Vector | null = V.distance(target, at) > close
+        ? solve(target, own)
+        : null;
       if (!next) continue;
       [rate, turned] = [next, true];
-      run = driveFrom(key, last, rate);
+      run = driveFrom(key, spans, rate);
     }
     if (!turned) return run;
     const at: Vector = run[last - key]!.comes.place;
     const landed: Vector = land(at);
-    const next: Vector | null = V.distance(landed, at) > close ? solve(landed, last) : null;
-    return next ? driveFrom(key, last, next) : run;
+    const next: Vector | null = V.distance(landed, at) > close
+      ? solve(landed, last)
+      : null;
+    return next ? driveFrom(key, spans, next) : run;
   }
 
   /** The mean speed between a key and the next one, beside what carries the mass. */
@@ -621,67 +1068,6 @@ export function layMassTrack(
     );
   }
 
-  /** Where a pass begins, so that its first and its last contacts bear the mass there. */
-  function beginPass({ turn, back, shift }: IMassCourse.IRepeat): Vector {
-    const way: Vector | null = leadAt(0);
-    if (way) return way;
-    const place: Vector = only(start.place);
-    const near: Vector = settle(0, place);
-    if (level) {
-      const { heights } = stretches[stretches.length - 1]!.source;
-      return heights && !isDriven(count - 1)
-        ? { x: 0, y: Math.min(Math.max(near.y, heights[0] - shift.y), heights[1] - shift.y), z: 0 }
-        : near;
-    }
-    const wished: boolean = wanted[0]!.length > 0;
-    const ahead: Vector = { ...start.place, x: near.x, z: near.z };
-    const first = regionsAt(0, from, "right", ahead, wished);
-    const last = regionsAt(count - 1, to, "left", V.add(turn(ahead), shift), wished);
-    const turned = (region: NonNullable<typeof last>["whole"]): typeof region => ({
-      corners: region.corners.map(({ x, z }) => back({ x: x - shift.x, y: 0, z: z - shift.z })),
-      sides: region.sides.map(({ x, z, most }) => {
-        const side: Vector = back({ x, y: 0, z });
-        return { x: side.x, z: side.z, most: most - x * shift.x - z * shift.z };
-      }),
-    });
-    const { x, z } = clampMassPlace(
-      pull(0, place),
-      [
-        ...(first ? [first] : []),
-        ...(last ? [{ whole: turned(last.whole), habit: last.habit && turned(last.habit) }] : []),
-      ],
-      wished ? "wished" : "kept",
-      close,
-    );
-    return { x, y: 0, z };
-  }
-
-  /** Give the end of a pass the speed of its begin. A drive decides it, or else both ways beside it. */
-  function tiePasses({ turn, back }: IMassCourse.IRepeat): void {
-    const [begun, ended]: readonly [Vector | null, Vector | null] = [leaves[0]!, arrives[count]!];
-    if (begun) {
-      arrives[count] ??= turn(V.subtract(begun, kicks[0]!));
-      return;
-    }
-    if (ended) {
-      leaves[0] = V.add(back(ended), kicks[0]!);
-      return;
-    }
-    const [before, after]: readonly [Vector, Vector] = [back(slopeOver(count - 1)), slopeOver(0)];
-    const [one, two]: readonly [number, number] = [to - seconds[count - 1]!, seconds[1]! - from];
-    const still: boolean = V.length(before) === 0 || V.length(after) === 0;
-    const rate: Vector = still ? NONE : limitMonotoneTangents(
-      [-one, 0, two],
-      [V.scale(before, -one), NONE, V.scale(after, two)],
-      [false, false],
-      [before, V.scale(V.addScaled(V.scale(before, two), after, one), 1 / (one + two)), after],
-    )[1]!;
-    leaves[0] =
-      V.add(V.add(rate, carriedAt(0, from, "right").rate), kicks[0]!);
-    arrives[count] =
-      V.add(turn(rate), carriedAt(count - 1, to, "left").rate);
-  }
-
   function rankOf(key: number): number {
     return Math.min(...wanted[key]!.map(({ rank }) => rank));
   }
@@ -689,7 +1075,9 @@ export function layMassTrack(
   /** Join the keys of a run that is led by them with cubics. */
   function joinKeys(first: number, last: number): readonly IPiece[] {
     // Beside what carries the mass and what joins, the keys lie on one smooth way.
-    const own: { readonly second: number; readonly place: Vector }[] = [{ second: seconds[first]!, place: NONE }];
+    const own: { readonly second: number; readonly place: Vector; readonly passes?: boolean }[] = [
+      { second: seconds[first]!, place: NONE },
+    ];
     const lifts: Vector[] = [];
     for (let key: number = first; key < last; ++key) {
       const place: Vector = own[own.length - 1]!.place;
@@ -698,6 +1086,8 @@ export function layMassTrack(
       lifts.push(V.subtract(V.subtract(goes[key]!, begun), place));
       own.push({
         second: seconds[key + 1]!,
+        // The mass balances on both sides of such a key, or nothing bounds its height there, and nothing leads it aside.
+        passes: (level ? unbound[key + 1] : Boolean(leanOf(key) && leanOf(key + 1))) && !isAnchor(key + 1) && !entered[key + 1]?.joins.length,
         place: V.add(
           place,
           V.subtract(
@@ -712,18 +1102,30 @@ export function layMassTrack(
       carriedAt(last - 1, seconds[last]!, "left").rate,
     ];
     if (!arrives[last] && last < count) {
-      // What makes the speed jump comes to the one that the mass had just before.
+      // What makes the speed jump comes to the one that the mass had just before. A contact at the root is met with its own.
       const [one, two] = own.slice(-2);
-      arrives[last] = V.add(ends, V.scale(V.subtract(two!.place, one!.place), 1 / (two!.second - one!.second)));
-      leaves[last] = V.add(arrives[last]!, kicks[last]!);
+      const rate: Vector = V.add(
+        ends,
+        V.scale(
+          V.subtract(two!.place, one!.place),
+          1 / (two!.second - one!.second),
+        ),
+      );
+      arrives[last] =
+        setsIn(last) ? followLeads(last, "right", { place: comes[last]!, rate }).rate : rate;
+      leaves[last] = leaveWith(last, arrives[last]!);
     }
     const keys = easeMassKeys(
       own,
       leaves[first] ? V.subtract(leaves[first]!, ahead) : null,
       arrives[last] ? V.subtract(arrives[last]!, ends) : null,
-      (rate, node, sign) => timeOf(rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
+      (rate, node, sign) => timeOf(sign > 0 ? first : last - 1, rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
       (second, node, rate, sign, chord) => {
         const key: number = keyAt(second);
+        if (
+          level && sign > 0 && sinkTime(first, node.second, rate.y, node.place.y + liftAt(node.second, sign).y) !== null
+        )
+          return V.addScaled(node.place, rate, (second - node.second) / 3);
         // A lean already carries the mass through the change of supports. Ease
         // only its offset here, without leaving a second turn just before the change.
         if (level || leanOf(key)) return chord;
@@ -733,6 +1135,25 @@ export function layMassTrack(
         const { x, z } = clampMassPlace(place, found ? [found] : [], "wished", close);
         return V.subtract({ x, y: 0, z }, lift);
       },
+      // A mass that comes down and leaves again sinks once, as far as its chains allow, and never faster than it may fall.
+      (from, to) => {
+        const [comes, goes]: readonly [number, number] = [from.rate.y, to.rate.y];
+        if (!level || comes >= 0 || goes <= 0) return false;
+        const [length, numbers]: readonly [number, Float64Array] = [to.second - from.second, new Float64Array(4)];
+        Cubic.writeCubicPiece(numbers, 0, length, from.place.y, comes, to.place.y, goes);
+        const [begun, ended]: readonly number[] = [0, length].map((u) => Cubic.cubicAcceleration(numbers, 0, u));
+        if (Math.min(begun!, ended!) < -fall * (1 - BORNE)) return false;
+        const lowest: number = -comes / (numbers[2]! + Math.sqrt(numbers[2]! * numbers[2]! - 3 * numbers[3]! * comes));
+        const second: number = from.second + lowest;
+        const key: number = keyAt(second);
+        const there: Vector = level.read(second, "right").place;
+        const y: number = Cubic.cubicValue(numbers, 0, lowest) + lifts[key - first]!.y + carriedAt(key, second, "right").place.y;
+        return y >= Math.max(
+          heightsAt(inside[key]!, second, "right", there)?.[0] ?? -Infinity,
+          foldedHeight(stretches[inside[key]!]!.source.reaches, second, "right", there, frame),
+        );
+      },
+      level !== null && !base,
     );
     return keys.slice(1).map((key, index): IPiece => {
       const before = keys[index]!;
@@ -785,20 +1206,18 @@ export function layMassTrack(
   /**
    * Seconds in which a rate at one end of a run is taken up.
    *
-   * Upright it is the time in which half a weight more than its own takes it, but no longer than
+   * Upright it is the time that leaves a part of the weight on the contacts to its end, but no longer than
    * the reach of the chains allows. Level it is that of a body that tips over its contacts.
    */
   function timeOf(
+    key: number,
     rate: Vector,
     second: number,
     place: Vector,
     sign: 1 | -1,
   ): number {
     if (!(fall > 0)) return Infinity;
-    const key: number = sign > 0
-      ? seconds.findIndex((one) => Math.abs(one - second) <= near)
-      : seconds.findIndex((one) => Math.abs(one - second) <= near) - 1;
-    const { contacts, heights } = stretches[inside[key]!]!.source;
+    const { contacts } = stretches[inside[key]!]!.source;
     if (!level) {
       const ground: number = contacts.length
         ? meanHeight(contacts.flatMap(({ at: { corners } }) => corners))
@@ -806,16 +1225,68 @@ export function layMassTrack(
       const height: number = Math.abs(guessHeight(second) - ground);
       return 3 * Math.sqrt(height / fall);
     }
-    const time: number = (2 * Math.abs(rate.y)) / fall;
+    const landed: number | null = sign > 0
+      ? sinkTime(key, second, rate.y, place.y)
+      : null;
+    if (landed !== null) return landed;
+    const time: number = easeTime(rate.y);
+    const side: AutoMovieCompilerSide = sign > 0 ? "right" : "left";
+    const heights = heightsAt(
+      inside[key]!,
+      second,
+      side,
+      level.read(second, side).place,
+    );
     if (!heights) return time;
-    const room: number = rate.y * sign < 0 ? place.y - heights[0] : heights[1] - place.y;
-    return Math.min(time, Math.max(HARD * time, room / (DIP * Math.abs(rate.y))));
+    const room: number = rate.y * sign < 0
+      ? place.y - heights[0]
+      : heights[1] - place.y;
+    return Math.min(
+      time,
+      Math.max(HARD * time, room / (DIP * Math.abs(rate.y))),
+    );
+  }
+
+  /** Seconds of a cubic from a rate `r` back to its height, which presses `2 r / T` less than the weight at its end. */
+  function easeTime(rate: number): number {
+    return (2 * Math.abs(rate)) / (fall * (1 - BORNE));
+  }
+
+  /**
+   * Seconds in which a mass that comes down is stopped where its chains fold no farther, or `null` where
+   * they leave it the room to come back in one cubic.
+   *
+   * To come back out of too little room it would have to be thrown up, and its contacts would bear nothing
+   * then. So it stays where it is stopped. A cubic that loses the rate `r` and goes down by `h` does so in
+   * `3 h / r`. It presses with `2 r^2 / (3 h)` over the weight at first and with the weight at its end.
+   * Half of the least time of one that comes back loads the contacts as hard as that does.
+   *
+   * @param rate The upright rate beside what carries the mass.
+   */
+  function sinkTime(
+    key: number,
+    second: number,
+    rate: number,
+    height: number,
+  ): number | null {
+    if (!level || base || !(fall > 0) || rate >= 0) return null;
+    const { place }: IMassPoint = level.read(second, "right");
+    const room: number = height -
+      foldedHeight(stretches[inside[key]!]!.source.reaches, second, "right", place, frame);
+    const time: number = easeTime(rate);
+    return room < DIP * -rate * time
+      ? Math.max((HARD * time) / 2, (3 * room) / -rate)
+      : null;
   }
 
   function meanHeight(places: readonly Vector[]): number {
-    return places.reduce((sum, place) => sum + frame.enter(place).y, 0) / places.length;
+    return places.reduce((sum, place) => sum + frame.enter(place).y, 0) /
+      places.length;
   }
 }
+
+/** Parts of a whole swing between two knots. The cubic between them errs by a thousandth of it. */
+const SWING: number = 8;
 
 /** The movement by known forces at one key and up to the next one. */
 interface IDrive {
@@ -834,4 +1305,10 @@ interface IPiece {
   readonly from: number;
   readonly to: number;
   readonly read: (second: number, side: AutoMovieCompilerSide) => IMassPoint;
+}
+
+/** A step whose forces are the same for all departure speeds of a run. */
+interface IDriveSpan {
+  readonly second: number;
+  readonly advance: (point: IMassPoint) => IMassPoint;
 }

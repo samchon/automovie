@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { it } from "vitest";
 import { nclose } from "@automovie/config";
@@ -19,8 +20,12 @@ it("sews courses while keeping the ends free between buttons or ties", () => {
     assert.equal(cut.value.topology!.rims.length, 1);
     assert.equal(cut.value.solids?.length ?? 0, fastening === "button" ? 2 : 0);
     assert.equal(cut.value.closures.length, fastening ? 2 : 0);
-    for (const { left, right } of cut.value.closures)
+    for (const { left, right } of cut.value.closures) {
       assert.ok(nclose(right.point.x - left.point.x, 0.8, 1e-10));
+      const round = AutoMovieGeometryMath.hypot(right.point.x - left.point.x, right.point.y - left.point.y);
+      const girth = towel.length - towel.overlap;
+      assert.ok(round >= girth * (1 - 1e-6) && round <= 1.2 * girth);
+    }
     assert.equal(cut.value.placements["towel.1"]!.around, "waist");
   }
 });

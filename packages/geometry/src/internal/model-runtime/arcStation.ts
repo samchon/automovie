@@ -5,10 +5,10 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { arcSegments } from "../model-form/arcSegments";
 import { ellipseAxes } from "../model-form/ellipseAxes";
 import { facing } from "../rigid-transforms/transform/facing";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 export function arcStation(
   shape: IAutoMovieModelShapePath, { arc, angle }: IAutoMovieModelAnchor.IArc,

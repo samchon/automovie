@@ -1,0 +1,188 @@
+import type { IAutoMovieResolvedRig, IAutoMovieRigComfort, IAutoMovieRigSite, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { findReads } from "../staging-reading/findReads";
+import { solveMoment } from "../target-solving/solveMoment";
+import { bindPasses } from "../test/bindPasses";
+import { acceptStaged } from "../test/acceptStaged";
+import { askPose } from "../test/askPose";
+import { drawChain } from "../test/drawChain";
+import { stateBodies } from "../test/stateBodies";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { onBody } from "../test/trial/onBody";
+import { spanOf } from "../test/trial/spanOf";
+import { wishFrame } from "../test/wishFrame";
+import { settleJoint } from "./settleJoint";
+import { solvePose } from "./solvePose";
+
+test("a centred point on a stated slide has the full pose answer without a search", (): void => {
+  const rig = drawChain("reach", [{
+    length: 0.25, motion: { type: "axes", axes: [{
+      id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: 0,
+    }] },
+  }]);
+  const ask = (x: number) => {
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [
+        baseOf("base", "reach", spanOf(atMoment("start"), atMoment("last")), ["start", "last"].map((name, i) => ({
+          at: atMoment(name), values: [{ of: "joint-1", axis: "along", value: i / 2 }],
+        }))),
+        goalOnPlace("point", atMoment("start"), onBody("reach", "tip"), { x, y: 0.25, z: 0 }),
+      ],
+    });
+    return { question: askPose(stated), bases: [stated.numbers.get("base")!] };
+  };
+  const { question, bases } = ask(0);
+  const known = settleJoint(question, bases);
+  assert.ok(known);
+  assert.equal(known.rounds, 0);
+  assert.equal(known.answers.length, 3);
+  const searched = acceptStaged(solvePose(question));
+  assert.deepEqual(known, { ...searched, rounds: 0 });
+  assert.equal(settleJoint(question), null);
+  assert.equal(settleJoint({ ...question, habits: Int32Array.of(0) }, bases), null);
+  assert.equal(settleJoint(ask(0.0005).question, bases), null);
+  assert.equal(settleJoint(ask(0.125).question, bases), null);
+});
+
+describe("A joint of which nothing but its own value is asked", (): void => {
+  const wish = (value: number, spread: number, rank: number = 10): IAutoMovieStagingStatement => ({
+    ...goalOnValue({ id: `at ${value} by ${rank}`, at: atMoment("start"), body: "hand", of: "joint-1", axis: "turn", value, spread }), rank,
+  });
+
+  /** Ask for the first of two hinges, which turns from 0 to 90 degrees. */
+  const ask = (
+    statements: readonly IAutoMovieStagingStatement[],
+    at: number,
+    comfort?: IAutoMovieRigComfort,
+  ): AutoMovieKinematicsPoseSolve.IProps => {
+    const base: AutoMovieKinematicsPoseSolve.IProps = askPose(stateBodies({
+      bodies: [{
+        fixed: true,
+        rig: drawChain("hand", [{ length: 0.1, freedom: { range: { least: 0, most: 90 }, rest: 10, ...(comfort === undefined ? {} : { comfort }) } }, { length: 0.1 }]),
+      }],
+      statements,
+    }));
+    return {
+      ...base,
+      part: { ...base.part, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }] },
+      near: { bodies: base.near.bodies.map((one) => ({ ...one, values: Float64Array.of(at, 25) })) },
+      costs: Float64Array.of(comfort === undefined ? 1 : 1e-6), habits: Int32Array.from(comfort === undefined ? [] : [0]),
+    };
+  };
+  const EASY: IAutoMovieRigComfort = { type: "square", below: 2, above: 1 };
+
+  test("stands where a search would leave it, with the same answers and limits", (): void => {
+    for (const [name, question, value] of [
+      ["it is there already", ask([wish(30, 3)], 30), 30],
+      ["from below it goes to the nearer border", ask([wish(30, 3)], 12), 27],
+      ["its comfort draws it to the border beside its rest", ask([wish(30, 3)], 30, EASY), 27],
+      ["its rest lies within the borders", ask([wish(12, 5)], 14, EASY), 10],
+      ["two wishes leave what they share", ask([wish(30, 3), wish(36, 4, 20)], 50), 33],
+      ["the range ends before the wish does", ask([wish(88, 4)], 95), 90],
+    ] as const) {
+      const known: AutoMovieKinematicsPoseSolve.ISolved | null = settleJoint(question);
+      assert.ok(known !== null, name);
+      const searched: AutoMovieKinematicsPoseSolve.ISolved = acceptStaged(solvePose(question));
+      const [own, other] = [known, searched].map(({ pose }) => Array.from(pose.bodies[0]!.values));
+      assert.equal(own![1], 25, name);
+      assert.ok(Math.abs(own![0]! - value) < 1e-3, `${name}: ${own![0]}`);
+      assert.ok(Math.abs(own![0]! - other![0]!) < 1e-3, `${name}: ${own![0]} and ${other![0]}`);
+      const told = ({ answers, limits, stopped, eased }: AutoMovieKinematicsPoseSolve.ISolved): unknown =>
+        [answers.map(({ statement, pair, part, outcome }) => [statement, pair, part, outcome.type]), limits, stopped, eased];
+      assert.deepEqual(told(known), told(searched), name);
+      assert.equal(known.rounds, 0, name);
+    }
+  });
+
+  test("the moment settles a free hinge without a search but sends a bounded reach through the solver", (): void => {
+    const { staging, part, near, second, side, seconds } = ask([wish(30, 3)], 12);
+    const passes = bindPasses();
+    const calls: string[] = [];
+    for (const bounded of [false, true]) {
+      const solved = acceptStaged(solveMoment({
+        passes: {
+          ...passes,
+          solvePose: (unit, props) => {
+            calls.push(unit);
+            return passes.solvePose(unit, props);
+          },
+        },
+        staging, reads: findReads(staging), unit: "joint", second, side, seconds,
+        order: { parts: [part], carried: [], shared: [], given: new Int32Array(), masses: [] },
+        near, guess: null, kept: [], ways: [], rolled: [], tied: [], masses: [], solids: null,
+        stated: () => true, bases: [], tracks: [],
+        ...(bounded ? { reach: { from: near, over: 1 } } : {}),
+      }));
+      assert.deepEqual(calls, bounded ? ["joint/hand"] : []);
+      assert.equal(solved.parts.length, 1);
+      assert.ok(Math.abs(solved.pose.bodies[0]!.values[0]! - 27) < 1e-3);
+      assert.equal(solved.pose.bodies[0]!.values[1], 25);
+    }
+  });
+
+  test("cover couples a hinge only when the two sites turn relative to each other", (): void => {
+    const plate = (id: string, link: string, half: number): IAutoMovieRigSite => ({
+      id, on: { type: "link", id: link, frame: TRIAL_ORIGIN }, material: "steel",
+      surface: { type: "patch", outline: [
+        { x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half },
+      ] },
+    });
+    const question = (link: string) => {
+      const rig = drawChain("hand", [{ length: 0.1 }, { length: 0.1 }], {
+        sites: [plate("bed", link, 0.1), plate("lid", "link-2", 0.05)],
+        relations: [{ id: "rests", type: "covered", of: "lid", on: "bed", tolerance: 0.001 }],
+      });
+      const base = askPose(stateBodies({ bodies: [{ rig, fixed: true }], statements: [wish(30, 3)] }));
+      return {
+        ...base, costs: Float64Array.of(1), habits: new Int32Array(),
+        part: { ...base.part, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }] },
+      };
+    };
+    assert.equal(settleJoint(question("link-1"))?.rounds, 0);
+    assert.equal(settleJoint(question("base")), null);
+  });
+
+  test("a loop below the hinge leaves it independent but crossing the hinge or multiplying by it ties it", (): void => {
+    const asked = ask([wish(30, 3)], 12);
+    const body = asked.staging.bodies[0]!;
+    const answer = (law: IAutoMovieResolvedRig.ICoupling) => settleJoint({
+      ...asked,
+      staging: { ...asked.staging, bodies: [{ ...body, rig: { ...body.rig, couplings: [law] } }] },
+    });
+    const loop = (link: number): IAutoMovieResolvedRig.ILoop => ({
+      type: "loop", a: { link, transform: TRIAL_ORIGIN }, b: { link: 2, transform: TRIAL_ORIGIN },
+      hold: { x: { type: "held", value: 0 } },
+    });
+    assert.deepEqual(answer(loop(1)), settleJoint(asked));
+    assert.equal(answer(loop(1))?.rounds, 0);
+    assert.equal(answer(loop(0)), null);
+    assert.equal(answer({
+      type: "sum", coordinates: Int32Array.of(1), times: Int32Array.of(0), factors: Float64Array.of(1),
+      least: 0, most: 100,
+    }), null);
+  });
+
+  test("is left to a search when no value serves all or more is asked", (): void => {
+    const far = ask([wish(200, 1)], 30);
+    const tip = ask([wish(30, 3), wishFrame({ id: "tip", of: onBody("hand", "tip"), hold: { y: 0.15 } })], 30);
+    const both = ask([wish(30, 3)], 30);
+    const turning = ask([wish(30, 3)], 30);
+    const still = { x: 0, y: 0, z: 0 };
+    for (const [name, question] of [
+      ["behind the range", far],
+      ["apart from each other", ask([wish(30, 3), wish(60, 3, 20)], 30)],
+      ["beside a place", tip],
+      ["with another joint", { ...both, part: { ...both.part, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }] } }],
+      ["with its rate", { ...turning, near: { bodies: turning.near.bodies.map((one) => ({ ...one, rates: Float64Array.of(0, 0), velocity: { linear: still, angular: still } })) } }],
+    ] as const)
+      assert.equal(settleJoint(question), null, name);
+  });
+});

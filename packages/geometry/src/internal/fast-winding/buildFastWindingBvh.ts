@@ -1,12 +1,5 @@
 import type { IFastWindingBvh } from "./IFastWindingBvh";
 
-interface IBvhNode {
-  left: number;
-  right: number;
-  start: number;
-  count: number;
-}
-
 /**
  * Build a preorder median-split static BVH over primitive AABBs so reverse linear node
  * index order is strictly bottom-up.
@@ -102,4 +95,11 @@ export function buildFastWindingBvh(
     if (count[i]! > maxLeafCount) maxLeafCount = count[i]!;
   }
   return { order, left, right, start, count, nodeCount, maxLeafCount };
+}
+
+interface IBvhNode {
+  left: number;
+  right: number;
+  start: number;
+  count: number;
 }

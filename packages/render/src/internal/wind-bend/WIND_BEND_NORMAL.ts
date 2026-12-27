@@ -5,10 +5,10 @@
 export const WIND_BEND_NORMAL: string = `
 {
   mat3 automovieBendL = mat3(automovieBendM);
-  objectNormal = transpose(automovieBendL) *
-    (automovieBendR * (transpose(inverse(automovieBendL)) * objectNormal));
+  // A vector before a matrix is multiplied by its transpose.
+  objectNormal = (automovieBendR * (objectNormal * automovieBendI)) * automovieBendL;
   #ifdef USE_TANGENT
-    objectTangent = inverse(automovieBendL) *
+    objectTangent = automovieBendI *
       (automovieBendR * (automovieBendL * objectTangent));
   #endif
 }

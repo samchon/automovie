@@ -1,7 +1,6 @@
 import { STATE } from "../free-flight/STATE";
 import { applyInertia } from "../free-flight/applyInertia";
 import { turnInertia } from "../free-flight/turnInertia";
-import { writeRoot } from "../free-flight/writeRoot";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { IRigidMomentum } from "./IRigidMomentum";
@@ -16,7 +15,7 @@ import { MOMENTA } from "./MOMENTA";
  * @param state Its thirteen numbers about its centre of mass.
  */
 export function readMomentum(
-  { shape }: ILooseRigid,
+  { shape }: Pick<ILooseRigid, "shape">,
   state: Float64Array,
   second: number,
 ): IRigidMomentum {
@@ -36,10 +35,5 @@ export function readMomentum(
       row] * own[12] + turn[3 * row +
       1] * own[13] + turn[3 * row +
       2] * own[14];
-  const root: Float64Array = writeRoot(shape, second, state, 1);
-  return {
-    values,
-    inertia,
-    arm: [root[0] - state[0], root[1] - state[1], root[2] - state[2]],
-  };
+  return { values, inertia };
 }

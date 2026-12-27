@@ -1,5 +1,9 @@
 import type * as Geometry from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type * as Physics from "@automovie/physics";
 import assert from "node:assert/strict";
 
@@ -42,7 +46,10 @@ export const settlingBoxes: IMotionWorkload<ISource> = {
   ): Promise<void> {
     const count: number = Number(input.count);
     const columns: number = Math.max(1, Math.ceil(Math.sqrt(count / 3)));
-    const boxes: IBody[] = Array.from({ length: count }, (_: unknown, body: number): IBody => box(body));
+    const boxes: IBody[] = Array.from({ length: count }, (
+      _: unknown,
+      body: number,
+    ): IBody => box(body));
     const start: IState[] = boxes.map(({ body }: IBody): IState => {
       const layer: number = Math.floor(body / (columns * columns));
       const inLayer: number = body % (columns * columns);
@@ -100,27 +107,45 @@ function box(body: number): IBody {
     body,
     loose: [],
     pieces: null,
-    shape: [{ second: 0, centre, inertia: Float64Array.of(moment, moment, moment, 0, 0, 0), inner: centre }],
+    shape: [
+      {
+        second: 0,
+        centre,
+        inertia: Float64Array.of(moment, moment, moment, 0, 0, 0),
+        inner: centre,
+      },
+    ],
     rig: rigOf({
       id: "root",
-      solids: [{
-        kind: "box",
-        id: "box",
-        material: "wood",
-        halfExtents: { x: HALF, y: HALF, z: HALF },
-        transform: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      }],
-      mass: { mass: MASS, centre, moments: { x: moment, y: moment, z: moment }, products: centre },
+      solids: [
+        {
+          kind: "box",
+          id: "box",
+          material: "wood",
+          halfExtents: { x: HALF, y: HALF, z: HALF },
+          transform: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      ],
+      mass: {
+        mass: MASS,
+        centre,
+        moments: { x: moment, y: moment, z: moment },
+        products: centre,
+      },
     }),
   };
 }
 
 /** A rig of one link. */
-function rigOf(link: IAutoMovieResolvedRig["rig"]["links"][number]): IAutoMovieResolvedRig {
+function rigOf(
+  link: IAutoMovieResolvedRig["rig"]["links"][number],
+): IAutoMovieResolvedRig {
   return {
     rig: { type: "rig", id: "box", links: [link], materials: [WOOD] },
     digest: "box",
-    links: [{ id: link.id, parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+    links: [
+      { id: link.id, parent: -1, last: 0, joint: -1, first: -1, count: 0 },
+    ],
     coordinates: [],
     sites: [],
     shares: [],
@@ -143,19 +168,30 @@ function floor(body: number): Physics.AutoMoviePhysicsLooseSimulation.ILed {
       id: "floor",
       material: "wood",
       halfExtents: { x: 30, y: 0.5, z: 30 },
-      transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      transform: {
+        position: { x: 0, y: -0.5, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
     },
-    move: { place: still("place", [0, 0, 0]), attitude: still("attitude", [0, 0, 0, 1]) },
+    move: {
+      place: still("place", [0, 0, 0]),
+      attitude: still("attitude", [0, 0, 0, 1]),
+    },
   };
 }
 
 /** A curve that keeps its values. */
-function still(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
+function still(
+  kind: IAutoMovieStagedCurve["kind"],
+  values: readonly number[],
+): IAutoMovieStagedCurve {
   return {
     kind,
     width: values.length as IAutoMovieStagedCurve["width"],
     times: Float64Array.of(0, SETTLE + WAKE),
-    coefficients: Float64Array.from(values.flatMap((value: number): number[] => [value, 0, 0, 0])),
+    coefficients: Float64Array.from(
+      values.flatMap((value: number): number[] => [value, 0, 0, 0]),
+    ),
   };
 }
 

@@ -10,5 +10,11 @@ export const LIDDED_CASE_MODELS = {
 
 /** A case of boards of one thickness, 0.4 m high and deep inside. */
 function caseOf(inside: number, wall: number, mass: number) {
-  return { width: inside + 2 * wall, height: 0.4 + 2 * wall, depth: 0.4 + 2 * wall, wall, mass };
+  return {
+    width: inside + 2 * wall,
+    height: 0.4 + 2 * wall,
+    depth: 0.4 + 2 * wall,
+    wall,
+    mass,
+  };
 }

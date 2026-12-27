@@ -12,10 +12,10 @@ import { PRESSED } from "../contact-surfaces/PRESSED";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { CLOCK_SIGN } from "./CLOCK_SIGN";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
-import { layClockReading } from "./layClockReading";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
+import { layClockReading } from "./layClockReading";
 
 type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
 type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;

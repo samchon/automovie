@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type { IAutoMovieResolvedMoment } from "@automovie/interface";
 
 import type { IMomentEdge } from "./IMomentEdge";
@@ -66,9 +67,10 @@ export function shiftMoments(
     moments[moment].shift === 0 ? null : seconds[moment] + moments[moment].shift,
   );
 
+  const weightsOf = shareWeights(moments, network.seconds);
   const shares: ReadonlyMap<number, ReadonlyMap<number, number>> = new Map(open
     .filter((moment: number): boolean => moments[moment].between !== null)
-    .map((moment: number): [number, ReadonlyMap<number, number>] => [moment, shareWeights(moments, network.seconds, moment)]));
+    .map((moment: number): [number, ReadonlyMap<number, number>] => [moment, weightsOf(moment)]));
   if (shares.size > 0) {
     const around: ReadonlySet<number> = new Set(
       [...shares.values()].flatMap((weights): number[] => [...weights.keys()]),
@@ -79,6 +81,7 @@ export function shiftMoments(
       ),
       stay,
     );
+    const placed = Float64Array.from(known, (second) => second ?? 0);
     place(
       [...shares.keys()].filter(
         (moment: number): boolean => known[moment] === null,
@@ -89,10 +92,7 @@ export function shiftMoments(
         );
         return weights === undefined
           ? stay(moment)
-          : shareSecond(
-              weights,
-              known.map((second: number | null): number => second ?? 0),
-            );
+          : shareSecond(weights, placed);
       },
     );
   }
@@ -100,7 +100,39 @@ export function shiftMoments(
     open.filter((moment: number): boolean => known[moment] === null),
     stay,
   );
-  return seconds.map(
-    (second: number, moment: number): number => known[moment] ?? second,
-  );
+  const candidate = seconds.map((second, moment) => known[moment] ?? second);
+  if (!shares.size) return candidate;
+  // A bound can have clipped a share after its parents moved. Restore the
+  // equation, then take the largest feasible fraction of the displacement
+  // within each connected set. A stated second never couples two moves.
+  for (const [moment, weights] of shares)
+    candidate[moment] =
+    shareSecond(weights, candidate);
+  const links: [number, number][] = [];
+  for (const [moment, weights] of shares)
+    for (const parent of weights.keys())
+      if (isOpen(parent)) links.push([moment, parent]);
+  for (const { from, to } of edges)
+    if (isOpen(from) && isOpen(to)) links.push([from, to]);
+  const group = AutoMovieGeometryDependency.group(seconds.length, links);
+  const fractions = new Float64Array(seconds.length).fill(1);
+  for (const { from, to, least } of edges) {
+    const after = candidate[to]! - candidate[from]!;
+    if (after >= least) continue;
+    const before = seconds[to]! - seconds[from]!;
+    const slot = group[isOpen(from) ? from : to]!;
+    fractions[slot] =
+      Math.min(fractions[slot]!, (before - least) / (before - after));
+  }
+  for (const moment of open) {
+    const fraction = fractions[group[moment]!]!;
+    if (fraction < 1)
+      candidate[moment] =
+        seconds[moment]! + fraction * (candidate[moment]! -
+        seconds[moment]!);
+  }
+  for (const [moment, weights] of shares)
+    candidate[moment] =
+    shareSecond(weights, candidate);
+  return candidate;
 }

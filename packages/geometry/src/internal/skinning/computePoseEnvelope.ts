@@ -47,7 +47,8 @@ export function computePoseEnvelope(
   if (input.paletteMethod === "dual-quaternion") {
     const pairs: Int32Array | undefined = input.pairs;
     if (pairs !== undefined)
-      for (let i: number = 0; i < pairs.length; i += 2) meet(pairs[i]!, pairs[i + 1]!);
+      for (let i: number = 0; i < pairs.length; i += 2)
+        meet(pairs[i]!, pairs[i + 1]!);
     else
       for (let i: number = 1; i < usedCount; ++i)
         for (let j: number = 0; j < i; ++j) meet(used[i]!, used[j]!);
@@ -131,7 +132,9 @@ export function computePoseEnvelope(
   const envX: number = imageX[anchor]!;
   const envY: number = imageY[anchor]!;
   const envZ: number = imageZ[anchor]!;
-  const baseRadius: number = growth < Infinity ? localReach + spread * growth : 0;
+  const baseRadius: number = growth < Infinity
+    ? localReach + spread * growth
+    : 0;
   const centerNorm: number = hypotBinary64(envX, envY, envZ);
   const radius: number = growth < Infinity
     ? baseRadius + (centerNorm + baseRadius) * relError

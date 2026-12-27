@@ -1707,8 +1707,8 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       assert.equal(directionSolves, 0, "24-corner sliding interior must never fall back to directional outline");
       assert.equal(
         projectionSolves,
-        1,
-        `24-corner sliding interior must reuse loaded-corner active-set after 1 Clarabel solve, got ${projectionSolves}`,
+        0,
+        `24-corner sliding interior is told by its rays without a program, got ${projectionSolves}`,
       );
     } finally {
       spy.mockRestore();

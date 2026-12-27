@@ -9,8 +9,9 @@ import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPlayback } from "./IPlayback";
 import { cutSections } from "./cutSections";
 import { groupCurves } from "./groupCurves";
-import { spanLoose } from "./spanLoose";
 import { isWhole } from "./isWhole";
+import type { momentWithin } from "./momentWithin";
+import { spanLoose } from "./spanLoose";
 
 /**
  * Bring a sound motion into the order in which it is read.
@@ -22,20 +23,35 @@ import { isWhole } from "./isWhole";
  * @param wants What is read of a body, by its number. Where it names links, only the curves
  *   on the way to them are read, and the links that hold others must be named. Absent, the
  *   whole body is read.
+ * @param only The only moment that is read, or `null` for any. Nothing else is laid then.
  */
 export function prepareStagedMotion(
   motion: IAutoMovieStagedMotion,
   asked: readonly boolean[],
   wants: ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> = new Map(),
+  only: ReturnType<typeof momentWithin> | null = null,
 ): IPlayback {
   const computed: boolean[] = [...asked];
-  const open: number[] = asked.flatMap((one, number) => (one ? [number] : []));
-  for (const number of open)
-    for (const placement of motion.bodies[number]!.placements)
-      if (placement.type === "held" && !computed[placement.body]) {
-        computed[placement.body] = true;
-        open.push(placement.body);
-      }
+  if (!only) {
+    const open = asked.flatMap((one, number) => one ? [number] : []);
+    for (const number of open)
+      for (const placement of motion.bodies[number]!.placements)
+        if (placement.type === "held" && !computed[placement.body]) {
+          computed[placement.body] = true;
+          open.push(placement.body);
+        }
+  }
+  const cuts = cutSections(
+    motion,
+    computed,
+    computed.some((one, i) => one && !asked[i]) ? asked : null,
+    only,
+  );
+  const here = only ? cuts.sections[0]! : null;
+  if (here) {
+    computed.fill(false);
+    for (const index of here.order) computed[index] = true;
+  }
 
   const curves: Int32Array = new Int32Array(motion.curves.length).fill(-1);
   let size: number = 0;
@@ -57,7 +73,10 @@ export function prepareStagedMotion(
   const coordinates: readonly (Int32Array | null)[] = motion.bodies.map(
     (body, number) => {
       if (!computed[number]) return null;
-      for (const root of [...body.placements, ...(body.parted ?? [])]) {
+      const roots = here
+        ? [body.placements[here.placements[number]!]!, ...here.parted[number]!]
+        : [...body.placements, ...(body.parted ?? [])];
+      for (const root of roots) {
         lay(root.place);
         lay(root.attitude);
       }
@@ -76,7 +95,12 @@ export function prepareStagedMotion(
   );
   const still: Float64Array = new Float64Array(size);
   for (const [slot, value] of numbers) still[slot] = value;
-  const groups: IPlayback["groups"] = groupCurves(motion.curves, curves, still);
+  const groups: IPlayback["groups"] = groupCurves(
+    motion.curves,
+    curves,
+    still,
+    only,
+  );
   const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map((
     { rig },
     number,
@@ -96,7 +120,7 @@ export function prepareStagedMotion(
     loose: motion.bodies.map((body, number) => (asked[number]
       ? spanLoose(body)
       : [])),
-    ...cutSections(motion, computed),
+    ...cuts,
     scratch: { depth: 0, values: [], rates: [] },
   };
 }

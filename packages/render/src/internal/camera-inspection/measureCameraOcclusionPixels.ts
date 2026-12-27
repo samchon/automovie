@@ -8,13 +8,13 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import type { IOutlineBody } from "../render-modes/IOutlineBody";
 import { findOutlineBody } from "../render-modes/findOutlineBody";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import { isMesh } from "../three-kinds/isMesh";
-import type { IOutlineBody } from "../render-modes/IOutlineBody";
 import type { IBodyPictures } from "./IBodyPictures";
 import type { ICameraOcclusionFrame } from "./ICameraOcclusionFrame";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
@@ -135,7 +135,9 @@ export function measureCameraOcclusionPixels(
       if (alone[at] !== 0) ++found;
     if (found === 0)
       return { success: true, value: { passes, pixels: { isolated: 0, visible: 0 }, hiders: [] } };
-    let finer: number = Math.ceil(scale * Math.sqrt(OCCLUSION_SAMPLES.least / found));
+    let finer: number = Math.ceil(
+      scale * Math.sqrt(OCCLUSION_SAMPLES.least / found),
+    );
     while (finer > scale && !fits(look(finer))) --finer;
     if (finer > scale) {
       window = look(finer)!;
@@ -171,7 +173,8 @@ export function measureCameraOcclusionPixels(
         const buf: Float32Array = new Float32Array(
           4 * cachedWhole.window.width * cachedWhole.window.height,
         );
-        cachedWhole.pixels = draw(scratch.whole, cachedWhole.window, undefined, buf);
+        cachedWhole.pixels =
+          draw(scratch.whole, cachedWhole.window, undefined, buf);
       }
       counted = countSubjectPixels(alone, cachedWhole.pixels, isOwn, {
         offsetX: window!.x - cachedWhole.window.x,
@@ -194,7 +197,10 @@ export function measureCameraOcclusionPixels(
     for (const [body, samples] of counted.hiders) {
       const mesh: THREE.Mesh | undefined = findOutlineBody(bodies, body)?.mesh;
       if (mesh === undefined) continue;
-      const path: string = readRenderInspectionEntityPath({ root: scene, object: mesh });
+      const path: string = readRenderInspectionEntityPath({
+        root: scene,
+        object: mesh,
+      });
       hiders.set(path, (hiders.get(path) ?? 0) + samples);
     }
     return {
@@ -211,8 +217,7 @@ export function measureCameraOcclusionPixels(
     };
   }
 
-  if (shared !== undefined)
-    return measureWith(shared.scratch, shared.pictures);
+  if (shared !== undefined) return measureWith(shared.scratch, shared.pictures);
 
   function audit(scratch: ICameraOcclusionScratch): Measured {
     return withBodyPictures(
@@ -251,7 +256,9 @@ function buildSubjectBodyPredicate(
       if (!subject.has(bodies[i]!.mesh)) continue;
       const start: number = Math.max(0, bodies[i]!.first);
       const end: number =
-        i + 1 < bodies.length ? Math.min(maxFirst + 1, bodies[i + 1]!.first) : maxFirst + 1;
+        i + 1 < bodies.length
+          ? Math.min(maxFirst + 1, bodies[i + 1]!.first)
+          : maxFirst + 1;
       for (let id: number = start; id < end; ++id) lut[id] = 1;
     }
     return (body: number): boolean =>
@@ -303,7 +310,8 @@ function listSubject(
     const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(
       scene,
     );
-    roots = binding === null ? undefined : maskRoots({ scene, mask: binding.mask });
+    roots =
+      binding === null ? undefined : maskRoots({ scene, mask: binding.mask });
   }
   const own: string | undefined = roots?.get(target)?.id;
   const meshes: Set<THREE.Mesh> = new Set();

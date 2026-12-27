@@ -66,6 +66,6 @@ export namespace ModelField {
     | (string extends Name<T>
         ? { readonly entries: ModelField<NonNullable<Member<T, string>>> }
         :
-            | (IRecord<T> & { readonly together?: true })
+            | IRecord<T>
             | ([T] extends [{ readonly type: string }] ? IUnion<T> : never));
 }

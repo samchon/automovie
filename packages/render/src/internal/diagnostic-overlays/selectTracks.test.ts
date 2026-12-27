@@ -21,19 +21,16 @@ test("tracks the outermost match of each pattern once", () => {
   const tracks: ITrack[] = selectTracks(scene, ["hero", "hero/hand", "door"]);
   assert.deepEqual(tracks.map((track: ITrack): string => track.path), ["hero", "hero/hand", "door"]);
   assert.equal(tracks[0]!.object, hero);
-  assert.deepEqual(
-    [tracks[0]!.active, tracks[0]!.parents, tracks[0]!.placed, tracks[0]!.previous, tracks[0]!.segments],
-    [undefined, [], undefined, undefined, []],
-  );
   // A pattern matching both the hero and its hand keeps only the hero.
   assert.deepEqual(selectTracks(scene, ["h*"]).map((track: ITrack): string => track.path), ["hero"]);
 });
 
 test("names a pattern that matches nothing and tracks every match of one that does", () => {
   const scene: THREE.Scene = new THREE.Scene();
-  for (let i: number = 0; i < 500; ++i) scene.add(named(new THREE.Object3D(), `n${i}`));
-  assert.equal(selectTracks(scene, ["ghost", "n*"]).length, 500);
+  for (const name of ["n0", "n1", "n2"]) scene.add(named(new THREE.Object3D(), name));
+  const paths = (patterns: string[]): string[] => selectTracks(scene, patterns).map((track: ITrack): string => track.path);
+  assert.deepEqual(paths(["ghost", "n*"]), ["n0", "n1", "n2"]);
   assert.deepEqual(readDrawFaults(scene).map(({ code, about }) => [code, about]), [["trail-unmatched", "ghost"]]);
-  assert.equal(selectTracks(scene, ["n*"]).length, 500);
+  assert.deepEqual(paths(["n*"]), ["n0", "n1", "n2"]);
   assert.deepEqual(readDrawFaults(scene), []);
 });

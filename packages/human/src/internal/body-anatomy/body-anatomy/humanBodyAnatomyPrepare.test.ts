@@ -9,10 +9,9 @@ import assert from "node:assert/strict";
 import { expect, test } from "vitest";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "./HUMAN_BODY_ANATOMY_MEAN_AGE";
-import { HUMAN_BODY_RELATIONS } from "./HUMAN_BODY_RELATIONS";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomyPrepare } from "./humanBodyAnatomyPrepare";
 
@@ -61,9 +60,8 @@ test("closes acrossBackShoulderWidth against final fat-derived mass when waist a
     { sex: "male", stature: STATURE, bodyFatPercentage: fat(110, 40, "male"), acrossBackShoulderWidth: asked },
     40,
   );
-  const { biacromialBreadth, cervicaleHeight, acromialHeight, stature } = def.measures;
-  const dz: number =
-    (HUMAN_SHOULDER_DATUM_FORWARD - HUMAN_BODY_RELATIONS.cervicaleForward.value[1]) * stature;
+  const { biacromialBreadth, cervicaleHeight, acromialHeight, cervicaleForward } = def.measures;
+  const dz: number = humanAcromionForward(def.measures) - cervicaleForward;
   const chord: number = 2 * AutoMovieGeometryMath.hypot(
     biacromialBreadth / 2,
     AutoMovieGeometryMath.hypot(cervicaleHeight - acromialHeight, dz),
@@ -76,25 +74,33 @@ test("refuses invalid stated body measures rather than silently replacing them w
   for (const invalid of [
     { sex: "female" as const, stature: 0 },
     { sex: "female" as const, stature: -100 },
-    { sex: "female" as const, chestCircumference: Number.NaN },
-    { sex: "male" as const, waistCircumference: Infinity },
+    { sex: "female" as const, chestCircumference: -900 },
+    { sex: "male" as const, waistCircumference: 0 },
     { sex: "female" as const, bodyFatPercentage: -5 },
-    { sex: "female" as const, hipForward: Number.NaN },
+    { sex: "female" as const, neckCircumference: -1 },
   ]) {
     const params: IAutoMovieHumanParameters = { ...person, body: { anatomy: invalid } };
     assert.throws(() => humanBodyAnatomyPrepare(params), RangeError);
     assert.throws(() => AutoMovieHumanBodyAnatomy.resolve(params), RangeError);
   }
-  // Signed anterior-posterior posture offsets remain valid when negative and finite.
+});
+
+test("allows backward offsets of both posture landmarks", () => {
   const signed: IHumanBodyDefinition = prepare({ sex: "female", stature: 1650, hipForward: -20, cervicaleForward: -55 });
   assert.equal(signed.measures.hipForward, -20);
   assert.equal(signed.measures.cervicaleForward, -55);
-  // Non-positive fat-derived mass records a measured finding while preserving other measures.
+});
+
+test("a non-positive mass from fat leaves the remaining measures in use", () => {
+  const person = HUMAN_TEST_PEOPLE.averageWoman.params;
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   humanBodyAnatomyPrepare({ ...person, body: { anatomy: { sex: "female", stature: STATURE, bodyFatPercentage: 8 }, ageYears: 60 } }, notes);
   assert.equal(notes.length, 1);
   assert.equal(notes[0]!.contract, "bodyFatPercentage");
-  // Extreme tape ratios that clamp the US Navy body-fat estimate record a finding instead of clamping silently.
+});
+
+test("the estimate from the tapes carries its clamp finding to the person", () => {
+  const person = HUMAN_TEST_PEOPLE.averageWoman.params;
   const clampNotes: IAutoMovieConstructionDiagnostic[] = [];
   const clamped: IHumanBodyDefinition = humanBodyAnatomyPrepare(
     { ...person, body: { anatomy: { sex: "male", stature: 1850, neckCircumference: 460, waistCircumference: 620, hipCircumference: 950 } } },
@@ -102,6 +108,14 @@ test("refuses invalid stated body measures rather than silently replacing them w
   );
   assert.equal(clamped.measures.bodyFatPercentage, 3);
   assert.ok(clampNotes.some((n) => n.contract === "bodyFatPercentage" && n.detail.includes("clamped")));
+});
+
+test.each([["female", 1629], ["male", 1756]] as const)("a %s person who states no posture leans forward from the ankles as the surveyed do", (sex, stature): void => {
+  const { hipForward, cervicaleForward }: IHumanBodyDefinition["measures"] = prepare({ sex, stature }).measures;
+  // Four of five groups on a force plate have the hip 45 to 64 mm before the ankles (Hasegawa et al. 2017, PMC5382592, among them).
+  assert.ok(hipForward > 45 && hipForward < 68, `${hipForward}`);
+  // Estimated in two ways, over the skin and over the bones: 80 to 92 mm.
+  assert.ok(hipForward - cervicaleForward > 78 && hipForward - cervicaleForward < 98, `${hipForward - cervicaleForward}`);
 });
 
 /** The person of a few measures and an age. */
@@ -112,5 +126,5 @@ function prepare(anatomy: IAutoMovieHumanBodyAnatomy, ageYears?: number): IHuman
 
 /** Percent of fat that Deurenberg et al. 1991 give a person of this mass. */
 function fat(mass: number, age: number, sex: AutoMovieHumanSex): number {
-  return 1.2 * mass / (STATURE / 1000) ** 2 + 0.23 * age - (sex === "male" ? 10.8 : 0) - 5.4;
+  return 1.2 * mass / ((STATURE / 1000) * (STATURE / 1000)) + 0.23 * age - (sex === "male" ? 10.8 : 0) - 5.4;
 }

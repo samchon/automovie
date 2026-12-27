@@ -15,10 +15,10 @@ import { combineMisses } from "./combineMisses";
 import { cutWindows } from "./cutWindows";
 import { decideWindow } from "./decideWindow";
 import { findFirst } from "./findFirst";
+import { openLeaves } from "./openLeaves";
 import { readParts } from "./readParts";
 import { writeOutcome } from "./writeOutcome";
 
-const TRUE: IEnclosed = { least: 0, most: 0, first: 0, last: 0 };
 const FALSE: IEnclosed = {
   least: Infinity,
   most: Infinity,
@@ -57,32 +57,32 @@ export function judgeLeaves(
     );
 
   const known: (readonly ILeafPart[])[] = leaves.map(() => []);
+  const costs = leaves.map(({ cost }) => cost);
   const order: readonly number[] = [...leaves.keys()].sort(
-    (a, b) => leaves[a]!.cost - leaves[b]!.cost || a - b,
+    (a, b) => costs[a]! - costs[b]! || a - b,
   );
+  const ranks = new Int32Array(order.length);
+  for (const [rank, index] of order.entries()) ranks[index] = rank;
+  let windows = cutWindows(known, interval, combine);
+  let pending: readonly ReadonlySet<IPredicateLeaf>[] | undefined;
   for (const number of order) {
+    // A skipped leaf changes neither the cuts nor the open branches.
+    if (!pending) {
+      pending =
+        windows.map(({ parts }) => new Set(openLeaves(predicate, reader(parts))));
+      if (pending.every((set) => set.size === 0)) break;
+    }
     const leaf: IJudgedLeaf = leaves[number]!;
-    const counts = ({ parts }: IJudgedWindow): boolean => {
-      const as = (miss: IEnclosed): boolean | null =>
-        answerMiss(
-          combineMisses(predicate, (one) => (numbers.get(one) === number
-            ? miss
-            : reader(parts)(one))),
-        );
-      return as(TRUE) !== as(FALSE);
-    };
+    const needed = pending;
     const open: readonly IAutoMovieMotionInterval[] = joinTimes(
-      cutWindows(known, interval, combine).filter(counts),
+      windows.filter((_, index) => needed[index]!.has(declared[number]!)),
     );
-    known[number] =
-      (leaf.follows && open.length > 0 ? [interval] : open).flatMap(leaf.ask);
+    if (open.length === 0) continue;
+    known[number] = (leaf.follows ? [interval] : open).flatMap(leaf.ask);
+    windows = cutWindows(known, interval, combine);
+    pending = undefined;
   }
 
-  const windows: readonly IJudgedWindow[] = cutWindows(
-    known,
-    interval,
-    combine,
-  );
   const found: number | null = first
     ? findFirst(windows, leaves, combineCertain, time)
     : null;
@@ -94,7 +94,7 @@ export function judgeLeaves(
   for (const [index, { miss, parts }] of shown.entries()) {
     const deciding: readonly number[] = decideWindow(predicate, reader(parts), (
       leaf,
-    ) => order.indexOf(numbers.get(leaf)!))
+    ) => ranks[numbers.get(leaf)!]!)
       .map((leaf) => numbers.get(leaf)!)
       .filter((number) => parts[number] !== null)
       .sort((a, b) => a - b);

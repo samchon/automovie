@@ -1,3 +1,4 @@
+import { COVERAGE_WEIGHTS } from "./COVERAGE_WEIGHTS";
 import type { ICoverageMipmap } from "./ICoverageMipmap";
 
 /**
@@ -21,22 +22,19 @@ export function measureAlphaCoverage(
 ): number {
   const { data, width, height }: ICoverageMipmap = image;
   if (width < 2 || height < 2) return 0;
-  // Centre of the first of eight samples across a texel.
-  const far: number = 0.5 / 8;
-  const near: number = 1 - far;
+  const [self, beside, below, across]: typeof COVERAGE_WEIGHTS = COVERAGE_WEIGHTS;
   const factor: number = scale / 255;
   let count: number = 0;
   for (let y: number = 0; y < height - 1; ++y)
     for (let x: number = 0; x < width - 1; ++x) {
       const i: number = 4 * (y * width + x) + 3;
       const j: number = i + 4 * width;
-      const upper: number =
-        near * Math.min(1, factor * data[i]!) +
-        far * Math.min(1, factor * data[i + 4]!);
-      const lower: number =
-        near * Math.min(1, factor * data[j]!) +
-        far * Math.min(1, factor * data[j + 4]!);
-      if (near * upper + far * lower > cutoff) ++count;
+      const sample: number =
+        self * Math.min(1, factor * data[i]!) +
+        beside * Math.min(1, factor * data[i + 4]!) +
+        below * Math.min(1, factor * data[j]!) +
+        across * Math.min(1, factor * data[j + 4]!);
+      if (sample > cutoff) ++count;
     }
   return count / ((width - 1) * (height - 1));
 }

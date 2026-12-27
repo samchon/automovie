@@ -15,7 +15,6 @@ import { captureProduction } from "../internal/capture/captureProduction";
 import { launchCaptureChromium } from "../internal/capture/launchCaptureChromium";
 import { planCaptureChromiumLaunch } from "../internal/capture/planCaptureChromiumLaunch";
 import { readCaptureRetainedFrames } from "../internal/capture/readCaptureRetainedFrames";
-import { readCaptureVideoProbe } from "../internal/capture/readCaptureVideoProbe";
 import type { AutoMovieHostCaptureBackend } from "./AutoMovieHostCaptureBackend";
 import type { AutoMovieHostCaptureSession } from "./AutoMovieHostCaptureSession";
 import type { IAutoMovieHostChromium } from "./IAutoMovieHostChromium";
@@ -305,16 +304,5 @@ export namespace AutoMovieHostCapture {
     env: Readonly<Record<string, string | undefined>>,
   ): AutoMovieHostCapture.IChromiumLaunchPlan {
     return planCaptureChromiumLaunch(backend, env);
-  }
-
-  /**
-   * Read the first video stream's absolute index, raster and nominal clock from
-   * FFmpeg's first-input log. The filter's rational rate wins when available.
-   * Actual picture PTS requires the later selected extraction.
-   */
-  export function readVideoProbe(
-    log: string,
-  ): AutoMovieHostCapture.IVideoProbe {
-    return readCaptureVideoProbe(log);
   }
 }

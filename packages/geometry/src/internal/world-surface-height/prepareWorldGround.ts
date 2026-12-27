@@ -8,8 +8,10 @@ import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
 export function prepareWorldGround(
   surfaces: readonly IAutoMovieWorldSurface[],
 ): ReturnType<typeof prepareGroundUnder> {
-  return prepareGroundUnder(surfaces.map((surface) => ({
-    contains: prepareSurfaceContainsPoint(surface.polygon),
-    height: prepareSurfaceGround(surface),
-  })));
+  return prepareGroundUnder(
+    surfaces.map((surface) => ({
+      contains: prepareSurfaceContainsPoint(surface.polygon),
+      height: prepareSurfaceGround(surface),
+    })),
+  );
 }

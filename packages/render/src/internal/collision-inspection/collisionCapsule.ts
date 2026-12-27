@@ -28,7 +28,7 @@ export function collisionCapsule(
       basis: "enclosing",
       collider: {
         body: id,
-        bone: "root",
+        link: "root",
         pose: {
           position: { x: center.x, y: center.y, z: center.z },
           rotation: {

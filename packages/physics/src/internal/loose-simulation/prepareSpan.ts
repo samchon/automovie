@@ -77,8 +77,9 @@ export function prepareSpan(
           add(masses.length + piece, [pieces[2 * piece], pieces[2 * piece + 1]]);
     }
 
+  const brings: Parameters<typeof readBase>[3] = new Map();
   function base(second: number): Float64Array {
-    return readBase(one, bases, second);
+    return readBase(one, bases, second, brings);
   }
   const shaped: boolean = changes.some(
     (change) => change.type === "shape" && change.during.start < end && change.during.end > start,
@@ -166,6 +167,7 @@ export function prepareSpan(
     system,
     arrange,
     solidTreeCache: { tree: null },
+    searched: new Map(),
   };
 }
 
@@ -200,7 +202,6 @@ function hasCoupling(
 }
 
 function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
-  for (let i: number = 0; i < a.length; ++i)
-    if (a[i] !== b[i]) return false;
+  for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
   return true;
 }

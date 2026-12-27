@@ -107,7 +107,6 @@ function defence(name: string, { blow, on, hands, shape = "fist", answers: [firs
   const target: IAutoMovieFrameReference = { type: "base", frame: onPart("b", on), without: ["defend"] };
   return companyCase(`strike-defend-${name}`, {
     seconds: 3.4, persons: [{ id: "a", moves: true }, { id: "b", at: v(0, 0, distance), facing: 180, moves: lifts !== undefined }],
-    ...(evades ? {} : { misses: ["blow/hits/way/arrives"] as const }),
     does: () => [
       fightWay({ lead: "left", kicks, drives, faces }), ...fightAct.guards({ arrives: at("goes/guard"), ...(hand === undefined ? {} : { lasts: { [hand]: at("blow/begin") } }) }),
       ...fightAct.guards({ person: "b", shape, arrives: at("goes/guard"), lasts: Object.fromEntries(hands.map((side) => [side, at("defend/read")])) }), ...(lifts === undefined ? [] : bearsOn(lifts)),

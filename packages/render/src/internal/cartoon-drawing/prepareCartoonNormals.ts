@@ -6,13 +6,14 @@ import type { ISmoothCartoonNormalsPiece } from "./ISmoothCartoonNormalsPiece";
 import { smoothCartoonNormals } from "./smoothCartoonNormals";
 
 /**
- * Give a unit's geometries their averaged normals, once, and say whether every
- * piece has them.
+ * Give a unit's geometries their averaged normals, once for each rest shape, and
+ * say whether every piece has them.
  *
  * They lie in the rest pose beside the mesh's own normals, so skinning turns
  * them with the surface. A geometry whose normals are written as it plays, such
  * as moving cloth, keeps its own, because averaging every frame would cost more
- * than drawing it.
+ * than drawing it. An edit of the rest shape counts itself on the geometry, so
+ * its normals are averaged again although they are written.
  */
 export function prepareCartoonNormals({ form, pieces }: ICartoonUnit): boolean {
   const radius: number = form.form === "surface" ? (form.smoothing ?? 0) : 0;
@@ -33,19 +34,38 @@ export function prepareCartoonNormals({ form, pieces }: ICartoonUnit): boolean {
     radius,
   );
   geometries.forEach((geometry: THREE.BufferGeometry, index: number): void => {
-    geometry.setAttribute(
-      CARTOON_NORMAL,
-      new THREE.BufferAttribute(smoothed[index]!, 3),
-    );
+    // An edit removes an attribute that is shared with the template, so one that
+    // is still here belongs to this geometry alone.
+    const own: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
+      geometry.getAttribute(CARTOON_NORMAL);
+    if (own === undefined)
+      geometry.setAttribute(
+        CARTOON_NORMAL,
+        new THREE.BufferAttribute(smoothed[index]!, 3),
+      );
+    else {
+      own.array.set(smoothed[index]!);
+      own.needsUpdate = true;
+    }
+    geometry.userData.automovieCartoonRevision = readRestRevision(geometry);
   });
   return true;
 }
 
 function isSmoothed(geometry: THREE.BufferGeometry): boolean {
-  return geometry.hasAttribute(CARTOON_NORMAL);
+  return (
+    geometry.hasAttribute(CARTOON_NORMAL) &&
+    geometry.userData.automovieCartoonRevision === readRestRevision(geometry)
+  );
+}
+
+/** How often the rest shape of a geometry was edited since it was built. */
+function readRestRevision(geometry: THREE.BufferGeometry): number {
+  return geometry.userData.automovieRestRevision ?? 0;
 }
 
 function isStill(geometry: THREE.BufferGeometry): boolean {
+  if (readRestRevision(geometry) > 0) return true;
   const normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
     geometry.getAttribute("normal");
   return (

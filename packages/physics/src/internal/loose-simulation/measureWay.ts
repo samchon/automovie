@@ -2,11 +2,12 @@ import { STATE } from "../free-flight/STATE";
 import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
-import type { ILooseNear } from "./ILooseNear";
+import type { ILooseGap } from "./ILooseGap";
 import type { ILoosePair } from "./ILoosePair";
 import { multiplyTurns } from "./multiplyTurns";
 import { readFrameTurn } from "./readFrameTurn";
 import { readTurn } from "./readTurn";
+import { squared } from "./squared";
 
 /**
  * Find the greatest way that something goes against a surface in a step, over its distance
@@ -19,7 +20,7 @@ import { readTurn } from "./readTurn";
  */
 export function measureWay(
   { solids, rigids, cords, links }: ILooseCase,
-  near: { readonly pairs: readonly { readonly pair: ILoosePair; readonly gap: number }[]; readonly meets: readonly ILooseNear[] },
+  near: { readonly pairs: readonly { readonly pair: ILoosePair; readonly gap: number }[]; readonly meets: readonly Pick<ILooseGap, "meet" | "gap">[] },
   before: { readonly places: Float64Array; readonly rigids: Float64Array },
   after: { readonly places: Float64Array; readonly rigids: Float64Array },
   frames: readonly (readonly [Float64Array, Float64Array])[],
@@ -42,7 +43,7 @@ export function measureWay(
       turnInto(end, 0, to[0] - end[0], to[1] - end[1], to[2] - end[2]),
     ];
     return Math.sqrt(
-      (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2,
+      squared(b[0] - a[0]) + squared(b[1] - a[1]) + squared(b[2] - a[2]),
     );
   }
   let most: number = 0;

@@ -36,9 +36,15 @@ export function flyBody(
     "AutoMoviePhysicsFlight.fly",
   );
   const { body: { body: number }, start: rawStart, tolerance } = props;
-  const start: AutoMoviePhysicsFlight.IProps["start"] = sanitizeStart(report, number, rawStart);
+  const start: AutoMoviePhysicsFlight.IProps["start"] = sanitizeStart(
+    report,
+    number,
+    rawStart,
+  );
   const { start: begins } = props.interval;
-  const lasts: boolean = Number.isFinite(begins) && Number.isFinite(props.interval.end) && props.interval.end > begins;
+  const lasts: boolean = Number.isFinite(begins) &&
+    Number.isFinite(props.interval.end) &&
+    props.interval.end > begins;
   const safeBegins: number = Number.isFinite(begins) ? begins : 0;
   const end: number = lasts ? props.interval.end : safeBegins;
   if (!lasts)
@@ -91,7 +97,12 @@ export function flyBody(
     );
   }
   checkFlight(given, wishes, decides, state, safeBegins, top, flown);
-  const [, , , , , , , x, y, z, a, b, c] = writeRoot(body, safeBegins, state, 1);
+  const [, , , , , , , x, y, z, a, b, c] = writeRoot(
+    body,
+    safeBegins,
+    state,
+    1,
+  );
   const { move, stretches, touches, exits, parted, stopped, end: until } = flown;
   return answerWith(
     {
@@ -138,7 +149,10 @@ function sanitizeStart(
   if (!placeOk)
     report.tell("range", null, "a finite start place", `Body ${body} states a non-finite start place. The origin is taken.`, "Give finite start place coordinates.");
   const att = start.attitude;
-  const attNormSq: number = att.x * att.x + att.y * att.y + att.z * att.z + att.w * att.w;
+  const attNormSq: number = att.x * att.x +
+    att.y * att.y +
+    att.z * att.z +
+    att.w * att.w;
   const attOk: boolean =
     Number.isFinite(att.x) &&
     Number.isFinite(att.y) &&

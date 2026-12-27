@@ -18,13 +18,12 @@ export function layFlatSheet(
 ): ILaidSheetSurface {
   const { points, triangles } = sheetMesh(form, cell);
   return {
-    points: points.map(
-      ({ x, z }: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieGeometryVector3.addScaled(
-          AutoMovieGeometryVector3.addScaled(form.origin, form.along, x),
-          form.across,
-          z,
-        ),
+    points: points.map(({ x, z }: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieGeometryVector3.addScaled(
+        AutoMovieGeometryVector3.addScaled(form.origin, form.along, x),
+        form.across,
+        z,
+      ),
     ),
     pieces: [{ form, triangles }],
   };

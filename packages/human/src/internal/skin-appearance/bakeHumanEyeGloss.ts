@@ -25,11 +25,14 @@ export function bakeHumanEyeGloss(
     HUMAN_GLOSS_ROUGHNESS.sclera;
   const half: number = size / 2;
   const pixels: Uint8Array = new Uint8Array(3 * size * size).fill(255);
-  for (let y: number = 0, p: number = 1; y < size; ++y)
+  for (let y: number = 0, p: number = 1; y < size; ++y) {
+    const up: number = y + 0.5 - half;
     for (let x: number = 0; x < size; ++x, p += 3) {
-      const r: number = scale * Math.hypot(x + 0.5 - half, y + 0.5 - half);
+      const aside: number = x + 0.5 - half;
+      const r: number = scale * Math.sqrt(aside * aside + up * up);
       pixels[p] =
         Math.round(255 * (film + (1 - film) * U.smoothstepBetween(1, 1.12, r)));
     }
+  }
   return pixels;
 }

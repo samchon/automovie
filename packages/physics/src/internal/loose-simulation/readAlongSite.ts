@@ -21,7 +21,9 @@ export function readAlongSite(
   share: number,
 ): ILooseEndSite {
   const at: number = reaches.indexOf(reach);
-  const before: ILooseEndAlong.IReach = reaches[(at + reaches.length - 1) % reaches.length];
+  const before: ILooseEndAlong.IReach = reaches[(at + reaches.length -
+    1) %
+    reaches.length];
   const behind: ILooseEndAlong.IReach = reaches[(at + 1) % reaches.length];
   const parts: readonly (readonly [part: ILooseEndAlong.IReach, weight: number])[] = [
     [reach, 1],
@@ -29,7 +31,9 @@ export function readAlongSite(
     ...(before.b === reach.a ? [[before, 1 - share] as const] : []),
     ...(behind.a === reach.b ? [[behind, share] as const] : []),
   ];
-  const points: readonly number[] = [...new Set(parts.flatMap(([{ a, b }]) => [a, b]))];
+  const points: readonly number[] = [
+    ...new Set(parts.flatMap(([{ a, b }]) => [a, b])),
+  ];
   const weights: Float64Array = new Float64Array(points.length);
   const tangent: Float64Array = new Float64Array(points.length);
   const rest: Float64Array = new Float64Array(3 * points.length);
@@ -43,7 +47,13 @@ export function readAlongSite(
     }
   return {
     statement,
-    site: { points: Int32Array.from(points.keys()), rest, weights, tangent, rotation: STILL },
+    site: {
+      points: Int32Array.from(points.keys()),
+      rest,
+      weights,
+      tangent,
+      rotation: STILL,
+    },
     points,
     offset: null,
     root,

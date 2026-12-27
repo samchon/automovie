@@ -99,7 +99,7 @@ function thoughts(): readonly IStagedCase[] {
     // The trunk leans to the listener and carries the hands along.
     signCase("co-speech-open-palm-appeal", "appeal"),
     // The hand flicks down and out, and the head turns away from it.
-    signCase("co-speech-dismiss-once", "dismiss"), signCase("co-speech-dismiss-twice", "dismiss", { side: "left", times: { count: 2, cycle: 0.35 } }),
+    signCase("co-speech-dismiss-once", "dismiss"), signCase("co-speech-dismiss-twice", "dismiss", { side: "left", times: { passes: 2, cycle: 0.35 } }),
   ];
 }
 

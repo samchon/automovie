@@ -153,7 +153,8 @@ export namespace AutoMovieViewerInspectorPlayhead {
     mode: IAutoMovieCompilerFilm.ITransport["mode"];
 
     /**
-     * Number of seeks to another second, restarts and repetitions so far; two
+     * Number of seeks to another second, restarts and advances past the end of a
+     * repeated interval so far, each advance once however often it repeats. Two
      * snapshots with the same count are joined by playback alone.
      */
     jump: number;

@@ -5,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { CABLE_CAR_BUILD } from "../../../internal/cable-car/CABLE_CAR_BUILD";
+import { CABLE_CAR_COLORS } from "../../../internal/cable-car/CABLE_CAR_COLORS";
 import { CABLE_CAR_REFERENCE } from "../../../internal/cable-car/CABLE_CAR_REFERENCE";
 import { CABLE_CAR_UNITS } from "../../../internal/cable-car/CABLE_CAR_UNITS";
-import { CABLE_CAR_COLORS } from "../../../internal/cable-car/CABLE_CAR_COLORS";
 import { createCableCarArchetype } from "../../../internal/cable-car/createCableCarArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CABLE_CAR_DRESS } from "../../../internal/vehicle-detail/CABLE_CAR_DRESS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a cable car cabin hung from its cable. */
 export namespace AutoMovieArchetypeCableCar {
@@ -26,13 +29,17 @@ export namespace AutoMovieArchetypeCableCar {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeCableCar.IParams,
+    { detail, ...params }: AutoMovieArchetypeCableCar.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCableCar.Affordance,
     AutoMovieArchetypeCableCar.Dimension
   > {
-    return createCableCarArchetype(params, seed);
+    return dressModel(
+      createCableCarArchetype(params, seed),
+      detail,
+      CABLE_CAR_DRESS,
+    );
   }
 
   /**
@@ -122,7 +129,8 @@ export namespace AutoMovieArchetypeCableCar {
     CABLE_CAR_COLORS;
 
   /** Source location, optional scene ID, the measurements and the build. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

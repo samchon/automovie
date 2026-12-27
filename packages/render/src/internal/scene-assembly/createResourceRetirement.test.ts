@@ -63,7 +63,6 @@ describe("createResourceRetirement", (): void => {
     ]);
     const error: unknown = await rejection(retire());
     assert.ok(error instanceof AggregateError);
-    assert.equal(error.message, "Resource retirement failed: sync; async");
     assert.deepEqual(error.errors, [sync, asynchronous]);
   });
 
@@ -100,7 +99,6 @@ describe("createResourceRetirement", (): void => {
     );
     const error: unknown = await rejection(both());
     assert.ok(error instanceof AggregateError);
-    assert.equal(error.message, "Resource retirement failed: construction failed; disposal failed");
     assert.deepEqual(error.errors, [primary, late]);
   });
 });

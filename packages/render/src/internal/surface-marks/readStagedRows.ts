@@ -1,11 +1,11 @@
-import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMotionSampling,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
-
-/** Most readings in one step, for a link that moves faster than its marks are seen. */
-const MOST: number = 8;
 
 /**
  * Read a motion so often that no link goes farther than `move` between two readings, up to a
@@ -17,20 +17,29 @@ export function readStagedRows(
   { start, end }: IAutoMovieMotionInterval,
   move: number,
 ): readonly IAutoMovieStagedSample[] {
-  const count: number = Math.max(1, Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP));
+  const count: number = Math.max(
+    1,
+    Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
+  );
   const out: IAutoMovieStagedSample[] = [read(start)];
   for (let step: number = 1; step <= count; ++step) {
     const [from, to]: readonly [number, number] = [step - 1, step].map(
       (one): number => start + ((end - start) * one) / count,
     ) as [number, number];
     const next: IAutoMovieStagedSample = read(to);
-    const parts: number = Math.min(MOST, Math.ceil(wayOf(out.at(-1)!, next) / move) || 1);
+    const parts: number = Math.min(
+      MOST,
+      Math.ceil(wayOf(out.at(-1)!, next) / move) || 1,
+    );
     for (let part: number = 1; part < parts; ++part)
       out.push(read(from + ((to - from) * part) / parts));
     out.push(next);
   }
   return out;
 }
+
+/** Most readings in one step, for a link that moves faster than its marks are seen. */
+const MOST: number = 8;
 
 /** The greatest way of a link between two samples, metres. */
 function wayOf(
@@ -42,7 +51,7 @@ function wayOf(
     const b: IAutoMovieStagedSample["bodies"][number] = next.bodies[number]!;
     if (a.type !== "present" || b.type !== "present") continue;
     for (let at: number = 0; at < a.frames.length; at += 7)
-      way = Math.max(way, Math.hypot(
+      way = Math.max(way, AutoMovieGeometryMath.hypot(
         a.frames[at]! - b.frames[at]!,
         a.frames[at + 1]! - b.frames[at + 1]!,
         a.frames[at + 2]! - b.frames[at + 2]!,

@@ -11,6 +11,7 @@ import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A cobble that one hand holds, or a boulder to sit on and hide behind. */
 export namespace AutoMovieArchetypeRock {
@@ -57,7 +58,7 @@ export namespace AutoMovieArchetypeRock {
    * where the source is published. An irregular stone has an independent
    * sixteen-digit hexadecimal outline seed.
    */
-  export type IParams = Partial<Record<Dimension, number>> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<Dimension, number>> & {
     location?: IAutoMovieCompilerLocation;
     kind: Kind;
     id?: string;

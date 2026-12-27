@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { physicalHullFlat } from "../../convex-hull/physical-hull/physicalHullFlat";
 import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepareDeepestHullSegment";
 import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
@@ -42,9 +42,7 @@ export function prepareShapeLocalQuery(
   const halfLength: number = shape.kind === "capsule" ? shape.halfLength : 0;
   const roundWeld: number = weldDistance(halfLength + (radius ?? 0));
   const roundEnds: ReturnType<typeof prepareRoundEnds> | undefined =
-    radius === undefined
-      ? undefined
-      : prepareRoundEnds(halfLength);
+    radius === undefined ? undefined : prepareRoundEnds(halfLength);
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull" ? readPhysicalShapeHull(shape) : undefined;

@@ -5,7 +5,9 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoM
 /** List the pairs of links that count over a time, one entry for each part of it with the same gaps. */
 export function listStages(
   times: readonly IAutoMovieMotionInterval[],
-  pairsAt: (index: number) => readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[],
+  pairsAt: (
+    index: number,
+  ) => readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[],
   { start, end }: IAutoMovieMotionInterval,
 ): readonly AutoMovieKinematicsClearanceMeasuring.IStage[] {
   if (start >= end) return [];
@@ -21,7 +23,9 @@ export function listStages(
     stages.push({
       until: Math.min(times[i]!.end, end),
       pairs: pairsAt(i).map(
-        (one: AutoMovieKinematicsClearanceMeasuring.IStagePair): AutoMovieKinematicsClearanceMeasuring.IStagePair =>
+        (
+          one: AutoMovieKinematicsClearanceMeasuring.IStagePair,
+        ): AutoMovieKinematicsClearanceMeasuring.IStagePair =>
           ({ ...one, pair: { ...one.pair } }),
       ),
     });

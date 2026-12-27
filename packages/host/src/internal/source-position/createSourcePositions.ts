@@ -45,7 +45,11 @@ export function createSourcePositions(root: string): ISourcePositions {
     const steps: string[] = path.relative(folder, file).split(path.sep);
     if (steps.includes("node_modules")) return undefined;
     const source: string = read();
-    const written: string = writeSourcePositions(source, steps.join("/"), parse);
+    const written: string = writeSourcePositions(
+      source,
+      steps.join("/"),
+      parse,
+    );
     return written === source ? undefined : written;
   };
 }

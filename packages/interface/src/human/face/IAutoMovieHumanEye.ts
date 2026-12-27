@@ -20,8 +20,8 @@ export interface IAutoMovieHumanEye {
 
   /**
    * Canthal tilt: how far the line from the inner to the outer corner rises above the
-   * horizontal, seen from the front, degrees (negative: it falls). Absent: 6.4, read on
-   * one woman.
+   * horizontal, seen from the front, degrees (negative: it falls). Absent: the mean of
+   * young adults of the person's sex, 2.4 in women and 0.8 in men (Gao et al. 2025).
    *
    * @minimum -90
    * @maximum 90
@@ -29,8 +29,8 @@ export interface IAutoMovieHumanEye {
   canthalTilt?: number;
 
   /**
-   * Margin of the upper lid to its crease above the pupil, eye open. Absent: 3.2, read on
-   * one woman.
+   * Margin of the upper lid to its crease above the pupil, eye open. Absent: the mean share
+   * of the fissure's length for the person's sex, about 3.2 (Gao et al. 2025).
    *
    * @minimum 0
    */
@@ -38,7 +38,8 @@ export interface IAutoMovieHumanEye {
 
   /**
    * How far the skin goes back in the crease of the upper lid. 0 is a lid without a crease,
-   * and without the fold above it. Absent: 0.11, read on one woman.
+   * and without the fold above it. Absent: 0.0035 of the fissure's length, about 0.1, read on
+   * one woman.
    *
    * @minimum 0
    */

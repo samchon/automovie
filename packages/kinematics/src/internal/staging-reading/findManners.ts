@@ -20,15 +20,19 @@ export function findManners(
   gives: (manner: IAutoMovieStagingManner) => boolean,
 ): readonly IReadingEntry[] {
   if (entry.node.type === "manner") return gives(entry.node) ? [entry] : [];
+  let bodies: ReadonlySet<string> | undefined;
+  let silent: IReading | undefined;
   return reading.manners.filter((manner: IReadingEntry): boolean => {
     if (manner.node.type !== "manner" || gives(manner.node) === false)
       return false;
     const { of, body }: IAutoMovieStagingManner = manner.node;
+    if (of === undefined) bodies ??= statementBodyIds(entry);
     // An unknown name is reported where the manner itself is read.
-    const bears: boolean = of === undefined ? statementBodyIds(entry).has(body) : of.some((
+    const bears: boolean = of === undefined ? bodies!.has(body) : of.some((
       id: string,
     ): boolean => {
-      const found = findEntry({ ...reading, report: Reading.openReport() }, [], manner.scope, id);
+      silent ??= { ...reading, report: Reading.openReport() };
+      const found = findEntry(silent, [], manner.scope, id);
       return found !== null && isWithin(entry, found.entry);
     });
     return bears && isInForce(reading, manner, entry) !== false;

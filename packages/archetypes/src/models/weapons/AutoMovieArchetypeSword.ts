@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { SWORD_BANDS } from "../../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../../internal/blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_KINDS } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
@@ -16,6 +15,7 @@ import type { ICreateSwordShapesShape } from "../../internal/stage-prop-geometry
 import { SWORD_COLORS } from "../../internal/stage-prop-geometry/SWORD_COLORS";
 import { SWORD_UNITS } from "../../internal/stage-prop-geometry/SWORD_UNITS";
 import { createSwordArchetype } from "../../internal/stage-prop-geometry/createSwordArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a blade that is held by its hilt, from a longsword to a knife. */
 export namespace AutoMovieArchetypeSword {

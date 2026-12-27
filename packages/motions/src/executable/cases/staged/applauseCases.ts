@@ -79,9 +79,9 @@ function pumps(): readonly IStagedCase[] {
 /** The palms stay on each other while one slides along the other one. */
 function rubs(): readonly IStagedCase[] {
   const { near, far, ...rub } = SIGNS.rubHands;
-  const rubbed = (name: string, side: AutoMovieBodySide, place: Partial<AutoMovieMotionSign.ISign.IPlace>, count: number, cycle: number, face: playRows.IShown): IStagedCase => {
+  const rubbed = (name: string, side: AutoMovieBodySide, place: Partial<AutoMovieMotionSign.ISign.IPlace>, passes: number, cycle: number, face: playRows.IShown): IStagedCase => {
     const at_ = (pose: AutoMovieMotionSign.ISign.IPose): AutoMovieMotionSign.ISign.IPose => ({ ...pose, other: { ...pose.other, at: { ...near.other!.at!, ...place } } });
-    return signCase(`gesture-rub-hands-${name}`, { ...rub, near: at_(near), far: at_(far), times: { ...rub.times, count, cycle }, face }, {
+    return signCase(`gesture-rub-hands-${name}`, { ...rub, near: at_(near), far: at_(far), times: { ...rub.times, passes, cycle }, face }, {
       side, also: [seen.past("rightPalm", "leftPalm", AXES.up, ["gesture/shown", "gesture/leaves"], { least: limbs.arm(-0.034), most: limbs.arm(0.034) })],
     });
   };

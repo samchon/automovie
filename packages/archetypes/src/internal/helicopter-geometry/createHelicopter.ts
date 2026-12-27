@@ -13,16 +13,17 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
+import { dressHelicopter } from "../vehicle-detail/dressHelicopter";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
+import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
 import { HELICOPTER_BUILD } from "./HELICOPTER_BUILD";
 import { HELICOPTER_COLORS } from "./HELICOPTER_COLORS";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
 import type { HelicopterLength } from "./HelicopterLength";
 import { declareHelicopterBlades } from "./declareHelicopterBlades";
-import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareHelicopterCabin } from "./declareHelicopterCabin";
 
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
@@ -53,7 +54,7 @@ export function createHelicopter(
   params: AutoMovieArchetypeHelicopter.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHelicopter.Affordance, Dimension> {
-  const { location, id, sizes, build: stated, colors: painted, ...fixed } = params;
+  const { location, id, sizes, detail, build: stated, colors: painted, ...fixed } = params;
   const build: AutoMovieArchetypeHelicopter.IBuild = {
     ...HELICOPTER_BUILD,
     ...stated,
@@ -228,7 +229,7 @@ export function createHelicopter(
     count: main.blades,
     radius: scaled(0.5, rotor),
     chord: quantity<Dimension>("mainChord"),
-    at: (angle) => ({ ...hub, turn: { y: 90 + angle } }),
+    at: { ...hub, turn: { y: 90 } },
     rotor: "mainRotor",
     lever: "rightCollective",
     travel: main.pitch,
@@ -241,7 +242,7 @@ export function createHelicopter(
     count: rear.blades,
     radius: scaled(0.5, tailRotor),
     chord: quantity<Dimension>("tailChord"),
-    at: (angle) => ({ ...tailHub, turn: { x: angle - 90, z: -90 } }),
+    at: { ...tailHub, turn: { x: -90, z: -90 } },
     rotor: "tailRotor",
     lever: "leftPedal",
     travel: rear.left,
@@ -276,7 +277,7 @@ export function createHelicopter(
     "rightFrontDoor",
     "rightRearDoor",
   ]);
-  return {
+  return dressHelicopter({
     type: "model",
     id: id ?? "helicopter",
     location,
@@ -318,13 +319,14 @@ export function createHelicopter(
       ...hulls,
       ...cabin.parts,
       ...declareBars<Dimension>(bars),
-      ...blades.parts,
-      ...tailBlades.parts,
+      blades.part,
+      tailBlades.part,
     ],
+    repeats: [blades.repeat, tailBlades.repeat],
     fits: [
       ...(cabin.fits ?? []),
       {
-        parts: ["mast", "rotor-hub", ...blades.parts.map(({ id: blade }) => blade)],
+        parts: ["mast", "rotor-hub", blades.part.id],
         depth: {
           operator: "max",
           left: { operator: "max", left: hubRadius, right: quantity<Dimension>("mastRadius") },
@@ -332,7 +334,7 @@ export function createHelicopter(
         },
       },
       {
-        parts: ["tail-shaft", ...tailBlades.parts.map(({ id: blade }) => blade)],
+        parts: ["tail-shaft", tailBlades.part.id],
         depth: { operator: "max", left: rear.shaft, right: scaled(0.5, thickness) },
       },
       {
@@ -357,8 +359,8 @@ export function createHelicopter(
         child: { part: "fin" },
       },
       ...cabin.connections,
-      ...blades.connections,
-      ...tailBlades.connections,
+      blades.connection,
+      tailBlades.connection,
     ],
     relations: [
       // A seat fits between its door, its neighbour, the row behind and the roof.
@@ -420,8 +422,6 @@ export function createHelicopter(
         carries: ["tail-shaft"],
         rides: null,
       },
-      ...blades.joints,
-      ...tailBlades.joints,
       ...cabin.joints,
     ],
     sites: touching(cabin.sites),
@@ -430,11 +430,13 @@ export function createHelicopter(
       couplings: [
         ...(doors.couplings ?? []),
         geared<Dimension>("tailRotor", "mainRotor", rear.gearing),
-        ...blades.couplings,
-        ...tailBlades.couplings,
         ...cabin.couplings,
       ],
     },
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
-  };
+  }, detail, {
+    back, stern, tail, floor, roof, half, boom, boomHalf, boomTip, fin,
+    blades: main.blades,
+    cabin: cabin.drawings!,
+  });
 }

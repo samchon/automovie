@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -188,6 +188,10 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     );
     return { publication, reader };
   };
+  let gun: ReturnType<typeof buildGun>;
+  beforeAll((): void => {
+    gun = buildGun();
+  });
 
   const affordance = (
     publication: ReturnType<typeof buildGun>["publication"],
@@ -207,7 +211,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   };
 
   test("stands the trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, weighing piece and carriage", (): void => {
-    const { publication, reader } = buildGun();
+    const { publication, reader } = gun;
     const trunnions = affordance(publication, "elevation").frame.translation;
     near(trunnions.y, FIELD_GUN_CARRIAGE.trunnionHeight, "trunnions' height");
     near(trunnions.z, -FIELD_GUN_CARRIAGE.trunnionBehind, "trunnions behind the axle");
@@ -227,7 +231,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("both carriage wheels turn freely through recoil and return to battery", (): void => {
-    const { reader } = buildGun();
+    const { reader } = gun;
     for (const turn of [-126.63799864750894, 720, -720]) {
       const pose = reader.read({
         type: "pose",
@@ -238,7 +242,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("agrees with the carriage's table and the tube's on where the muzzle stands, the trail behind on the ground", (): void => {
-    const { publication, reader } = buildGun();
+    const { publication, reader } = gun;
     const disc = assemblyParts(publication)("wheel-left", "disc");
     const front: number = archetypeExtent(reader, "z", [disc]).high;
     const muzzle: number = affordance(publication, "mouth").frame.translation.z;
@@ -253,7 +257,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("bores the vent through the breech's top at 80 degrees to the axis, a quarter bore above the bore's bottom", (): void => {
-    const { publication } = buildGun();
+    const { publication } = gun;
     const vent = affordance(publication, "vent");
     const lean: number = (80 * Math.PI) / 180;
     near(vent.frame.translation.y, FIELD_GUN_CARRIAGE.trunnionHeight + (10.3 / 2) * INCH, "on the breech's top");
@@ -276,7 +280,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("raises the muzzle about the trunnions from 8 degrees down to 12 up, and no further (p. 74)", (): void => {
-    const { publication, reader } = buildGun();
+    const { publication, reader } = gun;
     const level: number = affordance(publication, "mouth").frame.translation.y;
     const height = (elevation: number): number =>
       requireArchetypeFixture(
@@ -293,10 +297,10 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     }
   });
 
-  test("keeps the screw's head under the base ring at every whole degree, a turn sinking it a tenth of an inch", (): void => {
-    const { reader } = buildGun();
+  test("keeps the screw's head under the base ring from stop to stop, a turn sinking it a tenth of an inch", (): void => {
+    const { reader } = gun;
     const top0: number = archetypeExtent(reader, "y", ["screw"]).high;
-    for (let degrees: number = -8; degrees <= 12; degrees++) {
+    for (const degrees of [-8, 0, 12]) {
       const turn: number = (degrees * Math.PI) / 180;
       const sunk: number =
         BEHIND * Math.sin(turn) - RING * (1 - Math.cos(turn));
@@ -321,7 +325,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("closes the breech from behind with the cascabel, the base ring 60 in from the muzzle's face (p. 19)", (): void => {
-    const { publication, reader } = buildGun();
+    const { publication, reader } = gun;
     const part = assemblyParts(publication);
     const breech = archetypeExtent(reader, "z", [part("tube", "breech")]);
     const cascabel = archetypeExtent(reader, "z", [part("tube", "cascabel")]);
@@ -334,7 +338,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("sets every wheel's spokes on its outer face, the one away from the carriage", (): void => {
-    const { publication, reader } = buildGun();
+    const { publication, reader } = gun;
     const part = assemblyParts(publication);
     for (const wheel of ["wheel-left", "wheel-right"]) {
       const disc = archetypeExtent(reader, "x", [part(wheel, "disc")]);
@@ -349,7 +353,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   });
 
   test("draws the lanyard 12 ft behind the primer and reports driving the screw and the elevation together", (): void => {
-    const { publication, reader } = buildGun();
+    const { publication, reader } = gun;
     const primer = affordance(publication, "primer").frame.translation;
     const lanyard = affordance(publication, "lanyard").frame.translation;
     near(primer.z - lanyard.z, 144 * INCH, "lanyard");

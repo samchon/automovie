@@ -24,6 +24,7 @@ import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING"
 import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
+import { LASTING } from "../internal/test/LASTING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
@@ -443,7 +444,7 @@ describe("The pose of one moment", (): void => {
     for (const [vy, vz] of [[0.5, 0], [-0.2, 0.3], [0, -0.6]] as const) {
       const stated = stateBodies({
         bodies: [{ rig: plane(LENGTHS), fixed: true, values: joints(BASE) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, ...start) }],
-        statements: [wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
+        statements: [wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 }, when: LASTING })],
       });
       const near: IAutoMovieResolvedPose = { bodies: stated.pose.bodies.map((one) => ({
         ...one, velocity: { linear: one.body === 1 ? { x: 0, y: vy, z: vz } : { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } }, rates: new Float64Array(one.values.length),
@@ -472,7 +473,7 @@ describe("The pose of one moment", (): void => {
         const rig: IAutoMovieRig = plane(LENGTHS, { [joint]: { range: { least: -170, most: 170, [field]: BASE[joint]! }, rest: BASE[joint]! } });
         const stated = stateBodies({
           bodies: [{ rig, fixed: true, values: joints(BASE) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, ...endOf(BASE)) }],
-          statements: [wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
+          statements: [wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 }, when: LASTING })],
         });
         const near: IAutoMovieResolvedPose = { bodies: stated.pose.bodies.map((one) => ({
           ...one, velocity: { linear: one.body === 1 ? { x: 0, y: vy, z: vz } : { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } }, rates: new Float64Array(one.values.length),

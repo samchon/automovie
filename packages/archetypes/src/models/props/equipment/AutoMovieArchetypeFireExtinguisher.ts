@@ -4,9 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIRE_EXTINGUISHER_COLORS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
+import { FIRE_EXTINGUISHER_DRESS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_DRESS";
 import type { FIRE_EXTINGUISHER_MODELS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
 import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a stored-pressure fire extinguisher. */
 export namespace AutoMovieArchetypeFireExtinguisher {
@@ -24,6 +27,9 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * The compiled model leaves the lever free to turn while the pin is in, and
    * only their contact stops it: play the pin first.
    *
+   * Use `detail: "high"` to show the domed shell on its foot ring, the pressure gauge, the
+   * pressed levers and the hollow horn.
+   *
    * @param params Source location, the unit or its sizes, and optional scene id.
    * @returns The extinguisher declaration and its contacts, metres.
    */
@@ -33,7 +39,12 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     AutoMovieArchetypeFireExtinguisher.Affordance,
     AutoMovieArchetypeFireExtinguisher.Dimension
   > {
-    return createFireExtinguisherArchetype(params);
+    const { detail, ...unit } = params;
+    return dressModel(
+      createFireExtinguisherArchetype(unit),
+      detail,
+      FIRE_EXTINGUISHER_DRESS,
+    );
   }
 
   /**
@@ -169,7 +180,10 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * Source location, unit and scene id, and the four sizes of a `specimen`
    * unit, which every other kind fixes and reports.
    */
-  export interface IParams extends Partial<Record<UnitDimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<UnitDimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

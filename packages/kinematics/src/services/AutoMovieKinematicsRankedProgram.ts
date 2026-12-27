@@ -88,6 +88,9 @@ export namespace AutoMovieKinematicsRankedProgram {
    * same thing do no harm. So there is always one answer and no failure, and
    * `start` changes the number of rounds but never the answer.
    *
+   * That holds for rows of any length within a rank, counted by their slope and weight. Lengths
+   * that lie far apart cost a second solve.
+   *
    * It knows nothing of joints. The unknowns, the rows and their units are those
    * of the caller. Rows whose units differ belong to different ranks or carry
    * weights.

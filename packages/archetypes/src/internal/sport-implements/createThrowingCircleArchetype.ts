@@ -15,14 +15,6 @@ import { THROWING_CIRCLE_REFERENCE } from "./THROWING_CIRCLE_REFERENCE";
 import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
 import { declareThrowingCircle } from "./declareThrowingCircle";
 
-type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
-
-/**
- * Estimated room between a circle, or its stop board, and the sector's lines,
- * metres. An author who states `sectorNear` says where the lines begin instead.
- */
-const SECTOR_ROOM: number = 0.13;
-
 /**
  * Declare a throwing place: a circle with or without a stop board, or a runway with
  * its arc. An event says which it is and what its rule allows.
@@ -115,3 +107,11 @@ export function createThrowingCircleArchetype(
     },
   );
 }
+
+type Dimension = AutoMovieArchetypeThrowingCircle.Dimension;
+
+/**
+ * Estimated room between a circle, or its stop board, and the sector's lines,
+ * metres. An author who states `sectorNear` says where the lines begin instead.
+ */
+const SECTOR_ROOM: number = 0.13;

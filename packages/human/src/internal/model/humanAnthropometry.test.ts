@@ -61,7 +61,7 @@ test("a tape that cannot enclose its calipers is reported at the nearest length 
 
 test("invalid observations and an invalid prior are warnings beside missing sites", (): void => {
   const result: ReturnType<typeof humanAnthropometry> = humanAnthropometry(
-    { stature: Number.NaN },
+    { stature: -1750 },
     { type: "mass", ageYears: 30, massKg: -1 },
   );
   assert.ok(result.success);
@@ -69,4 +69,17 @@ test("invalid observations and an invalid prior are warnings beside missing site
     ["$.body.anatomy.stature", "warning"], ["$.prior.massKg", "warning"],
   ]);
   assert.deepEqual(result.value.stature, { type: "missing", reason: "covariates" });
+});
+
+
+test("an unread caliper and a prior outside the survey both reach the report", (): void => {
+  const result = humanAnthropometry(
+    { sex: "male", stature: 1750, waistDepth: 0 },
+    { ...prior, ageYears: 0 },
+  );
+  assert.ok(result.success);
+  assert.deepEqual(result.warnings?.map(({ path }) => path), ["$.body.anatomy.waistDepth", "$.prior.ageYears"]);
+  assert.ok(result.warnings?.every(({ severity }) => severity === "warning"));
+  assert.deepEqual(result.value.stature, { type: "observed", value: 1750 });
+  assert.equal(result.value.waistDepth.type, "estimated");
 });

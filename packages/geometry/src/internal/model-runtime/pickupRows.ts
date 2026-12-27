@@ -31,7 +31,10 @@ export function pickupRows(
     throw new RangeError(`Each point must ride its own joint where ${leader.id} picks up ${follower.id}`);
   const direction = rotateVector(leader.frame.rotation, leading.way);
   // A unit product loses at most a few roundings. A sine of the slant below 1e-7 moves no part visibly.
-  if (1 - dot(direction, rotateVector(follower.frame.rotation, lifted.way)) > 1e-14)
+  if (
+    1 - dot(direction, rotateVector(follower.frame.rotation, lifted.way)) >
+    1e-14
+  )
     throw new RangeError(`${leader.id} and ${follower.id} must slide in one direction`);
   const point = layout.anchor(spec.point).translation;
   const against = layout.anchor(spec.against).translation;

@@ -4,12 +4,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
 import { LEG_PRESS_UNITS } from "../../internal/strength-equipment/LEG_PRESS_UNITS";
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
 import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
-import { createLegPress } from "../../internal/strength-equipment/createLegPress";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createLegPress } from "../../internal/strength-equipment/createLegPress";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A machine whose loaded sled the legs press up two sloped rails. */
 export namespace AutoMovieArchetypeLegPress {
@@ -20,6 +23,9 @@ export namespace AutoMovieArchetypeLegPress {
    * The sitter faces `+Z`, the back against the leaned pad and both soles on the
    * plate. `press` runs the sled up the rails from where it rests on its stops.
    * Its own weight and its discs come back down the slope.
+   *
+   * Use `detail: "high"` for upholstered pads, the tread of the foot plate, discs with a rim
+   * and a hub, rubber grips and a frame of rolled tube.
    *
    * @param params The machine's own measures and its load.
    * @param seed Optional seed recorded with these inputs.
@@ -32,7 +38,12 @@ export namespace AutoMovieArchetypeLegPress {
     AutoMovieArchetypeLegPress.Affordance,
     AutoMovieArchetypeLegPress.Dimension
   > {
-    return createLegPress(params, seed);
+    const { detail, ...press } = params;
+    return dressModel(
+      createLegPress(press, seed),
+      detail,
+      STRENGTH_DRESSES.legPress,
+    );
   }
 
   /**
@@ -79,7 +90,7 @@ export namespace AutoMovieArchetypeLegPress {
   export const COLORS: Readonly<Record<Colored, string>> = STRENGTH_COLORS.legPress;
 
   /** One leg press. Lengths are in metres and angles in degrees. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

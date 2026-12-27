@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { coverDistance } from "./coverDistance";
+import { isUnbounded } from "./isUnbounded";
 
 /**
  * Metres that all who go can cover together up to a second.
@@ -16,7 +17,10 @@ export function joinCovers(
 ): number {
   let sum: number = 0;
   for (const goer of goers) {
-    if (second <= goer.leaves) continue;
+    if (second < goer.leaves) continue;
+    // A bounded mover can still wait at departure. An unbounded one
+    // covers the gap at that very reading, even on a point interval.
+    if (second === goer.leaves && !isUnbounded(goer)) continue;
     const { distance } = coverDistance(goer, second - goer.leaves, end);
     if (distance === -Infinity) return distance;
     sum += distance;

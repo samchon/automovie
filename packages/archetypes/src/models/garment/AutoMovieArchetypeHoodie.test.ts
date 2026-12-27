@@ -23,7 +23,7 @@ const TORSO = {
   density: 0.3,
   torso: 0.7,
   depth: 0.22,
-  slope: 13,
+  slope: { front: 13, back: 13 },
   halfNeck: 0.1,
   frontDrop: 0.155,
   backDrop: 0.045,
@@ -54,7 +54,7 @@ function cut(params: AutoMovieArchetypeHoodie.IParams): ReturnType<typeof cutGar
 
 function closures(params: AutoMovieArchetypeHoodie.IParams, sites: readonly string[]): number {
   const result = cut(params);
-  assert.ok(result.success, JSON.stringify(result));
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result));
   assert.deepEqual(result.value.sites.map(({ id }) => id).sort(), [...sites].sort());
   assert.deepEqual((result.value.solids ?? []).map(({ id }) => id), sites.filter((id) => id === "zip"));
   return result.value.closures.length;
@@ -117,7 +117,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
   it("closes a zip-up at every tooth and at the corner of its hood, carrying the slider up", (): void => {
     assert.equal(closures(ZIP_UP, [...SITES, "zip"]), ZIP_UP.stations.length + 1);
     const result = cut(ZIP_UP);
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const zip = result.value.sites.find(({ id }) => id === "zip")!;
     assert.deepEqual(
       zip.stops!.map(({ closure }) => closure),
@@ -133,7 +133,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       [ZIP_UP, ["left.front", "right.front"]],
     ] as const) {
       const result = cut(params);
-      assert.ok(result.success, JSON.stringify(result));
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
       const { overlays, outlines, topology } = result.value;
       assert.deepEqual([...new Set(overlays.map(({ panel }) => panel))].sort(), below);
       assert.ok(overlays.every(({ side, points }) => side === "outer" &&
@@ -202,7 +202,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
   it("draws the hood by the author's own shares", (): void => {
     const closure = (hood?: Partial<AutoMovieArchetypeHoodie.IHood>): number => {
       const result = cut({ ...PULLOVER, hood });
-      assert.ok(result.success, JSON.stringify(result));
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
       const { points } = result.value.pattern.panels.find(({ id }) => id === "left.hood")!.edges.find(({ id }) => id === "closure")!;
       const [a, b] = [points[0]!, points.at(-1)!];
       return GeometryMath.hypot(b.x - a.x, b.y - a.y);

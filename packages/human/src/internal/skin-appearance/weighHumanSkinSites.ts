@@ -32,7 +32,13 @@ export function weighHumanSkinSites(
   for (const { clear, weigh } of table) {
     if (clear !== true) continue;
     const weights: Float32Array | null = weigh({
-      skin, positions, normals, indices: skin.bodyMesh.indices!, parts, face, seed: 0,
+      skin,
+      positions,
+      normals,
+      indices: skin.bodyMesh.indices!,
+      parts,
+      face,
+      seed: 0,
     });
     for (let v: number = 0; weights !== null && v < count; ++v)
       bare[v] = Math.max(0, bare[v]! - weights[v]!);
@@ -43,6 +49,7 @@ export function weighHumanSkinSites(
   if (face !== null)
     for (let v: number = 0; v < count; ++v)
       if (bare[v]! > 0)
-        facial[v] = weighHumanFaceSkin(face, 1000 * positions[3 * v + 1]!, normals[3 * v]!);
+        facial[v] =
+          weighHumanFaceSkin(face, 1000 * positions[3 * v + 1]!, normals[3 * v]!);
   return { bare, face: facial };
 }

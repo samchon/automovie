@@ -22,6 +22,19 @@ const group = (reference: IAutoMovieInstantReference): IAutoMovieStagingGroup =>
 });
 
 describe("Data that is read from one scope further in", (): void => {
+  test("a time shared by both bounds is not traversed to move the name beside it", (): void => {
+    let reads: number = 0;
+    const time = { type: "sum", terms: [{ get value(): number { ++reads; return 0.125; } }] } as const;
+    const moved = outward.statements([after("next", named("begin"), time)]);
+    assert.equal(reads, 0);
+    const instant = moved[0]!;
+    assert.ok(instant.type === "instant");
+    const bound = instant.bounds![0]!;
+    assert.deepEqual(bound.after, named("../begin"));
+    assert.equal(bound.least, time);
+    assert.equal(bound.most, time);
+  });
+
   test("a group's track values stay unread and its planned end stays local", (): void => {
     let reads: number = 0;
     const base: IAutoMovieStagingGroup = group(named("last"));
@@ -57,8 +70,38 @@ describe("Data that is read from one scope further in", (): void => {
     assert.deepEqual(names.bounds?.[0]?.after, expected);
   });
 
+  test("the statements of a choice find each other, and what decides it stands outside", (): void => {
+    const [chosen] = outward.statements([{
+      type: "choice", id: "ends", at: named("begin"),
+      groups: [{ id: "one", when: { type: "active", statement: "holds" }, statements: [{ type: "instant", id: "holds" }, after("names", named("holds"), 0), after("leaves", named("begin"), 0)] }],
+    }]);
+    assert.ok(chosen?.type === "choice");
+    const [one] = chosen.groups;
+    assert.deepEqual([chosen.at, one!.when], [named("../begin"), { type: "active", statement: "../holds" }]);
+    assert.deepEqual(one!.statements.map((statement) => (statement.type === "instant" ? statement.bounds?.[0]?.after : null)), [undefined, named("holds"), named("../begin")]);
+  });
+
+  test("a base names the statements that are silent for it from further in", (): void => {
+    const base = { type: "base", frame: { type: "body", body: "arm" }, without: ["defends", "../walks"] } as const;
+    assert.deepEqual(outward(base), { ...base, without: ["../defends", "../../walks"] });
+  });
+
   test("a direction of a relation names that relation from further in", (): void => {
     assert.deepEqual(outward({ type: "direction", relation: "rails", direction: "y" }), { type: "direction", relation: "../rails", direction: "y" });
+  });
+
+  test("only what holds a name that points out of the data is copied", (): void => {
+    const own: IAutoMovieStagingGroup = group(named("pass"));
+    const [cycle, , free] = own.statements;
+    // Its cycle begins at a moment outside, so the group and the cycle change and what is inside the cycle does not.
+    const moved: IAutoMovieStagingGroup = outward(own);
+    const [movedCycle, , movedFree] = moved.statements;
+    assert.ok(cycle?.type === "cycle" && movedCycle?.type === "cycle");
+    assert.deepEqual(movedCycle.from, named("../begin"));
+    assert.equal(movedCycle.members, cycle.members);
+    assert.equal(movedFree, free);
+    const inside: IAutoMovieStagingGroup = { ...own, statements: [...own.statements, { type: "instant", id: "begin" }] };
+    assert.equal(outward(inside), inside);
   });
 
   test("a moment that states only its id keeps it", (): void => {

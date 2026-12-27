@@ -49,7 +49,10 @@ export function linkRecoveryCameraTracks(
           );
       }
   }
-  const tracked: readonly number[] = labelDisjointSet(offsets[offsets.length - 1]!, links);
+  const tracked: readonly number[] = labelDisjointSet(
+    offsets[offsets.length - 1]!,
+    links,
+  );
   const grouped: Map<number, IAutoMovieRecoveryMapObservation[]> = new Map();
   for (const node of [...linked].sort(
     (a: number, b: number): number => a - b,

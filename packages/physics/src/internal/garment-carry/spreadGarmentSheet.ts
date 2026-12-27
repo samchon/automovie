@@ -18,6 +18,7 @@ export function spreadGarmentSheet(
 ): boolean {
   const seen: Set<number> = new Set([from]);
   const shares: Float64Array = new Float64Array(3);
+  const square: number = radius * radius;
   for (const face of seen) {
     if (see(face)) return true;
     for (let corner: number = 0; corner < 3; ++corner) {
@@ -27,7 +28,7 @@ export function spreadGarmentSheet(
         const next: number = sheet.faces[i]!;
         if (
           !seen.has(next) &&
-          measureGarmentFace(sheet.indices, positions, next, x, y, z, shares) <= radius ** 2
+          measureGarmentFace(sheet.indices, positions, next, x, y, z, shares) <= square
         )
           seen.add(next);
       }

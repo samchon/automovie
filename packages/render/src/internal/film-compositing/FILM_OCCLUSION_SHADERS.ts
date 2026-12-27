@@ -23,6 +23,8 @@ uniform float uThin;
 uniform int uDirections;
 uniform int uSteps;
 uniform float uSample;
+uniform int uBlock;
+uniform vec2 uCell;
 in vec2 vUv;
 out vec4 outColor;
 const float PI = 3.141592653589793;
@@ -47,10 +49,13 @@ float hides( vec3 d, vec3 v ) {
 	return clamp( ( uRadius - reach ) / ( uRadius * uFalloff ), 0.0, 1.0 );
 }
 void main() {
-	float depth = texture( tDepth, vUv ).r;
+	// The one texel of the raster that is measured for its block.
+	vec2 texel = min( floor( gl_FragCoord.xy ) * float( uBlock ) + uCell, uResolution - 1.0 );
+	vec2 at = uBlock > 1 ? ( texel + 0.5 ) / uResolution : vUv;
+	float depth = texture( tDepth, at ).r;
 	if ( depth >= 1.0 ) { outColor = vec4( 1.0 ); return; }
-	vec3 p = viewAt( vUv );
-	vec3 n = normalize( texture( tNormal, vUv ).xyz * 2.0 - 1.0 );
+	vec3 p = viewAt( at );
+	vec3 n = normalize( texture( tNormal, at ).xyz * 2.0 - 1.0 );
 	vec3 v = uProjection[ 3 ][ 3 ] == 1.0 ? vec3( 0.0, 0.0, 1.0 ) : normalize( - p );
 	float scale = uProjection[ 3 ][ 3 ] == 1.0 ? 1.0 : 1.0 / - p.z;
 	float pixels = uProjection[ 1 ][ 1 ] * uRadius * scale * 0.5 * uResolution.y;
@@ -87,18 +92,18 @@ void main() {
 			vec2 offset = round( direction * pow( max( pixels, 1.0 ), share ) ) / uResolution;
 			// postprocessing a1f1035 src/materials/glsl/ssao.frag:150-156.
 			// A clamped edge depth cannot locate a point on an off-screen ray.
-			vec3 d0 = viewAt( vUv + offset ) - p;
-			vec3 d1 = viewAt( vUv - offset ) - p;
+			vec3 d0 = viewAt( at + offset ) - p;
+			vec3 d1 = viewAt( at - offset ) - p;
 			vec3 s0 = facing * d0 - dot( d0, axis ) * tangent;
 			vec3 s1 = facing * d1 - dot( d1, axis ) * tangent;
 			float w0 = hides( d0, v );
 			float w1 = hides( d1, v );
-			if ( onScreen( vUv + offset ) && w0 > 0.0 && dot( s0, s0 ) > 0.0 && facing > 0.0 ) {
+			if ( onScreen( at + offset ) && w0 > 0.0 && dot( s0, s0 ) > 0.0 && facing > 0.0 ) {
 				float h = min( h1, acos( clamp( dot( normalize( s0 ), v ), -1.0, 1.0 ) ) );
 				seen -= w0 * ( arc( h1, angleN ) - arc( h, angleN ) );
 				h1 = h;
 			}
-			if ( onScreen( vUv - offset ) && w1 > 0.0 && dot( s1, s1 ) > 0.0 && facing > 0.0 ) {
+			if ( onScreen( at - offset ) && w1 > 0.0 && dot( s1, s1 ) > 0.0 && facing > 0.0 ) {
 				float h = max( h0, - acos( clamp( dot( normalize( s1 ), v ), -1.0, 1.0 ) ) );
 				seen -= w1 * ( arc( h0, angleN ) - arc( h, angleN ) );
 				h0 = h;
@@ -117,6 +122,8 @@ uniform sampler2D tNormal;
 uniform mat4 uProjection;
 uniform mat4 uInverseProjection;
 uniform vec2 uResolution;
+uniform int uBlock;
+uniform vec2 uCell;
 in vec2 vUv;
 out vec4 outColor;
 vec3 viewAt( vec2 uv ) {
@@ -130,18 +137,28 @@ void main() {
 	vec3 n = normalize( texture( tNormal, vUv ).xyz * 2.0 - 1.0 );
 	// One pixel's size in the scene at the centre's depth.
 	float pixel = 2.0 * ( uProjection[ 3 ][ 3 ] == 1.0 ? 1.0 : - centre.z ) / ( uProjection[ 1 ][ 1 ] * uResolution.y );
+	int block = max( uBlock, 1 );
+	ivec2 corner = ( ivec2( gl_FragCoord.xy ) + block - 1 - ivec2( uCell ) ) / block;
+	ivec2 last = textureSize( tVisibility, 0 ) - 1;
 	float sum = 0.0;
 	float weight = 0.0;
 	for ( int y = -2; y < 2; ++ y )
 		for ( int x = -2; x < 2; ++ x ) {
 			vec2 uv = vUv + vec2( float( x ), float( y ) ) / uResolution;
+			float visibility;
+			if ( block > 1 ) {
+				ivec2 measured = clamp( corner + ivec2( x, y ), ivec2( 0 ), last );
+				uv = ( min( vec2( measured * block ) + uCell, uResolution - 1.0 ) + 0.5 ) / uResolution;
+				visibility = texelFetch( tVisibility, measured, 0 ).r;
+			} else visibility = texture( tVisibility, uv ).r;
 			// A neighbour counts by how far it lies off the centre's plane.
 			float off = dot( n, viewAt( uv ) - centre ) / pixel;
 			float w = exp( - off * off );
-			sum += w * texture( tVisibility, uv ).r;
+			sum += w * visibility;
 			weight += w;
 		}
-	outColor = vec4( sum / weight, 0.0, 0.0, 1.0 );
+	// An isolated strand between samples receives no shadow from another plane.
+	outColor = vec4( weight > 0.0 ? sum / weight : 1.0, 0.0, 0.0, 1.0 );
 }
 `,
   };

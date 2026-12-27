@@ -28,10 +28,17 @@ export function clearanceShift(
   if (gap < 0) throw new RangeError(`Invalid clearance gap ${gap} m`);
   if (!moving.length || !obstacles.length)
     throw new RangeError("Clearance needs a moving part and a support");
-  const members: readonly IClearanceSolid[] = moving.flatMap(({ solids }) => solids);
+  const members: readonly IClearanceSolid[] = moving.flatMap(
+    ({ solids }) => solids,
+  );
   let travel: number = -Infinity;
   for (const a of members) for (const b of obstacles) {
-    const reach: readonly [number, number] | null = clearanceReach(a, b, direction, gap);
+    const reach: readonly [number, number] | null = clearanceReach(
+      a,
+      b,
+      direction,
+      gap,
+    );
     if (reach === null || reach[1] <= travel) continue;
     const met: number | null = a.core.count === 1 && b.core.count === 1
       ? sphereClearance(a, b, direction, gap)

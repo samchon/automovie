@@ -41,7 +41,8 @@ export function settleRecoverySettings<
       "State the setting, or read the result with this finding.",
     ));
     const { [name]: _, ...rest } = settled;
-    settled = (assumed === null ? rest : { ...settled, [name]: assumed }) as Settings;
+    settled =
+      (assumed === null ? rest : { ...settled, [name]: assumed }) as Settings;
   }
   return settled;
 }
@@ -59,7 +60,9 @@ function meets(
     (!whole || Number.isInteger(value));
 }
 
-function describe({ whole, least, above, most, below }: IRecoverySettingRule): string {
+function describe(
+  { whole, least, above, most, below }: IRecoverySettingRule,
+): string {
   const bounds: string[] = [];
   if (above !== undefined) bounds.push(`above ${above}`);
   if (least !== undefined) bounds.push(`of at least ${least}`);

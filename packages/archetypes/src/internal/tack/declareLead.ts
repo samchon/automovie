@@ -33,7 +33,9 @@ export function declareLead(
     facing: { out, along: { to: halter } },
   };
   const fast = { id: "leadRing", at: halter } as const;
-  const hanging: Readonly<Record<string, number>> = length === undefined ? {} : { length };
+  const hanging: Readonly<Record<string, number>> = length === undefined
+    ? {}
+    : { length };
   const measured = measureTack("lead", { grip, ...hanging });
   if (cord) {
     const rope: ITackForm = declareHeldCord({

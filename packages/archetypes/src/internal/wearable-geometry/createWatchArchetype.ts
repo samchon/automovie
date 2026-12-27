@@ -24,7 +24,11 @@ export function createWatchArchetype(
   const colors = { ...WATCH_COLORS, ...chosen };
   const width = quantity("width");
   const caseLength = quantity("caseLength");
-  const strap = declareWatchStrap(params.wristDiameter !== undefined, sheet, colors);
+  const strap = declareWatchStrap(
+    params.wristDiameter !== undefined,
+    sheet,
+    colors,
+  );
   const crown =
     params.crownDiameter === undefined
       ? null
@@ -51,6 +55,8 @@ export function createWatchArchetype(
           depth: caseLength,
         },
         color: colors.case,
+        // Polished metal round a glass. Estimated.
+        roughness: 0.2,
       },
       ...(crown === null ? [] : [crown.part]),
       ...hands.parts,

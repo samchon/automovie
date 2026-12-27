@@ -1,19 +1,19 @@
-import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
-import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePullUpBar } from "./AutoMovieArchetypePullUpBar";
 
 const { gym, horizontalBar } = GYM_INPUTS.pullUpBar;
 /** The gymnastics norm's measures with the tolerance of each, metres. */
 const NORM = {
-  top: [2.79, 2.81], length: [2.39, 2.41], diameter: [0.0279, 0.0281], guySpan: [5.45, 5.55], guyDepth: [3.95, 4.05],
+  top: [2.79, 2.81], length: [2.39, 2.41], diameter: [0.0279, 0.0281],
 } as const;
 /** An author's own low, thick bar for children, on small plates. */
 const low = {
@@ -56,9 +56,6 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
         archetypeExtent(reader, "x", ["upright-left"]).low - archetypeExtent(reader, "x", ["upright-right"]).high, length, "length",
       );
     }
-    const drawn = prepareArchetype(AutoMovieArchetypePullUpBar.create({ ...horizontalBar }, 4)).model.dimensions;
-    for (const key of ["top", "length", "diameter", "guySpan", "guyDepth"] as const)
-      assert.ok(drawn[key]! >= NORM[key][0] && drawn[key]! <= NORM[key][1], key);
   });
 
   test("holds each post of the horizontal bar by two cables to the floor", (): void => {
@@ -74,18 +71,11 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
   });
 
   test("lets the middle of a bar with a sag go down as far as its channel says", (): void => {
-    for (const params of [horizontalBar, { ...gym, sag: 0.02 }]) {
-      const declaration = AutoMovieArchetypePullUpBar.create({ ...params }, 1);
-      const { model, site, reader } = prepareArchetype(declaration);
-      const sag = model.dimensions.sag!;
-      if ("sag" in params) assertNear(sag, params.sag, "the author's sag");
-      else assert.ok(sag >= archetypeRange(PULL_UP_BAR_BANDS.horizontalBar.sag!).minimum && sag <= archetypeRange(PULL_UP_BAR_BANDS.horizontalBar.sag!).maximum, `${sag}`);
-      assert.deepEqual(declaration.rig!.channels, [
-        { id: "barSag", unit: "m", range: { least: 0, most: { dimension: "sag" } }, rest: 0 },
-      ]);
-      // The bar is level until the channel moves.
-      assertNear(archetypeExtent(reader, "y", ["bar"]).high - site("bar").y, model.dimensions.diameter! / 2, "level at rest");
-    }
+    const { publication, model, site, reader } = prepareArchetype(AutoMovieArchetypePullUpBar.create({ ...gym, sag: 0.02 }));
+    const rig = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "statedRig" }));
+    assert.deepEqual(rig!.channels, [{ id: "barSag", unit: "m", range: { least: 0, most: 0.02 }, rest: 0 }]);
+    // The bar is level until the channel moves.
+    assertNear(archetypeExtent(reader, "y", ["bar"]).high - site("bar").y, model.dimensions.diameter! / 2, "level at rest");
     assert.equal(AutoMovieArchetypePullUpBar.create({ ...gym }).bends, undefined, "a gym's bar of no stated sag");
   });
 
@@ -101,6 +91,6 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
   test("reports a post thinner than its bar and guys without all their measures", (): void => {
     assertArchetypeFault(AutoMovieArchetypePullUpBar.create({ ...gym, upright: 0.012 }), /end of bar reaches .* out of upright-/);
     const half = AutoMovieArchetypePullUpBar.create({ ...gym, guySpan: 2.5 });
-    assertArchetypeFault(half, /./);
+    for (const missing of ["ahead of the bar and behind it", "round cable"]) assertArchetypeFault(half, missing);
   });
 });

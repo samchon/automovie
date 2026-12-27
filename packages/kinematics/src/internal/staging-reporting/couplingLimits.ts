@@ -42,7 +42,8 @@ export function couplingLimits(
     staging.staging.tolerance,
   );
   const released = (coupling: number): number =>
-    context.motion.bodies[number]!.opened?.find((one) => one.coupling === coupling)?.second ?? Infinity;
+    context.motion.bodies[number]!.opened?.find((one) => one.coupling === coupling)?.second ??
+      Infinity;
   const unitOf = (coordinate: number): AutoMovieStagingUnit => rig.coordinates[coordinate]!.unit;
   return rig.couplings.flatMap((stated, index) => {
     const part: string = rig.rig.couplings![index]!.id;
@@ -77,10 +78,18 @@ export function couplingLimits(
     switch (coupling.type) {
       case "sum": {
         const { coordinates, least, most, tables, times } = coupling;
-        const own: number = sumTolerance(coupling, least === most ? near : past);
+        const own: number = sumTolerance(
+          coupling,
+          least === most ? near : past,
+        );
         const isPlain: boolean = tables === undefined && times === undefined;
         const sides: readonly (readonly [limit: number, least: number, most: number])[] =
-          least === most ? [[most, least, most]] : [[least, least, Infinity], [most, -Infinity, most]];
+          least === most
+            ? [[most, least, most]]
+            : [
+                [least, least, Infinity],
+                [most, -Infinity, most],
+              ];
         return sides
           .filter(([limit]) => Math.abs(limit) < Infinity)
           .map(([limit, low, high]) =>

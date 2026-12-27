@@ -1,14 +1,13 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
-type Dimension = AutoMovieArchetypeTent.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 /**
  * What holds a tent up and out: a ridge pole on an upright in the middle of the
@@ -42,7 +41,13 @@ export function declareTentFrame(
   );
   const corner = difference<Dimension>(halfWidth, sum<Dimension>(canvas, pole));
   const end = difference<Dimension>(scaled<Dimension>(0.5, ridge), pole);
-  const bar = (id: string, color: string, radius: number, from: IPlace, to: IPlace): Part => ({
+  const bar = (
+    id: string,
+    color: string,
+    radius: number,
+    from: IPlace,
+    to: IPlace,
+  ): Part => ({
     id,
     color,
     shape: {
@@ -72,9 +77,23 @@ export function declareTentFrame(
     ]),
   ];
 }
+type Dimension = AutoMovieArchetypeTent.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 type IPlace = { x?: Bind; y?: Bind; z?: Bind };
 
-const SIDES = [["Left", 1], ["Right", -1]] as const;
-const ENDS = [["Front", 1], ["Back", -1]] as const;
-const ROWS = [["Front", 1], ["Middle", 0], ["Back", -1]] as const;
+const SIDES = [
+  ["Left", 1],
+  ["Right", -1],
+] as const;
+const ENDS = [
+  ["Front", 1],
+  ["Back", -1],
+] as const;
+const ROWS = [
+  ["Front", 1],
+  ["Middle", 0],
+  ["Back", -1],
+] as const;

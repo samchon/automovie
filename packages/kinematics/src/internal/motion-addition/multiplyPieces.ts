@@ -2,7 +2,8 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
-import { countPieces } from "./countPieces";
+import { atJoinedKnot } from "./atJoinedKnot";
+import { countCubics } from "./countCubics";
 import { joinKnots } from "./joinKnots";
 import { scalarPieces } from "./scalarPieces";
 import { unrollPieces } from "./unrollPieces";
@@ -49,18 +50,32 @@ export function multiplyPieces(
       },
     };
   }
-  if (rawA.repeats === undefined && isConstant(rawB) && rawB.times[0] === rawA.times[0] && rawB.times[1] === rawA.times[rawA.times.length - 1]) {
+  if (
+    rawA.repeats === undefined &&
+    isConstant(rawB) &&
+    rawB.times[0] === rawA.times[0] &&
+    rawB.times[1] === rawA.times[rawA.times.length -
+    1]
+  ) {
     const scale: number = rawB.coefficients[0]!;
     if (scale === 1) return rawA;
     const scaled: Float64Array = new Float64Array(rawA.coefficients.length);
-    for (let i: number = 0; i < scaled.length; ++i) scaled[i] = rawA.coefficients[i]! * scale;
+    for (let i: number = 0; i < scaled.length; ++i)
+      scaled[i] = rawA.coefficients[i]! * scale;
     return { ...rawA, coefficients: scaled };
   }
-  if (rawB.repeats === undefined && isConstant(rawA) && rawA.times[0] === rawB.times[0] && rawA.times[1] === rawB.times[rawB.times.length - 1]) {
+  if (
+    rawB.repeats === undefined &&
+    isConstant(rawA) &&
+    rawA.times[0] === rawB.times[0] &&
+    rawA.times[1] === rawB.times[rawB.times.length -
+    1]
+  ) {
     const scale: number = rawA.coefficients[0]!;
     if (scale === 1) return rawB;
     const scaled: Float64Array = new Float64Array(rawB.coefficients.length);
-    for (let i: number = 0; i < scaled.length; ++i) scaled[i] = rawB.coefficients[i]! * scale;
+    for (let i: number = 0; i < scaled.length; ++i)
+      scaled[i] = rawB.coefficients[i]! * scale;
     return { ...rawB, coefficients: scaled };
   }
   // Refuse repeated curves whose expanded piece count already exceeds `MOST_PIECES` before unrolling.
@@ -92,9 +107,15 @@ export function multiplyPieces(
     const begin: number = knots[piece]!;
     const end: number = knots[piece + 1]!;
     const seconds: number = end - begin;
-    while (atLeft < a.times.length - 2 && a.times[atLeft + 1]! <= begin)
+    while (
+      atLeft < a.times.length - 2 &&
+      atJoinedKnot(a.times[atLeft + 1]!, begin, end)
+    )
       ++atLeft;
-    while (atRight < b.times.length - 2 && b.times[atRight + 1]! <= begin)
+    while (
+      atRight < b.times.length - 2 &&
+      atJoinedKnot(b.times[atRight + 1]!, begin, end)
+    )
       ++atRight;
     restartCubicPiece(
       left,
@@ -127,7 +148,7 @@ export function multiplyPieces(
     const fourth: number = 4 * greatest(left, 1, seconds) * 6 * Math.abs(right[3]!)
       + 6 * greatest(left, 2, seconds) * greatest(right, 2, seconds)
       + 4 * 6 * Math.abs(left[3]!) * greatest(right, 1, seconds);
-    const count: number = countPieces(seconds, fourth, tolerance);
+    const count: number = countCubics(seconds, fourth, tolerance);
     if (writtenPieces + count > MOST_PIECES) return writtenPieces + count;
     ensureCapacity(writtenPieces + count);
     let f: number = cubicValue(left, 0, 0);
@@ -140,7 +161,8 @@ export function multiplyPieces(
       f = cubicValue(left, 0, u);
       g = cubicValue(right, 0, u);
       const nextValue: number = f * g;
-      const nextRate: number = cubicRate(left, 0, u) * g + f * cubicRate(right, 0, u);
+      const nextRate: number = cubicRate(left, 0, u) * g +
+        f * cubicRate(right, 0, u);
       writeCubicPiece(
         outCoeffs,
         4 * writtenPieces,

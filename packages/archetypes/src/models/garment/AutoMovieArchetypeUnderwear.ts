@@ -62,13 +62,19 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Between the tips of the shoulders. */
     readonly shoulderToShoulder: number;
 
-    /** Degrees a shoulder falls from the neck. */
-    readonly shoulderSlope: number;
+    /** Degrees a shoulder seam falls from the neck in flat cloth over the front. */
+    readonly shoulderSlopeFront: number;
 
-    /** High point of the shoulder down to the bust line. */
+    /** The same over the back. */
+    readonly shoulderSlopeBack: number;
+
+    /** Tape from the high point of the shoulder over the front down to the bust line. */
     readonly hpsToBust: number;
 
-    /** High point of the shoulder down to the waist at the back. */
+    /** The same tape from the bust line straight on to the waist. */
+    readonly hpsToWaistFront: number;
+
+    /** Tape from the high point of the shoulder over the back down to the waist. */
     readonly hpsToWaistBack: number;
 
     /** Waist up to the armpit. */
@@ -77,7 +83,7 @@ export namespace AutoMovieArchetypeUnderwear {
     /**
      * Waist up to the line where a bra's band sits, below the breasts. `"block"` cuts
      * the bra to the pattern's own line for an unmeasured wearer, a sixth of
-     * `hpsToWaistBack` above the waist.
+     * the length of its back above the waist.
      */
     readonly waistToUnderbust: number | "block";
 
@@ -111,7 +117,7 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Width across the shoulders, of `shoulderToShoulder`. */
     readonly shoulder: number;
 
-    /** Height of the armhole's lowest point above the waist, of `waistToArmpit`. */
+    /** Height of the armhole's lowest point above the waist, of `waistToArmpit`. At most 1, where it meets the armpit. */
     readonly underarm: number;
 
     /**
@@ -331,9 +337,8 @@ export namespace AutoMovieArchetypeUnderwear {
 
     /**
      * The knitted cloth on this wearer. `at` is the centre of the waist. The
-     * pieces are cut narrower than the body, the legs of the boxer briefs for a
-     * stretch of 40% (25% for the close cut). The actual fit must still
-     * respect `stretch` in every direction.
+     * pieces are cut narrower than the body, the legs of the block's boxer briefs for a
+     * stretch of 40%. The actual fit must still respect `stretch` in every direction.
      */
     readonly support: Omit<IAutoMovieGarmentSupport, "wearer">;
 

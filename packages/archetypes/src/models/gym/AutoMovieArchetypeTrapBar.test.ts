@@ -45,7 +45,11 @@ describe("AutoMovieArchetypeTrapBar", (): void => {
   });
 
   test("reports handles outside the slanted sides and a raised handle inside the low one", (): void => {
-    for (const change of [{ spacing: bar.flat - 0.05 }, { spacing: bar.between }, { raise: 0.02 }])
-      assertArchetypeFault(AutoMovieArchetypeTrapBar.create({ ...bar, ...change }), /./);
+    for (const [change, reason] of [
+      [{ spacing: bar.flat - 0.05 }, "The handles run between the slanted sides."],
+      [{ spacing: bar.between }, "The handles run between the slanted sides."],
+      [{ raise: 0.02 }, "The raised handle clears the low one."],
+    ] as const)
+      assertArchetypeFault(AutoMovieArchetypeTrapBar.create({ ...bar, ...change }), reason);
   });
 });

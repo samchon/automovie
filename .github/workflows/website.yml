@@ -94,6 +94,12 @@ jobs:
             next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*') }}-
             next-website-
 
+      # A skin and the fit of its underwear take minutes for each person, so the
+      # page fetches people who are finished here.
+      - name: Build the people
+        timeout-minutes: 25
+        run: pnpm --filter @automovie/website people
+
       - id: export
         name: Export website
         timeout-minutes: 25

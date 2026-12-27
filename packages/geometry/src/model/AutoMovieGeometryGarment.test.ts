@@ -49,7 +49,7 @@ describe("AutoMovieGeometryGarment", () => {
     }] };
     const read = (depth: number) => AutoMovieGeometryGarment.heldParticles(
       { pattern, holds: [{ opening: "band", depth }] }, topology,
-    );
+    ).map(({ particle, below }) => ({ particle, below }));
     const band = [0, 1, 2].map((particle) => ({ particle, below: 0 }));
     assert.deepEqual(read(2), band);
     assert.deepEqual(read(3), [...band, { particle: 3, below: 3 }]);
@@ -83,9 +83,14 @@ describe("AutoMovieGeometryGarment", () => {
           id, grain: point(1, 0),
           edges: [{ id: "run", points: flat.slice(0, 2), allowance: 0, opening }],
         }] };
-        const read = (depth?: number) => AutoMovieGeometryGarment.heldParticles(
-          { pattern, holds: [{ opening, depth }] }, topology,
-        );
+        const read = (depth?: number) => {
+          const hold = { opening, depth, around: "limb" };
+          return AutoMovieGeometryGarment.heldParticles({ pattern, holds: [hold] }, topology)
+            .map(({ particle, below, hold: by }) => {
+              assert.equal(by, hold);
+              return { particle, below };
+            });
+        };
         const rim = [{ particle: 0, below: 0 }, { particle: 1, below: 0 }];
         assert.deepEqual(read(), rim);
         assert.deepEqual(read(scale / 16), rim);

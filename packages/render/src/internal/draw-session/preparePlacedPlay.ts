@@ -14,27 +14,45 @@ import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement"
  */
 export function preparePlacedPlay(
   production: Pick<IAutoMovieProductionReader, "layout" | "layerClock">,
+  layout: IAutoMovieSequenceDisplay = production.layout,
 ): (
   seconds: number,
   placed?: IShotEffectPlacement,
 ) => IAutoMovieSequenceDisplay.IEntry | null {
-  const { entries, layers = [] }: IAutoMovieSequenceDisplay = production.layout;
-  const all: IAutoMovieSequenceDisplay["entries"] = [
-    ...entries,
-    ...layers.flatMap(({ clips }) => clips),
-  ];
+  const { entries, layers = [] }: IAutoMovieSequenceDisplay = layout;
+  const byShot: Map<string, IAutoMovieSequenceDisplay.IEntry[]> = new Map();
+  const byId: Map<string, IAutoMovieSequenceDisplay.IEntry> = new Map();
+  for (const entry of [...entries, ...layers.flatMap(({ clips }) => clips)]) {
+    if (entry.type !== "play") continue;
+    const group: IAutoMovieSequenceDisplay.IEntry[] = byShot.get(entry.play.shotId) ??
+      [];
+    group.push(entry);
+    byShot.set(entry.play.shotId, group);
+    byId.set(entry.entryId, entry);
+  }
   return (seconds, placed) => {
     if (placed === undefined) {
+      let low: number = 0;
+      let high: number = entries.length;
+      while (low < high) {
+        const mid: number = (low + high) >>> 1;
+        if (seconds < entries[mid]!.end) high = mid;
+        else low = mid + 1;
+      }
       const live: IAutoMovieSequenceDisplay.IEntry | undefined =
-        entries.find(({ end }) => seconds < end) ?? entries.at(-1);
+        entries[low] ?? entries.at(-1);
       return live?.type === "play" ? live : null;
     }
-    const { shot, time } = placed;
-    const entry: IAutoMovieSequenceDisplay.IEntry | undefined = all.find((
-      one,
-    ) =>
-      one.type === "play" && one.play.shotId === shot &&
-      production.layerClock(one.entryId, seconds).value?.shotSecond === time);
+    const { shot, time, entryId } = placed;
+    const matches = (one: IAutoMovieSequenceDisplay.IEntry): boolean =>
+      one.play?.shotId === shot &&
+      production.layerClock(one.entryId, seconds).value?.shotSecond === time;
+    const named = entryId === undefined ? undefined : byId.get(entryId);
+    const entry = entryId === undefined
+      ? byShot.get(shot)?.find(matches)
+      : named && matches(named)
+        ? named
+        : undefined;
     if (entry === undefined)
       throw new Error(`No play of shot "${shot}" stands at its second ${time} at ${seconds} s of the film`);
     return entry;

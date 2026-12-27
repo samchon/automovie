@@ -13,11 +13,25 @@ export function makeFormedSites(making: IJointMaking): void {
   for (const forming of input.formings ?? []) {
     const path: IMadeJoint["path"] = layout.path(forming);
     const own: number = forming.rows.findIndex(({ shape }) => !shape);
-    for (const id of new Set(forming.rows.flatMap(({ sites = [] }) => sites.map(({ site }) => site)))) {
-      const site: IAutoMovieModelSite | undefined = input.sites.find((one) => one.id === id);
+    for (
+      const id of
+      new Set(
+        forming.rows.flatMap(({ sites = [] }) => sites.map(({ site }) => site)),
+      )
+    ) {
+      const site: IAutoMovieModelSite | undefined = input.sites.find(
+        (one) => one.id === id,
+      );
       if (!site || riders.has(id)) {
-        issues.tell("model.assembly", "reference", [...path, "rows"],
-          site ? "Two declarations move this site." : "The model has no site of this name.", id);
+        issues.tell(
+          "model.assembly",
+          "reference",
+          [...path, "rows"],
+          site
+            ? "Two declarations move this site."
+            : "The model has no site of this name.",
+          id,
+        );
         continue;
       }
       issues.attempt("model.assembly", [...path, "rows"], () => {

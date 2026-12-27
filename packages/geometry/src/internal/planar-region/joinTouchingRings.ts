@@ -29,7 +29,8 @@ export function joinTouchingRings(
             Number(to === start || to === stop);
           if (
             shared === 2 ||
-            (shared === 0 && segmentsMeet(from, to, start, stop, rounding) !== null)
+            (shared === 0 &&
+              segmentsMeet(from, to, start, stop, rounding) !== null)
           )
             return null;
         }

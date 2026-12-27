@@ -3,9 +3,11 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
+import type { IFilmOverlays } from "./IFilmOverlays";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmResponseStagePrior } from "./IFilmResponseStagePrior";
 import type { IFilmTargets } from "./IFilmTargets";
@@ -80,7 +82,11 @@ export function drawFilmResponseStage(
     : plain && !deep && target !== null && target.isXRRenderTarget !== true
       ? 1
       : 0;
-  const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
+  const shown: readonly THREE.Object3D[] = listShownObjects(scene);
+  const { masks: overlays, used }: IFilmOverlays = collectFilmOverlays(
+    scene,
+    shown,
+  );
   let failures: unknown[] | undefined;
   try {
     withFrozenSceneMatrices(scene, (): void => {
@@ -91,17 +97,25 @@ export function drawFilmResponseStage(
       renderer.autoClear = true;
       if (props.accumulated !== true) {
         renderer.setRenderTarget(targets.linear);
-        drawBeautyScene(renderer, scene, camera, (): IFilmHaze | null =>
-          applyFilmMediumPass(stage.medium, {
-            ...props,
-            linear: targets.linear,
-            index: 0,
-          }),
+        drawBeautyScene(
+          renderer,
+          scene,
+          camera,
+          (): IFilmHaze | null =>
+            applyFilmMediumPass(stage.medium, {
+              ...props,
+              linear: targets.linear,
+              index: 0,
+              shown,
+            }),
+          shown,
         );
       }
 
       // 2. The glare kernels, each at its pyramid level, and their sum.
-      if (AutoMovieGeometryFilmPassOperations.filmGlareKernels(optics.glare).length !== 0)
+      if (
+        AutoMovieGeometryFilmPassOperations.filmGlareKernels(optics.glare).length !== 0
+      )
         drawFilmGlare(stage, renderer, targets);
 
       // 3. The response, into the host's target.
@@ -111,7 +125,7 @@ export function drawFilmResponseStage(
 
       // 4. Display overlays over the picture, occluded by the scene's depth.
       if (overlays.size !== 0) {
-        const bit: number = freeFilmOverlayLayer(scene, prior.cameraMask);
+        const bit: number = freeFilmOverlayLayer(used | prior.cameraMask);
         for (const object of overlays.keys()) object.layers.mask = bit;
         camera.layers.mask = bit;
         scene.background = null;

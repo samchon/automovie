@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -107,10 +106,8 @@ export function createBlanketArchetype(
     sites: touching([
       pinch("leftTopEdge", 1, -1),
       pinch("topEdge", 0, -1),
-      pinch("rightTopEdge", -1, -1),
       pinch("bottomEdge", 0, 1),
       pinch("bottomLeftCorner", 1, 1),
-      pinch("bottomRightCorner", -1, 1),
       {
         id: "centerDrape",
         at: {
@@ -145,12 +142,10 @@ export function createBlanketArchetype(
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]),
     ]),
-    rig: {
-      symmetries: sidesAlike([
-        ["leftTopEdge", "rightTopEdge"],
-        ["bottomLeftCorner", "bottomRightCorner"],
-      ]),
-    },
+    mirrors: [{
+      id: "sides",
+      pairs: { leftTopEdge: "rightTopEdge", bottomLeftCorner: "bottomRightCorner" },
+    }],
     physics: { material: "fabric" },
   };
 }

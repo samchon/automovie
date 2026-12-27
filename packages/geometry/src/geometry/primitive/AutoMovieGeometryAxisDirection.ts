@@ -1,9 +1,9 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { hypotBinary64 } from "../../internal/binary64/binary64Operations";
 import { projectAxisDirection } from "../../internal/axis-direction/projectAxisDirection";
 import { reflectAxisDirection } from "../../internal/axis-direction/reflectAxisDirection";
 import { unitAxisDirection } from "../../internal/axis-direction/unitAxisDirection";
+import { hypotBinary64 } from "../../internal/binary64/binary64Operations";
 import type { IAutoMovieAxisDirection } from "../curve/IAutoMovieAxisDirection";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 

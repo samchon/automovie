@@ -1,5 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { createDrawFilm } from "./createDrawFilm";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -59,37 +57,27 @@ describe("prepareDrawFilm", (): void => {
 
   test("a retained gap clears to the authored colour without sampling a shot", async (): Promise<void> => {
     const draw: IPrepareWorld = world(true);
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    try {
-      const result = compiler.film.prepare({
-        type: "sequence", id: "sequence", name: null,
-        rate: { numerator: 24, denominator: 1 },
-        entries: [{ type: "gap", id: "gap", frames: 48,
-          filler: { r: 0.25, g: 0.5, b: 1, a: 1, hex: null } }],
-      });
-      assert(result.success);
-      const colors: number[][] = [];
-      const renderer: AutoMovieRenderDrawFilm.IRenderer = {
-        ...draw.props.renderer,
-        getClearColor: (target) => target.setRGB(0, 0, 0),
-        getClearAlpha: () => 0.5,
-        setClearColor: (color, alpha) => {
-          assert(color instanceof THREE.Color);
-          colors.push([color.r, color.g, color.b, alpha!]);
-        },
-        clear: () => { draw.journal.push("clear"); },
-      };
-      const picture = createDrawFilm({
-        ...draw.props, renderer, scene: { ...draw.props.scene, production: result.value },
-      });
-      assert.equal(picture.placed, null);
-      const paint = await prepareDrawFilm(picture);
-      paint(draw.lens);
-      assert.deepEqual(draw.journal, ["clear"]);
-      assert.deepEqual(colors, [[0.25, 0.5, 1, 1], [0, 0, 0, 0.5]]);
-    } finally {
-      compiler.close();
-    }
+    const colors: number[][] = [];
+    const renderer: AutoMovieRenderDrawFilm.IRenderer = {
+      ...draw.props.renderer,
+      getClearColor: (target) => target.setRGB(0, 0, 0),
+      getClearAlpha: () => 0.5,
+      setClearColor: (color, alpha) => {
+        assert(color instanceof THREE.Color);
+        colors.push([color.r, color.g, color.b, alpha!]);
+      },
+      clear: () => { draw.journal.push("clear"); },
+    };
+    const picture = {
+      ...film(draw, null, null),
+      props: { ...draw.props, renderer },
+      filler: { r: 0.25, g: 0.5, b: 1, a: 1, hex: null },
+    };
+    const paint = await prepareDrawFilm(picture);
+    paint(draw.lens);
+    assert.deepEqual(draw.journal, ["clear"]);
+    assert.deepEqual(colors, [[0.25, 0.5, 1, 1], [0, 0, 0, 0.5]]);
+
   });
 
   test("samples nothing in a pass that averages no samples", async (): Promise<void> => {

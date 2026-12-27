@@ -32,6 +32,21 @@ describe("readRotatedVector", () => {
     assert.ok(Math.abs(v.z) <= 1e-15 * length, `${v.z}`);
   });
 
+  test("visits once after recovery even when the destination aliases the input", () => {
+    const v = { x: Number.MAX_VALUE, y: 0, z: Number.MIN_VALUE };
+    let calls = 0;
+    const turned = readRotatedVector({ ...quarterZ, z: 1, w: 0 }, v, (x, y, z, out) => {
+      ++calls;
+      out.x = x;
+      out.y = y;
+      out.z = z;
+      return out;
+    }, v);
+    assert.equal(calls, 1);
+    assert.equal(turned, v);
+    assert.deepEqual(v, { x: -Number.MAX_VALUE, y: 0, z: Number.MIN_VALUE });
+  });
+
   test("keeps the direct result when recovery declines", () => {
     // A component above one is not a unit rotation, so recovery declines.
     const v = readRotatedVector({ x: 0, y: 0, z: 2, w: 0 }, { x: Number.MAX_VALUE, y: 0, z: 0 }, collect, "c");

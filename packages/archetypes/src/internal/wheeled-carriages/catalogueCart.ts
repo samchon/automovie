@@ -13,11 +13,6 @@ import type { ICartFigures } from "./ICartFigures";
 import type { ICartModels } from "./ICartModels";
 import { fitCartShafts } from "./fitCartShafts";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Model = AutoMovieArchetypeCart.Model;
-type Params = Omit<AutoMovieArchetypeCart.IParams, "kind">;
-type Option = IAutoMovieModelOption<Dimension>;
-
 /**
  * One kind's published sizes and read models. A kind with read models also takes a
  * specimen, whose author states what a read model would give.
@@ -105,3 +100,8 @@ export function catalogueCart(
     },
   };
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+type Model = AutoMovieArchetypeCart.Model;
+type Params = Omit<AutoMovieArchetypeCart.IParams, "kind">;
+
+type Option = IAutoMovieModelOption<Dimension>;

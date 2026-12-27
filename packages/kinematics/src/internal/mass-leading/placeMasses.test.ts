@@ -15,6 +15,7 @@ import { refuseMass } from "../mass-movement/refuseMass";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
+import { leadTargets } from "../target-solving/leadTargets";
 import { weighTargets } from "../target-solving/weighTargets";
 import { bindPasses } from "../test/bindPasses";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -34,7 +35,10 @@ import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
 import type { IMassAsked } from "./IMassAsked";
+import type { IMassFound } from "./IMassFound";
+import { askLed } from "./askLed";
 import { findLed } from "./findLed";
+import { findMassGroups } from "./findMassGroups";
 import { massDuring } from "./massDuring";
 import { moveMasses } from "./moveMasses";
 import { placeMasses } from "./placeMasses";
@@ -44,7 +48,7 @@ import { readMass } from "./readMass";
 const POST: number = 1;
 
 describe("What a solve hears of a common mass", (): void => {
-  test("only an active mass with a settled root needs the plan of which roots follow their mass", (): void => {
+  test("the record of a mass tells whether its root follows it, so no plan of the roots is read", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
       const before: readonly IMovement.IMass[] = movement.masses.filter(({ interval }) => interval.end <= 0.5);
@@ -64,21 +68,40 @@ describe("What a solve hears of a common mass", (): void => {
 
       // Both contacts apply at the handover. Only the later record supplies a centre.
       const preview = valueOf(placeMasses(counted, movement, 0.5, true));
-      const open: number = plans - empty - inactive;
       const settled = valueOf(placeMasses(counted, movement, 0.5));
-      assert.ok(plans > empty + inactive + open);
+      const active: number = plans - empty - inactive;
       assert.deepEqual(preview.map(({ edges }) => edges.length), [4, 0, 4]);
       assert.deepEqual(preview.filter(({ edges }) => edges.length > 0), settled);
-      const next = massDuring(movement.masses, POST, 0.5, "right")!;
+      const next = massDuring(movement.masses, POST)(0.5, "right")!;
       const { value, rate } = readMass(next, 0.5, "right");
       assert.deepEqual(preview[1]!.centre, [value.x, value.y, value.z]);
       assert.deepEqual(preview[1]!.velocity, rate);
 
       const missing = refuseMass("support", "missing", null, "Friction", "No friction was given.", "State friction.");
       const failed: ITimed = { ...timed, passes: { ...timed.passes, measureSupport: () => missing } };
-      for (const isOpen of [true, false])
-        assert.equal(placeMasses(failed, movement, 0.5, isOpen), missing);
-      assert.deepEqual({ empty, inactive, open, unused }, { empty: 0, inactive: 0, open: 0, unused: 0 });
+      // Borders that cannot be told are left out, and the places of the masses stay.
+      for (const [isOpen, places] of [[true, preview], [false, settled]] as const)
+        assert.deepEqual(valueOf(placeMasses(failed, movement, 0.5, isOpen)), places.filter(({ edges }) => edges.length === 0));
+      assert.deepEqual({ empty, inactive, active, unused }, { empty: 0, inactive: 0, active: 0, unused: 0 });
+    });
+  });
+
+  test("where contacts only come or only go, those on the side that has them all give the borders", (): void => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
+      const recordOf = (ends: (one: IMovement.IMass) => number): Extract<IMovement.IMass, { readonly bearing: Int32Array }> => {
+        const record: IMovement.IMass = movement.masses.find((one) => one.bodies.includes(POST) && ends(one) === 0.5)!;
+        assert.ok("bearing" in record);
+        return record;
+      };
+      const [before, behind] = [recordOf(({ interval }) => interval.end), recordOf(({ interval }) => interval.start)];
+      const both: Int32Array = Int32Array.of(...before.bearing, ...behind.bearing);
+      const bordersOf = (one: IMovement.IMass, other: IMovement.IMass): number =>
+        valueOf(placeMasses(timed, { ...movement, masses: [one, other] }, 0.5)).filter(({ edges }) => edges.length > 0).length;
+      // Each side bears by another relation, so both count. One that keeps the other's as well counts alone.
+      assert.equal(bordersOf(before, behind), 2);
+      assert.equal(bordersOf(before, { ...behind, bearing: both }), 1);
+      assert.equal(bordersOf({ ...before, bearing: both }, behind), 1);
     });
   });
 
@@ -148,6 +171,80 @@ describe("What a solve hears of a common mass", (): void => {
     }
   });
 
+  test("a changing support shares the preview groups only for the same pieces, loads and request", () => {
+    onFirstWay(standing(1.2, 60, false, true), (source, first, step) => {
+      // Each fresh grouping asks for one order per phase, on opposite sides of the handover.
+      const phases = [["stands"], ["goes-on"]];
+      const orders: string[][] = [];
+      let solves = 0;
+      const timed: ITimed = {
+        ...source,
+        passes: {
+          ...source.passes,
+          orderSolve: (props) => {
+            orders.push(Array.from(props.active, (number) => props.staging.statements[number]!.statement.id));
+            return source.passes.orderSolve(props);
+          },
+          solvePose: (...args) => {
+            ++solves;
+            return source.passes.solvePose(...args);
+          },
+        },
+      };
+      const preview = valueOf(weighTargets(timed, first, step, [0.5]));
+      assert.ok(preview.get(0.5)!.some(({ centre }) => centre[0] !== null));
+      assert.deepEqual(orders, phases);
+      const asked = askLed(timed, step);
+      const { pieces, outside } = first;
+      const pushed: IMovement["outside"] = {
+        ...outside,
+        influences: {
+          ...outside.influences,
+          pushes: [{
+            body: POST, second: 0.25, statement: -1, impulse: { x: 0.05, y: 0, z: 0 },
+            at: { x: 0, y: 0.6, z: 0 },
+          }],
+        },
+      };
+      const loaded: IMovement["outside"] = {
+        ...outside,
+        influences: {
+          ...outside.influences,
+          forces: [{
+            body: POST, statement: -1, moment: null,
+            force: { kind: "place", width: 3, times: Float64Array.of(0, 1),
+              coefficients: Float64Array.of(0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+          }],
+        },
+      };
+      const given = (acting: IMovement["outside"]): IMassFound => ({
+        pieces, outside: acting, asked,
+        ...valueOf(findMassGroups(timed, pieces, step, asked, acting)),
+      });
+      const known: IMassFound = given(outside);
+      const hit: IMassFound = given(pushed);
+      assert.ok(hit.groups[0]!.phases.some(({ interval }) => interval.start === 0.25));
+      const move = (previous?: IMassFound) => {
+        orders.length = 0;
+        const { movement, held } = valueOf(moveMasses(timed, first, pieces, step, [], [], "/before", undefined, previous));
+        return { masses: movement.masses, pieces: movement.pieces, held };
+      };
+      const cold = move();
+      assert.ok(cold.masses.length > 0);
+      assert.deepEqual(orders, phases);
+      assert.deepEqual(move(known), cold);
+      assert.deepEqual(orders, []);
+      for (const previous of [
+        hit, given(loaded), { ...known, pieces: pieces.slice() }, { ...known, outside: { ...outside } },
+        { ...known, asked: asked.map((one) => ({ ...one, until: 0.5 })) },
+      ]) {
+        assert.deepEqual(move(previous), cold);
+        assert.deepEqual(orders, phases);
+      }
+      assert.equal(solves, 0);
+    });
+  });
+
   test("where the contacts change, weighTargets reports the mass-moved preview pieces for changed bodies", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       let seenChanged: ReadonlyMap<number, readonly number[]> | null = null;
@@ -178,12 +275,35 @@ describe("A mass of which a step finishes only a part", (): void => {
           for (const second of [0, until]) {
             const [one, other] = [whole, part].map((masses) => {
               const side = second === 0 ? "right" : "left";
-              return readMass(massDuring(masses, POST, second, side)!, second, side).value;
+              return readMass(massDuring(masses, POST)(second, side)!, second, side).value;
             });
             for (const axis of ["x", "y", "z"] as const)
               near(other![axis], one![axis], 2 * TRIAL_SETTING.tolerance.distance, `${axis} at ${second} s`);
           }
         });
+  });
+
+  test("a mass whose way is called off at a known second is laid no farther than it is looked at", (): void => {
+    for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const)
+      onFirstWay(standing(height, mass, false, true), (timed, first, step) => {
+        const targets = leadTargets(timed, first, step).targets.filter(({ second }) => second <= 0.5);
+        assert.equal(targets.at(-1)?.second, 0.5);
+        const cut: number = timed.schedule.seconds.indexOf(0.5);
+        const move = (at: number | null, led: typeof targets): IMovement["masses"] =>
+          valueOf(moveMasses({ ...timed, cut: at }, first, first.pieces, step, led, [], "")).movement.masses;
+        const [whole, part] = [move(null, targets), move(cut, targets)];
+        assert.deepEqual([whole.at(-1)!.interval.end, part.at(-1)!.interval.end], [1, 0.5]);
+        // Without a pose nobody knows yet how far it counts.
+        assert.equal(move(cut, []).at(-1)!.interval.end, 1);
+        for (const second of [0, 0.25, 0.5]) {
+          const [one, other] = [whole, part].map((masses) => {
+            const side = second === 0 ? "right" : "left";
+            return readMass(massDuring(masses, POST)(second, side)!, second, side).value;
+          });
+          for (const axis of ["x", "y", "z"] as const)
+            near(other![axis], one![axis], TRIAL_SETTING.tolerance.distance, `${axis} at ${second} s`);
+        }
+      });
   });
 });
 

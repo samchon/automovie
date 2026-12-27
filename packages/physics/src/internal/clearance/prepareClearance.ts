@@ -3,7 +3,6 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
   IAutoMovieRigSolid,
-  IAutoMovieRigSolidMesh,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -23,13 +22,16 @@ import { surfaceFault } from "./surfaceFault";
  *
  * Of a broken solid all that can be read is taken, and the link says what is wrong with it.
  */
-export function prepareClearance({
-  links: stated,
-}: AutoMoviePhysicsClearancePreparing.IProps): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared> {
+export function prepareClearance(
+  { links: stated }: AutoMoviePhysicsClearancePreparing.IProps,
+  known?: Map<IAutoMovieRigSolid, IShape>,
+  temporary?: ReadonlySet<IAutoMovieRigSolid>,
+): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared> {
   const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const faults: (string | null)[] = stated.map(() => null);
   const trees: (Float64Array | null)[][] = stated.map(() => []);
+  const cores: (Separation.ISeparationCore | null)[][] = stated.map(() => []);
   const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
   for (const [link, own] of stated.entries()) {
     const { parent } = own;
@@ -46,6 +48,13 @@ export function prepareClearance({
         fix: "List each carrier before what it carries.",
       });
     for (const [number, solid] of own.solids.entries()) {
+      const previous = known?.get(solid);
+      if (previous) {
+        solids.push(solid);
+        trees[link]!.push(previous.tree);
+        cores[link]!.push(previous.core);
+        continue;
+      }
       const solidFault: string | null = nonFiniteSolidFault(solid);
       if (solidFault !== null) {
         tell(link, {
@@ -58,24 +67,23 @@ export function prepareClearance({
         });
         continue;
       }
-      const fault: string | null = solid.kind === "mesh"
-        ? surfaceFault(solid)
-        : null;
-      if (fault !== null)
-        tell(link, {
-          kind: "range",
-          segments: ["links", link, "solids", number],
-          value: solid.id,
-          expected: "Triangles that are a surface, and that bound a volume where the solid states it",
-          reason: `Solid ${solid.id} ${fault}`,
-          fix: "Repair the triangles, or state that the surface is open.",
-        });
       if (solid.kind === "mesh") {
-        const surface: IAutoMovieRigSolidMesh | null = fault === null
-          ? solid
+        const corners: Float64Array = placeSurfaceCorners(solid);
+        const fault: string | null = surfaceFault(solid, "positions", corners);
+        if (fault !== null)
+          tell(link, {
+            kind: "range",
+            segments: ["links", link, "solids", number],
+            value: solid.id,
+            expected: "Triangles that are a surface, and that bound a volume where the solid states it",
+            reason: `Solid ${solid.id} ${fault}`,
+            fix: "Repair the triangles, or state that the surface is open.",
+          });
+        const kept: ReturnType<typeof mendSurface> = fault === null
+          ? { surface: solid, corners }
           : mendSurface(solid);
-        if (surface)
-          add(link, solids, surface, buildSurfaceTree(placeSurfaceCorners(surface)));
+        if (kept)
+          add(link, solids, kept.surface, buildSurfaceTree(kept.corners), fault === null);
         continue;
       }
       if (
@@ -90,7 +98,7 @@ export function prepareClearance({
       const ground: ReturnType<typeof buildGroundTree> = buildGroundTree(
         solid.ground,
       );
-      if (ground) add(link, solids, solid, ground.tree);
+      if (ground) add(link, solids, solid, ground.tree, ground.isWhole);
       if (!ground?.isWhole)
         tell(link, {
           kind: "range",
@@ -102,9 +110,6 @@ export function prepareClearance({
         });
     }
   }
-  const cores: (Separation.ISeparationCore | null)[][] = links.map(
-    ({ solids }) => solids.map(core),
-  );
   const balls: Float64Array = new Float64Array(4 * links.length);
   for (const [link, { solids }] of links.entries())
     encloseLink(
@@ -137,9 +142,15 @@ export function prepareClearance({
     solids: IAutoMovieRigSolid[],
     solid: IAutoMovieRigSolid,
     tree: Float64Array | null,
+    valid: boolean = true,
   ): void {
+    const form = core(solid);
     solids.push(solid);
     trees[link]!.push(tree);
+    cores[link]!.push(form);
+    // Broken shapes must produce diagnostics at each occurrence in the new order.
+    if (known && valid && !temporary?.has(solid))
+      known.set(solid, { tree, core: form });
   }
 
   function core(solid: IAutoMovieRigSolid): Separation.ISeparationCore | null {
@@ -148,6 +159,11 @@ export function prepareClearance({
       ? encloseCylinder(solid, CYLINDER_SIDES)
       : Separation.prepareSeparationCore(solid);
   }
+}
+
+interface IShape {
+  readonly tree: Float64Array | null;
+  readonly core: Separation.ISeparationCore | null;
 }
 
 function isFiniteTransform(
@@ -196,8 +212,7 @@ function nonFiniteSolidFault(solid: IAutoMovieRigSolid): string | null {
       return "has a non-finite ground plane.";
     return null;
   }
-  if (!isFiniteTransform(solid.transform))
-    return "has a non-finite placement.";
+  if (!isFiniteTransform(solid.transform)) return "has a non-finite placement.";
   if (solid.kind === "mesh") return null;
   if (solid.kind === "box") {
     const { x, y, z } = solid.halfExtents;

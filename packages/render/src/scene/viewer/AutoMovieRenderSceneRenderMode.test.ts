@@ -81,6 +81,8 @@ test("preserves grouped cutouts, skips borrowed surfaces and rolls back partial 
     handle.restore();
     handle.restore();
     assert.equal(mesh.material, original);
+    assert.deepEqual(disposed, []);
+    source.dispose();
     assert.deepEqual(disposed, made);
     skip = false;
     assert.throws(apply, (error: unknown) => error === fault);

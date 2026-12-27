@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector as V,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -45,7 +45,9 @@ const RIM: number = 0.13;
 const BODY: number = 0.45;
 
 /** Sketches by their shares of the plate's length. */
-const ALONG: readonly number[] = [-0.18, -0.1, -0.025, 0.05, 0.125, 0.25, 0.5, 0.7, 0.85, 0.94, 1];
+const ALONG: readonly number[] = [
+  -0.18, -0.1, -0.025, 0.05, 0.125, 0.25, 0.5, 0.7, 0.85, 0.94, 1,
+];
 /**
  * At the free edge the last sketch closes towards the middle of the digit under
  * it, by these shares of the way. The skin of the tip closes round before it, so
@@ -64,39 +66,105 @@ export function drawHumanNail(
   detail: number = DETAIL,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { wide, span, placeAt, distance, out, far, free } = nail;
-  const skin = (share: number, x: number): AutoMovieVector3Tuple => tube.at(placeAt(share), 90 - x * span);
-  const way: AutoMovieVector3Tuple = V.scale(V.sub(skin(STIFF.to, 0), skin(STIFF.from, 0)), 1 / (STIFF.to - STIFF.from));
+  const skin = (share: number, x: number): AutoMovieVector3Tuple => tube.at(
+    placeAt(share),
+    90 - x * span,
+  );
+  const way: AutoMovieVector3Tuple = V.scale(
+    V.sub(skin(STIFF.to, 0), skin(STIFF.from, 0)),
+    1 / (STIFF.to - STIFF.from),
+  );
   const middle: number = (STIFF.from + STIFF.to) / 2;
+
+  const centre = skin(middle, 0);
 
   /** Point of the outer side. */
   const put = (share: number, x: number): IHumanSkinPoint => {
     const start: number = FALL.bank + free(share) * (FALL.edge - FALL.bank);
-    const fall: number = U.smoothstepBetween(0, 1, (distance(share, x) - start) / (FALL.end - start));
+    const fall: number = U.smoothstepBetween(
+      0,
+      1,
+      (distance(share, x) - start) / (FALL.end - start),
+    );
     const bare: AutoMovieVector3Tuple = skin(share, x);
     const normal: AutoMovieVector3Tuple = out(placeAt(share), 90 - x * span);
-    const lift: AutoMovieVector3Tuple = V.sub(V.add(skin(middle, x), V.scale(way, share - middle)), bare);
-    const stiff: number = (1 - fall) * (1 - (1 - STIFF.tip) * free(share)) * Math.max(0, V.dot(lift, normal));
-    return { at: V.add(bare, V.scale(normal, wide * (PLATE + EDGE * free(share) * (1 - fall) - DROP * fall) + stiff)), out: normal };
+    const lift: AutoMovieVector3Tuple = V.sub(
+      V.add(x === 0 ? centre : skin(middle, x), V.scale(way, share - middle)),
+      bare,
+    );
+    const stiff: number = (1 -
+      fall) *
+      (1 -
+      (1 -
+      STIFF.tip) * free(share)) *
+      Math.max(0, V.dot(lift, normal));
+    return {
+      at: V.add(
+        bare,
+        V.scale(
+          normal,
+          wide * (PLATE + EDGE * free(share) * (1 - fall) - DROP * fall) + stiff,
+        ),
+      ),
+      out: normal,
+    };
   };
   const halfAt = (share: number): number => {
-    const power: number = share < 0.5 ? HUMAN_NAIL_BLUNT.root : HUMAN_NAIL_BLUNT.edge;
+    const power: number = share < 0.5
+      ? HUMAN_NAIL_BLUNT.root
+      : HUMAN_NAIL_BLUNT.edge;
     return AutoMovieGeometryMath.pow(
-      AutoMovieGeometryMath.pow(FALL.end, power) - AutoMovieGeometryMath.pow(far(share), power), 1 / power);
+      AutoMovieGeometryMath.pow(FALL.end, power) - AutoMovieGeometryMath.pow(far(share), power),
+      1 / power,
+    );
   };
-  const outer: readonly number[] = [...ACROSS.map((x) => -x).reverse(), 0, ...ACROSS];
+  const outer: readonly number[] = [
+    ...ACROSS.map((x) => -x).reverse(),
+    0,
+    ...ACROSS,
+  ];
+  // The two banks and the centre also set the depth of the adjacent sections.
+  const plate: IHumanSkinPoint[][] = ALONG.map(
+    (share: number): IHumanSkinPoint[] => {
+      const half: number = halfAt(share);
+      return [-0.92, ...outer, 0.92].map((x: number): IHumanSkinPoint =>
+        put(share, x * half),
+      );
+    },
+  );
 
   /** Point of the inner side, as deep under the outer one as the sketches beside it allow. */
-  const under = (i: number, x: number, depth: number): AutoMovieVector3Tuple => {
-    const [own, ...beside]: IHumanSkinPoint[] =
-      [i, i - 1, i + 1].filter((k) => k in ALONG).map((k) => put(ALONG[k]!, x * halfAt(ALONG[k]!)));
-    return V.sub(own!.at, V.scale(own!.out, limitHumanOffset(own!, beside, wide * depth)));
+  const under = (
+    i: number,
+    column: number,
+    depth: number,
+  ): AutoMovieVector3Tuple => {
+    const own: IHumanSkinPoint = plate[i]![column]!;
+    const beside: IHumanSkinPoint[] = [];
+    if (i > 0) beside.push(plate[i - 1]![column]!);
+    if (i + 1 < plate.length) beside.push(plate[i + 1]![column]!);
+    return V.sub(
+      own.at,
+      V.scale(own.out, limitHumanOffset(own, beside, wide * depth)),
+    );
   };
-  const rows: AutoMovieVector3Tuple[][] = ALONG.map((share, i) =>
-    [under(i, -0.92, RIM), ...outer.map((x) => put(share, x * halfAt(share)).at), under(i, 0.92, RIM), under(i, 0, BODY)]);
+  const rows: AutoMovieVector3Tuple[][] = plate.map((row, i) => [
+    under(i, 0, RIM),
+    ...row.slice(1, -1).map(({ at }) => at),
+    under(i, row.length - 1, RIM),
+    under(i, 1 + ACROSS.length, BODY),
+  ]);
   const edge: AutoMovieVector3Tuple[] = rows.at(-1)!;
-  const inside: AutoMovieVector3Tuple = V.combine([0, 90, 180, 270].map((turn) => [1 / 4, tube.at(placeAt(1), turn)]));
-  rows.push(...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))));
+  const inside: AutoMovieVector3Tuple = V.combine(
+    [0, 90, 180, 270].map((turn) => [1 / 4, tube.at(placeAt(1), turn)]),
+  );
+  rows.push(
+    ...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))),
+  );
   // The root closes in the middle of its sketch.
-  const start: AutoMovieVector3Tuple = V.scale(V.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!), 1 / 2);
+  const start: AutoMovieVector3Tuple = V.scale(
+    V.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!),
+    1 / 2,
+  );
   return { detail, rows, corners: [0, edge.length - 2], start, end: inside };
 }

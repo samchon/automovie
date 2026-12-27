@@ -184,6 +184,23 @@ describe("A release", (): void => {
     );
   });
 
+  test("a shorter drive takes over and ends without attaching the hinge again", () => {
+    const timed = time([
+      release("held", "0", "4", { joints: ["h0"], toward: {} }),
+      release("soft", "1", "2", { joints: ["h0"], toward: { stiffness: 50, damping: 5 } }),
+      release("limp", "2", "3", { joints: ["h0"] }),
+    ]);
+    const members = releasedMembers(timed);
+    assert.equal(members.length, 1);
+    const drives = drivesOfLoose(timed, PIECES, members, LIFE);
+    assert.deepEqual(drives.map(({ during, yields }) => [during.start, during.end, yields]),
+      [[0, 1, null], [1, 2, { stiffness: 50, damping: 5 }], [3, 4, null]]);
+    for (const drive of drives) {
+      const [one] = drivesOfLoose(timed, PIECES, members, drive.during);
+      assert.deepEqual([one!.raising, one!.lowering, one!.yields], [drive.raising, drive.lowering, drive.yields]);
+    }
+  });
+
   test("the later change says how firmly a joint works toward its value, and the rig how strongly", (): void => {
     const timed: ITimed = time([
       release("limp", "1", "3"),

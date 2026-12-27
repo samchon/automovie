@@ -6,8 +6,6 @@ import type { ICartBody } from "./ICartBody";
 import type { ICartTerms } from "./ICartTerms";
 import { addCartTerms } from "./addCartTerms";
 
-type Row = IAutoMovieModelConstraint<AutoMovieArchetypeCart.Dimension>;
-
 /**
  * The rows that keep a body between its wheels. A body as wide as the hubs leave it
  * room needs none.
@@ -15,7 +13,11 @@ type Row = IAutoMovieModelConstraint<AutoMovieArchetypeCart.Dimension>;
  * @param track Between the wheels, centre to centre.
  */
 export function coupleCartBody(track: ICartTerms, body: ICartBody): Row[] {
-  const room: ICartTerms = addCartTerms([1, track], [-1, { hubLength: 1 }], [-2, body.half]);
+  const room: ICartTerms = addCartTerms(
+    [1, track],
+    [-1, { hubLength: 1 }],
+    [-2, body.half],
+  );
   return [
     ...CART_WHEEL_CONSTRAINTS,
     ...((Object.values(room) as number[]).some((factor) => factor < 0)
@@ -30,3 +32,5 @@ export function coupleCartBody(track: ICartTerms, body: ICartBody): Row[] {
     ...body.constraints,
   ];
 }
+
+type Row = IAutoMovieModelConstraint<AutoMovieArchetypeCart.Dimension>;

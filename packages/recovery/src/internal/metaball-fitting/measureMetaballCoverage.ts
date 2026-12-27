@@ -20,7 +20,8 @@ export function measureMetaballCoverage(
   let missing: number = 0;
   let sum: number = 0;
   for (const { centroid, inside, outside, weight } of probes) {
-    sum += weight * (field.density(centroid) - 1) ** 2;
+    const residual = field.density(centroid) - 1;
+    sum += weight * (residual * residual);
     if (field.density(inside) >= 1 && field.density(outside) <= 1) continue;
     complete = false;
     missing += weight;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingOpponent } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -16,7 +17,7 @@ describe("The nearest allowed place in a plane", (): void => {
     let state: number = seed;
     return () => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return state / 2 ** 31 - 1;
+      return state / 2147483648 - 1;
     };
   };
   const square: readonly IPlanePoint[] = [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }];
@@ -37,7 +38,7 @@ describe("The nearest allowed place in a plane", (): void => {
       for (let column: number = 0; column <= 80; ++column)
         for (let row: number = 0; row <= 80; ++row) {
           const place: IPlanePoint = { x: column / 40 - 1, z: row / 40 - 1 };
-          if (shapes.every((shape) => excessOver(shape, place) <= 0)) least = Math.min(least, Math.hypot(place.x - wanted.x, place.z - wanted.z));
+          if (shapes.every((shape) => excessOver(shape, place) <= 0)) least = Math.min(least, AutoMovieGeometryMath.hypot(place.x - wanted.x, place.z - wanted.z));
         }
       if (found) {
         assert.ok(shapes.every((shape) => excessOver(shape, found) <= 1e-11));
@@ -60,8 +61,9 @@ describe("The nearest allowed place in a plane", (): void => {
       const taken: readonly (readonly IPlaceShape[])[] = Array.from({ length: round % 4 }, (_, index) => {
         const [x, z, angle] = [0.7 * random(), 0.7 * random(), 3 * random()];
         const [wide, deep] = [0.3 + 0.2 * random(), 0.3 + 0.2 * random()];
+        const [c, s] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
         const outline: readonly IPlanePoint[] = square.map((corner) => ({
-          x: x + Math.cos(angle) * wide * corner.x + Math.sin(angle) * deep * corner.z, z: z - Math.sin(angle) * wide * corner.x + Math.cos(angle) * deep * corner.z,
+          x: x + c * wide * corner.x + s * deep * corner.z, z: z - s * wide * corner.x + c * deep * corner.z,
         }));
         return borderShapes(outline, [{ x: 0, z: 0 }], named(`taken-${index}`));
       });
@@ -73,7 +75,7 @@ describe("The nearest allowed place in a plane", (): void => {
         for (let row: number = 0; row <= 80; ++row) {
           const place: IPlanePoint = { x: column / 40 - 1, z: row / 40 - 1 };
           if (shapes.every((shape) => excessOver(shape, place) <= 0) && taken.every((area) => outside(area, place) >= 0))
-            least = Math.min(least, Math.hypot(place.x - wanted.x, place.z - wanted.z));
+            least = Math.min(least, AutoMovieGeometryMath.hypot(place.x - wanted.x, place.z - wanted.z));
         }
       if (found) {
         assert.ok(shapes.every((shape) => excessOver(shape, found) <= 1e-11) && taken.every((area) => outside(area, found) >= -1e-11));
@@ -91,6 +93,42 @@ describe("The nearest allowed place in a plane", (): void => {
     assert.deepEqual(moved && [moved.x, moved.z, moved.moved, moved.by], [1, 0.5, 0.25, named("border")]);
     const corner: INearestPlace | null = nearestPlace({ x: 4, z: 5 }, shapes, aside);
     assert.deepEqual(corner && [corner.x, corner.z], [1, 1]);
+  });
+
+  test("an allowed place is told after one test of each shape", (): void => {
+    let reads: number = 0;
+    const count = (shape: IPlaceShape): IPlaceShape => ({ ...shape, get type() { reads += 1; return shape.type; } });
+    const sides: readonly IPlaceShape[] = Array.from({ length: 40 }, (_, index) => {
+      const angle: number = AutoMovieGeometryMath.radians(9 * index);
+      return count({ type: "edge", x: AutoMovieGeometryMath.cos(angle), z: AutoMovieGeometryMath.sin(angle), size: 1, by: named("border") });
+    });
+    assert.equal(nearestPlace({ x: 0.2, z: 0.1 }, sides, aside)?.moved, 0);
+    assert.equal(reads, sides.length);
+  });
+
+  test("two equally near exits keep the first shape, even where a projection is blocked", (): void => {
+    const hole: IPlaceShape = { type: "outside", x: 0, z: 0, size: 1, by: named("hole") };
+    const wall: IPlaceShape = { type: "edge", x: 1, z: 0, size: 0, by: named("wall") };
+    const exit = nearestPlace({ x: 0, z: 0 }, [hole, wall], aside);
+    assert.ok(exit && exit.x === 0 && Math.abs(exit.z) === 1 && exit.by === hole.by);
+    const other = { ...wall, by: named("other") };
+    for (const pair of [[wall, other], [other, wall]])
+      assert.equal(nearestPlace({ x: 1, z: 0 }, pair, aside)?.by, pair[0]!.by);
+  });
+
+  test("a blocked projection reads each opponent once across all its meetings", (): void => {
+    let reads: number = 0;
+    const edges: IPlaceShape[] = Array.from({ length: 16 }, (_, i) => {
+      const angle = AutoMovieGeometryMath.radians(22.5 * i);
+      const by = named(String(i));
+      return {
+        type: "edge", x: AutoMovieGeometryMath.cos(angle), z: AutoMovieGeometryMath.sin(angle), size: 1,
+        get by() { ++reads; return by; },
+      };
+    });
+    const found = nearestPlace({ x: 2, z: 2 }, edges, aside);
+    assert.ok(found && Math.abs(found.moved - (2 * Math.SQRT2 - 1)) < 1e-12);
+    assert.equal(reads, edges.length);
   });
 
   test("a place at the centre of a hole goes to the stated side", (): void => {

@@ -6,9 +6,9 @@ import type {
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import * as AutoMovieGeometrySegmentGeometryOperations from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IMeasureFeatureEdgesSide } from "./IMeasureFeatureEdgesSide";
 import type { IMeasureFeatureEdgesSidesEntry } from "./IMeasureFeatureEdgesSidesEntry";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { prepareNearEdges } from "./prepareNearEdges";
 import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
 

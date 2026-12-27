@@ -40,10 +40,10 @@ export async function placeDrawLayer(
       (one): boolean => one.entryId === entryId,
     );
     if (scene.seekShot && other)
-      return scene.seekShot(layer.shot, other.view.shotSecond, seconds);
+      return scene.seekShot(layer.shot, other.view.shotSecond, seconds, entryId);
   }
   if (scene.seekShot)
-    return scene.seekShot(layer.shot, readLayerTime(production, entryId, seconds), seconds);
+    return scene.seekShot(layer.shot, readLayerTime(production, entryId, seconds), seconds, entryId);
   nameUnplacedShot(
     scene,
     layer.shot,

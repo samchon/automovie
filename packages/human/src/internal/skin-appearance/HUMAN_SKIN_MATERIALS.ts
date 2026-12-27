@@ -4,7 +4,9 @@ import { HUMAN_USUAL_PIGMENTS } from "./HUMAN_USUAL_PIGMENTS";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 
 const [r, g, b]: readonly [number, number, number] = humanSkinReflectance(
-  HUMAN_USUAL_PIGMENTS.melanin, HUMAN_USUAL_PIGMENTS.eumelaninShare, HUMAN_USUAL_PIGMENTS.haemoglobin,
+  HUMAN_USUAL_PIGMENTS.melanin,
+  HUMAN_USUAL_PIGMENTS.eumelaninShare,
+  HUMAN_USUAL_PIGMENTS.haemoglobin,
 ).rgb;
 
 /**

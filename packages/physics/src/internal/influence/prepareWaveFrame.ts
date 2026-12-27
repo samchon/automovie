@@ -5,16 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
-import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { prepareFluidWaves } from "../fluid-waves/prepareFluidWaves";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { turnVector } from "./turnVector";
-
-/** Writes the frame of the surface as it lies at a place, over the frame that carries the fluid. */
-type IWaveFrame = (
-  second: number,
-  place: readonly number[],
-  frame: Float64Array,
-) => void;
 
 /**
  * Prepare how the surface of a fluid lies near a place while waves run over it.
@@ -75,3 +68,10 @@ export function prepareWaveFrame(
     }
   };
 }
+
+/** Writes the frame of the surface as it lies at a place, over the frame that carries the fluid. */
+type IWaveFrame = (
+  second: number,
+  place: readonly number[],
+  frame: Float64Array,
+) => void;

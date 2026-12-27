@@ -30,11 +30,11 @@ export function drawHumanBrowHairs(
       const y0: number = (paths[at - 3]! + paths[at - 1]!) / 2;
       const x1: number = (paths[at]! + paths[at + 2]!) / 2;
       const y1: number = (paths[at + 1]! + paths[at + 3]!) / 2;
-      const h0: number = Math.hypot(paths[at - 2]! - paths[at - 4]!, paths[at - 1]! - paths[at - 3]!) /
+      const h0: number = lengthOf(paths[at - 2]! - paths[at - 4]!, paths[at - 1]! - paths[at - 3]!) /
         2;
-      const h1: number = Math.hypot(paths[at + 2]! - paths[at]!, paths[at + 3]! - paths[at + 1]!) /
+      const h1: number = lengthOf(paths[at + 2]! - paths[at]!, paths[at + 3]! - paths[at + 1]!) /
         2;
-      const length: number = Math.hypot(x1 - x0, y1 - y0);
+      const length: number = lengthOf(x1 - x0, y1 - y0);
       if (length === 0) continue;
       const dx: number = (x1 - x0) / length;
       const dy: number = (y1 - y0) / length;
@@ -83,4 +83,8 @@ export function drawHumanBrowHairs(
     shade[at + 3] = Math.round(255 * cover);
   }
   return { width, height, shade };
+}
+
+function lengthOf(x: number, y: number): number {
+  return Math.sqrt(x * x + y * y);
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { AutoMovieHumanIrisColor } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -27,8 +28,8 @@ function globe(radius: number): number[] {
       const angle: number = (2 * Math.PI * spoke) / SPOKES;
       positions.push(
         Math.sqrt(radius * radius - mm * mm) / 1000,
-        (mm * Math.sin(angle)) / 1000,
-        (mm * Math.cos(angle)) / 1000,
+        (mm * AutoMovieGeometryMath.sin(angle)) / 1000,
+        (mm * AutoMovieGeometryMath.cos(angle)) / 1000,
       );
     }
   positions.push(-radius / 1000, 0, 0, 0, radius / 1000, 0);

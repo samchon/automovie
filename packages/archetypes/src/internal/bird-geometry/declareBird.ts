@@ -70,16 +70,20 @@ export function declareBird(
   const clearance = armShare - (1 + build.shoulderRise) * build.trunkRadius;
   const reach: Bind<number> = clearance > 0 ? lengthOf(clearance) : armChord;
   const aft: Bind<number> = {
-    operator: "min", left: difference(armChord, lead), right: reach,
+    operator: "min",
+    left: difference(armChord, lead),
+    right: reach,
   };
   const tipChord: Bind<number> = spanOf(build.tipChord * CHORD);
-  const tipLead: Bind<number> = { operator: "max", left: 0, right: difference(tipChord, reach) };
+  const tipLead: Bind<number> = {
+    operator: "max",
+    left: 0,
+    right: difference(tipChord, reach),
+  };
   const hand = (x: number): Bind<number> => ({
     operator: "+",
     left: spanOf(0.5 * x),
-    right: lengthOf(
-      -x * (build.shoulderInset * build.trunkRadius + armShare),
-    ),
+    right: lengthOf(-x * (build.shoulderInset * build.trunkRadius + armShare)),
   });
   const leg: Bind<number> = lengthOf(build.legRadius);
 
@@ -373,14 +377,13 @@ export function declareBird(
     location: params.location,
     id: params.id ?? "bird",
     name: "bird",
-    draw: clearance > 0 || build.tuck < 90 || build.stroke < 90 ? draw : {
+    draw: build.tuck < 90 || build.stroke < 90 ? draw : {
       ...draw,
       constraints: [
         ...(draw.constraints ?? []),
         {
-          terms: {},
-          minimum: -clearance,
-          open: "minimum",
+          terms: { length: clearance },
+          minimum: 0,
           reason: "The arm falls short of the designed belly clearance for a full fold and downstroke.",
         },
       ],
@@ -445,8 +448,14 @@ export function declareBird(
     physics: { mass, material: "skin", acoustic: "soft" },
   };
   if (params.detail !== "high") return model;
-  const bill: Bind<number> = lengthOf(build.bill + (1 - build.billRoot) * build.headRadius);
-  const billRing = (at: number, width: number, depth: number): Sketch.ISection<Dim> =>
+  const bill: Bind<number> = lengthOf(
+    build.bill + (1 - build.billRoot) * build.headRadius,
+  );
+  const billRing = (
+    at: number,
+    width: number,
+    depth: number,
+  ): Sketch.ISection<Dim> =>
     Sketch.section(scaled(at, bill), [
       { point: [lengthOf(width * build.billRadius), 0] },
       { point: [0, lengthOf(depth * build.billRadius)] },

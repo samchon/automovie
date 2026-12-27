@@ -6,19 +6,23 @@ import type {
 } from "@automovie/interface";
 
 import { cubicLevels } from "../least-work/cubicLevels";
-import { jointStretches } from "../least-work/jointStretches";
+import { cutJoints } from "../least-work/cutJoints";
 import { sumCubics } from "../least-work/sumCubics";
 import type { IStatedTie } from "./IStatedTie";
 
 /**
  * Isolate changes of a coordinate condition on the sum of its joint cubics. A reversal
  * between two crossings witnesses a release even when both endpoints are engaged.
+ *
+ * @param until Last second of a solver query. Keep the whole cubic containing it, so the
+ *   earlier crossings are exactly the same as in a report that reads the entire interval.
  */
 export function tieCuts(
   pieces: readonly IAutoMovieResolvedPieces[],
   { members }: IStatedTie,
   conditions: readonly IAutoMovieResolvedRig.ICondition[],
   interval: IAutoMovieMotionInterval,
+  until?: number,
 ): { readonly cuts: readonly number[]; readonly knots: ReadonlySet<number> } {
   const cuts: Set<number> = new Set();
   const knots: Set<number> = new Set();
@@ -28,7 +32,9 @@ export function tieCuts(
     const { body, coordinates } = member.use;
     const parts: readonly number[] = [...coordinates];
     const factors: readonly number[] = parts.map(() => 1);
-    for (const { start, seconds, curves } of jointStretches(pieces, body, parts, interval)) {
+    for (const part of cutJoints(pieces, body, parts, interval)) {
+      if (until !== undefined && part.start >= until) continue;
+      const { start, seconds, curves } = part.read();
       knots.add(start);
       knots.add(start + seconds);
       const cubic: Float64Array = sumCubics(curves, factors, 0);
@@ -44,7 +50,8 @@ export function tieCuts(
       }
       for (const bound of new Set([least, most]))
         if (low <= bound && bound <= high)
-          for (const offset of cubicLevels(cubic, seconds, bound)) cuts.add(start + offset);
+          for (const offset of cubicLevels(cubic, seconds, bound))
+            cuts.add(start + offset);
     }
   }
   for (const knot of knots) cuts.add(knot);

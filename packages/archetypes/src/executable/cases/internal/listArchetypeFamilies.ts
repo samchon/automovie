@@ -31,12 +31,10 @@ import { PLUMBING_INPUTS } from "./PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./SANITARY_INPUTS";
 import type {
   IAutoMovieModelBand,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelFigures,
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { BICYCLE_INPUTS } from "./BICYCLE_INPUTS";
 import { CAR_INPUTS } from "./CAR_INPUTS";
 import { CART_INPUTS } from "./CART_INPUTS";
@@ -259,18 +257,6 @@ const VARIANTS: Readonly<
   },
 };
 
-/**
- * The dimensions each family's declaration states are records that shape no
- * part, by export name; `recordedFigures.test.ts` holds their values.
- */
-const RECORDS: Readonly<Record<string, readonly string[]>> = {
-  AutoMovieArchetypeBow: ["draw"],
-  AutoMovieArchetypeCannon: ["ball"],
-  "AutoMovieArchetypeDoor/sliding": ["force"],
-  AutoMovieArchetypeSpinningRod: ["retrieve"],
-  AutoMovieArchetypeVaultingPole: ["rating"],
-};
-
 /** Complete only the measurements absent from a catalogue entry. */
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
@@ -407,19 +393,6 @@ function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>
   return Object.fromEntries(Object.entries(inputs).map(([kind, row]) => [kind, { kind, ...row }]));
 }
 
-/** Read force through the actual carried joint, separately from the frame. */
-const CONSUMERS: Readonly<Record<string, IArchetypeFamily["consumers"]>> = {
-  AutoMovieArchetypeDoor: (compiler, publication) => {
-    if (publication.model.affordances.some(({ id }) => id === "slide")) return undefined;
-    const joints = requireArchetypeFixture(compiler.model.product(publication, { type: "joints" }));
-    const hinge = joints.find(({ id }) => id === "hinge")!;
-    return requireArchetypeFixture(compiler.model.product(publication, {
-      type: "jointResistance", joint: hinge.id, channel: hinge.axes[0]!.channel,
-      site: "pull", force: publication.model.dimensions.force!,
-    }));
-  },
-};
-
 /**
  * Every published family of `AutoMovieArchetypeFamilies` that states bands, by
  * its export name; a family that states its bands for each kind is
@@ -456,8 +429,6 @@ export function listArchetypeFamilies(): Readonly<
       const base: Record<string, unknown> = { ...reference, ...SPECIMENS[name] };
       listed[name] = {
         create: (params, seed) => value.create({ ...base, ...params }, seed),
-        consumers: CONSUMERS[name],
-        records: RECORDS[name],
         BANDS: normalizeBands(bands),
       };
       continue;
@@ -471,31 +442,6 @@ export function listArchetypeFamilies(): Readonly<
       listed[`${name}/${key}`] = {
         create: (params, seed) =>
           value.create({ ...base, ...choice, ...params }, seed),
-        alternatives: modelFormsOf(value, key, { ...base, ...choice }),
-        excludes: (form, dimension, figure) => {
-          // Read shafts settle a cart's gap behind the horse, so a model that
-          // has them reports a stated one.
-          const shafts = (
-            value as { MODELS?: { shafts?: Record<string, unknown> } }
-          ).MODELS?.shafts?.[form];
-          if (dimension === "clearance" && shafts !== undefined) return true;
-          const range = (
-            value as {
-              MODELS?: {
-                ranges?: Record<
-                  string,
-                  Record<string, { minimum: number; maximum: number }>
-                >;
-              };
-            }
-          ).MODELS?.ranges?.[form]?.[dimension];
-          return (
-            range !== undefined &&
-            (figure < range.minimum || range.maximum < figure)
-          );
-        },
-        consumers: CONSUMERS[name],
-        records: RECORDS[`${name}/${key}`] ?? RECORDS[name],
         BANDS: normalizeBands(
           (nested ? bands[key] : bands) as Record<string, unknown>,
         ),
@@ -503,37 +449,6 @@ export function listArchetypeFamilies(): Readonly<
     }
   }
   return listed;
-}
-
-/**
- * One form for each read model of a kind whose family states its models'
- * figures (`MODELS.figures`): a model leaves free the dimensions its figures do
- * not give, so each dimension's bounds are checked where some model leaves it
- * free.
- */
-function modelFormsOf(
-  family: {
-    create: (
-      params?: Record<string, unknown>,
-      seed?: number,
-    ) => IAutoMovieModelDeclaration;
-  },
-  kind: string,
-  base: Record<string, unknown>,
-): IArchetypeFamily["alternatives"] {
-  const models: Record<string, unknown> | undefined = (
-    family as {
-      MODELS?: { figures?: Record<string, Record<string, unknown>> };
-    }
-  ).MODELS?.figures?.[kind];
-  if (models === undefined) return undefined;
-  return Object.fromEntries(
-    Object.keys(models).map((model: string) => [
-      model,
-      (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ ...base, model, ...params }, seed),
-    ]),
-  );
 }
 
 function isBand(

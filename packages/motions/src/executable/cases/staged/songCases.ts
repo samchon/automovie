@@ -21,6 +21,7 @@ import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
+import { circled } from "./circled";
 import { companyCase } from "./companyCase";
 import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
@@ -145,7 +146,7 @@ function sung(): IStagedCase {
     seconds: 0.3 + 0.8 + 2.5 + 0.6 + 2.5 + 1,
     things: () => [inHand.loose(AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1))],
     does: () => [
-      inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "gripped", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
+      inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "grippedWide", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
       propAct.brings("softly", BEGIN, [off(0.04, 0.8)], 2.5), propAct.brings("loudly", at("softly/end"), [off(0.1, 0.6)], 2.5), propAct.home(at("loudly/end"), "right", 0.9),
     ],
   });
@@ -164,13 +165,10 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
   const foot: number = STAND.sizes.baseDiameter / 2;
   const top = onPart("stand", "mount");
   // It tips over the edge of its base that is nearer to the singer.
-  const stands = (degrees: number, arrives: number) => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return propAct.comes(top, worldAt({ x: 0, y: height * Math.cos(angle) + foot * Math.sin(angle), z: z - foot + foot * Math.cos(angle) - height * Math.sin(angle) }), arrives);
-  };
+  const stands = (degrees: number, arrives: number) => propAct.comes(top, circled(worldAt({ x: 0, y: 0, z: z - foot }), { y: height, z: foot }, "x", -degrees), arrives);
   const holds = (side: "left" | "right", y: number): AutoMovieMotionClosing.IGrip => {
-    const grip = propAct.worked(barGrip.join(side, { on: upright(shifted(top, { y: y - height }), side), radius: STAND.sizes.upper / 2 }));
-    return { grip, closes: graspOf({ side, on: "stand" }) };
+    const radius: number = STAND.sizes.upper / 2;
+    return { grip: propAct.worked(barGrip.join(side, { on: upright(shifted(top, { y: y - height }), side), radius })), closes: graspOf({ side, on: "stand", radius }) };
   };
   const lasts: number = 2.5 + change + 2.5;
   return companyCase(`ensemble-sing-stand-${name}`, {

@@ -6,11 +6,14 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { KERB_FORMS } from "../../../internal/street-fixtures/KERB_FORMS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { KERB_BANDS } from "../../../internal/street-fixtures/KERB_BANDS";
+import { KERB_FORMS } from "../../../internal/street-fixtures/KERB_FORMS";
 import { KERB_UNITS } from "../../../internal/street-fixtures/KERB_UNITS";
 import { createKerb } from "../../../internal/street-fixtures/createKerb";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a road's kerb, or a single step on its own. */
 export namespace AutoMovieArchetypeKerb {
@@ -93,21 +96,6 @@ export namespace AutoMovieArchetypeKerb {
   }
 
   /**
-   * What every block states. The two batter dimensions go together. Without them the
-   * front is upright: the read kerb is a half battered one, but its sheet gives only
-   * the outside sizes. Only a bedded block has a `unitHeight`.
-   */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
-    location?: IAutoMovieCompilerLocation;
-
-    /** Its color in place of its form's, as `#rrggbb`. */
-    color?: string;
-
-    /** The model's id, unique in a scene; its name when absent. */
-    id?: string;
-  }
-
-  /**
    * A single raised step a foot goes up or over: a road kerb or a free-standing
    * step.
    *
@@ -130,7 +118,26 @@ export namespace AutoMovieArchetypeKerb {
     AutoMovieArchetypeKerb.Affordance,
     AutoMovieArchetypeKerb.Dimension
   > {
-    return createKerb(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createKerb(own, seed), detail, FIXTURE_DETAILS.kerb);
+  }
+
+  /**
+   * What every block states. The two batter dimensions go together. Without them the
+   * front is upright: the read kerb is a half battered one, but its sheet gives only
+   * the outside sizes. Only a bedded block has a `unitHeight`.
+   */
+  interface ISharedParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
+    location?: IAutoMovieCompilerLocation;
+
+    /** Its color in place of its form's, as `#rrggbb`. */
+    color?: string;
+
+    /** The model's id, unique in a scene; its name when absent. */
+    id?: string;
   }
 
   /** Every kind, for a caller that reads one at run time. */

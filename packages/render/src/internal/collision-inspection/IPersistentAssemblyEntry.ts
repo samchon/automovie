@@ -1,23 +1,22 @@
 import type * as THREE from "three";
 
-import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
+import type { ICollisionSceneAssembly } from "./ICollisionSceneAssembly";
 
 /**
- * Tracked rigid assembly root inside a persistent collision world.
+ * A built model inside a persistent collision world, with the groups of its parts
+ * that the world was built with.
  *
- * Stores the root and member world matrices from the last evaluation so group
- * splits and hinged contacts are recomputed only when a member moves relative
- * to its root (MuJoCo `body_weldid`, `da8449a12f4c`,
+ * Its matrices are kept as they were last read, so the groups are read again only
+ * when the model or a part moved (MuJoCo `body_weldid`, `da8449a12f4c`,
  * `src/engine/engine_collision_driver.c:517-523`).
  *
  * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the bodies welded to
  * one root
  */
-export interface IPersistentAssemblyEntry {
-  readonly root: THREE.Object3D;
-  readonly bound: readonly IBoundAssemblyPart[] | undefined;
-  readonly rootElements: Float64Array;
-  readonly memberElements: Float64Array;
-  /** Whether some of its parts moved apart since build. */
-  readonly hinged: boolean;
+export interface IPersistentAssemblyEntry extends ICollisionSceneAssembly {
+  /** Every part, group after group. */
+  readonly parts: readonly THREE.Object3D[];
+
+  /** The world matrices of the model and then of each part. */
+  readonly elements: Float64Array;
 }

@@ -28,8 +28,18 @@ export const UNDERWEAR_COVERAGE: IAutoMovieGarmentCoverage = {
           bounds: [
             { type: "beyond", from: HIPS, to: SHOULDERS, share: 0.62 },
             { type: "before", from: HIPS, to: SHOULDERS, share: 0.8 },
-            { type: "before", from: SHOULDERS, to: ["leftUpperArm"], share: 0.75 },
-            { type: "before", from: SHOULDERS, to: ["rightUpperArm"], share: 0.75 },
+            {
+              type: "before",
+              from: SHOULDERS,
+              to: ["leftUpperArm"],
+              share: 0.75,
+            },
+            {
+              type: "before",
+              from: SHOULDERS,
+              to: ["rightUpperArm"],
+              share: 0.75,
+            },
           ],
         },
       ],

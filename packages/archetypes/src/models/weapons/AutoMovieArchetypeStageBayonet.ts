@@ -6,6 +6,7 @@ import type {
 import { STAGE_BAYONET_COLORS } from "../../internal/stage-prop-geometry/STAGE_BAYONET_COLORS";
 import { STAGE_BAYONET_SIZES } from "../../internal/stage-prop-geometry/STAGE_BAYONET_SIZES";
 import { createStageBayonetArchetype } from "../../internal/stage-prop-geometry/createStageBayonetArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a socket bayonet for a musket. */
 export namespace AutoMovieArchetypeStageBayonet {
@@ -65,7 +66,7 @@ export namespace AutoMovieArchetypeStageBayonet {
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_BAYONET_COLORS;
 
   /** The scene id and the barrel it goes over. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

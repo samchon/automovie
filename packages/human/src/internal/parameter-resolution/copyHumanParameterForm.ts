@@ -21,7 +21,9 @@ export function copyHumanParameterForm(
   errors: IAutoMovieHumanError[],
 ): unknown {
   const refuse = (expected: string): undefined => {
-    errors.push(humanParameterError("syntax", path, expected, "Invalid field."));
+    errors.push(
+      humanParameterError("syntax", path, expected, "Invalid field."),
+    );
     return undefined;
   };
   if (typeof form === "string")
@@ -45,22 +47,28 @@ export function copyHumanParameterForm(
     return refuse("an object");
   const source: Readonly<Record<string, unknown>> = value as Readonly<Record<string, unknown>>;
   if ("named" in form)
-    return Object.freeze(Object.fromEntries(Object.entries(source).map(([key, item]): [string, unknown] =>
+    return Object.freeze(Object.fromEntries(Object.entries(source).map((
+      [key, item],
+    ): [string, unknown] =>
       [key, copyHumanParameterForm(item, form.named, `${path}.${key}`, errors)])));
   for (const key of Object.keys(source))
     if (!Object.hasOwn(form.fields, key))
       errors.push(humanParameterError("syntax", `${path}.${key}`, "no such field", "Unknown field."));
-  return Object.freeze(Object.fromEntries(
-    Object.entries(form.fields).flatMap(([key, field]): [string, unknown][] => {
-      const copied: unknown = copyHumanParameterForm(
-        Object.hasOwn(source, key) ? source[key] : undefined,
-        field,
-        `${path}.${key}`,
-        errors,
-      );
-      return copied === undefined ? [] : [[key, copied]];
-    }),
-  ));
+  return Object.freeze(
+    Object.fromEntries(
+      Object.entries(form.fields).flatMap(
+        ([key, field]): [string, unknown][] => {
+          const copied: unknown = copyHumanParameterForm(
+            Object.hasOwn(source, key) ? source[key] : undefined,
+            field,
+            `${path}.${key}`,
+            errors,
+          );
+          return copied === undefined ? [] : [[key, copied]];
+        },
+      ),
+    ),
+  );
 }
 
 function isWords(

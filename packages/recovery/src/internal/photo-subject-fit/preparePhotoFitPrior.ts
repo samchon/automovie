@@ -19,7 +19,7 @@ export function preparePhotoFitPrior(
   const covariance: readonly (readonly number[])[] = priorCovariance ?? known.map((
     j: number,
   ): number[] =>
-    known.map((k: number): number => (k === j ? parameters[j]!.prior!.deviation ** 2 : 0)));
+    known.map((k: number): number => (k === j ? (parameters[j]!.prior!.deviation * parameters[j]!.prior!.deviation) : 0)));
   if (
     covariance.length !== known.length ||
     covariance.some((

@@ -34,15 +34,21 @@ export function nearestOnSegments(
   if (aa === 0) second = bb === 0 ? 0 : inside(bf / bb);
   else if (bb === 0) first = inside(-af / aa);
   else {
-    const across: number = aa * bb - ab * ab;
-    first =
-      across > PARALLEL * aa * bb ? inside((ab * bf - af * bb) / across) : 0;
+    // Subtracting the squared dot product from aa * bb loses shallow crossings.
+    const normal = V.cross(along, beside);
+    const scale = Math.max(
+      Math.abs(normal.x),
+      Math.abs(normal.y),
+      Math.abs(normal.z),
+    );
+    if (scale > 0) {
+      const unit = V.scale(normal, 1 / scale);
+      first =
+        inside(V.dot(V.cross(beside, from), unit) / V.dot(unit, unit) / scale);
+    }
     const free: number = (ab * first + bf) / bb;
     second = inside(free);
     if (free !== second) first = inside((ab * second - af) / aa);
   }
   return [V.addScaled(a, along, first), V.addScaled(c, beside, second)];
 }
-
-/** Square of the sine below which two segments count as parallel. */
-const PARALLEL: number = 1e-12;

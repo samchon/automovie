@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
@@ -119,7 +122,8 @@ export function bakeHumanNailGloss(
         rb = bareRoughness[sb]!;
         rc = bareRoughness[sc]!;
         bare = na === 0 && nb === 0 && nc === 0;
-        constant = plainPass && bare && oa === ob && ob === oc && ra === rb && rb === rc;
+        constant =
+          plainPass && bare && oa === ob && ob === oc && ra === rb && rb === rc;
         if (constant) {
           constantRough = Math.round(255 * ra);
           constantOil = Math.round(255 * oa);

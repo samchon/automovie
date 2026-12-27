@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
 
@@ -42,14 +43,14 @@ export function measureRecoveryFlatSteps(
       const p: AutoMovieVector3Tuple[] = skin.triangles[face]!.map(
         (i: number): AutoMovieVector3Tuple => skin.vertices[i]!,
       );
-      area += Math.hypot(...AutoMovieGeometrySolidVector.cross(
+      area += recoveryNorm(AutoMovieGeometrySolidVector.cross(
         AutoMovieGeometrySolidVector.sub(p[1]!, p[0]!),
         AutoMovieGeometrySolidVector.sub(p[2]!, p[0]!),
       )) / 2;
       for (const [k, edge] of keys(face).entries())
         if (edges.get(edge)!.length === 1)
           border +=
-            Math.hypot(...AutoMovieGeometrySolidVector.sub(p[(k + 1) % 3]!, p[k]!));
+            recoveryNorm(AutoMovieGeometrySolidVector.sub(p[(k + 1) % 3]!, p[k]!));
     }
     if (border > 0) widest = Math.max(widest, (2 * area) / border);
   }

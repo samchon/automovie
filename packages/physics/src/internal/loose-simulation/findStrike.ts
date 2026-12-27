@@ -1,23 +1,24 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseGap } from "./ILooseGap";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
-import { readMeets } from "./readMeets";
+import { placeLooseLinks } from "./placeLooseLinks";
+import { readMeetGaps } from "./readMeetGaps";
 import { stepLoose } from "./stepLoose";
 
 /** Least share of a step that goes by before an impact, guaranteeing forward clock progress while honoring tight distance tolerances. */
 const LEAST: number = 1 / 1_048_576;
-
-/** Maximum refinement attempts after the initial secant estimate if curved motion misses or overshoots distance tolerance. */
-const MAX_REFINE: number = 10;
 
 /**
  * Make the step that ends where two solids first strike each other.
  *
  * In a small step two solids near each other evenly, so their distance at its begin and their depth at its end
  * tell the second of the touch. The step is made once more up to there, while nothing pushes that
- * was not in touch before. It aims at a depth of half of the tolerance, so that they do touch.
+ * was not in touch before. It aims at a depth of half of the tolerance, so that they do touch. A step
+ * that ends no deeper than the tolerance ends at the touch already and stays whole, so a run that is
+ * made again up to a strike ends at that strike.
  *
  * @param end A second at which they overlap.
  * @param budget Operations that are left. They are counted down.
@@ -44,14 +45,13 @@ export function findStrike(
   const depths: Map<ILooseHit["meet"], number> = new Map();
   for (const { meet, sinks, strikes } of whole.hits)
     if (strikes) depths.set(meet, Math.max(depths.get(meet) ?? 0, sinks));
-  const near = readMeets(
-    one,
-    [...depths.keys()],
-    from.places,
-    from.rigids,
-    second,
-    from.spots,
-  );
+  const near: readonly ILooseGap[] = depths.size > 0
+    ? readMeetGaps(
+        one,
+        [...depths.keys()],
+        placeLooseLinks(one, from.places, from.rigids, second),
+      )
+    : [];
   const share: number = near.reduce((least, { meet, gap }) => {
     const depth: number = depths.get(meet)!;
     return gap >= 0 && gap + depth > 0
@@ -65,7 +65,7 @@ export function findStrike(
     return most;
   };
   const wholeSinks: number = maxSinks(whole);
-  if (share >= 1 && wholeSinks <= one.distance) return whole;
+  if (wholeSinks <= one.distance) return whole;
   const duration: number = end - second;
   let low: number = 0;
   let high: number = 1;
@@ -94,7 +94,9 @@ export function findStrike(
       if (
         low === 0 &&
         trialShare < high &&
-        (high * readSinks - trialShare * bestSinks) / (high - trialShare) > one.distance
+        (high * readSinks -
+          trialShare * bestSinks) / (high -
+          trialShare) > one.distance
       )
         break;
       if (readSinks < bestSinks) {
@@ -116,3 +118,6 @@ export function findStrike(
   }
   return best;
 }
+
+/** Maximum refinement attempts after the initial secant estimate if curved motion misses or overshoots distance tolerance. */
+const MAX_REFINE: number = 10;

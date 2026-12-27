@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CRICKET_WICKET_REFERENCE } from "../../../internal/sport-implements/CRICKET_WICKET_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import{ CRICKET_WICKET_REFERENCE } from "../../../internal/sport-implements/CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "../../../internal/sport-implements/CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_UNITS } from "../../../internal/sport-implements/CRICKET_WICKET_UNITS";
-import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A cricket wicket: three stumps with two bails on them. */
 export namespace AutoMovieArchetypeCricketWicket {
@@ -21,6 +24,8 @@ export namespace AutoMovieArchetypeCricketWicket {
    * of its own that leaves the wicket (`leftBailOff`, `rightBailOff`) when it is
    * broken.
    *
+   * Use `detail: "high"` for turned bails and stumps with a broken foot edge.
+   *
    * @param params The kind of wicket and any size the author states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
    * @returns The model declaration.
@@ -32,7 +37,12 @@ export namespace AutoMovieArchetypeCricketWicket {
     AutoMovieArchetypeCricketWicket.Affordance,
     AutoMovieArchetypeCricketWicket.Dimension
   > {
-    return createCricketWicketArchetype(params, seed);
+    const { detail, ...wicket } = params;
+    return dressModel(
+      createCricketWicketArchetype(wicket, seed),
+      detail,
+      SPORT_DRESSES.cricketWicket,
+    );
   }
 
   /**
@@ -122,9 +132,10 @@ export namespace AutoMovieArchetypeCricketWicket {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.cricketWicket;
 
   /** The parameters: the kind, and any dimension that kind leaves open. */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "grooveFoot" | "grooveTop">, number>
-  > {
+  export interface IParams
+    extends
+      Partial<Record<Exclude<Dimension, "grooveFoot" | "grooveTop">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

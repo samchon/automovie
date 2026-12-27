@@ -1,5 +1,5 @@
-import type { IAutoMovieRecoveryOpenContinuationEdge } from "../geometry/IAutoMovieRecoveryOpenContinuationEdge";
 import type { IAutoMovieRecoveryOpenCurveTip } from "../curve/IAutoMovieRecoveryOpenCurveTip";
+import type { IAutoMovieRecoveryOpenContinuationEdge } from "../geometry/IAutoMovieRecoveryOpenContinuationEdge";
 import type { IAutoMovieRecoveryOpenArcAddress } from "./IAutoMovieRecoveryOpenArcAddress";
 
 /**

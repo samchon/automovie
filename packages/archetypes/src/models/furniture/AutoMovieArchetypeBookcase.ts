@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeBookcase {
    */
   export type IParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "colors" | "shelves" | Dimension
+    "location" | "id" | "colors" | "detail" | "shelves" | Dimension
   >;
 
   /** Reference empty mass in kilograms. */

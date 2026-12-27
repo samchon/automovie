@@ -54,18 +54,51 @@ export function dressHumanHair(
   preparedBody?: IHumanHairBody,
 ): IHumanHairStrands {
   const centre: AutoMovieVector3Tuple = cranium.centre;
-  const body: IHumanHairBody = preparedBody ?? prepareHumanHairBody(skin, centre, cranium.neck);
+  const body: IHumanHairBody = preparedBody ??
+    prepareHumanHairBody(skin, centre, cranium.neck);
   const points: number = countHumanHairDesignPoints(design, length, helix);
-  const full: boolean = design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
+  const full: boolean = design.locks.every((
+    lock: IAutoMovieHumanHairLock,
+  ): boolean =>
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < HUMAN_HAIR_STANDING);
   const winds: boolean = helix !== null && helix.pitch <= STRIP;
-  const cap: number = full ? (winds ? Math.min(vertices, COIL_VERTICES) : vertices) : Math.min(vertices, RIBBON_VERTICES);
+  const cap: number = full
+    ? winds
+      ? Math.min(vertices, COIL_VERTICES)
+      : vertices
+    : Math.min(vertices, RIBBON_VERTICES);
   const budget: number = Math.min(MAX_GUIDES, Math.floor(cap / (2 * points)));
-  const grow = (picked: IHumanPickedHairRoots, prior?: IHumanHairStrands): IHumanHairStrands =>
-    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix, fibre, prior);
+  const grow = (
+    picked: IHumanPickedHairRoots,
+    prior?: IHumanHairStrands,
+  ): IHumanHairStrands =>
+    growHumanHairDesign(
+      design,
+      { centre, height: cranium.height },
+      shell,
+      body,
+      picked,
+      points,
+      length,
+      helix,
+      fibre,
+      prior,
+    );
   return full
-    ? fillHumanHair(roots, Math.min(Math.round(roots.count / Math.min(1, share)), budget), showHumanHairDesign(design, roots, centre), centre, Math.min(1, share), grow)
-    : grow(gatherHumanHairRoots(roots, pickHumanHairRoots(roots, Math.min(roots.count, budget), (): number => 0)));
+    ? fillHumanHair(
+        roots,
+        Math.min(Math.round(roots.count / Math.min(1, share)), budget),
+        showHumanHairDesign(design, roots, centre),
+        centre,
+        Math.min(1, share),
+        grow,
+      )
+    : grow(
+        gatherHumanHairRoots(
+          roots,
+          pickHumanHairRoots(roots, Math.min(roots.count, budget)),
+        ),
+      );
 }
 
 /** Shortest hair that lies over other hair as a sheet, metres. */

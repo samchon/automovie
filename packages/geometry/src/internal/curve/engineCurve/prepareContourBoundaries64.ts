@@ -37,7 +37,6 @@ export function prepareContourBoundaries64<
   register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
   prepareSlit: (rings: R[], selection: number[]) => void,
   toleranceMm: number,
-  observeWork: boolean,
 ): IAutoMoviePrepareContourBoundaries64.IResult<G> {
   const interactions: Map<G, IPrepareContourBoundaries64InteractionsEntry> =
     new Map();
@@ -70,7 +69,6 @@ export function prepareContourBoundaries64<
                 leaf,
                 register,
                 toleranceMm,
-                observeWork,
               );
             const after: IAutoMovieRefineContourInteractions64.IResult =
               refineContourInteractions64(
@@ -79,7 +77,6 @@ export function prepareContourBoundaries64<
                 leaf,
                 register,
                 toleranceMm,
-                observeWork,
               );
             if (group.a.length > 1)
               observations.push({

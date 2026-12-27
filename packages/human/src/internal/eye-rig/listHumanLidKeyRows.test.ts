@@ -3,6 +3,21 @@ import { test } from "vitest";
 
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 import { listHumanLidShares } from "./listHumanLidShares";
+import { listHumanLidStops } from "./listHumanLidStops";
+
+test("a silent blink and squint leave the next active channels in charge of the lids", () => {
+  const rows = listHumanLidStops("left", [
+    { channel: "eyeDroopLeft", joint: "leftUpperLid", flexion: 15, twist: 0, abduction: 0 },
+    { channel: "eyeWideLeft", joint: "leftUpperLid", flexion: -60, twist: 0, abduction: 0 },
+    { channel: "cheekSquintLeft", joint: "leftLowerLid", flexion: -3, twist: 0, abduction: 0 },
+    { channel: "eyeBlinkRight", joint: "rightUpperLid", flexion: 30, twist: 0, abduction: 0 },
+  ], 30);
+  assert.deepEqual(rows, [
+    { channel: "eyeDroop", lid: "upper", levels: [0.5, 1] },
+    { channel: "eyeWide", lid: "upper", levels: [0.125, 0.25, 0.375, 0.5] },
+    { channel: "cheekSquint", lid: "lower", levels: [0.5, 1] },
+  ]);
+});
 
 test("each lid is keyed by the channel that moves it farthest each way", (): void => {
   assert.deepEqual(listHumanLidKeyRows(), [

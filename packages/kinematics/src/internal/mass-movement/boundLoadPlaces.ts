@@ -66,7 +66,10 @@ export function boundLoadPlaces(
     };
   const sides: ILevelSide[] = corners.map((from, index) => {
     const to: ILoadPlace = corners[(index + 1) % corners.length]!;
-    const length: number = AutoMovieGeometryMath.hypot(to.x - from.x, to.z - from.z);
+    const length: number = AutoMovieGeometryMath.hypot(
+      to.x - from.x,
+      to.z - from.z,
+    );
     const x: number = (to.z - from.z) / length;
     const z: number = (from.x - to.x) / length;
     return {

@@ -10,11 +10,12 @@ import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 export const HUMAN_TAPE_LAW: IHumanMeasureLaw<Pick<IAutoMovieHumanParameters, "body">> = {
   fields: [
     "waistCircumference", "waistBreadth", "waistDepth",
+    "hipCircumference", "hipBreadth", "buttockDepth",
     "wristCircumference", "wristSkinBreadth", "wristDepth",
     "forearmCircumference", "forearmBreadth", "forearmDepth",
     "crotchLength", "posteriorCrotchLength", "chestCircumference", "chestBreadth",
     "stature", "cervicaleHeight", "sideNeckPointHeight", "suprasternaleHeight", "acromialHeight", "axillaHeight",
-    "waistHeight", "glutealFurrowHeight", "midpatellaHeight", "calfHeight", "inseam",
+    "waistHeight", "buttockHeight", "glutealFurrowHeight", "midpatellaHeight", "calfHeight", "inseam",
   ].map((key: string): string[] => ["body", "anatomy", key]),
   judge: ({ body }: Pick<IAutoMovieHumanParameters, "body">): string | null => {
     const errors: IAutoMovieHumanError[] = [];

@@ -68,6 +68,26 @@ test("whoever draws a rig and whoever moves it read the same laws", (): void => 
   assert.deepEqual(numberRig(rig), { rig, links: layout.links, coordinates, couplings });
 });
 
+test("a coordinate stands in a sum once by itself and once for each that multiplies it", (): void => {
+  type Term = Extract<IAutoMovieRigCoupling, { type: "sum" }>["terms"][number];
+  const lever: Term = { coordinate: { of: "lever" }, factor: 40 };
+  const yields: Term = { ...lever, factor: -40, times: { of: "slide" } };
+  const bent: Term = { ...lever, factor: 1, table: { rows: [{ at: 0, value: 0 }, { at: 1, value: 5 }] } };
+  const read = (least: number, ...terms: readonly Term[]): readonly unknown[] => {
+    const report = openReport();
+    readRigLaws(rigOf({ type: "sum", id: "sum", range: { least, most: least }, terms: [{ coordinate: { of: "flap" }, factor: -1 }, ...terms] }), report);
+    return report.errors.map(({ kind, reason }) => [kind, reason]);
+  };
+  assert.deepEqual(read(0, lever, yields), []);
+  assert.deepEqual(read(0, lever, bent), []);
+  // The lever gives 40 at most and the slide of -0.2 adds a fifth of that, so no pose gives 49.
+  assert.deepEqual(read(47, lever, yields), []);
+  assert.deepEqual(read(49, lever, yields), [["conflict", "No pose reaches the range of the sum."]]);
+  const twice = [["duplicate", '"lever" stands in the sum already.']];
+  assert.deepEqual(read(0, lever, lever), twice);
+  assert.deepEqual(read(0, lever, yields, yields), twice);
+});
+
 test("a law beyond its follower is refused, also while it binds for a while alone", (): void => {
   const beyond = [["conflict", "No value of the coupling can be taken."]];
   for (const law of [table(100, 120), table(-40, -20)]) {

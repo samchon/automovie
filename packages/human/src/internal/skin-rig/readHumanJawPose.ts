@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanPreparedSkinJaw,
@@ -25,15 +26,31 @@ export function readHumanJawPose(
   pose: IAutoMovieHumanJawPose,
 ): IAutoMovieHumanJawArticulation {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const opening: number = reachHumanJaw("The opening", pose.opening ?? 0, 0, jaw.travel, notes);
-  const lateral: number = reachHumanJaw(
-    "The shift to the left", pose.lateralExcursion ?? 0, 0 - jaw.lateral, jaw.lateral, notes,
+  const opening: number = reachHumanJaw(
+    "The opening",
+    pose.opening ?? 0,
+    0,
+    jaw.travel,
+    notes,
   );
-  const forward: number = reachHumanJaw("The protrusion", pose.protrusion ?? 0, 0, jaw.protrusion, notes);
+  const lateral: number = reachHumanJaw(
+    "The shift to the left",
+    pose.lateralExcursion ?? 0,
+    0 - jaw.lateral,
+    jaw.lateral,
+    notes,
+  );
+  const forward: number = reachHumanJaw(
+    "The protrusion",
+    pose.protrusion ?? 0,
+    0,
+    jaw.protrusion,
+    notes,
+  );
   return {
     flexion: opening === jaw.travel
       ? jaw.flexionLimit
-      : 2 * Math.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
+      : 2 * AutoMovieGeometryMath.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
     jawForward: jaw.protrusion ? forward / jaw.protrusion : 0,
     jawLeft: lateral > 0 ? lateral / jaw.lateral : 0,
     jawRight: lateral < 0 ? -lateral / jaw.lateral : 0,

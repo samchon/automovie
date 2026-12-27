@@ -15,10 +15,6 @@ import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
-type Dimension = AutoMovieArchetypeHairClip.Dimension;
-type Affordance = AutoMovieArchetypeHairClip.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A springy arch standing on its two tips, open between them.
  *
@@ -118,3 +114,7 @@ export function createHeadband(
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypeHairClip.Dimension;
+type Affordance = AutoMovieArchetypeHairClip.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

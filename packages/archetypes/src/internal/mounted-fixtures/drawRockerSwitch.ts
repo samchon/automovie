@@ -8,8 +8,6 @@ import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_LIMITS } from "./SWITCH_LIMITS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
 
-type Dimension = AutoMovieArchetypeSwitch.Dimension;
-
 /** The sizes of a rocker switch. */
 export function drawRockerSwitch(
   params: AutoMovieArchetypeSwitch.IParams,
@@ -43,9 +41,18 @@ export function drawRockerSwitch(
     ],
     choices: {
       parts: foreignSizes(SWITCH_UNITS, [
-        "height", "size", "width", "tilt", "tiltDip", "faceDepth", "plateDepth",
-        "margin", "mass",
+        "height",
+        "size",
+        "width",
+        "tilt",
+        "tiltDip",
+        "faceDepth",
+        "plateDepth",
+        "margin",
+        "mass",
       ]),
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSwitch.Dimension;

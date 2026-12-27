@@ -10,10 +10,12 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
 import { BED_COLORS } from "./BED_COLORS";
 import { BED_CORNERS } from "./BED_CORNERS";
+import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
@@ -23,7 +25,7 @@ import { drawBed } from "./drawBed";
  * one ends at the stile of a ladder, whose rungs reach to the foot's post.
  */
 export function createBunkBedArchetype(
-  params: AutoMovieArchetypeBunkBed.IParams,
+  { detail, ...params }: AutoMovieArchetypeBunkBed.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBunkBed.Affordance,
@@ -106,7 +108,7 @@ export function createBunkBedArchetype(
     spacing: { most: build.rungSpacing },
   };
 
-  return {
+  return dressModel<AutoMovieArchetypeBunkBed.Affordance, IBedInputs.Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "bed",
@@ -259,5 +261,5 @@ export function createBunkBedArchetype(
       acoustic: "soft",
       rests: "wood",
     },
-  };
+  }, detail, BED_DRESS.bunk);
 }

@@ -11,10 +11,25 @@ export function liesOver(
   matters: readonly Pick<ILooseMatter, "index" | "declared">[],
 ): ReadonlySet<number> {
   const count: number = matters.length;
+  const names = new Map<number, Map<string, number[]>>();
+  for (const [number, { index, declared }] of matters.entries()) {
+    let own = names.get(index);
+    if (!own) {
+      own = new Map();
+      names.set(index, own);
+    }
+    const previous = own.get(declared.id);
+    if (previous) previous.push(number);
+    else own.set(declared.id, [number]);
+  }
   const below: readonly (readonly number[])[] = matters.map(
-    ({ index, declared }) => (declared.type === "sheet" && declared.over
-      ? matters.flatMap((other, number) => (other.index === index && declared.over!.includes(other.declared.id) ? [number] : []))
-      : []),
+    ({ index, declared }) => {
+      if (declared.type !== "sheet" || !declared.over) return [];
+      const own = names.get(index)!;
+      return [...new Set(declared.over)].flatMap((id) => own.get(id) ?? []).sort(
+        (a, b) => a - b,
+      );
+    },
   );
   const found: Set<number> = new Set();
   for (const upper of matters.keys()) {

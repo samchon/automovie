@@ -23,18 +23,30 @@ export function prepareLocateHumanSkinPoint(mesh: {
   owners: readonly string[];
   indices: ArrayLike<number>;
 }): (coord: IAutoMovieHumanMaterialCoordinate) => IAutoMovieHumanSkinPoint {
+  let regions: Map<string, number> | undefined;
   let locate:
     | ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareLocateChartPoint>
     | undefined;
   return (
     { owner, station, phase }: IAutoMovieHumanMaterialCoordinate,
   ): IAutoMovieHumanSkinPoint => {
+    // Snapshot the names with the chart. Preserve the first occurrence
+    // for repeated names and let Geometry wrap both rows and requests.
+    if (!regions) {
+      regions = new Map();
+      mesh.owners.forEach((name, index) => {
+        if (!regions!.has(name)) regions!.set(name, index);
+      });
+    }
+    const region = regions.get(owner);
+    if (region === undefined)
+      throw new Error(`IAutoMovieHumanPreparedSkin.locate: no triangle of surface owner "${owner}"`);
     locate ??= AutoMovieGeometryMeshInspectionOperations.prepareLocateChartPoint(
       mesh,
       2 * Math.PI,
     );
     const point: IAutoMovieHumanSkinPoint | null = locate(
-      mesh.owners.indexOf(owner),
+      region,
       station,
       phase,
     );

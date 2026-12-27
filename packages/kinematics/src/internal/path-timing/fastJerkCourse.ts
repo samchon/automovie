@@ -33,11 +33,16 @@ export function fastJerkCourse(
     greatest,
     Math.min(
       limits.speed,
-      greatest + AutoMovieGeometryMath.pow(length ** 2 * limits.jerk, 1 / 3),
+      // Even instantaneous changes in acceleration cannot exceed the
+      // constant-acceleration speed over this distance. This keeps the
+      // search interval local when the jerk limit is very large.
+      Math.sqrt(start * start + 2 * limits.gain * length),
+      Math.sqrt(end * end + 2 * limits.braking * length),
+      greatest + AutoMovieGeometryMath.pow((length * length) * limits.jerk, 1 / 3),
     ),
   );
-  if (jerkCourse(limits, stretch, highest).way <= length)
-    return jerkCourse(limits, stretch, highest);
+  const full = jerkCourse(limits, stretch, highest);
+  if (full.way <= length) return full;
   return jerkCourse(limits, stretch, AutoMovieGeometryMath.bracketedBisection(
     (speed: number): boolean => jerkCourse(limits, stretch, speed).way <= length,
     greatest, highest, highest * ROOT_CLOSENESS, "lower",

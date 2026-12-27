@@ -9,6 +9,6 @@ export interface IStandingContact {
   /** Its value along `+Z`, metres. */
   readonly z: number;
 
-  /** Its turn about `+Y`, degrees, or not a number when nothing tells it. */
-  readonly turn: number;
+  /** Its turn about `+Y`, degrees, or `null` when nothing tells it. */
+  readonly turn: number | null;
 }

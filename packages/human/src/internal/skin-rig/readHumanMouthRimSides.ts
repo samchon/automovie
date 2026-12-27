@@ -3,6 +3,7 @@ import type { IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { splitHumanOpeningRim } from "./splitHumanOpeningRim";
 import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
+import { visitHumanRimEdges } from "./visitHumanRimEdges";
 
 /**
  * Identify the two lips by the boundary of the mouth.
@@ -50,22 +51,22 @@ export function readHumanMouthRimSides(
     });
     return sides;
   }
-  const [a, b] = paths.map(rise) as [number, number];
+  // Sum each path's rises in face order, sharing the second pass over the skin.
+  const first: ReadonlySet<number> = new Set(paths[0]);
+  const second: ReadonlySet<number> = new Set(paths[1]);
+  let a: number = 0;
+  let b: number = 0;
+  visitHumanRimEdges(indices, (p: number, q: number, r: number): void => {
+    const onFirst: boolean = first.has(p) && first.has(q) && !first.has(r);
+    const onSecond: boolean = second.has(p) && second.has(q) && !second.has(r);
+    if ((!onFirst && !onSecond) || lining[coordinates[3 * r]!] === 1) return;
+    const rise: number =
+      2 * positions[3 * r + 1]! - positions[3 * p + 1]! - positions[3 * q + 1]!;
+    if (onFirst) a += rise;
+    if (onSecond) b += rise;
+  });
   const [upper, lower] = a >= b ? paths : [paths[1], paths[0]];
   for (const v of lower) sides[v] = -1;
   for (const v of upper) sides[v] = 1;
   return sides;
-
-  /** How high the triangles of the skin along a rim stand over it, summed. */
-  function rise(path: readonly number[]): number {
-    const own: ReadonlySet<number> = new Set(path);
-    let sum: number = 0;
-    for (let t: number = 0; t < indices.length; t += 3)
-      for (let k: number = 0; k < 3; ++k) {
-        const [p, q, r] = [indices[t + k]!, indices[t + (k + 1) % 3]!, indices[t + (k + 2) % 3]!];
-        if (!own.has(p) || !own.has(q) || own.has(r) || lining[coordinates[3 * r]!] === 1) continue;
-        sum += 2 * positions[3 * r + 1]! - positions[3 * p + 1]! - positions[3 * q + 1]!;
-      }
-    return sum;
-  }
 }

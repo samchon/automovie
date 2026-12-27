@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { IBedInputs } from "./IBedInputs";
 
-
 /** What the undercarriage of a care bed is laid out from. */
 export interface IDeclareCareUndercarriageProps {
   /** Its casters, chassis and columns. */

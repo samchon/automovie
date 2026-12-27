@@ -5,7 +5,8 @@ export function secondsWithin(
   { start, end }: IAutoMovieMotionInterval,
   bends: Iterable<number>,
 ): readonly number[] {
-  return Array.from(new Set([start, ...[...bends].filter((second) => start < second && second < end), end])).sort(
-    (a, b) => a - b,
-  );
+  const seconds: Set<number> = new Set([start, end]);
+  for (const second of bends)
+    if (start < second && second < end) seconds.add(second);
+  return Array.from(seconds).sort((a, b) => a - b);
 }

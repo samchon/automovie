@@ -1,5 +1,3 @@
-import type { IIncrementalLdlAddResult } from "./IIncrementalLdlAddResult";
-
 /**
  * Caller-owned incremental `L D L^T` factorization of an active-set Gram matrix
  * `G = M_W M_W^T + diag(rho)` supporting O(k^2) row addition with pivot
@@ -21,17 +19,25 @@ export interface IIncrementalLdlFactor {
   /** Diagonal pivot vector `D` (`D[0..activeCount - 1]`). */
   readonly D: Float64Array;
 
-  /** Reset active count to zero while retaining preallocated typed arrays. */
-  reset(): void;
+  /**
+   * Take all rows out and keep the memory, for rows of another length where `dimension`
+   * states one up to `maxDimension`.
+   */
+  reset(dimension?: number): void;
 
   /**
    * Append a constraint row `m` (with optional soft-slack diagonal `rho >= 0`)
    * in O(k^2), performing DAQP pivot refinement when rounding may dominate.
+   *
+   * @param first First column that is not zero, where the caller knows it.
+   * @param last Last column that is not zero. Only the columns that two rows share are multiplied.
    */
   addRow(
     row: readonly number[] | Float64Array,
     rho?: number,
-  ): IIncrementalLdlAddResult;
+    first?: number,
+    last?: number,
+  ): void;
 
   /**
    * Remove active row `index` in O(k^2) in place via Gill (1974) Algorithm C1.

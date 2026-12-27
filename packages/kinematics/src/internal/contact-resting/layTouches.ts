@@ -23,19 +23,23 @@ export function layTouches(props: ILegRead & {
   readonly leg: ILeg;
   readonly touches: readonly IFoundTouch[];
 }): IAutoMovieStagingResult<ILaid> {
-  const { passes, staging, reads, leg } = props;
+  const { passes, staging, reads, demand, leg } = props;
+  const kept: Pick<ILegRead, "demand"> = demand === undefined ? {} : { demand };
   const { staging: laid, touches, seconds }: ReturnType<typeof appendTouches> = appendTouches(
     staging,
     props.touches,
   );
   if (laid === staging)
-    return { success: true, value: { staging, reads, leg, touches } };
+    return { success: true, value: { staging, reads, ...kept, leg, touches } };
 
   const passed: Map<string, number> = new Map(leg.passed);
-  const keys: readonly string[] = momentKeys(laid);
+  // The moments of a touch hang on no other one, so they are named without the declared ones.
+  const keys: readonly string[] = momentKeys({
+    moments: laid.moments.slice(staging.moments.length),
+    durations: [],
+  });
   for (const [index, second] of seconds.entries())
-    if (second <= leg.second)
-    passed.set(keys[staging.moments.length + index]!, second);
+    if (second <= leg.second) passed.set(keys[index]!, second);
   const found: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(
     `${staging.staging.id}/touches`,
     { staging: laid },
@@ -46,6 +50,7 @@ export function layTouches(props: ILegRead & {
         value: {
           staging: laid,
           reads: found.value,
+          ...kept,
           leg: { ...leg, passed },
           touches,
         },

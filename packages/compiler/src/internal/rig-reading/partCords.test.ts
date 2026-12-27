@@ -149,6 +149,7 @@ describe("A long limp part of a model", (): void => {
     const { cord: printed } = read({ ...line, solids: { "#0": line.solids["#0"]!, "#1": line.solids["#1"]! } });
     assert.deepEqual([printed.carries![0]!.mass, printed.carries![0]!.reach, printed.carries![0]!.bends], [undefined, undefined, true]);
     assert.ok(nclose(printed.density / cord.density, 2, 1e-9));
+    assert.deepEqual(printed.rest, cord.rest);
     assert.ok(AutoMovieGeometryVector3.distance(mean(cord.carries![0]!.points), { x: 0.5, y: 1, z: 0 }) < 1e-9);
     const [knot, mark] = ["knot", "mark"].map((id) => rig.sites!.find((site) => site.id === id)!.on);
     assert.equal(knot!.type, "link");

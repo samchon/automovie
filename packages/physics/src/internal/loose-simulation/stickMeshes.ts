@@ -35,6 +35,8 @@ export function stickMeshes(
   const { one, meshes: { crosses, walls }, sweep, from, frames, radii, glues, touches, laps, loosened, unlapped } = run;
   const { solids, matters, owners, meshes } = one;
   const { places } = sweep;
+  if (glues.length === 0 && !pairs.some(({ rule }) => rule.kind === "sticks"))
+    return;
   const near: ReadonlyMap<number, number> = new Map(
     pairs.map(({ slot }, index) => [slot, index]),
   );
@@ -49,7 +51,7 @@ export function stickMeshes(
       rule.kind !== "sticks" ||
       distance >= 0 ||
       known.has(slot) ||
-      from.marks[slot] === 2
+      from.marks.get(slot)?.mark === 2
     )
       continue;
     const [, after] = frames[solid];
@@ -145,7 +147,7 @@ export function stickMeshes(
         u[2] * v[0] - u[0] * v[2],
         u[0] * v[1] - u[1] * v[0],
       ];
-      const size: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2) ||
+      const size: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]) ||
         1;
       target =
         out.map((value, axis) => weights[0] * a[axis] + weights[1] * b[axis] + weights[2] * c[axis] + (anchor[2] * value) / size);
@@ -163,7 +165,9 @@ export function stickMeshes(
     const miss: readonly number[] = here.map(
       (value, axis) => value - target[axis],
     );
-    const size: number = Math.sqrt(miss[0] ** 2 + miss[1] ** 2 + miss[2] ** 2);
+    const size: number = Math.sqrt(
+      miss[0] * miss[0] + miss[1] * miss[1] + miss[2] * miss[2],
+    );
     const light: number = size > 0
       ? weighLever(
           sweep,

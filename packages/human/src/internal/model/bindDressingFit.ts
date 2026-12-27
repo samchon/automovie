@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGarment, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGarment,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -55,9 +58,18 @@ export function bindDressingFit(
   const worn: {
     readonly declared: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>;
     readonly cut: IAutoMovieModelProducts.ILayer["cut"];
+    readonly origin: IAutoMovieModelProducts.ILayer["origin"];
   }[] = [];
+  // Placement can omit a rejected layer. Retain the first declared
+  // ordinal for each identity, even on an incomplete dressing.
+  const byName = new Map<string, number>();
+  if (placed.length)
+    for (let i = 0; i < declarations.length; ++i) {
+      const id = declarations[i]!.id;
+      if (!byName.has(id)) byName.set(id, i);
+    }
   for (const layer of placed) {
-    const index: number = declarations.findIndex(({ id }) => id === layer.id);
+    const index = byName.get(layer.id)!;
     const declared = declarations[index]!;
     const color: string | undefined = declared.color;
     const { positions, indices } = layer.surface.mesh;
@@ -73,7 +85,7 @@ export function bindDressingFit(
       );
       continue;
     }
-    worn.push({ declared, cut: layer.cut });
+    worn.push({ declared, cut: layer.cut, origin: layer.origin });
     layers.push({
       name: layer.id,
       color: AutoMovieGeometryMath.srgbHexToLinearColor(color),
@@ -82,14 +94,17 @@ export function bindDressingFit(
     });
   }
   for (const [index, region] of coverage?.regions.entries() ?? []) {
-    const present: boolean = layers.some(({ name }): boolean => region.by.includes(name));
+    const present: boolean = layers.some(({ name }): boolean =>
+      region.by.includes(name),
+    );
     if (!present) errors.push(humanFinding("human.fit", "reference", ["coverage", "regions", index],
       "a garment assigned to this region", `${region.name}: No layer covers the requested region.`, region.name));
   }
   const rest: Float64Array = Float64Array.from(wearer.positions);
+  const original = Uint32Array.from(wearer.indices);
   const neutral: IAutoMovieModelProducts["wearer"] = {
     positions: rest,
-    indices: Uint32Array.from(wearer.indices),
+    indices: original,
     joints: structuredClone(wearer.joints),
     ...(wearer.physicalVertices && { physicalVertices: structuredClone(wearer.physicalVertices) }),
   };
@@ -100,17 +115,22 @@ export function bindDressingFit(
   const topology: IAutoMovieGarmentStretchFit.ILayer[] = structuredClone(
     layers,
   );
-  const charts: Float64Array[] = layers.map(
-    (layer: IAutoMovieGarmentStretchFit.ILayer): Float64Array =>
-      layer.positions.slice(),
-  );
-  const limits = worn.map(({ declared: layer, cut }) => ({
-    clearance: layer.clearance, stretch: layer.stretch,
-    thickness: AutoMovieGeometryGarment.measureThickness(cut.topology!, cut.pattern, layer.fabric.thickness),
+  const charts = topology.map(({ positions }) => positions);
+  const limits = worn.map(({ declared: layer, cut, origin }) => ({
+    origin: { ...origin },
+    clearance: layer.clearance,
+    stretch: layer.stretch,
+    thickness: AutoMovieGeometryGarment.measureThickness(
+      cut.topology!,
+      cut.pattern,
+      layer.fabric.thickness,
+    ),
     fabric: structuredClone(layer.fabric),
     sewn: requiresGarmentDrape(cut, cut.topology!),
     flat: structuredClone(cut.topology!),
-    held: AutoMovieGeometryGarment.heldParticles(cut, cut.topology!).map(({ particle }) => particle),
+    held: AutoMovieGeometryGarment.heldParticles(cut, cut.topology!).map(
+      ({ particle }) => particle,
+    ),
     fastened: new Set(layer.fastened),
   }));
   const indices = limits.map(({ flat }) =>
@@ -121,13 +141,21 @@ export function bindDressingFit(
   // for a single rigid chart. The cloth follows all of the skin: `vertices`
   // only names what a tape reads, and sleeves lie beyond it.
   let carrier: ReturnType<IAutoMovieGarmentSolver["prepareCarrying"]> | undefined;
+  let shared: Uint32Array | undefined;
+  let copies: number[] | undefined;
+  let joined: Uint32Array | undefined;
   const bindingErrors: string[][] = [];
   /** Writes a layer for a posed skin over the layers beneath it. */
   type Binding = (
     skin: ArrayLike<number>, output: Float32Array, under: readonly Float64Array[],
+    report: (face: number) => void, pierced: (
+      face: number,
+      other: number,
+    ) => void,
   ) => boolean;
   const bindings: (Binding | undefined)[] = [];
-  function bind(index: number): Binding | undefined {
+  let ready = false;
+  function bind(index: number, resting: Float64Array[]): Binding | undefined {
     if (index in bindings) return bindings[index];
     const chart = charts[index]!;
     if (!limits[index]!.sewn) {
@@ -135,7 +163,8 @@ export function bindDressingFit(
       return bindings[index];
     }
     if (!solver) {
-      bindingErrors[index] = ["A sewn garment needs a solver to follow a skin that bends."];
+      bindingErrors[index] =
+        ["A sewn garment needs a solver to follow a skin that bends."];
       return undefined;
     }
     carrier ??= solver.prepareCarrying(joinedSkin());
@@ -145,7 +174,7 @@ export function bindDressingFit(
     }
     const { clearance, thickness, stretch, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
     const bound = carrier.value.bind({
-      positions: gather(chart, index), indices: indices[index]!, clearance, thickness,
+      positions: gather(resting, index), indices: indices[index]!, clearance, thickness,
       flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
       held,
       ties: [
@@ -155,7 +184,8 @@ export function bindDressingFit(
         ...overlays.flatMap(({ above, below }) => above.map((row, i) => [particles[row]!, particles[below[i]!]!] as const)),
       ],
       under: limits.slice(0, index).map((lower, i) => ({
-        positions: gather(charts[i]!, i), indices: indices[i]!,
+        positions: gather(resting, i), indices: indices[i]!,
+        incidence: "indices" as const,
         thickness: lower.thickness,
         clearance: AutoMovieGeometryMath.midpoint(lower.thickness.base, thickness.base),
       })),
@@ -164,8 +194,8 @@ export function bindDressingFit(
       bindingErrors[index] = bound.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const apply: Binding = (_, output, under) => {
-      const settled: Float64Array = bound.value(under);
+    const apply: Binding = (_, output, under, report, pierced) => {
+      const settled: Float64Array = bound.value(under, report, pierced);
       for (const [row, id] of particles.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           output[3 * row + axis] = settled[3 * id + axis]!;
@@ -174,33 +204,44 @@ export function bindDressingFit(
     bindings[index] = apply;
     return apply;
   }
-  /** The neutral skin with the copies of a vertex along a seam named as one. */
-  function joinedSkin(): IAutoMovieGarmentSolver.ISurface {
-    const shared: Uint32Array | undefined = garmentWearerRows(neutral);
-    return {
-      positions: rest,
-      indices: Uint32Array.from(neutral.indices, (row) => shared?.[row] ?? row),
-    };
+  /** Resolve seam labels once, even if the first reader only measures the rest pose. */
+  function joinedSkin(
+    positions: ArrayLike<number> = rest,
+  ): IAutoMovieGarmentSolver.ISurface {
+    if (!joined) {
+      shared = garmentWearerRows(neutral);
+      copies = [];
+      if (shared)
+        for (let row: number = 0; row < shared.length; ++row)
+          if (shared[row] !== row) copies.push(row);
+      joined = shared ? original.map((row) => shared![row]!) : original;
+    }
+    return { positions, indices: joined, incidence: "indices" };
   }
-  /** The places of a layer's particles, of which every draw row on a seam has a copy. */
-  function gather(rows: Float64Array, index: number): Float64Array {
+  /** Every outer layer reads the same neutral particles before any layer moves. */
+  function gather(resting: Float64Array[], index: number): Float64Array {
+    if (resting[index]) return resting[index];
+    const rows = charts[index]!;
     const { masses, particles } = limits[index]!.flat;
-    const places: Float64Array = new Float64Array(3 * masses.length);
+    const places = new Float64Array(3 * masses.length);
     for (const [row, id] of particles.entries())
-      for (let axis: number = 0; axis < 3; ++axis)
-        places[3 * id +
-        axis] = rows[3 * row +
-        axis]!;
+      for (let axis = 0; axis < 3; ++axis)
+        places[3 * id + axis] = rows[3 * row + axis]!;
+    resting[index] = places;
     return places;
   }
   const measureCoverage = requirements
     ? prepareDressingCoverage(neutral, topology, requirements, selected)
     : undefined;
-  const obstacles = wearer.obstacles?.length && charts.length ? structuredClone(wearer.obstacles) : undefined;
+  const obstacles = wearer.obstacles?.length && charts.length
+    ? structuredClone(wearer.obstacles)
+    : undefined;
   const faces = obstacles && topology.map(({ indices }) => [...indices]);
-  const margins = obstacles && limits.map(({ clearance, thickness }) => garmentBranchMargins(clearance, thickness));
+  const margins = obstacles &&
+    limits.map(({ clearance, thickness }) => garmentBranchMargins(clearance, thickness));
   interface IChecked {
     report: IAutoMovieGarmentStretchFit.IReport;
+    descriptions?: string[];
     boxes: readonly IAutoMovieSoftBounds[];
     cleared?: readonly number[][];
   }
@@ -215,14 +256,24 @@ export function bindDressingFit(
   function update(
     skin: ArrayLike<number>, buffers: readonly Float32Array[], touching?: boolean,
     positions?: ReadonlyMap<string, ArrayLike<number>>,
+    descriptions?: string[],
   ): IAutoMovieGarmentStretchFit.IReport {
+    if (descriptions) descriptions.length = 0;
     const findings: string[] = [];
     /** Give up on this pose, with what was found before. */
-    function refuse(...reasons: readonly string[]): IAutoMovieGarmentStretchFit.IReport {
-      return { success: false, regions: [], findings: [...findings, ...reasons] };
+    function refuse(
+      ...reasons: readonly string[]
+    ): IAutoMovieGarmentStretchFit.IReport {
+      return {
+        success: false,
+        regions: [],
+        findings: [...findings, ...reasons],
+      };
     }
     function tear(index: number): IAutoMovieGarmentStretchFit.IReport {
-      return refuse(topology[index]!.name + ": a drawn vertex is not finite, or the copies of one along a seam lie apart.");
+      return refuse(
+        topology[index]!.name + ": a drawn vertex is not finite, or the copies of one along a seam lie apart.",
+      );
     }
     if (skin.length !== rest.length)
       return refuse(`The posed skin has ${skin.length} numbers, and the neutral one ${rest.length}.`);
@@ -257,7 +308,9 @@ export function bindDressingFit(
       for (const { id, mesh } of obstacles) {
         const points = positions?.get(id);
         if (!points || points.length !== mesh.positions.length) {
-          findings.push(`${id}: expected ${mesh.positions.length} posed coordinates, received ${points?.length ?? 0}.`);
+          findings.push(
+            `${id}: expected ${mesh.positions.length} posed coordinates, received ${points?.length ?? 0}.`,
+          );
           continue;
         }
         if (ArrayBuffer.isView(points)) used.add(points.buffer);
@@ -274,18 +327,33 @@ export function bindDressingFit(
     }
     // A branch can move while every skin row stays fixed. Recheck just
     // the separate surfaces against the same rounded drawing in that case.
-    function check(boxes: readonly IAutoMovieSoftBounds[], prior?: IChecked): number[][] | undefined {
+    function check(
+      boxes: readonly IAutoMovieSoftBounds[],
+      prior?: IChecked,
+    ): number[][] | undefined {
       if (!obstacles || prior?.cleared?.every((rows, i) =>
         rows.every((value, row) => Object.is(value, current[i]![row])))) return undefined;
       const snapshot = current.map((rows) => Array.from(rows));
-      const drawn = obstacles.map(({ id, closed, mesh }, i): IAutoMovieGarmentWearer.IObstacle => ({
-        id, closed, mesh: { ...mesh, positions: snapshot[i]! },
-      }));
+      const drawn = obstacles.map(
+        ({ id, closed, mesh }, i): IAutoMovieGarmentWearer.IObstacle => ({
+          id,
+          closed,
+          mesh: { ...mesh, positions: snapshot[i]! },
+        }),
+      );
       const inspect = branchClearance(drawn);
       for (const [i, layer] of topology.entries()) {
-        const reasons = inspect({
-          positions: buffers[i]!, indices: faces![i]!, normals: null, uvs: null, skin: null,
-        }, boxes[i]!, margins![i]!);
+        const reasons = inspect(
+          {
+            positions: buffers[i]!,
+            indices: faces![i]!,
+            normals: null,
+            uvs: null,
+            skin: null,
+          },
+          boxes[i]!,
+          margins![i]!,
+        );
         for (const reason of reasons) findings.push(layer.name + ": " + reason);
       }
       return snapshot;
@@ -302,6 +370,8 @@ export function bindDressingFit(
         source = { ...source, contacts };
       }
       const checked = check(prior.boxes, prior);
+      if (descriptions && prior.descriptions)
+        prior.descriptions.forEach((text, index) => { descriptions[index] = text; });
       const { contacts, ...plain } = source;
       const report = structuredClone(touching && contacts ? source : plain);
       if (findings.length) return { ...report, success: false, findings };
@@ -322,13 +392,52 @@ export function bindDressingFit(
       for (const [i, chart] of charts.entries()) buffers[i]!.set(chart);
       return replay(neutralReport);
     }
+    // Translation preserves every seam. For new deformations, compare just
+    // the declared copies before carrying from their common source row.
+    if (!translation && neutral.physicalVertices) {
+      joinedSkin();
+      for (const row of copies!) {
+        const a: number = 3 * row;
+        const b: number = 3 * shared![row]!;
+        if (
+          skin[a] === skin[b] &&
+          skin[a +
+          1] === skin[b +
+          1] &&
+          skin[a +
+          2] === skin[b +
+          2]
+        )
+          continue;
+        // Let Geometry decide whether distinct coordinates still weld,
+        // with the same declared source rows and rounding rule as at rest.
+        try {
+          garmentWearerRows({
+            positions: skin,
+            physicalVertices: neutral.physicalVertices,
+          });
+        } catch (error) {
+          if (error instanceof Error)
+            return refuse(`The posed skin has a broken seam. ${error.message}`);
+          throw error;
+        }
+        break;
+      }
+    }
     // A skin that turns and moves as one piece carries its cloth along as it is.
     const motion: ReturnType<typeof readRigidMotion> = translation
       ? null
       : readRigidMotion(rest, skin);
     if (!translation && !motion) {
-      // Every layer reads its rest from the neutral surfaces, before any of them moves.
-      for (const index of charts.keys()) bind(index);
+      if (!ready) {
+        // Retry failed bindings on the next deformation, never after posing the skin.
+        const resting: Float64Array[] = [];
+        let complete = true;
+        for (const index of charts.keys())
+          if (!bind(index, resting)) complete = false;
+        ready = complete;
+        if (carrier && !carrier.success) carrier = undefined;
+      }
       if (carrier?.success) carrier.value.pose(skin);
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
@@ -377,7 +486,7 @@ export function bindDressingFit(
           3]!;
       } else if (motion) motion(chart, buffer);
       else {
-        const binding = bind(index);
+        const binding = bindings[index];
         const beneath: Float64Array[] = [];
         if (binding && limits[index]!.sewn) {
           // The surfaces below settled before this layer, which rests on them.
@@ -387,8 +496,13 @@ export function bindDressingFit(
             beneath.push(positions);
           }
         }
-        if (!binding?.(skin, buffer, beneath))
+        const pairs: string[] = [];
+        if (!binding?.(skin, buffer, beneath, (face) => {
+          findings.push(`${topology[index]!.name}: collapsed skin triangle ${face} has no surviving neighbour to orient its offset.`);
+        }, (face, other) => pairs.push(`${face} and ${other}`)))
           return refuse(...bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."]);
+        if (pairs.length)
+          findings.push(`${topology[index]!.name}: ${pairs.length} pairs of its own triangles still pierce each other, first ${pairs[0]}.`);
       }
       const limit = limits[index]!;
       if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) {
@@ -403,25 +517,35 @@ export function bindDressingFit(
       const under: IAutoMovieGarmentSolver.IObstacle[] = [];
       for (let i = 0; i < index; ++i) {
         const lower = limits[i]!.thickness;
-        if (separated(box, boxes[i]!, AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum)))
+        if (
+          separated(box, boxes[i]!, AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum))
+        )
           continue;
-        if (!solver) return refuse("Overlapping bounds require a clearance solver.");
+        if (!solver)
+          return refuse("Overlapping bounds require a clearance solver.");
         const positions = welded(i);
         if (!positions) return tear(i);
         under.push({
-          positions, indices: indices[i]!, thickness: lower,
-          clearance: AutoMovieGeometryMath.midpoint(lower.base, limit.thickness.base),
+          positions,
+          indices: indices[i]!,
+          thickness: lower,
+          incidence: "indices",
+          clearance: AutoMovieGeometryMath.midpoint(
+            lower.base,
+            limit.thickness.base,
+          ),
         });
       }
       const overlap = under.length > 0 ||
         !separated(box, body, Math.max(limit.clearance, limit.thickness.maximum / 2));
       if (overlap || (solver && (!translation || limit.sewn))) {
-        if (!solver) return refuse("Overlapping bounds require a clearance solver.");
+        if (!solver)
+          return refuse("Overlapping bounds require a clearance solver.");
         const pose = welded(index);
         if (!pose) return tear(index);
         const clear = solver.prepareClearance({
           support: {
-            wearer: { ...neutral, positions: skin },
+            wearer: { ...joinedSkin(skin), joints: neutral.joints },
             fabric: limit.fabric,
             clearance: limit.clearance,
           },
@@ -446,7 +570,7 @@ export function bindDressingFit(
         {
           inner: null,
           measure: solver.prepareGap({
-            inner: { positions: skin, indices: neutral.indices },
+            inner: joinedSkin(skin),
             solid: true,
           }),
         },
@@ -457,6 +581,7 @@ export function bindDressingFit(
         const surface: IAutoMovieGarmentSolver.ISurface = {
           positions,
           indices: indices[i]!,
+          incidence: "indices",
           thickness,
         };
         const outer: string = topology[i]!.name;
@@ -482,8 +607,32 @@ export function bindDressingFit(
       if (failure) return failure;
     }
     const cleared = check(boxes);
+    // Retain only the failed faces' descriptions. A later contact read reuses this exact drawing.
+    let details: string[] | undefined;
     const covering = measureCoverage
-      ? measureCoverage(skin, buffers, findings.length ? undefined : covered)
+      ? measureCoverage(
+          skin,
+          buffers,
+          findings.length ? undefined : covered,
+          (index, _face, _depth, text) => {
+            const { by } = requirements!.regions[index]!;
+            const origins = topology.flatMap(({ name }, i) => {
+              if (!by.includes(name)) return [];
+              const { x, y, z } = limits[i]!.origin;
+              return [`${name} (${x}, ${y}, ${z}) m`];
+            });
+            const route = translation
+              ? delta.every((value) => value === 0)
+                ? "rest"
+                : "translation"
+              : motion
+                ? "rigid motion"
+                : "skin binding";
+            const detail = `${text} Layer origins: ${origins.join(", ")}. Draw from ${route}.`;
+            (details ??= [])[index] = detail;
+            if (descriptions) descriptions[index] = detail;
+          },
+        )
       : { success: true, regions: [] };
     const report: IAutoMovieGarmentStretchFit.IReport = contacts
       ? { ...covering, contacts }
@@ -495,16 +644,19 @@ export function bindDressingFit(
         findings,
       };
     }
-    if (unchanged) neutralReport = { report: structuredClone(report), boxes, cleared };
+    if (unchanged)
+      neutralReport =
+        { report: structuredClone(report), boxes, cleared, descriptions: details };
     else if (!covered) {
       if (!posed) posed = {
         skin: Float64Array.from(skin), draw: buffers.map((buffer) => buffer.slice()),
-        report: structuredClone(report), boxes, cleared,
+        report: structuredClone(report), boxes, cleared, descriptions: details,
       };
       else {
         posed.skin.set(skin);
         for (const [i, draw] of posed.draw.entries()) draw.set(buffers[i]!);
         posed.report = structuredClone(report);
+        posed.descriptions = details;
         posed.boxes = boxes;
         posed.cleared = cleared;
       }
@@ -512,5 +664,7 @@ export function bindDressingFit(
     return report;
   }
   const value: IAutoMovieGarmentStretchFit = { layers, update };
-  return errors.length ? { success: false, value, errors } : { success: true, value };
+  return errors.length
+    ? { success: false, value, errors }
+    : { success: true, value };
 }

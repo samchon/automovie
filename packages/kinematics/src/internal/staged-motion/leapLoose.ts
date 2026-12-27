@@ -61,8 +61,10 @@ export function leapLoose(
         velocityOf(before, point, second, "left"),
         velocityOf(after, point, second, "right"),
       ];
-      most =
-        Math.max(most, (to[0] - from[0]) ** 2 + (to[1] - from[1]) ** 2 + (to[2] - from[2]) ** 2);
+      const x = to[0] - from[0];
+      const y = to[1] - from[1];
+      const z = to[2] - from[2];
+      most = Math.max(most, x * x + y * y + z * z);
     }
     add(before.part, Math.sqrt(most));
   }

@@ -71,7 +71,12 @@ export function modelMass(
   const open: Set<string> = new Set();
   for (const piece of pieces) {
     const { hollow } = piece.element;
-    if (piece.member !== undefined || piece.element.drawn || !(piece.form.volume || hollow === true))
+    if (
+      piece.member !== undefined ||
+      piece.element.drawn ||
+      !(piece.form.volume ||
+      hollow === true)
+    )
       continue;
     const name: string = piece.element.id;
     if (hollow === true && !shells.has(piece)) {
@@ -86,9 +91,17 @@ export function modelMass(
         }
       }
       const own: readonly IModelPiece[] = ownByElement.get(name) ?? [];
-      const laid = issues.attempt("model.mass", [...layout.partPath(name), "hollow"], () =>
-        thinShells(own.map(({ form }) => form), name));
-      for (const [i, each] of own.entries()) shells.set(each, laid?.[i] ?? each.form);
+      const laid = issues.attempt(
+        "model.mass",
+        [...layout.partPath(name), "hollow"],
+        () =>
+          thinShells(
+            own.map(({ form }) => form),
+            name,
+          ),
+      );
+      for (const [i, each] of own.entries())
+        shells.set(each, laid?.[i] ?? each.form);
     }
     // A part whose wall cannot be made is weighed as the solid it encloses.
     const matter: ReturnType<typeof shellMatter> = (hollow === undefined ? piece.form
@@ -104,6 +117,29 @@ export function modelMass(
       position: piece.frame.translation, rotation: piece.frame.rotation,
     })(matter.centroid);
     centers.set(piece.part.id, center);
+  }
+  const untaken: Set<string> = new Set();
+  for (const { element, member } of pieces) {
+    const { id } = element;
+    if (
+      member !== undefined ||
+      element.drawn ||
+      volumes.has(id) ||
+      untaken.has(id)
+    )
+      continue;
+    const basis = (["mass", "massPer", "share", "density"] as const).find(
+      (name) => element[name] !== undefined,
+    );
+    if (basis === undefined) continue;
+    untaken.add(id);
+    const value = element[basis];
+    issues.warnings.push({
+      ...familyFinding("model.mass", "unsupported", [...layout.partPath(id), basis], typeof value === "number" ? value : null,
+        `${id} states its ${basis}, but its shape encloses no volume over which a mass could lie, so it weighs nothing.`,
+        "Give the part a shape with a volume, state the mass on the part that carries it, or declare the part as drawn."),
+      severity: "warning",
+    });
   }
   if (!input.unweighed) weigh(physics);
   for (const [id, volume] of volumes) {

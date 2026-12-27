@@ -87,7 +87,10 @@ export namespace IAutoMovieGarmentSolid {
    * A flat outline with its holes and its thickness, such as the frame of a buckle. A garment
    * has no anchors, so its corners are stated.
    */
-  export interface IPlate extends Pick<IAutoMovieModelShapeExtrusion, "type" | "wall" | "depth"> {
+  export interface IPlate extends Pick<
+    IAutoMovieModelShapeExtrusion,
+    "type" | "wall" | "depth"
+  > {
     readonly outer: readonly (IAutoMovieVector2 | IAutoMovieModelEllipticArc)[];
     readonly holes?: readonly (readonly (IAutoMovieVector2 | IAutoMovieModelEllipticArc)[])[];
   }

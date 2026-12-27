@@ -9,8 +9,12 @@ import { readTie } from "./readTie";
 export function followedJoints(
   { rig }: Pick<IModelInput, "rig">, rigged: ReadonlySet<string>,
 ): ReadonlySet<string> {
-  return new Set((rig?.couplings ?? []).flatMap((coupling): string[] => {
-    const tie = readTie(coupling);
-    return tie && ![tie.follower, ...tie.leaders].some((id) => rigged.has(id)) ? [tie.follower] : [];
-  }));
+  return new Set(
+    (rig?.couplings ?? []).flatMap((coupling): string[] => {
+      const tie = readTie(coupling);
+      return tie && ![tie.follower, ...tie.leaders].some((id) => rigged.has(id))
+        ? [tie.follower]
+        : [];
+    }),
+  );
 }

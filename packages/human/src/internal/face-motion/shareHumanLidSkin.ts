@@ -1,4 +1,8 @@
-import { AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanFaceRegion } from "./IHumanFaceRegion";
@@ -28,19 +32,35 @@ export function shareHumanLidSkin(
 ): { upper: Float64Array; lower: Float64Array } {
   const upper: Float64Array = new Float64Array(positions.length / 3);
   const lower: Float64Array = new Float64Array(positions.length / 3);
-  for (const side of [1, -1] as const) {
-    const { globe, endocanthion, exocanthion }: IHumanFaceSideStations = sideHumanFaceStations(stations, side);
-    const normal: AutoMovieVector3Tuple = V.cross(V.sub(exocanthion, endocanthion), V.sub(globe, endocanthion));
+  function frame(side: 1 | -1) {
+    const { globe, endocanthion, exocanthion }: IHumanFaceSideStations = sideHumanFaceStations(
+      stations,
+      side,
+    );
+    const normal: AutoMovieVector3Tuple = V.cross(
+      V.sub(exocanthion, endocanthion),
+      V.sub(globe, endocanthion),
+    );
     const up: number = normal[1] < 0 ? -1 : 1;
-    for (const v of region.vertices) {
-      const out: number = side * positions[3 * v + 2]!;
-      if (out <= 0) continue;
-      const from: AutoMovieVector3Tuple = V.sub([positions[3 * v]!, positions[3 * v + 1]!, out], globe);
-      const angle: number = Math.atan2(from[1], from[0]) * 180 / Math.PI;
-      if (up * V.dot(from, normal) >= 0)
-        upper[v] = AutoMovieGeometryUnitStepOperations.smoothstepBetween(BROW[1], BROW[0], angle);
-      else lower[v] = AutoMovieGeometryUnitStepOperations.smoothstepBetween(CHEEK[1], CHEEK[0], angle);
-    }
+    return { globe, normal, up };
+  }
+  const right = frame(1);
+  const left = frame(-1);
+  for (const v of region.vertices) {
+    const z: number = positions[3 * v + 2]!;
+    if (z === 0) continue;
+    const { globe, normal, up } = z > 0 ? right : left;
+    const from: AutoMovieVector3Tuple = V.sub(
+      [positions[3 * v]!, positions[3 * v + 1]!, Math.abs(z)],
+      globe,
+    );
+    const angle: number = AutoMovieGeometryMath.atan2(from[1], from[0]) * 180 /
+      Math.PI;
+    if (up * V.dot(from, normal) >= 0)
+      upper[v] =
+        AutoMovieGeometryUnitStepOperations.smoothstepBetween(BROW[1], BROW[0], angle);
+    else lower[v] =
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(CHEEK[1], CHEEK[0], angle);
   }
   return { upper, lower };
 }

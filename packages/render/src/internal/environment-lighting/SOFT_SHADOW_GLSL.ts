@@ -19,8 +19,12 @@ const STEEPEST: number = 5.67;
  * The mean depth of the casters in the largest possible disc gives the width of
  * the disc that is then averaged. Its points lie on a spiral turned by a noise of
  * the pixel, and by another part of a turn in each sample of a frame. The part is
- * not that of the spiral, whose points would only change places. A depth is compared with the surface's own plane at the middle of
- * its texel, so a slanted surface does not shade itself, up to 80 degrees. A
+ * not that of the spiral, whose points would only change places. The samples share
+ * the reads of the disc: one alone takes 32, and together they take 256 or 8 each,
+ * whose mean differs from that of 32 each by less than a step of an 8 bit colour in
+ * the root mean square. Each sample still searches with 16, because a thin caster
+ * that a search misses is missing from the mean as well. A depth is
+ * compared with the surface's own plane at the middle of its texel, so a slanted surface does not shade itself, up to 80 degrees. A
  * surface nearer to the source than the search reaches gets a narrower edge.
  *
  * `shadowRadius` below zero is the size of the source, `2 tan(A / 2)` for one far
@@ -45,7 +49,12 @@ export const SOFT_SHADOW_GLSL: {
 
 		#define SOFT_SHADOWS
 
-		uniform float automovieFilmSample[ 1 ];
+		uniform float automovieFilmSample[ 2 ];
+
+		// A program without the uniform reads 0, as a picture of one.
+		int softReads() {
+			return clamp( int( ceil( 256.0 / max( automovieFilmSample[ 1 ], 1.0 ) ) ), 8, 32 );
+		}
 
 		float softTurn() {
 			return PI2 * ( interleavedGradientNoise( gl_FragCoord.xy ) + fract( automovieFilmSample[ 0 ] * ${(Math.SQRT2 - 1).toFixed(8)} ) );
@@ -151,14 +160,15 @@ export const SOFT_SHADOW_GLSL: {
 
 			disc = clamp( 0.5 * softSpread * gap / casters, finest, widest );
 			float lit = 0.0;
-			for ( int i = 0; i < 32; i ++ ) {
-				vec2 at = clamp( place.xy + vogelDiskSample( i, 32, phi ) * disc, least, most );
+			int reads = softReads();
+			for ( int i = 0; i < reads; i ++ ) {
+				vec2 at = clamp( place.xy + vogelDiskSample( i, reads, phi ) * disc, least, most );
 				at = ( floor( at * shadowMapSize ) + 0.5 ) * texel;
 				vec2 aside = at - place.xy;
 				float limit = dot( softSteep, abs( aside ) );
 				lit += step( depth + clamp( dot( softSlope, aside ), - limit, limit ), softDepth( texture2D( shadowMap, at ).r ) );
 			}
-			return mix( 1.0, lit / 32.0, shadowIntensity );
+			return mix( 1.0, lit / float( reads ), shadowIntensity );
 
 		}
 `,
@@ -214,9 +224,10 @@ export const SOFT_SHADOW_GLSL: {
 
 		disc = clamp( spread * gap / casters, finest, widest );
 		float lit = 0.0;
-		for ( int i = 0; i < 32; i ++ )
-			lit += step( softBehind( shadowMap, shadowMapSize.x, lightToPosition, toward, vogelDiskSample( i, 32, phi ) * disc, shadowBias, nearFar ), 0.0 );
-		return mix( 1.0, lit / 32.0, shadowIntensity );
+		int reads = softReads();
+		for ( int i = 0; i < reads; i ++ )
+			lit += step( softBehind( shadowMap, shadowMapSize.x, lightToPosition, toward, vogelDiskSample( i, reads, phi ) * disc, shadowBias, nearFar ), 0.0 );
+		return mix( 1.0, lit / float( reads ), shadowIntensity );
 
 	}
 `,

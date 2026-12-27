@@ -105,30 +105,27 @@ export function bendRow(
     ),
   );
 
-  const count: number = scene.width + 1;
-  const change: Float64Array = new Float64Array(count);
-  for (let column: number = 0; column < count; ++column) {
-    const read = ({ columns }: IMovedFrame, row: number): IAutoMovieVector3 => ({
-      x: columns[count * row + column]!,
-      y: columns[count * (row + 1) + column]!,
-      z: columns[count * (row + 2) + column]!,
-    });
-    const mix = (
-      by: readonly IAutoMovieVector3[],
-      { x, y, z }: IAutoMovieVector3,
-    ): IAutoMovieVector3 => add(
-      add(scale(by[0]!, x), scale(by[1]!, y)),
-      scale(by[2]!, z),
-    );
-    const base: IAutoMovieVector3 = read(root, 0);
-    const spin: IAutoMovieVector3 = read(from, 3);
-    const end: IAutoMovieVector3 = read(site, 0);
+  const mix = (
+    by: readonly IAutoMovieVector3[],
+    { x, y, z }: IAutoMovieVector3,
+  ): IAutoMovieVector3 => add(
+    add(scale(by[0]!, x), scale(by[1]!, y)),
+    scale(by[2]!, z),
+  );
+  /** How the way changes when the root, the joint, the held end and the frame of the rule shift, and that frame turns. */
+  const changeBy = (
+    base: IAutoMovieVector3,
+    elbow: IAutoMovieVector3,
+    end: IAutoMovieVector3,
+    shift: IAutoMovieVector3,
+    spin: IAutoMovieVector3,
+  ): number => {
     const lineMoves: IAutoMovieVector3 = scale(
       square(subtract(end, base)),
       1 / far,
     );
     const seen: IAutoMovieVector3 = subtract(
-      subtract(end, read(from, 0)),
+      subtract(end, shift),
       cross(spin, subtract(site.at.position, from.at.position)),
     );
     const wantedMoves: IAutoMovieVector3 = add(
@@ -147,21 +144,38 @@ export function bendRow(
           scale(along, dot(lineMoves, vector)),
         ),
       );
-    const sideMoves: IAutoMovieVector3 = follow(
-      arm,
-      subtract(read(joint, 0), base),
-    );
+    const sideMoves: IAutoMovieVector3 = follow(arm, subtract(elbow, base));
     const goalMoves: IAutoMovieVector3 = follow(wanted, wantedMoves);
     const sineMoves: number = dot(lineMoves, cross(goal, side)) +
       dot(along, add(cross(goalMoves, side), cross(goal, sideMoves)));
     const cosineMoves: number = dot(goalMoves, side) + dot(goal, sideMoves);
-    change[column] =
-      (dot(side, sideMoves) /
-      away) * angle + (away *
-      (cosine * sineMoves -
-      sine * cosineMoves)) / (sine * sine +
-      cosine * cosine);
-  }
+    return (dot(side, sideMoves) / away) * angle +
+      (away *
+        (cosine * sineMoves -
+        sine * cosineMoves)) / (sine * sine +
+        cosine * cosine);
+  };
+  // The change is linear in these five, so one gradient serves every column.
+  const count: number = scene.width + 1;
+  const change: Float64Array = new Float64Array(count);
+  const inputs: readonly (readonly [IMovedFrame, number])[] = [
+    [root, 0],
+    [joint, 0],
+    [site, 0],
+    [from, 0],
+    [from, 3],
+  ];
+  for (const [place, [{ columns }, first]] of inputs.entries())
+    for (const [axis, unit] of units.entries()) {
+      const [base, elbow, end, shift, spin] = inputs.map(
+        (_, input) => (input === place ? unit : NONE),
+      );
+      const share: number = changeBy(base!, elbow!, end!, shift!, spin!);
+      if (share === 0) continue;
+      const row: number = count * (first + axis);
+      for (let column: number = 0; column < count; ++column)
+        change[column] = change[column]! + share * columns[row + column]!;
+    }
   return {
     success: true,
     value: poseRow(
@@ -180,6 +194,8 @@ export function bendRow(
     ),
   };
 }
+
+const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** Part of the reach per second below which a body counts as standing. */
 const STANDS: number = 0.01;

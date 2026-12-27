@@ -29,11 +29,7 @@ export const THROWERS_BANDS: Readonly<{
       0.155,
       THROWERS_FINNEY_SOURCE,
     ),
-    pouchWidth: AutoMovieArchetypeBand.value(
-      "m",
-      0.04,
-      THROWERS_FINNEY_SOURCE,
-    ),
+    pouchWidth: AutoMovieArchetypeBand.value("m", 0.04, THROWERS_FINNEY_SOURCE),
   },
   atlatl: {
     length: AutoMovieArchetypeBand.value(

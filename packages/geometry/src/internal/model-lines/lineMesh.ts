@@ -1,12 +1,21 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { roundSegments } from "../model-form/roundSegments";
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
 import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
-import { add, addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  addScaled,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { ILineSection } from "./ILineSection";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Draw one closed surface along the corners of a line.
@@ -16,9 +25,18 @@ import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
  * square to each bar. Where the line turns back by a right angle or more, it ends
  * and begins anew in the same point.
  */
-export function lineMesh(points: readonly IAutoMovieVector3[], section: ILineSection): IAutoMovieMesh {
-  const corners: readonly ICorner[] = typeof section === "number" ? round(section) : flat(section);
-  const [positions, normals, indices]: [number[], number[], number[]] = [[], [], []];
+export function lineMesh(
+  points: readonly IAutoMovieVector3[],
+  section: ILineSection,
+): IAutoMovieMesh {
+  const corners: readonly ICorner[] = typeof section === "number"
+    ? round(section)
+    : flat(section);
+  const [positions, normals, indices]: [number[], number[], number[]] = [
+    [],
+    [],
+    [],
+  ];
   const bars: readonly IBar[] = layBars(points, section);
   let shared: number | null = null;
   for (const [i, bar] of bars.entries()) {
@@ -29,7 +47,14 @@ export function lineMesh(points: readonly IAutoMovieVector3[], section: ILineSec
     const end: number = ring(bar, bar.to, meets ? after! : null);
     for (const [j, { next }] of corners.entries()) {
       if (next === null) continue;
-      indices.push(start + j, start + next, end + next, start + j, end + next, end + j);
+      indices.push(
+        start + j,
+        start + next,
+        end + next,
+        start + j,
+        end + next,
+        end + j,
+      );
     }
     if (!meets) cap(bar, end, 1);
     shared = meets ? end : null;
@@ -47,7 +72,9 @@ export function lineMesh(points: readonly IAutoMovieVector3[], section: ILineSec
     for (const { place, normal } of corners) {
       const offset: IAutoMovieVector3 = out(bar, place);
       const corner: IAutoMovieVector3 = addScaled(
-        add(at, offset), bar.way, -dot(offset, half) / lean,
+        add(at, offset),
+        bar.way,
+        -dot(offset, half) / lean,
       );
       positions.push(corner.x, corner.y, corner.z);
       const facing: IAutoMovieVector3 = normalize(
@@ -92,7 +119,10 @@ interface ICorner {
   readonly next: number | null;
 }
 
-function layBars(points: readonly IAutoMovieVector3[], section: ILineSection): readonly IBar[] {
+function layBars(
+  points: readonly IAutoMovieVector3[],
+  section: ILineSection,
+): readonly IBar[] {
   const bars: IBar[] = [];
   for (let i: number = 1; i < points.length; ++i) {
     const [from, to] = [points[i - 1]!, points[i]!];
@@ -101,9 +131,12 @@ function layBars(points: readonly IAutoMovieVector3[], section: ILineSection): r
     const last: IBar | undefined = bars.at(-1);
     const side: IAutoMovieVector3 = typeof section !== "number"
       ? section.across
-      : last ? rotateVector(shortestArcBetween(last.way, way), last.wide) : perpendicularFrame(way).u;
+      : last
+        ? rotateVector(shortestArcBetween(last.way, way), last.wide)
+        : perpendicularFrame(way).u;
     const out: IAutoMovieVector3 = normalize(cross(way, side));
-    if (length(out) === 0) throw new RangeError("The width of a flat line lies along one of its bars");
+    if (length(out) === 0)
+      throw new RangeError("The width of a flat line lies along one of its bars");
     bars.push({ from, to, way, wide: cross(out, way), out });
   }
   if (bars.length === 0) throw new RangeError("A line needs distinct points");
@@ -124,13 +157,21 @@ function round(radius: number): readonly ICorner[] {
 }
 
 /** Two corners for each side, so that its edges stay sharp. */
-function flat({ width, thickness }: Exclude<ILineSection, number>): readonly ICorner[] {
+function flat(
+  { width, thickness }: Exclude<ILineSection, number>,
+): readonly ICorner[] {
   const [w, h] = [width / 2, thickness / 2];
-  return ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const).flatMap(([s, t], i): ICorner[] => {
-    const normal = { s, t };
-    return [
-      { place: { s: s * w + t * w, t: t * h - s * h }, normal, next: 2 * i + 1 },
-      { place: { s: s * w - t * w, t: t * h + s * h }, normal, next: null },
-    ];
-  });
+  return ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const).flatMap(
+    ([s, t], i): ICorner[] => {
+      const normal = { s, t };
+      return [
+        {
+          place: { s: s * w + t * w, t: t * h - s * h },
+          normal,
+          next: 2 * i + 1,
+        },
+        { place: { s: s * w - t * w, t: t * h + s * h }, normal, next: null },
+      ];
+    },
+  );
 }

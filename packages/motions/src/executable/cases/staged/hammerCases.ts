@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeHammerThrow } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { after } from "../../../internal/statement/after";
@@ -58,7 +59,7 @@ function turns(name: string, pivot: AutoMovieBodySide, count: number, throws: bo
   }));
   const passing: IAutoMovieMotionPlacing = { frame: onPart("a", `${free}Sole`), in: onPart("a"), place: limbs.legs({ x: -0.108 * way, y: -0.645, z: -0.054 }), spread: { distance: 0.08, angle: 50 } };
   const rounds = each.flatMap((n) => {
-    const quicker: number = 0.88 ** (n - 1);
+    const quicker: number = AutoMovieGeometryMath.pow(0.88, n - 1);
     const step = (id: string, seconds: number, share: number, degrees: number, up: boolean) =>
       beat(`${id}${n}`, seconds * quicker, { root: hips(n - 1 + share, degrees, up ? 0.06 : 0), named: up ? [passing, ...arms] : arms });
     return [step("round", 0.2, 0.1, 95, true), step("ball", 0.18, 0.3, 190, true), step("passes", 0.19, 0.65, 275, true), step("plant", 0.19, 0.95, 340, false), step("turn", 0.16, 1, 360, false)];

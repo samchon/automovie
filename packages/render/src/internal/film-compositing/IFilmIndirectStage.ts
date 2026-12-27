@@ -46,6 +46,12 @@ export interface IFilmIndirectStage {
   /** The blur's raster, shared by its uniform. */
   readonly blurResolution: THREE.Vector2;
 
+  /** Raster pixels per side of the block that one search stands for, shared by both programs. */
+  readonly block: THREE.IUniform<number>;
+
+  /** The texel of each block that is searched, shared by both programs. */
+  readonly cell: THREE.Vector2;
+
   /**
    * The uniforms the patched materials read: the visibility texture and its
    * raster, the probe texture with the grid's minimum corner, spacing and

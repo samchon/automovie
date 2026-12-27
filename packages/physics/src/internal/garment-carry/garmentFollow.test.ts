@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -9,15 +10,15 @@ import { prepareGarmentFollow } from "./prepareGarmentFollow";
 /** Six equal triangles around the origin, outward along `+Z`. */
 const hexagon: IAutoMovieGarmentSolver.ISurface = {
   positions: [0, 0, 0, ...[0, 1, 2, 3, 4, 5].flatMap((i) =>
-    [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3), 0])],
+    [AutoMovieGeometryMath.cos(i * Math.PI / 3), AutoMovieGeometryMath.sin(i * Math.PI / 3), 0])],
   indices: [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 1 + i, 1 + (i + 1) % 6]),
 };
 
 function follow(wearer: IAutoMovieGarmentSolver.ISurface, points: readonly number[]): GarmentFollow {
   const prepared = prepareGarmentFollow(wearer);
-  assert.ok(prepared.success, JSON.stringify(prepared));
+  assert.ok(prepared.success, prepared.success ? "" : JSON.stringify(prepared));
   const bound = prepared.value(points);
-  assert.ok(bound.success, JSON.stringify(bound));
+  assert.ok(bound.success, bound.success ? "" : JSON.stringify(bound));
   return bound.value;
 }
 
@@ -56,7 +57,7 @@ describe("garment follow", () => {
     // The middle layer stays in the middle, though the faces below turn apart.
     const out = move(cone, follow(hexagon, [0.003, 0.002, 0.004, 0.003, 0.002, 0.01, 0.003, 0.002, 0.016]), 3);
     for (const i of [0, 1, 2]) assert.ok(nclose(out[3 + i]!, (out[i]! + out[6 + i]!) / 2, 1e-12));
-    const apart = Math.hypot(...[0, 1, 2].map((i) => out[6 + i]! - out[i]!));
+    const apart = AutoMovieGeometryMath.hypot(out[6]! - out[0]!, out[7]! - out[1]!, out[8]! - out[2]!);
     assert.ok(apart > 0.009 && apart <= 0.012, `${apart}`);
   });
 
@@ -93,6 +94,20 @@ describe("garment follow", () => {
     const height = (at: number): number => move(posed, follow(split, [at, at, 0]), 1)[2]!;
     assert.ok(height(0.5) >= 0 && height(0.5) < 0.3 * 0.022);
     assert.ok(height(0.6) > 0);
+  });
+
+  it("a collapsed support face preserves the offset on its surviving shared edge", () => {
+    const rest = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0];
+    const run = follow({ positions: rest, indices: [0, 1, 2, 2, 1, 3] },
+      [0.11, 0.11, 0.022, 0.11, 0.11, 0.044]);
+    const flat = [0.5, 0.5, 0, ...rest.slice(3)];
+    const turn = (skin: number[]): number[] => skin.map((_, i) => skin[i - i % 3 + (i + 2) % 3]!);
+    for (const skin of [rest, flat, turn(flat), turn(rest), turn(flat), flat, rest]) {
+      const out = move(skin, run, 2);
+      const axis = skin === flat || skin === rest ? 2 : 0;
+      assert.ok(nclose(out[axis]!, 0.022, 1e-12));
+      assert.ok(nclose(out[axis + 3]!, 0.044, 1e-12));
+    }
   });
 
   it("refuses a folded-in third face and a face without area", () => {

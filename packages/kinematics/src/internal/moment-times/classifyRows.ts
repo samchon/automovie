@@ -1,8 +1,9 @@
 import type { IAutoMovieResolvedDuration } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import type { IMomentAsking } from "./IMomentAsking";
+import type { IMomentGround } from "./IMomentGround";
 import type { IMomentRow } from "./IMomentRow";
-import { isOwnDuration } from "./isOwnDuration";
 import { wishSeconds } from "./wishSeconds";
 
 /**
@@ -14,8 +15,9 @@ import { wishSeconds } from "./wishSeconds";
  * begin". A duration of a moment that never comes asks nothing.
  */
 export function classifyRows(
-  { moments, durations, wanted, tolerance }: AutoMovieKinematicsMomentTimes.IProps,
-  never: readonly boolean[],
+  { durations, wanted, tolerance }: Pick<AutoMovieKinematicsMomentTimes.IProps, "durations" | "wanted" | "tolerance">,
+  ground: IMomentGround,
+  { never, asks }: IMomentAsking,
 ): readonly IMomentRow[] {
   const seconds: ReadonlyMap<number, number> = new Map(
     wanted.map((entry): [number, number] => [entry.duration, entry.seconds]),
@@ -24,8 +26,8 @@ export function classifyRows(
   durations.forEach(
     (duration: IAutoMovieResolvedDuration, index: number): void => {
       const { from, to, least, most, limit } = duration;
-      if (never[from] || never[to]) return;
-      const own: boolean = isOwnDuration(moments, duration);
+      if (!asks[index] || never[from] || never[to]) return;
+      const own: boolean = ground.own[index];
       const stated: number | null = wishSeconds(
         duration.prefers,
         seconds.get(index),

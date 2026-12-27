@@ -24,21 +24,21 @@ export function listClose(
   given: IGiven,
   { corners, edges }: Pick<ILooseWatch, "corners" | "edges">,
   way: number,
-  ops?: {
-    readonly nearestOnFacet?: typeof nearestOnFacet;
-    readonly nearestShares?: typeof nearestShares;
-  },
 ): readonly ILooseClose[] {
   const { one, sweep: { before } } = given;
   const { facets, edges: lines } = one.meshes!;
-  const readFacet = ops?.nearestOnFacet ?? nearestOnFacet;
-  const readShares = ops?.nearestShares ?? nearestShares;
   const collector: ICloseCollector = createCloseCollector(given, way);
   const weights: Float64Array = new Float64Array(3);
   for (let at: number = 0; at < corners.length; at += 2) {
     const point: number = corners[at]!;
     const facet: number = corners[at + 1]!;
-    const distSq: number = readFacet(before, point, facets, facet, weights);
+    const distSq: number = nearestOnFacet(
+      before,
+      point,
+      facets,
+      facet,
+      weights,
+    );
     collector.addCorner(point, facet, distSq, weights);
   }
   for (let at: number = 0; at < edges.length; at += 2) {
@@ -49,7 +49,7 @@ export function listClose(
     const c: number = lines[2 * other]!;
     const d: number = lines[2 * other + 1]!;
     // An edge without a length has no distance here. Its ends count as points.
-    const distSq: number = readShares(before, a, b, c, d, weights);
+    const distSq: number = nearestShares(before, a, b, c, d, weights);
     collector.addEdge(edge, other, distSq, weights);
   }
   return collector.close;

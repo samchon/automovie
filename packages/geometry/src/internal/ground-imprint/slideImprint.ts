@@ -29,7 +29,12 @@ export function slideImprint(
       if (held(column)) continue;
       for (const next of neighboursOf(columns, column)) {
         // The other column of an active pair would count it once more.
-        if (active.has(next) && !held(next) && (next.x < column.x || next.z < column.z))
+        if (
+          active.has(next) &&
+          !held(next) &&
+          (next.x < column.x ||
+          next.z < column.z)
+        )
           continue;
         if (held(next)) continue;
         const rise: number = column.height - next.height;

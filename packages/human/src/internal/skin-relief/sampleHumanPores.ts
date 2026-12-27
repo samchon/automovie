@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import { HUMAN_PORE } from "./HUMAN_PORE";
 
@@ -72,7 +75,8 @@ export function sampleHumanPores(
 const PORE_RADIUS: number = Math.sqrt((3 * HUMAN_PORE.areaMm2) / (2 * Math.PI));
 
 /** Lattice cells per metre, from `N / (2 r)` pore spheres per cubic millimetre. */
-const CELLS_PER_METRE: number = 1000 * Math.cbrt(HUMAN_PORE.perSquareCm / 100 / (2 * PORE_RADIUS));
+const CELLS_PER_METRE: number = 1000 *
+  AutoMovieGeometryMath.pow(HUMAN_PORE.perSquareCm / 100 / (2 * PORE_RADIUS), 1 / 3);
 
 /** Pore radius in lattice cells. */
 const RADIUS: number = (PORE_RADIUS * CELLS_PER_METRE) / 1000;

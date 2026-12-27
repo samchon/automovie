@@ -1,11 +1,19 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieModelPlace,
+  IAutoMovieModelProducts,
+  IAutoMovieRigAxis,
+  IAutoMovieRigLink,
+  IAutoMovieRigSite,
+  IAutoMovieRigSolid,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
-import { modelTree } from "./modelTree";
 import { modelWheels } from "./modelWheels";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
@@ -31,7 +39,62 @@ const affordances: readonly IAutoMovieModelPlace[] = joints.map(({ id, rest }) =
 }));
 
 describe("The wheels of a model", (): void => {
-  const tree = modelTree({ joints, entity: null });
+  const tree = AutoMovieGeometryRigReadingOperations.modelTree({ joints, entity: null });
+
+  test("only the last turning axis fixed in the link can carry its tread", (): void => {
+    const slide: IAutoMovieRigAxis = {
+      id: "slide", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0,
+    };
+    const turn: IAutoMovieRigAxis = {
+      id: "spin", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0,
+    };
+    const motions: IAutoMovieRigAxis[][] = [[slide], [turn, slide], [slide, turn], []];
+    const actual: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree({
+      entity: null,
+      joints: joints.map((joint: IAutoMovieModelProducts.IJoint, i: number): IAutoMovieModelProducts.IJoint => ({
+        ...joint, motion: { type: "axes", axes: motions[i]! },
+      })),
+    });
+    const bare: readonly IAutoMovieRigLink[] = links(true);
+    const report: IRigFinding[] = [];
+    const made: ReturnType<typeof modelWheels> = modelWheels({ affordances }, actual, bare, report);
+    assert.deepEqual(made.sites.map(({ id }: IAutoMovieRigSite): string => id), ["frontRight#tread"]);
+    assert.deepEqual(report.map(
+      ({ value, severity }: IRigFinding): [IRigFinding["value"], string] => [value, severity],
+    ), [
+      ["frontLeft", "warning"], ["rearLeft", "warning"], ["rearRight", "warning"],
+    ]);
+    for (const [i, link] of made.links.entries()) if (link.id !== "frontRight") assert.equal(link, bare[i]);
+    const site: IAutoMovieRigSite = made.sites[0]!;
+    assert.ok(site.on.type === "link" && site.rolls);
+    const spin: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(site.on.frame.rotation, site.rolls);
+    assert.ok(nclose(spin.z, 1, 1e-12));
+    const tread: IAutoMovieRigSolid = made.links.find(
+      ({ id }: IAutoMovieRigLink): boolean => id === "frontRight",
+    )!.solids.at(-1)!;
+    assert.ok(tread.kind === "cylinder");
+    assert.equal(tread.halfLength, 0.2);
+  });
+
+  test("rejects invalid radii before reading the wheel solids", (): void => {
+    const report: IRigFinding[] = [];
+    const invalid: IAutoMovieModelPlace[] = [0, -0.1].map((rollingRadius: number, i: number): IAutoMovieModelPlace => ({
+      id: joints[i]!.id, kind: "hinge", frame: joints[i]!.rest, extent: null, rollingRadius,
+    }));
+    let reads: number = 0;
+    const bare: IAutoMovieRigLink[] = links(true).map((link: IAutoMovieRigLink): IAutoMovieRigLink => ({
+      ...link, get solids(): IAutoMovieRigLink["solids"] { ++reads; return link.solids; },
+    }));
+    const made: ReturnType<typeof modelWheels> = modelWheels({ affordances: invalid }, tree, bare, report);
+    assert.equal(reads, 0);
+    assert.deepEqual(made.sites, []);
+    assert.deepEqual(report.map(
+      ({ kind, value, severity }: IRigFinding): [string, IRigFinding["value"], string] => [kind, value, severity],
+    ), [
+      ["range", 0, "error"], ["range", -0.1, "error"],
+    ]);
+    for (const [i, link] of made.links.entries()) assert.equal(link, bare[i]);
+  });
 
   test("each has a round tread about its axis, as wide as its solids", (): void => {
     const report: IRigFinding[] = [];
@@ -64,4 +127,28 @@ describe("The wheels of a model", (): void => {
     assert.equal(made.links.find((link) => link.id === "rearLeft")!.solids.length, 1);
     assert.deepEqual(report, []);
   });
+});
+
+test("rolling joints and links are indexed once and keep the first match", () => {
+  for (const count of [8, 16]) {
+    let children = 0;
+    let ids = 0;
+    const wheel = AutoMovieGeometryRigReadingOperations.modelTree({ joints, entity: null }).joints[0]!;
+    const names = Array.from({ length: count }, (_, index) => "wheel" + index);
+    const tree: IModelTree = {
+      ...AutoMovieGeometryRigReadingOperations.modelTree({ joints, entity: null }),
+      joints: names.map((name) => ({ ...wheel, get child() { ++children; return name; } })),
+    };
+    const entries = names.map((name) => ({ ...links(true)[1]!, get id() { ++ids; return name; } }));
+    const source = { affordances: names.map((id) => ({ ...affordances[0]!, id })) };
+    const report: IRigFinding[] = [];
+    const made = modelWheels(source, tree, [...entries, { ...links(false)[0]!, id: names[0]! }], report);
+    assert.deepEqual(report, []);
+    assert.deepEqual(made.sites.map((site) => site.id), names.map((id) => id + "#tread"));
+    assert.equal(children, count);
+    assert.ok(ids <= 3 * count);
+    const empty = modelWheels({ affordances: [] }, tree, entries, []);
+    assert.equal(empty.links, entries);
+    assert.equal(children, count);
+  }
 });

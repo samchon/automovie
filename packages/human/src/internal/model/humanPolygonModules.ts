@@ -21,9 +21,21 @@ export function humanPolygonModules(
   const errors: ReturnType<typeof humanFinding>[] = [];
   for (const [index, { id, geometry }] of polygon.parts.entries()) {
     const carrier: string | undefined = carriers.get(id);
-    if (carrier === undefined || geometry.type !== "mesh" || !geometry.mesh.indices) {
-      errors.push(humanFinding("human.polygonModules", "unsupported", ["parts", index],
-        "a mesh on a joint of the registered humanoid", `Unbound polygon module ${id}.`, id));
+    if (
+      carrier === undefined ||
+      geometry.type !== "mesh" ||
+      !geometry.mesh.indices
+    ) {
+      errors.push(
+        humanFinding(
+          "human.polygonModules",
+          "unsupported",
+          ["parts", index],
+          "a mesh on a joint of the registered humanoid",
+          `Unbound polygon module ${id}.`,
+          id,
+        ),
+      );
       continue;
     }
     const { positions, indices } = geometry.mesh;

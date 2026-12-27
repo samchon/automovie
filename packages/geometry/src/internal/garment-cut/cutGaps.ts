@@ -7,5 +7,7 @@ import type {
 export function cutGaps(
   { openings = [] }: Pick<IAutoMovieGarmentPanel, "openings">,
 ): IAutoMovieVector2[][] {
-  return openings.map(({ lips }) => lips.flatMap(({ points }) => points.slice(1)));
+  return openings.map(({ lips }) =>
+    lips.flatMap(({ points }) => points.slice(1)),
+  );
 }

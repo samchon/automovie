@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { EXCAVATOR } from "./EXCAVATOR";
 
 /**
@@ -13,10 +15,11 @@ import { EXCAVATOR } from "./EXCAVATOR";
 export function excavatorPose(radius: number, height: number, pitch: number): Readonly<Record<"boom" | "stick" | "bucket", number>> {
   const { ahead, height: pivot, boom: a, stick: b, bucket: c } = EXCAVATOR;
   const slope: number = (pitch * Math.PI) / 180;
-  const level: number = radius - ahead - c * Math.cos(slope);
-  const rise: number = height - pivot - c * Math.sin(slope);
-  const fold: number = -Math.acos((level ** 2 + rise ** 2 - a ** 2 - b ** 2) / (2 * a * b));
-  const lift: number = Math.atan2(rise, level) - Math.atan2(b * Math.sin(fold), a + b * Math.cos(fold));
+  const level: number = radius - ahead - c * AutoMovieGeometryMath.cos(slope);
+  const rise: number = height - pivot - c * AutoMovieGeometryMath.sin(slope);
+  const fold: number = -AutoMovieGeometryMath.acos((level * level + rise * rise - a * a - b * b) / (2 * a * b));
+  const lift: number = AutoMovieGeometryMath.atan2(rise, level)
+    - AutoMovieGeometryMath.atan2(b * AutoMovieGeometryMath.sin(fold), a + b * AutoMovieGeometryMath.cos(fold));
   const [boom, stick] = [(lift * 180) / Math.PI, (fold * 180) / Math.PI];
   return { boom, stick, bucket: pitch - boom - stick };
 }

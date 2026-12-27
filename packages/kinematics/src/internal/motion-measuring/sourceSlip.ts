@@ -58,9 +58,10 @@ export function sourceSlip(
   return sourceWay({
     speed: (second, side) => {
       const end: ITrackEnd | IMeasureOpen = track.read(second, side);
-      return "type" in end
-        ? end
-        : Math.sqrt(end.placeRate[0]! ** 2 + end.placeRate[2]! ** 2);
+      if ("type" in end) return end;
+      const x: number = end.placeRate[0]!;
+      const z: number = end.placeRate[2]!;
+      return Math.sqrt(x * x + z * z);
     },
     absent,
     order,

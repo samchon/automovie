@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedReads,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
@@ -42,6 +43,12 @@ export namespace AutoMovieKinematicsMotionAddition {
 
     /** Greatest error of the curves. */
     readonly tolerance: IAutoMovieTolerance;
+
+    /**
+     * What each statement of `staging` reads. A drawn manner takes its wishes from it. Absent, it
+     * is found here for each of them.
+     */
+    readonly reads?: IAutoMovieResolvedReads;
   }
 
   /** A measure over time. */
@@ -151,7 +158,9 @@ export namespace AutoMovieKinematicsMotionAddition {
    * periods that lie in the interval.
    */
   export function add(props: IProps): IAutoMovieStagingResult<IAdded, IAdded> {
-    return addLaws(props);
+    const added = addLaws(props);
+    const { pieces, frames, parts } = added.value;
+    return { ...added, value: { pieces, frames, parts } };
   }
 
   /**
@@ -201,10 +210,17 @@ export namespace AutoMovieKinematicsMotionAddition {
     readonly costs: Float64Array;
 
     /**
-     * Seconds at which the pose is solved: where the additions bend, and as many between as
-     * their curves need. Both ends of the interval are added.
+     * Seconds at which the pose is solved, where the additions bend. Both ends of the interval
+     * are added.
      */
     readonly keys: readonly number[];
+
+    /**
+     * Seconds between them at which the joined poses are only looked at, such as moments of the
+     * staging. One is solved too where they miss what is asked there, or where the movement below
+     * bends. The middle between each two seconds is always looked at. Absent, there is no other one.
+     */
+    readonly looks?: readonly number[];
 
     /** Seconds over which the quickest of the additions grows. One that is there at once has 0. */
     readonly ramp: number;
@@ -232,7 +248,10 @@ export namespace AutoMovieKinematicsMotionAddition {
    * Lead frames to where additions want them, over a movement that is finished.
    *
    * The pose is solved once at each key, from the movement there, and the differences are joined
-   * by cubics. Nothing is searched between the keys, and no span grows.
+   * by cubics. Between two solved seconds the joined movement is looked at in the middle, and at both
+   * quarters where that serves. Where it misses a held link or an addition by more than a tenth of the
+   * tolerance, that second is solved too and what lies beside it is looked at in the same way, down
+   * to the tolerance of time.
    *
    * An addition ranks behind every wish, so a held link stays where the movement has it, with the
    * same velocity. The limb that ends in it gives way as far as it can, and what this leaves of

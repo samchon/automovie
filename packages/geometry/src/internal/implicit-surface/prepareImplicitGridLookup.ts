@@ -61,7 +61,8 @@ export function prepareImplicitGridLookup(
     const bit: number = 1 << (local & 31);
     const offset: number = local << 2;
     if ((brick.ready[word]! & bit) === 0) {
-      brick.values[offset] = sample(x0 + i / sx, y0 + j / sy, z0 + k / sz, normal);
+      brick.values[offset] =
+        sample(x0 + i / sx, y0 + j / sy, z0 + k / sz, normal);
       brick.values[offset + 1] = normal[0]!;
       brick.values[offset + 2] = normal[1]!;
       brick.values[offset + 3] = normal[2]!;

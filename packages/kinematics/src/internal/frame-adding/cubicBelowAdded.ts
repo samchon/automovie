@@ -19,13 +19,14 @@ export function cubicBelowAdded(
 ): Float64Array {
   const difference: Float64Array = new Float64Array(4);
   const add = (
-    { times, coefficients }: IAutoMovieStagedCurve,
+    { times, coefficients, repeats }: IAutoMovieStagedCurve,
     sign: 1 | -1,
   ): void => {
     const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
       times,
       second,
       side,
+      repeats?.count ?? 1,
     );
     if (spot.outside) return;
     const cubic: Float64Array = new Float64Array(4);
@@ -36,6 +37,7 @@ export function cubicBelowAdded(
       4 * spot.piece,
       spot.seconds,
     );
+    if (repeats) cubic[0]! += spot.pass * repeats.rise[0]!;
     for (let power: number = 0; power < 4; ++power)
       difference[power]! += sign * cubic[power]!;
   };

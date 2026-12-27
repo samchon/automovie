@@ -12,6 +12,9 @@ import { LIDDED_CASE_COLORS } from "../../../internal/container-geometry/LIDDED_
 import { LIDDED_CASE_MODELS } from "../../../internal/container-geometry/LIDDED_CASE_MODELS";
 import { LIDDED_CASE_UNITS } from "../../../internal/container-geometry/LIDDED_CASE_UNITS";
 import { createLiddedCaseArchetype } from "../../../internal/container-geometry/createLiddedCaseArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A plywood case that holds a load under a hinged lid. */
 export namespace AutoMovieArchetypeLiddedCase {
@@ -34,7 +37,12 @@ export namespace AutoMovieArchetypeLiddedCase {
     AutoMovieArchetypeLiddedCase.Affordance,
     AutoMovieArchetypeLiddedCase.Dimension
   > {
-    return createLiddedCaseArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createLiddedCaseArchetype(own, seed),
+      detail,
+      PROP_DETAILS.liddedCase,
+    );
   }
 
   /**
@@ -131,7 +139,10 @@ export namespace AutoMovieArchetypeLiddedCase {
     LIDDED_CASE_UNITS;
 
   /** Optional scene ID, a maker's case or a specimen's own sizes, and build. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** Select a complete maker row or a separately measured six-board case. */
     readonly model: keyof typeof LIDDED_CASE_MODELS | "specimen";

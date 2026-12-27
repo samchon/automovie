@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingCondition, IAutoMovieStagingInterval, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberSum, IAutoMovieStagingBound, IAutoMovieStagingCondition, IAutoMovieStagingInterval, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -84,13 +84,13 @@ export namespace bodySeen {
     if (!("type" in when)) return `${wordOf(when[0])} to ${when[1] === null ? "the end" : wordOf(when[1])}`;
     switch (when.type) {
       case "interval": return wordOf([when.from, when.to]);
-      case "between": return `${when.share} of ${wordOf([when.from, when.to])}`;
+      case "between": return `${typeof when.share === "number" ? when.share : JSON.stringify(when.share)} of ${wordOf([when.from, when.to])}`;
       case "edge": return wordOf(`${when.statement} ${when.side}`) + laterOf(when.offset);
       case "instant": return wordOf(when.id) + laterOf(when.offset);
     }
   }
 
-  function laterOf(offset: number = 0): string {
-    return offset === 0 ? "" : ` and ${offset}`;
+  function laterOf(offset: number | IAutoMovieNumberSum = 0): string {
+    return offset === 0 ? "" : ` and ${typeof offset === "number" ? offset : JSON.stringify(offset)}`;
   }
 }

@@ -27,9 +27,7 @@ export function preparePair(
   },
 ): IPairGate | null {
   const { points, theta, phi, up } = goal;
-  if (
-    points.some(({ x, y }): boolean => !(x >= 0 && x <= 1 && y >= 0 && y <= 1))
-  )
+  if (points.some(({ x, y }): boolean => x < 0 || x > 1 || y < 0 || y > 1))
     return null;
   function ray({ x, y }: Readonly<IAutoMovieVector2>): IAutoMovieVector3 {
     return AutoMovieGeometryVector3.normalize({
@@ -47,7 +45,7 @@ export function preparePair(
     AutoMovieGeometryVector3.length(normal),
     AutoMovieGeometryVector3.dot(rays[0], rays[1]),
   );
-  if (!(angle > 0 && theta > 0 && theta < 2 * (Math.PI - angle))) return null;
+  if (angle === 0 || theta <= 0 || theta >= 2 * (Math.PI - angle)) return null;
   const sideSign: 1 | -1 = normal.y > 0 ? -1 : 1;
   const cosPhi: number = AutoMovieGeometryMath.cos(phi);
   const sinPhi: number = AutoMovieGeometryMath.sin(phi);

@@ -36,7 +36,12 @@ export function timeFlight(
     (wish) => wish.type !== "place" || wish.second === null,
   );
   if (open.some(({ type }) => type === "place")) {
-    const { least, most, prefers } = aimFlight(given, start, open, begins).time!;
+    const { least, most, prefers } = aimFlight(
+      given,
+      start,
+      open,
+      begins,
+    ).time!;
     return answerWith({ least, most, prefers }, report.findings);
   }
   const stated: number = Math.max(

@@ -1,4 +1,5 @@
 import type { ILooseStrained } from "./ILooseStrained";
+import type { IMissScratch } from "./IMissScratch";
 
 /** Substep-scoped reusable scratch buffers for {@link pullSheet}. */
 export interface ISheetScratch {
@@ -15,4 +16,7 @@ export interface ISheetScratch {
     readonly misses: Float64Array;
   }[];
   readonly alike: Float64Array;
+
+  /** That of `missMeshes`, by which the passes of matter alike in all directions end. */
+  readonly miss?: IMissScratch;
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertDetailSelection } from "../../internal/test/archetypes/assertDetailSelection";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeFlower } from "./AutoMovieArchetypeFlower";
 
@@ -40,3 +41,13 @@ describe("AutoMovieArchetypeFlower", (): void => {
     assert.deepEqual(bentLeaf, restLeaf);
   });
 });
+
+for (const seed of [1, 7])
+  test(`Flower selects a detailed disc at seed ${seed} without changing physical parts`, () => {
+    const params: AutoMovieArchetypeFlower.IParams = AutoMovieArchetypeFlower.REFERENCE;
+    assertDetailSelection(
+      (options) => AutoMovieArchetypeFlower.create({ ...params, ...options }, seed),
+      "disc",
+      [{ stem: [-90] }, { stem: [90], stemBend1: [30] }],
+    );
+  });

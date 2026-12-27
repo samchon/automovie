@@ -6,8 +6,9 @@
  * Sparsemax" (ICML 2016), Proposition 1, directly over
  * `accumulated[used[0..usedCount-1]]`. Clears every touched slot of
  * `accumulated` before returning. The projection takes the first weight beyond
- * the slots from all of them, so joints that tie across the cut leave together.
- * Equal weights stand in the order of the palette.
+ * the slots from all of them when any excess remains. If the whole leading
+ * group ties across the cut, keep the first slots in palette order so the
+ * row retains unit mass. Other ties at the cut leave together.
  * Without any weight, nothing is written.
  */
 export function packHumanSkinSlotWeights(
@@ -48,13 +49,17 @@ export function packHumanSkinSlotWeights(
     }
     const cutoff: number = largest[slots]!;
     const spread: number = largest[0]! - cutoff;
-    if (cutoff > 0 && spread > 0) {
+    if (cutoff > 0 && spread >= 0) {
+      // At a tie for first there is no excess to scale. Unit scores give exact
+      // quarters or eighths without accumulating the rounded common score.
+      const tied: boolean = spread === 0;
+      if (tied && cutoff <= MIN_WEIGHT) return;
       let nextCount: number = 0;
       for (let i: number = 0; i < activeCount; ++i) {
         const weight: number = entryWeights[i]!;
-        if (weight > cutoff) {
+        if (weight > cutoff || (tied && weight === cutoff)) {
           entrySlots[nextCount] = entrySlots[i]!;
-          entryWeights[nextCount] = (weight - cutoff) / spread;
+          entryWeights[nextCount] = tied ? 1 : (weight - cutoff) / spread;
           ++nextCount;
         }
       }
@@ -62,12 +67,12 @@ export function packHumanSkinSlotWeights(
     }
   }
 
-  // Filter > 1e-9 and sum totalAll.
+  // Drop negligible scores before normalization.
   let entryCount: number = 0;
   let totalAll: number = 0;
   for (let i: number = 0; i < activeCount; ++i) {
     const w: number = entryWeights[i]!;
-    if (w > 1e-9) {
+    if (w > MIN_WEIGHT) {
       entrySlots[entryCount] = entrySlots[i]!;
       entryWeights[entryCount] = w;
       totalAll += w;
@@ -76,11 +81,11 @@ export function packHumanSkinSlotWeights(
   }
   if (entryCount === 0 || totalAll <= 1e-12) return;
 
-  // Insertion sort by weight descending, then slot ascending.
+  // Only the leading slots matter, ordered by weight descending, then slot ascending.
   for (let i: number = 1; i < entryCount; ++i) {
     const s: number = entrySlots[i]!;
     const w: number = entryWeights[i]!;
-    let j: number = i - 1;
+    let j: number = Math.min(i, slots) - 1;
     while (
       j >= 0 &&
       (entryWeights[j]! < w ||
@@ -114,3 +119,6 @@ export function packHumanSkinSlotWeights(
     }
   }
 }
+
+/** The existing cutoff for a score before normalization, also applied to a tied row. */
+const MIN_WEIGHT: number = 1e-9;

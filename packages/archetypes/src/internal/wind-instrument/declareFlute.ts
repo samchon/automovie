@@ -80,7 +80,10 @@ export function declareFlute(
     y: sum(top, scaled(posts.over, diameter)),
     z: scaled(-key.reach, keyDiameter),
   });
-  const hole = { depth: scaled<Dimension>(pad.depth, diameter), color: colors.tube };
+  const hole = {
+    depth: scaled<Dimension>(pad.depth, diameter),
+    color: colors.tube,
+  };
   const thumbDiameter = scaled(thumb.width, keyDiameter);
   const thumbRodRadius = scaled(0.5 * key.rod * thumb.width, keyDiameter);
   const thumbRodAt = (share: number) => ({

@@ -46,11 +46,16 @@ describe("preparePhysicalInertiaTensor", () => {
 
   it("returns a fresh tensor each read and keeps the masses captured at preparation", () => {
     const part = { mass: 1, inertia: { x: 2, y: 3, z: 4 } };
-    const placed = [{ centerOfMass: origin, inertiaRotation: identity }];
+    // The centre lies off the point that is read about, so the mass shows in every read.
+    const placed = [{ centerOfMass: { x: 1, y: 1, z: 0 }, inertiaRotation: identity }];
     const read = preparePhysicalInertiaTensor([part]);
+    const expected: number[][] = [[3, -1, 0], [-1, 4, 0], [0, 0, 6]];
     const first = read(placed, origin);
+    matrix(first, expected);
     first[0]![0] = 123;
     part.mass = 100;
-    matrix(read(placed, origin), [[2, 0, 0], [0, 3, 0], [0, 0, 4]]);
+    matrix(read(placed, origin), expected);
+    // A preparation after the change takes the new mass.
+    matrix(preparePhysicalInertiaTensor([part])(placed, origin), [[102, -100, 0], [-100, 103, 0], [0, 0, 204]]);
   });
 });

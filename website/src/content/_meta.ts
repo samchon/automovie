@@ -23,8 +23,8 @@ const APPLICATION: {
 
 /**
  * The site's top-level pages, in the order the navigation bar lists them. The
- * logo links to the landing page. The bar lists the guide, archetypes and
- * motions. Former addresses stay as hidden pages that forward.
+ * logo links to the landing page. The bar lists the guide, archetypes,
+ * motions and people. A former address stays as a hidden page that forwards.
  */
 const meta: MetaRecord = {
   index: {
@@ -47,14 +47,13 @@ const meta: MetaRecord = {
     type: "page",
     theme: APPLICATION,
   },
-  objects: {
-    title: "Archetypes",
+  human: {
+    title: "People",
     type: "page",
-    display: "hidden",
     theme: APPLICATION,
   },
-  human: {
-    title: "AutoMovie",
+  objects: {
+    title: "Archetypes",
     type: "page",
     display: "hidden",
     theme: APPLICATION,

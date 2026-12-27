@@ -8,13 +8,13 @@ import type {
   IAutoMovieStagedBody,
 } from "@automovie/interface";
 
+import { cubicLevels } from "../least-work/cubicLevels";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { controlRange } from "../motion-measuring/controlRange";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
-import { cubicLevels } from "../least-work/cubicLevels";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { instantRange } from "../motion-measuring/instantRange";
 import { missingBody } from "../motion-measuring/missingBody";
@@ -81,7 +81,8 @@ export function sourceSwing(
       missingBody(body, second, side) ??
       instantRange(swings.reduce((sum, { coordinate, range }) => {
         const value: number = coordinateValue(motion, body, coordinate, second, side);
-        return sum + (value / halfOf(range, value)) ** 2;
+        const share: number = value / halfOf(range, value);
+        return sum + share * share;
       }, 0)),
   };
 }

@@ -41,8 +41,7 @@ export async function buildMpfb(
       .split("-")
       .map((name: string): number => {
         const slot: number | undefined = slots.get(name);
-        if (slot === undefined)
-          throw new Error(`Unknown HM08 factor ${name}.`);
+        if (slot === undefined) throw new Error(`Unknown HM08 factor ${name}.`);
         return slot;
       });
     const delta: IMpfbDelta = readMpfbDelta(target.text, geometry);
@@ -121,9 +120,11 @@ function readAxes(macro: string, names: readonly string[]): IPart[][] {
     for (const [i, part] of parts.entries())
       if (
         !part ||
-        !Number.isFinite(part.lowest) ||
-        !Number.isFinite(part.highest) ||
-        !(part.lowest < part.highest) ||
+        typeof part.lowest !== "number" ||
+        typeof part.highest !== "number" ||
+        part.lowest >= part.highest ||
+        // Detect overflow of the knot interval read from the JSON table.
+        part.highest - part.lowest === Infinity ||
         typeof part.low !== "string" ||
         typeof part.high !== "string" ||
         (i > 0 && (part.lowest < parts[i - 1].highest || part.low !== parts[i - 1].high))

@@ -1,7 +1,10 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { IRollingPlan } from "../contact-resting/IRollingPlan";
-import type { IRootCurves } from "../curve-writing/IRootCurves";
+import type { ILaidRoot } from "../root-carrying/ILaidRoot";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import type { IPasses } from "./IPasses";
 
@@ -69,7 +72,7 @@ export namespace IMadeMovement {
     readonly section: IRootSection;
 
     /** Its curves in the axes of the holder. */
-    readonly root: IRootCurves;
+    readonly root: ILaidRoot;
 
     /** What was told while they were found. */
     readonly told: readonly Parameters<IPasses["tell"]>[];

@@ -7,12 +7,12 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 import { directionLength } from "../internal/direction-admission/directionLength";
 import { UNIT_TOLERANCE } from "../internal/rig-reading/UNIT_TOLERANCE";
 import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 import { violation } from "../internal/validation-diagnostics/violation";
 import { toValidation } from "../internal/validation-shared/toValidation";
-import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 
 /**
  * Mutable insertion-ordered finding storage shared by validation predicates.
@@ -130,13 +130,13 @@ export class AutoMovieGeometryViolationCollector
     value: number | undefined,
     label: string,
   ): void {
-    if (value === undefined || !Number.isFinite(value) || value <= 0)
-      this.push(
-        "range",
-        path,
-        `${label} must be > 0, but was ${value}`,
-        value ?? null,
-      );
+    if (value !== undefined && value > 0 && value < Infinity) return;
+    this.push(
+      "range",
+      path,
+      `${label} must be > 0, but was ${value}`,
+      value ?? null,
+    );
   }
 
   /**
@@ -154,13 +154,13 @@ export class AutoMovieGeometryViolationCollector
     label: string,
   ): void {
     const norm: number = hypotBinary64(value.x, value.y, value.z, value.w);
-    if (!Number.isFinite(norm) || Math.abs(norm - 1) > UNIT_TOLERANCE)
-      this.push(
-        "range",
-        path,
-        `${label} must be a unit quaternion, but its norm was ${norm}`,
-        value,
-      );
+    if (Math.abs(norm - 1) <= UNIT_TOLERANCE) return;
+    this.push(
+      "range",
+      path,
+      `${label} must be a unit quaternion, but its norm was ${norm}`,
+      value,
+    );
   }
 
   /**

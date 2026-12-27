@@ -15,7 +15,7 @@ const TWO_54: number = powerOfTwo(54);
  * @reference [fdlibm](https://www.netlib.org/fdlibm/): binary64 exponent reduction and rational cube-root iteration
  */
 export function cbrtBinary64(x: number): number {
-  if (x === 0 || !Number.isFinite(x)) return x;
+  if (x === 0) return x;
   const negative: boolean = x < 0;
   let ax: number = negative ? -x : x;
   let subShift: number = 0;
@@ -25,6 +25,8 @@ export function cbrtBinary64(x: number): number {
   }
   WORD_VIEW.setFloat64(0, ax, true);
   const hi: number = WORD_VIEW.getUint32(4, true);
+  // The reserved exponent has no mantissa to normalize.
+  if (((hi >>> 20) & 0x7ff) === 0x7ff) return x;
   const exponent: number = ((hi >>> 20) & 0x7ff) - 1023;
   WORD_VIEW.setUint32(4, (hi & 0x000fffff) | 0x3ff00000, true);
   const mantissa: number = WORD_VIEW.getFloat64(0, true);

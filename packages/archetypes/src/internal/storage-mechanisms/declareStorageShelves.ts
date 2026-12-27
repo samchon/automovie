@@ -6,8 +6,6 @@ import { touching } from "../contact-surfaces/touching";
 import type { IStorageCase } from "./IStorageCase";
 import type { IStorageParts } from "./IStorageParts";
 
-type Dimension = AutoMovieArchetypeStorage.Dimension;
-
 /**
  * Shelves from side to side before the back of a case: one for hats at its own
  * height, or as many as are asked for in equal bays under the roof. On a base
@@ -105,3 +103,5 @@ export function declareStorageShelves(
     relations: [],
   };
 }
+
+type Dimension = AutoMovieArchetypeStorage.Dimension;

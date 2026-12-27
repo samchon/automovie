@@ -1,4 +1,5 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IAskedRange } from "./IAskedRange";
@@ -14,7 +15,8 @@ import { tellMeasured } from "./tellMeasured";
  * One row for each direction that a relation or a goal holds, keeps or bounds.
  *
  * What is kept is measured in the pose of its moment by the same rule, and a slip counts
- * from the pose in which the surfaces began to lie on each other. The slip of a round surface
+ * from the pose in which the surfaces began to lie on each other. At that second itself it counts
+ * from the place at which they come to rest, where one is chosen. The slip of a round surface
  * is a sum over the time, so what it was at a moment is handed in with the place from which it
  * goes on. A direction that needs a pose or a slip which is not known gives no row, and that is
  * told.
@@ -26,22 +28,23 @@ export function measureHold(
   findings: StagedFinding[],
 ): readonly IComparedRow[] {
   const keptValues: Map<
-    number,
+    IMeasuringScene,
     {
       readonly value: Float64Array | null;
       readonly findings: readonly StagedFinding[];
     }
-  > = new Map();
+  > = scene.heldValues?.get(ask) ?? new Map();
   const then = (moment: number): Float64Array | null => {
     const kept: IMeasuringScene | undefined = scene.kept.get(moment);
     if (kept !== undefined) {
-      let cached = keptValues.get(moment);
+      let cached = keptValues.get(kept);
       if (cached === undefined) {
         const ownFindings: StagedFinding[] = [];
         const measured: Float64Array | null =
           takeStaged(relateHold(kept, ask, null), ownFindings)?.value ?? null;
         cached = { value: measured, findings: ownFindings };
-        keptValues.set(moment, cached);
+        keptValues.set(kept, cached);
+        scene.heldValues?.set(ask, keptValues);
       }
       if (cached.findings.length > 0) findings.push(...cached.findings);
       return cached.value;
@@ -81,9 +84,12 @@ export function measureHold(
   const begun: Float64Array | null = from < 0
     ? new Float64Array(6)
     : then(from);
+  const stands: ISurfacesAsk.IStand | null = ask.surfaces?.stands ?? null;
   /** The place from which a direction counts, or `null` where it is not known. */
   const origin = (axis: number): number | null => (axis === 0 || axis === 2
-    ? (begun?.[axis] ?? null)
+    ? stands === null
+      ? (begun?.[axis] ?? null)
+      : stands.at[axis === 0 ? 0 : 1]
     : 0);
   const asked: readonly (IAskedRange | null)[] = ask.directions.map(
     (direction, axis: number): IAskedRange | null => {
@@ -119,7 +125,9 @@ export function measureHold(
               asked: range,
               tolerance: axis < 3 ? ask.tolerance.distance : ask.tolerance.angle,
               change: change[axis]!,
-              drifts,
+              ...(seen.active && ask.surfaces === null ? { active: seen.active } : {}),
+              // The frame of a round one that comes to rest rolls on, so its place asks for no rate.
+              drifts: drifts && (stands === null || stands.still || (axis !== 0 && axis !== 2)),
             },
           ];
     },

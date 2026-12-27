@@ -64,7 +64,7 @@ function find(rigs: readonly IAutoMovieRig[], bases: readonly IPlainBase[], wish
 function around(second: number, half: number, coordinates: readonly number[], body: number = 0): IAutoMovieResolvedSpan {
   return {
     interval: { start: second - half, end: second + half }, violated: { start: second, end: second }, violations: new Int32Array(), statements: new Int32Array(),
-    worst: second, seconds: Float64Array.of(second), price: 1, unknowns: [{ body, root: false, coordinates: Int32Array.from(coordinates) }],
+    worst: second, seconds: Float64Array.of(second), unknowns: [{ body, root: false, coordinates: Int32Array.from(coordinates) }],
   };
 }
 
@@ -129,7 +129,7 @@ function follows(props: IProps, number: number, copy: ICopy, links: readonly (re
 describe("Work that is the same", (): void => {
   const span: IAutoMovieResolvedSpan = {
     interval: { start: 1, end: 5 }, violated: { start: 2, end: 4 }, violations: Int32Array.of(0), statements: new Int32Array(),
-    unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(1) }], seconds: Float64Array.of(3), worst: 3, price: 1,
+    unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(1) }], seconds: Float64Array.of(3), worst: 3,
   };
   const missed = (field: string): IAutoMovieResolvedViolation => ({
     of: { type: "limit", body: "machine", part: "boom", field, limit: { value: 45, unit: "deg" } }, statement: -1, bodies: Int32Array.of(1),
@@ -216,6 +216,33 @@ describe("Work that is the same", (): void => {
     // The elbow has a greatest speed, and that counts in seconds.
     const bound: IProps = passes({ of: "forearm", axis: "bend" }, { most: -20 });
     assert.deepEqual(share(bound).map((one) => (one.type === "own" ? null : [one.span, one.pace])), [null, null, [0, 1]]);
+  });
+
+  test("only a span with a later one of its form is shown through the symmetries of its rig", (): void => {
+    const names: readonly Name[] = [{ of: "left-thigh", axis: "x" }, { of: "left-shank", axis: "bend" }, { of: "right-shank", axis: "bend" }];
+    const props: IProps = lay([TWO_LEGGED_RIG], [{ from: 0, to: 60, keys: [[0, names.map((name) => ({ ...name, value: 0 }))]] }], []);
+    const [thigh, left, right] = names.map((name) => numberOf(props, name)) as [number, number, number];
+    const [body] = props.staging.bodies;
+    const { symmetries } = body!.rig;
+    let count: number = 0;
+    const staging: IProps["staging"] = {
+      ...props.staging,
+      bodies: [{ ...body!, rig: Object.defineProperty({ ...body!.rig }, "symmetries", { enumerable: true, get: () => {
+        ++count;
+        return symmetries;
+      } }) }],
+    };
+    const ask = (...spans: readonly IAutoMovieResolvedSpan[]): readonly string[] => {
+      count = 0;
+      return typesOf(share({ ...props, staging, spans }));
+    };
+    assert.deepEqual(ask(around(10, 1, [left])), ["own"]);
+    assert.equal(count, 0);
+    // One opens a joint and the other one two, so neither can be an image of the other.
+    assert.deepEqual(ask(around(10, 1, [left]), around(40, 1, [thigh, left])), ["own", "own"]);
+    assert.equal(count, 0);
+    assert.deepEqual(ask(around(10, 1, [left]), around(40, 1, [right])), ["own", "copy"]);
+    assert.ok(count > 0);
   });
 
   test("one link that is longer by a millimetre is another problem, and one that is not read is none", (): void => {

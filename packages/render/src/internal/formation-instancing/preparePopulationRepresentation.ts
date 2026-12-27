@@ -129,7 +129,8 @@ export function preparePopulationRepresentation(
         own(representation.geometry);
         if (loaded === undefined)
           for (const material of representation.materials) own(material);
-        for (const { texture } of representation.cycle?.takes.values() ?? []) own(texture);
+        for (const { texture } of representation.cycle?.takes.values() ?? [])
+          own(texture);
         const tier: IFormationTierRepresentation = {
           geometry: representation.geometry,
           ...(representation.parts === undefined ? {} : { parts: representation.parts }),

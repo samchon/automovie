@@ -34,21 +34,44 @@ export function carrierEdge(
   const zs: number[] = area.outline.map(({ z }) => z);
   const [left, right]: [number, number] = [Math.min(...xs), Math.max(...xs)];
   const [back, front]: [number, number] = [Math.min(...zs), Math.max(...zs)];
-  const middle: IAutoMovieVector3 = { x: (left + right) / 2, y: 0, z: (back + front) / 2 };
-  const normal: IAutoMovieVector3 = rotateVector(area.frame.rotation, { x: 0, y: 1, z: 0 });
+  const middle: IAutoMovieVector3 = {
+    x: (left + right) / 2,
+    y: 0,
+    z: (back + front) / 2,
+  };
+  const normal: IAutoMovieVector3 = rotateVector(area.frame.rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   // It stands where it is nearer to upright than to level.
   const stands: boolean = Math.abs(normal.y) < Math.SQRT1_2;
   let best: ICarrierEdge | null = null;
   let least: number = Infinity;
-  for (const [turn, x, z] of [[0, 0, 1], [90, 1, 0], [180, 0, -1], [-90, -1, 0]] as const) {
+  for (
+    const [turn, x, z] of
+    [
+      [0, 0, 1],
+      [90, 1, 0],
+      [180, 0, -1],
+      [-90, -1, 0],
+    ] as const
+  ) {
     const edge: IAutoMovieRigidTransform = within(
-      environmentFrame({
-        x: x ? (x > 0 ? right : left) : middle.x,
-        y: 0,
-        z: z ? (z > 0 ? front : back) : middle.z,
-      }, turn),
+      environmentFrame(
+        {
+          x: x ? (x > 0 ? right : left) : middle.x,
+          y: 0,
+          z: z ? (z > 0 ? front : back) : middle.z,
+        },
+        turn,
+      ),
     );
-    const out: IAutoMovieVector3 = rotateVector(edge.rotation, { x: 0, y: 0, z: 1 });
+    const out: IAutoMovieVector3 = rotateVector(edge.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    });
     const width: number = x ? front - back : right - left;
     if (stands) {
       if (out.y >= least) continue;
@@ -75,4 +98,6 @@ export function carrierEdge(
 }
 
 /** Takes the outward side of an edge downward and the normal of its area along the way. */
-const UPRIGHT: IAutoMovieQuaternion = prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
+const UPRIGHT: IAutoMovieQuaternion = prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  -90,
+);

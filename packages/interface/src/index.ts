@@ -28,7 +28,6 @@ export type * from "./recovery";
 export type * from "./render";
 export type * from "./rig";
 export type * from "./scene";
-export type * from "./service";
 export type * from "./skeleton";
 export type * from "./soft";
 export type * from "./staging";

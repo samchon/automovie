@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";
 import { placeTackBack } from "./placeTackBack";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * One coarse connected riding saddle.
@@ -51,8 +51,8 @@ export function declareSaddleTree(
 
   const cornersOf = ({ z, half, top: y }: ISection): IAutoMovieModelPoint[] =>
     [-half, half].flatMap((x) => [
-      placeTackBack(d.saddleBehind, { x, y: bottom, z }),
-      placeTackBack(d.saddleBehind, { x, y, z }),
+      placeTackBack({ x, y: bottom, z }),
+      placeTackBack({ x, y, z }),
     ]);
   const join = (
     id: string,
@@ -82,7 +82,7 @@ export function declareSaddleTree(
         type: "convex",
         points: [a, b].flatMap(({ z, half }) => {
           const under = (x: number): IAutoMovieModelAnchor =>
-            placeTackBack(d.saddleBehind, {
+            placeTackBack({
               x: sign * x,
               y: bottom,
               z,
@@ -140,14 +140,14 @@ export function declareSaddleTree(
           ...leather,
           share: 0,
           radius: gripRadius,
-          from: placeTackBack(d.saddleBehind, { x: -gripHalf, y: crest, z }),
-          to: placeTackBack(d.saddleBehind, { x: gripHalf, y: crest, z }),
+          from: placeTackBack({ x: -gripHalf, y: crest, z }),
+          to: placeTackBack({ x: gripHalf, y: crest, z }),
         })),
       ),
     ],
     connections: [
       {
-        parent: placeTackBack(d.saddleBehind, { y: top, z: panBack.z }),
+        parent: placeTackBack({ y: top, z: panBack.z }),
         child: { part: "saddle", align: { y: "max", z: "min" } },
       },
     ],
@@ -167,7 +167,7 @@ export function declareSaddleTree(
           ({
             id,
             symmetry: "none",
-            at: placeTackBack(d.saddleBehind, { y: crest, z }),
+            at: placeTackBack({ y: crest, z }),
             aperture: 2 * gripRadius,
             length: 2 * gripHalf,
           }) as const,

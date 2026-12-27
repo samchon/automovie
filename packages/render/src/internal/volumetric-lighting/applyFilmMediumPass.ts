@@ -48,6 +48,7 @@ export function applyFilmMediumPass(
       const lights: IMediumLight[] = collectMediumLights(
         props.scene,
         renderer.shadowMap.enabled === true,
+        props.shown,
       );
       updateWorldPlacement(props.camera);
       const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(

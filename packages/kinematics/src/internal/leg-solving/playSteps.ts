@@ -5,12 +5,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { bindClearances } from "../clearance-measuring/bindClearances";
+import { bindSurfaces } from "../contact-resting/bindSurfaces";
 import { holdSunk } from "../contact-resting/holdSunk";
 import { keepRests } from "../contact-resting/keepRests";
 import { listRests } from "../contact-resting/listRests";
 import { meetContacts } from "../contact-resting/meetContacts";
 import { placeRests } from "../contact-resting/placeRests";
 import { sinkContacts } from "../contact-resting/sinkContacts";
+import type { ILedAround } from "../edge-passing/ILedAround";
 import { leadAround } from "../edge-passing/leadAround";
 import { liftOverEdges } from "../edge-passing/liftOverEdges";
 import { measureClearance } from "../edge-passing/measureClearance";
@@ -19,26 +22,33 @@ import { prepareSolids } from "../edge-passing/prepareSolids";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { tellAt } from "../finding-placing/tellAt";
 import { timeFlights } from "../flight-timing/timeFlights";
+import { bindStarts } from "../frame-moving/bindStarts";
 import { groundTracks } from "../frame-moving/groundTracks";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { bindChecks } from "../least-work/bindChecks";
 import type { ILooseLeg } from "../loose-running/ILooseLeg";
 import { bodiesOfRequest } from "../loose-running/bodiesOfRequest";
 import { findLoaded } from "../loose-running/findLoaded";
 import { legsOfRuns } from "../loose-running/legsOfRuns";
 import { loadRuns } from "../loose-running/loadRuns";
 import { playRuns } from "../loose-running/playRuns";
+import { hearMasses } from "../mass-leading/hearMasses";
 import { measureOutside } from "../outside-influence/measureOutside";
 import { standBase } from "../piece-joining/standBase";
 import { layBase } from "../root-carrying/layBase";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import { boundApproaches } from "../schedule-setting/boundApproaches";
 import { stretchTimes } from "../schedule-setting/stretchTimes";
+import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSwings } from "../span-correcting/nameSwings";
+import { bindPoses } from "../target-solving/bindPoses";
 import { leadTargets } from "../target-solving/leadTargets";
+import { recallPoses } from "../target-solving/recallPoses";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILook } from "./ILook";
+import type { ILooked } from "./ILooked";
+import type { ILooks } from "./ILooks";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { IPassState } from "./IPassState";
@@ -53,9 +63,12 @@ import { collectHeld } from "./collectHeld";
 import { compareScores } from "./compareScores";
 import { firstWay } from "./firstWay";
 import { holdFindings } from "./holdFindings";
+import { moveRound } from "./moveRound";
 import { neededSteps } from "./neededSteps";
 import { orderRequests } from "./orderRequests";
 import { playMovement } from "./playMovement";
+import { replayLoads } from "./replayLoads";
+import { restoreStep } from "./restoreStep";
 import { resumeMovement } from "./resumeMovement";
 import { scoreMovement } from "./scoreMovement";
 import { settleKept } from "./settleKept";
@@ -78,7 +91,8 @@ import { valueOrBefore } from "./valueOrBefore";
  * Within a step the first way of each root that its mass will carry says where the touches
  * rest, and from then on they are held there. The poses at the targets come next. What leaves a
  * contact or comes to one is lifted between them, and what comes too near something is led around it. Then come the masses over the touches, and last the
- * joints that follow both.
+ * joints that follow both. Where a mass goes beside the pose that gives its root a place, the poses are found once more
+ * with the mass where it is, because no joint lies between a root and its place.
  *
  * Before a step sets off, the bodies that a change begins in it get their state from those that end.
  * Then the second of each contact to which it goes is found from the finished movement of its target.
@@ -88,8 +102,9 @@ import { valueOrBefore } from "./valueOrBefore";
  * go on needs no work, and neither does one that begins where the leg ends.
  *
  * Behind the bodies of a step run the loose things that wait for them. Where these push a body by more
- * than its balance may miss and its step did not know of it, all steps are played once more with these
- * loads. The better one of both movements stays, and what its bodies did not count is told.
+ * than its balance may miss and its step did not know of it, this step and all behind it are played once more
+ * with these loads. A step whose bodies go on ways of their own and stand under these loads reads none of
+ * them, so it stays. The better one of both movements stays, and what its bodies did not count is told.
  *
  * A step that asks for other times ends the work at once. The later steps would stand on seconds
  * that no longer hold. The ways between its poses ask first, before its masses, and what its
@@ -101,14 +116,48 @@ import { valueOrBefore } from "./valueOrBefore";
  * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
  *   movement asks for.
  * @param asked Where a leg goes on and how far it is needed, or `null` for a whole staging.
+ * @param before What the play before has seen, at other seconds or with other touches, or `null`.
+ * @param beside What another play has seen at each place, such as the one before an edit. The answer has the same bits
+ *   with it. Its bodies and statements need the same numbers.
  */
 export function playSteps(
   declared: ITimed,
   state: IPassState,
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
   asked: Pick<ILegAsked, "open" | "ends"> | null = null,
+  before: ILooked | null = null,
+  beside?: ILooks,
 ): IPlayedSteps | IRetimed {
-  let timed: ITimed = { ...declared, tracks: groundTracks(declared) };
+  const { checkBase, enter, looks }: ReturnType<typeof bindChecks> = bindChecks(
+    declared.passes,
+    beside,
+  );
+  let replay: ReturnType<typeof replayLoads> | undefined;
+  const independent = new Map<number, {
+    readonly before: IMark;
+    readonly after: IMovement;
+    readonly played: readonly ISolvedKnot[];
+    readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
+  }>();
+  const poses = bindPoses({
+    ...declared.passes,
+    solvePose: (unit, props) =>
+      (replay?.solvePose ?? declared.passes.solvePose)(unit, props),
+  });
+  // All steps speak of one staging at one set of seconds, so what hangs on these alone is prepared once.
+  let timed: ITimed = {
+    ...declared,
+    passes: {
+      ...declared.passes,
+      ...bindClearances(declared.passes),
+      ...recallPoses(poses, declared.replay),
+      checkBase,
+      ...bindSurfaces(declared.passes),
+      ...bindStarts(declared.passes),
+      orderSolve: (declared.passes.bindOrder ?? bindOrder)(),
+    },
+  };
+  timed = { ...timed, tracks: groundTracks(timed) };
   let begun: ITimed = timed;
   const laid: ReturnType<typeof layBase> = layBase(timed);
   if (!laid.success) laid.errors.forEach(tellAt(timed.passes, []));
@@ -163,231 +212,99 @@ export function playSteps(
     prepareSolids(timed).findings.forEach((finding) =>
       timed.passes.tell(finding),
     );
-  // The ways so far tell what pushes the bodies until their own step measures it again, and tells it then.
-  const begin: IBegin = {
+  if (timed.requests.length > 0)
+    replay = replayLoads(declared.passes.solvePose);
+  const first: IPassed | IRetimed = playFrom("first", {
+    step: 0,
     timed,
     begun,
     movement: {
       ...movement,
-      outside: measureOutside(holdFindings(timed).timed, movement, [...timed.staging.bodies.keys()], { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads }),
+      outside: { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads },
     },
-  };
-  const first: IPassed | IRetimed = playAll(begin);
+    look: null,
+    done: timed.steps.flatMap(({ stretches, runs }, step) =>
+      (leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
+        { request },
+      ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
+        body,
+      ) => leg.bodies.has(body)))
+        ? [step]
+        : [],
+    ),
+    known: [],
+    told: [],
+    knots: [],
+    held: [],
+    rounds: [],
+    assumed: [],
+  }, before);
   if (first.type === "again") return first;
   if (first.loaded === null) return first.close();
+  // The steps before the first one that did not know its loads would come out as they are.
+  const mark: IProgress = first.before(first.loaded.step);
   const { loads } = first.played.movement.outside;
-  const fallbackMovement: IMovement = {
-    ...begin.movement,
-    outside: { ...begin.movement.outside, loads },
-  };
-  const hasInfluence: boolean = timed.staging.statements.some(
-    ({ statement }) => statement.type === "influence",
+  replay?.restart(timed, first.played.movement, first.loaded.bodies);
+  const second: IPassed | IRetimed = playFrom(
+    "second",
+    {
+      ...mark,
+      movement: {
+        ...mark.movement,
+        outside: { ...mark.movement.outside, loads },
+      },
+    },
+    first.played.looked,
   );
-  const hasCarriedSet: boolean = timed.staging.statements.some(({ sets }) =>
-    sets.some((s) => s.carried === true),
-  );
-  const hasFollowingAddition: boolean = timed.staging.statements.some(
-    ({ statement }) =>
-      statement.type === "addition" && statement.follows !== undefined,
-  );
-  // Gate cheap eligibility invariants BEFORE building any transitive coupling closure.
-  const mayReuseUncoupled: boolean =
-    asked === null &&
-    !isResumed &&
-    timed.staging.staging.clearance === null &&
-    (first.played.movement.gaps?.length ?? 0) === 0 &&
-    begin.movement.runs.length === 0 &&
-    !hasInfluence &&
-    !hasCarriedSet &&
-    !hasFollowingAddition &&
-    timed.steps.length > 1;
-  let coupledBodies: Set<number> | null = null;
-  let coupledSteps: Set<number> | null = null;
-  let statementGroups: readonly (readonly number[])[] | null = null;
-  if (mayReuseUncoupled) {
-    // Build full transitive body-coupling closure across steps, loose requests, and all statements
-    // (bodies, sets, frames/holders/targets) so uncoupled steps are strictly independent.
-    coupledBodies = new Set(first.loaded.bodies);
-    for (const load of loads)
-      for (const force of load.forces) coupledBodies.add(force.body);
-    const stepBodies = (step: number): readonly number[] => [
-      ...timed.steps[step]!.stretches.map(({ body }) => body),
-      ...timed.steps[step]!.runs.flatMap(({ request }) =>
-        Array.from(bodiesOfRequest(timed.requests[request]!)),
-      ),
-    ];
-    const statementSets: Set<number>[] = timed.staging.statements.map((one) => {
-      const set: Set<number> = new Set(one.bodies);
-      for (const s of one.sets)
-        for (const part of s.parts) set.add(part.body);
-      for (const frame of one.frames)
-        for (const b of bodiesOfFrame(frame)) set.add(b);
-      for (const coord of one.coordinates) set.add(coord.body);
-      return set;
-    });
-    let stGrew: boolean = true;
-    while (stGrew) {
-      stGrew = false;
-      for (let i: number = 0; i < timed.staging.statements.length; ++i) {
-        const target: Set<number> = statementSets[i]!;
-        for (const ref of timed.staging.statements[i]!.statements) {
-          const refSet: Set<number> | undefined = statementSets[ref];
-          if (refSet === undefined) continue;
-          for (const body of refSet) {
-            if (!target.has(body)) {
-              target.add(body);
-              stGrew = true;
-            }
-          }
-        }
-      }
-    }
-    statementGroups = statementSets.map((set) => [...set]);
-    const startGroups: readonly (readonly number[])[] = timed.staging.bodies.flatMap(
-      (one, body) => (one.start === null ? [] : [[body, ...bodiesOfFrame(one.start.in)]]),
-    );
-    const couplingGroups: readonly (readonly number[])[] = [
-      ...statementGroups,
-      ...startGroups,
-    ];
-    coupledSteps = new Set();
-    let grew: boolean = true;
-    while (grew) {
-      grew = false;
-      for (const group of couplingGroups) {
-        if (group.length > 1 && group.some((b) => coupledBodies!.has(b))) {
-          for (const b of group) {
-            if (!coupledBodies!.has(b)) {
-              coupledBodies!.add(b);
-              grew = true;
-            }
-          }
-        }
-      }
-      for (let step: number = 0; step < timed.steps.length; ++step) {
-        if (coupledSteps.has(step)) continue;
-        const own: readonly number[] = stepBodies(step);
-        if (own.some((body) => coupledBodies!.has(body))) {
-          coupledSteps.add(step);
-          for (const body of own) {
-            if (!coupledBodies!.has(body)) {
-              coupledBodies!.add(body);
-              grew = true;
-            }
-          }
-        }
-      }
-    }
-  }
-  const canReuseUncoupled: boolean =
-    coupledBodies !== null &&
-    coupledSteps !== null &&
-    statementGroups !== null &&
-    coupledSteps.size < timed.steps.length &&
-    first.steps.every(
-      (rec, step) => coupledSteps!.has(step) || !rec.mutatedTimed,
-    );
-  const secondSeedTold: Parameters<IPasses["tell"]>[] = [];
-  const secondTimed: ITimed = {
-    ...timed,
-    passes: { ...timed.passes, tell: (...one) => secondSeedTold.push(one) },
-  };
-  const seed = canReuseUncoupled
-    ? playMovement(secondTimed, {
-        ...begin.movement,
-        stated: [
-          ...begin.movement.stated.filter((piece) => coupledBodies!.has(piece.body)),
-          ...first.played.movement.stated.filter((piece) => !coupledBodies!.has(piece.body)),
-        ],
-        led: [
-          ...begin.movement.led.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.led.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        taken: [
-          ...begin.movement.taken.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.taken.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        corrections: [
-          ...begin.movement.corrections.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.corrections.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        raised: [
-          ...begin.movement.raised.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.raised.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        moved: first.played.movement.moved.filter((one) =>
-          one.targets.every(({ statement }) =>
-            statementGroups![statement]!.every((body) => !coupledBodies!.has(body)),
-          ),
-        ),
-        masses: first.played.movement.masses.filter(({ bodies }) =>
-          bodies.every((body) => !coupledBodies!.has(body)),
-        ),
-        runs: first.played.movement.runs.filter(({ run }) =>
-          run.pieces.every(({ body }) => !coupledBodies!.has(body)) &&
-          run.loose.every(({ body }) => !coupledBodies!.has(body)) &&
-          run.end.every(({ part }) => !coupledBodies!.has(part.body)),
-        ),
-        outside: { ...begin.movement.outside, loads },
-      })
-    : null;
-  const second: IPassed | IRetimed = seed !== null && seed.success
-    ? playAll(
-        { ...begin, movement: seed.value },
-        coupledSteps!,
-        first.steps,
-        secondSeedTold,
-      )
-    : playAll({ ...begin, movement: fallbackMovement });
   if (second.type === "again") return second;
   const [one, other] = [first, second].map(({ played }) =>
     scoreMovement(timed.staging, played.checked),
   );
   return (compareScores(one!, other!) < 0 ? first : second).close();
 
-  /** Play all steps from their begin, optionally skipping steps outside `onlySteps` while carrying their state. */
-  function playAll(
-    from: IBegin,
-    onlySteps: ReadonlySet<number> | null = null,
-    carried: readonly IStepRecord[] | null = null,
-    initialTold: readonly Parameters<IPasses["tell"]>[] = [],
+  /** Play all steps from one of them on. What an earlier play has seen helps the first of them. */
+  function playFrom(
+    pass: "first" | "second",
+    from: IProgress,
+    seen: ILooked | null,
   ): IPassed | IRetimed {
-    let { timed, begun, movement } = from;
-    let look: ILook | null = null;
+    let { timed, begun, movement, look } = from;
+    let looked: ILooked | null = seen;
+    /** Give a play up for other times, with what it has seen. */
+    const again = ({ look: last, ...next }: IRetimed): IRetimed => {
+      const seenLast: ILooked | null = last === undefined
+        ? looked
+        : { timed, look: last };
+      return seenLast === null ? next : { ...next, looked: seenLast, looks };
+    };
     // What was found is told only of the movement that stays.
-    const told: Parameters<IPasses["tell"]>[] = [...initialTold];
+    const told: Parameters<IPasses["tell"]>[] = [...from.told];
     timed =
       { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
-    const knots: ISolvedKnot[] = [];
-    const held: IAutoMovieStagingHeld[] = [];
-    const rounds: IAutoMovieStagingReportRound[] = [];
-    const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
-    const stepRecords: IStepRecord[] = timed.steps.map(() => ({
-      mutatedTimed: false,
-      told: [],
-      knots: [],
-      held: [],
-      rounds: [],
-      assumed: [],
-      known: undefined,
-    }));
-    const done: Set<number> = new Set(
-      timed.steps.flatMap(({ stretches, runs }, step) =>
-        (onlySteps !== null && !onlySteps.has(step)) ||
-        (leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
-          { request },
-        ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
-          body,
-        ) => leg.bodies.has(body)))
-          ? [step]
-          : [],
-      ),
-    );
+    const knots: ISolvedKnot[] = [...from.knots];
+    const held: IAutoMovieStagingHeld[] = [...from.held];
+    const rounds: IAutoMovieStagingReportRound[] = [...from.rounds];
+    const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [
+      ...from.assumed,
+    ];
+    const done: Set<number> = new Set(from.done);
+    /**
+     * What stood before each step that moved bodies, where something loose may push them. The lists only grow
+     * behind a mark, so it keeps how long they were. No third play begins at one, so the second marks nothing.
+     */
+    const marks: Map<number, IMark> = new Map();
+    const isMarked: boolean = pass === "first" && timed.requests.length > 0;
     /** The second from which on no work is needed. */
-    const endOf = (): number => asked?.ends({ timed: { ...begun, tracks: timed.tracks }, movement, loose: legsOfRuns(timed, movement.runs, leg), done }) ??
-      Infinity;
+    function endOf(): number {
+      return asked?.ends({
+        timed: begun.tracks === timed.tracks ? begun : { ...begun, tracks: timed.tracks },
+        movement,
+        loose: legsOfRuns(timed, movement.runs, leg),
+        done,
+      }) ?? Infinity;
+    }
     let end: number = endOf();
-    let neededCacheEnd: number = NaN;
+    let neededCacheEnd: number | undefined;
     let neededCacheSteps: ITimed["steps"] | null = null;
     let neededCacheSchedule: ITimed["schedule"] | null = null;
     let neededCache: ReadonlySet<number> = new Set();
@@ -405,11 +322,10 @@ export function playSteps(
       return neededCache;
     };
     /** What pushed the bodies when each step settled them. */
-    const known: (IMovement["outside"] | undefined)[] = [];
+    const known: (IMovement["outside"] | undefined)[] = [...from.known];
     /** Run what waits for a step. */
     const finish = (step: number): void => {
       known[step] = movement.outside;
-      stepRecords[step] = { ...stepRecords[step]!, known: movement.outside };
       movement = playRuns(timed, movement, step, leg);
       done.add(step);
       end = endOf();
@@ -426,40 +342,42 @@ export function playSteps(
         answer,
         before,
       );
-    for (let step: number = 0; step < timed.steps.length; ++step) {
-      if (onlySteps !== null && !onlySteps.has(step)) {
-        if (carried !== null) {
-          const rec: IStepRecord = carried[step]!;
-          told.push(...rec.told);
-          knots.push(...rec.knots);
-          held.push(...rec.held);
-          rounds.push(...rec.rounds);
-          assumed.push(...rec.assumed);
-          known[step] = rec.known;
-          stepRecords[step] = rec;
-        }
-        continue;
-      }
+    for (let { step } = from; step < timed.steps.length; ++step) {
       if (done.has(step) || !readNeeded().has(step)) continue;
-      const beforeTimed: ITimed = timed;
-      const beforeBegun: ITimed = begun;
-      const toldStart: number = told.length;
-      const knotsStart: number = knots.length;
-      const heldStart: number = held.length;
-      const roundsStart: number = rounds.length;
-      const assumedStart: number = assumed.length;
       if (timed.steps[step]!.stretches.length === 0) {
         finish(step);
-        stepRecords[step] = {
-          mutatedTimed: false,
-          told: told.slice(toldStart),
-          knots: knots.slice(knotsStart),
-          held: held.slice(heldStart),
-          rounds: rounds.slice(roundsStart),
-          assumed: assumed.slice(assumedStart),
-          known: known[step],
-        };
         continue;
+      }
+      if (isMarked)
+        marks.set(step, {
+          timed, begun, movement, look, done: done.size,
+          told: told.length, knots: knots.length, held: held.length, rounds: rounds.length, assumed: assumed.length,
+        });
+      replay?.enter(step);
+      enter(`${pass}/${step}`);
+      const kept = pass === "second" && replay?.independent(step)
+        ? independent.get(step)
+        : undefined;
+      if (kept !== undefined && timed.staging === kept.before.timed.staging &&
+          timed.schedule === kept.before.timed.schedule && timed.tracks === kept.before.timed.tracks &&
+          timed.touches === kept.before.timed.touches && timed.struck === kept.before.timed.struck) {
+        const quiet = holdFindings(timed);
+        const restored = restoreStep(
+          quiet.timed,
+          step,
+          movement,
+          kept.before.movement,
+          kept.after,
+        );
+        if (restored !== null) {
+          quiet.release();
+          movement = restored;
+          for (const knot of kept.played) knots.push(knot);
+          for (const one of kept.assumed) assumed.push(one);
+          look = null;
+          finish(step);
+          continue;
+        }
       }
       const changed = madeOr(step, beginChanged(timed, movement, step, leg), {
         timed,
@@ -476,69 +394,113 @@ export function playSteps(
           movement,
           solve,
         );
-        if (meeting.next !== null) return meeting.next;
+        if (meeting.next !== null) return again(meeting.next);
         rounds.push(...meeting.rounds);
       }
       movement = madeOr(step, firstWay(timed, movement, step), movement);
-      const rested: ITimed = madeOr(step, placeRests(timed, movement, step), timed);
+      const rested: ITimed = madeOr(
+        step,
+        placeRests(timed, movement, step),
+        timed,
+      );
       // A held thing hangs on the numbers that were chosen just now.
       if (rested !== timed)
         movement = madeOr(step, playMovement(rested, movement), movement);
       timed = rested;
 
-      const led: ReturnType<typeof leadTargets> = leadTargets(
-        timed,
-        movement,
-        step,
-      );
-      const { targets, plans } = led;
-      ({ timed } = led);
-      tellUnplaced(timed, step, targets);
-      const bounds: readonly IAskedDuration[] = madeOr(
-        step,
-        boundApproaches(timed, led.movement, targets, plans),
-        [],
-      );
-      // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
-      const flights: ReturnType<typeof timeFlights> = solve === null
-        ? { success: true, value: [] }
-        : timeFlights(timed, led.movement.pieces, step);
-      findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
-      const settled: IRetiming = madeOr(
-        step,
-        settleSeconds(
-          timed,
-          state,
+      const stood: ITimed = timed;
+      const toldBefore: number = told.length;
+      /** Lead the step through its targets and move its masses over that way. */
+      const lead = (
+        part: string,
+        heard?: Parameters<typeof leadTargets>[4],
+      ): ILedStep | IRetimed => {
+        told.length = toldBefore;
+        const led: ReturnType<typeof leadTargets> = leadTargets(
+          stood,
+          movement,
           step,
-          led.movement.pieces,
-          [...bounds, ...flights.value],
-          solve,
-        ),
-        { next: null, rounds: [] },
-      );
-      if (settled.next !== null) return settled.next;
-      const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
-        timed,
-        led.movement,
+          knots,
+          heard,
+        );
+        const { targets, plans } = led;
+        ({ timed } = led);
+        tellUnplaced(timed, step, targets);
+        const bounds: readonly IAskedDuration[] = madeOr(
+          step,
+          boundApproaches(timed, led.movement, targets, plans),
+          [],
+        );
+        // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
+        const flights: ReturnType<typeof timeFlights> = solve === null
+          ? { success: true, value: [] }
+          : timeFlights(timed, led.movement.pieces, step);
+        findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
+        const settled: IRetiming = madeOr(
+          step,
+          settleSeconds(
+            timed,
+            state,
+            step,
+            led.movement.pieces,
+            [...bounds, ...flights.value],
+            solve,
+          ),
+          { next: null, rounds: [] },
+        );
+        if (settled.next !== null) return again(settled.next);
+        const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
+          timed,
+          led.movement,
+          step,
+        );
+        findingsOf(lifts).forEach((finding) => timed.passes.tell(finding));
+        const lifted: IMovement =
+          lifts.value.length === 0
+            ? led.movement
+            : madeOr(
+                step,
+                playMovement(timed, {
+                  ...led.movement,
+                  corrections: [...led.movement.corrections, ...lifts.value],
+                }),
+                led.movement,
+              );
+        const { movement: around, distances }: ILedAround = madeOr<ILedAround>(
+          step,
+          leadAround(
+            timed,
+            lifted,
+            step,
+            [],
+            looked?.look.staging === timed.staging
+              ? looked.look.distances
+              : null,
+          ),
+          { movement: lifted, distances: null },
+        );
+        return {
+          type: "led",
+          led,
+          settled,
+          lifted,
+          around,
+          distances,
+          moved: moveRound(timed, lifted, around, step, targets, part),
+        };
+      };
+      let way: ILedStep | IRetimed = lead("/0");
+      if (way.type === "again") return way;
+      // Its masses are moved now, so a pose whose root they miss is asked once more under them.
+      const heard: Parameters<typeof leadTargets>[4] = madeOr(
         step,
+        hearMasses(timed, way.moved.movement, way.moved.held, way.led.targets),
+        new Map(),
       );
-      findingsOf(lifts).forEach((finding) => timed.passes.tell(finding));
-      const lifted: IMovement =
-        lifts.value.length === 0
-          ? led.movement
-          : madeOr(
-              step,
-              playMovement(timed, {
-                ...led.movement,
-                corrections: [...led.movement.corrections, ...lifts.value],
-              }),
-              led.movement,
-            );
-      const around: IMovement = madeOr(
-        step,
-        leadAround(timed, lifted, step, []),
-        lifted,
-      );
+      if (heard.size > 0) way = lead("/heard", heard);
+      if (way.type === "again") return way;
+      const { led, settled, lifted, around, distances: near, moved } = way;
+      const { targets } = led;
       // Without its corrections a step plays the ways through its targets.
       const corrected: IStepEnd | IRetimed = madeOr<IStepEnd | IRetimed>(
         step,
@@ -548,8 +510,11 @@ export function playSteps(
           around,
           step,
           targets,
-          (violations) => stretchTimes(timed, state, step, violations, solve),
-          look === null ? null : { timed: beforeTimed, look },
+          (violations, when) =>
+            stretchTimes(timed, state, step, violations, solve, when),
+          looked,
+          near,
+          moved,
         ),
         {
           type: "settled",
@@ -560,52 +525,64 @@ export function playSteps(
           rounds: [],
         },
       );
-      if (corrected.type === "again") return corrected;
+      if (corrected.type === "again") return again(corrected);
       ({ movement, look } = corrected);
+      if (look !== null) looked = { timed, look };
       const solved: readonly ISolvedKnot[] = corrected.works.flatMap(
         (work) => work.knots,
       );
       // A pose that was solved again says itself what stood against a statement.
       const played: readonly ISolvedKnot[] = [
-        ...targets.map(({ knot }) => knot).filter((knot) => !solved.some((one) => one.second === knot.second)),
+        ...targets.map(({ knot }) => knot).filter((knot) => !solved.some((
+          one,
+        ) => one.second === knot.second)),
         ...solved,
       ];
-      knots.push(...played);
-      held.push(...corrected.held);
-      rounds.push(...settled.rounds, ...corrected.rounds);
-      assumed.push(
-        ...led.assumed,
-        ...nameSwings(timed, corrected.works),
-      );
+      for (const knot of played) knots.push(knot);
+      for (const one of corrected.held) held.push(one);
+      for (const round of settled.rounds) rounds.push(round);
+      for (const round of corrected.rounds) rounds.push(round);
+      assumed.push(...led.assumed, ...nameSwings(timed, corrected.works));
+      const prior = marks.get(step);
+      if (prior !== undefined && prior.timed === timed && prior.begun === begun &&
+          prior.told === told.length && prior.held === held.length && prior.rounds === rounds.length &&
+          corrected.works.length === 0 && corrected.look !== null && timed.open.length === 0 &&
+          (solve === null ||
+            (timed.staging.durations.length === 0 &&
+            timed.curved.length === 0)) &&
+          played.every(({ parts }) => parts.every(({ stopped, answers }) =>
+            stopped === "settled" && answers.every(({ outcome }) => outcome.type === "met"))))
+        independent.set(step, { before: prior, after: movement, played, assumed: led.assumed });
       finish(step);
-      stepRecords[step] = {
-        mutatedTimed: timed !== beforeTimed || begun !== beforeBegun,
-        told: told.slice(toldStart),
-        knots: knots.slice(knotsStart),
-        held: held.slice(heldStart),
-        rounds: rounds.slice(roundsStart),
-        assumed: assumed.slice(assumedStart),
-        known: known[step],
-      };
     }
+    // No step has measured what pushes the bodies that none has moved.
+    const unmeasured: readonly number[] = [...timed.staging.bodies.keys()].filter(
+      (body) => !movement.outside.bodies.includes(body),
+    );
+    movement =
+      { ...movement, outside: measureOutside(holdFindings(timed).timed, movement, unmeasured, movement.outside) };
     // Each step looks only at its own pairs and at the frames that its own additions move.
-    const isWhole = ({ pieces, wanted: known }: ILook): boolean =>
-      pieces === movement.pieces &&
+    const isWhole = ({ pieces, outside, wanted: known }: ILook): boolean =>
+      pieces === movement.pieces && outside === movement.outside &&
       timed.steps.length <= 1 &&
       movement.moved.every(({ wanted }) =>
         wanted.every((one) => known.includes(one)),
       );
+    // The next leg moves on otherwise and tests what is behind its begin, so nothing counts beyond it here.
+    const isWithin = ({ checked }: ILook): boolean => checked.violations.every(
+      ({ interval }) => interval.end <= end,
+    );
     const judge = (
       last: ILook | null,
-      until?: number,
     ): Pick<ILook, "checked" | "distances"> => {
+      enter(`${pass}/end`);
       const only: ReturnType<typeof checkMovement> = checkMovement(
         timed,
         movement,
         null,
         last,
         movement.moved,
-        until,
+        end,
       );
       if (only.success) return only.value;
       only.errors.forEach(tellAt(timed.passes, []));
@@ -614,40 +591,55 @@ export function playSteps(
         distances: measureClearance(timed, movement, null, null).value!,
       };
     };
-    const whole: ReturnType<typeof judge> =
-      look !== null && isWhole(look) ? look : judge(look);
-    // The next leg moves on otherwise, so a miss across its begin is measured again up to there.
-    const isCrossed: boolean = whole.checked.violations.some(
-      ({ interval }) => interval.start < end && end < interval.end,
-    );
-    const { checked, distances } = isCrossed ? judge(null, end) : whole;
+    const { checked, distances }: ReturnType<typeof judge> =
+      look !== null && isWhole(look) && isWithin(look) ? look : judge(look);
     const loaded: ReturnType<typeof findLoaded> = findLoaded(
       timed,
       known,
-      movement.outside,
+      movement,
+      checked,
     );
     movement.added.findings.forEach((finding) => timed.passes.tell(finding));
     movement.slips.forEach((finding) => timed.passes.tell(finding));
-    held.push(...collectHeld(knots));
-    held.sort((a, b) => a.second - b.second || a.statement - b.statement);
     const played: IPlayedSteps = {
       type: "played",
-      timed: begun,
-      movement: { ...movement, rests: listRests(begun.staging, timed.staging), sunk },
+      timed: { ...begun, passes: declared.passes },
+      movement: {
+        ...movement,
+        rests: listRests(begun.staging, timed.staging),
+        sunk,
+      },
       tracks: timed.tracks,
       checked,
-      held,
+      held: [...held, ...collectHeld(knots)].sort(
+        (a, b) => a.second - b.second || a.statement - b.statement,
+      ),
       rounds,
       assumed,
       done,
       loose: legsOfRuns(timed, movement.runs, leg),
       distances,
+      looked,
+      looks,
     };
     return {
       type: "passed",
       played,
       loaded,
-      steps: stepRecords,
+      before: (step) => {
+        const { timed: at, begun: bare, movement: moved, look: last, ...counts } = marks.get(step)!;
+        return {
+          step, timed: at, begun: bare, movement: moved, look: last,
+          done: [...done].slice(0, counts.done),
+          // Each step writes its own place, in order.
+          known: known.slice(0, step),
+          told: told.slice(0, counts.told),
+          knots: knots.slice(0, counts.knots),
+          held: held.slice(0, counts.held),
+          rounds: rounds.slice(0, counts.rounds),
+          assumed: assumed.slice(0, counts.assumed),
+        };
+      },
       close: () => {
         told.forEach((one) => declared.passes.tell(...one));
         return loaded === null
@@ -667,15 +659,56 @@ export function playSteps(
   }
 }
 
-/** From where all steps are played. */
-interface IBegin {
+/** From where steps are played, with what those before have made. */
+interface IProgress {
+  /** Number of the next step. */
+  readonly step: number;
   readonly timed: ITimed;
 
   /** The staging at its seconds, before any contact has got its place. */
   readonly begun: ITimed;
 
-  /** The movement before the first step, with what is known to push its bodies. */
+  /** The movement before that step, with what is known to push its bodies. */
   readonly movement: IMovement;
+
+  /** The last look of a step at the movement, or `null` when none has looked. */
+  readonly look: ILook | null;
+
+  /** Numbers of the steps that need no more work. */
+  readonly done: readonly number[];
+
+  /** What pushed the bodies when each step settled them. */
+  readonly known: readonly (IMovement["outside"] | undefined)[];
+
+  /** What was found of the movement. */
+  readonly told: readonly Parameters<IPasses["tell"]>[];
+  readonly knots: readonly ISolvedKnot[];
+  readonly held: readonly IAutoMovieStagingHeld[];
+  readonly rounds: readonly IAutoMovieStagingReportRound[];
+  readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
+}
+
+/** What stood before a step, with how long each list was. */
+interface IMark
+  extends
+    Pick<IProgress, "timed" | "begun" | "movement" | "look">,
+    Readonly<Record<"done" | "told" | "knots" | "held" | "rounds" | "assumed", number>> {}
+
+/** One step as it is led through its targets, with its masses moved over that way. */
+interface ILedStep {
+  readonly type: "led";
+  readonly led: ReturnType<typeof leadTargets>;
+
+  /** What the time of the ways has asked for. */
+  readonly settled: IRetiming;
+
+  /** The movement through the targets, lifted over the edges of its contacts. */
+  readonly lifted: IMovement;
+
+  /** The same one, led around what comes too near. */
+  readonly around: IMovement;
+  readonly distances: ILedAround["distances"];
+  readonly moved: ReturnType<typeof moveRound>;
 }
 
 /** All steps as they were played once. */
@@ -686,22 +719,11 @@ interface IPassed {
   /** Bodies that loose things push otherwise than their steps have counted. */
   readonly loaded: ReturnType<typeof findLoaded>;
 
-  /** Per-step records for safe reuse of uncoupled steps during a load replay. */
-  readonly steps: readonly IStepRecord[];
+  /** Give what stood before a step that has moved bodies. */
+  readonly before: (step: number) => IProgress;
 
   /** Take this movement: tell what was found on the way to it, and what its bodies did not count. */
   readonly close: () => IPlayedSteps;
-}
-
-/** Artifacts emitted while playing one step. */
-interface IStepRecord {
-  readonly mutatedTimed: boolean;
-  readonly told: readonly Parameters<IPasses["tell"]>[];
-  readonly knots: readonly ISolvedKnot[];
-  readonly held: readonly IAutoMovieStagingHeld[];
-  readonly rounds: readonly IAutoMovieStagingReportRound[];
-  readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
-  readonly known: IMovement["outside"] | undefined;
 }
 
 /** The end of a step, also of one whose corrections found nothing. */
@@ -734,4 +756,10 @@ interface IPlayedSteps extends IPlayed {
 
   /** The distances that the last look has heard. */
   readonly distances: ILook["distances"];
+
+  /** The last look of a step, or that of the play before when no step has looked. `null` when there is none. */
+  readonly looked: ILooked | null;
+
+  /** All looks at it, for a play that differs from this one in little. */
+  readonly looks: ILooks;
 }

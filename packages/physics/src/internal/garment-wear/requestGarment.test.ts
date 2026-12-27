@@ -7,7 +7,6 @@ import type { ILooseCase } from "../loose-simulation/ILooseCase";
 import type { ILooseClose } from "../loose-simulation/ILooseClose";
 import type { ILooseSpan } from "../loose-simulation/ILooseSpan";
 import type { ILooseState } from "../loose-simulation/ILooseState";
-import type { ILooseSweep } from "../loose-simulation/ILooseSweep";
 import { comeToRest } from "../loose-simulation/comeToRest";
 import { createState } from "../loose-simulation/createState";
 import { holdMeshes } from "../loose-simulation/holdMeshes";
@@ -108,20 +107,48 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     const span: ILooseSpan = prepareSpan(one, 0, 1 / 4, state);
     assert.equal(span.meshes!.crosses.get(0)!.rule.kind, "meets");
     assert.deepEqual(span.meshes!.holds, [0]);
-    assert.equal(one.radii[0]! + one.radii[3]!, 0.00125);
-    if (!pinned && gap === 0.00125) {
-      const close: readonly ILooseClose[] = listClose({
-        one, meshes: span.meshes!, sweep: { before: state.places }, from: state,
-        radii: state.swept!.radii, glues: state.swept!.glues,
-      }, searchMeshes(one, span.meshes!, state.places, one.distance), one.distance);
-      assert.ok(close.some(({ points, shares, gap, need }: ILooseClose): boolean =>
-        shares[points.indexOf(0)] === 1 && shares[points.indexOf(3)] === -1 &&
-        gap === 0.00125 && need === gap));
-    }
     return { one, state, span };
   }
 
-  test("draws only the gap between the two facing cloth surfaces", (): void => {
+  test("cloth keeps its thickness beside a sewn corner and none at the corner itself", (): void => {
+    const { one, state, span }: IFacing = facing(0.00125, false);
+    // The stated thickness of 1 mm and the quarter of it that is kept beside it.
+    assert.equal(one.radii[1]! + one.radii[4]!, 0.00125);
+    const close: readonly ILooseClose[] = listClose({
+      one, meshes: span.meshes!, sweep: { before: state.places }, from: state,
+      radii: state.swept!.radii, glues: state.swept!.glues,
+    }, searchMeshes(one, span.meshes!, state.places, one.distance), one.distance);
+    function meet(a: number, b: number): boolean {
+      return close.some(({ points, shares, gap, need }: ILooseClose): boolean =>
+        shares[points.indexOf(a)] === 1 && shares[points.indexOf(b)] === -1 && gap === 0.00125 && need === gap);
+    }
+    assert.deepEqual([meet(0, 3), meet(1, 4), meet(2, 5)], [false, true, true]);
+  });
+
+  test("neighbours of a start that is drawn apart keep no more than their flat piece puts between them", (): void => {
+    // A fan of eight triangles, 10 cm long and 2.5 mm wide at the ends, of a cloth 3 mm thick. It begins at 4 mm.
+    const fan = (step: number): number[][] =>
+      [[0, 0], ...Array.from({ length: 9 }, (_, i) => [(i - 4) * step, 0.1])];
+    const triangles: Uint32Array = Uint32Array.from(Array.from({ length: 8 }, (_, i) => [0, i + 1, i + 2]).flat());
+    const flat: number[][] = fan(0.0025);
+    const sheet: IAutoMovieRigLooseSheet = {
+      ...makeSheet(10, 8, 0.003), triangles,
+      rest: Float64Array.from(fan(0.004).flatMap(([x, y]) => [x!, y!, 0])),
+      flat: Float64Array.from([...triangles].flatMap((point) => flat[point]!)),
+    };
+    const one: ILooseCase = prepareLoose(createFindingReport("fan"), requestGarment(sheet, sheet.thickness, [], [], [], gravity, 1 / 4));
+    const state: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
+    const span: ILooseSpan = prepareSpan(one, 0, 1 / 4, state);
+    const close: readonly ILooseClose[] = listClose({
+      one, meshes: span.meshes!, sweep: { before: state.places }, from: state,
+      radii: state.swept!.radii, glues: state.swept!.glues,
+    }, searchMeshes(one, span.meshes!, state.places, one.distance), one.distance);
+    const side: ILooseClose | undefined = close.find(({ points, shares }) =>
+      shares[points.indexOf(1)] === 1 && shares[points.indexOf(2)] === -1);
+    assert.ok(side && Math.abs(side.need - 0.0025) < 1e-15, String(side?.need));
+  });
+
+  test("draws two corners that are sewn to one point together, halfway in half of the time", (): void => {
     function draw(gap: number, end: number): IDraw {
       const { one, state, span }: IFacing = facing(gap, false);
       const places: Float64Array = state.places.slice();
@@ -134,37 +161,33 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       assert.ok(Math.abs(places[2]! + places[11]! - gap) < 1e-15);
       return { gap: places[11]! - places[2]!, pull: forces[2]! };
     }
-    const touch: IDraw = draw(0.00125, 1 / 8);
-    const half: IDraw = draw(0.00525, 1 / 16);
-    const shut: IDraw = draw(0.00525, 1 / 8);
+    const touch: IDraw = draw(0, 1 / 8);
+    const half: IDraw = draw(0.004, 1 / 16);
+    const shut: IDraw = draw(0.004, 1 / 8);
     const detail: string = JSON.stringify({ touch, half, shut });
     assert.equal(touch.pull, 0, detail);
-    assert.ok(Math.abs(half.gap - 0.00325) < 1e-15, detail);
-    assert.ok(Math.abs(shut.gap - 0.00125) < 1e-15, detail);
+    assert.ok(Math.abs(half.gap - 0.002) < 1e-15, detail);
+    assert.ok(Math.abs(shut.gap) < 1e-15, detail);
   });
 
-  test("leaves compression to contact and follows a turning seam without tangential pull", (): void => {
-    const { one, state, span }: IFacing = facing(0.00525, false);
-    const places: Float64Array = state.places.slice();
+  test("draws a seam that has turned along the line on which its copies stand now", (): void => {
+    const { one, state, span }: IFacing = facing(0.004, false);
+    // The copies began apart along Z. By now the cloth has turned them apart along X.
+    const turned: Float64Array = state.places.slice();
+    turned[9] = 0.004;
+    turned[11] = 0;
+    const places: Float64Array = turned.slice();
     const forces: Float64Array = new Float64Array(places.length);
-    const sweep: ILooseSweep = {
-      length: 1 / 16, places, forces, before: state.places, lightness: span.meshes!.lightness,
+    holdMeshes(one, {
+      length: 1 / 16, places, forces, before: turned, lightness: span.meshes!.lightness,
       states: state.rigids, inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
-    };
-    places[11] = 0;
-    const compressed: Float64Array = places.slice();
-    holdMeshes(one, sweep, span.meshes!.holds, state, 0, 1 / 16);
-    assert.deepEqual(places, compressed);
-    assert.ok(forces.every((force: number): boolean => force === 0));
-    // The rest direction was Z. Only X now separates the tips.
-    places[9] = 0.006;
-    holdMeshes(one, sweep, span.meshes!.holds, state, 0, 1 / 16);
-    assert.ok(Math.abs(places[9]! - places[0]! - 0.00325) < 1e-15);
+    }, span.meshes!.holds, { ...state, places: turned }, 0, 1 / 16);
+    assert.ok(Math.abs(places[9]! - places[0]! - 0.002) < 1e-15);
     assert.ok(forces[0]! > 0 && forces[0] === -forces[9]!);
     assert.ok(forces.every((force: number, i: number): boolean => i === 0 || i === 9 || force === 0));
   });
 
-  test("confirms rest at stitch contact and rejects a motionless open seam", (): void => {
+  test("confirms rest of a closed seam and rejects a motionless open one", (): void => {
     function rest(gap: number): IRest {
       const { one, state, span }: IFacing = facing(gap, true);
       const result: ReturnType<typeof comeToRest> = comeToRest(one, span, state, 0, {
@@ -173,8 +196,9 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       assert.deepEqual(result.state.places, state.places);
       return { moves: result.moves, frames: result.frames.length };
     }
-    assert.deepEqual([rest(0.00125), rest(0.0025)], [
-      { moves: null, frames: 8 }, { moves: 0, frames: 15 },
+    // Within the quarter of the thickness that counts as nothing, at the thickness and at its double.
+    assert.deepEqual([rest(0.0002), rest(0.00125), rest(0.0025)], [
+      { moves: null, frames: 8 }, { moves: 0, frames: 15 }, { moves: 0, frames: 15 },
     ]);
   });
 
@@ -225,7 +249,7 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
           weaker: { get(): undefined { ++staticChecks; return undefined; } },
           yields: { get(): undefined { ++yields; return undefined; } },
         });
-        const measured = settleLoose(one, { left: props.most }, true);
+        const { state: measured } = settleLoose(one, { left: props.most }, true);
         assert.deepEqual(measured.places, settled.value);
         sweeps.push(yields - staticChecks);
       }
@@ -250,6 +274,14 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     assert.ok(Math.abs(outSheet.thickness - (thickness + near)) < 1e-12);
     assert.ok(Math.abs(outSheet.panels![0]!.thickness! - (0.006 + near)) < 1e-12);
     assert.ok(Math.abs(outSheet.panels![1]!.thickness! - (thickness + near)) < 1e-12);
+
+    // A level across another direction is kept along it. The second point already lies 0.1 m out.
+    const up = { x: 1, y: 0, z: 0 };
+    const aside = requestGarment(sheet, thickness, [], [{ particle: 1, height: 0.1, up }], [], gravity, 0.5);
+    assert.equal(aside.holds[0]!.closes, undefined);
+    assert.deepEqual([...aside.holds[0]!.directions], [1, 0, 0]);
+    const { b } = aside.holds[0]!;
+    assert.ok(b.type === "link" && b.at.position.x === 0.1 && b.at.position.y === 0);
 
     // 2. Level error > near enables closing ramp = min(0.125, seconds / 2), subtracting closes from settling.
     const levelShort = requestGarment(sheet, thickness, [], [{ particle: 0, height: 2 * near }], [], gravity, 0.1);

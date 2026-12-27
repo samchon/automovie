@@ -7,8 +7,8 @@ import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectio
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
 import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
-import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
 import type { IAutoMovieMaskColor } from "../scene/IAutoMovieMaskColor";
+import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
 
@@ -82,7 +82,6 @@ export interface IAutoMovieDrawResult {
    * Absent when the call tracks none.
    */
   readonly tracked?: readonly IAutoMovieTrackedPoint[];
-
 
   /**
    * Bounded segments sampled for the drawn trail selection, with source-backed

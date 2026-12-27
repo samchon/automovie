@@ -5,11 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { OVERHEAD_BIN_BUILD } from "../../../internal/overhead-bin/OVERHEAD_BIN_BUILD";
 import { OVERHEAD_BIN_COLORS } from "../../../internal/overhead-bin/OVERHEAD_BIN_COLORS";
 import { OVERHEAD_BIN_REFERENCE } from "../../../internal/overhead-bin/OVERHEAD_BIN_REFERENCE";
 import { OVERHEAD_BIN_UNITS } from "../../../internal/overhead-bin/OVERHEAD_BIN_UNITS";
 import { createOverheadBinArchetype } from "../../../internal/overhead-bin/createOverheadBinArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an overhead luggage bin with a lifting door. */
 export namespace AutoMovieArchetypeOverheadBin {
@@ -32,7 +35,12 @@ export namespace AutoMovieArchetypeOverheadBin {
     AutoMovieArchetypeOverheadBin.Affordance,
     AutoMovieArchetypeOverheadBin.Dimension
   > {
-    return createOverheadBinArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createOverheadBinArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.overheadBin,
+    );
   }
 
   /**
@@ -85,7 +93,10 @@ export namespace AutoMovieArchetypeOverheadBin {
     OVERHEAD_BIN_UNITS;
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<AuthoredDimension, number> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

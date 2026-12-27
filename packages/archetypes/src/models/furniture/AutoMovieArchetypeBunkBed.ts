@@ -94,6 +94,7 @@ export namespace AutoMovieArchetypeBunkBed {
     IBedInputs,
     | "location"
     | "id"
+    | "detail"
     | "width"
     | "length"
     | "height"

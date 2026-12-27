@@ -63,6 +63,10 @@ describe("buildFluidDrops", (): void => {
       sample: first,
     });
     assertDrops(drops, first);
+    // 180 triangles meet in 92 corners, some twice along the seam of the texture places.
+    const { index, attributes: { position } } = drops.object.geometry;
+    assert.equal(index!.count, 540);
+    assert.ok(position!.count >= 92 && position!.count < 130, `${position!.count} corners`);
 
     // More drops than the storage held, then fewer, then none.
     const more: IAutoMovieFluidDrops = sample(3, 0.1, [

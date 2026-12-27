@@ -156,7 +156,7 @@ describe("decodeImage", (): void => {
     const texture: THREE.DataTexture = await decodeImage(image(file));
     assert.equal(texture.type, THREE.HalfFloatType);
     const halves: number[] = texels(texture).map((half: number): number => THREE.DataUtils.fromHalfFloat(half));
-    assert.ok(Math.abs(halves[0]! - 0x8000 / 65535) < 2 ** -11);
+    assert.ok(Math.abs(halves[0]! - 0x8000 / 65535) < (1 / 2048));
     // A quarter of a byte step apart, and still two values.
     assert.notEqual(halves[0], halves[4]);
     const colour: THREE.DataTexture = texture.clone();

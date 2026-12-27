@@ -20,7 +20,7 @@ Stop cancels the frame, closes the film clock, retires a held freeze, resets sha
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
 
-`src/internal/display/mountViewer.test.ts` calls the public mount on a perspective box and parallel sphere. It switches styles during playback, checks the submitted materials and counts default and producer-owned drawings. The full clock, resizing and failure cases in `runViewerMount.test.ts` still need coverage through this public operation.
+`src/internal/display/mountDisplay.test.ts` runs what the public mount does with its own renderer, on a perspective box and parallel sphere. It switches styles during playback, checks the submitted materials and counts default and producer-owned drawings. The public operation itself, and the full clock, resizing and failure cases in `runViewerMount.test.ts`, still need coverage through it.
 
 - satisfied: false
 

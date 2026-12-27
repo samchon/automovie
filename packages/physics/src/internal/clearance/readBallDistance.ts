@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IClearanceReadout } from "./IClearanceReadout";
+import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { placePoint } from "./placePoint";
 
 /**
@@ -9,7 +10,9 @@ import { placePoint } from "./placePoint";
  * With `inside` it is negative infinity, because a ball around a wall says nothing of
  * the wall. So it is for a ground, which has no end below.
  *
- * @param balls Centre and radius for each link, in its own frame.
+ * @param balls Centre and radius of each ball, in the frame of its link.
+ * @param a Number of the ball around A.
+ * @param atA First number of the link of A in `places`.
  * @param out Receives the distance, both points and the direction between the balls.
  */
 export function readBallDistance(
@@ -18,6 +21,9 @@ export function readBallDistance(
   a: number,
   b: number,
   places: Float64Array,
+  atA: number,
+  atB: number,
+  { point: from, way: to }: Pick<IClearanceWorkspace, "point" | "way">,
   out: IClearanceReadout,
 ): number {
   const { normal, pointA, pointB } = out;
@@ -38,9 +44,8 @@ export function readBallDistance(
     normal.z = 0;
     return out.near;
   }
-  const from: Float64Array = new Float64Array(3), to: Float64Array = new Float64Array(3);
-  placePoint(places, 7 * a, balls, 4 * a, from);
-  placePoint(places, 7 * b, balls, 4 * b, to);
+  placePoint(places, atA, balls, 4 * a, from);
+  placePoint(places, atB, balls, 4 * b, to);
   const x: number = to[0]! -
     from[0]!, y: number = to[1]! -
     from[1]!, z: number = to[2]! -

@@ -47,11 +47,15 @@ export function createPlanarMesh(points: AutoMovieVector2Tuple[]): IPlanarMesh {
     const face: readonly [number, number, number] | undefined = locate(vertex);
     if (!face) return false;
     const [a, b, c] = face;
-    const on: number = [turn(a, b, vertex), turn(b, c, vertex), turn(c, a, vertex)].indexOf(0);
+    const on: number = [turn(a, b, vertex), turn(b, c, vertex), turn(c, a, vertex)].indexOf(
+      0,
+    );
     const i: number = face[on] ?? -1;
     const j: number = face[(on + 1) % 3]!;
     const k: number = face[(on + 2) % 3]!;
-    const other: number | undefined = on < 0 ? undefined : across.get(planarEdgeKey(j, i));
+    const other: number | undefined = on < 0
+      ? undefined
+      : across.get(planarEdgeKey(j, i));
     // An edge of the rim has nothing beyond it and cannot be cut.
     if (on >= 0 && other === undefined) return false;
     drop(a, b, c);
@@ -66,15 +70,24 @@ export function createPlanarMesh(points: AutoMovieVector2Tuple[]): IPlanarMesh {
       put(k, i, vertex);
       put(i, other, vertex);
       put(other, j, vertex);
-      flip([planarEdgeKey(j, k), planarEdgeKey(k, i), planarEdgeKey(i, other), planarEdgeKey(other, j)]);
+      flip([
+        planarEdgeKey(j, k),
+        planarEdgeKey(k, i),
+        planarEdgeKey(i, other),
+        planarEdgeKey(other, j),
+      ]);
     }
     start = planarEdgeKey(vertex, near[vertex]!);
     return true;
   }
 
   /** Walk to the triangle that holds a point. A walk that leaves a concave mesh is replaced by a search. */
-  function locate(vertex: number): readonly [number, number, number] | undefined {
-    let edge: number = across.has(start) ? start : across.keys().next().value ?? -1;
+  function locate(
+    vertex: number,
+  ): readonly [number, number, number] | undefined {
+    let edge: number = across.has(start)
+      ? start
+      : (across.keys().next().value ?? -1);
     for (let step: number = 0; step < across.size; ++step) {
       const [a, b] = planarEdgeEnds(edge);
       const c: number | undefined = across.get(edge);
@@ -112,9 +125,18 @@ export function createPlanarMesh(points: AutoMovieVector2Tuple[]): IPlanarMesh {
       const c: number | undefined = across.get(edge);
       const d: number | undefined = across.get(planarEdgeKey(b, a));
       if (c === undefined || d === undefined || fixed.has(edge)) continue;
-      if (incircleSolidChart(points[a]!, points[b]!, points[c]!, points[d]!) <= 0) continue;
+      if (
+        incircleSolidChart(points[a]!, points[b]!, points[c]!, points[d]!) <=
+        0
+      )
+        continue;
       swap(a, b);
-      edges.push(planarEdgeKey(b, c), planarEdgeKey(c, a), planarEdgeKey(a, d), planarEdgeKey(d, b));
+      edges.push(
+        planarEdgeKey(b, c),
+        planarEdgeKey(c, a),
+        planarEdgeKey(a, d),
+        planarEdgeKey(d, b),
+      );
     }
   }
 }

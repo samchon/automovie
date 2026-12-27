@@ -7,7 +7,6 @@ import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDispla
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
 import type { IViewerClock } from "../playback/IViewerClock";
 import { clampViewerSecond } from "../playback/clampViewerSecond";
-import { closeViewerClock } from "../playback/closeViewerClock";
 import { moveViewerClock } from "../playback/moveViewerClock";
 import { readViewerClock } from "../playback/readViewerClock";
 import type { IViewerMount } from "./IViewerMount";
@@ -38,13 +37,16 @@ export function runViewerMount(
   let running: boolean = true;
   let scheduled: number | undefined;
   let frameControl: AutoMovieViewerDisplay.IFrameControl | undefined;
-  let source: IViewerClock | undefined;
   function stopLoop(): void {
     running = false;
-    if (scheduled !== undefined) frames.cancel(scheduled);
+    const pending: number | undefined = scheduled;
     scheduled = undefined;
-    if (source !== undefined) closeViewerClock(source);
-    frameControl?.dispose();
+    AutoMovieRenderSceneRenderMode.restoreState([
+      (): void => {
+        if (pending !== undefined) frames.cancel(pending);
+      },
+      (): void => frameControl?.dispose(),
+    ]);
   }
   try {
     let told: AutoMovieViewerDisplay.IDrawingSize | null = null;
@@ -60,7 +62,6 @@ export function runViewerMount(
 
     // Seconds come from the film clock, counted from the instant it was held.
     const played: IViewerClock = startMountClock(options?.clock);
-    source = played;
     let anchorMs: number | null = null;
     const clock: AutoMovieViewerDisplay.IClock = createDisplayClock();
     let lastCompleted: Completed | undefined;

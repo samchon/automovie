@@ -13,6 +13,7 @@ import { describe, test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { lifeOfFrames } from "../frame-moving/lifeOfFrames";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { measureStruts } from "../piece-joining/measureStruts";
@@ -258,6 +259,55 @@ describe("Influences on bodies whose movement is known", (): void => {
     assert.ok(answer.success);
     const pulled = answer.value.applied.find(({ statement }) => statement === 7)!;
     near(readAt(pulled.force, 2.5)[1]!, -3 * 4, (4 * 9.80665 * distance) / Math.sqrt(3 * 0.1 ** 2), "the field");
+  });
+
+  test("an influence follows the clock inside each hold and delay", () => {
+    const hold = (frame: IAutoMovieFrameReference, at: string): IAutoMovieFrameReference =>
+      ({ type: "held", frame, at: atMoment(at) });
+    const delay = (frame: IAutoMovieFrameReference, seconds: number): IAutoMovieFrameReference =>
+      ({ type: "delayed", frame, seconds });
+    const box = onBody("box");
+    for (const [axes, x, warnings] of [
+      [hold(delay(box, 1.5), "2"), 0.5, 0],
+      [hold(delay(box, 1), "2"), 1, 0],
+      [hold(delay(box, 0.25), "2"), 1, 1],
+      [delay(hold(box, "3"), 5), 1, 1],
+    ] as const) {
+      const { timed, pieces } = stage([act("push", {
+        type: "force", at: onBody("table"), in: axes, force: { x: 1, y: 0, z: 0 },
+      })]);
+      const findings: IPasses.IFinding[] = [];
+      const [law] = readLaws({
+        timed, pieces: pieces.map((piece) => piece.body === 0 ? piece : {
+          ...piece, attitude: lineCurve("attitude", 0, 4, [0, 0, 0, 1], [0, 0, 1, 0]),
+        }),
+        bodies: [0, 1], owns: () => true, interval: { start: 1, end: 4 },
+        finds: ({ body }) => body === 1, tell: (one) => findings.push(one),
+      });
+      assert.ok(law?.type === "force" && law.in.type === "moves");
+      assert.deepEqual(findings.map(({ kind }) => kind), Array(warnings).fill("uncalculated"));
+      for (const second of [1.5, 2, 3.5]) {
+        near(readAt(law.in.move.place, second)[0]!, x, 1e-12, "axis origin");
+        const [, , z, w] = readAt(law.in.move.attitude, second);
+        near(z! / w!, x / (4 - x), 1e-12, "turn of the force axes");
+      }
+    }
+  });
+
+  test("a held reference needs its body at the named moment alone", () => {
+    const { timed: { staging, schedule: { seconds } } } = stage([act("push", {
+      type: "force", at: onBody("table"), in: { type: "held", frame: onBody("box"), at: atMoment("1") },
+      force: { x: 1, y: 0, z: 0 },
+    })]);
+    const held = staging.statements[5]!.frames[1]!;
+    assert.ok(held.type === "derived");
+    const early = { ...staging, bodies: staging.bodies.map((body, i) =>
+      i === 1 ? { ...body, to: seconds.indexOf(1) } : body) };
+    const late = { start: 2, end: 3 };
+    assert.deepEqual(lifeOfFrames(early, seconds, [held], late), late);
+    assert.equal(lifeOfFrames(early, seconds, held.of, late), null);
+    assert.equal(lifeOfFrames(early, seconds, [{ ...held, moment: seconds.indexOf(2) }], late), null);
+    assert.equal(lifeOfFrames(early, seconds, [{ ...held, moment: -1 }], late), null);
   });
 
   test("a place that stays from a later second is read where the movement begins to be found", (): void => {

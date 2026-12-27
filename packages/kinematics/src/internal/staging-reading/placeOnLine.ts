@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /**
  * Go along a line from the point of it that is nearest to the origin. The frame turns with
  * the line by the least turn at each bend and keeps its distance from it.

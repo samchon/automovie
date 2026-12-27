@@ -1,3 +1,4 @@
+import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
 
 /** A coordinate, changed by the law times a factor. */
@@ -12,5 +13,5 @@ export interface IAutoMovieStagingAdditionCoordinate {
   readonly factor: number;
 
   /** Seconds by which it follows the law. Absent, 0. */
-  readonly delay?: number;
+  readonly delay?: number | IAutoMovieNumberSum;
 }

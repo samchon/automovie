@@ -13,28 +13,33 @@ import { joinedRelations } from "./joinedRelations";
  *
  * They are those of the frames in which its bases state the root and in which it begins, and
  * of whatever carries one of them on a way. A body whose bases state no root waits for none.
+ *
+ * @param stated Numbers of the statements that give the body a base.
+ * @param ways What carries each body on a way, by its number.
  */
 export function rootBodies(
   staging: IAutoMovieResolvedStaging,
-  carried: readonly IAutoMovieResolvedPieces[],
+  stated: readonly number[],
+  ways: readonly (readonly IAutoMovieResolvedPieces[])[],
   body: number,
 ): ReadonlySet<number> {
   const holderOf = (number: number): readonly number[] =>
-    carried.filter((one: IAutoMovieResolvedPieces): boolean => one.body === number && one.holder >= 0)
-      .flatMap(({ holder }: IAutoMovieResolvedPieces): readonly number[] => {
-        const frame = carryingFrame(staging, holder, number);
+    ways[number]!.flatMap(
+      ({ holder }: IAutoMovieResolvedPieces): readonly number[] => {
+        const frame = holder < 0 ? null : carryingFrame(staging, holder, number);
         return frame === null ? [] : [frame.body];
-      });
-  const waits: number[] = staging.statements.flatMap(
-    ({ statement, bodies, frames }): readonly number[] =>
-      statement.type === "base" && bodies[0] === body && statement.root !== undefined
-        ? [
-            ...(statement.root.in === undefined ? [] : frameBodies(staging, frames[0]!)),
-            ...frameBodies(staging, staging.bodies[body]!.start?.in ?? null),
-            ...holderOf(body),
-          ]
-        : [],
-  );
+      },
+    );
+  const waits: number[] = [];
+  for (const number of stated) {
+    const { statement, frames } = staging.statements[number]!;
+    if (statement.type !== "base" || statement.root === undefined) continue;
+    // Where the body begins and what carries it is the same for each of its bases.
+    if (waits.length === 0)
+      waits.push(...frameBodies(staging, staging.bodies[body]!.start?.in ?? null), ...holderOf(body));
+    if (statement.root.in !== undefined)
+      waits.push(...frameBodies(staging, frames[0]!));
+  }
   const found: Set<number> = new Set();
   for (
     let next: number | undefined = waits.pop();

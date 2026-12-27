@@ -3,7 +3,9 @@ import * as THREE from "three";
 import type { IBatchDraw } from "./IBatchDraw";
 
 /** List the shapes that a multi-draw batch shows, each with its corners and its place in the world. */
-export function listBatchDraws(batch: THREE.BatchedMesh): readonly IBatchDraw[] {
+export function listBatchDraws(
+  batch: THREE.BatchedMesh,
+): readonly IBatchDraw[] {
   const out: IBatchDraw[] = [];
   const color: THREE.Color = new THREE.Color();
   let left: number = batch.instanceCount;
@@ -21,7 +23,9 @@ export function listBatchDraws(batch: THREE.BatchedMesh): readonly IBatchDraw[] 
       batch.getGeometryRangeAt(batch.getGeometryIdAt(id))!;
     const { r, g, b }: THREE.Color = batch.getColorAt(id, color);
     out.push({
-      matrix: batch.getMatrixAt(id, new THREE.Matrix4()).premultiply(batch.matrixWorld),
+      matrix: batch.getMatrixAt(id, new THREE.Matrix4()).premultiply(
+        batch.matrixWorld,
+      ),
       range: { start, count },
       tinted: r !== 1 || g !== 1 || b !== 1,
     });

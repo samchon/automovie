@@ -39,7 +39,10 @@ export interface ILegAsked extends ILegRead {
    * Tell the second at which the leg ends as far as is known, or infinity. It is asked behind each
    * step. A step that begins at that second or later needs no work.
    */
-  readonly ends: (progress: ILegAsked.IProgress) => number;
+  readonly ends: (
+    progress: ILegAsked.IProgress,
+    finished?: Float64Array,
+  ) => number;
 }
 export namespace ILegAsked {
   /** The movement as far as it is worked out. */

@@ -10,8 +10,6 @@ import { FIELD_HOCKEY_STICK_REFERENCE } from "./FIELD_HOCKEY_STICK_REFERENCE";
 import { FIELD_HOCKEY_STICK_UNITS } from "./FIELD_HOCKEY_STICK_UNITS";
 import { declareFieldHockeyStick } from "./declareFieldHockeyStick";
 
-type Dimension = AutoMovieArchetypeFieldHockeyStick.Dimension;
-
 /** Declare a field hockey stick. */
 export function createFieldHockeyStickArchetype(
   params: AutoMovieArchetypeFieldHockeyStick.IParams,
@@ -63,3 +61,5 @@ export function createFieldHockeyStickArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeFieldHockeyStick.Dimension;

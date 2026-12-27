@@ -57,14 +57,11 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   /**
    * Create a caller-owned bounded store that shares pure invariant query answers
-   * (`edges.length === 0`) across compiler sessions using SIEVE eviction.
+   * (`edges.length === 0`) across compiler sessions until `close()` releases them.
    *
    * Defaults to 256 MiB (`2^28` bytes, one quarter of the `2^30`-byte default single-session
-   * capacity). Entries larger than `capacity` are not stored and leave existing entries
-   * untouched; `capacity: 0` disables retention. Release retained memory with `close()`.
-   *
-   * @reference [SIEVE (Zhang et al., NSDI 2024)](https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo):
-   *   single-hand FIFO eviction with visited bits.
+   * capacity). An entry that does not fit into what is left of `capacity` is not stored and leaves
+   * the others untouched; `capacity: 0` disables retention.
    */
   public static createSharedStore(
     props?: IAutoMovieCompilerSharedStore.IProps,
@@ -219,8 +216,9 @@ export declare namespace AutoMovieCompiler {
   /** Omit for ordinary in-memory use. */
   export interface IProps {
     /**
-     * Bytes of answers kept between requests. Zero keeps none, and infinity all of
-     * them until the session closes. What does not fit is made again when it is asked for.
+     * Most bytes of answers kept between requests. An answer goes earlier with the
+     * declaration or the answer that it belongs to. Zero keeps none. When they do not fit,
+     * only those of the last request stay, and the others are made again when asked for.
      *
      * @default 1073741824
      * @minimum 0

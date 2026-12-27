@@ -4,13 +4,17 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { CLUB_BUILD_MODELS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { BASEBALL_BAT_COLORS } from "../../../internal/stage-prop-geometry/BASEBALL_BAT_COLORS";
+import{ CLUB_BUILD_MODELS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
 import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import type { ClubDimension } from "../../../internal/stage-prop-geometry/ClubDimension";
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
-import { BASEBALL_BAT_COLORS } from "../../../internal/stage-prop-geometry/BASEBALL_BAT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a wooden baseball bat. */
 export namespace AutoMovieArchetypeBaseballBat {
@@ -19,6 +23,8 @@ export namespace AutoMovieArchetypeBaseballBat {
    *
    * The model stands along +Y on its knob. The strike contact faces +Z on the
    * barrel.
+   *
+   * Use `detail: "high"` for a rounded knob, a wound grip and a barrel cupped at its end.
    *
    * @param params The identifier, a measured bat or the author's own, its
    *   diameters and any other size.
@@ -32,7 +38,13 @@ export namespace AutoMovieArchetypeBaseballBat {
     AutoMovieArchetypeBaseballBat.Affordance,
     ClubDimension
   > {
-    return createBaseballBatArchetype(params, seed);
+    const { detail, ...bat } = params;
+    return dressModel(
+      createBaseballBatArchetype(bat, seed),
+      detail,
+      SPORT_DRESSES.baseballBat,
+      () => SPORT_DRAWINGS.baseballBat,
+    );
   }
 
   /**
@@ -122,7 +134,10 @@ export namespace AutoMovieArchetypeBaseballBat {
   > = CLUB_BUILD_MODELS.bat;
 
   /** The bat's sizes and identity. */
-  export interface IParams extends Partial<Record<Shape | Followed, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Shape | Followed, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     diameter: number;
     handleDiameter: number;

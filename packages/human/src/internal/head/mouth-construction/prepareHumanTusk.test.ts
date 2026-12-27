@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
@@ -102,7 +103,9 @@ test("tusk space checks both sides of the arch and distinguishes an intended ope
     positions: [x - reach, y - reach, z, x + reach, y - reach, z, x + reach, y + reach, z, x - reach, y + reach, z],
     indices: [0, 1, 2, 2, 3, 0],
   };
-  checkHumanTuskSpace(selected, [crowns, upper], undefined, notes);
+  const gum = { ...upper, name: "mouth.gum.lower", joint: crowns.joint };
+  checkHumanTuskSpace(selected, [crowns, upper, gum], undefined, notes);
+  assert.ok(notes.some(({ detail }) => detail.includes(gum.name)));
   assert.ok(notes.some(({ detail }) => detail.includes(upper.name)));
   assert.ok(notes.some(({ contract }) => contract.includes("between the lips")));
   const skin = {
@@ -140,6 +143,7 @@ test("tusk assembly preserves each arch carrier, adjacent teeth and an unavailab
   const gaps = buildHumanMouthPieces(input([lower, upper, lost]), accuracy);
   assert.deepEqual(assembled.map(({ name }) => name), original.map(({ name }) => name));
   assert.ok(notes.some(({ node, detail }) => node === "mouth.teeth." + lost.root && detail.includes("gap")));
+  const differences: string[] = [];
   for (const [i, part] of assembled.entries()) {
     if (!part.name.startsWith("mouth.teeth.")) {
       assert.deepEqual(part, original[i]);
@@ -155,16 +159,19 @@ test("tusk assembly preserves each arch carrier, adjacent teeth and an unavailab
       j % 3 === 0 && x === first[0] && part.positions[j + 1] === first[1] && part.positions[j + 2] === first[2]);
     assert.ok(start > 0);
     const stop = start + expected.positions.length;
-    assert.deepEqual(part.positions.slice(start, stop), Array.from(expected.positions, (v) => v / 1000));
+    if (!isDeepStrictEqual(part.positions.slice(start, stop), Array.from(expected.positions, (v) => v / 1000)))
+      differences.push(`${jaw} tusk positions`);
     const rest = gaps[i]!;
-    assert.deepEqual(part.positions.slice(0, start).concat(part.positions.slice(stop)), rest.positions);
+    if (!isDeepStrictEqual(part.positions.slice(0, start).concat(part.positions.slice(stop)), rest.positions))
+      differences.push(`${jaw} adjacent positions`);
     const kept: number[] = [];
     const changed: number[] = [];
     for (const k of part.indices)
       if (k < start / 3) kept.push(k);
       else if (k < stop / 3) changed.push(k - start / 3);
       else kept.push(k - expected.positions.length / 3);
-    assert.deepEqual(kept, rest.indices);
-    assert.deepEqual(changed, Array.from(expected.indices));
+    if (!isDeepStrictEqual(kept, rest.indices)) differences.push(`${jaw} adjacent indices`);
+    if (!isDeepStrictEqual(changed, Array.from(expected.indices))) differences.push(`${jaw} tusk indices`);
   }
+  assert.deepEqual(differences, []);
 });

@@ -14,7 +14,7 @@ The function adds no value of its own; the taps and places are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFingerActs.test.ts` plays `text` with single and multiple voices, stated `stance`, and populated as well as empty `places` and `returns` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionFingerActs.test.ts` plays `text` with single and multiple voices, stated `stance`, and populated as well as empty `places` and `returns` through the SDK.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ Grip, hinge, angle, times and pace are inputs and nothing is computed from them.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFingerActs.test.ts` plays `turnPage` with stated `returns` and `returns: null`, `stance: UNSTATED` and stated stance, and both `eased` and `even` paces through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionFingerActs.test.ts` plays `turnPage` with stated `returns` and `returns: null`, `stance: UNSTATED` and stated stance, and both `eased` and `even` paces through the SDK.
 
 - satisfied: true
 
@@ -74,6 +74,6 @@ Grips, way, overlap and durations are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFingerActs.test.ts` plays `regrasp` for slides and grip changes with `closes: null` and closing members, `holds: null` and finite `holds`, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionFingerActs.test.ts` plays `regrasp` for slides and grip changes with `closes: null` and closing members, `holds: null` and finite `holds`, and stated `stance` through the SDK.
 
 - satisfied: true

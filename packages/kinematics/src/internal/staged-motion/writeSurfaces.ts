@@ -24,10 +24,16 @@ export function writeSurfaces(
   end: number,
   report: ReportFinding,
 ): readonly IAutoMovieStagedSurface[] {
-  const gravity: number = AutoMovieGeometryVector3.length(staging.staging.gravity);
+  const gravity: number = AutoMovieGeometryVector3.length(
+    staging.staging.gravity,
+  );
   return staging.statements.flatMap(
-    ({ statement, address, from, to, cuts, frames }, number): readonly IAutoMovieStagedSurface[] => {
-      if (statement.type !== "influence" || statement.law.type !== "fluid") return [];
+    (
+      { statement, address, from, to, cuts, frames },
+      number,
+    ): readonly IAutoMovieStagedSurface[] => {
+      if (statement.type !== "influence" || statement.law.type !== "fluid")
+        return [];
       const { waves } = statement.law;
       const interval: IAutoMovieMotionInterval | null = spanOf(schedule, from, to, cuts, end);
       if (waves === undefined || interval === null) return [];

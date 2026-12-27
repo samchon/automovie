@@ -34,8 +34,39 @@ export function chartLine(
   findings: StagedFinding[],
   onto: boolean = false,
 ): ISurfaceChart {
-  const { points, closed } = line;
+  const { closed } = line;
   const V = AutoMovieGeometryVector3;
+  const points = line.points.filter((point, index) =>
+    !index || V.distance(point, line.points[index - 1]!) > 0,
+  );
+  if (
+    closed &&
+    points.length > 1 &&
+    V.distance(points[0]!, points.at(-1)!) === 0
+  )
+    points.pop();
+  if (points.length < 2) {
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const point = points[0] ?? zero;
+    findings.push(tellWay({
+      kind: "conflict",
+      value: 0,
+      expected: "A line with at least two distinct points",
+      reason: "The line has no length, so the site stays at its only point.",
+      fix: "Give the line two different points.",
+    }, ["course", "on"]));
+    return {
+      locate: ({ along }) => ({ at: [0], out: Math.abs(along) }),
+      enter: (place) => ({ at: [0], miss: V.distance(point, place) }),
+      turn: () => [0],
+      lift: () => ({ place: point, rate: zero }),
+      up: () => ({ direction: UP, change: zero }),
+      period: null,
+      widest: null,
+      breaks: [],
+      outside: () => 0,
+    };
+  }
   const Q = AutoMovieGeometryQuaternion;
   /** Without a distance no bend, end or turn of the line stands against the site. */
   const runOnto = (
@@ -174,6 +205,7 @@ export function chartLine(
     whole += after?.metres ?? 0;
   }
   /** Metres before and behind each inner join over which it is rounded. */
+  const runs = stretches.filter((stretch) => stretch.bend === null);
   const reaches: readonly number[] = bends.map((bend, part) => {
     if (bend.metres > 0 || bend.angle <= ROUNDING) return 0;
     const change: number = V.distance(
@@ -181,7 +213,7 @@ export function chartLine(
       straights[(part + 1) % straights.length]!.way,
     );
     const room = (index: number): number => {
-      const { begin, end } = stretches.find((one) => one.part === index && one.bend === null)!;
+      const { begin, end } = runs[index]!;
       return (end - begin) / 2;
     };
     return Math.min(
@@ -200,7 +232,14 @@ export function chartLine(
     const at: number = closed
       ? metres - whole * Math.floor(metres / whole)
       : metres;
-    const stretch: IStretch = stretches.find(({ end }) => at <= end) ?? final;
+    let lo: number = 0;
+    let hi: number = stretches.length;
+    while (lo < hi) {
+      const mid: number = Math.floor((lo + hi) / 2);
+      if (at <= stretches[mid]!.end) hi = mid;
+      else lo = mid + 1;
+    }
+    const stretch: IStretch = stretches[lo] ?? final;
     const { from, way, turn } = straights[stretch.part]!;
     if (stretch.bend) {
       const { axis, angle, metres: length, arm: held } = stretch.bend;
@@ -277,9 +316,7 @@ export function chartLine(
     const beyond: number = closed ? 0 : Math.abs(asked - rest);
     let part: number = 0;
     while (part < last && rest > lengths[part]!) rest -= lengths[part++]!;
-    const stretch: IStretch = stretches.find(
-      (one) => one.part === part && one.bend === null,
-    )!;
+    const stretch: IStretch = runs[part]!;
     const wanted: number = begins[part]! + rest;
     const metres: number = Math.min(
       stretch.end,

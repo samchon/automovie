@@ -6,11 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
-import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A skipping rope, laid straight or opened into a loop that turns. */
 export namespace AutoMovieArchetypeJumpRope {
@@ -20,6 +23,8 @@ export namespace AutoMovieArchetypeJumpRope {
    * Without `swing` the rigid cord lies straight on the floor. With it the cord
    * is a rigid loop cut from the chosen cable, which revolves about the axis the
    * two handles share.
+   *
+   * Use `detail: "high"` for grooved grips with rounded ends.
    *
    * @param params The rope's mass, with the products to choose or the author's
    *   own lengths in their place.
@@ -32,7 +37,12 @@ export namespace AutoMovieArchetypeJumpRope {
     AutoMovieArchetypeJumpRope.Affordance,
     AutoMovieArchetypeJumpRope.Dimension
   > {
-    return createJumpRopeArchetype(params, seed);
+    const { detail, ...rope } = params;
+    return dressModel(
+      createJumpRopeArchetype(rope, seed),
+      detail,
+      TRAINING_DRESSES.jumpRope,
+    );
   }
 
   /**
@@ -109,7 +119,7 @@ export namespace AutoMovieArchetypeJumpRope {
    * The parameters: the rope's mass, a named cable and handle or the author's own
    * lengths in their place, metres.
    */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

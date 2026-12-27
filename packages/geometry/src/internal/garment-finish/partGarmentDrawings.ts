@@ -4,9 +4,6 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IGarmentDrawing } from "./IGarmentDrawing";
 
-const MIN_ROUNDS: number = 64;
-const MAX_ROUNDS: number = 2048;
-
 /**
  * Keep bent cloths on the side of each other on which their solved cloths lie.
  *
@@ -50,7 +47,10 @@ export function partGarmentDrawings(
     free.fill(1, starts[i]! + solved, starts[i]! + surface.count);
     clothOf.fill(i, starts[i]!, starts[i]! + surface.count);
   }
-  const incident: Set<number>[] = Array.from({ length: count }, () => new Set());
+  const incident: Set<number>[] = Array.from(
+    { length: count },
+    () => new Set(),
+  );
   for (let i: number = 0; i < faces.length; i += 3) {
     const a: number = faces[i]!;
     const b: number = faces[i + 1]!;
@@ -85,7 +85,8 @@ export function partGarmentDrawings(
     let farthest: number = 0;
     let thickest: number = 0;
     for (let v: number = 0; v < count; ++v) {
-      ways[v] = hypotBinary64(moved[3 * v]!, moved[3 * v + 1]!, moved[3 * v + 2]!);
+      ways[v] =
+        hypotBinary64(moved[3 * v]!, moved[3 * v + 1]!, moved[3 * v + 2]!);
       if (ways[v]! > farthest) farthest = ways[v]!;
       if (halves[v]! > thickest) thickest = halves[v]!;
     }
@@ -238,7 +239,9 @@ export function partGarmentDrawings(
             if (
               clothOf[v] === clothOf[a] &&
               distance <= near &&
-              (incident[v]!.has(a) || incident[v]!.has(b) || incident[v]!.has(c)) &&
+              (incident[v]!.has(a) ||
+                incident[v]!.has(b) ||
+                incident[v]!.has(c)) &&
               (u === 0 || w === 0 || t === 0)
             ) {
               continue;
@@ -270,11 +273,21 @@ export function partGarmentDrawings(
       }
     }
 
-    const enough: number = Math.max(tolerance, weldDistance(farthest + thickest));
-    const maxRounds: number = Math.max(MIN_ROUNDS, Math.min(MAX_ROUNDS, pairs.length));
+    const enough: number = Math.max(
+      tolerance,
+      weldDistance(farthest + thickest),
+    );
+    const maxRounds: number = Math.max(
+      MIN_ROUNDS,
+      Math.min(MAX_ROUNDS, pairs.length),
+    );
     let bestMost: number = Infinity;
     let bestMoved: Float64Array | null = null;
-    for (let round: number = 0, most: number = Infinity; most > enough && round < maxRounds; ++round) {
+    for (
+      let round: number = 0, most: number = Infinity;
+      most > enough && round < maxRounds;
+      ++round
+    ) {
       most = 0;
       for (let i: number = 0, k: number = 0; i < pairs.length; i += 4, k += 7) {
         const v: number = pairs[i]!;
@@ -312,7 +325,12 @@ export function partGarmentDrawings(
         if (bestMoved === null) bestMoved = new Float64Array(moved.length);
         bestMoved.set(moved);
       }
-      if (round === maxRounds - 1 && most > enough && bestMoved !== null && bestMost < most) {
+      if (
+        round === maxRounds - 1 &&
+        most > enough &&
+        bestMoved !== null &&
+        bestMost < most
+      ) {
         moved.set(bestMoved);
       }
     }
@@ -321,3 +339,6 @@ export function partGarmentDrawings(
         one.bent[k] = one.flat[k]! + moved[3 * starts[i]! + k]!;
   };
 }
+const MIN_ROUNDS: number = 64;
+
+const MAX_ROUNDS: number = 2048;

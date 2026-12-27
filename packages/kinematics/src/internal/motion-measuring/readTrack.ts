@@ -55,7 +55,11 @@ export function readTrack(
   });
   const readAlong = (direction: IAutoMovieVector3): IMeasureRange =>
     instantRange(
-      mixNumbers(order === 0 ? end.place : order === 1 ? end.placeRate : bend!.place, 0, direction),
+      mixNumbers(
+        order === 0 ? end.place : order === 1 ? end.placeRate : bend!.place,
+        0,
+        direction,
+      ),
     );
   if (reader.type === "distance") {
     if (reader.along) return readAlong(reader.along);
@@ -69,11 +73,10 @@ export function readTrack(
     const speed: Float64Array = turning
       ? turningOf(end).map((one) => one * RAD2DEG)
       : end.placeRate;
-    return instantRange(
-      Math.sqrt(
-        (speed[0]! - x) ** 2 + (speed[1]! - y) ** 2 + (speed[2]! - z) ** 2,
-      ),
-    );
+    const dx: number = speed[0]! - x;
+    const dy: number = speed[1]! - y;
+    const dz: number = speed[2]! - z;
+    return instantRange(Math.sqrt(dx * dx + dy * dy + dz * dz));
   }
   if (reader.type === "angle") {
     const { axisA, axisB, about } = reader;

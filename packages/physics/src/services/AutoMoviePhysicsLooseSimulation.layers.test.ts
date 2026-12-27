@@ -76,35 +76,29 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
 
   test("a sheet that lies on another one follows it, and the lower one goes as without it", (): void => {
     const edge = { fixed: [{ link: "root", points: Uint32Array.of(0, 4, 20, 24) }] };
-    const alone: ISimulated = simulate({ bodies: [body(level("shirt", 0, edge))] });
-    const both: ISimulated = simulate({ bodies: [body(level("shirt", 0, edge), level("coat", 0.01, { over: ["shirt"] }))] });
-    assert.deepEqual([...both.end[0].places], [...alone.end[0].places]);
-    near(placeOf(both, 1, 12)[1] - placeOf(both, 0, 12)[1], 0.002, 0.002, "distance of both");
-    // Minimum vertex separation across the entire patch preserves signed layer ordering and thickness clearance minus tolerance.
-    const minSep: number = Math.min(
-      ...Array.from({ length: 25 }, (_, pt) => placeOf(both, 1, pt)[1]! - placeOf(both, 0, pt)[1]!),
-    );
-    assert.ok(minSep >= 0.002 - TOLERANCE, `signed minimum clearance ${minSep} fell below thickness - tolerance`);
+    const shirt = level("shirt", 0, edge);
+    const coat = level("coat", 0.01, { over: ["shirt"] });
+    const cape = level("cape", 0.02, { over: ["coat"] });
+    const alone = simulate({ bodies: [body(shirt)] });
+    const both = simulate({ bodies: [body(shirt, coat)] });
+    const lower = both.end[0]!.places;
+    const upper = both.end[1]!.places;
+    assert.equal(both.end[0]!.part.loose, 0);
+    assert.equal(both.end[1]!.part.loose, 1);
+    assert.equal(lower.length, 3 * 25);
+    assert.equal(upper.length, lower.length);
+    assert.deepEqual(lower, alone.end[0]!.places);
+    near(upper[3 * 12 + 1]! - lower[3 * 12 + 1]!, 0.002, 0.002, "distance of both");
+    for (let k: number = 1; k < lower.length; k += 3)
+      assert.ok(upper[k]! - lower[k]! >= 0.002 - TOLERANCE, `signed clearance at point ${(k - 1) / 3}`);
 
-    // Three one-way layers leave each lower layer identical to its isolated prefix, regardless of declaration order.
-    const trio: ISimulated = simulate({
-      bodies: [body(
-        level("shirt", 0, edge),
-        level("coat", 0.01, { over: ["shirt"] }),
-        level("cape", 0.02, { over: ["coat"] }),
-      )],
-    });
-    assert.deepEqual([...trio.end[0].places], [...alone.end[0].places]);
-    assert.deepEqual([...trio.end[1].places], [...both.end[1].places]);
-    const reversed: ISimulated = simulate({
-      bodies: [body(
-        level("cape", 0.02, { over: ["coat"] }),
-        level("coat", 0.01, { over: ["shirt"] }),
-        level("shirt", 0, edge),
-      )],
-    });
-    assert.deepEqual([...reversed.end[2]!.places], [...alone.end[0]!.places]);
-    for (let k: number = 0; k < both.end[1]!.places.length; ++k) {
+    // A sheet is unchanged by any layer resting on it alone.
+    const trio = simulate({ bodies: [body(shirt, coat, cape)] });
+    assert.deepEqual(trio.end[0]!.places, alone.end[0]!.places);
+    assert.deepEqual(trio.end[1]!.places, upper);
+    const reversed = simulate({ bodies: [body(cape, coat, shirt)] });
+    assert.deepEqual(reversed.end[2]!.places, alone.end[0]!.places);
+    for (let k: number = 0; k < upper.length; ++k) {
       near(reversed.end[1]!.places[k]!, both.end[1]!.places[k]!, 1e-4, `reversed coat coord ${k}`);
       near(reversed.end[0]!.places[k]!, trio.end[2]!.places[k]!, 1e-4, `reversed cape coord ${k}`);
     }

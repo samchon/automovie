@@ -20,8 +20,8 @@ import { touching } from "../contact-surfaces/touching";
 import { stroked } from "../rig-ties/stroked";
 import { LEVER_MACHINE_UNITS } from "./LEVER_MACHINE_UNITS";
 import { STACK_GUIDE } from "./STACK_GUIDE";
-import { declareMachineSeat } from "./declareMachineSeat";
 import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
+import { declareMachineSeat } from "./declareMachineSeat";
 
 /**
  * Two arms on one axis beside a seat, which a limb swings against a weight stack
@@ -38,10 +38,13 @@ export function createLeverMachine(
   const { seat, back, holds, pivot, lever, end, lap, stack } = params;
   const raises = lever.way === "raise";
   const whole = stack.selected === stack.mass;
-  const form = declareMachineSeat({
-    back: back !== undefined,
-    holds: holds !== undefined,
-  }, colors);
+  const form = declareMachineSeat(
+    {
+      back: back !== undefined,
+      holds: holds !== undefined,
+    },
+    colors,
+  );
   const tube = q("tube");
   const half = scaled(0.5, tube);
   const middle = scaled(-0.5, q("seatDepth"));
@@ -120,8 +123,16 @@ export function createLeverMachine(
         ))),
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
-    { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
-    { terms: { stackMass: 1, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stack." },
+    {
+      terms: { rodSpacing: 1, rod: 1, stackWidth: -1 },
+      maximum: 0,
+      reason: "The guide rods run through the plates.",
+    },
+    {
+      terms: { stackMass: 1, mass: -1 },
+      maximum: 0,
+      reason: "The machine weighs more than its stack.",
+    },
   ];
 
   return {

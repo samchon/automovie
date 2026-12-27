@@ -34,12 +34,12 @@ export function admitMetaballPolicy(
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
   const { toleranceMm, maxElements, maxIterations, maxSamples,
     sourceOrientationSign, exactCoordinateAliases, hardness } = settleRecoverySettings(
-    policy,
-    "policy",
-    ["toleranceMm", "maxElements", "maxIterations", "maxSamples"],
-    found,
-    RULES,
-  );
+      policy,
+      "policy",
+      ["toleranceMm", "maxElements", "maxIterations", "maxSamples"],
+      found,
+      RULES,
+    );
   diagnostics.push(...describeRecoverySettings(found));
   return {
     toleranceMm,

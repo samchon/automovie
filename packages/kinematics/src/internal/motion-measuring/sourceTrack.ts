@@ -20,7 +20,7 @@ import { sampleMeasure } from "./sampleMeasure";
  * It is read at single seconds, so its answer over a time is one by samples.
  *
  * @param near The values that are asked for at the begin, or `null`.
- * @param shortest Seconds between the two readings from which a second rate follows.
+ * @param shortest Maximum span of the readings from which a second rate follows.
  */
 export function sourceTrack(
   track: ITrack,
@@ -30,15 +30,30 @@ export function sourceTrack(
   near: readonly [number, number] | null,
   shortest: number,
 ): IMeasureSource {
-  const bendAt = prepareBend(track, shortest);
+  // A span that is halved shows the same seconds again, and a reading depends on nothing that was read before.
+  const known: Readonly<Record<AutoMovieCompilerSide, Map<number | "-0", ITrackEnd | IMeasureOpen>>> = {
+    left: new Map(),
+    right: new Map(),
+  };
+  const readEnd: ITrack["read"] = (second, side) => {
+    const key: number | "-0" = Object.is(second, -0) ? "-0" : second;
+    const kept: ITrackEnd | IMeasureOpen | undefined = known[side].get(key);
+    if (kept) return kept;
+    const found: ITrackEnd | IMeasureOpen = track.read(second, side);
+    known[side].set(key, found);
+    return found;
+  };
+  const bendAt = order === 2
+    ? prepareBend({ cuts: track.cuts, read: readEnd }, shortest)
+    : null;
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
     before: IMeasureRange | null,
   ): IMeasureRange | IMeasureOpen => {
-    const end: ITrackEnd | IMeasureOpen = track.read(second, side);
+    const end: ITrackEnd | IMeasureOpen = readEnd(second, side);
     if ("type" in end) return end;
-    const bend: ITrackBend | IMeasureOpen | null = order === 2
+    const bend: ITrackBend | IMeasureOpen | null = bendAt
       ? bendAt(second, side)
       : null;
     if (bend !== null && "type" in bend) return bend;

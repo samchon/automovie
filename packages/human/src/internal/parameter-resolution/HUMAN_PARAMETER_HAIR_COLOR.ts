@@ -1,4 +1,7 @@
-import type { AutoMovieHumanHairColor, IAutoMovieHumanError } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieHumanError,
+} from "@automovie/interface";
 
 import type { IHumanParameterVariant } from "./IHumanParameterVariant";
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
@@ -20,13 +23,31 @@ export const HUMAN_PARAMETER_HAIR_COLOR: IHumanParameterVariant<
     gray: true,
     white: true,
   },
-  read: (input: object, path: string, errors: IAutoMovieHumanError[]): unknown =>
-    copyHumanParameterForm(input, {
-      fields: {
-        eumelanin: "number",
-        pheomelanin: "number",
-        white: "number",
-        dye: { optional: { fields: { color: "string", strength: "number", from: "number", to: "number" } } },
+  read: (
+    input: object,
+    path: string,
+    errors: IAutoMovieHumanError[],
+  ): unknown =>
+    copyHumanParameterForm(
+      input,
+      {
+        fields: {
+          eumelanin: "number",
+          pheomelanin: "number",
+          white: "number",
+          dye: {
+            optional: {
+              fields: {
+                color: "string",
+                strength: "number",
+                from: "number",
+                to: "number",
+              },
+            },
+          },
+        },
       },
-    }, path, errors),
+      path,
+      errors,
+    ),
 };

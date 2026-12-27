@@ -8,6 +8,7 @@ import { LECTERN_COLORS } from "../../internal/table-geometry/LECTERN_COLORS";
 import { LECTERN_REFERENCE } from "../../internal/table-geometry/LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "../../internal/table-geometry/LECTERN_UNITS";
 import { createLecternArchetype } from "../../internal/table-geometry/createLecternArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A wooden floor lectern with a sloped reading surface. */
 export namespace AutoMovieArchetypeLectern {
@@ -94,7 +95,7 @@ export namespace AutoMovieArchetypeLectern {
   export interface IParams
     extends Partial<
       Record<Exclude<Dimension, "pitch" | "rise" | "run" | "seat">, number>
-    > {
+    >, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

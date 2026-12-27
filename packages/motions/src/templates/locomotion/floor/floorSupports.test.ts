@@ -1,9 +1,12 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
+import { sum } from "../../../internal/statement/sum";
+import { readSupports } from "../../../internal/test/staging/readSupports";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { AutoMovieMotionFloor } from "./AutoMovieMotionFloor";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
 import { AutoMovieMotionSeat } from "./AutoMovieMotionSeat";
@@ -55,6 +58,8 @@ describe("Declared supports during changes of stance", (): void => {
             ...standing, id: "up", off: onto, from: at("down/end"), stood: START.from,
             ...(custom ? { seconds: { stands: 0.9 } } : {}),
           }));
+          assert.deepEqual(down.beats.slice(-2), [last, "end"]);
+          assert.deepEqual(up.beats.slice(-2), ["stands", "end"]);
           assert.deepEqual(down.sites("begin"), FEET);
           assert.deepEqual(down.sites(last), up.sites("begin"), onto);
           assert.deepEqual(up.sites("end"), FEET);
@@ -70,11 +75,22 @@ describe("Declared supports during changes of stance", (): void => {
   test("keeps the seat through gathering and the feet through standing, with the cut scoped to the way", (): void => {
     const on = onPart("stool", "top");
     const input = { ...START, id: "sit", on, seconds: 1.4 };
-    const sit = supports(AutoMovieMotionSeat.sit(input));
-    const cut = supports(AutoMovieMotionSeat.sit({ ...input, until: at("start", 0.6) }));
+    const full = AutoMovieMotionSeat.sit(input);
+    const stopped = AutoMovieMotionSeat.sit({ ...input, until: at("start", 0.6) });
+    const sit = supports(full);
+    const cut = supports(stopped);
     assert.deepEqual(cut.way.until, at("../../start", 0.6));
     assert.deepEqual(cut.way.statements, sit.way.statements);
     assert.deepEqual(cut.beats, sit.beats);
+    assert.ok(!full.statements.some(({ id }) => id === "footing"));
+    const footing = stopped.statements.find(({ id }) => id === "footing");
+    assert.ok(footing?.type === "group");
+    const begin = footing.statements.find(({ id }) => id === "begin");
+    assert.ok(begin?.type === "instant");
+    assert.deepEqual(begin.bounds, [{ after: at("../../start", 0.6), least: 0, most: 0 }]);
+    const held = readSupports(footing, "actor");
+    assert.deepEqual(held.way.until, at("../../sits"));
+    assert.deepEqual(held.sites("contact"), FEET);
     assert.deepEqual(sit.sites("lowers"), FEET);
     assert.deepEqual(sit.sites("sits"), [...FEET, "seat"]);
     const rise = supports(AutoMovieMotionSeat.rise({
@@ -84,7 +100,7 @@ describe("Declared supports during changes of stance", (): void => {
     assert.deepEqual(rise.sites("gathers"), FEET);
     assert.deepEqual(rise.sites("rises"), FEET);
     assert.deepEqual(rise.sites("stands"), FEET);
-    assert.deepEqual(["gathers", "rises", "stands"].map(rise.delay), [0.35, 0.3, 0.35]);
+    assert.deepEqual(["gathers", "rises", "stands"].map(rise.delay), [0.35, 0.3, 0.35].map((factor) => sum({ value: 1, factor })));
     const bends = rise.way.statements.flatMap((goal) => {
       if (goal.type !== "goal" || goal.aim.type !== "measure" || goal.aim.measure.type !== "coordinate")
         return [];
@@ -94,36 +110,20 @@ describe("Declared supports during changes of stance", (): void => {
     });
     assert.deepEqual(bends, ["leftLowerLeg", "rightLowerLeg"].map((of) => ({ body: "actor", of, axis: "flexion" })));
   });
+
+  test("the chest of a sitter is ahead of the seat by the stated share of a leg", (): void => {
+    const { way } = supports(AutoMovieMotionSeat.sit({ ...START, id: "sit", on: onPart("stool", "top"), leans: 0.08 }));
+    const ahead = way.statements.flatMap((goal) =>
+      goal.type === "goal" && goal.when.type === "moment" && goal.when.at.type === "instant" && goal.when.at.id === "../sits" &&
+      goal.aim.type === "frame" && goal.aim.frame.type === "body" && goal.aim.frame.frame === "chest" ? [goal.aim.hold?.z] : []);
+    assert.deepEqual(ahead, [{ type: "held", value: limbsOf("actor").leg(0.08) }]);
+  });
 });
 
-/** Read declared half-open spans at each named beat, before applying a possible cancellation. */
-function supports(group: IAutoMovieStagingGroup) {
-  const moments = group.statements.filter((one) => one.type === "instant");
-  const beats = moments.map(({ id }) => id);
-  const way = group.statements.find((one) => one.type === "group");
-  assert.ok(way && way.id === "way");
-  const index = (ref: IAutoMovieInstantReference): number => {
-    assert.ok(ref.type === "instant");
-    const i = beats.findIndex((beat) => ref.id === `../${beat}`);
-    assert.ok(i >= 0, ref.id);
-    return i;
-  };
-  const spans = way.statements.flatMap((one) => {
-    if (one.type !== "relation") return [];
-    const { b, during } = one;
-    assert.ok(b.type === "offset" && b.from.type === "body" && b.from.body === START.body && b.from.frame);
-    const from = index(during.from);
-    const to = during.to === null ? beats.length : index(during.to);
-    assert.ok(from < to, one.id);
-    return [{ part: b.from.frame, from, to }];
-  });
-  const sites = (beat: string): string[] => {
-    const i = beats.indexOf(beat);
-    assert.ok(i >= 0, beat);
-    return spans.filter(({ from, to }) => from <= i && i < to).map(({ part }) => part).sort(byName);
-  };
-  for (const beat of beats)
-    assert.ok(new Set(sites(beat)).size >= 2, `${group.id}/${beat}`);
-  const delay = (beat: string) => moments[beats.indexOf(beat)]?.bounds?.[0]?.prefers;
-  return { beats, way, sites, delay };
+/** The declared supports of a body that is never without two of them. */
+function supports(group: IAutoMovieStagingGroup): readSupports.ISupports {
+  const read: readSupports.ISupports = readSupports(group, START.body);
+  for (const beat of read.beats)
+    assert.ok(new Set(read.sites(beat)).size >= 2, `${group.id}/${beat}`);
+  return read;
 }

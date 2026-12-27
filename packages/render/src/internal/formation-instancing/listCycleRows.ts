@@ -25,7 +25,9 @@ export function listCycleRows(meshes: readonly THREE.Mesh[]): {
     };
   });
   const bound: { readonly skeleton: THREE.Skeleton; readonly before: THREE.Matrix4; readonly first: number }[] = [];
-  const joints: readonly (number | null)[] = meshes.map((mesh): number | null => {
+  const joints: readonly (number | null)[] = meshes.map((
+    mesh,
+  ): number | null => {
     if (!isSkinnedMesh(mesh)) return null;
     const { skeleton }: THREE.SkinnedMesh = mesh;
     const attached: boolean = mesh.bindMode === THREE.AttachedBindMode;

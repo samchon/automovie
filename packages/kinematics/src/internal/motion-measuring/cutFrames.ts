@@ -40,27 +40,36 @@ export function cutFrames(
       const { first, count } = body.rig.links[link]!;
       return Array.from({ length: count }, (_, index) => first + index);
     });
-    cuts.push(
-      ...coordinateKnots(motion, body, coordinates, interval),
-      ...existenceEdges(body),
-      ...partedKnots(motion, body, interval),
-    );
+    for (const second of coordinateKnots(motion, body, coordinates, interval))
+      cuts.push(second);
+    for (const second of existenceEdges(body)) cuts.push(second);
+    for (const second of partedKnots(motion, body, interval)) cuts.push(second);
   };
-  const follow = (number: number, link: number): void => {
+  const follow = (
+    number: number,
+    link: number,
+    chain?: readonly number[],
+  ): void => {
     const key: string = `${number}:${link}`;
     if (visited.has(key)) return;
     visited.add(key);
     const body: IAutoMovieStagedBody = motion.bodies[number]!;
     read.add(number);
-    knots(body, linkChain(body.rig, link));
+    knots(body, chain ?? linkChain(body.rig, link));
     for (const placement of body.placements) {
       const { start, end } = placement.interval;
       if (end < interval.start || start > interval.end) continue;
       cuts.push(start, end);
-      cuts.push(
-        ...curveKnots(motion.curves[placement.place]!, interval),
-        ...curveKnots(motion.curves[placement.attitude]!, interval),
-      );
+      for (
+        const second of
+        curveKnots(motion.curves[placement.place]!, interval)
+      )
+        cuts.push(second);
+      for (
+        const second of
+        curveKnots(motion.curves[placement.attitude]!, interval)
+      )
+        cuts.push(second);
       if (placement.type === "held") follow(placement.body, placement.link);
     }
   };
@@ -76,10 +85,15 @@ export function cutFrames(
       linkChain(body.rig, to.link),
     ];
     read.add(from.body);
-    knots(body, [
+    const branches: readonly number[] = [
       ...a.filter((link) => !b.includes(link)),
       ...b.filter((link) => !a.includes(link)),
-    ]);
+    ];
+    // Once a branch has its own world curve, their old carrier still moves the other one.
+    if (body.parted?.some((part) => branches.includes(part.link) &&
+      part.interval.start < interval.end && part.interval.end > interval.start)) {
+      follow(from.body, from.link, [...new Set([...a, ...b])]);
+    } else knots(body, branches);
   } else
     for (const part of [...frameParts(from), ...frameParts(to)]) {
       if (isFixed(part)) {

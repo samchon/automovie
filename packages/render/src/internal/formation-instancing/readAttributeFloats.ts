@@ -11,6 +11,7 @@ export function readAttributeFloats(
     attribute.count * size,
   );
   for (let at: number = 0; at < values.length; ++at)
-    values[at] = readAttributeChannel(attribute, Math.floor(at / size), at % size);
+    values[at] =
+      readAttributeChannel(attribute, Math.floor(at / size), at % size);
   return values;
 }

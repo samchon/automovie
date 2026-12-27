@@ -55,7 +55,7 @@ export function settleHumanOpenings(
     });
   });
   const alone: number[] = addressHumanSkinVertices(
-    { positions, indices },
+    { positions, indices, stations: "rows" },
     labels,
     changed,
     coordinates,

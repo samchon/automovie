@@ -1,5 +1,5 @@
-import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGeometry } from "../model/IAutoMovieGeometry";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
@@ -64,7 +64,7 @@ export namespace IAutoMovieGarmentCut {
     IAutoMovieGarmentDeclaration.IHold,
     "level"
   > {
-    /** Metres above the support's point. Absent: at that point. */
+    /** Metres above the support's point, or along the line of `around` from its beginning. Absent: zero. */
     readonly level?: number;
   }
 
@@ -80,6 +80,9 @@ export namespace IAutoMovieGarmentCut {
 
     /** The ring of the wearer that the piece goes round, by its name. Absent: it stands flat. */
     readonly around?: string;
+
+    /** Whether it stands in the frame of that ring's part. Absent: in the garment's frame. */
+    readonly within?: true;
 
     /** Cloths between the wrapped piece and the body. Absent: none. */
     readonly layer?: number;
@@ -130,7 +133,7 @@ export namespace IAutoMovieGarmentCut {
     /** How far something can go into a `socket`, or `null` on another site. */
     readonly depth: number | null;
 
-    readonly place: ILine | IAutoMovieGarmentSite.IOpening;
+    readonly place: ILine | IMark | IAutoMovieGarmentSite.IOpening;
 
     /**
      * Further places in order of closing, each reached when its closure is shut. Absent:
@@ -142,7 +145,7 @@ export namespace IAutoMovieGarmentCut {
   /** One further place of a site on flat cloth, reached when its closure is shut. */
   export interface ISiteStop {
     readonly closure: string;
-    readonly place: ILine;
+    readonly place: ILine | IMark;
   }
 
   /** A solid part in the frame of the site that it follows, metres. */
@@ -186,6 +189,18 @@ export namespace IAutoMovieGarmentCut {
 
     /** Points in the panel's final chart. */
     readonly points: readonly IAutoMovieVector2[];
+  }
+
+  /** One point of a panel. Its cloth lies to the left of `along`, seen from the panel's outer side. */
+  export interface IMark {
+    readonly type: "mark";
+    readonly panel: string;
+
+    /** In the panel's final chart. */
+    readonly point: IAutoMovieVector2;
+
+    /** Unit direction in the panel's final chart. */
+    readonly along: IAutoMovieVector2;
   }
 
   /** The line a panel is cut along. */

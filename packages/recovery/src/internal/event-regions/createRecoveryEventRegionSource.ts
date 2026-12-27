@@ -57,10 +57,9 @@ export function createRecoveryEventRegionSource(
   const duplicate: Set<number> = new Set(),
     collapsed: Set<number> = new Set();
   const sourceEdges: Map<number, number> = new Map();
-  // Distinct faces stand in chains by the edge of their two lowest vertices.
-  const lastFaces: Map<number, number> = new Map(),
-    earlier: Int32Array = new Int32Array(source.triangles.length),
-    highest: Float64Array = new Float64Array(source.triangles.length);
+  // Most low edges name just one face. Index the third address only
+  // when distinct faces share the edge, keeping each first occurrence.
+  const faces = new Map<number, number | Map<number, number>>();
   function address(vertex: number): number {
     return source.incidence === "raw" ? vertex : source.canon[vertex];
   }
@@ -81,16 +80,28 @@ export function createRecoveryEventRegionSource(
       sourceEdges.set(edge, (sourceEdges.get(edge) ?? 0) + 1);
     }
     if (new Set(ids).size !== 3) collapsed.add(i);
-    const last: number = lastFaces.get(key) ?? -1;
-    let same: number = last;
-    while (same >= 0 && highest[same] !== sorted[2]) same = earlier[same];
-    if (same >= 0) {
-      duplicate.add(same);
-      duplicate.add(i);
-    } else {
-      earlier[i] = last;
-      highest[i] = sorted[2];
-      lastFaces.set(key, i);
+    const face = faces.get(key);
+    const third: number = sorted[2];
+    if (face === undefined) faces.set(key, i);
+    else {
+      let same: number | undefined;
+      if (typeof face === "number") {
+        const vertices = source.triangles[face];
+        const first = Math.max(
+          address(vertices[0]),
+          address(vertices[1]),
+          address(vertices[2]),
+        );
+        if (first === third) same = face;
+        else faces.set(key, new Map([[first, face], [third, i]]));
+      } else {
+        same = face.get(third);
+        if (same === undefined) face.set(third, i);
+      }
+      if (same !== undefined) {
+        duplicate.add(same);
+        duplicate.add(i);
+      }
     }
     const p: bigint[] = encoded[t[0]],
       u: bigint[] = encoded[t[1]].map(
@@ -99,11 +110,8 @@ export function createRecoveryEventRegionSource(
       v: bigint[] = encoded[t[2]].map(
         (x: bigint, k: number): bigint => x - p[k],
       );
-    ranks[i] = [
-      u[1] * v[2] - u[2] * v[1],
-      u[2] * v[0] - u[0] * v[2],
-      u[0] * v[1] - u[1] * v[0],
-    ].some((x: bigint): boolean => x !== 0n)
+    ranks[i] = u[1] * v[2] !== u[2] * v[1] ||
+      u[2] * v[0] !== u[0] * v[2] || u[0] * v[1] !== u[1] * v[0]
       ? 2
       : [...u, ...v].some((x: bigint): boolean => x !== 0n)
         ? 1

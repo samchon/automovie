@@ -1,5 +1,6 @@
 import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
 
+import { placeSurfaceCorners } from "./placeSurfaceCorners";
 import { surfaceFault } from "./surfaceFault";
 
 /**
@@ -8,11 +9,11 @@ import { surfaceFault } from "./surfaceFault";
  * Triangles that name a corner which is not there are left out. A surface that states a
  * volume and has an open side is taken as an open one, since nobody can tell its inside.
  *
- * @returns `null` where no triangle has an area.
+ * @returns The surface with its corners in the frame of the link, or `null` where no triangle has an area.
  */
 export function mendSurface(
   solid: IAutoMovieRigSolidMesh,
-): IAutoMovieRigSolidMesh | null {
+): { readonly surface: IAutoMovieRigSolidMesh; readonly corners: Float64Array } | null {
   const count: number = Math.floor(solid.positions.length / 3);
   const finiteCorner = (corner: number): boolean => {
     if (corner >= count) return false;
@@ -45,7 +46,11 @@ export function mendSurface(
     positions: cleanPositions,
     indices: Uint32Array.from(kept),
   };
-  if (surfaceFault(whole) === null) return whole;
+  const corners: Float64Array = placeSurfaceCorners(whole);
+  if (surfaceFault(whole, "positions", corners) === null)
+    return { surface: whole, corners };
   const open: IAutoMovieRigSolidMesh = { ...whole, closed: false };
-  return surfaceFault(open) === null ? open : null;
+  return surfaceFault(open, "positions", corners) === null
+    ? { surface: open, corners }
+    : null;
 }

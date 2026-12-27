@@ -30,7 +30,12 @@ export function createSession(
   const { identity, generators = [] } = props;
   const database: IDatabase = createDatabase(props, sessionKinds(generators));
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
-  const host: IServiceHost = { database, identity, generators, modelFactories: props.modelFactories };
+  const host: IServiceHost = {
+    database,
+    identity,
+    generators,
+    modelFactories: props.modelFactories,
+  };
   const names = Object.keys(services) as (keyof IAutoMovieCompilerFamilies)[];
   const installed: Map<
     keyof IAutoMovieCompilerFamilies,

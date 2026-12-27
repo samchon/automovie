@@ -13,7 +13,7 @@ import { tellApproach } from "./tellApproach";
  * @param last Whether no other target follows.
  */
 export function settleTime(
-  { begin, peak, share, stop }: AutoMovieKinematicsApproachLaying.ITime,
+  { begin, peak, share, least, stop }: AutoMovieKinematicsApproachLaying.ITime,
   { number, second }: INumberedTarget,
   { start, before, last }: { readonly start: number; readonly before: number; readonly last: boolean },
   findings: StagedFinding[],
@@ -71,6 +71,7 @@ export function settleTime(
     begin: begins,
     peak: settlePeak(peak, number, findings),
     share: met,
+    ...(least === undefined ? {} : { least }),
     stop: stops,
   };
 }

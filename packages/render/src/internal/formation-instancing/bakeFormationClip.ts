@@ -48,8 +48,14 @@ export function bakeFormationClip({
   const sources: IFormationClipSource[] = [];
   const names: Set<string> = new Set();
   const repeated: Set<string> = new Set();
-  const { rows, joints }: { readonly rows: readonly ICycleRow[]; readonly joints: readonly (number | null)[] } = listCycleRows(parts);
-  const bones: readonly IFormationClipBone[] = listCycleBones(built.object, parts, joints);
+  const { rows, joints }: { readonly rows: readonly ICycleRow[]; readonly joints: readonly (number | null)[] } = listCycleRows(
+    parts,
+  );
+  const bones: readonly IFormationClipBone[] = listCycleBones(
+    built.object,
+    parts,
+    joints,
+  );
   // Each motion is bound to the model at rest, so all of them before any is written.
   const nodes: THREE.Object3D[] = [];
   built.object.traverse((node): void => void nodes.push(node));
@@ -81,7 +87,9 @@ export function bakeFormationClip({
         domain: "constraint",
         kind: "range",
         severity: "error",
-        path: motion.samples === undefined ? "$input.samples" : `${path}.samples`,
+        path: motion.samples === undefined
+          ? "$input.samples"
+          : `${path}.samples`,
         value: samples,
         expected: `A whole number of at least ${least}`,
         reason: `The motion "${motion.name}" of a crowd cannot be baked at ${samples} samples`,

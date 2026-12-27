@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDirectionalLight,
   IAutoMovieLight,
@@ -23,7 +24,7 @@ export const DIRECTIONAL_LIGHT: ILightKind<IAutoMovieDirectionalLight, THREE.Dir
     declared: IAutoMovieLight["shadow"],
   ): boolean =>
     anchorDirectionalShadow(light, declared?.directional),
-  sourceWidth: (size: number): number => 2 * Math.tan((size * Math.PI) / 360),
+  sourceWidth: (size: number): number => 2 * AutoMovieGeometryMath.tan((size * Math.PI) / 360),
   filters: ["pcf", "vsm", "soft"],
   faces: 1,
   medium: {

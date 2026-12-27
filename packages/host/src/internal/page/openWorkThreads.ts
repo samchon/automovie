@@ -12,6 +12,7 @@ import type { IWorkThreadData } from "./IWorkThreadData";
 import type { IWorkThreads } from "./IWorkThreads";
 import { WORK_COUNTERS } from "./WORK_COUNTERS";
 import { prepareWork } from "./prepareWork";
+import { shareArrays } from "./shareArrays";
 
 /**
  * Divide work among threads that run `file` again, for a caller that waits.
@@ -47,12 +48,12 @@ export function openWorkThreads(
       return (items: readonly unknown[]): unknown[] => {
         if (items.length < 2 || count < 1) return items.map(own);
         if (ports.length === 0) start();
-        if (!sent) send({ share, kind, shared });
+        if (!sent) send({ share, kind, shared: shareArrays(shared) });
         sent = true;
         // Every call has its own counters, so a thread that comes late takes nothing of a later one.
         const counters: Int32Array = new Int32Array(new SharedArrayBuffer(8));
         const run: number = runs++;
-        send({ share, run, items, counters });
+        send({ share, run, items: shareArrays(items) as readonly unknown[], counters });
         Atomics.add(turn, 0, 1);
         Atomics.notify(turn, 0);
         const answers: unknown[] = new Array<unknown>(items.length);

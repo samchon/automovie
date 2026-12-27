@@ -30,7 +30,7 @@ export function createFlower(
   params: AutoMovieArchetypeFlower.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFlower.Affordance, Dimension> {
-  const { location, id, source, form: stated, colors, ...sizes } = params;
+  const { location, id, source, form: stated, colors, detail, ...sizes } = params;
   const form: AutoMovieArchetypeFlower.IForm = {
     ...FLOWER_PROPORTIONS,
     ...stated,
@@ -69,5 +69,6 @@ export function createFlower(
     id,
     form,
     { ...FLOWER_COLORS, ...colors },
+    detail,
   );
 }

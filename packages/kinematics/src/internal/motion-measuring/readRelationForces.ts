@@ -14,7 +14,6 @@ import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
 import type { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareLoads } from "./prepareLoads";
-import { sameAddress } from "./sameAddress";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -59,11 +58,7 @@ export function readRelationForces(
       b,
       place,
       pass: () => {
-        const load = loadOf(
-          context.staging.statements.findIndex(({ address }) =>
-            sameAddress(address, relation.statement),
-          ),
-        );
+        const load = loadOf(context.statementAt(relation.statement));
         if (load === null) return { force: NONE, moment: NONE, point: place };
         return "type" in load ? null : load;
       },

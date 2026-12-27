@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeKerb, AutoMovieArchetypePram, AutoMovieArchetypeShoppingTrolley } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -82,7 +84,7 @@ function bent(): IStagedCase {
 
 /** The left hand puts a bottle from a shelf into the basket while the right one stays on the bar, and both push on. */
 function shopped(): IStagedCase {
-  const gait = { step: 0.5, seconds: 0.55, steps: 6 } as const;
+  const gait = { step: 0.5, seconds: 0.55, steps: 6, begins: "pushes/contact", stops: "pushes/release" } as const;
   const { a, b, ...join } = handle("right");
   return companyCase("pushed-trolley-shelf", {
     seconds: 4 + gaitOf.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }], tables: [tableAt({ x: 0.75, y: 0.9, z: 0.35 }, { id: "shelf", x: 0.2, z: 0.4 })],
@@ -103,8 +105,8 @@ function shopped(): IStagedCase {
         work: {
           type: "travels", steps: gaitOf(gait),
           load: {
-            pace: { type: "eased" },
-            course: { type: "route", frame: onPart("trolley"), in: held(onPart("trolley"), STAGE_START), pieces: [{ kind: "straight", length: (gait.steps - 0.5) * gait.step }], attitude: { type: "along", axis: AXES.ahead, upright: AXES.up } },
+            pace: { type: "keyed" },
+            course: { type: "points", frame: onPart("trolley"), in: held(onPart("trolley"), STAGE_START), points: gaitOf.goes(gait), attitude: { type: "keyed", keys: [{ at: at(gait.begins), rotation: LEVEL }] } },
           },
         },
       }),
@@ -114,7 +116,7 @@ function shopped(): IStagedCase {
 
 /** The left foot tips the pram by its rear axle. It rolls on, comes down on the kerb and is lifted after. */
 function climbed(): IStagedCase {
-  const slope: number = (Math.asin(KERB.height / (2 * AXLE)) * 180) / Math.PI;
+  const slope: number = (AutoMovieGeometryMath.asin(KERB.height / (2 * AXLE)) * 180) / Math.PI;
   return companyCase("pushed-pram-kerb", {
     seconds: 5.8, persons: [{ id: "a", moves: true }],
     things: () => [
@@ -193,7 +195,7 @@ function pitched(seconds: number, gone: number, up: number, degrees: number, spe
   const angle: number = (degrees * Math.PI) / 180;
   return {
     at: seconds, turned: turnedBy("x", -degrees), ...(speed === undefined ? {} : { speed }),
-    place: { x: 0, y: up + REAR - REAR * Math.cos(angle) + AXLE * Math.sin(angle), z: START + gone + REAR * Math.sin(angle) + AXLE * Math.cos(angle) },
+    place: { x: 0, y: up + REAR - REAR * AutoMovieGeometryMath.cos(angle) + AXLE * AutoMovieGeometryMath.sin(angle), z: START + gone + REAR * AutoMovieGeometryMath.sin(angle) + AXLE * AutoMovieGeometryMath.cos(angle) },
   };
 }
 

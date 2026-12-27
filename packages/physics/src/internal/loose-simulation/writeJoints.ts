@@ -7,14 +7,13 @@ import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseRelation } from "./ILooseRelation";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addMoves } from "./addMoves";
 import { driveJoint } from "./driveJoint";
 import { listBounds } from "./listBounds";
-import { listTied } from "./listTied";
-import { readDrive } from "./readDrive";
 import { readGrips } from "./readGrips";
 import { readHinge } from "./readHinge";
+import type { readJointStep } from "./readJointStep";
 import { readPose } from "./readPose";
 import { stiffenArm } from "./stiffenArm";
 
@@ -40,6 +39,7 @@ import { stiffenArm } from "./stiffenArm";
  * @param locked The coordinates that keep their value.
  * @param sides Where the strength of each drive was used up a round before, or in the step before.
  * @param solved Whether a round of this step was made before.
+ * @param known What the step tells of the joints before its rounds.
  */
 export function writeJoints(
   one: ILooseCase,
@@ -54,6 +54,7 @@ export function writeJoints(
   locked: ReadonlySet<number>,
   sides: Float64Array,
   solved: boolean,
+  known: ReturnType<typeof readJointStep>,
 ): IJoints {
   const { joints, lengths, holds, poses, relations, drives } = one;
   const values: Float64Array = turns.slice();
@@ -113,6 +114,7 @@ export function writeJoints(
       values,
       second,
       "left",
+      known.leads[number],
     );
     values.set(reading.values, first);
     const ends: readonly ILooseGrip[] = [[child, 1], [parent, -1]].flatMap(
@@ -159,15 +161,7 @@ export function writeJoints(
       }
       // What a freedom leaves over pulls nothing.
       system.right[system.elimination.starts[node] + row] -= pull;
-      addBlock(
-        system,
-        node,
-        node,
-        Array.from({ length: HELD * HELD }, (_, k) => (k === (HELD + 1) * row
-          ? 1
-          : 0)),
-        1,
-      );
+      addDiagonal(system, node, row);
     }
     for (const { node: own, share, arm } of ends)
       if (arm)
@@ -193,9 +187,7 @@ export function writeJoints(
         old[at])) / reach;
       let stiff: number = freedom.stiffness + freedom.damping / reach;
       const slid: number = value - from.grips[at];
-      const most: number = locked.has(at)
-        ? Infinity
-        : freedom.friction * gives;
+      const most: number = locked.has(at) ? Infinity : freedom.friction * gives;
       if (most > 0 && Math.abs(slid) <= most) {
         pull += slid / gives;
         stiff += 1 / gives;
@@ -207,12 +199,10 @@ export function writeJoints(
       }
       press([{ number: at, slope: 1 }], pull, stiff, null);
     }
-  const held: ReadonlySet<number> = new Set([...locked, ...poses.flatMap((pose, number) => listTied(pose, from.ties[number]))]);
   const limits: Float64Array = new Float64Array(sides.length);
-  for (const drive of drives) {
-    const { number } = drive;
-    const asks: IJointDrive | null = readDrive(drive, second);
-    if (!asks || held.has(number)) continue;
+  for (const [index, { number }] of drives.entries()) {
+    const asks: IJointDrive | null = known.asks[index];
+    if (!asks) continue;
     const { pull, slope, side } = driveJoint(
       asks,
       values[number],
@@ -229,12 +219,9 @@ export function writeJoints(
   const poseNow: readonly Float64Array[] = poses.map((pose) =>
     readPose(pose, values, second),
   );
-  const steps: readonly Float64Array[] = poses.map((pose, number) => {
-    const before: Float64Array = readPose(pose, old, second);
-    return poseNow[number].map(
-      (value, coordinate) => value - before[coordinate],
-    );
-  });
+  const steps: readonly Float64Array[] = known.before.map((before, number) =>
+    poseNow[number].map((value, coordinate) => value - before[coordinate]),
+  );
   /** Write slopes in the units of a rig as shares of the loose coordinates, for one unit of another coordinate. */
   function termsOf(
     pose: number,
@@ -267,7 +254,7 @@ export function writeJoints(
     if (terms.length === 0) {
       // Nothing that is moved here can change it.
       system.right[system.elimination.starts[node]] -= pull;
-      addBlock(system, node, node, [1], 1);
+      addDiagonal(system, node, 0);
       continue;
     }
     const { gives, reach: far } = coordinates.get(terms[0].number)!;

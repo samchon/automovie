@@ -237,7 +237,9 @@ export function declareStairs(
     draw,
     parts,
     // The runs of a rail and its posts meet in their axes.
-    fits: (["left", "right"] as const).filter((side) => rail === "both" || rail === side).map((side) => ({
+    fits: (["left", "right"] as const).filter((side) => rail === "both" || rail === side).map((
+      side,
+    ) => ({
       parts: ["rail", "rail-top", "post-low", "post-high"].map((bar) => `${bar}-${side}`),
       depth: radius,
     })),

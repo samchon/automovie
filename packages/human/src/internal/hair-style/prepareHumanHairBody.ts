@@ -1,4 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import type { IHumanHairBody } from "./IHumanHairBody";
 
@@ -26,39 +31,76 @@ export function prepareHumanHairBody(
   const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
   const roof: number = neck - centre[1] + ROOF;
   let lowest: number = Infinity;
-  for (let at: number = 1; at < positions.length; at += 3) lowest = Math.min(lowest, positions[at]! - centre[1]);
+  for (let at: number = 1; at < positions.length; at += 3)
+    lowest = Math.min(lowest, positions[at]! - centre[1]);
   const high: number = Math.max(1, Math.ceil((roof - lowest) / CELL));
   const front: Float64Array = new Float64Array(high * WIDE).fill(-Infinity);
   const back: Float64Array = new Float64Array(high * WIDE).fill(Infinity);
   const top: Float64Array = new Float64Array(DEEP * WIDE).fill(-Infinity);
   const corner: Float64Array = new Float64Array(9);
   for (let i: number = 0; i < indices!.length; i += 3) {
-    let inside: boolean = true;
     for (let c: number = 0; c < 3; ++c) {
       for (let axis: number = 0; axis < 3; ++axis)
-        corner[3 * c + axis] = positions[3 * indices![i + c]! + axis]! - centre[axis]!;
-      const y: number = corner[3 * c + 1]!;
-      if (y > roof || Math.abs(corner[3 * c + 2]!) > WIDE / 2 * CELL) inside = false;
+        corner[3 * c +
+          axis] =
+          positions[3 * indices![i +
+          c]! +
+          axis]! - centre[axis]!;
     }
-    if (!inside) continue;
+    // A triangle can cross either edge. Clip the samples it contributes.
+    if (
+      Math.min(corner[1]!, corner[4]!, corner[7]!) > roof ||
+      Math.min(corner[2]!, corner[5]!, corner[8]!) > WIDE / 2 * CELL ||
+      Math.max(corner[2]!, corner[5]!, corner[8]!) < -WIDE / 2 * CELL
+    ) continue;
     const size: number = Math.max(
-      Math.hypot(corner[3]! - corner[0]!, corner[4]! - corner[1]!, corner[5]! - corner[2]!),
-      Math.hypot(corner[6]! - corner[0]!, corner[7]! - corner[1]!, corner[8]! - corner[2]!),
-      Math.hypot(corner[6]! - corner[3]!, corner[7]! - corner[4]!, corner[8]! - corner[5]!),
+      AutoMovieGeometryMath.hypot(
+        corner[3]! - corner[0]!,
+        corner[4]! - corner[1]!,
+        corner[5]! - corner[2]!,
+      ),
+      AutoMovieGeometryMath.hypot(
+        corner[6]! - corner[0]!,
+        corner[7]! - corner[1]!,
+        corner[8]! - corner[2]!,
+      ),
+      AutoMovieGeometryMath.hypot(
+        corner[6]! - corner[3]!,
+        corner[7]! - corner[4]!,
+        corner[8]! - corner[5]!,
+      ),
     );
     const steps: number = Math.ceil(2 * size / CELL);
     for (let a: number = 0; a <= steps; ++a)
       for (let b: number = 0; b <= steps - a; ++b) {
         const u: number = steps === 0 ? 0 : a / steps;
         const v: number = steps === 0 ? 0 : b / steps;
-        const x: number = corner[0]! + u * (corner[3]! - corner[0]!) + v * (corner[6]! - corner[0]!);
-        const y: number = corner[1]! + u * (corner[4]! - corner[1]!) + v * (corner[7]! - corner[1]!);
-        const z: number = corner[2]! + u * (corner[5]! - corner[2]!) + v * (corner[8]! - corner[2]!);
-        const across: number = Math.min(WIDE - 1, Math.max(0, Math.floor(z / CELL + WIDE / 2)));
-        const at: number = WIDE * Math.min(high - 1, Math.max(0, Math.floor((roof - y) / CELL))) + across;
+        const x: number = corner[0]! +
+          u * (corner[3]! -
+          corner[0]!) +
+          v * (corner[6]! -
+          corner[0]!);
+        const y: number = corner[1]! +
+          u * (corner[4]! -
+          corner[1]!) +
+          v * (corner[7]! -
+          corner[1]!);
+        const z: number = corner[2]! +
+          u * (corner[5]! -
+          corner[2]!) +
+          v * (corner[8]! -
+          corner[2]!);
+        if (y > roof || Math.abs(z) > WIDE / 2 * CELL) continue;
+        const across: number = Math.min(
+          WIDE - 1,
+          Math.max(0, Math.floor(z / CELL + WIDE / 2)),
+        );
+        const at: number = WIDE * Math.min(high - 1, Math.max(0, Math.floor((roof - y) / CELL))) +
+          across;
         front[at] = Math.max(front[at]!, x);
         back[at] = Math.min(back[at]!, x);
-        const floor: number = WIDE * Math.min(DEEP - 1, Math.max(0, Math.floor(x / CELL + DEEP / 2))) + across;
+        const floor: number = WIDE * Math.min(DEEP - 1, Math.max(0, Math.floor(x / CELL + DEEP / 2))) +
+          across;
         top[floor] = Math.max(top[floor]!, y);
       }
   }
@@ -67,7 +109,9 @@ export function prepareHumanHairBody(
   function find(y: number, z: number): number {
     const down: number = Math.floor((roof - y) / CELL);
     const across: number = Math.floor(z / CELL + WIDE / 2);
-    return down < 0 || down >= high || across < 0 || across >= WIDE ? -1 : WIDE * down + across;
+    return down < 0 || down >= high || across < 0 || across >= WIDE
+      ? -1
+      : WIDE * down + across;
   }
 
   return {
@@ -76,10 +120,16 @@ export function prepareHumanHairBody(
       // The shoulder's ridge, at the first height where the body is whole.
       const across: number = Math.min(WIDE - 1, Math.max(0, Math.floor(z / CELL + WIDE / 2)));
       for (let at: number = across; at < high * WIDE; at += WIDE)
-        if (front[at]! - back[at]! > THICK) return x >= (front[at]! + back[at]!) / 2 ? 1 : -1;
+        if (front[at]! - back[at]! > THICK)
+          return x >= (front[at]! + back[at]!) / 2 ? 1 : -1;
       return x >= 0 ? 1 : -1;
     },
-    clear(points: Float64Array, at: number, gap: number, side: number): boolean {
+    clear(
+      points: Float64Array,
+      at: number,
+      gap: number,
+      side: number,
+    ): boolean {
       const margin: number = gap + CLOTH;
       const x: number = points[at]!;
       const y: number = points[at + 1]!;
@@ -92,8 +142,14 @@ export function prepareHumanHairBody(
         ? -Infinity
         : top[WIDE * deep + Math.floor(z / CELL + WIDE / 2)]!;
       // On top of the shoulder a hair rests, and deeper it goes to its side.
-      if (roofed + margin - y < REST) points[at + 1] = Math.max(y, roofed + margin);
-      else points[at] = side > 0 ? front[cell]! + margin : back[cell]! - margin;
+      if (roofed !== -Infinity && roofed + margin - y < REST) {
+        if (roofed + margin <= y) return false;
+        points[at + 1] = roofed + margin;
+      } else {
+        const outside: number = side > 0 ? front[cell]! + margin : back[cell]! - margin;
+        if (x === outside) return false;
+        points[at] = outside;
+      }
       return true;
     },
   };

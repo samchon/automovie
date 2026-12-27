@@ -6,8 +6,8 @@ import type { ISpan } from "../edit-clock/ISpan";
 import { activeSpans } from "../edit-clock/activeSpans";
 import { displayTime } from "../edit-clock/displayTime";
 import { localTime } from "../edit-clock/localTime";
+import { orderTime } from "../edit-clock/orderTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
-import { subtractTime } from "../edit-clock/subtractTime";
 import { ProductionReader } from "./ProductionReader";
 import { editInstant } from "./editInstant";
 
@@ -66,7 +66,7 @@ export function boundary(
     const a: ISpan = edit.spans[i]!;
     const b: ISpan = edit.spans[i + 1]!;
     if (!a.entry.play || !b.entry.play || a.entry.play.transition || a.entry.play.shotId !== b.entry.play.shotId ||
-      subtractTime(localTime(a, a.end), b.offset).n !== 0n) cut = true;
+      orderTime(localTime(a, a.end), b.offset) !== 0n) cut = true;
   }
   // A clip over the entries changes the picture where it is seen.
   if (

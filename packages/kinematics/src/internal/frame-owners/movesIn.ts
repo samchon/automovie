@@ -15,14 +15,21 @@ export function movesIn(
   { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
   members: readonly Pick<ILooseRequest.IMember, "part" | "joints">[],
 ): (part: IPart) => boolean {
+  /** The links behind the loose joints of each member that was asked for one of them. */
+  const behind: Map<number, ReadonlySet<number>> = new Map();
   return ({ body, link, loose }) =>
-    members.some((member) => {
+    members.some((member, index) => {
       const { part } = member;
       if (part.body !== body) return false;
       if (link === null) return loose === null || part.loose === loose;
       if (part.loose === null) return true;
-      const { rig } = releaseJoints({ bodies }, [member]).bodies[body]!;
-      return linksBehind(rig, part.loose).has(link);
+      let links: ReadonlySet<number> | undefined = behind.get(index);
+      if (links === undefined) {
+        const { rig } = releaseJoints({ bodies }, [member]).bodies[body]!;
+        links = linksBehind(rig, part.loose);
+        behind.set(index, links);
+      }
+      return links.has(link);
     });
 }
 

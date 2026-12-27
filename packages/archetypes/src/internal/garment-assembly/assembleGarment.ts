@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration as D } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import { scopeBlock } from "./scopeBlock";
@@ -8,10 +11,18 @@ export function assembleGarment(
   location: IAutoMovieCompilerLocation | undefined,
   { id, name = id, density, fabric, spacing, parts, ...tail }: G.IParams,
 ): D {
-  const all: G.IPart[] = parts.map((part) => "part" in part ? scopeBlock(part) : part);
+  const all: G.IPart[] = parts.map((part) =>
+    "part" in part ? scopeBlock(part) : part,
+  );
   all.push(tail);
   return {
-    type: "garment", location, id, name, density, fabric, spacing,
+    type: "garment",
+    location,
+    id,
+    name,
+    density,
+    fabric,
+    spacing,
     figures: all.flatMap((part) => part.figures ?? []),
     unknowns: all.flatMap((part) => part.unknowns ?? []),
     solve: all.flatMap((part) => part.solve ?? []),

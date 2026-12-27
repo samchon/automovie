@@ -80,7 +80,7 @@ function javelin(side: AutoMovieBodySide): IStagedCase {
     bodyWish.wish(id, tip, bodyWish.aimed("a", ORIGIN, { x: 0, y: 0.5, z: 0.866 }), { at: at(moment), from: at(from) }, { turnX: bounded(12), turnZ: bounded(12) });
   return thrown(`missile-javelin-${side}`, side, {
     declaration: AutoMovieArchetypeJavelin.create({ location: here(), id: "missile", kind: "men", cordThickness: 0.003, diameter: 2 * SHAFT }, 1),
-    held, grip: barGrip.join(side, { on: held, radius: SHAFT + 0.003, turn: side === "left" ? 180 : 0 }), fingers: "gripped",
+    held, grip: barGrip.join(side, { on: held, radius: SHAFT + 0.003, turn: side === "left" ? 180 : 0 }), fingers: "grippedWide",
     release: { x: -0.22, y: 1.9, z: 0.72 }, back: { x: -0.1, y: -0.24, z: -0.95 }, leaves: speed(side, { x: 0, y: 10, z: 17.3 }), stride: 0.75, seconds: 2.2,
     also: [looks("the point looks ahead at the turn", "throw/turn", "throw/begin"), looks("the point looks ahead at the release", "throw/release", "throw/turn"), seen.past(tip, held, AXES.ahead, "throw/release", { least: 0.5 })],
   });

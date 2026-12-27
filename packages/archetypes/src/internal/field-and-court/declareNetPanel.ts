@@ -35,6 +35,7 @@ export function declareNetPanel<Dimension extends string>(
       {
         id,
         color,
+        drawn: true,
         shape: squareNet({ corners, pitch, twine }),
       },
       {

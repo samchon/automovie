@@ -7,14 +7,17 @@ import type {
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
 
+import type { ITrack } from "../motion-measuring/ITrack";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { findRelation } from "../motion-measuring/findRelation";
+import { prepareTrack } from "../motion-measuring/prepareTrack";
 import { resolveDirection } from "../motion-measuring/resolveDirection";
 import type { IAskedMeasure } from "./IAskedMeasure";
 import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
 import { askedTime } from "./askedTime";
 import { momentSide } from "./momentSide";
+import { shareSamples } from "./shareSamples";
 import { statementBodies } from "./statementBodies";
 import { untestedAnswer } from "./untestedAnswer";
 import { walkDirections } from "./walkDirections";
@@ -66,15 +69,21 @@ export function answerRelation(
     );
     if (missing !== undefined)
       return [untestedAnswer({ start: begin, end: begin }, "meet", missing)];
-    return places.length === 0
-      ? []
-      : askMeasures(
-          context,
-          "meet",
-          places as readonly IAskedMeasure[],
-          { start: begin, end: begin },
-          side,
-        );
+    if (places.length === 0) return [];
+    const at: IAutoMovieMotionInterval = { start: begin, end: begin };
+    const measures: readonly IAskedMeasure[] = places as readonly IAskedMeasure[];
+    const pair: ITrack | null = places.length > 1 ? together(at) : null;
+    return askMeasures(
+      context,
+      "meet",
+      pair
+        ? measures.map((one: IAskedMeasure): IAskedMeasure =>
+            onTrack(one, pair),
+          )
+        : measures,
+      at,
+      side,
+    );
   };
   if (typeof time === "string" || !findRelation(context, number))
     return [
@@ -95,12 +104,22 @@ export function answerRelation(
     const { speed, speedTolerance } = statement.begin;
     answers.push(...askSpeed(begin, side, -speed, speedTolerance));
   }
+  const interval: IAutoMovieMotionInterval = { start, end };
+  const pair: ITrack | null = start <= end && directions.length > 1 && directions.filter(
+    ({ asked }): boolean => typeof asked !== "string",
+  ).length > 1 ? together(interval) : null;
   for (const { direction, asked } of directions) {
     if (typeof asked === "string")
       answers.push(untestedAnswer(during, direction, asked));
     else if (start > end)
       answers.push(untestedAnswer(during, direction, "time in which no difference runs out"));
-    else answers.push(...askMeasures(context, direction, [asked], { start, end }, start < end ? "right" : "left"));
+    else answers.push(...askMeasures(
+      context,
+      direction,
+      [pair ? onTrack(asked, pair) : asked],
+      interval,
+      start < end ? "right" : "left",
+    ));
   }
   // Nothing states how exact a load has to be.
   if (statement.load !== undefined)
@@ -116,6 +135,20 @@ export function answerRelation(
   }
   return answers;
 
+  /** Every direction reads the same ordered frames. Surface contacts have their own readers. */
+  function together(interval: IAutoMovieMotionInterval): ITrack | null {
+    return statement.meet === "surfaces"
+      ? null
+      : shareSamples(
+          prepareTrack(
+            context,
+            resolved.frames[0]!,
+            resolved.frames[1]!,
+            interval,
+          ),
+        );
+  }
+
   /** Ask how fast the distance along the normal grows at one second. */
   function askSpeed(
     second: number,
@@ -128,6 +161,24 @@ export function answerRelation(
       type: "rate",
       of: resolveDirection(resolved, "y")!,
     } as const;
-    return askMeasures(context, "speed", [{ reader, bounds: { least: bound, most: bound }, tolerance: tolerance ?? null }], { start: second, end: second }, from);
+    return askMeasures(
+      context,
+      "speed",
+      [
+        {
+          reader,
+          bounds: { least: bound, most: bound },
+          tolerance: tolerance ?? null,
+        },
+      ],
+      { start: second, end: second },
+      from,
+    );
   }
+}
+
+function onTrack(asked: IAskedMeasure, track: ITrack): IAskedMeasure {
+  return asked.reader.type === "direction"
+    ? { ...asked, reader: { ...asked.reader, track } }
+    : asked;
 }

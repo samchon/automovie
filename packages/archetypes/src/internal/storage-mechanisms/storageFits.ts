@@ -2,8 +2,6 @@ import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 
-type Constraint = IAutoMovieModelConstraint<AutoMovieArchetypeStorage.Dimension>;
-
 /**
  * How the parts of a piece of storage fit in each other.
  *
@@ -40,6 +38,8 @@ export function storageFits(
       : shelfFits(base, form.shelves, count)),
   ];
 }
+
+type Constraint = IAutoMovieModelConstraint<AutoMovieArchetypeStorage.Dimension>;
 
 /** Shelves between the lowest board and the roof. */
 function shelfFits(

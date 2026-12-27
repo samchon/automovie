@@ -8,8 +8,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
-import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 import { makeupCoat } from "./makeupCoat";
 
@@ -26,7 +26,10 @@ export function createMascaraWand(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, give, mascara, build, colors, ...fixed } = params;
-  const { belly: widest, tip, end, root } = { ...MAKEUP_ITEM_BUILDS.mascaraWand, ...build };
+  const { belly: widest, tip, end, root } = {
+    ...MAKEUP_ITEM_BUILDS.mascaraWand,
+    ...build,
+  };
   const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const wall = quantity<Dimension>("wallThickness");
   const capLength = quantity<Dimension>("capLength");
@@ -39,17 +42,6 @@ export function createMascaraWand(
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
   const belly = scaled(widest, brushLength);
   const restSpan = sum<Dimension>(stemLength, belly);
-  const cosTilt = {
-    function: "cos" as const,
-    of: {
-      function: "atan" as const,
-      of: {
-        operator: "/" as const,
-        left: difference<Dimension>(brushRadius, capRadius),
-        right: restSpan,
-      },
-    },
-  };
   const head = {
     type: "loft",
     outer: [
@@ -61,7 +53,11 @@ export function createMascaraWand(
   const coat =
     mascara === undefined
       ? null
-      : makeupCoat({ channel: "mascara", material: "mascaraCoat", color: mascara });
+      : makeupCoat({
+          channel: "mascara",
+          material: "mascaraCoat",
+          color: mascara,
+        });
   const bend = bentByShare<Dimension>({
     name: "lean",
     part: "brush",
@@ -196,20 +192,16 @@ export function createMascaraWand(
     ],
     connections: [
       {
-        // The rim and the widest bristles lie on the table, so the axis runs from
-        // the one's radius to the other's.
+        // The lower edge of the rim lies on the table, and the axis sinks toward
+        // the widest bristles by as much as they are thinner.
         parent: {
           part: null,
-          offset: { y: { operator: "*", left: capRadius, right: cosTilt } },
           facing: {
             out: { x: 0, y: 1, z: 0 },
             along: {
               to: {
                 part: null,
-                offset: {
-                  y: { operator: "*", left: brushRadius, right: cosTilt },
-                  z: { operator: "*", left: restSpan, right: cosTilt },
-                },
+                offset: { y: difference(brushRadius, capRadius), z: restSpan },
               },
             },
           },
@@ -217,6 +209,7 @@ export function createMascaraWand(
         child: {
           part: "capSkirt",
           align: { y: "max" },
+          offset: { z: scaled(-1, capRadius) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },

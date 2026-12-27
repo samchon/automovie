@@ -44,7 +44,10 @@ export function addSkinScaleTargets(
   );
   return {
     ...part,
-    geometry: { ...part.geometry, mesh: { ...mesh, targets: [...(mesh.targets ?? []), ...made] } },
+    geometry: {
+      ...part.geometry,
+      mesh: { ...mesh, targets: [...(mesh.targets ?? []), ...made] },
+    },
   };
 }
 

@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import{ TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
-import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The rack of a triathlon's transition area, where bicycles hang by the saddle. */
 export namespace AutoMovieArchetypeTransitionRack {
@@ -18,6 +21,8 @@ export namespace AutoMovieArchetypeTransitionRack {
    * its saddle nose on the bar's top (`bar`), the arrangement World Triathlon
    * allows where the race racks by the saddle. The bar's height is set so that
    * the saddle rests on it with both wheels on the ground.
+   *
+   * Use `detail: "high"` for a rolled bead and a plug at either end of the bar.
    *
    * @param params The bay's authored sizes and mass.
    * @param seed The draw's seed; no dimension is left to draw.
@@ -30,7 +35,12 @@ export namespace AutoMovieArchetypeTransitionRack {
     AutoMovieArchetypeTransitionRack.Affordance,
     AutoMovieArchetypeTransitionRack.Dimension
   > {
-    return createTransitionRackArchetype(params, seed);
+    const { detail, ...rack } = params;
+    return dressModel(
+      createTransitionRackArchetype(rack, seed),
+      detail,
+      SPORT_DRESSES.transitionRack,
+    );
   }
 
   /**
@@ -69,7 +79,10 @@ export namespace AutoMovieArchetypeTransitionRack {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.transitionRack;
 
   /** The parameters: the bay as its author measured it; none is drawn. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

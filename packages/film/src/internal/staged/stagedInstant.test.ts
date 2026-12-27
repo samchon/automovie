@@ -2,6 +2,7 @@ import type { IAutoMovieShotMoment, IAutoMovieStagedEvent, IAutoMovieStagedMotio
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareStagedInstant } from "./prepareStagedInstant";
 import { stagedInstant } from "./stagedInstant";
 
 function event(kind: IAutoMovieStagedEvent["kind"], second: number, path: readonly string[], passes: readonly number[]): IAutoMovieStagedEvent {
@@ -66,4 +67,27 @@ test("an instant that was not reached is refused with the answer of its statemen
     answers: [{ interval: { start: 0, end: 1 }, part: null, outcome: { type: "untested", missing: "mass" }, worst: null }],
   }] });
   assert.ok(typeof reason === "string" && reason.includes("not reached") && reason.includes("untested"));
+});
+
+test("one lookup per occurrence serves every bound on a shot clock", () => {
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const instants = Array.from({ length: count }, (_, i) => ({
+      get statement() { ++reads; return { path: ["a/b"], passes: [0, i] }; },
+      second: i,
+    }));
+    const at = prepareStagedInstant({
+      instants: [...instants,
+        { statement: { path: ["a", "b"], passes: [0, 0] }, second: 99 },
+        { statement: { path: ["a/b"], passes: [0, 0] }, second: 100 },
+        { statement: { path: ["a/b"], passes: [1, 0] }, second: 101 }],
+      events: [],
+    }, null);
+    assert.equal(reads, 0);
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(at({ side: "at", path: ["a/b"], passes: [0, i - count] }), { success: true, value: i });
+    assert.deepEqual(at({ side: "at", path: ["a", "b"], passes: [0, 0] }), { success: true, value: 99 });
+    assert.deepEqual(at({ side: "at", path: ["a/b"], passes: [-1, -1] }), { success: true, value: 101 });
+    assert.equal(reads, count);
+  }
 });

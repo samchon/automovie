@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -149,13 +150,13 @@ const clapped = (
   return placedAt("stickGrip", {
     x:
       -size.width / 2 +
-      reach * Math.cos(angle) -
-      size.stickHeight * Math.sin(angle),
+      reach * AutoMovieGeometryMath.cos(angle) -
+      size.stickHeight * AutoMovieGeometryMath.sin(angle),
     y:
       size.height +
       size.stickHeight +
-      reach * Math.sin(angle) +
-      size.stickHeight * Math.cos(angle),
+      reach * AutoMovieGeometryMath.sin(angle) +
+      size.stickHeight * AutoMovieGeometryMath.cos(angle),
   });
 };
 
@@ -187,7 +188,7 @@ const focused = (end: "travel" | "reverse") =>
         (end === "travel" ? -1 : 1) *
           ((lens.ringWidth + lens.tab.width) / 2 - lens.tab.edge) *
           size.lensDiameter *
-          Math.sin(radians(size.focusTravel)),
+          AutoMovieGeometryMath.sin(radians(size.focusTravel)),
         1e-6,
       ),
       facingPromise("focusGrip", "y", 180 - size.focusTravel),

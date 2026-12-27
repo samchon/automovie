@@ -20,13 +20,20 @@ export function listHeldVertices(
   bones: readonly ISkinBone[],
 ): IHeldVertex[] {
   const lines: ReadonlyMap<string, string> = new Map(
-    bones.map(({ joint, pieces }): [string, string] => [joint, JSON.stringify(pieces)]),
+    bones.map(({ joint, pieces }): [string, string] => [
+      joint,
+      JSON.stringify(pieces),
+    ]),
   );
   // A joint without pieces is a bone of its own.
-  const names: readonly string[] = joints.map((joint) => lines.get(joint) ?? joint);
+  const names: readonly string[] = joints.map(
+    (joint) => lines.get(joint) ?? joint,
+  );
   const lined: readonly boolean[] = joints.map((joint) => lines.has(joint));
   const kinds: string[] = [...new Set(names)];
-  const kindOf: Int32Array = Int32Array.from(names, (name) => kinds.indexOf(name));
+  const kindOf: Int32Array = Int32Array.from(names, (name) =>
+    kinds.indexOf(name),
+  );
   const sums: Float64Array = new Float64Array(kinds.length);
   const out: IHeldVertex[] = [];
   for (let v: number = 0; v < weights.length / stride; ++v) {
@@ -42,7 +49,10 @@ export function listHeldVertices(
       most = Math.max(most, sums[kind]!);
       any ||= lined[boneIndices[k]!]!;
     }
-    for (let k: number = stride * v; k < stride * (v + 1); ++k) sums[kindOf[boneIndices[k]!]!] = 0;
+    for (let k: number = stride *
+      v; k < stride * (v +
+      1); ++k)
+      sums[kindOf[boneIndices[k]!]!] = 0;
     const loose: number = whole > 0 ? 1 - most / whole : 0;
     if (any && loose > TRACE)
       out.push({ vertex: v, share: Math.min(1, (loose - TRACE) / (LOOSE - TRACE)) });

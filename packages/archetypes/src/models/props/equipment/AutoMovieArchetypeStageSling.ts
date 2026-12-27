@@ -8,9 +8,9 @@ import type {
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
-import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
 import { STAGE_SLING_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SLING_COLORS";
 import { createStageSlingArchetype } from "../../../internal/hand-tool-geometry/createStageSlingArchetype";
+import { THROWERS_BANDS } from "../../../internal/handheld-accessories/THROWERS_BANDS";
 
 /** An inert hand sling after a measured one. */
 export namespace AutoMovieArchetypeStageSling {

@@ -16,17 +16,21 @@ export function prepareFrameReader(
   bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[],
 ): IFrameReader | number {
   if (frame.type === "moves")
-    return (second, _, out): void => readMoveFrame(frame.move, second, out, 0);
+    return (second, _, out): null => {
+    readMoveFrame(frame.move, second, out, 0);
+    return null;
+  };
   if (frame.type === "told")
-    return (second, _, out): void => {
-      frame.read(second, out);
-      assertValidToldFrame(out);
-    };
+    return (second, _, out): null => {
+    frame.read(second, out);
+    assertValidToldFrame(out);
+    return null;
+  };
   if (frame.type === "made") {
-    const made: ReturnType<typeof prepareMade> = prepareMade(frame, bodies);
-    return typeof made === "number"
-      ? made
-      : (second, links, out): void => void made.read(second, links, out);
+    const made: ReturnType<typeof prepareMade> = prepareMade(frame, (member) =>
+      prepareFrameReader(member, bodies),
+    );
+    return typeof made === "number" ? made : made.read;
   }
   // Whoever moves a loose part tells where its points are.
   if (frame.type === "points") return frame.body;
@@ -34,14 +38,10 @@ export function prepareFrameReader(
   if (index < 0) return frame.body;
   const own: Float64Array = new Float64Array(FRAME);
   writeStillFrame(frame.at, own, 0);
-  return (_, links, out): void => carryFrame(
-    links[index],
-    FRAME * frame.link,
-    own,
-    0,
-    out,
-    0,
-  );
+  return (_, links, out): null => {
+    carryFrame(links[index], FRAME * frame.link, own, 0, out, 0);
+    return null;
+  };
 }
 
 /**

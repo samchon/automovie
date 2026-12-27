@@ -26,7 +26,7 @@ import { variationCases } from "./variationCases";
 const TOLERANCE = 0.001;
 
 const { CROWD, SKILL_LEVELS: SKILLS, STAND_SWAYS: SWAYS, PALM_SCHEDULE } = variationCases;
-const { habit: HABIT, count: COUNT, first: FIRST, each: EACH } = PALM_SCHEDULE;
+const { count: COUNT, first: FIRST, each: EACH } = PALM_SCHEDULE;
 const REPEATS: readonly number[] = Array.from({ length: COUNT }, (_, index) => index);
 
 /** Reachable mark for the lightweight articulated arm rig, metres. */
@@ -48,10 +48,10 @@ describe("Levels of one act", (): void => {
   });
 
   test("the same seed misses the same way at every level, by as much as its set says", (): void => {
-    // 20, 14 and 8 mm.
+    // Habit and chance each miss by 14, 10 and 5.6 mm.
     for (const [level, times] of [
-      [novice, SKILLS.novice.place / SKILLS.elite.place],
-      [practised, SKILLS.practised.place / SKILLS.elite.place],
+      [novice, SKILLS.novice.place.deviation / SKILLS.elite.place.deviation],
+      [practised, SKILLS.practised.place.deviation / SKILLS.elite.place.deviation],
     ] as const)
       for (const index of REPEATS) {
         const [far, near] = [missedBy(level, index), missedBy(elite, index)];
@@ -60,10 +60,10 @@ describe("Levels of one act", (): void => {
   });
 
   test("the same holds for the moments", (): void => {
-    // 50, 35 and 20 ms.
+    // Habit and chance each miss by 35, 25 and 14 ms.
     for (const [level, times] of [
-      [novice, SKILLS.novice.time / SKILLS.elite.time],
-      [practised, SKILLS.practised.time / SKILLS.elite.time],
+      [novice, SKILLS.novice.time.deviation / SKILLS.elite.time.deviation],
+      [practised, SKILLS.practised.time.deviation / SKILLS.elite.time.deviation],
     ] as const)
       for (const index of REPEATS) assert.ok(Math.abs(lateBy(level, index) - times * lateBy(elite, index)) < (1 + times) * TOLERANCE, `${index}`);
   });
@@ -87,7 +87,7 @@ test("nobody in a crowd raises the hand together with another one", (): void => 
     bodies: CROWD.map((id, index) => placeReacher({ id, length: 0.5, at: { x: 1.4 * index, y: 0, z: 0 } })),
     statements: CROWD.flatMap((person, index): readonly IAutoMovieStagingStatement[] => {
       const moments = AutoMovieMotionVariation.offMoment({
-        id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: SKILLS.elite.time, habit: HABIT, key: "raised", cut: 2,
+        id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), habit: SKILLS.elite.time, chance: SKILLS.elite.time, key: "raised",
       });
       return [
         ...moments,
@@ -120,15 +120,16 @@ test("a novice sways as much more than an elite as was measured", (): void => {
 
 function playPalmLevel(level: keyof typeof SKILLS): IPlayedActs {
   const { place, time } = SKILLS[level];
+  const each = { x: place, y: place, z: place };
   const tip = onPart("a", "tip");
   const mark = worldAt(MARK);
   const rest = worldAt(REST);
   const moments = REPEATS.map((index) => {
     const plan = { ...after(`shown plan${index}`, STAGE_START, FIRST + index * EACH), location: here() };
-    return [plan, ...AutoMovieMotionVariation.offMoment({ id: `shown${index}`, location: here(), planned: at(plan.id), by: time, habit: HABIT, key: "shown", cut: 2 })];
+    return [plan, ...AutoMovieMotionVariation.offMoment({ id: `shown${index}`, location: here(), planned: at(plan.id), habit: time, chance: time, key: "shown" })];
   });
   const [first, ...others] = REPEATS.flatMap((index) => [
-    { end: tip, target: AutoMovieMotionVariation.offPlace({ target: mark, by: { x: place, y: place, z: place }, habit: HABIT, key: "mark", cut: 2 }), arrives: at(`shown${index}`), stance: UNSTATED },
+    { end: tip, target: AutoMovieMotionVariation.offPlace({ target: mark, habit: each, chance: each, key: "mark" }), arrives: at(`shown${index}`), stance: UNSTATED },
     { end: tip, target: rest, arrives: 0.35, stance: UNSTATED },
   ]);
   return playActs({

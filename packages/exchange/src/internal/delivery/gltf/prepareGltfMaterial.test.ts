@@ -419,6 +419,23 @@ test("writes a person's skin and names what glTF cannot hold", async (): Promise
   await validate(asset);
 });
 
+test("names the ink and the bands of a cartoon look as lost, and writes the physical material", (): void => {
+  const physical: IAutoMovieModel = createExportModel();
+  const plain: ISurface = surface([physical]);
+  const model: IAutoMovieModel = createExportModel();
+  Object.assign(model.materials[0]!, {
+    ink: { depth: false, widthScale: 0.75 }, bands: { specular: 0.5, rim: null },
+  } satisfies Partial<IAutoMovieMaterial>);
+  const drawn: ISurface = surface([model]);
+  const written: IGltfSurface = drawn.bind(model, "mat-1", NONE);
+  assert.deepEqual(changes(written).sort(([a], [b]) => a!.localeCompare(b!)), [
+    ["bands", "unsupported"], ["ink", "unsupported"],
+  ]);
+  plain.bind(physical, "mat-1", NONE);
+  assert.deepEqual(plain.errors, []);
+  assert.deepEqual([drawn.errors, drawn.asset.materials], [[], plain.asset.materials]);
+});
+
 test("a detail map without a normal map is the normal map", (): void => {
   const model: IAutoMovieModel = tiled();
   Object.assign(model.materials[0]!, { detailNormalTexture: "tile", detailNormalScale: 0.25 } satisfies Partial<IAutoMovieMaterial>);

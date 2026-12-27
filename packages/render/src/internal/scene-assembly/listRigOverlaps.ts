@@ -1,5 +1,9 @@
 import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
-import type { IAutoMovieModel, IAutoMovieResolvedRig, IAutoMovieRigPose } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigPose,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAssemblyOverlap } from "../collision-inspection/IAssemblyOverlap";
@@ -39,30 +43,41 @@ export function listRigOverlaps(
       depthOf(one.part.id, one.part.id) === Infinity) return [];
     bindCollisionGeometry(one.geometry);
     const mesh: THREE.Mesh = new THREE.Mesh(one.geometry);
-    if (one.part.transform !== null) applySceneObjectTransform(mesh, one.part.transform);
+    if (one.part.transform !== null)
+      applySceneObjectTransform(mesh, one.part.transform);
     mesh.updateMatrix();
     return [{ id: one.part.id, bone: one.part.attachedBone, mesh }];
   });
   if (drawn.length < 2) return [];
 
-  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = prepareRigPoser(model.rig);
+  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = prepareRigPoser(
+    model.rig,
+  );
   const { links, coordinates, couplings } = poser.rig;
   // A part that no link carries stands on the model, which no joint moves.
-  const parts = new Map(drawn.map(({ id, bone, mesh }) => [
-    mesh.uuid, { id, mesh, link: links.findIndex((link) => link.id === bone) },
-  ]));
+  const parts = new Map(
+    drawn.map(({ id, bone, mesh }) => [
+      mesh.uuid,
+      { id, mesh, link: links.findIndex((link) => link.id === bone) },
+    ]),
+  );
   const { frames: rest, values } = poser.rest;
-  const back: readonly THREE.Matrix4[] = links.map((_, link) => frameOf(rest, link).invert());
+  const back: readonly THREE.Matrix4[] = links.map((_, link) =>
+    frameOf(rest, link).invert(),
+  );
 
   const built: IAssemblyOverlap[] = [];
   const touching: ReadonlySet<string> = read(rest, built);
   const faults: IDrawFault[] = [...tellPartOverlaps(model.id, built)];
 
-  const led: ReadonlySet<number> = new Set(couplings.flatMap((one) => listLed(one)));
+  const led: ReadonlySet<number> = new Set(
+    couplings.flatMap((one) => listLed(one)),
+  );
   coordinates.forEach(({ of, axis, least, most, unit }, number): void => {
     if (led.has(number)) return;
     for (const end of least === most ? [least] : [least, most]) {
-      if (!Number.isFinite(end)) continue;
+      // An open range ends at infinity, where no pose stands.
+      if (Math.abs(end) === Infinity) continue;
       const pose: IAutoMovieRigPose = {
         root: null,
         values: [{ coordinate: axis === null ? { of } : { of, axis }, value: end }],
@@ -72,7 +87,10 @@ export function listRigOverlaps(
       if (value === values[number]) continue;
       const moves: readonly THREE.Matrix4[] = back.map((from, link) => frameOf(posed.frames, link).multiply(from));
       const parted = (a: number, b: number): boolean => a !== b && !isSame(moves[a] ?? STILL, moves[b] ?? STILL);
-      if (couplings.some((one) => one.type === "loop" && parted(one.a.link, one.b.link))) continue;
+      if (
+        couplings.some((one) => one.type === "loop" && parted(one.a.link, one.b.link))
+      )
+        continue;
       const found: IAssemblyOverlap[] = [];
       read(posed.frames, found, (first, second) =>
         parted(parts.get(first)!.link, parts.get(second)!.link) &&
@@ -100,7 +118,9 @@ export function listRigOverlaps(
         record: parts,
         parts: Array.from(parts.values(), ({ mesh, link }) => ({
           part: mesh,
-          built: link < 0 ? mesh.matrix : frameOf(frames, link).multiply(mesh.matrix),
+          built: link < 0
+            ? mesh.matrix
+            : frameOf(frames, link).multiply(mesh.matrix),
         })),
       },
       (first, second) => depthOf(parts.get(first)!.id, parts.get(second)!.id),
@@ -122,14 +142,26 @@ function frameOf(frames: Float64Array, link: number): THREE.Matrix4 {
 }
 
 /** Whether two moves are one but for the rounding of a frame. */
-function isSame({ elements: a }: THREE.Matrix4, { elements: b }: THREE.Matrix4): boolean {
-  return a.every((one, at) => Math.abs(one - b[at]!) <= NEAR * Math.max(1, Math.abs(one)));
+function isSame(
+  { elements: a }: THREE.Matrix4,
+  { elements: b }: THREE.Matrix4,
+): boolean {
+  return a.every(
+    (one, at) => Math.abs(one - b[at]!) <= NEAR * Math.max(1, Math.abs(one)),
+  );
 }
 
 /** The coordinate that a coupling always gives its value. A sum leaves open which of its own that is. */
 function listLed(coupling: IAutoMovieResolvedRig.ICoupling): readonly number[] {
-  if (coupling.type !== "table" && coupling.type !== "rod" && coupling.type !== "swing") return [];
-  return coupling.while || coupling.engaged || coupling.oneWay ? [] : [coupling.follower];
+  if (
+    coupling.type !== "table" &&
+    coupling.type !== "rod" &&
+    coupling.type !== "swing"
+  )
+    return [];
+  return coupling.while || coupling.engaged || coupling.oneWay
+    ? []
+    : [coupling.follower];
 }
 
 const STILL: THREE.Matrix4 = new THREE.Matrix4();

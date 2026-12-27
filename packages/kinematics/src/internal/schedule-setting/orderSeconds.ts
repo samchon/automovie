@@ -3,20 +3,21 @@
  *
  * The asked second is 0, and every other one counts the different seconds until there. So two
  * tempos of one movement have the same numbers, and what reads the order alone answers the same.
- * A moment that never comes keeps its `NaN`.
+ * A moment that never comes still never comes.
  */
 export function orderSeconds({ second, seconds }: IClock): IClock {
   const all: readonly number[] = [...new Set([second, ...seconds])].filter((
     one,
-  ) => !Number.isNaN(one)).sort(
+  ) => one < Infinity).sort(
     (a, b) => a - b,
   );
-  const now: number = all.indexOf(second);
+  const rank = new Map(all.map((value, index) => [value, index]));
+  const now: number = rank.get(second) ?? -1;
   return {
     second: 0,
-    seconds: seconds.map((one) => (Number.isNaN(one)
-      ? one
-      : all.indexOf(one) - now)),
+    seconds: seconds.map((one) => (one < Infinity
+      ? rank.get(one)! - now
+      : one)),
   };
 }
 

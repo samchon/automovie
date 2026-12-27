@@ -19,7 +19,11 @@ import { prepareRecoveryChartFitSystem } from "./prepareRecoveryChartFitSystem";
 export function fitRecoveryChart(
   input: IAutoMovieRecoveryChartFit.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartFit.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartFit.IResult | null> {
-  return settleRecoveryInput(input, ["toleranceMm", "gradientTolerance", "maxIterations"], fit);
+  return settleRecoveryInput(
+    input,
+    ["toleranceMm", "gradientTolerance", "maxIterations"],
+    fit,
+  );
 }
 
 function fit(

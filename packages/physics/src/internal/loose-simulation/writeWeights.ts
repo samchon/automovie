@@ -3,6 +3,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseWetting } from "./ILooseWetting";
 import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addForce } from "./addForce";
 import { crossPart } from "./crossPart";
 import { pushPoints } from "./pushPoints";
@@ -41,11 +42,16 @@ export function writeWeights(
     number,
   ) =>
     (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second), number] as const] : []));
-  const pushes: Float64Array | null = pushPoints(one, "force", places, states, second);
+  const pushes: Float64Array | null = pushPoints(
+    one,
+    "force",
+    places,
+    states,
+    second,
+  );
   for (let k: number = 0; k < 3 * strung; ++k)
     forces[k]! += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / rate;
   const falls: Float64Array = new Float64Array(3 * masses.length);
-  const eye: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   const invStep: number = 1 / (length * rate);
   // The small steps drive sheets and volumes by themselves.
   for (let point: number = 0; point < strung; ++point) {
@@ -73,10 +79,28 @@ export function writeWeights(
     falls[at + 1] = fy;
     falls[at + 2] = fz;
     const inert: number = mass * invStep;
-    forces[at]! += mass * fx - inert * (places[at]! - old[at]! - length * drive[at]!);
-    forces[at + 1]! += mass * fy - inert * (places[at + 1]! - old[at + 1]! - length * drive[at + 1]!);
-    forces[at + 2]! += mass * fz - inert * (places[at + 2]! - old[at + 2]! - length * drive[at + 2]!);
-    addBlock(system, points[point]!, points[point]!, eye, inert);
+    forces[at]! +=
+      mass * fx - inert * (places[at]! -
+      old[at]! -
+      length * drive[at]!);
+    forces[at +
+      1]! +=
+      mass * fy - inert * (places[at +
+      1]! -
+      old[at +
+      1]! -
+      length * drive[at +
+      1]!);
+    forces[at +
+      2]! +=
+      mass * fz - inert * (places[at +
+      2]! -
+      old[at +
+      2]! -
+      length * drive[at +
+      2]!);
+    for (let axis: number = 0; axis < 3 && points[point]! >= 0; ++axis)
+      addDiagonal(system, points[point]!, axis, inert);
   }
   for (const { law: number, piece, share, stream } of wetted) {
     const { law } = laws[number];
@@ -89,7 +113,9 @@ export function writeWeights(
     const way: readonly number[] = [0, 1, 2].map(
       (axis) => old[3 * ends[1] + axis] - old[3 * ends[0] + axis],
     );
-    const long: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+    const long: number = Math.sqrt(
+      way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
+    );
     const across: readonly number[] = crossPart(
       way[0] / long,
       way[1] / long,
@@ -112,7 +138,7 @@ export function writeWeights(
       2 *
       radius *
       wet *
-      Math.sqrt(side[0] ** 2 + side[1] ** 2 + side[2] ** 2);
+      Math.sqrt(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
     for (const point of ends) {
       addForce(
         forces,

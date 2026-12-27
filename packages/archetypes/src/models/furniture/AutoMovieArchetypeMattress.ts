@@ -62,6 +62,7 @@ export namespace AutoMovieArchetypeMattress {
     IBedInputs,
     | "location"
     | "id"
+    | "detail"
     | "size"
     | "sizes"
     | "width"

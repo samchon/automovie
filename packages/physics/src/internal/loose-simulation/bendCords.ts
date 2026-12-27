@@ -101,7 +101,7 @@ function sidesOf(
       out[2] - along * z,
     ];
     const size: number = Math.sqrt(
-      across[0] ** 2 + across[1] ** 2 + across[2] ** 2,
+      across[0] * across[0] + across[1] * across[1] + across[2] * across[2],
     );
     return size > 0 ? across.map((value) => value / size) : [0, 0, 0];
   });

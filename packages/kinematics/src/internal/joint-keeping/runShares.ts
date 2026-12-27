@@ -41,18 +41,18 @@ export function runShares(
       }),
     },
   );
-  const value: Float64Array = new Float64Array(1);
   let farthest: number = 0;
-  for (const second of covered.times) {
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-      covered,
-      second,
-      "left",
-      value,
-      null,
+  for (let i = 0; i + 1 < covered.times.length; ++i) {
+    const { least, greatest, leastAt, greatestAt } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+      covered.coefficients,
+      4 * i,
       0,
+      covered.times[i + 1]! - covered.times[i]!,
     );
-    if (Math.abs(value[0]!) > Math.abs(farthest)) farthest = value[0]!;
+    const far = -least > greatest || (-least === greatest && leastAt < greatestAt)
+      ? least
+      : greatest;
+    if (Math.abs(far) > Math.abs(farthest)) farthest = far;
   }
   if (farthest === 0)
     return Array.from(coordinates, () => 1 / coordinates.length);

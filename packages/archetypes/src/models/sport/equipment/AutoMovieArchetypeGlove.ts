@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { GLOVE_COLORS } from "../../../internal/wearable-geometry/GLOVE_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import{ GLOVE_COLORS } from "../../../internal/wearable-geometry/GLOVE_COLORS";
 import { GLOVE_KINDS } from "../../../internal/wearable-geometry/GLOVE_KINDS";
 import { GLOVE_REFERENCE } from "../../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GLOVE_UNITS } from "../../../internal/wearable-geometry/GLOVE_UNITS";
 import { createGloveArchetype } from "../../../internal/wearable-geometry/createGloveArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a fielder's glove or a catcher's mitt of baseball. */
 export namespace AutoMovieArchetypeGlove {
@@ -108,7 +111,10 @@ export namespace AutoMovieArchetypeGlove {
    * The parameters: the kind, the closed thickness, the mass, and any other
    * dimension the author measures. A mitt also needs its width.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     thickness: number;
@@ -155,6 +161,8 @@ export namespace AutoMovieArchetypeGlove {
    * The hinge `fold` shuts it: the thumb, its heel and the web turn over the
    * palm about the palm's edge beside the first finger.
    *
+   * Use `detail: "high"` for leather panels turned in at their sewn edges.
+   *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -166,7 +174,12 @@ export namespace AutoMovieArchetypeGlove {
     AutoMovieArchetypeGlove.Affordance,
     AutoMovieArchetypeGlove.Dimension
   > {
-    return createGloveArchetype(params, seed);
+    const { detail, ...glove } = params;
+    return dressModel(
+      createGloveArchetype(glove, seed),
+      detail,
+      SPORT_DRESSES.glove,
+    );
   }
 
   /** Every kind, for a caller that reads one at run time. */

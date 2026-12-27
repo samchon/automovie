@@ -2,11 +2,11 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
-import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
 import { WORLD } from "../frame-moving/WORLD";
 import type { IPasses } from "../leg-solving/IPasses";
+import { chainBounds } from "../reach/chainBounds";
 
 /**
  * How far from the origin of one link of a body others can have a solid in any pose, metres.
@@ -18,37 +18,42 @@ import type { IPasses } from "../leg-solving/IPasses";
  * @param links Numbers of the links that count, all unless some are named.
  */
 export function reachOf(
-  { boundReach }: Pick<IPasses, "boundReach">,
+  { boundReach, prepareClearance }: Pick<IPasses, "boundReach" | "prepareClearance">,
   rig: IAutoMovieResolvedRig,
   from: number = 0,
   links: Iterable<number> = rig.links.keys(),
 ): number {
   // Whoever asks distances of a broken solid tells it. What can be read of it counts here.
-  const { balls } = AutoMoviePhysicsClearancePreparing.prepare({
-    links: rig.links.map(({ id }) => ({
-      parent: -1,
-      line: null,
-      solids: rig.rig.links.find((one) => one.id === id)!.solids,
-    })),
-  }).value;
+  const { balls } = prepareClearance("reach", { rigs: [rig] }).value!.bodies;
+  const bounds = boundReach === AutoMovieKinematicsReach.bound
+    ? chainBounds(rig, from)
+    : null;
+  const values = bounds === null
+    ? Float64Array.from(rig.coordinates, ({ rest }) => rest)
+    : null;
   let greatest: number = 0;
   for (const link of links) {
-    const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach(
-      {
-        rig,
-        from: { link: from, transform: WORLD.at },
-        to: { link, transform: WORLD.at },
-        free: null,
-        values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
-      },
-    );
-    if (!bound.success) return Infinity;
+    let most: number;
+    if (bounds !== null) most = bounds[link]!;
+    else {
+      const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach(
+        {
+          rig,
+          from: { link: from, transform: WORLD.at },
+          to: { link, transform: WORLD.at },
+          free: null,
+          values: values!,
+        },
+      );
+      if (!bound.success) return Infinity;
+      most = bound.value.most;
+    }
     const [x, y, z, radius] = balls.subarray(
       4 * link,
       4 * link + 4,
     ) as unknown as readonly [number, number, number, number];
     greatest =
-      Math.max(greatest, bound.value.most + Math.sqrt(x * x + y * y + z * z) + radius);
+      Math.max(greatest, most + Math.sqrt(x * x + y * y + z * z) + radius);
   }
   return greatest;
 }

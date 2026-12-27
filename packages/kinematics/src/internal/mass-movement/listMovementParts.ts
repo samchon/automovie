@@ -21,7 +21,13 @@ export function listMovementParts(
   more: readonly IAutoMovieStagedCurve[],
   interval: IAutoMovieMotionInterval,
 ): readonly IMovementPart[] {
-  const { parts, knots } = selectMovement(staging, pieces, bodies, more, interval);
+  const { parts, knots } = selectMovement(
+    staging,
+    pieces,
+    bodies,
+    more,
+    interval,
+  );
   const starts = [...parts].sort((a, b) => a.interval.start - b.interval.start);
   const ends = [...parts].sort((a, b) => a.interval.end - b.interval.end);
   const active: Set<(typeof parts)[number]> = new Set();

@@ -2,7 +2,6 @@ export type * from "./IAutoMovieAuditEncodedPresentationExpected";
 export type * from "./IAutoMovieAuditEncodedPresentationProbe";
 export type * from "./IAutoMovieCaptureFindingDiff";
 export type * from "./IAutoMovieCaptureFindingDiffProps";
-export type * from "./IAutoMovieCompareRenderTarget";
 export type * from "./IAutoMovieDecodedFrameAudit";
 export type * from "./IAutoMovieDeliveryContentAudit";
 export type * from "./IAutoMovieDeliveryContentAuditContentFinding";

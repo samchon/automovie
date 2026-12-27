@@ -13,11 +13,11 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { TABLET_BUILD } from "./TABLET_BUILD";
+import { TABLET_COLORS } from "./TABLET_COLORS";
 import { TABLET_MODELS } from "./TABLET_MODELS";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-import { TABLET_COLORS } from "./TABLET_COLORS";
 
 /**
  * An upright tablet with its `face` toward model `+Z`: a metal shell under one
@@ -87,7 +87,13 @@ export function createTabletArchetype(
     location: params.location,
     id: params.id ?? "device",
     name: "tablet",
-    draw: drawHandheldDevice<AutoMovieArchetypeTablet.Dimension>("tablet", HANDHELD_DEVICE_UNITS, TABLET_MODELS, params, seed),
+    draw: drawHandheldDevice<AutoMovieArchetypeTablet.Dimension>(
+      "tablet",
+      HANDHELD_DEVICE_UNITS,
+      TABLET_MODELS,
+      params,
+      seed,
+    ),
     parts: [
       extrudedPart(
         "body",

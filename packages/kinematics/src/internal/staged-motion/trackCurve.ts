@@ -40,10 +40,18 @@ export function trackCurve(
   const maxRate2: Float64Array = new Float64Array(count);
   const prefixRate1Area: Float64Array = new Float64Array(count + 1);
   const isAttitude: boolean = width === 4;
-  const attRate1: Float64Array | null = isAttitude ? new Float64Array(count) : null;
-  const attRate2: Float64Array | null = isAttitude ? new Float64Array(count) : null;
-  const prefixAttRate1Area: Float64Array | null = isAttitude ? new Float64Array(count + 1) : null;
-  const quatNorm0: Float64Array | null = isAttitude ? new Float64Array(count) : null;
+  const attRate1: Float64Array | null = isAttitude
+    ? new Float64Array(count)
+    : null;
+  const attRate2: Float64Array | null = isAttitude
+    ? new Float64Array(count)
+    : null;
+  const prefixAttRate1Area: Float64Array | null = isAttitude
+    ? new Float64Array(count + 1)
+    : null;
+  const quatNorm0: Float64Array | null = isAttitude
+    ? new Float64Array(count)
+    : null;
 
   for (let knot: number = 1; knot < knots.length; ++knot) {
     const i: number = knot - 1;
@@ -78,7 +86,8 @@ export function trackCurve(
       attRate2![i] = turn === Infinity
         ? Infinity
         : (r1 > 0 ? (turn * r2) / r1 : (2 * r2) / val) + (turn * turn) / 2;
-      prefixAttRate1Area![knot] = prefixAttRate1Area![i]! + stretch.seconds * turn;
+      prefixAttRate1Area![knot] =
+        prefixAttRate1Area![i]! + stretch.seconds * turn;
       const c: Float64Array = stretch.coefficients;
       quatNorm0![i] = AutoMovieGeometryMath.hypot(c[0]!, c[4]!, c[8]!, c[12]!);
     }

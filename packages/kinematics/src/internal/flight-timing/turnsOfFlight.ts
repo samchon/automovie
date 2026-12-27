@@ -77,9 +77,21 @@ export function turnsOfFlight(
       last = { statement, second, turns: goal.aim.turns };
   }
   if (last === null) {
-    const attitude: IAutoMovieStagedCurve | null = pieces.find((one) => one.body === body && one.interval.start <= start && end <= one.interval.end)?.attitude ??
-      null;
-    return { success: true, value: attitude && turnsOver(attitude, interval) };
+    const attitudes: IAutoMovieStagedCurve[] = [];
+    let next = start;
+    const spans = pieces
+      .filter((one) => one.body === body && one.interval.start < end && start < one.interval.end)
+      .sort((a, b) => a.interval.start - b.interval.start);
+    for (const piece of spans) {
+      if (piece.interval.start > next || piece.attitude === null)
+        return { success: true, value: null };
+      attitudes.push(piece.attitude);
+      next = piece.interval.end;
+    }
+    return {
+      success: true,
+      value: next < end ? null : turnsOver(attitudes, interval),
+    };
   }
   const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     start,
@@ -91,10 +103,8 @@ export function turnsOfFlight(
     "left",
   );
   if (!there.success) return there;
-  const lands: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
-    end,
-    "left",
-  );
+  const lands: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
+    last.second === end ? there : read(end, "left");
   if (!lands.success) return lands;
   const missing: IAutoMovieStagingResult<IMissingTurns> = missingTurns(
     timed,
@@ -107,6 +117,9 @@ export function turnsOfFlight(
   );
   if (!missing.success) return missing;
   const { axis, count: own } = missing.value;
+  // At landing the shortest way to the goal is already the whole shortest way.
+  if (last.second === end)
+    return { success: true, value: own === 0 ? null : { axis, count: own } };
   const [first, middle, landed] = [from.value, there.value, lands.value].map(
     ({ bodies }): IAutoMovieQuaternion => bodies.find((one) => one.body === body)!.root.rotation,
   ) as [IAutoMovieQuaternion, IAutoMovieQuaternion, IAutoMovieQuaternion];

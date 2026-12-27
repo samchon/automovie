@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
-import type { ObstacleDimension } from "./ObstacleDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { optionalLimit } from "../authored-measures/optionalLimit";
@@ -9,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { SANDBAG_STACK } from "../outdoor-structures/SANDBAG_STACK";
+import type { ObstacleDimension } from "./ObstacleDimension";
 import { declareSandbag } from "./declareSandbag";
 import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
 
@@ -59,7 +59,12 @@ export function createSandbagArchetype(
     ],
     choices: {
       parts: foreignSizes(fixtureDrawObstacle, [
-        "length", "height", "width", "edge", "sag", "mass",
+        "length",
+        "height",
+        "width",
+        "edge",
+        "sag",
+        "mass",
       ]),
     },
   });

@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeBall } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -215,7 +216,7 @@ export namespace ballAct {
   export function rises(id: string, degrees: number): readonly IAutoMovieStagingStatement[] {
     const middle = onPart("ball", "grip");
     const moment = `${id} soon`;
-    const [fast, falls] = [Math.tan((degrees * Math.PI) / 180), 0.02];
+    const [fast, falls] = [AutoMovieGeometryMath.tan((degrees * Math.PI) / 180), 0.02];
     return [
       { ...after(moment, at(`${id}/release`), 0.05), location: here() }, seen.moved(middle, `${id}/release`, moment, { least: 0.1 }, AXES.ahead),
       seen.moved(middle, `${id}/release`, moment, { least: 0.1 * fast - falls }, AXES.up),

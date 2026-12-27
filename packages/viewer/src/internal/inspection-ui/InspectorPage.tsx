@@ -24,6 +24,7 @@ import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewe
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import type { IInspectorReportStore } from "../inspection/IInspectorReportStore";
 import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
@@ -105,9 +106,14 @@ export function InspectorPage(
     useRef<HTMLCanvasElement>(null);
   const scene: RefObject<IAutoMovieViewerInspectorScene | null> =
     useRef<IAutoMovieViewerInspectorScene>(null);
-  useLayoutEffect((): void => {
-    if (root.current !== null) adoptInspectorStyle(root.current);
-  }, []);
+  // The subjects shown one after another share the graphics context of one host.
+  const host: RefObject<IAutoMovieViewerInspectorSceneHost | null> =
+    useRef<IAutoMovieViewerInspectorSceneHost>(null);
+  useLayoutEffect(
+    (): (() => void) | undefined =>
+      root.current === null ? undefined : adoptInspectorStyle(root.current),
+    [],
+  );
   const [playback] = useState<IAutoMoviePlayback>(
     (): IAutoMoviePlayback =>
       createInspectorPlayback({
@@ -154,7 +160,7 @@ export function InspectorPage(
       name,
       request,
       playhead,
-      host: createInspectorCanvasHost(canvas.current),
+      host: (host.current ??= createInspectorCanvasHost(canvas.current)),
       readSound,
       supersample,
       report: createInspectorReport({
@@ -176,6 +182,15 @@ export function InspectorPage(
       reports.clear();
     };
   }, [subject, name, playhead, reports, readSound, supersample]);
+
+  // Declared after the mount, so the last mount ends before its host.
+  useEffect(
+    (): (() => void) => (): void => {
+      host.current?.dispose?.();
+      host.current = null;
+    },
+    [],
+  );
 
   // Witness visibility is a display choice the mount reads on its next frame.
   useEffect((): void => {

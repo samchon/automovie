@@ -51,17 +51,36 @@ export function resolveHumanParameters(
   // The typed caller supplies the shape. The reader checked every field domain.
   const neutral = record as unknown as IAutoMovieHumanParameters;
   const inferenceWarnings: IAutoMovieHumanError[] = [];
+  const observations: IAutoMovieHumanError[] = [];
   const findings: IAutoMovieHumanError[] = [];
   const value: AutoMovieHumanParameters.IResolution = applyHumanEstimate(
     describeHumanAuthor(neutral),
-    inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy", undefined, inferenceWarnings),
+    inferHumanBody(
+      neutral.body.anatomy,
+      covariates,
+      "$.body.anatomy",
+      undefined,
+      inferenceWarnings,
+    ),
     findings,
+    observations,
+    factories,
   );
-  if (errors.length !== 0) return { success: false, value, errors: [...errors, ...findings] };
   const warnings: IAutoMovieHumanError[] = [
     ...noteUnusualHumanMeasures(neutral.body.anatomy, covariates),
     ...inferenceWarnings,
-    ...findings.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
   ];
+  if (errors.length) {
+    warnings.push(...observations);
+    return {
+      success: false,
+      value,
+      errors: [...errors, ...findings],
+      ...(warnings.length ? { warnings } : {}),
+    };
+  }
+  for (const finding of findings)
+    warnings.push({ ...finding, severity: "warning" });
+  warnings.push(...observations);
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 }

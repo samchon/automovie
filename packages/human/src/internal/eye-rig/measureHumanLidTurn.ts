@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -10,12 +11,18 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * @param to The other one.
  * @returns Axis times the angle in radians, zero for equal and for opposite directions.
  */
-export function measureHumanLidTurn(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+export function measureHumanLidTurn(
+  from: AutoMovieVector3Tuple,
+  to: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
   const cross: AutoMovieVector3Tuple = [
-    from[1] * to[2] - from[2] * to[1], from[2] * to[0] - from[0] * to[2], from[0] * to[1] - from[1] * to[0],
+    from[1] * to[2] - from[2] * to[1],
+    from[2] * to[0] - from[0] * to[2],
+    from[0] * to[1] - from[1] * to[0],
   ];
-  const sine: number = Math.hypot(...cross);
+  const sine: number = AutoMovieGeometryMath.hypot(...cross);
   if (sine === 0) return [0, 0, 0];
-  const share: number = Math.atan2(sine, from[0] * to[0] + from[1] * to[1] + from[2] * to[2]) / sine;
+  const share: number = AutoMovieGeometryMath.atan2(sine, from[0] * to[0] + from[1] * to[1] + from[2] * to[2]) /
+    sine;
   return [cross[0] * share, cross[1] * share, cross[2] * share];
 }

@@ -63,11 +63,13 @@ test("keeps semantic owners across a reordered build and restores borrowed mater
         slot.addEventListener("dispose", () => { ++released; });
     direct.restore();
     direct.restore();
-    assert.equal(released, 3);
     const shade = AutoMovieRenderSceneRenderMode.apply(scene, "mask");
     assert.deepEqual(shade.semantic, { painted: 2, ...gap });
     check();
+    // The next mask is drawn while the one before still holds the shader programs.
+    assert.equal(released, 0);
     shade.restore();
+    assert.equal(released, 3);
     assert.equal(scene.fog, fog);
     meshes.forEach((mesh, index) => assert.equal(mesh.material, original[index]));
     root.add(stray);
@@ -88,6 +90,37 @@ test("keeps semantic owners across a reordered build and restores borrowed mater
     }
     assert.equal(prop.material, original[1]);
   }
+});
+
+test("paints and restores the one colour buffer that the levels of a crowd share", () => {
+  const design = sceneFixture();
+  const crowd = new THREE.Group();
+  crowd.name = "crowd";
+  const level = (): THREE.InstancedMesh => new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 2);
+  const near = level();
+  const far = level();
+  near.setColorAt(0, new THREE.Color(0.25, 0.5, 0.75));
+  near.setColorAt(1, new THREE.Color(0.5, 0.25, 0));
+  far.instanceColor = near.instanceColor;
+  for (const mesh of [near, far]) mesh.userData.automovieSlots = [0, 1];
+  const scene = new THREE.Scene().add(crowd.add(near, far));
+  const own = [...near.instanceColor!.array];
+  const entry = { kind: "population", label: null, owner: null, slot: null, nodes: ["crowd"] };
+  const handle = AutoMovieRenderSemanticMask.apply({
+    scene, design, mask: {
+      version: 3, protocol: "automovie.semantic-mask.v3", background: "#000000", unaddressed: [], digest: "local",
+      entries: [
+        { ...entry, id: "crowd", color: "#FFFFFF" },
+        ...["#FF0000", "#0000FF"].map((color, index) => ({
+          ...entry, id: `crowd#${index}`, color, owner: "crowd", nodes: [], slot: { population: "crowd", index },
+        })),
+      ],
+    },
+  });
+  assert.deepEqual([...far.instanceColor!.array], [1, 0, 0, 0, 0, 1]);
+  handle.restore();
+  assert.equal(far.instanceColor, near.instanceColor);
+  assert.deepEqual([...near.instanceColor!.array], own);
 });
 
 test("paints index colours on both sides of a palette hue wrap", () => {

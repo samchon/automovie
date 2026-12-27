@@ -5,13 +5,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
+import { GROOMING_TOOL_DRESSES } from "../../../internal/handheld-accessories/GROOMING_TOOL_DRESSES";
 import type { GroomingPropDrawDimension } from "../../../internal/handheld-accessories/GroomingPropDrawDimension";
 import type { GroomingPropDrawFigures } from "../../../internal/handheld-accessories/GroomingPropDrawFigures";
 import { SHAVING_RAZOR_BUILD } from "../../../internal/handheld-accessories/SHAVING_RAZOR_BUILD";
 import { SHAVING_RAZOR_COLORS } from "../../../internal/handheld-accessories/SHAVING_RAZOR_COLORS";
 import { createShavingRazorArchetype } from "../../../internal/handheld-accessories/createShavingRazorArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs either Mach3-format razor with a handle grip and upward cartridge. */
 export namespace AutoMovieArchetypeShavingRazor {
@@ -27,13 +30,17 @@ export namespace AutoMovieArchetypeShavingRazor {
    * @returns The model declaration with grip and working contacts.
    */
   export function create(
-    params: AutoMovieArchetypeShavingRazor.IParams,
+    { detail, ...params }: AutoMovieArchetypeShavingRazor.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShavingRazor.Affordance,
     GroomingPropDrawDimension
   > {
-    return createShavingRazorArchetype(params, seed);
+    return dressModel(
+      createShavingRazorArchetype(params, seed),
+      detail,
+      GROOMING_TOOL_DRESSES.razor,
+    );
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeShavingRazor}. */
@@ -84,7 +91,7 @@ export namespace AutoMovieArchetypeShavingRazor {
   export const COLORS: Readonly<Record<Colored, string>> = SHAVING_RAZOR_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     width: number;

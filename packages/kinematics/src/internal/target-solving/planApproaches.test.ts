@@ -67,7 +67,8 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
   const key = (at: string, value: number) => ({
     at: atMoment(at), values: [{ of: "h0", axis: "turn", value, rate: 0 }],
   });
-  for (const mode of ["plain", "timed", "kept"]) {
+  // A shared approach leads what has to change for the wish, and the base meets this one by itself.
+  for (const mode of ["plain", "shared", "timed", "kept"]) {
     withTimed({
       ...TRIAL_SETTING, id: "timed-arm", end: atMoment("end"),
       bodies: [placeBody("arm", createReachRig("arm", ["x"], 1, 0), {}, true)],
@@ -79,7 +80,7 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
         },
         {
           ...goalOnValue({ id: "reachGoal", at: atMoment("reach"), ...coordinate, value: 60, spread: 0 }),
-          ...(mode === "plain" ? {} : { approach: { from: atMoment("begin"), own: [{ coordinate, later: 0.25 }] } }),
+          ...(mode === "plain" ? {} : { approach: { from: atMoment("begin"), ...(mode === "shared" ? {} : { own: [{ coordinate, later: 0.25 }] }) } }),
         },
       ],
     }, (timed) => {
@@ -90,6 +91,7 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
         return;
       }
       assert.equal(plans.length, 1);
+      assert.equal(plans[0]!.start, 0);
       assert.equal(plans[0]!.meets[0]!.time.begin, 0.25);
       assert.equal(plans[0]!.until, 1);
       for (const [second, value] of [[0.25, 0], [1, 60], [2, 0]] as const) {
@@ -100,6 +102,37 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
       }
     });
   }
+});
+
+test("an explicit approach times its departure inside a moving base without flattening the way before it", () => {
+  withTimed({
+    ...TRIAL_SETTING, id: "departure", end: atMoment("end"),
+    bodies: [placeBody("arm", createReachRig("arm", ["x"], 1, 0), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("leave", 0.5), momentAt("reach", 1), momentAt("end", 2),
+      baseOf("bend", "arm", spanOf(atMoment("begin")), ["begin", "end"].map((at, index) => ({
+        at: atMoment(at), values: [{ of: "h0", axis: "turn", value: index * 60, rate: 0 }],
+      }))),
+      {
+        ...goalOnValue({ id: "reachGoal", at: atMoment("reach"), body: "arm", of: "h0", axis: "turn", value: 50, spread: 0 }),
+        approach: { from: atMoment("leave") },
+      },
+    ],
+  }, (timed) => {
+    const first = acceptStaged(firstWay(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }, 0));
+    const { plans, movement } = leadTargets(timed, first, 0);
+    assert.deepEqual(plans.map(({ start, until }) => [start, until]), [[0.5, 1]]);
+    for (const second of [0.25, 0.5]) {
+      const read = (pieces: typeof first.pieces) => acceptStaged(readPose({
+        passes: timed.passes, staging: timed.staging, pieces, bodies: [0], second, side: "left",
+      })).bodies[0]!;
+      const base = read(first.pieces);
+      const played = read(movement.pieces);
+      assert.ok(base.rates![0]! > 0);
+      near(played.values[0]!, base.values[0]!, 1e-10, "before leaving the base");
+      near(played.rates![0]!, base.rates![0]!, 1e-10, "speed on the base");
+    }
+  });
 });
 
 // With a single hinge the tip stays in the plane normal to the hinge.

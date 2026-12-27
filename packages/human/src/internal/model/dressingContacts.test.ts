@@ -14,7 +14,9 @@ import type {
 import { AutoMoviePhysicsGarment } from "@automovie/physics";
 import { test } from "vitest";
 
+import type { UpdateDressing } from "./UpdateDressing";
 import { bindDressingFit } from "./bindDressingFit";
+import { coverDressing } from "./coverDressing";
 import { placeDressingLayers } from "./placeDressingLayers";
 
 /** A square of skin 1 m wide that faces +Z. */
@@ -68,6 +70,27 @@ test("a body and three layers move together, and every pair keeps its gap", (): 
   }
 });
 
+test("binding reads each declared name once despite omissions and preserves the first colour", () => {
+  const panel = linedPanel("front", 1 / 8, 1);
+  for (const n of [32, 64]) {
+    let reads = 0;
+    const stated = Array.from({ length: n }, (_, i) => ({
+      ...layers[0]!, id: String(i), color: "#123456",
+    }));
+    const placed = stated.filter((_, i) => i !== 2).reverse().map((item) => placedPieces(item, [[panel, 1 / 64]]));
+    const declarations = [...stated, { ...stated[0]!, color: "#abcdef" }].map((item) => ({
+      ...item, get id() { ++reads; return item.id; },
+    }));
+    assert.ok(bindDressingFit(skin, declarations, [], undefined).success);
+    assert.equal(reads, 0);
+    const result = bindDressingFit(skin, declarations, placed, undefined);
+    assert.ok(result.success);
+    assert.equal(reads, n + 1);
+    assert.deepEqual(result.value.layers.map(({ name }) => name), placed.map(({ id }) => id));
+    assert.equal(result.value.layers.at(-1)!.color.hex, "#123456");
+  }
+});
+
 /** Two right triangles of side 1/8 m in separate parts of the square. */
 function linedPanel(id: string, x: number, plies: number, thickness?: number): IAutoMovieGarmentPanel {
   const points = [{ x, y: 1 / 8 }, { x: x + 1 / 8, y: 1 / 8 }, { x, y: 1 / 4 }];
@@ -109,6 +132,25 @@ function placedPieces(
 const pair = layers.slice(0, 2).map((source) => ({
   ...source, clearance: 1 / 128, fabric: { ...source.fabric, thickness: 2 / 1024 },
 }));
+
+test("one and two layers keep the same skin gaps when the outer cloth is added or removed", (): void => {
+  for (const count of [1, 2, 1]) {
+    const clothes = layers.slice(0, count);
+    const placed = placeDressingLayers(skin, clothes, clothes.map(() => cut), {});
+    assert.ok(placed.success);
+    const fit = bindDressingFit(skin, clothes, placed.value, undefined, undefined, undefined, AutoMoviePhysicsGarment);
+    assert.ok(fit.success);
+    const draw = clothes.map(() => new Float32Array(9));
+    const result = fit.value.update(skin.positions, draw, true);
+    assert.ok(result.success, JSON.stringify(result.findings));
+    assert.deepEqual(result.contacts!.map(({ inner, outer }) => [inner, outer]), count === 1
+      ? [[null, "shirt"]]
+      : [[null, "shirt"], [null, "jacket"], ["shirt", "jacket"]]);
+    for (const [i, gap] of (count === 1 ? [0.009] : [0.009, 0.019, 0.008]).entries())
+      assert.ok(Math.abs(result.contacts![i]!.gap - gap) < 1e-6);
+    assert.deepEqual(fit.value.update(skin.positions, draw, true), result);
+  }
+});
 
 test("a reduced support keeps its extra distance outside each local half thickness", (): void => {
   checkReducedSupport(false);
@@ -260,6 +302,90 @@ for (const [material, plies, thickness, gap] of [
     assert.equal(report.success, gap > 0);
   });
 }
+
+
+test("a coverage failure keeps the placed layer and reports its signed gap at the measured face", (): void => {
+  const declaration = layers[0]!;
+  const panel = linedPanel("front", 1 / 8, 1);
+  const neutral = {
+    positions: [1 / 8, 1 / 8, 0, 1 / 4, 1 / 8, 0, 1 / 8, 1 / 4, 0],
+    indices: [0, 1, 2],
+    joints: { base: { x: 0, y: 0, z: 0 }, top: { x: 0, y: 1, z: 0 } },
+  };
+  for (const distance of [1 / 64, 0, -1 / 64, 1 / 16]) {
+    const placed = [placedPieces(declaration, [[panel, distance]])];
+    const result = coverDressing({
+      neutral, declared: [declaration], placed, vertices: undefined,
+      coverage: {
+        standoff: { minimum: 0.02, maximum: 0.025 },
+        regions: [
+          { name: "front", by: [declaration.id], parts: [
+            { bounds: [{ type: "beyond", from: ["base"], to: ["top"], share: 0 }] },
+          ] },
+          { name: "missing", by: ["absent"], parts: [
+            { bounds: [{ type: "beyond", from: ["base"], to: ["top"], share: 0 }] },
+          ] },
+        ],
+      },
+    }, AutoMoviePhysicsGarment);
+    assert.ok(!result.success);
+    assert.equal(result.value.layers, placed);
+    assert.ok(result.value.report);
+    const { regions, findings = [] } = result.value.report;
+    const gap = distance === 1 / 16 ? null : distance;
+    assert.equal(regions[0]!.required, 1 / 128);
+    assert.equal(regions[0]!.uncovered, 1 / 128);
+    assert.deepEqual(regions[0]!.bare!.at, { x: 1 / 6, y: 1 / 6, z: 0 });
+    assert.ok(regions[0]!.bare!.gap === gap);
+    assert.equal(regions[1]!.reason, "No layer covers the requested region.");
+    const detail = gap === null ? "no nearby cloth along the normal" : `signed cloth gap ${gap} m`;
+    assert.equal(result.errors.at(-1)!.reason, [
+      ...findings,
+      "front: uncovered 0.0078125, unresolved 0 square metres. Required 0.0078125 square metres.",
+      `Largest uncovered face at (${1 / 6}, ${1 / 6}, 0) m, ${detail}.`,
+      "Skin triangle 0, standoff [0.02, 0.025] m, hollow depth 0 m, maximum for outward-facing cloth 0.025 m. " +
+        "Rows 0, 1, 2 (3 selected), 0.0078125 square metres uncovered. The triangle centre is in the uncovered area. " +
+        (gap === null ? "No nearby cloth face on the normal." : "shirt triangle 0 faces out with a limit of 0.025 m."),
+      "Layer origins: shirt (0, 0, 0) m. Draw from rest.",
+      "No layer covers the requested region.",
+    ].join(" "));
+  }
+});
+
+test("a repeated draw keeps the failed face and the limit with the pose that produced them", (): void => {
+  const declaration = layers[0]!;
+  const panel = linedPanel("front", 1 / 8, 1);
+  const neutral = {
+    positions: [1 / 8, 1 / 8, 0, 1 / 4, 1 / 8, 0, 1 / 8, 1 / 4, 0],
+    indices: [0, 1, 2],
+    joints: { base: { x: 0, y: 0, z: 0 }, top: { x: 0, y: 1, z: 0 } },
+  };
+  const bound = bindDressingFit(neutral, [declaration], [placedPieces(declaration, [[panel, 1 / 32]])], {
+    standoff: { minimum: 0, maximum: 1 / 64 },
+    regions: [{ name: "front", by: [declaration.id], parts: [
+      { bounds: [{ type: "beyond", from: ["base"], to: ["top"], share: 0 }] },
+    ] }],
+  }, undefined, undefined, AutoMoviePhysicsGarment);
+  assert.ok(bound.success);
+  const update: UpdateDressing = bound.value.update;
+  const buffers = [new Float32Array(9)];
+  const first = update(neutral.positions, buffers);
+  assert.equal(first.regions[0]!.uncovered, 1 / 128);
+  const moved = neutral.positions.map((value, i) => i % 3 === 0 ? value + 1 : value);
+  const details: string[] = [];
+  for (const pose of [neutral.positions, moved, moved, neutral.positions]) {
+    details[1] = "stale";
+    buffers[0]!.fill(0);
+    const report = update(pose, buffers, false, undefined, details);
+    assert.equal(report.regions[0]!.bare!.gap, 1 / 32);
+    assert.equal(buffers[0]![0], pose[0]);
+    assert.equal(details.length, 1);
+    assert.match(details[0]!, /shirt triangle 0 faces out with a limit of 0\.015625 m/u);
+    assert.ok(details[0]!.endsWith(pose === neutral.positions ? "Draw from rest." : "Draw from translation."));
+    details[0] = "changed by a reader";
+    if (pose === neutral.positions) assert.deepEqual(report, first);
+  }
+});
 
 for (const reverse of [false, true]) {
   test(`a farther thick face sets the minimum drawn gap, reverse order ${reverse}`, (): void => {
@@ -510,6 +636,236 @@ test("carrying holds both ends of each supported run and the depth of its band",
   // Each name belongs to a segment. The third corner is exactly one
   // side length from the first segment, and belongs only to the full band.
   assert.deepEqual(observed, [[0, 1], [0, 2], [0, 1, 2], [0, 1], [0, 1, 2]]);
+});
+
+test("neutral and carried contact use the original signed skin seam without welding the other side", (): void => {
+  const rest: Float64Array = Float64Array.from([...Array.from(skin.positions), 0, 0, 0, 1, 1, 0]);
+  const wearer: IAutoMovieModelProducts["wearer"] = {
+    positions: rest, indices: [0, 1, 2, 4, 5, 3], joints: {},
+    physicalVertices: {
+      sources: [{ domain: "sheet", id: 0 }, { domain: "sheet", id: 2 }, { domain: "sheet", id: 0 }],
+      vertices: [0, null, 1, null, 2, 1],
+    },
+  };
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(wearer, pair, [cut, cut], {});
+  assert.ok(placed.success);
+  const held: IAutoMovieModelProducts.ILayer[] = placed.value.map((
+    layer: IAutoMovieModelProducts.ILayer,
+  ): IAutoMovieModelProducts.ILayer => ({ ...layer, cut: { ...layer.cut, holds: [{ opening: "rim" }] } }));
+  const observed: number[][] = [];
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareGap(props: Parameters<IAutoMovieGarmentSolver["prepareGap"]>[0]): ReturnType<IAutoMovieGarmentSolver["prepareGap"]> {
+      assert.equal(props.inner.incidence, "indices");
+      observed.push(Array.from(props.inner.indices));
+      const measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]> = AutoMoviePhysicsGarment.prepareGap(props);
+      return (outer: IAutoMovieGarmentSolver.ISurface): ReturnType<typeof measure> => {
+        assert.equal(outer.incidence, "indices");
+        return measure(outer);
+      };
+    },
+  };
+  const fit: ReturnType<typeof bindDressingFit> = bindDressingFit(wearer, pair, held, undefined, undefined, undefined, solver);
+  assert.ok(fit.success);
+  const buffers: Float32Array[] = [new Float32Array(9), new Float32Array(9)];
+  const bent: Float64Array = rest.slice();
+  bent[2] = 1 / 128;
+  bent[14] = 1 / 128;
+  for (const pose of [rest, bent]) {
+    assert.ok(fit.value.update(pose, buffers, false).success);
+    const report: IAutoMovieGarmentStretchFit.IReport = fit.value.update(pose, buffers, true);
+    assert.ok(report.success, JSON.stringify(report));
+    assert.equal(report.contacts?.length, 3);
+    assert.deepEqual(fit.value.update(pose.slice(), buffers, true), report);
+  }
+  assert.deepEqual(observed, [[0, 1, 2, 0, 2, 3], [0, 1, 2], [0, 1, 2, 0, 2, 3], [0, 1, 2]]);
+});
+
+test("the final worn mesh follows the original skin seam and never a separated copy", (): void => {
+  // Each triangle of the square has its own chart. The diagonal is one
+  // physical edge even where two table entries name the same source.
+  const rest = Float64Array.from([...Array.from(skin.positions), 0, 0, 0, 1, 1, 0]);
+  const wearer = {
+    positions: rest, indices: [0, 1, 2, 4, 5, 3], joints: {},
+    physicalVertices: {
+      sources: [0, 2, 0].map((id) => ({ domain: "sheet", id })),
+      vertices: [0, null, 1, null, 2, 1],
+    },
+  };
+  const inner = pair[0]!;
+  const placed = placeDressingLayers(wearer, [inner], [cut], {});
+  assert.ok(placed.success);
+  const chart = placed.value[0]!;
+  // The final drape is shifted from its original panel placement.
+  const final = Array.from(chart.surface.mesh.positions, (v, i) => i % 3 === 2 ? v + 1 / 64 : v);
+  const worn = {
+    ...chart,
+    cut: { ...chart.cut, holds: [{ opening: "rim" }] },
+    surface: { ...chart.surface, mesh: { ...chart.surface.mesh, positions: final } },
+  };
+  let bindings = 0;
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareCarrying(surface) {
+      assert.deepEqual(Array.from(surface.indices), [0, 1, 2, 0, 2, 3]);
+      const result = AutoMoviePhysicsGarment.prepareCarrying(surface);
+      if (!result.success) return result;
+      return { ...result, value: {
+        ...result.value,
+        bind(cloth) {
+          ++bindings;
+          assert.deepEqual(Array.from(cloth.positions), final);
+          return result.value.bind(cloth);
+        },
+      } };
+    },
+  };
+  const fit = bindDressingFit(wearer, [inner], [worn], undefined, undefined, undefined, solver);
+  assert.ok(fit.success);
+  const buffer = new Float32Array(final.length);
+  assert.ok(fit.value.update(rest, [buffer]).success);
+  assert.deepEqual(buffer, Float32Array.from(final));
+  assert.equal(bindings, 0);
+  const bent = rest.slice();
+  bent[2] = bent[14] = 1 / 128;
+  const shown = fit.value.update(bent, [buffer]);
+  assert.ok(shown.success, JSON.stringify(shown));
+  const drawing = buffer.slice();
+  assert.notDeepEqual(drawing, Float32Array.from(final));
+  for (const offset of [14, 17]) {
+    const split = bent.slice();
+    split[offset]! += 1 / 1024;
+    const report = fit.value.update(split, [buffer]);
+    assert.ok(!report.success && report.findings?.some((reason) => /skin.*seam/iu.test(reason)), JSON.stringify(report));
+    assert.deepEqual(fit.value.update(bent, [buffer]), shown);
+    assert.deepEqual(buffer, drawing);
+  }
+  assert.equal(bindings, 1);
+});
+
+/** Three held panels 10 mm apart, with a different thickness for each reader. */
+function heldStack(solver: IAutoMovieGarmentSolver, rise = 0): IAutoMovieGarmentStretchFit {
+  const stack = layers.map((layer, i) => ({
+    ...layer,
+    at: { x: 0, y: 0, z: 0.01 * (i + 1) + (i === 1 ? rise : 0) },
+    fabric: { ...layer.fabric, thickness: 0.002 * (i + 1) },
+  }));
+  const placed = placeDressingLayers(skin, stack, [cut, cut, cut], {});
+  assert.ok(placed.success);
+  const held = placed.value.map((layer) => ({
+    ...layer, cut: { ...layer.cut, holds: [{ opening: "rim" }] },
+  }));
+  const fit = bindDressingFit(skin, stack, held, undefined, undefined, undefined, solver);
+  assert.ok(fit.success);
+  return fit.value;
+}
+
+test("two outer layers share only the neutral particles beneath them", (): void => {
+  const bound: IAutoMovieGarmentSolver.ICarried[] = [];
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareCarrying(surface) {
+      const result = AutoMoviePhysicsGarment.prepareCarrying(surface);
+      if (!result.success) return result;
+      const carrier = result.value;
+      return { ...result, value: {
+        ...carrier,
+        bind(cloth) {
+          bound.push(cloth);
+          return carrier.bind(cloth);
+        },
+      } };
+    },
+  };
+  const rest = Float64Array.from(skin.positions);
+  const moved = rest.map((v, i) => i % 3 === 0 ? v + 1 : v);
+  const up = rest.slice();
+  const down = rest.slice();
+  up[2] = 1 / 128;
+  down[2] = -1 / 128;
+  for (const rise of [0, 0.002]) {
+    const start = bound.length;
+    const fit = heldStack(solver, rise);
+    const draw = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+    // Neither the published layers nor the last drawing own the neutral chart.
+    for (const layer of fit.layers) layer.positions.fill(10);
+    const neutral = fit.update(rest, draw, true);
+    assert.ok(neutral.success, JSON.stringify(neutral));
+    assert.equal(neutral.contacts!.length, 6);
+    assert.ok(Math.abs(neutral.contacts![2]!.gap - (0.007 + rise)) < 1e-6);
+    assert.ok(Math.abs(neutral.contacts![5]!.gap - (0.005 - rise)) < 1e-6);
+    assert.ok(fit.update(moved, draw).success);
+    assert.equal(bound.length, start);
+    const turns = rise ? [down, up] : [up, down];
+    for (const pose of [...turns, rest, turns[0]!]) {
+      for (const buffer of draw) buffer.fill(-10);
+      const fresh = heldStack(AutoMoviePhysicsGarment, rise);
+      const expected = draw.map((row) => new Float32Array(row.length));
+      const report = fresh.update(pose, expected, true);
+      assert.ok(report.success, JSON.stringify(report));
+      assert.deepEqual(fit.update(pose, draw, true), report);
+      assert.deepEqual(draw, expected);
+    }
+    const stack = bound.slice(start);
+    assert.deepEqual(stack.map(({ under }) => under.length), [0, 1, 2]);
+    for (const cloth of stack)
+      for (const [i, lower] of cloth.under.entries()) {
+        assert.equal(lower.positions, stack[i]!.positions);
+        assert.equal(lower.indices, stack[i]!.indices);
+        assert.notEqual(lower.positions, cloth.positions);
+      }
+    assert.equal(stack[1]!.under[0]!.clearance, 0.003);
+    assert.equal(stack[2]!.under[0]!.clearance, 0.004);
+    if (start) assert.notEqual(stack[0]!.positions, bound[0]!.positions);
+  }
+});
+
+test("a failed skin or layer is tried once per bending request and keeps its findings in order", (): void => {
+  const refused = {
+    success: false,
+    value: null,
+    errors: ["first broken seam", "second broken seam"].map((reason) => ({
+      domain: "geometry" as const, kind: "surface" as const, severity: "error" as const,
+      path: "seams", value: null, expected: "joined edges", reason, fix: "Join the edges.",
+    })),
+  } as const;
+  let preparations = 0;
+  const attempts: number[] = [];
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareCarrying(surface) {
+      if (++preparations === 1) return refused;
+      const result = AutoMoviePhysicsGarment.prepareCarrying(surface);
+      if (!result.success) return result;
+      const carrier = result.value;
+      return { ...result, value: {
+        ...carrier,
+        bind(cloth) {
+          attempts.push(cloth.under.length);
+          if (attempts.length === 2) return refused;
+          return carrier.bind(cloth);
+        },
+      } };
+    },
+  };
+  const fit = heldStack(solver);
+  const bent = Float64Array.from(skin.positions);
+  bent[2] = 1 / 128;
+  const draw = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+  const failure = { success: false, regions: [], findings: refused.errors.map(({ reason }) => reason) };
+  assert.deepEqual(fit.update(bent, draw), failure);
+  assert.equal(preparations, 1);
+  assert.deepEqual(attempts, []);
+  assert.deepEqual(fit.update(bent, draw), failure);
+  assert.deepEqual(attempts, [0, 1, 2]);
+  assert.ok(fit.update(skin.positions, draw).success);
+  const expected = draw.map((row) => new Float32Array(row.length));
+  const report = heldStack(AutoMoviePhysicsGarment).update(bent, expected, true);
+  assert.ok(report.success, JSON.stringify(report));
+  assert.deepEqual(fit.update(bent, draw, true), report);
+  assert.deepEqual(draw, expected);
+  assert.equal(preparations, 2);
+  assert.deepEqual(attempts, [0, 1, 2, 1]);
 });
 
 test("a rounded wearer and a bent wearer share the same two bindings but keep independent draw checks", (): void => {

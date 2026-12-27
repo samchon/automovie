@@ -2,8 +2,10 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseHold } from "./ILooseHold";
 import { readEnd } from "./readEnd";
+import { squared } from "./squared";
 
 /**
  * Read how long the way of a hold through several places is.
@@ -17,14 +19,16 @@ export function readStrand(
   states: Float64Array,
   second: number,
 ): IStrandReading {
-  const seats = [a, ...over, b].map((end) => ({
-    end,
-    place: readEnd(one, end, places, states, second).place,
-  }));
+  const seats = [a, ...over, b].map((end) => {
+    const known: ILooseEndReading = readEnd(one, end, places, states, second);
+    return { end, known, place: known.place };
+  });
   const legs = seats.slice(1).map(
     ({ place: [x, y, z] }, k): IStrandReading["legs"][number] => {
       const [u, v, w] = seats[k].place;
-      const long: number = Math.sqrt((x - u) ** 2 + (y - v) ** 2 + (z - w) ** 2);
+      const long: number = Math.sqrt(
+        squared(x - u) + squared(y - v) + squared(z - w),
+      );
       return {
         long,
         along: long > 0
@@ -52,8 +56,8 @@ export function readStrand(
 
 /** A way through several places at a second. */
 interface IStrandReading {
-  /** The places in their order. */
-  readonly stops: readonly { readonly end: ILooseEnd; readonly place: readonly [number, number, number]; readonly way: readonly [number, number, number] }[];
+  /** The places in their order, each with the whole reading of its end. */
+  readonly stops: readonly { readonly end: ILooseEnd; readonly known: ILooseEndReading; readonly place: readonly [number, number, number]; readonly way: readonly [number, number, number] }[];
 
   /** The straight parts between them: the direction and the length in metres. One without a length has no direction. */
   readonly legs: readonly { readonly along: readonly [number, number, number]; readonly long: number }[];

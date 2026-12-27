@@ -1,13 +1,21 @@
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 
 /**
- * Where the head's skin passes into the trunk's, in the trunk's bones: 3 is the
- * joint at the root of the neck and 4 the middle of the neck. The lengths are
- * shares of the neck's mean radius.
+ * How the root of the head and the upper end of the trunk lie in each other, in the trunk's
+ * bones, of which 3 is the joint at the root of the neck. The lengths are shares of the radius of a
+ * neck without spare fat, whose `half` measures their join. The outline's `near` and the dive of the trunk grow with the fat.
  *
- * Own: the band lies between the root of the neck and the skull, clear of the
- * jaw and of the shoulders.
+ * Each end is buried two radii of their join deep, which `HUMAN_SKIN_ASSEMBLY` has at 0.3569
+ * of that radius. A shallower end would stand in the round of the join as a step.
  */
-export const HUMAN_HEAD_REACH: IHumanLimbForm.IReach = {
-  from: 2.83, root: 3.13, to: 3.89, depth: 0.48, band: { from: 3.32, to: 3.89, near: 0.30 },
-};
+export const HUMAN_HEAD_REACH: Pick<IHumanLimbForm.IReach, "depth"> & {
+  /** Skin of the head dives under the neck where it lies nearer to it than this. The floor under the chin runs out from the throat and does not. */
+  readonly near: number;
+  /** From the neck's own section on the trunk dives to its depth over this way. */
+  readonly over: number;
+  /**
+   * End of the trunk. It lies at the atlas, as far above the middle of the neck as the root of the neck lies below it. There the skull
+   * covers it on all sides, and it is above the crease under the jaw however low a heavy chin hangs.
+   */
+  readonly end: number;
+} = { depth: 0.75, near: 0.15, over: 0.598, end: 5 };

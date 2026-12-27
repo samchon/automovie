@@ -12,8 +12,11 @@ export function stepHeights(
   rise: number, steps: IAutoMovieEnvironmentSteps, count: number,
 ): readonly number[] {
   const heights: number[] = [0];
-  for (const height of statedRises(steps) ?? []) heights.push(heights.at(-1)! + height);
+  for (const height of statedRises(steps) ??
+    [])
+    heights.push(heights.at(-1)! + height);
   const total: number = heights.at(-1)!;
   return Array.from({ length: count + 1 }, (_, k) =>
-    k === count ? rise : total ? heights[k]! * (rise / total) : rise * k / count);
+    k === count ? rise : total ? heights[k]! * (rise / total) : rise * k / count,
+  );
 }

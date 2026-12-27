@@ -49,7 +49,8 @@ export function writeSourcePositions(
   let line: number = 0;
   for (const place of places.sort((left, right) => left - right)) {
     while (line + 1 < lines.length && lines[line + 1]! <= place) ++line;
-    written += `${source.slice(copied, place + 1)}location:{file:${name},line:${line + 1},column:${place - lines[line]! + 1}},`;
+    written +=
+      `${source.slice(copied, place + 1)}location:{file:${name},line:${line + 1},column:${place - lines[line]! + 1}},`;
     copied = place + 1;
   }
   return written + source.slice(copied);

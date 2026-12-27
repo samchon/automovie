@@ -9,8 +9,8 @@
  */
 export interface IAutoMovieCompilerSharedStore {
   /**
-   * Byte capacity bound. Zero retains nothing; positive integers bound retained
-   * bytes via eviction.
+   * Byte capacity bound. Zero retains nothing. An answer that does not fit into
+   * what is left is not stored, and those that are there stay.
    *
    * @minimum 0
    */

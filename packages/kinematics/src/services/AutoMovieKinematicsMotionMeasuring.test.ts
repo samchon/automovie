@@ -168,11 +168,13 @@ describe("A measure of a motion", (): void => {
       along,
       slid: (second: number): number => {
         const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({ ...common, interval: { start: second, end: second }, statement: slip, measure: 0 })).spans;
-        return span?.type === "known" ? span.last : NaN;
+        assert.ok(span?.type === "known");
+        return span.last;
       },
       at: (measure: "x" | "z", second: number): number => {
         const [span] = along(measure, { start: second, end: second });
-        return span?.type === "known" ? span.last : NaN;
+        assert.ok(span?.type === "known");
+        return span.last;
       },
     };
   };

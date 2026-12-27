@@ -33,10 +33,7 @@ export function declareRockerSwitch(
   const width = quantity<Dimension>("width");
   const size = quantity<Dimension>("size");
   const tilt = quantity<Dimension>("tilt");
-  const plate = declareSwitchPlate(
-    rectangleOutline(width, size),
-    colors.plate,
-  );
+  const plate = declareSwitchPlate(rectangleOutline(width, size), colors.plate);
   return {
     type: "model",
     location: params.location,

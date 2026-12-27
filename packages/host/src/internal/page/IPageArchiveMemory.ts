@@ -8,17 +8,13 @@
  * only archives the host already serves are retained.
  */
 export interface IPageArchiveMemory {
-  /**
-   * The retained archive bytes, or undefined when absent or evicted.
-   *
-   * A read counts as use, keeping the entry ahead of entries not read since.
-   */
+  /** The retained archive bytes, or undefined when they are not in memory. */
   read(key: string): Uint8Array | undefined;
 
   /**
-   * Retain archive bytes, evicting the least recently used entries while the
-   * byte budget would be exceeded. An archive larger than the budget is never
-   * retained and removes any smaller prior entry for the same key.
+   * Retain archive bytes in place of any prior ones for the same key. Bytes
+   * that exceed what the other archives leave of the byte budget are not
+   * retained, and no other archive gives way.
    */
   write(key: string, bytes: Uint8Array): void;
 

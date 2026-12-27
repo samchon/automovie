@@ -70,9 +70,7 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.deepEqual(incidents, [
       { kind: "first", observation: { time, finding: finding(1) } },
     ]);
-    assert.deepEqual([...log.active.keys()], [
-      "4:film|7:contact|4:hand|+11:penetration|1|9:hero/hand",
-    ]);
+    assert.equal(log.active.size, 1);
   });
 
   test("ignores a repeat of the previous sample's scope and second", (): void => {

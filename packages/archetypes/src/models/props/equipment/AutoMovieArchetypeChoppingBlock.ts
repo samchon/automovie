@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CHOPPING_BLOCK_COLORS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_COLORS";
+import { CHOPPING_BLOCK_DRESS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_DRESS";
 import { CHOPPING_BLOCK_UNITS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../../../internal/handheld-accessories/createChoppingBlockArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a sawn round of wood on which logs are split. */
 export namespace AutoMovieArchetypeChoppingBlock {
@@ -14,6 +17,8 @@ export namespace AutoMovieArchetypeChoppingBlock {
    * A chopping block: a sawn round standing on its end, on which logs are
    * split. Its origin is the centre of its foot on the ground, `+Y` up; `top`
    * is the chopping surface facing up.
+   *
+   * Use `detail: "high"` to show the ridges of the bark between the two cuts.
    *
    * @param params Source location, scene identity and positive dimensions.
    * @param seed Optional stream identity for a surrounding composition.
@@ -26,7 +31,12 @@ export namespace AutoMovieArchetypeChoppingBlock {
     AutoMovieArchetypeChoppingBlock.Affordance,
     AutoMovieArchetypeChoppingBlock.Dimension
   > {
-    return createChoppingBlockArchetype(params, seed);
+    const { detail, ...block } = params;
+    return dressModel(
+      createChoppingBlockArchetype(block, seed),
+      detail,
+      CHOPPING_BLOCK_DRESS,
+    );
   }
 
   /* The chopping block's dimensions and surface. */
@@ -47,7 +57,8 @@ export namespace AutoMovieArchetypeChoppingBlock {
   export const COLORS: Readonly<Record<Colored, string>> = CHOPPING_BLOCK_COLORS;
 
   /** Source location, scene identity and authored dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

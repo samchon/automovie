@@ -17,7 +17,9 @@ export function readGaps(
 ): readonly AutoMoviePhysicsClearanceReading.IReading[] {
   if (one.clearance && one.links === props.bodies) {
     const raw = one.clearance.readBatch(props.pairs, props.places, props.near);
-    const out: AutoMoviePhysicsClearanceReading.IReading[] = new Array(raw.length);
+    const out: AutoMoviePhysicsClearanceReading.IReading[] = new Array(
+      raw.length,
+    );
     let hadNull: boolean = false;
     for (let i: number = 0; i < raw.length; ++i) {
       const entry = raw[i];

@@ -13,7 +13,9 @@ export function decodeHumanParameterRig(
 ): IHumanParameterRig | null {
   try {
     const { sdkIdentity, inputDigest, rig } =
-      AutoMovieGeometryPlainContentOperations.decodePlainContent(bytes) as Record<string, unknown>;
+      AutoMovieGeometryPlainContentOperations.decodePlainContent(
+        bytes,
+      ) as Record<string, unknown>;
     return sdkIdentity === expectedSdkIdentity &&
       inputDigest === expectedInputDigest &&
       isValidParameterRig(rig)

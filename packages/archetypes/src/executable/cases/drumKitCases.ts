@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -29,8 +30,8 @@ const PRESSED = (K.pedalTravel * Math.PI) / 180;
 const TOE_HEIGHT =
   K.pedalHeight -
   K.pedalLength *
-    ((1 - BUILD.pedal.bevel) * Math.sin(PRESSED) +
-      (BUILD.pedal.thickness / 2) * Math.cos(PRESSED));
+    ((1 - BUILD.pedal.bevel) * AutoMovieGeometryMath.sin(PRESSED) +
+      (BUILD.pedal.thickness / 2) * AutoMovieGeometryMath.cos(PRESSED));
 
 /** Pieces placed into one another. */
 const meeting = (changes: Changes): IArchetypeCase => ({
@@ -40,7 +41,7 @@ const meeting = (changes: Changes): IArchetypeCase => ({
 
 /** The beater's rod turns back at rest by the pedal's travel times its gearing. */
 const BEATER_BACK =
-  BUILD.beater.rod * K.bassDiameter * Math.sin(BUILD.beater.gearing * PRESSED);
+  BUILD.beater.rod * K.bassDiameter * AutoMovieGeometryMath.sin(BUILD.beater.gearing * PRESSED);
 
 const legs = (stand: string): readonly string[] =>
   [0, 1, 2].map((leg) => `${stand}Leg${leg}`);

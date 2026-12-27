@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
+import type { IFrameNames } from "./IFrameNames";
 import type { IReadingDecisions } from "./IReadingDecisions";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingOrder } from "./IReadingOrder";
@@ -44,6 +45,18 @@ export interface IReading {
   /** All occurrences in the order of the text and then by pass. */
   readonly entries: IReadingEntry[];
 
+  /** Passes already opened in this reading, including trials of undecided groups. */
+  expansion?: { passes: number };
+
+  /** Those of them that have a number, each at its own. */
+  readonly numbered: IReadingEntry[];
+
+  /** Member numbers in declaration order for each enclosing group or cycle. */
+  members?: { readonly size: number; readonly groups: ReadonlyMap<IReadingEntry, readonly IReadingEntry[]> };
+
+  /** Fixed body references shared by occurrences of the same declaration. */
+  frames?: IFrameNames["fixed"];
+
   /** Those of them that are manners, because most statements ask for these alone. */
   readonly manners: IReadingEntry[];
 
@@ -55,6 +68,9 @@ export interface IReading {
 
   /** The moments of the keys of one coordinate as they are listed, for each statement that has keys. */
   readonly tracks: { readonly address: IAutoMovieStagingAddress; readonly moments: readonly number[] }[];
+
+  /** From where to where each approach goes that names its begin, and how much later than there it sets out. */
+  readonly approaches: { readonly address: IAutoMovieStagingAddress; readonly from: number; readonly to: number; readonly later: number }[];
 
   /** Numbers of the moments that an offset, a share or a called off group made, by what made them. */
   readonly derived: Map<string, number>;

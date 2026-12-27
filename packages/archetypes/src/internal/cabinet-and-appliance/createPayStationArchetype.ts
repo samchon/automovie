@@ -5,7 +5,6 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { MachineDimension } from "./MachineDimension";
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
@@ -13,6 +12,7 @@ import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import type { MachineDimension } from "./MachineDimension";
 import { PAY_STATION_BUILD } from "./PAY_STATION_BUILD";
 import { PAY_STATION_COLORS } from "./PAY_STATION_COLORS";
 import { declareServiceCabinet } from "./declareServiceCabinet";

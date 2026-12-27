@@ -1,11 +1,15 @@
 import type { AutoMovieStagingUnit } from "@automovie/interface";
 
 import type { IAskedRange } from "./IAskedRange";
+import type { StatementAsk } from "./StatementAsk";
 
 /** One number of a statement on a pose, with what is asked of it. */
 export interface IComparedRow {
   /** Its name in a report, or `null` for the whole statement. */
   readonly part: string | null;
+
+  /** The particular key, even if another share has the same name or value. */
+  readonly key?: Extract<StatementAsk, { type: "values" }>["values"][number];
 
   /** Number of the pair of solids whose distance it is, or -1. */
   readonly pair: number;
@@ -24,6 +28,9 @@ export interface IComparedRow {
 
   /** Its change with each unknown, and last its change per second while none moves. */
   readonly change: Float64Array;
+
+  /** Scene columns that may contribute, including the drift when present. */
+  readonly active?: readonly number[];
 
   /**
    * The change along a step of the unknowns, each in its unit, for a value whose law has a corner

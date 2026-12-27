@@ -37,13 +37,13 @@ export namespace IAutoMoviePhysicalHullFaces {
     buried: number;
     /** The coplanarity tolerance used, metres: 1e-9 of the extent. */
     tolerance: number;
-    /** The flat form of the faces the proximity read walks; built with the hull. */
-    flat?: IFlat;
-    /** Every distinct edge as its two corner points; built with the hull. */
-    edges?: [
+    /** The flat form of the faces the proximity read walks; computed when it is first read. */
+    readonly flat?: IFlat;
+    /** Every distinct edge as its two corner points; computed when it is first read. */
+    readonly edges?: readonly (readonly [
       IAutoMovieVector3,
       IAutoMovieVector3,
-    ][];
+    ])[];
   }
 
   /**
@@ -54,10 +54,10 @@ export namespace IAutoMoviePhysicalHullFaces {
    */
   export interface IFlat {
     /** Four numbers per face: the normal and the offset. */
-    planes: number[];
+    readonly planes: readonly number[];
     /** Each face's first edge, and the count of edges at the end. */
-    starts: number[];
+    readonly starts: readonly number[];
     /** Eleven numbers per edge. */
-    edges: number[];
+    readonly edges: readonly number[];
   }
 }

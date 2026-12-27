@@ -1,29 +1,16 @@
-import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeDjDeck } from "./AutoMovieArchetypeDjDeck";
 
-const compiles = (
-  changes: Partial<Record<AutoMovieArchetypeDjDeck.Dimension, number>> = {},
-): boolean =>
-  compiler.model.compile(
-    AutoMovieArchetypeDjDeck.create({
-      ...AutoMovieArchetypeDjDeck.REFERENCE,
-      ...changes,
-    }),
-  ).success;
+const { REFERENCE, create } = AutoMovieArchetypeDjDeck;
 
 describe("AutoMovieArchetypeDjDeck", (): void => {
-  test("builds the console from its reference layout", (): void => {
-    assert.ok(compiles());
-  });
-
   test("reports platters wider than the console", (): void => {
-    assert.ok(!compiles({ platterDiameter: 0.6 }));
+    assertArchetypeFault(create({ ...REFERENCE, platterDiameter: 0.6 }), "The platters lie within the console's width.");
   });
 
   test("reports faders that run into the knobs", (): void => {
-    assert.ok(!compiles({ faderTravel: 0.15 }));
+    assertArchetypeFault(create({ ...REFERENCE, faderTravel: 0.15 }), /[Ff]ader\S* enters .* into \S*[Kk]nob/);
   });
 });

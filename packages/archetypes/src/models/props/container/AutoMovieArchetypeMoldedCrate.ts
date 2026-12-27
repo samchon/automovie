@@ -10,6 +10,9 @@ import { MOLDED_CRATE_COLORS } from "../../../internal/container-geometry/MOLDED
 import { SCENIC_CONTAINER_BANDS } from "../../../internal/container-geometry/SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "../../../internal/container-geometry/SCENIC_CONTAINER_UNITS";
 import { createMoldedCrateArchetype } from "../../../internal/container-geometry/createMoldedCrateArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs an open molded crate with a supported floor inside its ribbed
@@ -33,7 +36,12 @@ export namespace AutoMovieArchetypeMoldedCrate {
     AutoMovieArchetypeMoldedCrate.Affordance,
     AutoMovieArchetypeMoldedCrate.Dimension
   > {
-    return createMoldedCrateArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createMoldedCrateArchetype(own, seed),
+      detail,
+      PROP_DETAILS.moldedCrate,
+    );
   }
 
   /** Outer width, depth and height, metres, and the crate's mass, kilograms. */
@@ -96,7 +104,8 @@ export namespace AutoMovieArchetypeMoldedCrate {
   export const COLORS: Readonly<Record<Colored, string>> = MOLDED_CRATE_COLORS;
 
   /** Optional scene ID, outside sizes, mass and build. */
-  export interface IParams extends IScenicContainerInputs {
+  export interface IParams
+    extends AutoMovieArchetypeDetail.IOptions, IScenicContainerInputs {
     /**
      * Whose sizes these are. `published` is the crate of the measured bands. A
      * `specimen` states its own width, depth, height and mass.

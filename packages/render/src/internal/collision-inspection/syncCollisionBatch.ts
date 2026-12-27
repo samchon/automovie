@@ -64,7 +64,10 @@ export function syncCollisionBatch(
         ? [capsules!.radius]
         : capsules!.radius),
   ];
-  for (const values of [capsules?.points ?? instances?.slots, capsules?.segments])
+  for (
+    const values of
+    [capsules?.points ?? instances?.slots, capsules?.segments]
+  )
     if (values)
       for (let i: number = 0; i < values.length; ++i) numbers.push(values[i]!);
   const source: object | undefined = instances;

@@ -1,3 +1,5 @@
+import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
+
 /** A declared instant, or a fixed time after or before it. */
 export interface IAutoMovieInstantNamed {
   /** The variant. */
@@ -10,7 +12,7 @@ export interface IAutoMovieInstantNamed {
   readonly id: string;
 
   /** Seconds after it, negative for before. Absent, 0. */
-  readonly offset?: number;
+  readonly offset?: number | IAutoMovieNumberSum;
 
   /**
    * Pass of the cycle that owns the instant, from 0. A negative number counts

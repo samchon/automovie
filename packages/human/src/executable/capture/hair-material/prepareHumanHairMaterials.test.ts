@@ -119,3 +119,22 @@ test("a throwing surface listener cannot strand the remaining hair resources", (
   owner.dispose();
   assert.deepEqual(events, ["shaft"]);
 });
+
+
+test("a throwing card listener leaves neither picture resident and does not release twice", () => {
+  const owner = prepareHumanHairMaterials();
+  const card = owner.cards("hair.core", "brown", {
+    size: 2, shade: new Uint8Array(16).fill(227), flow: new Uint8Array(16).fill(255),
+  });
+  const events: string[] = [];
+  for (const [name, resource] of [
+    ["card", card.material], ["shade", card.material.map!], ["flow", card.material.anisotropyMap!],
+  ] as const) resource.addEventListener("dispose", () => {
+    events.push(name);
+    if (name !== "flow") throw new Error(name);
+  });
+  assert.throws(() => card.dispose(), (error: unknown) => error instanceof AggregateError && error.errors.length === 2);
+  card.dispose();
+  owner.dispose();
+  assert.deepEqual(events, ["card", "shade", "flow"]);
+});

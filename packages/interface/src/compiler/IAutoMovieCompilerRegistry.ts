@@ -82,10 +82,10 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly key?: (key: Key) => unknown;
     /**
-     * Freeze plain answers in place and return them directly to outermost callers
-     * without cloning when the entire answer is deeply immutable (contains no
-     * `Map`, `ArrayBuffer`, or `ArrayBufferView`). Answers holding mutable binary
-     * views or maps are still cloned at the outermost boundary.
+     * Freeze plain answers in place and return them to outermost callers without
+     * cloning. A `Map`, `ArrayBuffer` or `ArrayBufferView` in an answer stays mutable,
+     * so it is copied for each such caller together with the objects that lead to it.
+     * Every other part is shared and frozen.
      */
     readonly frozen?: boolean;
     /**
@@ -97,17 +97,21 @@ export namespace IAutoMovieCompilerRegistry {
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.
-     * Dependency tracking, incremental verification, LRU eviction and session close remain active.
+     * Dependency tracking, incremental verification, trimming and session close remain active.
      */
     readonly opaque?: boolean;
     /**
      * Attach current sources at each use.
      *
      * Reject retained request handles transitively, including in successful values and diagnostic payloads.
+     *
+     * `before` is a value that another version of the same identity was answered with, absent when none is
+     * held. It may spare work only: without it the answer has to be the same.
      */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
       key: IAutoMovieCompilerContentKey<Key>,
+      before?: Value | Fallback,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   }
 }

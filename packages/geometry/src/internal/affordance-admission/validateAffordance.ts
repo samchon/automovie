@@ -3,10 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IViolationAppendRotationSink } from "../validation-diagnostics/IViolationAppendRotationSink";
-
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
+import type { IViolationAppendRotationSink } from "../validation-diagnostics/IViolationAppendRotationSink";
 import { DIMENSIONS } from "./DIMENSIONS";
 import { validateOutline } from "./validateOutline";
 

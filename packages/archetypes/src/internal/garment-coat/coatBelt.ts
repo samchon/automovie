@@ -31,7 +31,9 @@ export function coatBelt(
   hemDepth: number = 0,
 ): IGarmentPart {
   const { level, width, girth, loop = 1 / 2, buckle } = belt;
-  const solid = buckle === null ? undefined : buckle ?? (width > 0 ? defaultBeltBuckle(width) : undefined);
+  const solid = buckle === null
+    ? undefined
+    : (buckle ?? (width > 0 ? defaultBeltBuckle(width) : undefined));
   const open = { allowance, opening: "belt" };
   const back = (side: string, share: number, at: number = 0): Coordinate => ({
     at,

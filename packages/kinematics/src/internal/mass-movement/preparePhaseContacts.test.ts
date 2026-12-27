@@ -11,13 +11,14 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
-import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
+import { placeContactAt } from "./placeContactAt";
 import { preparePhaseContacts } from "./preparePhaseContacts";
 import { readContactAt } from "./readContactAt";
 
@@ -145,6 +146,43 @@ const SITE = (body: number, site: number): IAutoMovieResolvedFrame => ({
   transform: ORIGIN,
 });
 
+test("sliding patches can lose and regain area across the edge of the bearer", () => {
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: slab("base", square(0.1)), fixed: true }, { rig: slab("top", square(0.1)) }],
+    relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0), meet: "surfaces" }],
+    end: 1,
+  });
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], (t) => [0.4 * t, 0, 0], () => [0.4, 0, 0], () => [1, 0, 0, 0]),
+  ];
+  const reader = preparePhaseContacts({
+    staging: {
+      ...staging,
+      statements: staging.statements.map((stmt) => stmt.statement.type === "relation"
+        ? { ...stmt, statement: { ...stmt.statement, hold: { x: { type: "open" as const } } } }
+        : stmt),
+    },
+    schedule, pieces, bodies: Int32Array.of(1), phase: 0,
+  });
+  for (const begin of [0, 0.25, 0.5]) {
+    const full = reader.readAt(begin);
+    assert.ok(full.success);
+    const contact = full.value[0]!;
+    assert.ok(contact.slides?.length);
+    const sample = (second: number) => placeContactAt(contact, { start: 0, end: 1 }, second, "right");
+    for (const second of [0.25, 0]) {
+      const found = sample(second);
+      assert.ok(found);
+      const xs = found.corners.map(({ x }) => x);
+      assert.equal(xs.length, 4);
+      assert.ok(Math.abs(Math.min(...xs) - (0.4 * second - 0.1)) < 1e-12);
+      assert.ok(Math.abs(Math.max(...xs) - 0.1) < 1e-12);
+    }
+    assert.equal(sample(0.75), null);
+  }
+});
+
 for (const field of ["force", "share"] as const)
   test(`prepared contacts read the ${field} clock independently of the cord clock`, (): void => {
     const { staging, schedule } = relateBodies({
@@ -202,7 +240,7 @@ for (const field of ["force", "share"] as const)
 
 describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", (): void => {
   test("32 and 64 outer x inner samples with two frictional patch contacts do 1 sweep per distinct (body, pose, side) and skip moves-only fitting in instant mode", (): void => {
-    for (const count of [32, 64]) {
+    for (const count of [32, 64]) for (const open of [false, true]) {
       const duration: number = 2;
       const knots: number[] = Array.from(
         { length: count + 1 },
@@ -243,12 +281,39 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
               ...stmt,
               statement: {
                 ...stmt.statement,
-                hold: { turnX: { type: "held" as const, value: 180 } },
+                hold: { ...(open && { x: { type: "open" as const } }), turnX: { type: "held" as const, value: 180 } },
               },
             }
           : stmt,
       );
-      const resolvedStaging = { ...staging, statements: updatedStatements };
+      let materialNames: number = 0;
+      const swept = [0, 0];
+      const bodies = staging.bodies.map((one, index) => {
+        const { rig } = one;
+        const face = rig.rig.materials![0]!;
+        const materials = Array.from({ length: count }, (_, i) => ({
+          ...face,
+          get id(): string {
+            ++materialNames;
+            return i === count - 1 ? face.id : "other" + i;
+          },
+        }));
+        return {
+          ...one,
+          rig: {
+            ...rig,
+            rig: {
+              ...rig.rig,
+              materials,
+              get joints() {
+                ++swept[index]!;
+                return rig.rig.joints;
+              },
+            },
+          },
+        };
+      });
+      const resolvedStaging = { ...staging, bodies, statements: updatedStatements };
 
       // Stationary floor + slowly translating box over `count` segments.
       const pieces: readonly IAutoMovieResolvedPieces[] = [
@@ -298,42 +363,52 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
         ),
       ];
 
-      let sweepCalls: number = 0;
-      const origSweep = AutoMovieKinematicsTreeSweep.sweep.bind(
-        AutoMovieKinematicsTreeSweep,
-      );
-      const spy = vi
-        .spyOn(AutoMovieKinematicsTreeSweep, "sweep")
-        .mockImplementation((args) => {
-          ++sweepCalls;
-          return origSweep(args);
-        });
-
-      try {
-        const reader = preparePhaseContacts({
-          staging: resolvedStaging,
-          schedule,
-          pieces,
-          bodies: Int32Array.of(1),
-          phase: 0,
-        });
-        // Query all `count + 1` outer knot times in instant mode.
-        for (let i: number = 0; i <= count; ++i) {
-          const res = reader.readInstant(knots[i]!);
-          assert.equal(res.success, true);
-          assert.equal(res.value.length, 2);
+      const poses = [0, 0];
+      // Each moving body takes one copy of its starting values for a fresh pose.
+      const counted = pieces.map((piece, index) => ({
+        ...piece,
+        get still(): Float64Array {
+          ++poses[index]!;
+          return piece.still;
+        },
+      }));
+      const reader = preparePhaseContacts({
+        staging: resolvedStaging,
+        schedule,
+        pieces: counted,
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+      // Both contacts use the last material of each rig.
+      assert.equal(materialNames, 2 * count);
+      // Query all `count + 1` outer knot times in instant mode.
+      for (let i: number = 0; i <= count; ++i) {
+        const res = reader.readInstant(knots[i]!);
+        assert.equal(res.success, true);
+        assert.equal(res.value.length, 2);
+        for (const [relation, contact] of res.value.entries()) {
+          assert.equal(contact.relation, relation);
+          assert.equal(contact.friction, 0.5);
+          assert.equal(contact.corners.length, 4);
+          if (!open) assert.equal(contact.slides, undefined);
         }
-      } finally {
-        spy.mockRestore();
       }
 
       // On the common knot grid with 2 bodies, each inner stretch probes 3 coarse (0, 0.5, 1)
       // plus at most 9 fine points if moving; total distinct (body, t, side) across the ENTIRE
       // phase is <= 2 bodies * (count * 12 + 2). Crucially, it is O(count), NOT O(count^2)!
       const maxExpectedSweeps: number = 2 * (count * 12 + 4);
+      // Only the frame sweep reads the joint list of these single-link rigs.
+      assert.deepEqual(swept, poses, "one frame sweep per fresh pose");
+      if (!open) {
+        assert.deepEqual(poses, [count + 1, 0]);
+        continue;
+      }
+      assert.ok(poses.every((n) => n >= count + 1));
+      const poseReads = poses[0]! + poses[1]!;
       assert.ok(
-        sweepCalls <= maxExpectedSweeps,
-        `count=${count}: expected <= ${maxExpectedSweeps} sweeps across ${count + 1} outer samples x 2 contacts, got ${sweepCalls}`,
+        2 * (count + 1) <= poseReads && poseReads <= maxExpectedSweeps,
+        `count=${count}: expected <= ${maxExpectedSweeps} pose reads across ${count + 1} outer samples x 2 contacts, got ${poseReads}`,
       );
     }
   });
@@ -863,7 +938,52 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
     );
   });
 
-  test("planted meet:'frames' footholds with locked tangential holds never emit kinetic slides, while open/bounded/surfaces contacts still slide", (): void => {
+  test("a way that stops above the tolerance is told once and still counts, and one that may be halved further tells nothing", (): void => {
+    const { staging, schedule } = relateBodies({
+      bodies: [
+        { rig: slab("floor", square(2), { id: "floor", friction: 0.6 }) },
+        { rig: slab("box", square(0.2), { id: "box", friction: 0.6 }) },
+      ],
+      relations: [{ id: "rot", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    // Half a turn about a point 5 m off, in 8 pieces. An arc of 22.5 degrees leaves its cubic by
+    // 5 m * 0.3927^4 / 384 = 0.31 mm.
+    const knots: number[] = Array.from({ length: 9 }, (_, index) => index / 8);
+    const half: number = Math.PI / 2;
+    const turning = (body: number): IAutoMovieResolvedPieces =>
+      makeSegmentedCurves(
+        body,
+        knots,
+        () => [5, 0, 0],
+        () => [0, 0, 0],
+        (t) => [0, AutoMovieGeometryMath.sin(half * t), 0, AutoMovieGeometryMath.cos(half * t)],
+        (t) => [0, half * AutoMovieGeometryMath.cos(half * t), 0, -half * AutoMovieGeometryMath.sin(half * t)],
+      );
+    const read = (time: number) =>
+      AutoMovieKinematicsContactReading.read({
+        staging: {
+          ...staging,
+          staging: { ...staging.staging, tolerance: { distance: 1e-4, angle: 0.5, time } },
+        },
+        schedule,
+        pieces: [turning(0), turning(1)],
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+
+    const stopped = read(1);
+    assert.equal(stopped.success, true);
+    assert.deepEqual(stopped.warnings?.map(({ kind }) => kind), ["undecided"]);
+    assert.equal(stopped.value[0]!.moves?.place?.times.length, 9);
+
+    const halved = read(1e-4);
+    assert.equal(halved.success, true);
+    assert.equal(halved.warnings, undefined);
+    assert.ok(halved.value[0]!.moves!.place!.times.length > 9);
+  });
+
+  test("a contact whose level directions are held never slides while it drifts, and one that leaves them open or bounded does", (): void => {
     const floor = slab("floor", square(5), { id: "floor", friction: 0.61 });
     const foot = slab("foot", square(0.1), { id: "foot", friction: 0.61 });
     const knots: readonly number[] = [0, 0.5, 1.0];
@@ -940,10 +1060,204 @@ describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", 
     });
     assert.ok((boundedSlide.slides?.length ?? 0) > 0);
 
-    // Surface contact (`meet: "surfaces"`) DOES trace kinetic slides.
-    const surfaceSlide = readFor("surfaces", {
-      turnX: { type: "held", value: 180 },
-    });
-    assert.ok((surfaceSlide.slides?.length ?? 0) > 0);
+    // Two surfaces whose level directions are held do not slip, so a drift that no round has
+    // repaired yet is no slide. The contact keeps its place, its static friction and its whole cone.
+    for (const level of [{}, { x: { type: "rested" }, z: { type: "held", value: 0 } }]) {
+      const drifting = readFor("surfaces", level);
+      assert.equal(drifting.slides, undefined);
+      assert.equal(drifting.moves, null);
+      assert.ok(Math.abs(drifting.at.friction! - 0.61) < 1e-12);
+    }
+
+    // The same surfaces with an open or a bounded level direction DO trace kinetic slides.
+    for (const x of [{ type: "open" }, { type: "bounded", least: -0.5, most: 0.5 }]) {
+      const sliding = readFor("surfaces", { x });
+      assert.ok((sliding.slides?.length ?? 0) > 0);
+      assert.notEqual(sliding.moves, null);
+    }
   });
+});
+
+test("a bearing plate translates even when its three turns cancel at every instant", (): void => {
+  const plate = slab("plate", square(0.05));
+  const rig: IAutoMovieRig = {
+    ...plate,
+    links: ["base", "first", "second", "slab"].map((id) => ({ ...plate.links[0]!, id })),
+    joints: ["first", "second", "slab"].map((child, index) => ({
+      id: "axis" + index, parent: ["base", "first", "second"][index]!, child,
+      frame: { ...ORIGIN, position: { x: index === 0 ? 0 : 0.1, y: 0, z: 0 } },
+      motion: { type: "axes", axes: [{ id: "z", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
+    })),
+  };
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig }, { rig: slab("box", square(0.02)) }],
+    relations: [{
+      id: "ride", a: { type: "fixed", body: 0, link: 3, site: 0, transform: ORIGIN }, b: SITE(1, 0),
+    }],
+    end: 1,
+  });
+  for (const turns of [2, 4]) {
+    const pieces: IAutoMovieResolvedPieces[] = [
+      {
+        ...makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+        still: new Float64Array(3),
+        coordinates: [1, -2, 1].map((scale) => ({
+          kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+          coefficients: Float64Array.of(0, 360 * turns * scale, 0, 0),
+        })),
+      },
+      makeSegmentedCurves(1, [0, 1], () => [0.2, 0, 0], () => [0, 0, 0], () => [1, 0, 0, 0]),
+    ];
+    for (const time of [1, 0.0001]) {
+      const reader = preparePhaseContacts({
+        staging: { ...staging, staging: { ...staging.staging, tolerance: { distance: 0.001, angle: 0.5, time } } },
+        schedule, pieces, phase: 0, bodies: Int32Array.of(1),
+      });
+      const instant = reader.readInstant(0);
+      const full = reader.readAt(0);
+      assert.ok(instant.success && full.success);
+      assert.deepEqual(instant.value, full.value.map(({ at }) => at));
+      assert.equal(instant.warnings, undefined);
+      if (time === 1) {
+        assert.deepEqual(full.warnings?.map(({ kind }) => kind), ["undecided"]);
+        continue;
+      }
+      assert.equal(full.warnings, undefined);
+      const contact = full.value[0]!;
+      assert.ok(contact.moves?.place);
+      for (let i = 0; i <= 96; ++i) {
+        const t = i / 96;
+        const [x, y] = evaluateStagedCurve(contact.moves.place, t);
+        const shift = 0.2 * (Math.cos(2 * Math.PI * turns * t) - 1);
+        assert.ok(Math.abs(x! - shift) <= 0.0001 && Math.abs(y!) <= 0.0001);
+        for (const corner of contact.at.corners)
+          assert.ok(Math.abs(corner.x + x! - (0.2 + shift)) <= 0.0201);
+      }
+    }
+  }
+});
+
+test("moving friction anchors share fixed slide samples in either reading order", (): void => {
+  for (const count of [32, 64]) {
+    const knots = Array.from({ length: count + 1 }, (_, i) => i / count);
+    const { staging, schedule } = relateBodies({
+      bodies: [{ rig: slab("floor", square(2)) }, { rig: slab("foot", square(0.1)) }],
+      relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    const statements = staging.statements.map((one) => one.statement.type === "relation"
+      ? { ...one, statement: { ...one.statement, hold: { x: { type: "open" as const }, turnX: { type: "held" as const, value: 180 } } } }
+      : one);
+    const pieces = [
+      makeSegmentedCurves(0, knots, () => [0, 0, 0], () => [0, 0, 0]),
+      makeSegmentedCurves(1, knots, (t) => [t / 4, 0, 0], () => [0.25, 0, 0], () => [1, 0, 0, 0]),
+    ];
+    for (const times of [knots, [...knots].reverse()]) {
+      let reads = 0;
+      const reader = preparePhaseContacts({
+        staging: { ...staging, statements }, schedule, bodies: Int32Array.of(1), phase: 0,
+        pieces: pieces.map((piece) => ({
+          ...piece,
+          get still(): Float64Array {
+            ++reads;
+            return piece.still;
+          },
+        })),
+      });
+      for (const second of times) {
+        const instant = reader.readInstant(second);
+        assert.ok(instant.success);
+        const [contact] = instant.value;
+        assert.ok(contact?.slides);
+        assert.equal(contact.slides.friction, 0.6);
+        assert.equal(contact.slides.against.x, -1);
+        const x = contact.corners.reduce((sum, corner) => sum + corner.x, 0) / contact.corners.length;
+        assert.ok(Math.abs(x - second / 4) < 1e-12);
+      }
+      // Two bodies, nine readings per stretch including both sides of
+      // each knot. The first outer reading can precede grid preparation.
+      assert.ok(reads >= 2 * count * 9 && reads <= 2 * (count * 9 + 1), `${reads} pose reads`);
+    }
+  }
+});
+
+test("only an omitted friction lets the materials choose the sliding coefficient", (): void => {
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], (t) => [t / 4, 0, 0], () => [0.25, 0, 0], () => [1, 0, 0, 0]),
+  ];
+  const { staging, schedule } = relateBodies({
+    bodies: [
+      { rig: slab("floor", square(1), { id: "floor", friction: 0.5, sliding: 0.25 }) },
+      { rig: slab("box", square(0.05), { id: "box", friction: 0.75, sliding: 0.5 }) },
+    ],
+    relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0) }],
+    end: 1,
+  });
+  for (const [friction, fromMaterial, sliding] of [
+    [0.625, true, 0.375], [0.625, false, 0.625], [0.6250000000000001, false, 0.6250000000000001], [0, false, 0],
+  ] as const) {
+    const statements = staging.statements.map((one) => one.statement.type === "relation"
+      ? {
+          ...one, ...(fromMaterial && { materialFriction: true as const }),
+          statement: { ...one.statement, friction, hold: { x: { type: "open" as const }, turnX: { type: "held" as const, value: 180 } } },
+        }
+      : one);
+    const reader = preparePhaseContacts({ staging: { ...staging, statements }, schedule, pieces, phase: 0, bodies: Int32Array.of(1) });
+    const contact = reader.readInstant(0.5);
+    assert.ok(contact.success);
+    assert.equal(contact.value[0]!.friction, friction);
+    assert.equal(contact.value[0]!.slides?.friction, sliding);
+  }
+});
+
+test("unstated site materials contribute no friction and require no search", (): void => {
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+    makeSegmentedCurves(1, [0, 1], (t) => [t / 4, 0, 0], () => [0.25, 0, 0], () => [1, 0, 0, 0]),
+  ];
+  for (const [floor, box, friction, sliding] of [
+    [false, false, null, null], [true, false, 0.5, 0.25], [false, true, 0.75, 0.5], [true, true, 0.625, 0.375],
+  ] as const) {
+    const { staging, schedule } = relateBodies({
+      bodies: [
+        { rig: slab("floor", square(1), { id: "floor", friction: 0.5, sliding: 0.25 }) },
+        { rig: slab("box", square(0.05), { id: "box", friction: 0.75, sliding: 0.5 }) },
+      ],
+      relations: [{ id: "slide", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    let unknown = 0;
+    const bodies = staging.bodies.map((one, i) => {
+      if (i === 0 ? floor : box) return one;
+      const { rig } = one;
+      const { id, on, surface } = rig.rig.sites![0]!;
+      return {
+        ...one,
+        rig: {
+          ...rig,
+          rig: {
+            ...rig.rig, sites: [{ id, on, surface }],
+            get materials() {
+              ++unknown;
+              return rig.rig.materials!;
+            },
+          },
+        },
+      };
+    });
+    const statements = staging.statements.map((one) => one.statement.type === "relation"
+      ? { ...one, statement: { ...one.statement, hold: { x: { type: "open" as const }, turnX: { type: "held" as const, value: 180 } } } }
+      : one);
+    const reader = preparePhaseContacts({
+      staging: { ...staging, bodies, statements }, schedule, pieces, phase: 0, bodies: Int32Array.of(1),
+    });
+    for (const second of [0.75, 0.25, 0.75]) {
+      const found = reader.readInstant(second);
+      assert.ok(found.success);
+      assert.equal(found.value[0]!.friction, friction);
+      assert.equal(found.value[0]!.slides?.friction ?? null, sliding);
+    }
+    assert.equal(unknown, 0);
+  }
 });

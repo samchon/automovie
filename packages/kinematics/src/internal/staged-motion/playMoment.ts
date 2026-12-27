@@ -11,13 +11,11 @@ import type { IPlayedMoment } from "./IPlayedMoment";
 import type { ISection } from "./ISection";
 import { evaluateGroups } from "./evaluateGroups";
 import { locatePiece } from "./locatePiece";
+import { momentWithin } from "./momentWithin";
 import { placeRoot } from "./placeRoot";
 
 /**
- * Place every computed body at one second and side, a holder before what it holds.
- *
- * The begin of the motion is read from the right and its end from the left, whatever was
- * asked, because nothing lies on the other side.
+ * Place every computed body at one second and side within the motion, a holder before what it holds.
  *
  * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): stateless time-indexed pose sampling.
  */
@@ -27,15 +25,10 @@ export function playMoment(
   facing: AutoMovieCompilerSide,
   rated: boolean,
   cursor?: Int32Array,
+  firstOf?: (body: number) => number,
 ): IPlayedMoment {
   const { motion, still, curves, begins, scratch } = playback;
-  const { start, end } = motion.interval;
-  const second: number = Math.min(Math.max(asked, start), end);
-  const side: AutoMovieCompilerSide = second <= start
-    ? "right"
-    : second >= end
-      ? "left"
-      : facing;
+  const { second, side } = momentWithin(motion.interval, asked, facing);
   const section: ISection = playback.sections[locatePiece(
     begins,
     begins.length,
@@ -66,29 +59,38 @@ export function playMoment(
       const number: number = section.order[o]!;
       const body: IAutoMovieStagedBody = motion.bodies[number]!;
       const placement: IAutoMovieStagedPlacement = body.placements[section.placements[number]!]!;
+      // Only this reading of a held frame sees a declared start. A nested frame
+      // reads the original curves at its own second.
+      const start = body.start && firstOf?.(number) === second
+        ? body.start
+        : undefined;
       const slots: Int32Array = playback.coordinates[number]!;
       const coordCount: number = slots.length;
       const read: Float64Array = new Float64Array(coordCount);
-      const readRates: Float64Array | null = rates ? new Float64Array(coordCount) : null;
+      const readRates: Float64Array | null = rates
+        ? new Float64Array(coordCount)
+        : null;
       for (let i: number = 0; i < coordCount; ++i) {
         const s: number = slots[i]!;
-        read[i] = values[s]!;
-        if (readRates !== null) readRates[i] = rates![s]!;
+        read[i] = start ? (start.values[i] ?? body.still[i])! : values[s]!;
+        if (!start && readRates !== null) readRates[i] = rates![s]!;
       }
       const whole: IPlayback["wholes"][number] = playback.wholes[number]!;
       const own: Float64Array = whole ? whole.values(read) : read;
       const ownRates: Float64Array | null = whole && readRates
         ? whole.rates(own, readRates)
         : readRates;
-      const root = placeRoot(
-        values,
-        rates,
-        curves[placement.place]!,
-        curves[placement.attitude]!,
-        placement.type === "held"
-          ? { ...bodies.get(placement.body)!.links, link: placement.link }
-          : null,
-      );
+      const root = start
+        ? declaredRoot(start.root, rated)
+        : placeRoot(
+            values,
+            rates,
+            curves[placement.place]!,
+            curves[placement.attitude]!,
+            placement.type === "held"
+              ? { ...bodies.get(placement.body)!.links, link: placement.link }
+              : null,
+          );
       const sectionParted = section.parted[number]!;
       const parted = sectionParted.length === 0
         ? null
@@ -119,8 +121,42 @@ export function playMoment(
         throw new Error(swept.errors[0]?.reason ?? `The links of ${body.id} were not placed.`);
       bodies.set(number, { links: swept.value, values: own, rates: ownRates });
     }
+    // A hold reads the old pose of a body already here. Only a body
+    // entering now needs the other side, including its declared start.
+    if (firstOf && side === "left" && second < motion.interval.end) {
+      let entered: IPlayedMoment | undefined;
+      for (let i = 0; i < playback.asked.length; ++i) {
+        if (!playback.asked[i] || firstOf(i) !== second) continue;
+        entered ??=
+          playMoment(playback, second, "right", rated, undefined, firstOf);
+        const body = entered.bodies.get(i);
+        if (body) bodies.set(i, { ...body, entered: entered.section });
+      }
+    }
     return { second, side, section, bodies };
   } finally {
     --scratch.depth;
   }
+}
+
+/** Apply the same normalization as for a constant placement curve. */
+function declaredRoot(
+  { position, rotation }: NonNullable<IAutoMovieStagedBody["start"]>["root"],
+  rated: boolean,
+): ReturnType<typeof placeRoot> {
+  return placeRoot(
+    Float64Array.of(
+      position.x,
+      position.y,
+      position.z,
+      rotation.x,
+      rotation.y,
+      rotation.z,
+      rotation.w,
+    ),
+    rated ? new Float64Array(7) : null,
+    0,
+    3,
+    null,
+  );
 }

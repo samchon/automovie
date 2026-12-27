@@ -13,6 +13,7 @@ export const HUMAN_CAPTURE_POSES = [
   "tongue-matrix",
   "viseme-matrix",
   "combined-matrix",
+  "mannequin",
   "pose-matrix",
   "pose-closeups",
   "body-matrix",
@@ -32,5 +33,5 @@ export const HUMAN_CAPTURE_POSES = [
   "report-dressed",
 ] as const;
 
-/** A matrix by its name, or the survey that a caller asks for. */
-export type HumanCaptureMatrixName = (typeof HUMAN_CAPTURE_POSES)[number] | "survey";
+/** A named matrix, a commissioned survey, the separate clothed comparison or the head down to the neck. */
+export type HumanCaptureMatrixName = (typeof HUMAN_CAPTURE_POSES)[number] | "survey" | "portrait" | "head";

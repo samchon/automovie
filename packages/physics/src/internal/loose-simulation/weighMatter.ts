@@ -1,4 +1,5 @@
 import type { ILooseMatter } from "./ILooseMatter";
+import { isLooseSheet } from "./isLooseSheet";
 import { layFacets } from "./layFacets";
 import { readFabric } from "./readFabric";
 
@@ -9,8 +10,11 @@ import { readFabric } from "./readFabric";
  * changes it. A sheet that states its flat pieces has the mass of these.
  */
 export function weighMatter(
-  { declared, mesh, rest }: ILooseMatter,
+  matter: ILooseMatter,
 ): Float64Array {
+  if (isLooseSheet(matter))
+    return matter.areas.map((area, cell) => matter.fabrics[cell]!.density * area);
+  const { declared, mesh, rest } = matter;
   if (declared.type === "sheet")
     return Float64Array.from(layFacets(declared, { mesh, rest }), (
     { area },

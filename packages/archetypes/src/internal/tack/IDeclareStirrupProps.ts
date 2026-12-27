@@ -15,9 +15,6 @@ export interface IDeclareStirrupProps
   /** How far apart the two sides' bars lie, metres. */
   across: number;
 
-  /** The saddle's middle behind the trunk's, metres. */
-  saddleBehind: number;
-
   /** Height of the bar its leather hangs from over the back, metres. */
   barHeight: number;
 

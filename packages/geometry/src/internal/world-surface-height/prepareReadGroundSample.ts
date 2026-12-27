@@ -15,9 +15,13 @@ import { prepareWorldGround } from "./prepareWorldGround";
 export function prepareReadGroundSample(
   surfaces: readonly IAutoMovieWorldSurface[],
 ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
-  const under: ReturnType<typeof prepareWorldGround> = prepareWorldGround(surfaces);
+  const under: ReturnType<typeof prepareWorldGround> = prepareWorldGround(
+    surfaces,
+  );
   const samples = surfaces.map(prepareSurfaceGroundSample);
-  return (point: IAutoMovieGroundQueryPoint): IAutoMovieWorldGroundSample | null => {
+  return (
+    point: IAutoMovieGroundQueryPoint,
+  ): IAutoMovieWorldGroundSample | null => {
     const hit = under(point);
     return hit && samples[hit.index]!(point.x, point.z);
   };

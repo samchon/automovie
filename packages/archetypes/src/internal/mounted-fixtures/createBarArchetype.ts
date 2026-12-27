@@ -12,17 +12,18 @@ import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_FORMS } from "./BAR_FORMS";
+import { BAR_REFERENCE } from "./BAR_REFERENCE";
 import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";
 import { declareBar } from "./declareBar";
-import { BAR_REFERENCE } from "./BAR_REFERENCE";
 
 /** Declare a level bar on two posts or on a wall. */
 export function createBarArchetype(
   params: AutoMovieArchetypeBar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBar.Affordance, Dimension> {
-  const form: AutoMovieArchetypeBar.IForm = params.form ?? BAR_FORMS[params.kind];
+  const form: AutoMovieArchetypeBar.IForm = params.form ??
+    BAR_FORMS[params.kind];
   const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     params.form === undefined ? BAR_BANDS[params.kind] : {};
   const walls: Walls | undefined =

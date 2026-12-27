@@ -7,6 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { readRecoveryMeshEdge } from "../mesh-topology/readRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
@@ -46,8 +47,8 @@ export function augmentRecoveryChartBoundaryNetwork(
     n: Readonly<AutoMovieVector3Tuple>,
     before: Readonly<AutoMovieVector3Tuple>,
   ): boolean {
-    const a: number = Math.hypot(...n),
-      b: number = Math.hypot(...before);
+    const a: number = recoveryNorm(n),
+      b: number = recoveryNorm(before);
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     return (
       a > 0 &&
@@ -84,6 +85,7 @@ export function augmentRecoveryChartBoundaryNetwork(
     let originalArea: number = 0,
       missingBanks: number = 0;
     const originalNormals: Readonly<AutoMovieVector3Tuple>[] = [];
+    const moved = new Set<number>();
     for (let face: number = 0; face < chart.triangles.length; face++) {
       const t: [number, number, number] = chart.triangles[face]!;
       if (
@@ -97,7 +99,7 @@ export function augmentRecoveryChartBoundaryNetwork(
         source.verticesMm[t[2]]!,
       );
       originalNormals.push(n);
-      const area: number = Math.hypot(...n) / 2;
+      const area: number = recoveryNorm(n) / 2;
       if (area <= 0 || area === Infinity)
         return refuse(
           `${path}.triangles[${face}]`, { triangle: t, areaMm2: area },
@@ -127,26 +129,29 @@ export function augmentRecoveryChartBoundaryNetwork(
           );
         maximumPointChange = Math.max(
           maximumPointChange,
-          Math.hypot(
-            ...point.map((v: number, k: number): number => v - cut.point[k]!),
+          recoveryNorm(
+            point.map((v: number, k: number): number => v - cut.point[k]!),
           ),
         );
+        if (
+          point.some((v: number, k: number): boolean => !Object.is(v, cut.point[k]))
+        )
+          moved.add(i);
         chart.verticesMm[i] = [...cut.point];
         chart.physicalKeys[i] = cut.key;
       }
     }
     for (let face: number = 0; face < chart.triangles.length; face++) {
       const t: [number, number, number] = chart.triangles[face]!;
-      if (
-        !coherent(
-          normal(
-            chart.verticesMm[t[0]]!,
-            chart.verticesMm[t[1]]!,
-            chart.verticesMm[t[2]]!,
-          ),
-          originalNormals[face]!,
-        )
-      )
+      if (!t.some((id: number): boolean => moved.has(id))) continue;
+      const after = normal(
+        chart.verticesMm[t[0]]!,
+        chart.verticesMm[t[1]]!,
+        chart.verticesMm[t[2]]!,
+      );
+      const before = originalNormals[face]!;
+      originalNormals[face] = after;
+      if (!coherent(after, before))
         return refuse(
           `${path}.triangles[${face}]`, t,
           "Canonical point ownership collapsed or reversed an original private triangle",
@@ -163,14 +168,26 @@ export function augmentRecoveryChartBoundaryNetwork(
               ? insertionKeys.get(key)!.fraction
               : undefined;
       }
+      // Fractions increase. After insertion only the subinterval on the
+      // higher side can receive another cut, whichever way the bank runs.
+      const banks = chart.sides.map((side) => {
+        const intervals: { at: number; qa: number; qb: number }[] = [];
+        let qa = phase(chart.physicalKeys[side[0]!]!);
+        for (let at = 0; at + 1 < side.length; at++) {
+          const qb = phase(chart.physicalKeys[side[at + 1]!]!);
+          if (qa !== undefined && qb !== undefined)
+            intervals.push({ at, qa, qb });
+          qa = qb;
+        }
+        return intervals;
+      });
       for (const cut of orderedCuts.get(base)!) {
-        for (const [sideIndex, side] of chart.sides.entries())
-          for (let at: number = 0; at + 1 < side.length; at++) {
-            const a: number = side[at]!,
-              b: number = side[at + 1]!,
-              qa: number | undefined = phase(chart.physicalKeys[a]!),
-              qb: number | undefined = phase(chart.physicalKeys[b]!);
-            if (qa === undefined || qb === undefined) continue;
+        for (const [sideIndex, side] of chart.sides.entries()) {
+          let inserted = 0;
+          for (const bank of banks[sideIndex]!) {
+            bank.at += inserted;
+            const { at, qa, qb } = bank;
+            const a: number = side[at]!, b: number = side[at + 1]!;
             if (qa === qb)
               return refuse(
                 `${path}.sides[${sideIndex}][${at}]`, { a, b, phase: qa },
@@ -216,8 +233,8 @@ export function augmentRecoveryChartBoundaryNetwork(
             );
             maximumPointChange = Math.max(
               maximumPointChange,
-              Math.hypot(
-                ...prior.map(
+              recoveryNorm(
+                prior.map(
                   (v: number, k: number): number => v - cut.point[k]!,
                 ),
               ),
@@ -228,22 +245,16 @@ export function augmentRecoveryChartBoundaryNetwork(
               [first, id, opposite],
               [id, last, opposite],
             ],
-              oldNormal: Readonly<AutoMovieVector3Tuple> = normal(
-                chart.verticesMm[old[0]]!,
-                chart.verticesMm[old[1]]!,
-                chart.verticesMm[old[2]]!,
-              );
-            for (const child of children)
-              if (
-                !coherent(
-                  normal(
-                    chart.verticesMm[child[0]]!,
-                    chart.verticesMm[child[1]]!,
-                    chart.verticesMm[child[2]]!,
-                  ),
-                  oldNormal,
-                )
-              )
+              oldNormal: Readonly<AutoMovieVector3Tuple> = originalNormals[face]!;
+            const normals = children.map((child) =>
+              normal(
+                chart.verticesMm[child[0]]!,
+                chart.verticesMm[child[1]]!,
+                chart.verticesMm[child[2]]!,
+              ),
+            );
+            for (const direction of normals)
+              if (!coherent(direction, oldNormal))
                 return refuse(
                   `${path}.sides[${sideIndex}][${at}]`, { face, phase: cut.fraction },
                   "A conforming boundary split collapsed or reversed a private triangle",
@@ -253,9 +264,16 @@ export function augmentRecoveryChartBoundaryNetwork(
             update(children[0]!, face, true);
             update(children[1]!, chart.triangles.length, true);
             chart.triangles.push(children[1]!);
+            originalNormals[face] = normals[0]!;
+            originalNormals.push(normals[1]!);
             side.splice(at + 1, 0, id);
-            at++;
+            inserted++;
+            if (qa < qb) {
+              bank.at++;
+              bank.qa = cut.fraction;
+            } else bank.qb = cut.fraction;
           }
+        }
       }
       if (!found) missingBanks++;
     }
@@ -277,15 +295,8 @@ export function augmentRecoveryChartBoundaryNetwork(
           `${path}.triangles`, { edge: readRecoveryMeshEdge(key), faces: [...faces] },
           "Private triangle boundary is missing from the four sides or nonmanifold",
         );
-    for (const [triangle, t] of chart.triangles.entries()) {
-      const area: number =
-        Math.hypot(
-          ...normal(
-            chart.verticesMm[t[0]]!,
-            chart.verticesMm[t[1]]!,
-            chart.verticesMm[t[2]]!,
-          ),
-        ) / 2;
+    for (const [triangle, direction] of originalNormals.entries()) {
+      const area: number = recoveryNorm(direction) / 2;
       if (area <= 0 || area === Infinity)
         return refuse(`${path}.triangles`, { triangle, areaMm2: area }, "Augmented private triangle area is unrepresentable");
       finalArea += area;

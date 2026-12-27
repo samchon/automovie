@@ -35,11 +35,7 @@ export function solveShares(
     moments[moment].between !== null && seconds[moment] === null && !never[moment]));
   if (shares.size === 0) return solveNetwork(network);
 
-  const weightsOf = (moment: number): ReadonlyMap<number, number> => shareWeights(
-    moments,
-    seconds,
-    moment,
-  );
+  const weightsOf = shareWeights(moments, seconds);
   const around: ReadonlySet<number> = new Set(
     [...shares].flatMap((share: number): number[] => [
       ...weightsOf(share).keys(),

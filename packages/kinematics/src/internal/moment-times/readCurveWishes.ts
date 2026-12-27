@@ -7,7 +7,7 @@ import { curveReader } from "./curveReader";
  *
  * A duration that never begins and a curve of which no key comes have no entry.
  *
- * @param seconds Second of each moment, not a number for one that does not come.
+ * @param seconds Second of each moment, `Infinity` for one that does not come.
  */
 export function readCurveWishes(
   curves: readonly ICurveWish[],
@@ -18,9 +18,9 @@ export function readCurveWishes(
   return new Map(
     curves.flatMap(
       (wish: ICurveWish): readonly (readonly [number, number])[] => {
-        const value: number | null = Number.isNaN(seconds[wish.from])
-          ? null
-          : read(wish, seconds[wish.from]);
+        const value: number | null = seconds[wish.from] < Infinity
+          ? read(wish, seconds[wish.from])
+          : null;
         return value === null ? [] : [[wish.index, value]];
       },
     ),

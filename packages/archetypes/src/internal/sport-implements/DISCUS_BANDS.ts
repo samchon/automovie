@@ -29,7 +29,10 @@ const SHARED: Readonly<
   rim: AutoMovieArchetypeBand.metres(
     0.012,
     0.013,
-    noted(DISCUS_RULE_SOURCE, "the metal rim 12 to 13 mm thick 6 mm from its edge"),
+    noted(
+      DISCUS_RULE_SOURCE,
+      "the metal rim 12 to 13 mm thick 6 mm from its edge",
+    ),
   ),
 };
 

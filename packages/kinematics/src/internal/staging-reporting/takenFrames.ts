@@ -14,110 +14,157 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { coversShift } from "../frame-adding/coversShift";
 import { trackKnots } from "../frame-reading/trackKnots";
 import { readVectorCurve } from "../mass-movement/readVectorCurve";
 import type { IFramePlayer } from "../motion-measuring/IFramePlayer";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { curveKnots } from "../motion-measuring/curveKnots";
 import { cutFrames } from "../motion-measuring/cutFrames";
 import { prepareFramePlayer } from "../motion-measuring/prepareFramePlayer";
-import { curveEnd } from "../staged-motion/curveEnd";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
+import { shiftSeconds } from "./shiftSeconds";
+
+const WORLD: IAutoMovieResolvedFrame = {
+  type: "fixed",
+  body: -1,
+  link: -1,
+  site: -1,
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
 
 /**
- * Find what the played motion lacks of the additions on one frame, or name what is missing.
+ * Measure loss along each active shift in world axes. The solver hands on
+ * a common goal under the first statement. A separate goal for a target
+ * takes precedence over that common one. Never extend a goal across a gap.
  *
- * An addition on a frame is laid by the solves, which lead the frame to its wanted place. That
- * place holds every correction below the additions. So what the frame lacks of it along one of
- * them was taken from that one, shared by their sizes. Lengths and turns are read at the knots of
- * the motion and in the middle between them.
- *
- * @param wanted Where the additions led the frame.
- * @param parts Every addition on this frame, each in axes of its own.
- * @param during Seconds in which one of them lasts.
+ * Inspect both sides of cuts and extrema of the unrotated curves. The
+ * projection on a moving axis is sampled between these seconds as well.
  */
 export function takenFrames(
   context: IMeasureContext,
-  { place, attitude }: Pick<AutoMovieKinematicsBaseChecking.IWanted, "place" | "attitude">,
   parts: readonly IAddedFrame[],
-  during: IAutoMovieMotionInterval,
-): readonly ITaken[] | string {
+): readonly (ITaken | { readonly addition: number; readonly missing: string })[] {
   const { frame } = parts[0]!;
-  const curves: readonly IAutoMovieStagedCurve[] = [place, attitude].filter(
-    (curve) => curve !== null,
-  );
-  const start: number = Math.max(
-    during.start,
-    ...curves.map(({ times }) => times[0]!),
-  );
-  const end: number = Math.min(during.end, ...curves.map(curveEnd));
-  if (start > end) return [];
-  const interval: IAutoMovieMotionInterval = { start, end };
-  const asked: readonly IAutoMovieResolvedFrame[] = [
-    frame,
-    ...parts.map(({ seen }) => seen),
-  ];
+  const interval: IAutoMovieMotionInterval = {
+    start: parts.reduce((s, part) => Math.min(s, part.interval.start), Infinity),
+    end: parts.reduce((s, part) => Math.max(s, part.interval.end), -Infinity),
+  };
+  const asked = [frame, ...parts.map(({ seen }) => seen)];
   const player: IFramePlayer = prepareFramePlayer(context, asked);
-  const knots: readonly number[] = [
-    ...parts.flatMap(({ seen }) => cutFrames(context.motion, seen, frame, interval)),
+  const goals = new Set<IAutoMovieStagedCurve>();
+  for (const { wanted } of parts)
+    for (const { place, attitude } of wanted) {
+      if (place) goals.add(place);
+      if (attitude) goals.add(attitude);
+    }
+  const knots = new Set<number>([
+    interval.start, interval.end,
     ...trackKnots(context.tracks, asked),
-    ...[...curves, ...parts.flatMap(({ move, turn }) => [move, turn])].flatMap((
-      curve,
-    ) => curveKnots(curve, interval)),
-  ].filter((one) => one > start && one < end);
-  const cuts: readonly number[] = [
-    start,
-    ...[...new Set(knots)].sort((a, b) => a - b),
-    end,
+    ...asked.flatMap((one) => cutFrames(context.motion, WORLD, one, interval)),
+    ...[...goals].flatMap((one) => shiftSeconds(one, interval)),
+    ...parts.flatMap(({ move, turn, interval: own }) => [
+      own.start, own.end, ...shiftSeconds(move, own), ...shiftSeconds(turn, own),
+    ]),
+  ]);
+  const cuts = [...knots].filter((at) => interval.start <= at && at <= interval.end)
+    .sort((a, b) => a - b);
+  const missing = new Map<number, string>();
+  const found = parts.map(({ addition }) => ({
+    move: { addition, size: 0, taken: 0 },
+    turn: { addition, size: 0, taken: 0 },
+  }));
+  for (const [index, second] of cuts.entries()) {
+    if (index > 0) {
+      const from = cuts[index - 1]!;
+      const middle = from + (second - from) / 2;
+      if (from < middle && middle < second) inspect(middle, "right");
+      inspect(second, "left");
+    }
+    if (
+      index + 1 < cuts.length ||
+      parts.some((one) => one.interval.start === second && one.interval.end === second)
+    )
+      inspect(second, "right");
+  }
+  return [
+    ...found.flatMap(({ move, turn }) => [move, turn]),
+    ...Array.from(missing, ([addition, reason]) => ({ addition, missing: reason })),
   ];
-  const seconds: readonly number[] = cuts.flatMap((one, index) => (index === 0
-    ? [one]
-    : [(cuts[index - 1]! + one) / 2, one]));
 
-  const found: Record<"move" | "turn", { taken: number; size: number }>[] = parts.map(
-    () => ({
-      move: { taken: 0, size: 0 },
-      turn: { taken: 0, size: 0 },
-    }),
-  );
-  for (const second of seconds) {
-    const side: AutoMovieCompilerSide = second === start ? "right" : "left";
-    const placed = player.place(asked, second, side);
-    if ("type" in placed) return placed.missing;
-    const [now, ...axes] = placed.map(({ at }) => at);
-    const lacks: Record<"move" | "turn", IAutoMovieVector3 | null> = {
-      move: place && AutoMovieGeometryVector3.subtract(readVectorCurve(place, second, side), now!.position),
-      turn: attitude && turnBetween(now!.rotation, readAttitude(attitude, second, side)),
-    };
+  function inspect(second: number, side: AutoMovieCompilerSide): void {
+    const active = parts.flatMap((part, index) => {
+      if (!holdsAt(part.interval, second, side)) return [];
+      const shift = (curve: IAutoMovieStagedCurve) =>
+        coversShift(curve, second, side)
+          ? readVectorCurve(curve, second, side)
+          : null;
+      const move = shift(part.move);
+      const turn = shift(part.turn);
+      if (!move && !turn) return [];
+      return [{ part, index, move, turn }];
+    });
+    if (active.length === 0) return;
+    const frames = active.length === parts.length
+      ? asked
+      : [frame, ...active.map(({ part }) => part.seen)];
+    const placed = player.place(frames, second, side);
+    if ("type" in placed) {
+      for (const { part } of active) missing.set(part.addition, placed.missing);
+      return;
+    }
+    const now = placed[0]!.at;
     for (const kind of ["move", "turn"] as const) {
-      const lack: IAutoMovieVector3 | null = lacks[kind];
-      const added: readonly IAutoMovieVector3[] = parts.map((one, number) =>
-        AutoMovieGeometryQuaternion.rotateVector(
-          axes[number]!.rotation,
-          readVectorCurve(one[kind], second, side),
-        ),
+      const field = kind === "move" ? "place" : "attitude";
+      const sizes = active.map((one) =>
+        one[kind] ? AutoMovieGeometryVector3.length(one[kind]) : 0,
       );
-      const whole: number = added.reduce(
-        (total, one) => total + AutoMovieGeometryVector3.length(one),
-        0,
+      const whole = sizes.reduce((sum, size) => sum + size, 0);
+      if (whole === 0) continue;
+      const joint = [...goals].filter(
+        (curve) => curve.kind === field && coversShift(curve, second, side),
       );
-      for (const [number, one] of added.entries()) {
-        const size: number = AutoMovieGeometryVector3.length(one);
-        if (size === 0) continue;
-        const most = found[number]![kind];
+      const lacks = new Map<IAutoMovieStagedCurve, IAutoMovieVector3>();
+      for (const [number, { part, index, [kind]: added }] of active.entries()) {
+        const size = sizes[number]!;
+        if (!added || size === 0) continue;
+        const most = found[index]![kind];
         most.size = Math.max(most.size, size);
-        if (lack !== null)
-          most.taken =
-            Math.max(most.taken, Math.min(size, Math.max(0, AutoMovieGeometryVector3.dot(lack, one)) / whole));
+        const own = part.wanted.find(
+          (one) => one[field] && coversShift(one[field], second, side),
+        );
+        const goal = own?.[field] ??
+          (part.wanted.length === 0 && joint.length === 1 ? joint[0] : null);
+        if (!goal) {
+          missing.set(
+            part.addition,
+            kind === "move"
+              ? "place to which the additions led this frame"
+              : "attitude to which the additions led this frame",
+          );
+          continue;
+        }
+        let lack = lacks.get(goal);
+        if (!lack) {
+          lack = kind === "move"
+            ? AutoMovieGeometryVector3.subtract(readVectorCurve(goal, second, side), now.position)
+            : turnBetween(now.rotation, readAttitude(goal, second, side));
+          lacks.set(goal, lack);
+        }
+        const vector = AutoMovieGeometryQuaternion.rotateVector(
+          placed[number + 1]!.at.rotation,
+          added,
+        );
+        const loss = Math.max(0, AutoMovieGeometryVector3.dot(lack, vector)) /
+          whole;
+        most.taken = Math.max(most.taken, Math.min(size, loss));
       }
     }
   }
-  return parts.flatMap(({ addition }, number) => [
-    { addition, ...found[number]!.move },
-    { addition, ...found[number]!.turn },
-  ]);
 }
 
 /** The turn from one attitude to another in the axes of the world, degrees. */

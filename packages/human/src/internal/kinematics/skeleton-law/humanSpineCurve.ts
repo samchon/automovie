@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
@@ -29,11 +32,15 @@ export function humanSpineCurve(
     if (share <= HUMAN_LUMBAR_SHARE)
       return arc(0, lower * share / HUMAN_LUMBAR_SHARE, share);
     const rest: number = share - HUMAN_LUMBAR_SHARE;
-    const [along, ahead] = arc(lower, upper * rest / (1 - HUMAN_LUMBAR_SHARE), rest);
+    const [along, ahead] = arc(
+      lower,
+      upper * rest / (1 - HUMAN_LUMBAR_SHARE),
+      rest,
+    );
     return [bend[0] + along, bend[1] + ahead];
   }
   const [endAlong, endAhead]: IPlanePoint = at(1);
-  const size: number = endAlong ** 2 + endAhead ** 2;
+  const size: number = endAlong * endAlong + endAhead * endAhead;
   const way: AutoMovieVector3Tuple = V.sub(neck, pelvis);
   // Forward across the way, as long as the way.
   const across: AutoMovieVector3Tuple = V.scale(
@@ -58,6 +65,11 @@ type IPlanePoint = readonly [along: number, ahead: number];
 /** Way from the start of an arc to its end. */
 function arc(from: number, turn: number, length: number): IPlanePoint {
   const half: number = turn / 2;
-  const chord: number = half === 0 ? length : length * Math.sin(half) / half;
-  return [chord * Math.cos(from + half), chord * Math.sin(from + half)];
+  const chord: number = half === 0
+    ? length
+    : length * AutoMovieGeometryMath.sin(half) / half;
+  return [
+    chord * AutoMovieGeometryMath.cos(from + half),
+    chord * AutoMovieGeometryMath.sin(from + half),
+  ];
 }

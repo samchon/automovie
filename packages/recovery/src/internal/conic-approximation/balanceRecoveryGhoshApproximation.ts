@@ -3,6 +3,7 @@ import type {
   IAutoMovieCurveDomain,
   IAutoMovieGhoshConicApproximationBalance,
   IAutoMovieGhoshConicApproximationDisplacement,
+  IAutoMovieRootSearch,
 } from "@automovie/interface";
 
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
@@ -12,7 +13,7 @@ import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshAppro
  *
  * Initial source nodes bracket the witnessed displacement peaks.
  * Golden-section refinement locates each peak between nodes; its source
- * coordinate then joins the coefficient bisection, and the two signed lobes
+ * coordinate then joins the search of the weight, and the two signed lobes
  * are balanced again. This is the extrema and equioscillation criterion of
  * Ghosh et al. (2007), sections 3.2-3.3 and 6, without taking a fixed grid's
  * maximum for the supremum. Finite peak brackets still cannot certify that an
@@ -157,21 +158,22 @@ export function balanceRecoveryGhoshApproximation(
     witnesses.push({ t, coordinate: value });
   }
   for (let exchange: number = 0; exchange < maximumExchanges; ++exchange) {
-    let left: number = bounds.lower;
-    let right: number = bounds.upper;
-    const el: ILobeBalance | undefined = imbalance(left);
-    const er: ILobeBalance | undefined = imbalance(right);
+    const el: ILobeBalance | undefined = imbalance(bounds.lower);
+    const er: ILobeBalance | undefined = imbalance(bounds.upper);
     if (el === undefined || er === undefined) return undefined;
-    const numericalConic: boolean = Math.max(el.maximum, er.maximum) <=
-      roundoffMm;
-    if (!numericalConic && el.signedSum * er.signedSum > 0) return undefined;
-    let rho: number = (left + right) / 2;
-    while (!numericalConic && rho > left && rho < right) {
-      const error: ILobeBalance | undefined = imbalance(rho);
-      if (error === undefined) return undefined;
-      if (error.signedSum * el.signedSum > 0) left = rho;
-      else right = rho;
-      rho = (left + right) / 2;
+    let rho: number = (bounds.lower + bounds.upper) / 2;
+    if (Math.max(el.maximum, er.maximum) > roundoffMm) {
+      if (Math.sign(el.signedSum) * Math.sign(er.signedSum) > 0)
+        return undefined;
+      const found: IAutoMovieRootSearch["value"] = AutoMovieGeometryMath.bracketedRootSearch(
+        (at: number): number | null => imbalance(at)?.signedSum ?? null,
+        bounds.lower,
+        bounds.upper,
+        Number.EPSILON,
+      ).value;
+      if (typeof found === "number") rho = found;
+      else if (found.type === "limit") rho = found.at;
+      else return undefined;
     }
     const measured: ILobeBalance | undefined = imbalance(rho);
     if (measured === undefined) return undefined;

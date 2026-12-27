@@ -94,7 +94,10 @@ export function declareSkirt(
       ? [{ below: { plus: { hipDrop: 1 / 2 } } }]
       : SIDES.flatMap((side) => [
           { below: { plus: { [`back.${side}.waistArc`]: mouths.back.below } } },
-          { when: darted(face, side, true), below: { plus: { [`back.${side}.depth`]: 1 } } },
+          {
+            when: darted(face, side, true),
+            below: { plus: { [`back.${side}.depth`]: 1 } },
+          },
         ]);
   const pockets = (face: Face): readonly ReturnType<typeof skirtPocket>[] => {
     const depth: number | undefined = draft.pockets?.[face];
@@ -405,7 +408,6 @@ export function declareSkirt(
       ...limits,
       ...(draft.pockets === undefined ? [] : mouths.limits),
       ...garmentLimits("block", block, ["back"], { above: 0, reason: "the back has a length over the hip" }),
-      ...garmentLimits("block", block, ["raise"], { reason: "a share is a finite number" }),
       ...garmentLimits("block.side", block.side, ["above", "below"], {
         above: 0,
         below: 1,

@@ -1,7 +1,5 @@
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 
-type Dimension = AutoMovieArchetypeStorage.Dimension;
-
 /** The sizes of the parts that one piece of storage has. */
 export function storageSizes(
   form: Readonly<AutoMovieArchetypeStorage.IForm>,
@@ -42,3 +40,5 @@ export function storageSizes(
     ...having(front !== "drawers" && form.shelves === "hat", "shelfHeight"),
   ];
 }
+
+type Dimension = AutoMovieArchetypeStorage.Dimension;

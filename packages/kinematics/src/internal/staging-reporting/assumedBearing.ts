@@ -7,9 +7,9 @@ import type {
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { frameParts } from "../motion-measuring/frameParts";
 import type { IStatementTime } from "./IStatementTime";
-import { askedTime } from "./askedTime";
+import type { askedTime } from "./askedTime";
 import { keptSeconds } from "./keptSeconds";
-import { statementsAt } from "./statementsAt";
+import type { prepareStatementsAt } from "./prepareStatementsAt";
 
 /**
  * Tell what bears a body when a goal is met or a relation begins, where nobody stated it.
@@ -19,18 +19,19 @@ import { statementsAt } from "./statementsAt";
  * was before. That end of which the statement itself speaks is no question.
  */
 export function assumedBearing(
-  context: IMeasureContext,
+  context: Pick<IMeasureContext, "schedule" | "staging">,
   number: number,
   reads: IAutoMovieResolvedReads,
+  time: ReturnType<typeof askedTime>,
+  statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumedBearing[] {
   const { schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { type } = resolved.statement;
-  if (type !== "goal" && type !== "relation") return [];
-  const time = askedTime(context, resolved);
-  if (typeof time === "string") return [];
-  const second: number = time.interval.start;
-  const holding: readonly IStatementTime[] = statementsAt(context, second);
+  if ((type !== "goal" &&
+    type !== "relation") || typeof time === "string")
+    return [];
+  const holding: readonly IStatementTime[] = statementsAt(time.interval.start);
   const moved: ReadonlySet<number> = new Set(
     reads.statements[number]!.may.map(({ body }) => body),
   );
@@ -48,7 +49,7 @@ export function assumedBearing(
         one.frames.flatMap(frameParts).some(
           (part) => part.type !== "derived" && part.body === body && part.site === site,
         );
-      return !names(resolved) && !holding.some((one) => one.resolved.statement.type === "relation" && names(one.resolved) && !isKept(one, seconds));
+      return !names(resolved) && !holding.some((one) => one.resolved.statement.type === "relation" && names(one.resolved) && !isKept(one, seconds, time.interval.start));
     };
     const ends: readonly string[] = bearing.filter(isOpen).map(
       (end) => rig.rig.ends![end]!.id,
@@ -60,14 +61,14 @@ export function assumedBearing(
   });
 }
 
-/** Whether a relation only keeps, in some direction, what was there before it began. */
+/** Whether a relation only keeps, in some direction, a position read before the question. */
 function isKept(
-  { interval, resolved }: IStatementTime,
+  { resolved }: IStatementTime,
   seconds: Float64Array,
+  at: number,
 ): boolean {
-  return keptSeconds(resolved, seconds, interval.start).some(
-    (second) => second < interval.start,
-  );
+  // A rested direction is chosen by the solve. Count it as present, never as an earlier reading.
+  return keptSeconds(resolved, seconds, at).some((second) => second < at);
 }
 
 /** Whether a statement places the root of a body. */

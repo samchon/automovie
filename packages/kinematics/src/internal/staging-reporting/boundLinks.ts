@@ -39,6 +39,9 @@ export function boundLinks(
       one.least[axis] - other.most[axis],
       other.least[axis] - one.most[axis],
     );
-    return Math.sqrt(gap("x") ** 2 + gap("y") ** 2 + gap("z") ** 2);
+    const x: number = gap("x");
+    const y: number = gap("y");
+    const z: number = gap("z");
+    return Math.sqrt(x * x + y * y + z * z);
   };
 }

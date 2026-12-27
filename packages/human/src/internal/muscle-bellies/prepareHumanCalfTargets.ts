@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDrivenCurve,
@@ -53,9 +56,12 @@ export function prepareHumanCalfTargets(skin: {
   jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
   restFrames?: Readonly<Partial<Record<string, IHumanRestAngles>>>;
   accuracy: number;
-}, shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(skin)): IAutoMovieMeshMorphTarget[] {
+}, shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(
+  skin,
+)): IAutoMovieMeshMorphTarget[] {
   return (["left", "right"] as const).flatMap(
-    (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side, shape),
+    (side: "left" | "right"): IAutoMovieMeshMorphTarget[] =>
+      legOf(skin, side, shape),
   );
 }
 
@@ -69,11 +75,11 @@ function legOf(
   const [ankle, knee, toes]: AutoMovieVector3Tuple[] = (
     ["Foot", "LowerLeg", "Toes"] as const
   ).map((part): AutoMovieVector3Tuple => jointPositions.get(`${side}${part}`)!);
-  const length: number = Math.hypot(...V.sub(knee!, ankle!));
+  const length: number = V.norm(V.sub(knee!, ankle!));
   const up: AutoMovieVector3Tuple = V.scale(V.sub(knee!, ankle!), 1 / length);
   const toe: AutoMovieVector3Tuple = V.sub(toes!, ankle!);
   const ahead: AutoMovieVector3Tuple = V.sub(toe, V.scale(up, V.dot(toe, up)));
-  const front: AutoMovieVector3Tuple = V.scale(ahead, 1 / Math.hypot(...ahead));
+  const front: AutoMovieVector3Tuple = V.scale(ahead, 1 / V.norm(ahead));
   // +X forward crossed with +Y up is +Z, the right side's outside.
   const out: AutoMovieVector3Tuple = V.scale(V.cross(front, up), sign);
 
@@ -89,7 +95,12 @@ function legOf(
     const at: number = V.dot(from, up) / length;
     const x: number = V.dot(from, out);
     const z: number = V.dot(from, front);
-    if (at < 0.015 || at > 1 || Math.hypot(x, z) > 0.31 * length) continue;
+    if (
+      at < 0.015 ||
+      at > 1 ||
+      AutoMovieGeometryMath.hypot(x, z) > 0.31 * length
+    )
+      continue;
     samples.push({ v, at, x, z });
   }
 
@@ -138,7 +149,7 @@ function legOf(
     if (at <= ANKLE || at >= KNEE) continue;
     const [cx, cz, rx, rz]: number[] = sectionAt(at);
     const [u, w]: number[] = [(x - cx!) / rx!, (z - cz!) / rz!];
-    const reach: number = Math.hypot(u!, w!);
+    const reach: number = AutoMovieGeometryMath.hypot(u!, w!);
     if (reach < 0.2) continue;
     const [a, b]: number[] = [u! / reach, w! / reach];
     const edge: number = rampBetween(ANKLE, 0.24, at) *
@@ -155,7 +166,7 @@ function legOf(
         edge *
         Math.min(rx!, rz!) *
         rampBetween(0.82, -0.18, b!) *
-        (0.26 + 0.74 * Math.exp(-height * height)),
+        (0.26 + 0.74 * AutoMovieGeometryMath.exp(-height * height)),
     });
   }
 
@@ -185,7 +196,8 @@ function legOf(
 
   const shift: Float64Array = new Float64Array(positions.length);
   const leastShift: number = leastHumanShift(skin.accuracy);
-  const ankleRest: number = skin.restFrames?.[`${side}Foot`]?.flexion?.neutral ?? 0;
+  const ankleRest: number = skin.restFrames?.[`${side}Foot`]?.flexion?.neutral ??
+    0;
   return HUMAN_CALF_BELLIES.map((
     belly: IHumanMuscleBelly,
   ): IAutoMovieMeshMorphTarget => {
@@ -232,7 +244,8 @@ function anchorEffortAtRest(
   rest: number,
 ): IAutoMovieDrivenCurve {
   const first: IAutoMovieDrivenCurvePoint = curve.points[0]!;
-  const last: IAutoMovieDrivenCurvePoint = curve.points[curve.points.length - 1]!;
+  const last: IAutoMovieDrivenCurvePoint = curve.points[curve.points.length -
+    1]!;
   if (rest >= last.source) return curve;
   return {
     points: [
@@ -252,7 +265,7 @@ function transfer(belly: IHumanMuscleBelly, point: IPoint): number {
   return (
     point.edge *
     (gain + flank * point.a * point.a) *
-    Math.exp(-0.77 * (x * x + z * z)) *
+    AutoMovieGeometryMath.exp(-0.77 * (x * x + z * z)) *
     liftHumanMuscleBelly(belly, point.extent, point.at)
   );
 }

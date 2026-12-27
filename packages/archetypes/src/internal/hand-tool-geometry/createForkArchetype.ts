@@ -33,9 +33,13 @@ export function createForkArchetype(
     difference(blade, quantity("tineLength")),
     blade,
   );
-  const handle = declareToolHandle(difference(quantity("length"), blade), colors.handle, {
-    steel: true,
-  });
+  const handle = declareToolHandle(
+    difference(quantity("length"), blade),
+    colors.handle,
+    {
+      steel: true,
+    },
+  );
   return {
     type: "model",
     id: params.id ?? "tool",

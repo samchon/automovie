@@ -185,13 +185,17 @@ describe("tessellateParametricAtlas64", () => {
     [["left", "right"], 12, 9],
     "reversed restrictions retain both occurrences",
   );
-  const reversedNormalZ: number = -0.89;
-  assert.ok(
-    reversedMesh.mesh.normals!.some(
-      (value, index) => index % 3 === 2 && value < reversedNormalZ,
-    ),
-    "reversed chart reverses its normal fan",
-  );
+  // The chart rises 500 over 1000 along u and now runs back along v: (1000, 0, 500) x (0, -1000, 0).
+  const reversedNormal: number[] = [1 / Math.sqrt(5), 0, -2 / Math.sqrt(5)];
+  const { positions, normals } = reversedMesh.mesh;
+  for (let vertex = 0; vertex < reversedMesh.counts.vertices; vertex++)
+    if (positions[3 * vertex]! > 1)
+      reversedNormal.forEach((value, axis) =>
+        assert.ok(
+          Math.abs(normals![3 * vertex + axis]! - value) < 1e-15,
+          "reversed chart reverses its normal fan",
+        ),
+      );
 
   const finiteConflict = changeEdge(left, 1, {
     sample: (phase) => {

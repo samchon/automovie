@@ -1,4 +1,5 @@
-import { decodeSrgb } from "./decodeSrgb";
+import { SRGB_BYTE_LIGHT } from "./SRGB_BYTE_LIGHT";
+import { SRGB_BYTE_PQ_CODES } from "./SRGB_BYTE_PQ_CODES";
 import { encodeDeepTransfer } from "./encodeDeepTransfer";
 
 /**
@@ -28,12 +29,29 @@ export function packSrgbBytesToDeep(
     }
     return target;
   }
-  for (let src: number = 0, dst: number = 0; src < bytes.length; src += 4, dst += 8) {
-    const r: number = decodeSrgb(bytes[src]! / 255);
-    const g: number = decodeSrgb(bytes[src + 1]! / 255);
-    const b: number = decodeSrgb(bytes[src + 2]! / 255);
-    const a: number = bytes[src + 3]! / 255;
-    encodeDeepTransfer(r, g, b, a, encoding, target, dst);
+  if (encoding === "pq") {
+    for (let at: number = 0; at < bytes.length; ++at) {
+      const byte: number = bytes[at]!;
+      const code: number =
+        at % 4 === 3 ? byte * 257 : SRGB_BYTE_PQ_CODES[byte]!;
+      target[2 * at] = code & 255;
+      target[2 * at + 1] = code >>> 8;
+    }
+    return target;
   }
+  for (
+    let src: number = 0, dst: number = 0;
+    src < bytes.length;
+    src += 4, dst += 8
+  )
+    encodeDeepTransfer(
+      SRGB_BYTE_LIGHT[bytes[src]!]!,
+      SRGB_BYTE_LIGHT[bytes[src + 1]!]!,
+      SRGB_BYTE_LIGHT[bytes[src + 2]!]!,
+      bytes[src + 3]! / 255,
+      encoding,
+      target,
+      dst,
+    );
   return target;
 }

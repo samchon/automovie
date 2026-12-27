@@ -132,8 +132,16 @@ export function prepareRouteRoom(
       }
       const initialAround: number = core.reach + least();
       for (const { id, bounds, core: solid } of within!({
-        min: { x: x - initialAround, y: height - initialAround, z: z - initialAround },
-        max: { x: x + initialAround, y: height + initialAround, z: z + initialAround },
+        min: {
+          x: x - initialAround,
+          y: height - initialAround,
+          z: z - initialAround,
+        },
+        max: {
+          x: x + initialAround,
+          y: height + initialAround,
+          z: z + initialAround,
+        },
       })) {
         if (level && bounds.max.y - y <= step) continue;
         const limit: number = least();

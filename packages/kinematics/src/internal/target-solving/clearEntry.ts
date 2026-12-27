@@ -34,7 +34,12 @@ export function clearEntry(
   if (root || seconds[staging.bodies[body]!.from] !== second) return null;
   const start = near.bodies.find((one) => one.body === body);
   const placed = solved.bodies.find((one) => one.body === body);
-  if (!start || !placed || coordinates.every((i) => start.values[i] === placed.values[i])) return null;
+  if (
+    !start ||
+    !placed ||
+    coordinates.every((i) => start.values[i] === placed.values[i])
+  )
+    return null;
 
   // Require a common destination for the whole chain. A key, base or
   // independent approach has its own timing and cannot be replaced here.
@@ -44,7 +49,11 @@ export function clearEntry(
   let finish: number | undefined;
   let opposed: boolean = false;
   for (const i of coordinates) {
-    if (written(body, i) || wishedValue(here, seconds, second, body, i) !== null) return null;
+    if (
+      written(body, i) ||
+      wishedValue(here, seconds, second, body, i) !== null
+    )
+      return null;
     let next: number = Infinity;
     let value: number | null = null;
     for (const number of reads.bodies[body]!.coordinates[i]!) {
@@ -60,18 +69,26 @@ export function clearEntry(
       next = at;
       value = target;
     }
-    if (value === null || (finish !== undefined && next !== finish)) return null;
+    if (value === null || (finish !== undefined &&
+      next !== finish))
+      return null;
     finish = next;
     change[i] = value - start.values[i]!;
     if (change[i]! * (placed.values[i]! - start.values[i]!) < 0) opposed = true;
   }
   if (!opposed) return null;
 
-  const pairs = solids.pairs.flatMap((one) => one.statement === index ? [one.pair] : []);
+  const pairs = solids.pairs.flatMap((one) =>
+    one.statement === index ? [one.pair] : [],
+  );
   if (pairs.length === 0) return null;
   const places = new Float64Array(7 * solids.bodies.links.length);
   const place = (pose: IAutoMovieResolvedPose.IBody): boolean => {
-    const swept = timed.passes.sweepTree({ rig: staging.bodies[pose.body]!.rig, pose, want: {} });
+    const swept = timed.passes.sweepTree({
+      rig: staging.bodies[pose.body]!.rig,
+      pose,
+      want: {},
+    });
     if (!swept.success || swept.warnings?.length) return false;
     places.set(swept.value.frames, 7 * solids.first[pose.body]!);
     return true;
@@ -82,15 +99,27 @@ export function clearEntry(
     if (!pose || !place(pose)) return null;
   }
   if (solids.first[body]! < 0) return null;
-  const read = AutoMoviePhysicsClearance.prepare({ bodies: solids.bodies, pairs });
+  const read = AutoMoviePhysicsClearance.prepare({
+    bodies: solids.bodies,
+    pairs,
+  });
   const along = (share: number): IAutoMovieResolvedPose.IBody => ({
-    ...start, values: start.values.map((value, i) => value + share * change[i]!),
+    ...start,
+    values: start.values.map((value, i) => value + share * change[i]!),
   });
   const gap = (pose: IAutoMovieResolvedPose.IBody): number | null => {
     if (!place(pose)) return null;
     const found = read(places);
-    if (!found.success || found.warnings?.length || found.value.some((one) => !one.exact)) return null;
-    return found.value.reduce((least, one) => Math.min(least, one.distance), Infinity);
+    if (
+      !found.success ||
+      found.warnings?.length ||
+      found.value.some((one) => !one.exact)
+    )
+      return null;
+    return found.value.reduce(
+      (least, one) => Math.min(least, one.distance),
+      Infinity,
+    );
   };
   const { least } = statement.aim.within;
   const initial = gap(start);
@@ -101,7 +130,12 @@ export function clearEntry(
   if (distance === null || distance < required) return null;
   let low: number = 0;
   let high: number = 1;
-  for (let i = 0; i < request.rounds && distance - required > staging.staging.tolerance.distance; ++i) {
+  for (
+    let i = 0;
+    i < request.rounds &&
+      distance - required > staging.staging.tolerance.distance;
+    ++i
+  ) {
     const mid: number = (low + high) / 2;
     const trial = along(mid);
     const measured = gap(trial);

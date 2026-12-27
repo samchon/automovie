@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { sideWithin } from "../schedule-setting/sideWithin";
+import { curveEnd } from "../staged-motion/curveEnd";
 import type { IAddedLayer } from "./IAddedLayer";
 
 /**
@@ -35,7 +36,7 @@ export function sumAdded(
   for (const { body: other, coordinate, curve } of parts) {
     const [first, last]: readonly [number, number] = [
       curve.times[0]!,
-      curve.times.at(-1)!,
+      curveEnd(curve),
     ];
     const counts: boolean = seen === "left"
       ? first < second && second <= last

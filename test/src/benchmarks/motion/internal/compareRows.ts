@@ -1,18 +1,20 @@
+import { isDeepStrictEqual } from "node:util";
+
 import type { IMotionRow } from "../IMotionRow.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 
 /**
  * Judge one case of a workload over both versions.
  *
- * The newer version has to measure every case and find it as declared. The older one may have refused
- * the same input, or have no function for it: the case is then gained. Two
- * measured rows need equal hashes, whatever their size, and whatever the
- * workload itself compares.
+ * The newer version has to measure every case and may find nothing that the older one does not find
+ * as well. The older one may have refused the same input, or have no function for it: the case is
+ * then gained, and the newer one has to find it as declared. Two measured rows need equal hashes,
+ * whatever their size, and whatever the workload itself compares.
  *
  * @param read Loads the modules of the newer version for a workload that compares with them.
  */
 export function compareRows(
-  workload: Pick<IMotionWorkload, "required" | "compare">,
+  workload: Pick<IMotionWorkload, "required" | "compare" | "exact">,
   base: readonly IMotionRow[],
   head: readonly IMotionRow[],
   read: IMotionWorkload.IRead,
@@ -20,28 +22,34 @@ export function compareRows(
   const faults: string[] = [];
   if (head.length === 0) faults.push("the newer version reports nothing");
   if (base.length === 0) faults.push("the older version reports nothing");
+  const known: ReadonlySet<string> = new Set(base.flatMap(findingsOf));
   for (const row of head)
     if (row.outcome !== "measured")
       faults.push(`the newer version: ${row.outcome}`);
-    else if (Array.isArray(row.findings))
-      faults.push(`the newer version finds ${row.findings.length} things that are not as declared`);
+  for (const finding of new Set(head.flatMap(findingsOf)))
+    if (!known.has(finding))
+      faults.push(`only the newer version finds ${finding}`);
   const measured: IMotionRow[] = [...base, ...head].filter(
     (row: IMotionRow): boolean => row.outcome === "measured",
   );
   for (const row of measured)
     for (const field of ["inputHash", ...workload.required(row)])
-      if (!isPresent(row[field])) faults.push(`a measured row has no ${field}`);
-  const hashes: Set<string> = new Set(
-    measured.flatMap((row: IMotionRow): string[] =>
-      Object.keys(row).filter((name: string): boolean => name.endsWith("Hash")),
-    ),
-  );
-  for (const name of hashes)
-    if (
+      if (!isPresent(row[field], field))
+        faults.push(`a measured row has no ${field}`);
+  for (const name of new Set(measured.flatMap(Object.keys)))
+    if (measured.some((row) => !Object.hasOwn(row, name)))
+      faults.push(`a measured row has no ${name}`);
+    else if (
+      name.endsWith("Hash") &&
       new Set(measured.map((row: IMotionRow): unknown => row[name])).size !==
       1
     )
       faults.push(`${name} differs`);
+  if (
+    workload.exact &&
+    measured.some((row) => !isDeepStrictEqual(row.findings, measured[0]!.findings))
+  )
+    faults.push("ordered findings differ");
   const lacking: IMotionRow[] = base.filter(
     (row: IMotionRow): boolean => row.outcome !== "measured",
   );
@@ -83,11 +91,26 @@ export declare namespace compareRows {
   }
 }
 
+/** Name what a measured row finds by its place and what is asked there, since the amount may differ. */
+function findingsOf(row: IMotionRow): readonly string[] {
+  if (row.outcome !== "measured" || !Array.isArray(row.findings)) return [];
+  return row.findings.map((finding: unknown): string => {
+    if (typeof finding !== "object" || finding === null) return String(finding);
+    const { path, expected } = finding as { path?: unknown; expected?: unknown };
+    return path === undefined
+      ? JSON.stringify(finding)
+      : `${String(path)}: ${String(expected)}`;
+  });
+}
+
 /** A field with a value, whose times are times. */
-function isPresent(value: unknown): boolean {
+function isPresent(value: unknown, field: string): boolean {
   if (value === undefined || value === null) return false;
+  if (field === "timing" && typeof value !== "object") return false;
   if (typeof value !== "object") return true;
   const { wallMs, cpuMs, frames } = value as Record<string, unknown>;
+  if ((field === "timing" || wallMs !== undefined || cpuMs !== undefined) &&
+      (wallMs === undefined || cpuMs === undefined)) return false;
   return [wallMs, cpuMs].every((time: unknown): boolean =>
     time === undefined || typeof time === "number" && Number.isFinite(time) && time >= 0) && frames !== 0;
 }

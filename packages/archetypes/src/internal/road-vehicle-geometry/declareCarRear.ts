@@ -15,6 +15,7 @@ import type { ICarLayout } from "./ICarLayout";
 import { carRearLamps } from "./carRearLamps";
 import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
+import { grooveCarSide } from "./grooveCarSide";
 import { outlineCarArch } from "./outlineCarArch";
 import { outlineCarDoorEnd } from "./outlineCarDoorEnd";
 import { shiftCarAnchor } from "./shiftCarAnchor";
@@ -122,10 +123,7 @@ function boot(l: ICarLayout): ICarGroup {
     { left: "boot-left", right: "boot-right" },
     inner,
     rim,
-    () => [
-      ...outlineCarDoorEnd(l),
-      ...(lidded ? [] : [{ x: z.back, y: rim }]),
-    ],
+    () => [...outlineCarDoorEnd(l), ...(lidded ? [] : [{ x: z.back, y: rim }])],
   );
   const deck = declareCarDeck({
     id: "boot",
@@ -253,12 +251,20 @@ function room(l: ICarLayout): ICarGroup {
     z.back,
     eaves,
     (sign) => {
-      const front =
-        !l.body.sliding || sign === l.side
-          ? z.cab
-          : difference(z.cab, l.d.sideDoorWidth);
+      if (!l.body.sliding || sign === l.side)
+        return [
+          { x: z.cab, y: floor },
+          { x: z.cab, y: eaves },
+        ];
+      const front = difference(z.cab, l.d.sideDoorWidth);
+      const groove = grooveCarSide(l);
+      const end = difference(front, groove.length);
       return [
         { x: front, y: floor },
+        { x: front, y: groove.foot },
+        { x: end, y: groove.foot },
+        { x: end, y: groove.head },
+        { x: front, y: groove.head },
         { x: front, y: eaves },
       ];
     },

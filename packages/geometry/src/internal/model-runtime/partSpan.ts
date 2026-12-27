@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { dot } from "../vectors/vector3";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Project the local geometry against the transposed linear part, preserving nonuniform scales. */
 export function partSpan(

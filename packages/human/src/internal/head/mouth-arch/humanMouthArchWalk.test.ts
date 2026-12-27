@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -35,7 +36,7 @@ test("every chord keeps to the curve within the accuracy", () => {
         const [x, y] = [to.lateral - from.lateral, to.depth - from.depth];
         for (const share of [0.25, 0.5, 0.75]) {
           const at: IHumanMouthArchStep = humanMouthArchFrame(ARCH, from.origin + share * (to.origin - from.origin), inset);
-          const away: number = Math.abs((at.lateral - from.lateral) * y - (at.depth - from.depth) * x) / Math.hypot(x, y);
+          const away: number = Math.abs((at.lateral - from.lateral) * y - (at.depth - from.depth) * x) / AutoMovieGeometryMath.hypot(x, y);
           // The greatest distance of a bend that changes along the chord lies beside its middle.
           assert.ok(away <= 1.5 * accuracy, `${away} mm at ${at.lateral}`);
         }
@@ -59,8 +60,8 @@ test("an arch runs straight back at its end, and an inset curve goes on there", 
   assert.deepEqual([along, out], [[0, -1], [1, 0]]);
   const line: IHumanMouthArchPoint[] = humanMouthArchLine(ARCH, 3, 0.03);
   const length: number = line.slice(1).reduce((sum, { lateral, depth }, i) =>
-    sum + Math.hypot(lateral - line[i]!.lateral, depth - line[i]!.depth), 0);
+    sum + AutoMovieGeometryMath.hypot(lateral - line[i]!.lateral, depth - line[i]!.depth), 0);
   const [end, past] = humanMouthArchWalk(ARCH, [length, length + 5], 3, 0.03) as [IHumanMouthArchStep, IHumanMouthArchStep];
-  assert.ok(Math.abs(Math.hypot(past.lateral - end.lateral, past.depth - end.depth) - 5) < 1e-9);
+  assert.ok(Math.abs(AutoMovieGeometryMath.hypot(past.lateral - end.lateral, past.depth - end.depth) - 5) < 1e-9);
   assert.ok(past.depth < end.depth - 4.9);
 });

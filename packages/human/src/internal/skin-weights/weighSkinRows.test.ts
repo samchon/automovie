@@ -1,11 +1,16 @@
 import {
-  AutoMovieGeometryMeshRayQueryOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { HUMAN_TWIST_SEGMENTS } from "../body-rig/HUMAN_TWIST_SEGMENTS";
+import type { IHumanTwistSegment } from "../body-rig/IHumanTwistSegment";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import { prepareTwistShares } from "./prepareTwistShares";
 import { weighSkinRows } from "./weighSkinRows";
@@ -21,7 +26,7 @@ function tube(radius: number = 0.1): { positions: number[]; indices: number[] } 
   for (let r: number = 0; r < RINGS; ++r)
     for (let k: number = 0; k < AROUND; ++k) {
       const angle: number = (2 * Math.PI * k) / AROUND;
-      positions.push((2 * r) / (RINGS - 1), radius * Math.cos(angle), radius * Math.sin(angle));
+      positions.push((2 * r) / (RINGS - 1), radius * AutoMovieGeometryMath.cos(angle), radius * AutoMovieGeometryMath.sin(angle));
       if (r === 0) continue;
       const [a, b] = [AROUND * r + k, AROUND * r + ((k + 1) % AROUND)];
       indices.push(a - AROUND, b - AROUND, a, a, b - AROUND, b);
@@ -120,49 +125,6 @@ describe("weighSkinRows", (): void => {
     assert.ok(Math.abs(middle.get("near")! - middle.get("far")!) < 1e-9);
     assert.equal(row(AROUND * 19).has("near"), false);
   });
-
-  test("builds one mesh ray caster and passes it to weighBones for identical weights", (): void => {
-    const { positions, indices } = tube();
-    const count: number = positions.length / 3;
-    let builds: number = 0;
-    let nearestCalls: number = 0;
-    let blockedCalls: number = 0;
-    const baseInput: Parameters<typeof weighSkinRows>[0] = {
-      positions,
-      indices,
-      palette: ["post", "boom", "near", "far"],
-      rest: REST,
-      parents: new Map([["post", null], ["boom", "post"]]),
-      helpers: [],
-      given: new Map(),
-      ends: new Map([["boom", [{ x: 1.95, y: 0, z: 0 }]]]),
-      held: new Map(),
-      plates: new Int32Array(count).fill(-1),
-    };
-    const reused = weighSkinRows({
-      ...baseInput,
-      createRayCaster: (mesh) => {
-        ++builds;
-        const inner = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh);
-        return {
-          ...inner,
-          nearest: (...args) => {
-            ++nearestCalls;
-            return inner.nearest(...args);
-          },
-          blocked: (...args) => {
-            ++blockedCalls;
-            return inner.blocked(...args);
-          },
-        };
-      },
-    });
-    assert.equal(builds, 1);
-    assert.ok(nearestCalls > 0);
-    assert.ok(blockedCalls > 0);
-    const direct = weighSkinRows(baseInput);
-    assert.deepEqual(reused, direct);
-  });
 });
 
 /** The weights of the vertices of a skin over a chain of bones that starts with the root. */
@@ -235,18 +197,18 @@ describe("weighSkinRows on other bodies", (): void => {
       for (let v: number = 0; v < positions.length; v += 3) {
         const [x, y, z] = [positions[v]! - 1, positions[v + 1]!, positions[v + 2]!];
         const turn: number = x > 1e-9 ? angle : x < -1e-9 ? 0 : angle / 2;
-        bent.push(1 + x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), z);
+        bent.push(1 + x * AutoMovieGeometryMath.cos(turn) - y * AutoMovieGeometryMath.sin(turn), x * AutoMovieGeometryMath.sin(turn) + y * AutoMovieGeometryMath.cos(turn), z);
       }
       return chain(
         { positions: bent, indices },
         [["trunk", null, 0.05, 0], ["arm", "trunk", 1, 0]],
-        [["arm", 1 + 0.95 * Math.cos(angle), 0.95 * Math.sin(angle)]],
+        [["arm", 1 + 0.95 * AutoMovieGeometryMath.cos(angle), 0.95 * AutoMovieGeometryMath.sin(angle)]],
       );
     });
     // The rings stand two radii apart. Heat `1 / d²` at one radius from the bone fades along the tube
     // to `3 - √8`, about a sixth, from ring to ring, so what the bend changes at the joint is 5e-3 of
     // a share three rings away and 9e-4 four rings away. The armpit ends where that is under 1e-3.
-    const armpit: number = Math.ceil(Math.log(1e-3) / Math.log(3 - Math.sqrt(8)));
+    const armpit: number = Math.ceil(AutoMovieGeometryMath.log(1e-3) / AutoMovieGeometryMath.log(3 - Math.sqrt(8)));
     for (let ring: number = 0; ring < RINGS; ++ring) {
       if (Math.abs(ring - 10) < armpit) continue;
       for (let k: number = 0; k < AROUND; ++k) {
@@ -254,6 +216,98 @@ describe("weighSkinRows on other bodies", (): void => {
         for (const other of others) assert.ok(Math.abs(other - low!) < 1e-3, `ring ${ring}: ${low} and ${other}`);
       }
     }
+  });
+});
+
+/** The vertices of a tube whose links turn about one axis, each by its own angle in degrees, and blend by the weights of its skin. */
+function turn(
+  body: ReturnType<typeof tube>, axis: IAutoMovieVector3, angles: Readonly<Record<string, number>>, helpers: readonly IHumanHelper[] = [],
+): number[] {
+  const count: number = body.positions.length / 3;
+  const joints: string[] = ["post", "boom", ...helpers.map(({ bone }) => bone)];
+  const row = weigh({ ...body, palette: joints, helpers, plates: new Int32Array(count).fill(-1) });
+  const rest: readonly IAutoMovieResolvedBone[] = [
+    ...REST,
+    ...helpers.map(({ bone, rest: { translation } }): IAutoMovieResolvedBone => ({
+      bone, localRotation: still, worldPosition: { ...translation, x: 1 + translation.x }, worldRotation: still,
+    })),
+  ];
+  const by = AutoMovieGeometryQuaternion.prepareAxisAngle(axis);
+  return AutoMovieGeometrySkinning.prepareSkinMesh({
+    ...body, normals: null, uvs: null,
+    skin: {
+      joints, method: "dual-quaternion", influences: joints.length,
+      boneIndices: Array.from({ length: count }, () => joints.map((_, slot) => slot)).flat(),
+      weights: Array.from({ length: count }, (_, v) => joints.map((joint) => row(v).get(joint) ?? 0)).flat(),
+    },
+  }, rest)(rest.map((bone) => ({ ...bone, worldRotation: by(angles[bone.bone] ?? 0) })));
+}
+
+describe("a limb that its weights move", (): void => {
+  const { atan2, cos, sin, tan } = AutoMovieGeometryMath;
+  const RADIAN: number = 180 / Math.PI;
+
+  test("a twisted limb keeps its thickness and turns ever farther towards its end", (): void => {
+    const TWIST: number = 90;
+    const body = tube(0.05);
+    const [{ fractions }] = HUMAN_TWIST_SEGMENTS as readonly [IHumanTwistSegment];
+    const helpers: IHumanHelper[] = fractions!.map((fraction, i) => twist(`twist${i}`, fraction));
+    const posed: number[] = turn(
+      body, { x: 1, y: 0, z: 0 }, Object.fromEntries(helpers.map(({ bone }, i) => [bone, TWIST * fractions![i]!])), helpers,
+    );
+    // Between two helpers `g` apart the blend strays from an even turn by at most `2 (tan(g/4) - g/4)`,
+    // and four rings from the joint the post still holds less than a thousandth.
+    const quarter: number = (TWIST * Math.max(...fractions!.slice(1).map((f, i) => f - fractions![i]!))) / 4 / RADIAN;
+    const stray: number = 2 * (tan(quarter) - quarter) * RADIAN + 1e-3 * TWIST;
+    for (let k: number = 0; k < AROUND; ++k) {
+      let before: number = 0;
+      for (let ring: number = 0; ring < RINGS; ++ring) {
+        const v: number = 3 * (AROUND * ring + k);
+        const [y, z, py, pz] = [body.positions[v + 1]!, body.positions[v + 2]!, posed[v + 1]!, posed[v + 2]!];
+        assert.ok(Math.abs(Math.sqrt(py * py + pz * pz) - 0.05) < 1e-9, `ring ${ring}`);
+        const angle: number = atan2(y * pz - z * py, y * py + z * pz) * RADIAN;
+        assert.ok(angle > before - 1e-9, `ring ${ring} turns by ${angle} after ${before}`);
+        before = angle;
+        const even: number = TWIST * Math.min(fractions!.at(-1)!, Math.max(fractions![0]!, body.positions[v]! - 1));
+        if (ring >= 14) assert.ok(Math.abs(angle - even) < stray, `ring ${ring} turns by ${angle} and not ${even}`);
+      }
+    }
+  });
+
+  // Segments ten, five and three and a third times as long as they are thick to each side: a slender limb, a stout one
+  // and one so short that the bend leaves it little skin to fold.
+  test.each([0.1, 0.2, 0.3])("a limb %d m thick to each side, bent by a right angle about its middle, keeps its volume, and its inner side does not fold over", (radius): void => {
+    // Let a flat section stand at `s` along the middle line and turn by `a` about the bend's centre on it.
+    // Its point `y` across lies at `s n(a) + y t(a)`, with `n` and `t` the turned axes. Straight lines join
+    // it to the next section, at `s'` and turned by `d` more. At the share `u` of the way the volume grows by
+    // `s' (u + (1 - u) cos d) - s ((1 - u) + u cos d)` times the area, and the part with `y` adds up to nothing
+    // over a symmetric section. Over `u` from 0 to 1 that is `(s' - s) (1 + cos d) / 2 = (s' - s) cos²(d/2)`.
+    // A bend that turns the points of one section differently, or presses it flat, holds another volume.
+    // A skin that lies off by its accuracy `e` all round a radius `r` holds `2 e / r` more or less, and no
+    // bend may do worse.
+    const body = tube(radius);
+    const posed: number[] = turn(body, { x: 0, y: 0, z: 1 }, { boom: 90 });
+    const at = (ring: number, k: number): [number, number] => [posed[3 * (AROUND * ring + k)]!, posed[3 * (AROUND * ring + k) + 1]!];
+    const angles: number[] = Array.from({ length: RINGS }, (_, ring): number => {
+      const [[ax, ay], [bx, by]] = [at(ring, AROUND / 2), at(ring, 0)];
+      return atan2(ax - bx, by - ay);
+    });
+    let flat: number = 0;
+    for (let ring: number = 1; ring < RINGS; ++ring) {
+      const [low, high] = [angles[ring - 1]!, angles[ring]!];
+      const half: number = cos((high - low) / 2);
+      flat += (1 - half * half) / (RINGS - 1);
+      const [[ax, ay], [bx, by]] = [at(ring - 1, 0), at(ring, 0)];
+      const middle: number = (low + high) / 2;
+      const onward: number = (bx - ax) * cos(middle) + (by - ay) * sin(middle);
+      assert.ok(onward > 0, `ring ${ring} lies ${onward} m past the one before it`);
+    }
+    const volume = (positions: number[]): number => AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology({
+      positions, indices: body.indices, normals: null, uvs: null, skin: null,
+    }).volume;
+    const kept: number = volume(posed) / volume(body.positions);
+    const off: number = kept - (1 - flat);
+    assert.ok(Math.abs(off) <= 2 * HUMAN_SKIN_ACCURACY / radius, `keeps ${kept} of its volume, ${off} off that of flat sections`);
   });
 });
 

@@ -4,8 +4,12 @@ import { test } from "vitest";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { ICurveWish } from "./ICurveWish";
+import type { IMomentAsking } from "./IMomentAsking";
+import type { IMomentGround } from "./IMomentGround";
 import type { IMomentPlan } from "./IMomentPlan";
 import { beginPlan } from "./beginPlan";
+import { prepareAsking } from "./prepareAsking";
+import { prepareGround } from "./prepareGround";
 import { readCurveWishes } from "./readCurveWishes";
 import { relaxCurves } from "./relaxCurves";
 import { solvePlan } from "./solvePlan";
@@ -20,12 +24,14 @@ const pass = (from: number, to: number, prefers: IAutoMovieResolvedDuration["pre
 /** Lay a staging, and solve its network once with the wishes that were read there. */
 function lay(moments: readonly IAutoMovieResolvedMoment[], durations: readonly IAutoMovieResolvedDuration[]): { readonly laid: Float64Array; readonly solved: Float64Array } {
   const props: AutoMovieKinematicsMomentTimes.IProps = { moments, durations, tolerance: TOLERANCE, events: [], wanted: [], cuts: [] };
-  const plan: IMomentPlan = beginPlan(props);
+  const ground: IMomentGround = prepareGround(props);
+  const plan: IMomentPlan = beginPlan(props, ground);
   const curves: readonly ICurveWish[] = durations.flatMap(({ prefers, ...duration }, index): readonly ICurveWish[] =>
     prefers !== null && typeof prefers !== "number" && prefers.type === "curve" ? [{ ...duration, index, curve: prefers }] : []);
-  const laid: Float64Array = relaxCurves(props, plan, curves);
+  const asking: IMomentAsking = prepareAsking(props, ground, plan);
+  const laid: Float64Array = relaxCurves(props, ground, plan, asking, curves);
   const wanted = Array.from(readCurveWishes(curves, plan, laid), ([duration, seconds]) => ({ duration, seconds }));
-  return { laid, solved: solvePlan({ ...props, wanted }, plan).seconds };
+  return { laid, solved: solvePlan({ ...props, wanted }, ground, plan, asking).seconds };
 }
 
 test("durations that nothing presses are laid where one solve puts them", (): void => {

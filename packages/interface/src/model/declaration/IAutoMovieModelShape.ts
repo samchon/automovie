@@ -1,4 +1,3 @@
-import type { IAutoMovieBoxShape } from "../IAutoMovieBoxShape";
 import type { IAutoMovieCapsuleShape } from "../IAutoMovieCapsuleShape";
 import type { IAutoMovieConeShape } from "../IAutoMovieConeShape";
 import type { IAutoMovieCylinderShape } from "../IAutoMovieCylinderShape";
@@ -7,6 +6,7 @@ import type { IAutoMovieSphereShape } from "../IAutoMovieSphereShape";
 import type { IAutoMovieModelShapeAssembly } from "./IAutoMovieModelShapeAssembly";
 import type { IAutoMovieModelShapeBar } from "./IAutoMovieModelShapeBar";
 import type { IAutoMovieModelShapeBlade } from "./IAutoMovieModelShapeBlade";
+import type { IAutoMovieModelShapeBox } from "./IAutoMovieModelShapeBox";
 import type { IAutoMovieModelShapeConvex } from "./IAutoMovieModelShapeConvex";
 import type { IAutoMovieModelShapeDome } from "./IAutoMovieModelShapeDome";
 import type { IAutoMovieModelShapeDrape } from "./IAutoMovieModelShapeDrape";
@@ -40,7 +40,7 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  */
 export type IAutoMovieModelShape =
   | IAutoMovieMeshGeometry
-  | IAutoMovieBoxShape
+  | IAutoMovieModelShapeBox
   | IAutoMovieSphereShape
   | IAutoMovieCapsuleShape
   | IAutoMovieCylinderShape

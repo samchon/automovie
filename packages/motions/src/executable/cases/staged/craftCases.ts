@@ -71,7 +71,7 @@ function painted(): IStagedCase {
   /** Once round in the paint, 12 mm about a place on the palette. */
   const dips = (n: number, from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => [
     propAct.leads(`to paint${n}`, from, tip, [[into(face, 0.012, 0.03, 0.03), 0.6], [into(face, 0.012, 0.03), 0.2]], POINTING),
-    propAct.rounds({ id: `dip${n}`, from: at(`to paint${n}/end`), end: tip, places: propAct.circle((x, z) => into(face, x, 0.03 + z), 0.012), count: 1, seconds: 0.8, hold: POINTING }),
+    propAct.rounds({ id: `dip${n}`, from: at(`to paint${n}/end`), end: tip, places: propAct.circle(shifted(face, { z: 0.03 }), 0.012, (place) => into(place, 0, 0)), count: 1, seconds: 0.8, hold: POINTING }),
     looks(`sees paint${n}`, from, face, 1.5), looks(`sees canvas${n}`, at(`dip${n}/end`), canvas, 1.6), seen.apart(tip, into(face, 0, 0.03), `dip${n}/end`, { most: 0.014 }),
   ];
   const strokes = (id: string, n: number, stops: Parameters<typeof propAct.leads>[3]): IAutoMovieStagingGroup => propAct.leads(id, at(`dip${n}/end`), tip, stops, POINTING);
@@ -156,7 +156,7 @@ const RADIUS: number = cylinder.bellyDiameter / 2;
 
 /** Half the metres of a mark across the near face of the clay, and how far the clay stands out in its middle. */
 const HALF: number = 0.02;
-const CHORD: number = Math.sqrt(RADIUS ** 2 - HALF ** 2);
+const CHORD: number = Math.sqrt(RADIUS * RADIUS - HALF * HALF);
 
 /** A stand ahead of the sculptor with its edge at the left, and clay on its disc. */
 function stand(): readonly IPlacedModel[] {

@@ -50,7 +50,11 @@ export function paintedMark<D extends string>(
   return {
     part: {
       id,
-      shape: { type: "sheet", outline, ...(holes === undefined ? {} : { holes }) },
+      shape: {
+        type: "sheet",
+        outline,
+        ...(holes === undefined ? {} : { holes }),
+      },
       color,
     },
     connection: { parent: { part, ...SIDES[side] }, child: { part: id } },

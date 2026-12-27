@@ -1,5 +1,13 @@
+import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
+
+import type { IGarmentRise } from "./IGarmentRise";
+import type { boxGarmentSheet } from "./boxGarmentSheet";
+
 /** What a point of the cloth touches in the pose that was read last. */
 export interface IGarmentTouch {
+  /** The same posed triangles and hierarchy that the point queries read. */
+  readonly surface: () => ISurface;
+
   /** Greatest extra reach in metres for varying thickness, for spatial exclusion only. */
   readonly extra?: number;
 
@@ -15,7 +23,7 @@ export interface IGarmentTouch {
    * point's own.
    *
    * @param place Receives the place and the unit normal out of the surface there.
-   *   A seventh slot receives the change in half thickness from the base.
+   *   A seventh slot receives the change in half thickness from the base, an eighth the face.
    * @returns The distance in metres, negative below the surface, and `Infinity`
    *   past a free edge.
    */
@@ -35,4 +43,20 @@ export interface IGarmentTouch {
     reach: number,
     place: Float64Array,
   ) => number;
+
+  /** Read which point of the surface stands farthest out through a flat triangle over it, as {@link IGarmentRise} tells. */
+  readonly rise: (
+    from: number,
+    triangle: ArrayLike<number>,
+    up: ArrayLike<number>,
+    reach: number,
+    out: Float64Array,
+  ) => number;
+}
+
+interface ISurface {
+  readonly positions: ArrayLike<number>;
+  readonly indices: Uint32Array;
+  readonly offsets: Float64Array | undefined;
+  readonly boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry>;
 }

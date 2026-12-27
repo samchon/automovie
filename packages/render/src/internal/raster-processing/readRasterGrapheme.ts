@@ -9,8 +9,13 @@ export function readRasterGrapheme(
   font: IAutoMovieRasterLabelFont,
 ): string | null {
   const lower: string = grapheme.toLowerCase();
-  for (const form of [grapheme, grapheme.normalize("NFC"), lower, lower.normalize("NFC")])
-    if ([...form].every((point: string): boolean => Object.hasOwn(font.glyphs, point)))
+  for (
+    const form of
+    [grapheme, grapheme.normalize("NFC"), lower, lower.normalize("NFC")]
+  )
+    if (
+      [...form].every((point: string): boolean => Object.hasOwn(font.glyphs, point))
+    )
       return form;
   return null;
 }

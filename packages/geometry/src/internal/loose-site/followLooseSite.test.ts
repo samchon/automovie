@@ -124,6 +124,22 @@ describe("Following a site through the changes of a loose part", (): void => {
     }
   });
 
+  test("an inserted point alone carries its site even after an adjacent triangle disappears", (): void => {
+    const inserted = change([one(0), one(1), one(2), one(3), [[0, 0.5], [1, 0.25], [2, 0.25]]],
+      [0, 1, 4, 1, 3, 2, 1, 2, 4, 2, 0, 4]);
+    const remaining = change([one(1), one(2), one(4)], [0, 1, 2]);
+    const [first, last] = followLooseSite(pair, [
+      { index: 0, weight: 0.5 }, { index: 1, weight: 0.25 }, { index: 2, weight: 0.25 },
+    ], [inserted, remaining]);
+    assert.ok(first && last);
+    assert.deepEqual(carriers(first), [4]);
+    assert.deepEqual([...first.points], [0, 1, 2, 4]);
+    assert.equal(first.weights[3], 1);
+    assert.deepEqual(carriers(last), [2]);
+    assert.equal(last.weights[2], 1);
+    near(placeOf(last), [0.25, 0.25, 0], 1e-15);
+  });
+
   test("a second cut finds the site where the first one left it", (): void => {
     const rest: readonly number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
     const half: ILooseBlock = change([one(0), one(1), one(2), [[0, 0.5], [1, 0.5]], [[0, 0.5], [2, 0.5]], [[0, 0.5], [1, 0.5]], [[0, 0.5], [2, 0.5]]], [0, 3, 4, 5, 1, 2, 5, 2, 6]);

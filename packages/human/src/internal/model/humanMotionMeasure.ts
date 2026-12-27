@@ -40,11 +40,18 @@ export function humanMotionMeasure(
     if (result.success) value[name] = result.value;
     else errors.push(...result.errors);
   }
-  for (const name of Object.keys(HUMAN_MEASURES) as (keyof typeof HUMAN_MEASURES)[]) {
+  for (
+    const name of
+    Object.keys(HUMAN_MEASURES) as (keyof typeof HUMAN_MEASURES)[]
+  ) {
     const row: IHumanMeasure = HUMAN_MEASURES[name];
     switch (row.type) {
       case "joint":
-        collect(name, { type: "standing", name: name as HumanMeasureOf<"joint">, positions });
+        collect(name, {
+          type: "standing",
+          name: name as HumanMeasureOf<"joint">,
+          positions,
+        });
         break;
       case "tape": {
         const key = row.field;
@@ -56,7 +63,11 @@ export function humanMotionMeasure(
         break;
       }
       case "head":
-        collect(name, { type: "head", name: name as HumanMeasureOf<"head">, value: headCircumference });
+        collect(name, {
+          type: "head",
+          name: name as HumanMeasureOf<"head">,
+          value: headCircumference,
+        });
         break;
       case "pair":
         collect(name, {
@@ -71,10 +82,12 @@ export function humanMotionMeasure(
           type: "mass",
           massKg,
           prior,
-          stature: anatomy.stature.type === "missing" ? undefined : anatomy.stature.value,
+          stature: anatomy.stature.type === "missing"
+            ? undefined
+            : anatomy.stature.value,
         });
     }
   }
-  if (errors.length) return { success: false, value: null, errors };
+  if (errors.length) return { success: false, value: null, errors, warnings };
   return { success: true, value, warnings };
 }

@@ -6,7 +6,7 @@ import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addGripBlocks } from "./addGripBlocks";
 import { addMoves } from "./addMoves";
 import { gripEnd } from "./gripEnd";
@@ -46,14 +46,22 @@ export function writeStrand(
   const pull: number = pulls[one.lengths.length + HELD * hold];
   const read = readStrand(one, { ...own, over }, places, states, second);
   const { stops, legs } = read;
-  const { miss, give } = yieldStrand(one, { ...own, over }, read, from.give, from, begin, second);
+  const { miss, give } = yieldStrand(
+    one,
+    { ...own, over },
+    read,
+    from.give,
+    from,
+    begin,
+    second,
+  );
   if (miss <= 0 && (own.yields || pull <= 0)) {
     system.right[system.elimination.starts[node]] -= pull;
-    addBlock(system, node, node, [1], 1);
+    addDiagonal(system, node, 0);
     return { loads: [], depth: 0 };
   }
   const grips: readonly (readonly ILooseGrip[])[] = stops.map(
-    ({ end, place }) => gripEnd(one, system, end, 1, place, places, states, second).grips,
+    ({ end, known, place }) => gripEnd(one, system, end, 1, place, places, states, second, known).grips,
   );
   addMoves(
     system,
@@ -90,7 +98,7 @@ export function writeStrand(
   }
   return {
     depth: own.yields ? 0 : Math.abs(miss),
-    loads: stops.flatMap(({ end, place, way: [x, y, z] }) =>
+    loads: stops.flatMap(({ end, known, place, way: [x, y, z] }) =>
       loadEnd(
         one,
         end,
@@ -103,6 +111,7 @@ export function writeStrand(
         places,
         states,
         second,
+        known,
       ),
     ),
   };

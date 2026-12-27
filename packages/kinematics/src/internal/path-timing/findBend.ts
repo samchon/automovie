@@ -18,27 +18,28 @@ export function findBend(
   rests: readonly AutoMovieKinematicsPathTiming.IRest[],
 ): number | null {
   const { knots }: ITimingTrack = track;
-  const ends: readonly (readonly [first: number, last: number])[] = Array.from(knots.subarray(1), (
+  const ends = Array.from(knots.subarray(1), (
     to: number,
     piece: number,
-  ): readonly [number, number] =>
-    [slopeAt(track, piece, knots[piece])[1], slopeAt(track, piece, to)[1]]);
+  ) => {
+    const [slope, first] = slopeAt(track, piece, knots[piece]);
+    return { slope, first, last: slopeAt(track, piece, to)[1] };
+  });
   const greatest: number = ends.reduce(
     (
       most: number,
-      [first, last]: readonly [number, number],
-      piece: number,
+      { first, last, slope },
     ): number =>
       Math.max(
         most,
         Math.abs(first),
         Math.abs(last),
-        Math.abs(slopeAt(track, piece, knots[piece])[0]),
+        Math.abs(slope),
       ),
     0,
   );
   for (let piece: number = 1; piece < ends.length; ++piece)
-    if (Math.abs(ends[piece][0] - ends[piece - 1][1]) > JERK_CLOSENESS * greatest &&
+    if (Math.abs(ends[piece].first - ends[piece - 1].last) > JERK_CLOSENESS * greatest &&
       !rests.some(({ at }): boolean => Math.abs(at - knots[piece]) <= PLACE_ROUNDING)) return knots[piece];
   return null;
 }

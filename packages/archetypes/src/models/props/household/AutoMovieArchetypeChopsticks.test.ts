@@ -2,9 +2,14 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieModelPublication,
+  IAutoMovieModelReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -19,15 +24,21 @@ const GRIP_LENGTH: number = 0.06;
 const INDEX_LEVER: number = GRIP_LENGTH / 2;
 
 describe("AutoMovieArchetypeChopsticks", (): void => {
+  let publication: IAutoMovieModelPublication;
+  let reader: IAutoMovieModelReader;
+  beforeAll(() => {
+    publication = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeChopsticks.create({})),
+    );
+    reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, {
+        tables: ["extent", "pose"],
+        sites: [],
+      }),
+    );
+  });
+
   test("lays the lower stick along +Z and holds it a third along its length", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeChopsticks.create({}),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
     assert.ok(
       Math.abs(archetypeExtent(reader, "z", ["lower"]).size - LENGTH) <= 1e-12,
     );
@@ -40,17 +51,6 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
   });
 
   test("closes the upper stick's tip onto the lower's beside it at the tips socket after the whole travel", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeChopsticks.create({}),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, {
-        tables: ["extent", "pose"],
-        sites: [],
-      }),
-    );
     const tipsAffordance = publication.model.affordances.find(
       ({ id }) => id === "tips",
     );
@@ -73,17 +73,6 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
   });
 
   test("gives the index pad a contact on the upper stick's surface ahead of the fulcrum, moving on the pinch hinge", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeChopsticks.create({}),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, {
-        tables: ["extent", "pose"],
-        sites: [],
-      }),
-    );
     const index = publication.model.affordances.find(({ id }) => id === "index");
     assert.ok(index !== undefined);
     assert.equal(index.rides, "pinch");

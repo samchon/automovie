@@ -6,12 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FOOD_BANDS } from "../../../internal/handheld-accessories/FOOD_BANDS";
 import { FOOD_COLORS } from "../../../internal/handheld-accessories/FOOD_COLORS";
 import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS";
 import { FOOD_SIZES } from "../../../internal/handheld-accessories/FOOD_SIZES";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares food that a hand takes to the mouth. */
 export namespace AutoMovieArchetypeFood {
@@ -44,7 +47,12 @@ export namespace AutoMovieArchetypeFood {
     AutoMovieArchetypeFood.Affordance,
     AutoMovieArchetypeFood.Dimension
   > {
-    return createFoodArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createFoodArchetype(own, seed),
+      detail,
+      PROP_DETAILS.food,
+    );
   }
 
   /** The kinds of food: a loaf of `bread`, an `apple` and a `drumstick`. */
@@ -119,7 +127,7 @@ export namespace AutoMovieArchetypeFood {
   }[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
+  export interface IKindParams<K extends Kind> extends AutoMovieArchetypeDetail.IOptions, Partial<
     Record<Dimension, number>
   > {
     /** Authoring source location. */

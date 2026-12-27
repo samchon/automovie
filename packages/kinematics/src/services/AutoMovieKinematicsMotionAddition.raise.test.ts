@@ -16,11 +16,14 @@ import { drawChain } from "../internal/test/drawChain";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { placePart } from "../internal/test/placePart";
 import { stateBodies } from "../internal/test/stateBodies";
+import { atMoment } from "../internal/test/trial/atMoment";
 import { createBlockRig } from "../internal/test/trial/createBlockRig";
 import { createRowRig } from "../internal/test/trial/createRowRig";
+import { meetAt } from "../internal/test/trial/meetAt";
 import { near } from "../internal/test/trial/near";
 import { nearAll } from "../internal/test/trial/nearAll";
 import { onBody } from "../internal/test/trial/onBody";
+import { spanOf } from "../internal/test/trial/spanOf";
 import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 
@@ -45,8 +48,15 @@ describe("Additions on frames over a finished movement", (): void => {
   const LIFT: number = 0.03;
   const RAMP: number = 0.1;
   type Raised = IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]>;
-  /** Lift the tip over the chain at rest, by the same height all the time. */
-  const raise = (stated: stateBodies.IStated, held: AutoMovieKinematicsMotionAddition.IRaising["held"], keys: readonly number[] = [1, 2, 3]): Raised => {
+  /** Lift the tip over the chain at rest, by the same height all the time unless another one is given. */
+  const raise = (
+    stated: stateBodies.IStated,
+    held: AutoMovieKinematicsMotionAddition.IRaising["held"],
+    keys: readonly number[] = [1, 2, 3],
+    looks: readonly number[] = [],
+    height: (second: number) => number = () => LIFT,
+    speed: (second: number, side: "left" | "right") => number = () => 0,
+  ): Raised => {
     const { staging, seconds, unknowns, pose, numbers } = stated;
     const interval: IAutoMovieMotionInterval = { start: 0, end: END };
     const fixed: boolean = staging.bodies[0]!.fixed;
@@ -61,12 +71,12 @@ describe("Additions on frames over a finished movement", (): void => {
         coordinates: staging.bodies[0]!.rig.coordinates.map(() => null), still: pose.bodies[0]!.values,
       }],
       parts: [{
-        interval, keys, ramp: RAMP,
+        interval, keys, looks, ramp: RAMP,
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
-        costs: new Float64Array(LINKS + (fixed ? 0 : 6)).fill(1),
-        moved: () => [{
+        costs: new Float64Array(unknowns.reduce((sum, { root, coordinates }) => sum + (root ? 6 : 0) + coordinates.length, 0)).fill(1),
+        moved: (second, side) => [{
           statement: numbers.get("sways")!, target: 0, shift: true, turn: false,
-          at: { position: { ...position, y: position.y + LIFT }, rotation }, velocity: { linear: nothing, angular: nothing },
+          at: { position: { ...position, y: position.y + height(second) }, rotation }, velocity: { linear: { ...nothing, y: speed(second, side) }, angular: nothing },
         }],
       }],
     });
@@ -93,11 +103,102 @@ describe("Additions on frames over a finished movement", (): void => {
   const isNear = (shift: IAutoMovieVector3, height: number, error: number): void =>
     assert.ok(Math.hypot(shift.x, shift.y - height, shift.z) <= error, `${JSON.stringify(shift)} in place of ${height}`);
 
+  /** A height that rises from 1 s to 2 s and falls until 3 s, and its speed. No cubic follows it from one end to the other. */
+  const pulseOf = (top: number): readonly [height: (second: number) => number, speed: (second: number) => number] => {
+    const restOf = (second: number): number => Math.max(0, 1 - (second - 2) * (second - 2));
+    return [(second) => top * restOf(second) * restOf(second), (second) => -4 * top * restOf(second) * (second - 2)];
+  };
+
   test("a frame is where the addition wants it, at the keys and between them", (): void => {
     const stated = build(true);
     const raised = raise(stated, []);
     assert.ok(raised.success && (raised.warnings ?? []).length === 0);
     for (const second of [0, 0.4, 1, 1.7, 3, END]) isNear(shiftOf(stated, raised, second, "tip"), LIFT, 2e-3);
+  });
+
+  test("between two bends a pose is solved only where the joined ones miss what is asked there", (): void => {
+    const stated = build(true);
+    const secondsOf = (raised: Raised): readonly number[] => [...raised.value[0]!.coordinates[0]!.times];
+    const [keys, looks] = [[1, 3], [0.5, 2, 3.5]];
+    const even = raise(stated, [], keys, looks);
+    assert.deepEqual(secondsOf(even), [0, 1, 3, END]);
+    for (const second of looks) isNear(shiftOf(stated, even, second, "tip"), LIFT, 1e-3);
+    // The poses at both bends ask for nothing, so nothing but a look can tell what is wanted between them.
+    const pulse = raise(stated, [], keys, looks, ...pulseOf(LIFT));
+    assert.ok(secondsOf(pulse).includes(2) && !secondsOf(pulse).includes(3.5), JSON.stringify(secondsOf(pulse)));
+    isNear(shiftOf(stated, pulse, 2, "tip"), LIFT, 1e-3);
+    // An addition may miss a tenth of the tolerance, whichever way its poses are found.
+    const { distance } = stated.staging.staging.tolerance;
+    for (const [share, times] of [[0.05, [0, 1, 3, END]], [0.3, [0, 1, 2, 3, END]]] as const)
+      assert.deepEqual(secondsOf(raise(stated, [], keys, looks, ...pulseOf(share * distance))), times);
+  });
+
+  test.each([1, 32, 64])("%d looks over a steady lift add no poses and read each quarter on both sides", (count): void => {
+    const stated = build(true);
+    const looks = Array.from({ length: count }, (_, index) => 1 + 2 * (index + 1) / (count + 1));
+    let reads = 0;
+    const raised = raise(stated, [], [1, 3], looks, () => {
+      ++reads;
+      return LIFT;
+    });
+    assert.ok(raised.success);
+    assert.deepEqual([...raised.value[0]!.coordinates[0]!.times], [0, 1, 3, END]);
+    // Two ends, two sides of the two bends and each look, then three samples per interval on both sides.
+    assert.equal(reads, 2 + 2 * (2 + count) + 6 * (3 + count));
+    for (const second of looks) isNear(shiftOf(stated, raised, second, "tip"), LIFT, 1e-3);
+  });
+
+  test("a long way is halved until each second of it holds, and no further where nothing can bring it nearer", (): void => {
+    // Down, since 0.2 m further up the tip would be 1.24 m from the first joint of a chain of 1.2 m.
+    const LONG: number = -0.2;
+    const held: AutoMovieKinematicsMotionAddition.IRaising["held"] = [{ body: 0, link: 1, interval: { start: 0, end: END } }];
+    for (const [fixed, bend] of [[true, 0], [false, 0], [true, 0.8]] as const) {
+      const stated = build(fixed);
+      const { distance } = stated.staging.staging.tolerance;
+      // A bend that is left out uses up its allowance at the same time as the cubics use theirs.
+      const jump: number = (bend * 0.1 * distance * 27) / 4;
+      const [height, speed] = pulseOf(LONG);
+      const tip = (second: number): number => height(second) + (jump / 2) * Math.max(0, 1 - Math.abs(second - 2));
+      const raised = raise(stated, fixed ? [] : held, [1, 2, 3], [], tip, (second, side) =>
+        speed(second) + (jump / 2) * ((side === "left" ? second > 1 && second <= 2 : second >= 1 && second < 2) ? 1 : (side === "left" ? second > 2 && second <= 3 : second >= 2 && second < 3) ? -1 : 0));
+      assert.deepEqual(raised.warnings ?? [], []);
+      for (let second: number = 1; second <= 3; second += 1 / 32) {
+        isNear(shiftOf(stated, raised, second, "tip"), tip(second), distance / 8);
+        if (!fixed) isNear(shiftOf(stated, raised, second, "link-1"), 0, distance / 8);
+      }
+      assert.ok(raised.value[0]!.coordinates[0]!.times.length <= 40, `${raised.value[0]!.coordinates[0]!.times.length} seconds are solved`);
+    }
+    const stated = build(true);
+    // Down before the middle and up behind it: the poses at both ends and the one in the middle ask for nothing.
+    const { distance } = stated.staging.staging.tolerance;
+    const restOf = (second: number): number => Math.max(0, 1 - (second - 2) * (second - 2));
+    const wave = (second: number): number => LIFT * (second - 2) * restOf(second) * restOf(second);
+    const waved = raise(stated, [], [1, 3], [], wave, (second) => LIFT * restOf(second) * (restOf(second) - 4 * (second - 2) * (second - 2)));
+    isNear(shiftOf(stated, waved, 1.5, "tip"), -9 * LIFT / 32, distance / 8);
+    isNear(shiftOf(stated, waved, 2.5, "tip"), 9 * LIFT / 32, distance / 8);
+    for (let second: number = 1; second <= 3; second += 1 / 32) isNear(shiftOf(stated, waved, second, "tip"), wave(second), distance / 8);
+    // The chain is 1.2 m long, so it follows only until it is straight.
+    const beyond = raise(stated, [], [1, 2, 3], [], ...pulseOf(3));
+    assert.ok((beyond.warnings ?? []).some(({ kind }) => kind === "conflict"));
+    assert.ok(beyond.value[0]!.coordinates[0]!.times.length <= 160, `${beyond.value[0]!.coordinates[0]!.times.length} seconds are solved`);
+  });
+
+  test("a bend counts by the way that it changes over the time beside it", (): void => {
+    const stated = build(true);
+    const { distance } = stated.staging.staging.tolerance;
+    /** How much faster the first joint runs behind the second key than before it, when the addition has a bend there. */
+    const bendOf = (jump: number, keys: readonly number[]): number => {
+      const raised = raise(stated, [], keys, [], undefined, (second, side) => (second === 2 && side === "right" ? jump : 0));
+      const curve = raised.value[0]!.coordinates[0]!;
+      const [before, behind] = [2 - 1e-9, 2 + 1e-9].map((second) => evaluateStagedCurve(curve, second, 1)[0]!);
+      return Math.abs(behind! - before!);
+    };
+    // A rate that differs by r at the end of a cubic of h seconds moves it by up to 4/27 r h. A tenth of the tolerance is free.
+    const free: number = (0.1 * distance * 27) / 4;
+    assert.ok(bendOf(0.8 * free, [1, 2, 3]) < 1e-6);
+    assert.ok(bendOf(1.2 * free, [1, 2, 3]) > 1e-3);
+    assert.ok(bendOf(1.2 * free, [1.5, 2, 2.5]) < 1e-6, "the same bend between two near keys");
+    assert.ok(bendOf(2.4 * free, [1.5, 2, 2.5]) > 1e-3);
   });
 
   test("a held link stays and what carries on behind it follows the addition", (): void => {
@@ -124,6 +225,18 @@ describe("Additions on frames over a finished movement", (): void => {
     assert.equal(told.length, 1);
     assert.equal(told[0]!.kind, "conflict");
     assert.ok(Math.abs((told[0]!.value as number) - LIFT) < 1e-3);
+  });
+
+  test("a link that stays held keeps its place where the addition fades beside it", (): void => {
+    const stated = build(false);
+    const { distance } = stated.staging.staging.tolerance;
+    const raised = raise(stated, [
+      { body: 0, link: 1, interval: { start: 0, end: END } },
+      { body: 0, link: LINKS, interval: { start: 1, end: 2 } },
+    ], [0.5, 1.5, 3], [], () => -0.2);
+    for (let second: number = 0; second <= END; second += 1 / 32) isNear(shiftOf(stated, raised, second, "link-1"), 0, distance / 8);
+    isNear(shiftOf(stated, raised, 1.5, "tip"), 0, distance / 8);
+    isNear(shiftOf(stated, raised, 3, "tip"), -0.2, distance / 8);
   });
 
   test("a link that two statements hold one after the other is not let go between them", (): void => {
@@ -224,8 +337,50 @@ describe("Additions on frames over a finished movement", (): void => {
     }
   });
 
-  test("a body that nothing can move for the addition gets no curves", (): void => {
+  test("a root goes over to a holder within an addition, and each side is told apart from its own holder alone", (): void => {
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const box = (id: string) => createBlockRig({ id, mass: 1, half: { x: 0.1, y: 0.2, z: 0.3 }, sites: [] });
+    // The guide stands a metre aside, so the place of the block is another number in its axes.
+    const { staging, seconds, unknowns, numbers, pose } = stateBodies({
+      bodies: [{ rig: box("block") }, { rig: box("guide"), place: { position: { ...zero, x: 1 }, rotation: { ...zero, w: 1 } }, fixed: true }],
+      instants: { start: 0, middle: 1, last: 2 },
+      statements: [
+        { type: "addition", id: "lift", ramp: 0, during: spanOf(atMoment("start")), law: { type: "keys", curve: { keys: [{ at: atMoment("start"), value: 1 }] } },
+          on: [{ type: "frame", frame: onBody("block"), in: { type: "world" }, move: { ...zero, y: LIFT } }] },
+        meetAt("hold", spanOf(atMoment("middle")), onBody("block"), onBody("guide")),
+      ],
+    });
+    const [first, second]: readonly IAutoMovieMotionInterval[] = [{ start: 0, end: 1 }, { start: 1, end: 2 }];
+    const hold: number = numbers.get("hold")!;
+    const piece = (body: number, interval: IAutoMovieMotionInterval, holder: number, x: number): IAutoMovieResolvedPieces => ({
+      body, interval, holder, place: standCurve("place", [x, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [], still: pose.bodies[body]!.values,
+    });
+    const raised = AutoMovieKinematicsMotionAddition.raise({
+      staging, seconds, held: [],
+      pieces: [piece(0, first!, -1, 0), piece(0, second!, hold, -1), piece(1, { start: 0, end: 2 }, -1, 1)],
+      parts: [{
+        interval: { start: 0, end: 2 }, keys: [0.5, 1.5], ramp: 0, costs: new Float64Array(6).fill(1),
+        part: { statements: new Int32Array(), unknowns: unknowns.filter(({ body }) => body === 0), after: new Int32Array() },
+        moved: () => [{
+          statement: numbers.get("lift")!, target: 0, shift: true, turn: false,
+          at: { position: { ...zero, y: LIFT }, rotation: { ...zero, w: 1 } }, velocity: { linear: zero, angular: zero },
+        }],
+      }],
+    });
+    assert.ok(raised.success, JSON.stringify(raised));
+    assert.deepEqual(raised.warnings ?? [], []);
+    assert.deepEqual(raised.value.map(({ interval, holder }) => [interval, holder]), [[first, -1], [second, hold]]);
+    for (const { place, interval: { start, end } } of raised.value)
+      for (const at of [start, (start + end) / 2, end]) nearAll(evaluateStagedCurve(place!, at), [0, LIFT, 0], 1e-6, `lift at ${at}`);
+  });
+
+  test("a body that nothing can move for the addition gets no curves, and the whole lift is told as missing", (): void => {
     const stated = build(true);
-    assert.deepEqual(raise({ ...stated, unknowns: [] }, []), { success: true, value: [] });
+    const raised = raise({ ...stated, unknowns: [] }, []);
+    assert.ok(raised.success);
+    assert.deepEqual(raised.value, []);
+    assert.deepEqual((raised.warnings ?? []).map(({ segments, kind }) => [segments, kind]), [[["statements", stated.numbers.get("sways")], "conflict"]]);
+    near(raised.warnings![0]!.value as number, LIFT, stated.staging.staging.tolerance.distance, "missing lift");
   });
 });

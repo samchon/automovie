@@ -22,7 +22,7 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassState } from "../mass-leading/IMassState";
 import { massAt } from "../mass-leading/massAt";
-import { holdOf } from "./holdOf";
+import { placesOfHold } from "./placesOfHold";
 
 /**
  * Compute the world centre of mass of `body` when `relation` holds its translation against a
@@ -44,12 +44,14 @@ export function placeOfHold(
   const [a, b] = frames.slice(0, 2);
   if (a?.type !== "fixed" || b?.type !== "fixed")
     return { success: true, value: null };
-  const isFirst: boolean = a.body === body && (b.body !== body || a.link >= b.link);
+  const isFirst: boolean = a.body === body &&
+    (b.body !== body ||
+    a.link >= b.link);
   const [own, other]: readonly [IAutoMovieResolvedFrameFixed, IAutoMovieResolvedFrameFixed] =
     isFirst ? [a, b] : [b, a];
   if (own.body !== body) return { success: true, value: null };
 
-  const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
+  const hold: ReturnType<typeof placesOfHold> = placesOfHold(staging, relation);
   const hasKept: boolean = (["x", "y", "z"] as const).some(
     (name) => hold[name]?.type === "kept",
   );
@@ -110,7 +112,9 @@ export function placeOfHold(
     pieces,
     bodies: [body],
     second: beforeSecond,
-    side: beforeSecond === timed.schedule.seconds[staging.bodies[body]!.from] ? "right" : "left",
+    side: beforeSecond === timed.schedule.seconds[staging.bodies[body]!.from]
+      ? "right"
+      : "left",
   });
   if (!ownPose.success) return ownPose;
   const ownBody: IAutoMovieResolvedPose.IBody | undefined = ownPose.value.bodies[0];

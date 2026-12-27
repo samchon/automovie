@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import type { IPoseBox } from "./IPoseBox";
 import type { IPoseEase } from "./IPoseEase";
 import type { IPoseMiss } from "./IPoseMiss";
@@ -10,6 +11,9 @@ import type { IPoseRow } from "./IPoseRow";
 export interface IPoseState {
   /** All bodies. */
   readonly pose: IAutoMovieResolvedPose;
+
+  /** The bodies as they were swept for the rows. */
+  readonly scene: IMeasuringScene;
 
   /** The rows of each rank of the problem. */
   readonly rows: readonly (readonly IPoseRow[])[];

@@ -34,9 +34,9 @@ import {
   AutoMovieKinematicsStagingReading,
   AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStatementReads,
-  type AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
+  type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 import {
   AutoMoviePhysicsClearancePreparing,
@@ -46,6 +46,8 @@ import {
   AutoMoviePhysicsWaySearch,
 } from "@automovie/physics";
 
+import { equalValues } from "../records/equalValues";
+import { borrowSurfaces } from "./borrowSurfaces";
 import { registerSurfaces } from "./registerSurfaces";
 
 /**
@@ -53,7 +55,8 @@ import { registerSurfaces } from "./registerSurfaces";
  *
  * Ephemeral intra-compilation round helpers (`checkBase`, `measureClearances`)
  * run unrecorded so per-round narrowed incremental diffs never thrash binary
- * encoding, SHA-256, input cloning or `store.beside`. Incremental pose and
+ * encoding, SHA-256, input cloning or `store.beside`. A session observes each
+ * run of them as a service. Incremental pose and
  * approach passes (`solvePose`, `layApproach`) stay recorded so unchanged
  * moments reuse across edits, rounds and legs. Canonical declaration rigs and
  * per-rig solid BVHs are shared across all bodies, stagings and shared stores.
@@ -62,12 +65,19 @@ import { registerSurfaces } from "./registerSurfaces";
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext) => AutoMovieKinematicsStepPlaying.IPasses {
-  const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(records);
+): (
+  context: IAutoMovieCompilerQueryContext,
+) => AutoMovieKinematicsStepPlaying.IPasses {
+  const surfaces: ReturnType<typeof registerSurfaces> = registerSurfaces(
+    records,
+  );
   const keep = <Props, Value, Fallback>(
     name: string,
     service: (props: Props) => IAutoMovieStagingResult<Value, Fallback>,
-    stand: (context: IAutoMovieCompilerQueryContext, props: Props) => Props = (_context, props) => props,
+    stand: (context: IAutoMovieCompilerQueryContext, props: Props) => Props = (
+      _context,
+      props,
+    ) => props,
   ): Kept<Props, Value, Fallback> => {
     const run: (
       context: IAutoMovieCompilerQueryContext,
@@ -104,6 +114,7 @@ export function registerPasses(
   const admitKeep = records.record<
     {
       readonly rig: IAutoMovieRig;
+      readonly prepared?: IAutoMovieResolvedRig;
       readonly digest: string;
       readonly keep: readonly string[];
     },
@@ -113,8 +124,10 @@ export function registerPasses(
   >({
     name: "stagingCompilation.rig",
     key: ({ rig, digest, keep }) => (digest ? [digest, keep] : { rig, keep }),
-    compute: (_context, { rig, keep }) =>
-      AutoMovieKinematicsRigAdmission.admit({ rig, keep }),
+    compute: (_context, { rig, prepared, keep }) =>
+      prepared
+        ? AutoMovieKinematicsRigAdmission.project(prepared, keep)
+        : AutoMovieKinematicsRigAdmission.admit({ rig, keep }),
   });
 
   // Per-rig clearance solid BVH preparation shared across all stagings and sessions.
@@ -146,7 +159,9 @@ export function registerPasses(
     key: ({ rigs }) => rigs.map((rig) => rig.digest || rig),
     compute: (_context, { parts }) => ({
       success: true,
-      value: assembleClearanceBodies(parts),
+      value: AutoMoviePhysicsClearancePreparing.join({
+        parts: parts.map(({ value }) => value.bodies),
+      }),
     }),
   });
 
@@ -164,7 +179,10 @@ export function registerPasses(
     compute: (context, rigs) => {
       const parts = rigs.map((rig) => prepareRigClearance(context, rig));
       const bodies = prepareClearanceBodies(context, { rigs, parts });
-      return assembleClearance(parts, bodies.value);
+      return AutoMovieKinematicsClearanceMeasuring.join({
+        parts,
+        bodies: bodies.value,
+      });
     },
   });
 
@@ -174,13 +192,93 @@ export function registerPasses(
   const timeWay = keep("wayTiming", AutoMovieKinematicsPathTiming.time);
   const playWay = keep("wayPlayed", AutoMovieKinematicsPathPlaying.play);
   const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
-  const layBase = keep("base", AutoMovieKinematicsBaseLaying.lay, staged);
-  const placeContacts = keep("places", AutoMovieKinematicsContactPlacing.place, staged);
-  const solvePose = keep<
-    Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">,
-    AutoMovieKinematicsPoseSolve.ISolved,
-    AutoMovieKinematicsPoseSolve.ISolved
-  >("pose", AutoMovieKinematicsPoseSolve.solve, staged);
+  type IBase = AutoMovieKinematicsBaseLaying.IEdition;
+  const layBase = records.record<
+    { readonly unit: string; readonly props: AutoMovieKinematicsBaseLaying.IProps },
+    IBase, AutoMovieStagingFindingKind, IBase
+  >({
+    name: "stagingCompilation.base",
+    identity: ({ unit }) => unit,
+    compute: (context, { props }, before) =>
+      AutoMovieKinematicsBaseLaying.revise(
+        staged(context, props),
+        before ?? undefined,
+      ),
+  });
+  const placeContacts = keep(
+    "places",
+    AutoMovieKinematicsContactPlacing.place,
+    staged,
+  );
+  // A recorded pose receives a detached input. Rate questions can therefore
+  // share a reading inside one play, but neither a caller's mutable buffers
+  // nor a context from an earlier execution may enter that reading.
+  type Question = Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">;
+  type Answer = ReturnType<typeof AutoMovieKinematicsPoseSolve.solve>;
+  const cold = (
+    current: IAutoMovieCompilerQueryContext,
+    input: Question,
+  ): Answer =>
+    AutoMovieKinematicsPoseSolve.solve(staged(current, input));
+  let solving = cold;
+  const solvePose = records.record<
+    { readonly unit: string; readonly props: Question },
+    AutoMovieKinematicsPoseSolve.ISolved, AutoMovieStagingFindingKind, AutoMovieKinematicsPoseSolve.ISolved
+  >({
+    name: "stagingCompilation.pose",
+    identity: ({ unit }) => unit,
+    compute: (current, input) => solving(current, input.props),
+  });
+
+  function poseFor(
+    context: IAutoMovieCompilerQueryContext,
+  ): AutoMovieKinematicsStepPlaying.IPasses["solvePose"] {
+    let previous: {
+      readonly original: IAutoMovieResolvedStaging;
+      readonly owned: IAutoMovieResolvedStaging;
+      readonly prepared: IAutoMovieResolvedStaging;
+    } | undefined;
+    const loans = borrowSurfaces();
+    let active = false;
+    let solve: typeof AutoMovieKinematicsPoseSolve.solve | undefined;
+    const prepare = surfaces(loans.read);
+    return (unit, props) => {
+      const { boundReach, ...input } = props;
+      if (
+        boundReach !== undefined &&
+        boundReach !== AutoMovieKinematicsReach.bound
+      )
+        return context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props));
+      const outer = solving;
+      try {
+        solving = active ? cold : (current, owned) => {
+          // Any nested execution starts independently, even if it has to
+          // revalidate a record without going through the passes again.
+          solving = cold;
+          active = true;
+          const last = previous;
+          previous = undefined;
+          try {
+            const prepared = last && owned.rounds === 0 && last.original === props.staging &&
+                equalValues(last.owned, owned.staging)
+              ? last.prepared
+              : current.service("stagingCompilation.poseSurfaces", prepare, owned.staging);
+            const answer = loans.during(current, () =>
+              (solve ??= AutoMovieKinematicsPoseSolve.bind({ kept: true }))({ ...owned, staging: prepared }),
+            );
+            if (answer.success)
+              previous = { original: props.staging, owned: owned.staging, prepared };
+            return answer;
+          } finally {
+            active = false;
+          }
+        };
+        return solvePose(context, { unit, props: input });
+      } finally {
+        solving = outer;
+      }
+    };
+  }
   const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
@@ -190,7 +288,10 @@ export function registerPasses(
   const reportStaging = keep(
     "report",
     AutoMovieKinematicsStagingReporting.report,
-    (context, props) => ({ ...staged(context, props), motion: surfaces(context)(props.motion) }),
+    (context, props) => ({
+      ...staged(context, props),
+      motion: surfaces(context)(props.motion),
+    }),
   );
 
   return (context) => ({
@@ -210,6 +311,7 @@ export function registerPasses(
         canonical.success && (canonical.warnings?.length ?? 0) === 0;
       return admitKeep(context, {
         rig: stripped,
+        ...(isClean && { prepared: canonical.value }),
         digest: isClean ? canonical.value.digest : "",
         keep: normalized,
       });
@@ -220,14 +322,12 @@ export function registerPasses(
     timeWay: timeWay(context),
     playWay: playWay(context),
     solveTimes: solveTimes(context),
-    layBase: layBase(context),
-    placeContacts: placeContacts(context),
-    // Strip the non-plain `boundReach` callback before recording; `warmPose` falls back to `AutoMovieKinematicsReach.bound`.
-    solvePose: (unit, props) => {
-      if (props.boundReach === undefined) return solvePose(context)(unit, props);
-      const { boundReach: _boundReach, ...rest } = props;
-      return solvePose(context)(unit, rest);
+    layBase: (unit, props) => {
+      const answer = layBase(context, { unit, props });
+      return { ...answer, value: answer.value.pieces };
     },
+    placeContacts: placeContacts(context),
+    solvePose: poseFor(context),
     layApproach: layApproach(context),
     moveMass: moveMass(context),
     fly: fly(context),
@@ -235,18 +335,18 @@ export function registerPasses(
     followLoose: followLoose(context),
     prepareClearance: (_unit, { rigs }) =>
       rigs.length === 0
-        ? emptyClearance()
+        ? AutoMovieKinematicsClearanceMeasuring.prepare({ rigs })
         : prepareAssembledClearance(context, rigs),
-    // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing.
+    // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
     measureClearances: (_unit, props) =>
-      AutoMovieKinematicsClearanceMeasuring.measure(props),
+      context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
     checkBase: (_unit, props) =>
-      AutoMovieKinematicsBaseChecking.check(staged(context, props)),
+      context.service("stagingCompilation.check", AutoMovieKinematicsBaseChecking.check, staged(context, props)),
     writeMotion: writeMotion(context),
     reportStaging: reportStaging(context),
     cutPhases: AutoMovieKinematicsPhaseCut.cut,
     readHolders: AutoMovieKinematicsHolderReading.read,
-    orderStretches: AutoMovieKinematicsStretchOrder.order,
+    orderStretches: AutoMovieKinematicsStretchOrder.bind(),
     orderSolve: AutoMovieKinematicsSolveOrder.order,
     readContacts: (props) => AutoMovieKinematicsContactReading.read(staged(context, props)),
     measureSupport: AutoMovieKinematicsMassSupport.measure,
@@ -270,116 +370,11 @@ function stripLocation(rig: IAutoMovieRig): IAutoMovieRig {
   return rest;
 }
 
-/** Fresh empty clearance preparation for a staging with zero bodies. */
-function emptyClearance(): IAutoMovieStagingResult<
-  AutoMovieKinematicsClearanceMeasuring.IPrepared,
-  AutoMovieKinematicsClearanceMeasuring.IPrepared
-> {
-  return {
-    success: true,
-    value: {
-      bodies: {
-        links: [],
-        faults: [],
-        balls: new Float64Array(0),
-        trees: [],
-        cores: [],
-      },
-      first: new Int32Array(0),
-      rules: [],
-    },
-  };
-}
-
 /** One prepared rig and its findings in local link order. */
 type ClearancePart = IAutoMovieStagingResult<
   AutoMovieKinematicsClearanceMeasuring.IPrepared,
   AutoMovieKinematicsClearanceMeasuring.IPrepared
 >;
-
-/** Concatenate per-rig clearance `bodies` payloads in O(total links). */
-function assembleClearanceBodies(
-  parts: readonly ClearancePart[],
-): AutoMoviePhysicsClearancePreparing.IPrepared {
-  if (parts.length === 0) return emptyClearance().value.bodies;
-  if (parts.length === 1) return parts[0]!.value.bodies;
-  let totalLinks: number = 0;
-  for (const part of parts) totalLinks += part.value.bodies.links.length;
-  const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
-  const faults: (string | null)[] = [];
-  const balls: Float64Array = new Float64Array(totalLinks * 4);
-  const trees: (readonly (Float64Array | null)[])[] = [];
-  const cores: AutoMoviePhysicsClearancePreparing.IPrepared["cores"][number][] = [];
-
-  for (let i: number = 0; i < parts.length; ++i) {
-    const part = parts[i]!;
-    const begin: number = links.length;
-    const { bodies } = part.value;
-    for (const link of bodies.links)
-      links.push(
-        link.parent < 0 ? link : { ...link, parent: begin + link.parent },
-      );
-    faults.push(...bodies.faults);
-    balls.set(bodies.balls, begin * 4);
-    trees.push(...bodies.trees);
-    cores.push(...bodies.cores);
-  }
-  return { links, faults, balls, trees, cores };
-}
-
-/** Concatenate per-rig cached clearance offsets, rules and shifted findings over kept `bodies`. */
-function assembleClearance(
-  parts: readonly ClearancePart[],
-  bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
-): ClearancePart {
-  if (parts.length === 0) return emptyClearance();
-  if (parts.length === 1) {
-    const part = parts[0]!;
-    return {
-      ...part,
-      value: {
-        ...part.value,
-        bodies,
-      },
-    };
-  }
-  const first: Int32Array = new Int32Array(parts.length);
-  const rules: AutoMovieKinematicsClearanceMeasuring.IPrepared["rules"][number][] = [];
-  const errors: AutoMovieKinematicsStepPlaying.IFinding[] = [];
-  const warnings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
-  let begin: number = 0;
-
-  for (let i: number = 0; i < parts.length; ++i) {
-    const part = parts[i]!;
-    first[i] = begin;
-    rules.push(part.value.rules[0] ?? []);
-    const offset: number = begin;
-    const shift = (
-      finding: AutoMovieKinematicsStepPlaying.IFinding,
-    ): AutoMovieKinematicsStepPlaying.IFinding =>
-      offset > 0 &&
-      finding.segments[0] === "links" &&
-      typeof finding.segments[1] === "number"
-        ? {
-            ...finding,
-            segments: ["links", offset + finding.segments[1], ...finding.segments.slice(2)],
-          }
-        : finding;
-    if (!part.success) errors.push(...part.errors.map(shift));
-    if (part.warnings) warnings.push(...part.warnings.map(shift));
-    begin += part.value.bodies.links.length;
-  }
-
-  const value: AutoMovieKinematicsClearanceMeasuring.IPrepared = {
-    bodies,
-    first,
-    rules,
-  };
-  const beside = warnings.length === 0 ? {} : { warnings };
-  return errors.length === 0
-    ? { success: true, value, ...beside }
-    : { success: false, value, errors, ...beside };
-}
 
 /** A service with its answers in the session. */
 type Kept<Props, Value, Fallback> = (

@@ -13,7 +13,9 @@ export function tellTwists(
   report: IFindingReport,
   { curls, gripped, pieces, pushes }: Pick<ILooseCase, "curls" | "gripped" | "pieces" | "pushes">,
 ): void {
-  const shown: readonly number[] = [...new Set(curls.flatMap(({ pieces: own }) => own))];
+  const shown: readonly number[] = [
+    ...new Set(curls.flatMap(({ pieces: own }) => own)),
+  ];
   const loose: readonly number[] = shown.filter((piece) => !gripped.has(piece));
   for (const { law: { type, statement, moment }, at } of pushes) {
     if (moment === null) continue;
@@ -22,7 +24,8 @@ export function tellTwists(
         (site?.site.tangent ? site.points : along?.axes ? points : []),
       ),
     );
-    const reached = (piece: number): boolean => turned.has(pieces[2 * piece]) && turned.has(pieces[2 * piece + 1]);
+    const reached = (piece: number): boolean => turned.has(pieces[2 * piece]) &&
+      turned.has(pieces[2 * piece + 1]);
     if (type === "force" && loose.some(reached))
       report.tell("missing", statement, "what holds the cord against a turn about its line", `As far as statement ${statement} turns a cord about its own line, the root of its body bears it and the cord shows no twist, because no link holds the twist of that cord.`, "Fix two neighbouring points of the cord to a link and state the `twist` of the cord, or turn it across its line alone.", [statement]);
     if (type === "impulse" && shown.some(reached))

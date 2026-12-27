@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IPhotoSubjectModel } from "../../photo/IPhotoSubjectModel";
@@ -93,7 +94,7 @@ export function measurePhotoOutline(
     const ay: number = py[from]!;
     const bx: number = px[to]!;
     const by: number = py[to]!;
-    const length: number = Math.hypot(bx - ax, by - ay);
+    const length: number = AutoMovieGeometryMath.hypot(bx - ax, by - ay);
     if (!(length > 0)) continue;
     const dx: number = (bx - ax) / length;
     const dy: number = (by - ay) / length;
@@ -104,7 +105,10 @@ export function measurePhotoOutline(
       for (let k: number = 0; k < 3; k++) {
         const corner: number = indices[faceBase + k]!;
         if (corner === from || corner === to) continue;
-        const across: number = (px[corner]! - ax) * dy - (py[corner]! - ay) * dx;
+        const across: number = (px[corner]! -
+          ax) * dy -
+          (py[corner]! -
+          ay) * dx;
         if (across < 0) left = true;
         else if (across > 0) right = true;
       }
@@ -138,12 +142,21 @@ export function measurePhotoOutline(
   // Detect overflow of rim bounding-box span before computing inverse cell size.
   if (rimCount > 24 && spanMax > 0 && spanMax !== Infinity) {
     // Build 2D uniform spatial grid over rim segment AABBs (zero per-query tuple allocations).
-    const targetDim: number = Math.min(64, Math.max(4, Math.ceil(Math.sqrt(rimCount))));
+    const targetDim: number = Math.min(
+      64,
+      Math.max(4, Math.ceil(Math.sqrt(rimCount))),
+    );
     const meanLen: number = totalLen / rimCount;
     const cellSize: number = Math.max(spanMax / targetDim, meanLen, 1e-6);
     const invCell: number = 1 / cellSize;
-    const gridW: number = Math.min(64, Math.max(1, Math.floor(spanX * invCell) + 1));
-    const gridH: number = Math.min(64, Math.max(1, Math.floor(spanY * invCell) + 1));
+    const gridW: number = Math.min(
+      64,
+      Math.max(1, Math.floor(spanX * invCell) + 1),
+    );
+    const gridH: number = Math.min(
+      64,
+      Math.max(1, Math.floor(spanY * invCell) + 1),
+    );
     const cellCount: number = gridW * gridH;
     const counts: Int32Array = new Int32Array(cellCount);
 
@@ -152,10 +165,22 @@ export function measurePhotoOutline(
       const ay: number = rims[off + 1]!;
       const bx: number = ax + rims[off + 2]! * rims[off + 4]!;
       const by: number = ay + rims[off + 3]! * rims[off + 4]!;
-      const gx0: number = Math.min(gridW - 1, Math.max(0, Math.floor(((ax < bx ? ax : bx) - minX) * invCell)));
-      const gx1: number = Math.min(gridW - 1, Math.max(0, Math.floor(((ax > bx ? ax : bx) - minX) * invCell)));
-      const gy0: number = Math.min(gridH - 1, Math.max(0, Math.floor(((ay < by ? ay : by) - minY) * invCell)));
-      const gy1: number = Math.min(gridH - 1, Math.max(0, Math.floor(((ay > by ? ay : by) - minY) * invCell)));
+      const gx0: number = Math.min(
+        gridW - 1,
+        Math.max(0, Math.floor(((ax < bx ? ax : bx) - minX) * invCell)),
+      );
+      const gx1: number = Math.min(
+        gridW - 1,
+        Math.max(0, Math.floor(((ax > bx ? ax : bx) - minX) * invCell)),
+      );
+      const gy0: number = Math.min(
+        gridH - 1,
+        Math.max(0, Math.floor(((ay < by ? ay : by) - minY) * invCell)),
+      );
+      const gy1: number = Math.min(
+        gridH - 1,
+        Math.max(0, Math.floor(((ay > by ? ay : by) - minY) * invCell)),
+      );
       for (let gy: number = gy0; gy <= gy1; gy++) {
         const rowOff: number = gy * gridW;
         for (let gx: number = gx0; gx <= gx1; gx++)
@@ -174,10 +199,22 @@ export function measurePhotoOutline(
       const ay: number = rims[off + 1]!;
       const bx: number = ax + rims[off + 2]! * rims[off + 4]!;
       const by: number = ay + rims[off + 3]! * rims[off + 4]!;
-      const gx0: number = Math.min(gridW - 1, Math.max(0, Math.floor(((ax < bx ? ax : bx) - minX) * invCell)));
-      const gx1: number = Math.min(gridW - 1, Math.max(0, Math.floor(((ax > bx ? ax : bx) - minX) * invCell)));
-      const gy0: number = Math.min(gridH - 1, Math.max(0, Math.floor(((ay < by ? ay : by) - minY) * invCell)));
-      const gy1: number = Math.min(gridH - 1, Math.max(0, Math.floor(((ay > by ? ay : by) - minY) * invCell)));
+      const gx0: number = Math.min(
+        gridW - 1,
+        Math.max(0, Math.floor(((ax < bx ? ax : bx) - minX) * invCell)),
+      );
+      const gx1: number = Math.min(
+        gridW - 1,
+        Math.max(0, Math.floor(((ax > bx ? ax : bx) - minX) * invCell)),
+      );
+      const gy0: number = Math.min(
+        gridH - 1,
+        Math.max(0, Math.floor(((ay < by ? ay : by) - minY) * invCell)),
+      );
+      const gy1: number = Math.min(
+        gridH - 1,
+        Math.max(0, Math.floor(((ay > by ? ay : by) - minY) * invCell)),
+      );
       for (let gy: number = gy0; gy <= gy1; gy++) {
         const rowOff: number = gy * gridW;
         for (let gx: number = gx0; gx <= gx1; gx++) {
@@ -229,8 +266,14 @@ export function measurePhotoOutline(
       queryX = points[q]![0];
       queryY = points[q]![1];
       stamp++;
-      const cx: number = Math.min(gridW - 1, Math.max(0, Math.floor((queryX - minX) * invCell)));
-      const cy: number = Math.min(gridH - 1, Math.max(0, Math.floor((queryY - minY) * invCell)));
+      const cx: number = Math.min(
+        gridW - 1,
+        Math.max(0, Math.floor((queryX - minX) * invCell)),
+      );
+      const cy: number = Math.min(
+        gridH - 1,
+        Math.max(0, Math.floor((queryY - minY) * invCell)),
+      );
       nearest = Infinity;
       nearestRim = rimCount;
       signed = 0;
@@ -244,14 +287,23 @@ export function measurePhotoOutline(
           if (x0 < 0 && x1 >= gridW && y0 < 0 && y1 >= gridH) break;
           // Exact lower bound on squared distance from (queryX, queryY) to any cell on this ring.
           const distLeft: number =
-            x0 >= 0 ? Math.max(0, queryX - (minX + (x0 + 1) * cellSize)) : Infinity;
+            x0 >= 0
+              ? Math.max(0, queryX - (minX + (x0 + 1) * cellSize))
+              : Infinity;
           const distRight: number =
             x1 < gridW ? Math.max(0, minX + x1 * cellSize - queryX) : Infinity;
           const distBottom: number =
-            y0 >= 0 ? Math.max(0, queryY - (minY + (y0 + 1) * cellSize)) : Infinity;
+            y0 >= 0
+              ? Math.max(0, queryY - (minY + (y0 + 1) * cellSize))
+              : Infinity;
           const distTop: number =
             y1 < gridH ? Math.max(0, minY + y1 * cellSize - queryY) : Infinity;
-          const minEdge: number = Math.min(distLeft, distRight, distBottom, distTop);
+          const minEdge: number = Math.min(
+            distLeft,
+            distRight,
+            distBottom,
+            distTop,
+          );
           if (minEdge * minEdge > nearest) break;
 
           const clampedX0: number = Math.max(0, x0);

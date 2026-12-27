@@ -23,9 +23,9 @@ import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
 import { placedModelPath } from "./placedModelPath";
+import { prepareSupportProbes } from "./prepareSupportProbes";
 import { stepCount } from "./stepCount";
 import { terrainDrawing } from "./terrainDrawing";
-import { supportProbes } from "./supportProbes";
 import { walkableRegions } from "./walkableRegions";
 
 /** Lay entries out with what is told of them. */
@@ -64,8 +64,34 @@ test("support probes include small patches and exclude a footprint wholly inside
   const square = (a: number, b: number) => [{ x: a, y: 0, z: a }, { x: b, y: 0, z: a },
     { x: b, y: 0, z: b }, { x: a, y: 0, z: b }];
   const box = { min: { x: -5, y: 0, z: -5 }, max: { x: 5, y: 1, z: 5 } };
-  assert.deepEqual(supportProbes(box, square(3, 4), []), square(3, 4));
-  assert.deepEqual(supportProbes(box, square(-8, 8), [square(-6, 6)]), []);
+  let read: number = 0;
+  const small = Object.assign(square(3, 4), { *[Symbol.iterator]() {
+    ++read;
+    yield* square(3, 4);
+  } });
+  const probes = prepareSupportProbes(small, []);
+  assert.equal(read, 0);
+  assert.deepEqual(probes(box), square(3, 4));
+  assert.deepEqual(probes(box), square(3, 4));
+  // However many boxes stand on it, the support is divided once.
+  assert.equal(read, 1);
+  assert.deepEqual(prepareSupportProbes(square(-8, 8), [square(-6, 6)])(box), []);
+});
+
+test("a ground that a thing does not stand over is not divided for it", (): void => {
+  const finish = { color: "#bbbbbb" };
+  const state = layout([
+    { type: "place", id: "block", content: { type: "mass", height: 1, finish, outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } },
+    { type: "place", id: "land", place: { offset: { x: 50, y: 0, z: 0 } }, content: {
+      type: "terrain", width: 2, depth: 2, tolerance: 0.01, finish, relief: { type: "plane" } } },
+  ]);
+  const [patch] = state.patches;
+  // A strip without a width cannot be divided at all.
+  const strip = (x: number) => ({ ...patch!, walkable: true, support: { ...patch!.support, entryId: "far", surfaceId: "far/strip",
+    boundary: [0, 1, 2].map((k) => ({ x: x + k, y: 0, z: 0 })), holes: [] } });
+  const report = (x: number) => environmentReport({ ...state, patches: [strip(x)] });
+  assert.equal(report(10)[0]!.status, "floating");
+  assert.throws(() => report(-1), /encloses no area/);
 });
 
 test("a planting count selects a stable prefix of separated points inside its disk", (): void => {
@@ -820,13 +846,14 @@ test("a passage leaves out the solid it cannot read and measures the others", ()
       { ...wall("turned", 4), bottom: 3, top: 0, apertures: [
         { id: "shut", at: { x: 0, y: 0, z: 4.5 }, across: { x: 1, y: 0, z: 0 }, width: 0, height: 2 },
         { id: "long", at: { x: 0, y: 0, z: 4.5 }, across: { x: 2, y: 0, z: 0 }, width: 1, height: 2 },
-      ] }, wall("far", 7), wall("broken", 2)],
+      ] }, wall("far", 7), { ...wall("broken", 2), footprint: [] }],
   };
   const told: (readonly (string | number)[])[] = [];
-  const hit = firstBlock(passage, (fault) => { told.push(fault.segments); }, new Set([3]));
+  const hit = firstBlock(passage, (fault) => { told.push(fault.segments); });
   assert.equal(hit?.subject, "far");
   assert.equal(hit?.distance, 7);
   assert.deepEqual(told, [["obstacles", 0, "footprint"], ["obstacles", 1, "apertures", 0, "width"],
-    ["obstacles", 1, "apertures", 1, "across"], ["obstacles", 1, "top"]]);
+    ["obstacles", 1, "apertures", 1, "across"], ["obstacles", 1, "top"], ["obstacles", 3, "footprint"]]);
+  assert.equal(firstBlock({ ...passage, obstacles: [wall("far", 7), wall("near", 2)] })?.distance, 2);
   assert.throws(() => firstBlock(passage), /has no corner/);
 });

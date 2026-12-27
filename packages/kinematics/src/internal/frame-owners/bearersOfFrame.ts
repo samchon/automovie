@@ -36,10 +36,7 @@ export function bearersOfFrame(
         weight === 0 ? [] : bearersOfFrame(of[index]!, groupOf),
       );
     case "projected":
-      return [
-        ...bearersOfFrame(of[0]!, groupOf),
-        ...Array.from(bodies, whole),
-      ];
+      return [...bearersOfFrame(of[0]!, groupOf), ...Array.from(bodies, whole)];
     case "mass":
       return groupOf(bodies).map(whole);
   }

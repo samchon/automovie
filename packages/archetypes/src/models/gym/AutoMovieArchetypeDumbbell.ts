@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
-import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
+import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A dumbbell: a short handle between two weights, for one hand. */
 export namespace AutoMovieArchetypeDumbbell {
@@ -17,6 +20,9 @@ export namespace AutoMovieArchetypeDumbbell {
    * solid steel cylinder as thick as its own radius times `squat`, sized so the
    * two heads and the handle weigh the dumbbell's mass, so a heavier one is
    * larger. `grip` is the handle, taken from the `-Z` side.
+   *
+   * Use `detail: "high"` for a knurled, swelling handle between two collars and
+   * heads with cut edges.
    *
    * @param params The handle, the mass and the heads' proportion.
    * @param seed Optional declaration seed.
@@ -29,7 +35,12 @@ export namespace AutoMovieArchetypeDumbbell {
     AutoMovieArchetypeDumbbell.Affordance,
     AutoMovieArchetypeDumbbell.Dimension
   > {
-    return createDumbbellArchetype(params, seed);
+    const { detail, ...dumbbell } = params;
+    return dressModel(
+      createDumbbellArchetype(dumbbell, seed),
+      detail,
+      LOAD_DRESSES.dumbbell,
+    );
   }
 
   /**
@@ -64,7 +75,8 @@ export namespace AutoMovieArchetypeDumbbell {
   export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.dumbbell;
 
   /** The parameters: the measured handle, mass and head proportions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

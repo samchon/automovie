@@ -48,8 +48,11 @@ export interface IAutoMovieMotionImpact extends Omit<
 export namespace IAutoMovieMotionImpact {
   /** A speed along one line. */
   export interface ISpeed {
-    /** Unit direction of the movement in the axes of the target. */
+    /** Direction of the movement in the axes of the target. Its length does not matter, but it is not 0. */
     readonly along: IAutoMovieVector3;
+
+    /** Negate this component of the direction, for a blow stated for the other side of a body. Absent, none. */
+    readonly reflect?: "x" | "y" | "z";
 
     /** Metres per second along it. */
     readonly value: IAutoMovieStagingNumber;

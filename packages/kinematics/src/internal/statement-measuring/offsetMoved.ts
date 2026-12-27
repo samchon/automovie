@@ -16,20 +16,20 @@ import type { IMovedFrame } from "./IMovedFrame";
  * @param rotation Its attitude in them.
  */
 export function offsetMoved(
-  { at, columns, drifts }: IMovedFrame,
+  frame: IMovedFrame,
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ): IMovedFrame {
+  const { at, columns, drifts } = frame;
   const { rotateVector, multiply, normalize } = AutoMovieGeometryQuaternion;
   const rotated = normalize(multiply(at.rotation, rotation));
   if (point.x === 0 && point.y === 0 && point.z === 0) {
     return {
+      ...frame,
       at: {
         position: at.position,
         rotation: rotated,
       },
-      columns,
-      drifts,
     };
   }
   const arm: IAutoMovieVector3 = rotateVector(at.rotation, point);

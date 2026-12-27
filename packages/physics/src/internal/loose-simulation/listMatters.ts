@@ -33,7 +33,7 @@ const APART: number = 1 / 10;
  * the tolerance. Only what has no extent at all, such as a sheet without an area, has nothing that could move by itself.
  * It keeps its rest shape and goes with the root of its body.
  *
- * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out.
+ * @param meshes Points and cells of parts that were cut before. One that does not fit its rig is left out and told.
  */
 export function listMatters(
   report: IFindingReport,
@@ -56,16 +56,6 @@ export function listMatters(
         continue;
       }
       if (found.type === "joints") continue;
-      if (found.rest.some((value) => !Number.isFinite(value))) {
-        report.tell(
-          "range",
-          [body, part],
-          "finite rest places",
-          `A rest place of loose part "${found.id}" of body ${body} is no number. The part is left out.`,
-          "State three numbers for each point.",
-        );
-        continue;
-      }
       const dense: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = fillDensity(
         report,
         body,
@@ -76,10 +66,23 @@ export function listMatters(
         : dense.rest;
       if (rest !== dense.rest)
         report.tell("range", [body, part], "points of a cord that lie apart", `Neighbouring points of loose part "${dense.id}" of body ${body} lie in one place. They are set apart by up to ${APART * tolerance.distance} metres along it.`, "Leave out points that lie in one place.");
-      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = { ...dense, rest };
+      const declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = {
+        ...dense,
+        rest,
+      };
       const whole: ILooseMesh = createMesh(declared);
-      const mesh: ILooseMesh = meshes.find((one) => one.body === body && one.loose === part && fits(one.mesh, whole))?.mesh ??
-        whole;
+      const cut: readonly ILooseMesh[] = meshes.flatMap(
+        (one) => (one.body === body && one.loose === part ? [one.mesh] : []),
+      );
+      const mesh: ILooseMesh = cut.find((one) => fits(one, whole)) ?? whole;
+      if (cut.length > 0 && mesh === whole)
+        report.tell(
+          "conflict",
+          [body, part],
+          "a mesh that comes from the points and cells of its rig",
+          `Loose part "${dense.id}" of body ${body} was cut before, and its mesh is not one of what its rig declares now. It goes on whole.`,
+          "Go on with the rig that was cut, or begin the part without a memory.",
+        );
       const matter: ILooseMatter = {
         index,
         part: { body, link: null, loose: part },
@@ -90,7 +93,9 @@ export function listMatters(
         mesh,
         rest: blendPoints(mesh, declared.rest),
         radius: declared.type === "cord"
-          ? (declared.flat?.thickness === undefined ? declared.radius : declared.flat.thickness / 2)
+          ? declared.flat?.thickness === undefined
+            ? declared.radius
+            : declared.flat.thickness / 2
           : declared.type === "sheet"
             ? declared.thickness / 2
             : SKIN * tolerance.distance,
@@ -100,10 +105,9 @@ export function listMatters(
           ? prepareSheet(report, matter, declared)
           : prepareVolume(report, matter, declared);
         const weights: Float64Array = weighMatter(own);
-        const heavy: boolean = weights.some((weight) => weight > 0) &&
-          weights.every((
-          weight,
-        ) => weight >= 0 && weight < Infinity);
+        // Products of density and cell volume can overflow.
+        const heavy = weights.some((weight) => weight > 0) &&
+          weights.every((weight) => weight >= 0 && weight !== Infinity);
         if (!heavy)
           report.tell("range", [body, part], "cells with an extent", `Loose part "${declared.id}" of body ${body} has no extent that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Keep the points of its cells apart.");
         (heavy ? moved : carried).push(own);
@@ -112,7 +116,8 @@ export function listMatters(
       const flat: number = mesh.parents.length === 0
         ? 0
         : weighMatter(matter).findIndex(
-            (weight) => !(weight > 0 && weight < Infinity),
+            // Products of linear density and length can overflow.
+            (weight) => weight <= 0 || weight === Infinity,
           );
       if (flat >= 0) {
         report.tell(

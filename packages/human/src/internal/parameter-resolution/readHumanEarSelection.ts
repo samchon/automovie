@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanParts } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanParts,
+} from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
@@ -15,19 +18,30 @@ export function readHumanEarSelection(
 ): IAutoMovieHumanParts.IEar | undefined {
   const before: number = errors.length;
   let plate: IAutoMovieHumanParts.IEar["plate"];
-  if (typeof input === "object" && input !== null && !Array.isArray(input) && Object.hasOwn(input, "plate")) {
+  if (
+    typeof input === "object" &&
+    input !== null &&
+    !Array.isArray(input) &&
+    Object.hasOwn(input, "plate")
+  ) {
     const { plate: stated, ...selection } = input as Record<string, unknown>;
-    if (stated !== undefined) plate = readHumanEarPlate(stated, path + ".plate", errors);
+    if (stated !== undefined)
+      plate = readHumanEarPlate(stated, path + ".plate", errors);
     input = selection;
   }
   const copied: number = errors.length;
-  const selection: unknown = copyHumanParameterForm(input, {
-    fields: {
-      factory: "string",
-      revision: "string",
-      reach: { optional: { list: "number" } },
+  const selection: unknown = copyHumanParameterForm(
+    input,
+    {
+      fields: {
+        factory: "string",
+        revision: "string",
+        reach: { optional: { list: "number" } },
+      },
     },
-  }, path, errors);
+    path,
+    errors,
+  );
   if (errors.length !== copied) return undefined;
   const ear: IAutoMovieHumanParts.IEar = selection as IAutoMovieHumanParts.IEar;
   const { factory, revision, reach } = ear;
@@ -51,8 +65,15 @@ export function readHumanEarSelection(
     for (const [index, radius] of reach.entries()) {
       const share: number = radius / widest;
       if (share > 0 && share <= 1) continue;
-      errors.push(humanParameterError("measurement", path + ".reach." + index, "a positive radius relative to the largest",
-        "The outline must enclose the concha at every turn.", radius));
+      errors.push(
+        humanParameterError(
+          "measurement",
+          path + ".reach." + index,
+          "a positive radius relative to the largest",
+          "The outline must enclose the concha at every turn.",
+          radius,
+        ),
+      );
     }
   }
   if (errors.length !== before) return undefined;

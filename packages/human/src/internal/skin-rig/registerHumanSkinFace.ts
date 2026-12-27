@@ -9,6 +9,7 @@ import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import type { HumanFaceLandmark } from "../profile-loft/face/HumanFaceLandmark";
 import type { IHumanFace } from "../profile-loft/face/IHumanFace";
+import type { prepareHumanFeatures } from "../profile-loft/face/prepareHumanFeatures";
 
 /**
  * Place a person's face landmarks and the oral anatomy behind the closed lips, in
@@ -21,12 +22,15 @@ import type { IHumanFace } from "../profile-loft/face/IHumanFace";
  * @param notes Takes an entry for each piece of the mouth that does not fit.
  */
 export function registerHumanSkinFace(
-  { landmarks, right, vermilion }: Pick<IHumanFace, "landmarks" | "right" | "vermilion">,
+  { landmarks, right, vermilion, mouth: lips }: Pick<IHumanFace, "landmarks" | "right" | "vermilion"> & {
+    readonly mouth: Pick<IHumanFace["mouth"], "middle">;
+  },
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   sex: "female" | "male",
   accuracy: number,
   dentition?: IAutoMovieHumanDentition,
   notes: IAutoMovieConstructionDiagnostic[] = [],
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): { faceLandmarks: IHumanFaceStations; mouth: IAutoMovieHumanOralAnatomy } {
   if (!joints.jaw) throw new RangeError("Missing joint: jaw");
   const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
@@ -74,10 +78,10 @@ export function registerHumanSkinFace(
     ...(dentition && { dentition }),
     gonion: place("gonion")[0],
     jaw: [jaw[0], jaw[1]],
-    contact: () => stomion[1],
+    contact: (share) => lips.middle(share),
     // The mouth reads the lips' front at their contact and at the labrale only.
     front: (y) => (y === stomion[1] ? stomion[0] : upper[0]),
-  }, notes);
+  }, notes, features);
   return {
     mouth: {
       ...mouth,

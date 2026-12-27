@@ -15,7 +15,7 @@ import { decodeHumanSkin } from "../../internal/skin-rig/archive/decodeHumanSkin
 import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin";
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
-import { bindRegisteredHumanSkin } from "../../internal/skin-rig/bindRegisteredHumanSkin";
+import { prepareRegisteredHumanSkin } from "../../internal/skin-rig/prepareRegisteredHumanSkin";
 import type { IAutoMovieHumanPartFactories } from "../../model";
 
 /**
@@ -116,8 +116,10 @@ export namespace AutoMovieHumanPreparedSkin {
    * observer receives elapsed milliseconds after each preparation stage. What
    * the binding does not do as asked stands in `constructionDiagnostics`.
    */
-  export function prepare(construction: IConstruction): IAutoMovieHumanPreparedSkin {
-    return bindRegisteredHumanSkin(construction, "human-realistic").prepared;
+  export function prepare(
+    construction: IConstruction,
+  ): IAutoMovieHumanPreparedSkin {
+    return prepareRegisteredHumanSkin(construction, "human-realistic").prepared;
   }
 
   /**

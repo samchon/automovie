@@ -25,6 +25,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
+import { circled } from "./circled";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
@@ -110,7 +111,7 @@ function hoes(): IStagedCase {
     holds: () => [
       inHand.holds("hoe", round("right", length - 0.1)),
       ...propAct.steadies("left holds", "left", STAGE_START, round("left", length - 0.5), 0.8, null),
-      ...SIDES.map((side) => propAct.shapes(`${side} grips`, STAGE_START, side, FINGERS.gripped, 0.8, null)),
+      ...SIDES.map((side) => propAct.shapes(`${side} grips`, STAGE_START, side, barGrip.closed(radius), 0.8, null)),
     ],
     end: blade, first: place(0.15, 0.1), hold: propAct.within(12), stops: [[place(0.005, 0), 0.4], [place(0.005, -0.2), 0.6], [place(0.1, -0.22), 0.4]],
     also: [seen.moved(blade, "works/arrival0", "works/arrival1", { most: -0.19 }, AXES.ahead)],
@@ -125,7 +126,7 @@ function vacuums(): IStagedCase {
     seconds: 3.2,
     things: () => [inHand.lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: -0.2, y: 0, z: 0.75 }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
-      inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
+      inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", barGrip.closed(REFERENCE.handleDiameter / 2), 0.3, null),
       propAct.slides({ id: "goes", from: BEGIN, on: shifted(GROUND_TOP, { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),
       seen.moved(head, "goes/begin", "goes/end", { least: -0.02, most: 0.02 }, AXES.ahead),
     ],
@@ -137,10 +138,7 @@ function bandages(): IStagedCase {
   const [limb, roll, way, wide, strip] = [0.04, 0.018, 0.065, 0.04, 0.3];
   // Level and to the other person, its `+Y` runs back to the elbow and its `+Z` looks up. The middle of the bandage is so many metres toward the hand.
   const [forearm, middle] = [onPart("b", "leftLowerArm"), -0.14];
-  const round = (degrees: number): IAutoMovieFrameReference => {
-    const angle: number = (degrees * Math.PI) / 180;
-    return outAt({ x: -way * Math.sin(angle), y: middle + 0.1, z: way * Math.cos(angle) }, AXES.up, AXES.back, forearm);
-  };
+  const round = (degrees: number): IAutoMovieFrameReference => outAt(ORIGIN, AXES.up, AXES.back, circled(shifted(forearm, { y: middle + 0.1 }), { z: way }, "y", -degrees));
   /** The bandage begins below the limb, at its far end, and runs to the right. */
   const below = (along: number): IAutoMovieFrameReference => outAt({ x: 0, y: middle + 0.07 + along, z: -limb - 0.001 }, AXES.ahead, AXES.left, forearm);
   const fast = (end: "Left" | "Right", along: number) => [
@@ -191,7 +189,7 @@ function knits(): IStagedCase {
   const [resting, working] = [{ x: -1, y: 0, z: 1 }, { x: 1, y: 0, z: 1 }] as const satisfies readonly IAutoMovieVector3[];
   // Metres to the side, up and along the resting needle from its tip.
   const about = (side: number, up: number, along: number): IAutoMovieFrameReference =>
-    outAt({ x: tip.x + (side - along) * Math.SQRT1_2, y: tip.y + up, z: tip.z + (side + along) * Math.SQRT1_2 }, AXES.up, working);
+    outAt(ORIGIN, AXES.up, working, circled(worldAt(tip), { x: side, y: up, z: along }, "y", -45));
   const [rests, works] = [onPart("resting", "tip"), onPart("needle", "tip")];
   return lined("task-knit-stitch", {
     things: () => [craftTool("resting", "knittingNeedle"), craftTool("needle", "knittingNeedle")], boxes: [hangs("yarn")],
@@ -233,7 +231,7 @@ function carriesPlank(): IStagedCase {
     does: () => [
       ...(["a", "b"] as const).flatMap((person) => [standsUntil(person, at(`${person} goes/begin`)), goesAlong({ ...gait, person, id: `${person} goes`, from: at(STAGE_START.id, 1) })]),
       inHand.holds("plank", hand("a")), AutoMovieMotionContact.hold({ ...hand("b"), id: "b holds", location: here(), from: STAGE_START, lead: 1, lasts: null, stance: UNSTATED }),
-      propAct.shapes("a grips", STAGE_START, "left", FINGERS.gripped, 0.2, null),
+      propAct.shapes("a grips", STAGE_START, "left", barGrip.closed(radius), 0.2, null),
       propAct.brings("levels", STAGE_START, [comesTo(plank, worldAt(place), 0.3)], at("a goes/begin")),
       // It rides along with the hips of the one, level.
       propAct.keeps("rides", at("levels/end"), { ...comesTo(plank, shifted(onPart("a"), { x: aside, z: place.z }), 0.4), hold: { ...propAct.SQUARE, y: bounded(0.05) } }),

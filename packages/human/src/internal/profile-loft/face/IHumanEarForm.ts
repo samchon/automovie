@@ -3,6 +3,7 @@ import type { IHumanEarRingForm } from "./IHumanEarRingForm";
 /** Anatomical relief form of the auricle on the axes of its plate. */
 export interface IHumanEarForm {
   readonly lean: number;
+  readonly top: number;
   readonly from: number;
   readonly breadth: number;
   readonly middle: number;
@@ -17,5 +18,5 @@ export interface IHumanEarForm {
   readonly furrow: { readonly reach: IHumanEarRingForm; readonly height: IHumanEarRingForm };
   readonly behind: { readonly reach: IHumanEarRingForm; readonly depth: IHumanEarRingForm };
   readonly tail: { readonly turn: number; readonly ease: number };
-  readonly root: { readonly helix: number; readonly lobule: number; readonly ease: number };
+  readonly root: { readonly helix: number; readonly lobule: number; readonly ease: number; readonly free: number };
 }

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
@@ -43,7 +46,11 @@ export function strokeHumanHair(
   const block: number = Math.max(1, Math.ceil(end / PIECES));
   const near: number = Math.ceil(block / 2);
   const bins: readonly IStroke[][] = pick();
-  const whole: boolean = bins.reduce((sum: number, { length }: IStroke[]): number => sum + length, 0) * 2 * points <= vertices;
+  const whole: boolean = bins.reduce((
+    sum: number,
+    { length }: IStroke[],
+  ): number => sum + length, 0) * 2 * points <=
+    vertices;
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -56,13 +63,23 @@ export function strokeHumanHair(
   while (positions.length / 3 + 4 <= vertices) {
     let pool: number = -1;
     for (let i: number = 0; i < 4; ++i)
-      if (cursor[i]! < bins[i]!.length && (pool < 0 || spent[i]! / SHARES[i]! < spent[pool]! / SHARES[pool]!)) pool = i;
+      if (
+        cursor[i]! < bins[i]!.length &&
+        (pool < 0 ||
+        spent[i]! / SHARES[i]! < spent[pool]! / SHARES[pool]!)
+      )
+        pool = i;
     if (pool < 0) break;
     const { hair, from, to }: IStroke = bins[pool]![cursor[pool]++]!;
     const first: number = whole ? 0 : from;
     const last: number = whole ? end : to;
     const nodes: readonly number[] = reduce(hair, first, last);
-    if (nodes.length < 2 || first > 0 && nodes.length === 2 || 2 * nodes.length + positions.length / 3 > vertices) continue;
+    if (
+      nodes.length < 2 ||
+      first > 0 && nodes.length === 2 ||
+      2 * nodes.length + positions.length / 3 > vertices
+    )
+      continue;
     spent[pool]! += 2 * nodes.length;
     draw(hair, nodes, last);
   }
@@ -73,11 +90,17 @@ export function strokeHumanHair(
     const out: IStroke[][] = [[], [], [], []];
     const seen: Set<number> = new Set();
     const pieces: number = Math.ceil(end / block);
-    cards.forEach(({ group: { members }, paths }: IHumanHairLockCard, lock: number): void => {
+    cards.forEach((
+      { group: { members }, paths }: IHumanHairLockCard,
+      lock: number,
+    ): void => {
       members.forEach((hair: number, m: number): void => {
         if (seen.has(hair)) return;
         seen.add(hair);
-        const scores: number[] = Array.from({ length: pieces }, (_: unknown, piece: number): number => {
+        const scores: number[] = Array.from({ length: pieces }, (
+          _: unknown,
+          piece: number,
+        ): number => {
           const j: number = Math.min(end, piece * block + near);
           const at: number = 3 * (points * hair + j);
           const ahead: number = way[at]! - centre[0] + 0.01;
@@ -94,7 +117,10 @@ export function strokeHumanHair(
         });
         const peak: number = Math.max(...scores);
         const best: number = scores.indexOf(peak);
-        const total: number = scores.reduce((sum: number, value: number): number => sum + value, 0);
+        const total: number = scores.reduce((
+          sum: number,
+          value: number,
+        ): number => sum + value, 0);
         const kind: number = chance(hair + 193) < 0.28 ? 3 : best === 0 ? 0 : best === pieces - 1 ? 2 : 1;
         let from: number = 0;
         let to: number = end;
@@ -109,14 +135,18 @@ export function strokeHumanHair(
       });
     });
     for (const list of out) {
-      list.sort((a: IStroke, b: IStroke): number => b.score - a.score || a.hair - b.hair);
+      list.sort(
+        (a: IStroke, b: IStroke): number => b.score - a.score || a.hair - b.hair,
+      );
       const given: Map<number, number> = new Map();
       for (const stroke of list) {
         const before: number = given.get(stroke.lock) ?? 0;
         stroke.score /= Math.sqrt(1 + 0.44 * before);
         given.set(stroke.lock, before + 1);
       }
-      list.sort((a: IStroke, b: IStroke): number => b.score - a.score || a.hair - b.hair);
+      list.sort(
+        (a: IStroke, b: IStroke): number => b.score - a.score || a.hair - b.hair,
+      );
     }
     return out;
   }
@@ -131,9 +161,21 @@ export function strokeHumanHair(
     const nodes: number[] = [];
     for (let j: number = 0; j < points; ++j) {
       const at: number = base + 3 * j;
-      arc[j] = j === 0 ? 0 : arc[j - 1]! + Math.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
+      const [dx, dy, dz]: [number, number, number] = j === 0
+        ? [0, 0, 0]
+        : [
+            way[at]! - way[at - 3]!,
+            way[at + 1]! - way[at - 2]!,
+            way[at + 2]! - way[at - 1]!,
+          ];
+      arc[j] = (arc[j - 1] ?? 0) + Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (j < from || j > to) continue;
-      if (nodes.length === 0 || arc[j]! - arc[nodes[nodes.length - 1]!]! > 0.00001) nodes.push(j);
+      if (
+        nodes.length === 0 ||
+        arc[j]! - arc[nodes[nodes.length -
+        1]!]! > 0.00001
+      )
+        nodes.push(j);
       else if (j === end) nodes[nodes.length - 1] = j;
     }
     if (nodes.length < 2 || arc[to]! - arc[from]! < 0.0001) return [];
@@ -151,12 +193,27 @@ export function strokeHumanHair(
         const at: number = base + 3 * nodes[m]!;
         const t: number = (arc[nodes[m]!]! - arc[a!]!) / (arc[b!]! - arc[a!]!);
         let error: number = 0;
-        for (let k: number = 0; k < 3; ++k)
-          error += (way[p! + k]! + t * (way[q! + k]! - way[p! + k]!) - way[at + k]!) ** 2;
-        if (error > worst) { worst = error; split = m; }
+        for (let k: number = 0; k < 3; ++k) {
+          const delta: number = way[p! +
+            k]! + t * (way[q! +
+            k]! -
+            way[p! +
+            k]!) -
+            way[at +
+            k]!;
+          error += delta * delta;
+        }
+        if (error > worst) {
+          worst = error;
+          split = m;
+        }
       }
-      if (high - low > 1 && (arc[b!]! - arc[a!]! > reach || worst > ERROR ** 2)) {
-        if (worst <= ERROR ** 2) split = (low + high) >> 1;
+      if (
+        high - low > 1 &&
+        (arc[b!]! - arc[a!]! > reach ||
+        worst > ERROR * ERROR)
+      ) {
+        if (worst <= ERROR * ERROR) split = (low + high) >> 1;
         refine(low, split);
         refine(split, high);
       } else out.push(b!);
@@ -217,7 +274,9 @@ export function strokeHumanHair(
       if (k > 0) indices.push(row - 2, row - 1, row, row, row - 1, row + 1);
 
       /** The part of a way that is square to the hair. */
-      function square([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
+      function square(
+        [x, y, z]: AutoMovieVector3Tuple,
+      ): AutoMovieVector3Tuple | null {
         const lean: number = x * tx + y * ty + z * tz;
         return unit(x - lean * tx, y - lean * ty, z - lean * tz);
       }
@@ -235,7 +294,7 @@ interface IStroke {
 }
 
 function unit(x: number, y: number, z: number): AutoMovieVector3Tuple | null {
-  const norm: number = Math.hypot(x, y, z);
+  const norm: number = Math.sqrt(x * x + y * y + z * z);
   return norm < 1e-6 ? null : [x / norm, y / norm, z / norm];
 }
 

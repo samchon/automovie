@@ -4,9 +4,9 @@ import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/Aut
 import type { IKeyField } from "./IKeyField";
 import { KEYBOARD_BLOCKS } from "./KEYBOARD_BLOCKS";
 import { LAPTOP_BUILD } from "./LAPTOP_BUILD";
+import { LAPTOP_COLORS } from "./LAPTOP_COLORS";
 import { declareLaptop } from "./declareLaptop";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
-import { LAPTOP_COLORS } from "./LAPTOP_COLORS";
 import { layKeys } from "./layKeys";
 
 /**
@@ -21,7 +21,10 @@ export function createLaptopArchetype(
   AutoMovieArchetypeLaptop.Dimension
 > {
   const field: IKeyField = layKeys(KEYBOARD_BLOCKS.main);
-  const build: AutoMovieArchetypeLaptop.IBuild = { ...LAPTOP_BUILD, ...params.build };
+  const build: AutoMovieArchetypeLaptop.IBuild = {
+    ...LAPTOP_BUILD,
+    ...params.build,
+  };
   return declareLaptop(
     {
       type: "model",

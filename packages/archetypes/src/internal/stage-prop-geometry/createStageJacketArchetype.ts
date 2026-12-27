@@ -14,10 +14,10 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { STAGE_JACKET_COLORS } from "./STAGE_JACKET_COLORS";
 import { STAGE_JACKET_LAWS } from "./STAGE_JACKET_LAWS";
 import { STAGE_JACKET_REFERENCE } from "./STAGE_JACKET_REFERENCE";
 import { STAGE_JACKET_UNITS } from "./STAGE_JACKET_UNITS";
-import { STAGE_JACKET_COLORS } from "./STAGE_JACKET_COLORS";
 
 /**
  * A jacket of flat panels: a back, two sides and two fronts that leave the
@@ -245,7 +245,9 @@ export function createStageJacketArchetype(
             ],
           },
           ...sheetOf(params.sheet, "y", [frontSeam(side)], {
-            carries: bags.filter(({ on }) => on === `${side}-front`).map(({ id }) => id),
+            carries: bags.filter(({ on }) => on === `${side}-front`).map((
+              { id },
+            ) => id),
           }),
         },
         {
@@ -551,7 +553,9 @@ export function createStageJacketArchetype(
 }
 
 /** The site of the seam from which a front hangs. */
-function frontSeam(side: "left" | "right"): AutoMovieArchetypeStageJacket.Affordance {
+function frontSeam(
+  side: "left" | "right",
+): AutoMovieArchetypeStageJacket.Affordance {
   return side === "left" ? "frontLeftSeam" : "frontRightSeam";
 }
 type Dimension = AutoMovieArchetypeStageJacket.Dimension;

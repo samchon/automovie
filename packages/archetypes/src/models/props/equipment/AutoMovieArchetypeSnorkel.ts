@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SNORKEL_BUILD } from "../../../internal/handheld-accessories/SNORKEL_BUILD";
 import { SNORKEL_COLORS } from "../../../internal/handheld-accessories/SNORKEL_COLORS";
+import { SNORKEL_DRESS } from "../../../internal/handheld-accessories/SNORKEL_DRESS";
 import { SNORKEL_UNITS } from "../../../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../../../internal/handheld-accessories/createSnorkelArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a snorkel with its mouthpiece and tube. */
 export namespace AutoMovieArchetypeSnorkel {
@@ -18,6 +21,9 @@ export namespace AutoMovieArchetypeSnorkel {
    * the mouth. The barrel rises along local `+Y`. The `top` socket marks its
    * open end, and air passes from the one to the other. When staging breathing through the mounted snorkel, keep the
    * posed `top` above the world water plane.
+   *
+   * Use `detail: "high"` to show the keeper and splash guard on the barrel, the flange of
+   * the mouthpiece and the domed purge.
    *
    * @param params Source location, optional subject ID and authored dimensions.
    * @param seed Optional stream identity for a surrounding composition.
@@ -30,7 +36,12 @@ export namespace AutoMovieArchetypeSnorkel {
     AutoMovieArchetypeSnorkel.Affordance,
     AutoMovieArchetypeSnorkel.Dimension
   > {
-    return createSnorkelArchetype(params, seed);
+    const { detail, ...snorkel } = params;
+    return dressModel(
+      createSnorkelArchetype(snorkel, seed),
+      detail,
+      SNORKEL_DRESS,
+    );
   }
 
   /* The snorkel's dimensions and socket. */
@@ -74,7 +85,8 @@ export namespace AutoMovieArchetypeSnorkel {
   export interface IParams
     extends
       Record<"length" | "mass", number>,
-      Partial<Record<"diameter" | "bore" | "reach", number>> {
+      Partial<Record<"diameter" | "bore" | "reach", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

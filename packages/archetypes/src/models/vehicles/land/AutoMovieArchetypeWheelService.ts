@@ -11,11 +11,12 @@ import { createWheelServiceHub } from "../../../internal/wheel-service/createWhe
 import { createWheelServiceJack } from "../../../internal/wheel-service/createWheelServiceJack";
 import { createWheelServiceWheel } from "../../../internal/wheel-service/createWheelServiceWheel";
 import { createWheelServiceWrench } from "../../../internal/wheel-service/createWheelServiceWrench";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Builds mating stock parts for virtual wheel service. */
 export namespace AutoMovieArchetypeWheelService {
   /** Each part has an independent, authorable scene identity. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Weighed component in kilograms. */
     mass: number;

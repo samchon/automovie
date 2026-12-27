@@ -13,6 +13,13 @@ export interface IHumanMouthTargetInput {
   /** The skin at rest, metres. */
   positions: ArrayLike<number>;
 
+  /**
+   * The vertex across the median plane from each one (`pairHumanSides`). With them a corrective of
+   * expressions whose reflections are solved already is reflected in place of a second solve.
+   * Without them every corrective is solved.
+   */
+  partners?: Int32Array;
+
   /** Expressions without a jaw motion, each with its indices and normals. */
   face: readonly IAutoMovieMeshMorphTarget[];
 

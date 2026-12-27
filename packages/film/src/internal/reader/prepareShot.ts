@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieModelPlace,
@@ -16,8 +17,8 @@ import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
 import type { ICameraSample } from "../camera/ICameraSample";
-import { frameInputs } from "../camera/frameInputs";
 import { exposure } from "../camera/exposure";
+import { frameInputs } from "../camera/frameInputs";
 import { framesPerformer } from "../camera/framesPerformer";
 import { placeCamera } from "../camera/placeCamera";
 import { placementStations } from "../camera/placementStations";
@@ -33,10 +34,11 @@ import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
 import { displayTime } from "../edit-clock/displayTime";
-import { carryLights } from "../lighting/carryLights";
 import { flameFindings } from "../lighting/flameFindings";
+import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
 import { prepareFlames } from "../lighting/prepareFlames";
 import type { IStagedScene } from "../staged/IStagedScene";
+import type { IStages } from "../staged/IStages";
 import { carrySite } from "../staged/carrySite";
 import { isTouch } from "../staged/isTouch";
 import { namedBodies } from "../staged/namedBodies";
@@ -62,17 +64,16 @@ import { surfaceGraphics } from "./surfaceGraphics";
  */
 export function prepareShot(
   request: IAutoMovieCompilerRequest,
+  stages: IStages,
   queries: ReturnType<typeof filmQueries>,
   binding: IBinding,
   samples: readonly number[],
   interval: readonly [number, number],
   display: boolean,
   retainSource: boolean = false,
-  collision: boolean = true,
 ): IFilmResult<IShotReader, IShotReader | null> {
   const { shot, staging, environment, range } = binding;
   const { lens, clearance, placement, solve } = shot;
-  const physical: boolean = collision || clearance.type === "push";
   const start: number = displayTime(range.start);
   const end: number = displayTime(range.end);
   const found: IFindings = { errors: [], warnings: [] };
@@ -97,7 +98,7 @@ export function prepareShot(
   /** Take what a lower service gives, or tell the reason of each of its findings and what is drawn instead. */
   function take<Value>(field: string, instead: string, result: {
     readonly value: Value | null; readonly errors?: readonly IAutoMovieCompilerFinding[]; readonly warnings?: readonly IAutoMovieCompilerFinding[];
-  }): Value | null {
+  }, into: IFindings = found): Value | null {
     for (const cause of result.errors ?? []) {
       const told: IFilmFinding = causedFinding(
         "film.prepare",
@@ -106,14 +107,14 @@ export function prepareShot(
         shot.id,
         cause,
       );
-      found.errors.push(
+      into.errors.push(
         result.value === null
           ? { ...told, reason: `${told.reason} ${instead}` }
           : told,
       );
     }
     for (const cause of result.warnings ?? [])
-      found.warnings.push(causedFinding("film.prepare", "service", [field], shot.id, cause));
+      into.warnings.push(causedFinding("film.prepare", "service", [field], shot.id, cause));
     return result.value;
   }
   const projection: IAutoMovieFilmView.IProjection | null = gather(
@@ -132,17 +133,29 @@ export function prepareShot(
   const inputs: ReturnType<typeof frameInputs> = frameInputs(shot, start);
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
   const stage: IAutoMovieFilmView["environment"] = environment &&
-    take("scene", "The scene is drawn without its environment.", request.environment.compile(environment));
-  const world = physical && stage
-    ? take(
-        "clearance",
-        "The camera is held clear of nothing that stands in the environment.",
-        request.environment.collisionWorld(stage),
-      )
-    : null;
-  const played: IStagedScene | null = gather(found, prepareStagedScene(request, { shot, staging }, inputs,
-    stage?.placements ?? [], physical ? { radius: clearance.radius, world } : null));
+    take("scene", "The scene is drawn without its environment.", stages.environment(environment));
+  function world(): IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null> {
+    const told: IFindings = { errors: [], warnings: [] };
+    return conclude(stage && take(
+      "clearance",
+      "The camera is held clear of nothing that stands in the environment.",
+      request.environment.collisionWorld(stage),
+      told,
+    ), told);
+  }
+  const played: IStagedScene | null = gather(
+    found,
+    prepareStagedScene(
+      request,
+      stages,
+      { shot, staging },
+      inputs,
+      stage?.placements ?? [],
+      { radius: clearance.radius, world },
+    ),
+  );
   if (!played) return conclude<IShotReader | null>(null, found);
+  if (clearance.type === "push") gather(found, played.links());
   const { placed } = played;
   const scene: ISceneReader = stagedScene(played);
 
@@ -158,7 +171,14 @@ export function prepareShot(
   );
   if (!plan) return conclude<IShotReader | null>(null, found);
   const basePlan: NonNullable<typeof plan> = plan;
-  const stated: ILens = { lens, projection, settings, optics, evaluate: basePlan, errors: [] };
+  const stated: ILens = {
+    lens,
+    projection,
+    settings,
+    optics,
+    evaluate: basePlan,
+    errors: [],
+  };
   const adjust: ReturnType<typeof prepareAdjustments>["value"] =
     gather(found, prepareAdjustments(shot, end - start));
   let last: { readonly second: number; readonly side: AutoMovieCompilerSide | undefined; readonly at: ILens | null } | null = null;
@@ -269,7 +289,11 @@ export function prepareShot(
     const site: IAutoMovieModelPlace = draws.find((draw): boolean => draw.placement === node)!
       .model.affordances!.find((item): boolean => item.id === emitter)!;
     const body: number | null = stagedBody(played, node);
-    if (site.rides !== undefined && body !== null && !carrySite(played, body, site))
+    if (
+      site.rides !== undefined &&
+      body !== null &&
+      !carrySite(played, body, site)
+    )
       tell("flames", `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`);
   }
   const materials = gather(
@@ -286,6 +310,8 @@ export function prepareShot(
     stage?.placements ?? [],
     lighting,
   );
+  const carryLights: ReturnType<typeof prepareCarriedLights> =
+    prepareCarriedLights(draws, stage?.placements ?? []);
   function anchor(
     path: IAutoMovieEnvironmentAnchor["path"],
     field: "placement" | "clearance",
@@ -335,7 +361,9 @@ export function prepareShot(
     ? "The region has no height, or it reaches outside the clipping planes at the requested edges."
     : placement.type === "pair"
       ? "The regions have one centre, lie along the up guide or leave the clipping planes."
-      : placement.type === "group" ? unresolved : "A target, path or orientation is degenerate.";
+      : placement.type === "group"
+        ? unresolved
+        : "A target, path or orientation is degenerate.";
   if (!opening) tell("source", `The scene has no pose at ${openingSecond} s.`);
   else if (!initial) tell("placement", `${through(openingSecond) ? unplaced : BLIND} The camera has no place at ${openingSecond} s, ${
     rests ? "so there is no camera to hold" : "and the picture is black while that lasts"}.`);
@@ -438,9 +466,15 @@ export function prepareShot(
     }
     const at: ILens | null = through(second, side);
     if (!at) return nothing("lens", BLIND);
-    const pose: IAutoMovieResolvedCamera | null = place(sample, at, second, side);
-    return pose ? { success: true, value: { camera: pose, projection: at.projection } } :
-      nothing("placement", unresolved);
+    const pose: IAutoMovieResolvedCamera | null = place(
+      sample,
+      at,
+      second,
+      side,
+    );
+    return pose
+      ? { success: true, value: { camera: pose, projection: at.projection } }
+      : nothing("placement", unresolved);
   }
   function read(
     second: number,
@@ -459,12 +493,15 @@ export function prepareShot(
       second,
       side,
     );
-    if (!pose)
-      return nothing("placement", unresolved);
+    if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(sample.camera, pose, second - start);
-    const sharp: boolean = !focused || !(focused.depth > 0);
-    const fire: ReturnType<typeof burn> = burn(second - start, side, sample.moved);
+    const sharp: boolean = !focused || focused.depth <= 0;
+    const fire: ReturnType<typeof burn> = burn(
+      second - start,
+      side,
+      sample.moved,
+    );
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
@@ -473,7 +510,7 @@ export function prepareShot(
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       flames: fire.flames,
-      lighting: carryLights(fire.lighting, draws, stage?.placements ?? [], sample.moved),
+      lighting: carryLights(fire.lighting, sample.moved),
     }, { errors: [...at.errors, ...(focusAt && sharp ?
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }
@@ -494,11 +531,10 @@ export function prepareShot(
       second,
       side,
     );
-    if (!pose)
-      return nothing("placement", unresolved);
+    if (!pose) return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(camSample, pose, second - start);
-    const sharp: boolean = !focused || !(focused.depth > 0);
+    const sharp: boolean = !focused || focused.depth <= 0;
     return conclude<true | null>(true, {
       errors: [
         ...at.errors,
@@ -513,13 +549,26 @@ export function prepareShot(
     played.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
       .flatMap(({ bodies }) => [...bodies].map((body): string => played.motion.bodies[body]!.id))) : new Map();
   return conclude<IShotReader | null>(
-    { binding, stage, staged: played, inputs, pushes, contacts, read, camera, probe },
+    {
+      binding,
+      stage,
+      staged: played,
+      inputs,
+      pushes,
+      contacts,
+      read,
+      camera,
+      probe,
+    },
     found,
   );
 }
 
 /** What the camera takes its picture through at one instant. */
-interface ILens extends Pick<IAutoMovieFilmView, "lens" | "projection" | "settings"> {
+interface ILens extends Pick<
+  IAutoMovieFilmView,
+  "lens" | "projection" | "settings"
+> {
   readonly optics: Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure">;
   readonly evaluate: NonNullable<ReturnType<typeof preparePlacement>["value"]>;
   /** What was assumed at this instant. */
@@ -529,4 +578,6 @@ interface ILens extends Pick<IAutoMovieFilmView, "lens" | "projection" | "settin
 const BLIND: string = "As it is turned at this time, the lens forms no picture or shows no region as the placement asks.";
 
 /** What a camera that follows no body reads of the scene. */
-const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = { place: () => null };
+const NOBODY: Omit<ICameraSample, "filmSecond" | "side"> = {
+  place: () => null,
+};

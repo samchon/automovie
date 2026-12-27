@@ -21,7 +21,11 @@ export function hingeBevel(
 ): ISection {
   const depth: number = radius * Math.SQRT1_2;
   return {
-    centre: AutoMovieGeometryVector3.addScaled(hinge, unitAxis, direction * depth),
+    centre: AutoMovieGeometryVector3.addScaled(
+      hinge,
+      unitAxis,
+      direction * depth,
+    ),
     depth,
     breadth: breadth * Math.SQRT1_2,
   };

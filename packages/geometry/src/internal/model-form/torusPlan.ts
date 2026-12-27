@@ -1,7 +1,7 @@
 import type { IAutoMovieModelShapeTorus } from "@automovie/interface";
 
-import { roundSegments } from "./roundSegments";
 import { sinBinary64, tanBinary64 } from "../binary64/binary64Operations";
+import { roundSegments } from "./roundSegments";
 
 /** The straight bars of a coil and what length of rope they take. */
 export function torusPlan(shape: IAutoMovieModelShapeTorus): {
@@ -11,14 +11,9 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
   const degrees = arc ? arc.to - arc.from : 360;
   const turns = winds?.turns ?? 1;
   if (
-    !(radius > tube) ||
-    !(tube > 0) ||
-    !Number.isFinite(radius) ||
-    !Number.isFinite(tube) ||
-    (arc && (!Number.isFinite(arc.from) || !Number.isFinite(arc.to))) ||
-    !(degrees > 0) ||
-    degrees > 360 ||
-    (winds && (degrees !== 360 || !(winds.length > 0) || !Number.isFinite(winds.length))) ||
+    radius <= tube || tube <= 0 ||
+    degrees <= 0 || degrees > 360 ||
+    (winds && (degrees !== 360 || winds.length <= 0)) ||
     (sides !== undefined &&
       (round ||
       !Number.isSafeInteger(sides) ||

@@ -1,51 +1,112 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
+import type { IFaults } from "./IFaults";
 import type { IFindings } from "./IFindings";
+import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
-import { ballRequirements } from "./ballRequirements";
-import { couplingRequirements } from "./couplingRequirements";
-import { jumpRequirements } from "./jumpRequirements";
+import type { IRigRequirement } from "./IRigRequirement";
+import type { KeptPart } from "./KeptPart";
+import { firstPart } from "./firstPart";
 import type { keepAnswers } from "./keepAnswers";
-import { limitRequirements } from "./limitRequirements";
+import { nameRequirements } from "./nameRequirements";
+import { prepareCheck } from "./prepareCheck";
+import type { prepareHeldReads } from "./prepareHeldReads";
+import { prepareJoints } from "./prepareJoints";
+import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { statementRequirements } from "./statementRequirements";
 import { tellFaults } from "./tellFaults";
 
 /**
  * Test everything that the joints of the rigs and the statements ask of a movement.
  *
- * @param keep Gives the answers of the last look that still stand.
+ * @param keep Gives the answers of earlier looks that still stand.
+ * @param held Adds the holders of the bodies that something reads.
  * @returns One answer for each requirement. Their order does not depend on the movement.
  */
 export function findRequirements(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
+  held: ReturnType<typeof prepareHeldReads>,
 ): readonly IFindings[] {
-  const { staging, schedule, interval: looked } = props;
-  const time: IAutoMovieMotionInterval = {
-    start: schedule.seconds[0]!,
-    end: schedule.seconds[1]!,
+  const { staging, schedule, pieces, interval: looked } = props;
+  const { rigs, statements, parts }: IPreparedCheck = props.prepared ??
+    prepareCheck(props);
+  let drafted: IAutoMovieStagedMotion | undefined;
+  const draft = (): IAutoMovieStagedMotion => {
+    drafted ??= AutoMovieKinematicsMotionWriting.draft({
+      staging,
+      schedule,
+      pieces,
+      loose: [],
+      events: [],
+    }).value;
+    return drafted;
   };
-  const asked: readonly IRequirement[] = [
-    ...staging.bodies.flatMap((_, body: number): IRequirement[] => [
-      ...limitRequirements(props, body, time),
-      ...ballRequirements(props, body, time),
-      ...couplingRequirements(props, body, time),
-      ...jumpRequirements(props, body, time),
-    ]),
-    ...staging.statements.flatMap((
-      _,
-      number: number,
-    ): readonly IRequirement[] => statementRequirements(props, number)),
-  ];
-  return asked.map((one: IRequirement, index: number): IFindings => {
+  let byBody: IAutoMovieResolvedPieces[][] | undefined;
+  const piecesOf = (body: number): readonly IAutoMovieResolvedPieces[] => {
+    if (byBody === undefined) {
+      byBody = staging.bodies.map((): IAutoMovieResolvedPieces[] => []);
+      for (const one of pieces) byBody[one.body]!.push(one);
+    }
+    return byBody[body]!;
+  };
+  const answer = (
+    name: string,
+    one: Omit<IRequirement, "test">,
+    test: (interval: IAutoMovieMotionInterval, kept: KeptPart) => IFaults,
+  ): IFindings => {
     const window: IAutoMovieMotionInterval = {
       start: Math.max(looked.start, one.interval.start),
       end: Math.min(looked.end, one.interval.end),
     };
-    if (window.start > window.end)
-      return { violations: [], holds: [], untested: [] };
-    return keep("requirements", index, one, window) ??
-      tellFaults(one, window, one.test(window));
-  });
+    if (window.start > window.end) return { violations: [], untested: [] };
+    const { whole, sources }: ReturnType<typeof keep> = keep(
+      "requirements",
+      name,
+      one,
+    );
+    return whole ?? {
+      ...tellFaults(one, window, test(window, firstPart(sources.map((
+        { part },
+      ) => part)))),
+      asked: { name, interval: one.interval, anchors: one.anchors },
+    };
+  };
+  const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
+  const wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(
+    props,
+  );
+  return parts(props,
+    (body: number): readonly IFindings[] => {
+      const own = rigs[body]!;
+      let sorted: readonly IAutoMovieResolvedPieces[] | undefined;
+      const look: IRigRequirement.ILook = {
+        props,
+        joints: prepareJoints(() => piecesOf(body), body),
+        pieces: () => {
+          sorted ??= [...piecesOf(body)].sort(
+            (
+              a: IAutoMovieResolvedPieces,
+              b: IAutoMovieResolvedPieces,
+            ): number => a.interval.start - b.interval.start,
+          );
+          return sorted;
+        },
+      };
+      return own.map(({ name, requirement }: IPreparedCheck.IRig): IFindings =>
+        answer(name, requirement, (interval, kept) => requirement.test(look, interval, kept)));
+    },
+    (number: number): readonly IFindings[] => {
+      const prepared = statements[number];
+      return prepared === undefined || prepared === null ? [] : statementRequirements(props, number, prepared, held, draft, wantedOf).map(
+        (one: IRequirement): IFindings => answer(nameOf(one), one, one.test),
+      );
+    },
+  );
 }

@@ -4,6 +4,7 @@ import type { GarmentPoint } from "./GarmentPoint";
 import type { IGarmentStartIncident } from "./IGarmentStartIncident";
 import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 import { clearGarmentStart } from "./clearGarmentStart";
+import { prepareGarmentCharts } from "./prepareGarmentCharts";
 import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { untangleGarmentStart } from "./untangleGarmentStart";
 
@@ -15,24 +16,38 @@ import { untangleGarmentStart } from "./untangleGarmentStart";
  * @param points World `XYZ` triples per particle, moved in place.
  * @param surfaces The body, then the garments worn on it, the innermost first.
  * @param gap Metres to keep off each.
- * @returns Whether the cloth still crosses itself.
+ * @param begins Receives the edge piercings after clearing the supports, before untangling.
+ * @returns Where the cloth still crosses itself, as `untangleGarmentStart` gives it.
  */
 export function freeGarmentStart(
-  topology: IAutoMovieGarmentTopology,
+  topology: Pick<IAutoMovieGarmentTopology, "indices" | "particles" | "masses" | "flat" | "panels">,
   points: Float64Array,
   surfaces: readonly ReturnType<typeof prepareGarmentDistance>[],
   thickness: number,
   gap: number,
-): boolean {
-  const faces: readonly number[] = topology.indices.map((draw) => topology.particles[draw]!);
+  begins?: (crossings: number) => void,
+): ReturnType<typeof untangleGarmentStart> {
+  const faces: readonly number[] = topology.indices.map(
+    (draw) => topology.particles[draw]!,
+  );
   const spots: (GarmentPoint | null)[] = topology.masses.map((_, i) => read(i));
-  const incident: IGarmentStartIncident = buildGarmentStartIncident(faces, spots.length);
+  const incident: IGarmentStartIncident = buildGarmentStartIncident(
+    faces,
+    spots.length,
+  );
   clearGarmentStart(spots, faces, surfaces, gap, undefined, incident);
   write();
   return untangleGarmentStart({
     points,
     faces,
+    charts: prepareGarmentCharts(
+      faces,
+      spots.length,
+      (corner) => topology.flat[topology.indices[corner]!]!,
+      (corner) => topology.panels[topology.indices[corner]!]!,
+    ),
     thickness,
+    begins,
     clear: (moved): void => {
       if (moved.size === 0) return;
       for (const i of moved) spots[i] = read(i);

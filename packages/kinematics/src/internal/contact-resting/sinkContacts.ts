@@ -22,6 +22,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IBearing } from "../mass-leading/IBearing";
 import { bearingWeights } from "../mass-leading/bearingWeights";
+import { prepareNamed } from "../rig-asking/prepareNamed";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { addressKey } from "../staging-reading/addressKey";
@@ -53,27 +54,40 @@ export function sinkContacts(
   const gravity: IAutoMovieVector3 = staging.staging.gravity;
   const pull: number = AutoMovieGeometryVector3.length(gravity);
   /** What the relations of a phase bear, worked out where a contact asks for it. */
-  const weights: Map<number, readonly IBearing[]> = new Map();
-  const weightsIn = (phase: number): readonly IBearing[] => {
-    const before: readonly IBearing[] | undefined = weights.get(phase);
+  const weights: Map<number, ReadonlyMap<number, IBearing>> = new Map();
+  const material = prepareNamed<IAutoMovieRigMaterial>();
+  const side = (frame: IAutoMovieResolvedFrame): ISide => sideOf(
+    staging.bodies,
+    frame,
+    material,
+  );
+  const weightsIn = (phase: number): ReadonlyMap<number, IBearing> => {
+    const before: ReadonlyMap<number, IBearing> | undefined = weights.get(
+      phase,
+    );
     if (before !== undefined) return before;
     const { interval, relations }: IAutoMovieResolvedPhase = phases[phase]!;
     const second: number = interval.start + (interval.end - interval.start) / 2;
-    const found: readonly IBearing[] = bearingWeights(staging, relations, (relation: number, bearer: 0 | 1): number =>
-      leanOf(sideOf(staging.bodies, staging.statements[relation]!.frames[bearer]!), second),
+    const found: readonly IBearing[] = bearingWeights(
+      staging,
+      relations,
+      (relation: number, bearer: 0 | 1): number =>
+        leanOf(side(staging.statements[relation]!.frames[bearer]!), second),
     );
-    weights.set(phase, found);
-    return found;
+    const indexed: Map<number, IBearing> = new Map();
+    for (const entry of found)
+      if (!indexed.has(entry.relation)) indexed.set(entry.relation, entry);
+    weights.set(phase, indexed);
+    return indexed;
   };
 
   for (const [number, resolved] of staging.statements.entries()) {
     const { statement, address, frames, from } = resolved;
     if (statement.type !== "relation" || statement.hold?.y !== undefined)
       continue;
-    const sides: readonly ISide[] = frames.slice(0, 2).map((frame) =>
-      sideOf(staging.bodies, frame),
-    );
-    if (sides.every(({ material }) => material?.pressed === undefined)) continue;
+    const sides: readonly ISide[] = frames.slice(0, 2).map(side);
+    if (sides.every(({ material }) => material?.pressed === undefined))
+      continue;
     const key: string = addressKey(address);
     const before: number | undefined = known.get(key);
     if (before !== undefined && seconds[from]! < seconds[timed.begin]!) {
@@ -106,11 +120,11 @@ export function sinkContacts(
       : 0;
     if (statement.load?.type !== "force")
       for (const [phase, { interval }] of phases.entries()) {
-        if (!overlapInTime(interval, statementInterval(staging, seconds, number)))
+        if (
+          !overlapInTime(interval, statementInterval(staging, seconds, number))
+        )
           continue;
-        const borne: IBearing | undefined = weightsIn(phase).find(
-          ({ relation }) => relation === number,
-        );
+        const borne: IBearing | undefined = weightsIn(phase).get(number);
         if (borne === undefined || force === null) continue;
         force = borne.normal === null
           ? null
@@ -123,11 +137,13 @@ export function sinkContacts(
       );
       continue;
     }
-    const pressed: ReturnType<typeof AutoMoviePhysicsPressing.press> = AutoMoviePhysicsPressing.press({
-      materials: [sides[0]!.material, sides[1]!.material],
-      force,
-      area: Math.min(...areas),
-    });
+    const pressed: ReturnType<typeof AutoMoviePhysicsPressing.press> = AutoMoviePhysicsPressing.press(
+      {
+        materials: [sides[0]!.material, sides[1]!.material],
+        force,
+        area: Math.min(...areas),
+      },
+    );
     findingsOf(pressed).forEach((finding) =>
       passes.tell(placeFinding(staging, number, finding)),
     );
@@ -166,16 +182,22 @@ interface ISide {
   readonly frame: IAutoMovieResolvedFrame;
   readonly site: IAutoMovieRigSite | null;
   readonly surface: IAutoMovieRigSite["surface"] | null;
+
+  /** `null` where the site has a surface and nobody states what it is made of. */
   readonly material: IAutoMovieRigMaterial | null;
 }
+
+/** What a frame without a site is made of. It is a place and no matter, so nothing presses it in. */
+const RIGID: IAutoMovieRigMaterial = { id: "" };
 
 function sideOf(
   bodies: ITimed["staging"]["bodies"],
   frame: IAutoMovieResolvedFrame,
+  material: ReturnType<typeof prepareNamed<IAutoMovieRigMaterial>>,
 ): ISide {
   if (frame.type === "derived" && frame.rule.type === "offset")
-    return sideOf(bodies, frame.of[0]!);
-  const none: ISide = { frame, site: null, surface: null, material: null };
+    return sideOf(bodies, frame.of[0]!, material);
+  const none: ISide = { frame, site: null, surface: null, material: RIGID };
   if (frame.type !== "fixed" || frame.body === -1 || frame.site === -1)
     return none;
   const { sites = [], materials = [] } = bodies[frame.body]!.rig.rig;
@@ -183,10 +205,14 @@ function sideOf(
   return site === undefined
     ? none
     : {
-        frame: site.on.type === "loose" ? frame : { ...frame, transform: site.on.frame },
+        frame: site.on.type === "loose"
+          ? frame
+          : { ...frame, transform: site.on.frame },
         site,
         surface: site.surface,
-        material: materials.find(({ id }) => id === site.material) ?? null,
+        material: site.material === undefined
+          ? null
+          : (material(materials, site.material) ?? null),
       };
 }
 

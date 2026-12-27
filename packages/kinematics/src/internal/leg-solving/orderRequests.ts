@@ -33,9 +33,12 @@ export function orderRequests(
     members.some(({ part }) => moverOfLoose(timed, part) !== "lag")
       ? []
       : requests.flatMap((other, number) =>
-          other.members.some(({ part }) => leaders.includes(part.body) && moverOfLoose(timed, part) !== "lag")
+          other.members.some(
+            ({ part }) => leaders.includes(part.body) && moverOfLoose(timed, part) !== "lag",
+          )
             ? [staging.bodies.length + number]
-            : []);
+            : [],
+        );
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
     staging, schedule, reads,
     requests: requests.map((request) => ({ ...request, leaders: Int32Array.of(...request.leaders, ...runsBefore(request)) })),

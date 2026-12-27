@@ -130,17 +130,23 @@ export namespace AutoMoviePhysicsBeamMechanics {
   }
 
   /** Second moment of area `I = π r⁴ / 4` of a solid circular cross-section, m⁴. */
-  export function circularSecondMoment(radius: number): IAutoMovieStagingResult<number> {
+  export function circularSecondMoment(
+    radius: number,
+  ): IAutoMovieStagingResult<number> {
     return measureCircularSection(radius);
   }
 
   /** Equivalent base hinge torsional stiffness `k = 3 E I (t / r) / L`, N·m/rad. */
-  export function hingeStiffness(beam: ITaperedBeam): IAutoMovieStagingResult<number> {
+  export function hingeStiffness(
+    beam: ITaperedBeam,
+  ): IAutoMovieStagingResult<number> {
     return taperedBeamHingeStiffness(beam);
   }
 
   /** Viscous torsional damping coefficient `c = 2 ζ √(k J)`, N·m·s/rad. */
-  export function criticalDamping(props: ICriticalDampingProps): IAutoMovieStagingResult<number> {
+  export function criticalDamping(
+    props: ICriticalDampingProps,
+  ): IAutoMovieStagingResult<number> {
     return criticalHingeDamping(props);
   }
 

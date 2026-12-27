@@ -17,6 +17,7 @@ import { prepareLayers } from "./prepareLayers";
  * @param firm Metres for each newton that a firm surface gives, chosen by the steps.
  * @param contact Square metres over which both lie on each other there, and its part of all.
  * @param depth Metres by which both overlap, above 0.
+ * @param prepared The layers as {@link prepareLayers} reads them, for a caller that asks for more than one depth.
  * @reference Johnson, Contact Mechanics, 1985, section 4.3: an elastic foundation, whose
  *   pressure at a place follows from the depth there alone.
  * @reference [Simbody](https://github.com/simbody/simbody): splitting compliant contact
@@ -27,6 +28,7 @@ export function pressMatter(
   firm: number,
   { area, part }: Pick<ILooseContact, "area" | "part">,
   depth: number,
+  prepared?: ReturnType<typeof prepareLayers>,
 ): IPress {
   if (layers.length === 0) {
     if (give === null || !sides)
@@ -53,7 +55,7 @@ export function pressMatter(
   const own: number = (((give ?? 0) + firm) * area) / part;
   /** Metres that the first side gives beside its layer for each pascal. */
   const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
-  const { pressures, reach } = prepareLayers(layers);
+  const { pressures, reach } = prepared ?? prepareLayers(layers);
   function sum(
     [first, second]: readonly [number, number],
     pressure: number,

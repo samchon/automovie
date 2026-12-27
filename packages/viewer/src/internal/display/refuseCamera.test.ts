@@ -19,6 +19,10 @@ test("names what cannot draw and why", (): void => {
   flat.scale.x = 0;
   flat.updateMatrixWorld();
   assert.match(refuseCamera(flat)!, /"seat".*place.*flattens/u);
-  const lost: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, NaN);
-  assert.match(refuseCamera(lost)!, /projection.*not finite/u);
+  // A canvas without a width gives an aspect of 0, and a frame may have no height.
+  for (const lens of [
+    new THREE.PerspectiveCamera(50, 0),
+    new THREE.OrthographicCamera(-1, 1, 1, 1),
+  ])
+    assert.match(refuseCamera(lens)!, /projection.*flattens/u);
 });

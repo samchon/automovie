@@ -8,13 +8,25 @@ import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassLean } from "./IMassLean";
+import type { IMassLed } from "./IMassLed";
+import type { IMassPoint } from "./IMassPoint";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
+import type { IMovingContact } from "./IMovingContact";
+import { easeLoads } from "./easeLoads";
+import { followMassLeads } from "./followMassLeads";
 import { layMassTrack } from "./layMassTrack";
+import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { prepareMassCarry } from "./prepareMassCarry";
+import { readMassLeads } from "./readMassLeads";
 import { sortSeconds } from "./sortSeconds";
+
+const NONE: Vector = { x: 0, y: 0, z: 0 };
+
+/** A level way that nothing reads. */
+const STILL: IMassPoint = { place: NONE, rate: NONE };
 
 /**
  * Lay the whole way of a common mass: first its level way, and then the height over it.
@@ -26,57 +38,135 @@ export function layMassCourse(
   course: IMassCourse,
   world: IMassWorld,
   leaders: readonly (IMassLaid | undefined)[],
-  burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
+  burdens: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    centre: Vector,
+  ) => readonly IMassBurden[],
 ): IMassLaid {
-  const leans: readonly (IMassLean | null)[] = leanMass(course, world, burdens);
-  const [level, height]: readonly [IMassTrack, IMassTrack] = layBoth();
   const { stretches, base } = course;
+  const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => (base
+    ? []
+    : readMassLeads(one, world.frame)));
+  const alone: IMassTrack | null = isAlone()
+    ? layTrack({ seconds: [], read: () => STILL }, [])
+    : null;
+  const leans: readonly (IMassLean | null)[] = base
+    ? leanBase(course, base, world, burdens)
+    : leanMass(course, world, burdens, rises() ? ease(alone ?? layTrack(layTrack(null, stretches.map(() => null)), []), []) : null).map(
+        (lean, index) => {
+          const own: readonly IMassLed[] = leads[index]!;
+          return lean && own.length > 0
+            ? {
+                ...lean,
+                read: (second: number, side: AutoMovieCompilerSide) =>
+                  followMassLeads(
+                    own,
+                    lean.read(second, side),
+                    own.map(({ read }) => read(second, side)),
+                    null,
+                  ),
+              }
+            : lean;
+        },
+      );
+  const level: IMassTrack = layTrack(null, leans);
+  const height: IMassTrack = alone ?? layTrack(level, leans);
+  const eased: IMassTrack = ease(
+    {
+      seconds: [
+        ...level.seconds,
+        ...height.seconds,
+        ...leans.flatMap((lean) => lean?.seconds ?? []),
+      ],
+      read: (second, side) => {
+        const [a, b] = [level.read(second, side), height.read(second, side)];
+        return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
+      },
+    },
+    leans.map((lean) => lean !== null),
+  );
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
-  const seconds: readonly number[] = [
+  const isInside = (second: number): boolean => second > from + world.near &&
+    second < to - world.near;
+  const heldBy = (own: "seconds" | "stated"): readonly number[] =>
+    stretches.flatMap(({ begin, end, holders, source: { contacts } }) => (contacts.length ? [] : holders)
+      .flatMap((holder) => leaders[holder]?.[own] ?? []).filter((second) => begin < second && second < end));
+  const stated: readonly number[] = sortSeconds([from, to, ...[
     ...stretches.map(({ end }) => end),
-    ...leans.flatMap((lean) => lean?.seconds ?? []),
-    ...level.seconds,
-    ...height.seconds,
-    ...(base ? listCurveKnots(base) : []),
-    ...stretches.flatMap(({ begin, end, holders, source: { contacts, applied, inner } }) =>
+    ...course.wants.map(({ second }) => second),
+    ...heldBy("stated"),
+  ].filter(isInside)], world.near);
+  // The curves were fitted to a movement that was solved, so their knots are calculated as well.
+  const found: readonly number[] = [
+    ...eased.seconds, ...heldBy("seconds"),
+    ...(base ? listCurveKnots(base, from, to) : []),
+    ...stretches.flatMap((
+      { begin, end, source: { contacts, applied, inner, rise, leads: led } },
+    ) =>
       [
         inner,
-        ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
-        ...applied.map(({ force }) => force),
+        rise,
+        ...(led ?? []).map(({ way }) => way),
+        ...contacts.flatMap(({ moves, patches }: IMovingContact) =>
+          (patches?.motions ?? [moves]).flatMap((motion) => [motion?.place, motion?.attitude])),
+        ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
       ]
-        .flatMap((curve) => (curve ? listCurveKnots(curve) : []))
-        .concat(contacts.length ? [] : holders.flatMap((holder) => leaders[holder]?.seconds ?? []))
+        .flatMap((curve) => (curve ? listCurveKnots(curve, begin, end) : []))
         .filter((second) => begin < second && second < end),
     ),
-  ].filter((second) => second > from + world.near && second < to - world.near);
+  ];
   return {
-    seconds: sortSeconds([from, ...seconds, to], world.near),
-    read: (second, side) => {
-      const [a, b] = [level.read(second, side), height.read(second, side)];
-      return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
-    },
+    stated,
+    seconds: sortSeconds([...stated, ...found.filter(isInside)], world.near),
+    read: eased.read,
   };
 
-  function layBoth(): readonly [IMassTrack, IMassTrack] {
-    const first: IMassTrack = layMassTrack(
+  /**
+   * Whether the height may change otherwise than evenly over a contact on which the mass leans. Then it is laid
+   * over a level way without a lean first, because that way counts for it only by the reach of the chains.
+   */
+  function rises(): boolean {
+    const { start, end, wants } = course;
+    return stretches.some(({ law, source: { contacts } }) => law === "borne" && contacts.length > 0) && (
+      start.rate.y !== 0 || (end?.place ?? start.place).y !== start.place.y ||
+      wants.some(({ along }) => along.some(({ direction }) => direction.y !== 0)) ||
+      stretches.some((
+        { law, joins, pushes, source: { reaches, rise } },
+        index,
+      ) =>
+        law === "free" || leads[index]!.length > 0 || joins.length > 0 || pushes.length > 0 || Boolean(reaches?.length) || Boolean(rise))
+    );
+  }
+
+  /** Whether nothing asks for a height by where the mass is on its level way. Then one laying of it serves the lean and the movement. */
+  function isAlone(): boolean {
+    return !base && leads.every((own) => own.length === 0) &&
+      stretches.every(({ law, source: { reaches } }) => (law === "borne" || law === "free") && !reaches?.length) &&
+      course.wants.every(({ along }) => along.every((
+        { direction: { x, y, z } },
+      ) => y === 0 || (x === 0 && z === 0)));
+  }
+
+  /** Let the load set in and run out beside each flight. A lean needs the height with it, because it follows the force that lifts the mass. */
+  function ease(track: IMassTrack, leaned: readonly boolean[]): IMassTrack {
+    return easeLoads(course, world, leads, track, leaned);
+  }
+
+  /** Lay the level way over its leans, or the height over a level way. */
+  function layTrack(
+    level: IMassTrack | null,
+    leans: readonly (IMassLean | null)[],
+  ): IMassTrack {
+    return layMassTrack(
       course,
       world,
-      prepareMassCarry(course, world, null, leans, leaders),
-      null,
+      prepareMassCarry(course, world, level, leans, leaders, leads),
+      level,
       leans,
       burdens,
+      leads,
     );
-    return [
-      first,
-      layMassTrack(
-        course,
-        world,
-        prepareMassCarry(course, world, first, leans, leaders),
-        first,
-        leans,
-        burdens,
-      ),
-    ];
   }
 }

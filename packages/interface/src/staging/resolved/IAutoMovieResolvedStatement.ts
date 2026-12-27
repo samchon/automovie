@@ -23,6 +23,9 @@ export interface IAutoMovieResolvedStatement {
   /** Where the author wrote it. Absent for a declaration that states no position. */
   readonly location?: IAutoMovieCompilerLocation;
 
+  /** The materials supplied the relation's friction, so their sliding law still applies. */
+  readonly materialFriction?: true;
+
   /** The statement after its symmetries, with every number as a plain one. */
   readonly statement: AutoMovieResolvedNumbers<
     Exclude<
@@ -67,4 +70,14 @@ export interface IAutoMovieResolvedStatement {
    * have none, and every wish counts before them.
    */
   readonly rank: AutoMovieStagingRank | null;
+
+  /**
+   * Where the second frame of two surfaces that meet comes to rest in the first one at
+   * their begin, along `+X` and `+Z`, metres. `null` for one that does not rest.
+   *
+   * The compiler chooses it. A held `x` or `z` of surfaces is the slip since that begin and
+   * no place, so the place stands here. Absent, none was chosen. Frames that meet hold their
+   * place in the statement itself.
+   */
+  readonly rests?: readonly [x: number | null, z: number | null];
 }

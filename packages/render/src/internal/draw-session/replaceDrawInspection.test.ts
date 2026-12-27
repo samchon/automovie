@@ -13,7 +13,6 @@ import {
 import * as THREE from "three";
 
 import { InspectionScene } from "../test/render/InspectionScene";
-import { nclose } from "@automovie/config";
 
 /**
  * Inspection binds the actual replacement graph before bounds or drawing.
@@ -33,7 +32,6 @@ import { nclose } from "@automovie/config";
  *
  */
 test("binds the actual replacement graph before bounds, drawing and contact marks", async (): Promise<void> => {
-  const findings: string[] = [];
   const scene: THREE.Scene = new THREE.Scene();
   const actors: THREE.Group = new THREE.Group();
   actors.name = "actors";
@@ -50,8 +48,7 @@ test("binds the actual replacement graph before bounds, drawing and contact mark
       request: InspectionScene.ask({ parts: ["actors/left"], marks: [] }),
       place,
     });
-    if (left!.layers.mask !== 1 || right!.layers.mask !== 0)
-      findings.push("initial selection did not isolate its current mesh");
+    assert.deepEqual(masks(), [1, 0]);
     const removed: THREE.Mesh = right!;
     leftX = -4;
     rightX = 4;
@@ -61,28 +58,11 @@ test("binds the actual replacement graph before bounds, drawing and contact mark
       request: InspectionScene.ask({ parts: ["actors/left"], marks: [] }),
       place,
     });
-    if (
-      removed === right ||
-      removed.layers.mask !== 1 ||
-      left!.layers.mask !== 1 ||
-      right!.layers.mask !== 0
-    )
-      findings.push("replacement reused an old mask population");
-    const bounds: ReturnType<IAutoMovieRenderInspectionHandle["bounds"]> =
-      active.bounds(null);
-    if (
-      bounds === null ||
-      !nclose(bounds.min.x, -4.5, 1e-12) ||
-      !nclose(bounds.max.x, -3.5, 1e-12)
-    )
-      findings.push("bounds still measured an old selected object");
-    if (
-      !active.selected.includes("actors/left") ||
-      active.selected.includes("actors/right")
-    )
-      findings.push(
-        "the reported selection differs from current isolated geometry",
-      );
+    assert.notEqual(removed, right);
+    assert.equal(removed.layers.mask, 1);
+    assert.deepEqual(masks(), [1, 0]);
+    assert.deepEqual(widthOf(active), [-4.5, -3.5]);
+    assert.deepEqual(active.selected, ["actors/left"]);
     rightX = 5;
     active = await AutoMovieRenderDrawPlacement.replaceInspection({
       previous: active,
@@ -90,50 +70,25 @@ test("binds the actual replacement graph before bounds, drawing and contact mark
       request: InspectionScene.ask({ parts: ["actors/right"], marks: [] }),
       place,
     });
-    const switched: ReturnType<IAutoMovieRenderInspectionHandle["bounds"]> =
-      active.bounds(null);
-    if (
-      left!.layers.mask !== 0 ||
-      right!.layers.mask !== 1 ||
-      switched === null ||
-      !nclose(switched.min.x, 4.5, 1e-12) ||
-      !nclose(switched.max.x, 5.5, 1e-12)
-    )
-      findings.push(
-        "a changed request did not select the actual current graph",
-      );
+    assert.deepEqual(masks(), [0, 1]);
+    assert.deepEqual(widthOf(active), [4.5, 5.5]);
     const previous: IAutoMovieRenderInspectionHandle = active;
     active = null;
-    let refused: boolean = false;
-    try {
-      await AutoMovieRenderDrawPlacement.replaceInspection({
+    // The placement's own failure must propagate; any other error is a crash.
+    await assert.rejects(
+      AutoMovieRenderDrawPlacement.replaceInspection({
         previous,
         scene,
         request: InspectionScene.ask({ parts: ["actors/left"], marks: [] }),
         place: async (): Promise<readonly IAutoMovieMark[]> => {
-          if (left!.layers.mask !== 1 || right!.layers.mask !== 1)
-            findings.push(
-              "the old inspection remained active during failed placement",
-            );
+          assert.deepEqual(masks(), [1, 1]);
           throw new Error("authored placement failure");
         },
-      });
-    } catch (error: unknown) {
-      // The placement's own failure must propagate; any other error is a crash.
-      refused = error instanceof Error && error.message === "authored placement failure";
-    }
-    if (
-      !refused ||
-      left!.layers.mask !== 1 ||
-      right!.layers.mask !== 1 ||
-      scene.children.length !== 1
-    )
-      findings.push(
-        "failed placement left inspection state or an overlay active",
-      );
-    assert.deepEqual(findings,
-      [],
+      }),
+      { message: "authored placement failure" },
     );
+    assert.deepEqual(masks(), [1, 1]);
+    assert.equal(scene.children.length, 1);
 
     const subject: Pick<IAutoMovieRenderDrawScene, "scene" | "markKinds"> = {
       scene,
@@ -177,11 +132,21 @@ test("binds the actual replacement graph before bounds, drawing and contact mark
     for (const mesh of [left, right]) if (mesh !== undefined) release(mesh);
   }
 
+  /** The layers of the current left and right mesh; one is drawn, zero is hidden. */
+  function masks(): (number | undefined)[] {
+    return [left?.layers.mask, right?.layers.mask];
+  }
+
+  /** The least and greatest X of what is selected. */
+  function widthOf(handle: IAutoMovieRenderInspectionHandle): (number | undefined)[] {
+    const bounds: ReturnType<IAutoMovieRenderInspectionHandle["bounds"]> = handle.bounds(null);
+    return [bounds?.min.x, bounds?.max.x];
+  }
+
   /** The real subject replaces its objects while preserving semantic paths. */
   async function place(): Promise<readonly IAutoMovieMark[]> {
     if (left !== undefined && right !== undefined) {
-      if (left.layers.mask !== 1 || right.layers.mask !== 1)
-        findings.push("detached meshes were not restored before seek");
+      assert.deepEqual(masks(), [1, 1]);
       actors.remove(left, right);
       release(left);
       release(right);

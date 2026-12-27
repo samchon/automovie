@@ -69,9 +69,8 @@ import { createInspectionLedger } from "./createInspectionLedger";
 import { focusRenderInspection } from "./focusRenderInspection";
 import { identifyInspectionPath } from "./identifyInspectionPath";
 import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
-import { matchInspectionIdentity } from "./matchInspectionIdentity";
-import { matchInspectionPath } from "./matchInspectionPath";
 import { placeInspectionLabels } from "./placeInspectionLabels";
+import { prepareInspectionPatterns } from "./prepareInspectionPatterns";
 import { readInspectionIdentities } from "./readInspectionIdentities";
 import { readRenderInspectionPath } from "./readRenderInspectionPath";
 import { surfaceLegend } from "./surfaceLegend";
@@ -181,8 +180,10 @@ export function applyRenderInspection(
   const { section } = request;
   if (section === null && layers.size !== 0)
     throw new Error("Inspection layers need a section, the plane that cuts them");
-  const { pass, values }: ReturnType<typeof settleRequestPass> =
-    settleRequestPass(request, props.passes);
+  let worn: ReturnType<typeof settleRequestPass> = settleRequestPass(
+    request,
+    props.passes,
+  );
 
   // Kind admission includes names declared for frames outside the current one.
   const supplied: readonly IAutoMovieMark[] = props.marks ?? [];
@@ -202,10 +203,10 @@ export function applyRenderInspection(
             SECTION_CROSSING,
           ],
     );
+  const asked: ReturnType<typeof prepareInspectionPatterns> =
+    prepareInspectionPatterns(request.marks);
   function asks(kind: string): boolean {
-    return request.marks.some((pattern: string): boolean =>
-      matchInspectionPath(kind, pattern),
-    );
+    return asked(kind);
   }
 
   // An object is matched by its inspection path or by its identity path, and a
@@ -221,11 +222,8 @@ export function applyRenderInspection(
       identities.aliases.get(prefix),
     );
   }
-  function hiddenAt(path: string, identity: string): boolean {
-    return request.hide.some((pattern: string): boolean =>
-      matchInspectionIdentity(path, identity, pattern),
-    );
-  }
+  const hiddenAt: ReturnType<typeof prepareInspectionPatterns> =
+    prepareInspectionPatterns(request.hide);
   function hidden(path: string): boolean {
     return hiddenAt(path, identify(path));
   }
@@ -311,12 +309,11 @@ export function applyRenderInspection(
     identityOf,
     identify,
   );
+  const partAt: ReturnType<typeof prepareInspectionPatterns> =
+    prepareInspectionPatterns(request.parts);
   function selectsAt(path: string, identity: string): boolean {
     return (
-      (request.parts.length === 0 ||
-        request.parts.some((pattern: string): boolean =>
-          matchInspectionIdentity(path, identity, pattern),
-        )) &&
+      (request.parts.length === 0 || partAt(path, identity)) &&
       !hiddenAt(path, identity)
     );
   }
@@ -357,18 +354,20 @@ export function applyRenderInspection(
     floor !== null &&
     floor.marks.some(({ kind }: IAutoMovieMark): boolean => kind !== "grid/origin") &&
     selects("grid");
-  const reserved: IApplyInspectionReservedItem[] = [
-    { use: "the flag", color: INSPECTION_PALETTE.flagged },
-    ...(pass.surfaces ?? []).map(
-      ({
-        use,
-        color,
-      }: IAutoMovieRenderPass.ISurfaceColor): IApplyInspectionReservedItem => ({
-        use,
-        color,
-      }),
-    ),
-  ];
+  function reserve(): IApplyInspectionReservedItem[] {
+    return [
+      { use: "the flag", color: INSPECTION_PALETTE.flagged },
+      ...(worn.pass.surfaces ?? []).map(
+        ({
+          use,
+          color,
+        }: IAutoMovieRenderPass.ISurfaceColor): IApplyInspectionReservedItem => ({
+          use,
+          color,
+        }),
+      ),
+    ];
+  }
   const style: IBuildInspectionMarksOptions = {
     stroke: request.stroke,
     xray: request.xray,
@@ -413,12 +412,11 @@ export function applyRenderInspection(
       ),
     ),
   ];
-  const surfaces: IAutoMovieInspectionLegendEntry[] = surfaceLegend(
-    pass,
-    request.surface ? shownMeshes.length : 0,
-  );
 
   const ledger: IInspectionLedger = createInspectionLedger();
+  // What the pass changes, undone and made again alone when another pass is drawn.
+  const dress: IInspectionLedger = createInspectionLedger();
+  let shade: IAutoMovieRenderModeHandle | null = null;
   try {
     // Isolation: off every layer, which leaves the objects beneath as selected.
     const masks: Map<THREE.Object3D, number> = new Map<
@@ -442,51 +440,19 @@ export function applyRenderInspection(
         object.layers.mask = 0;
       }
 
-    // Shade: the override owns its own failure, so the undo is recorded once it stands.
-    const shade: IAutoMovieRenderModeHandle = applyRenderPass(
-      scene,
-      pass,
-      values,
-    );
-    if (shade.effects === 0) ledger.own(shade.restore);
-    else
-      ledger.change({
-        id: `shade ${request.shade}`,
-        effects: shade.effects,
-        restore: shade.restore,
-      });
-
-    // Colours: the meshes the request colours take their colour over the shade.
+    // Colours: the meshes the request colours, over whatever shade is on.
+    const colours: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns(
+        request.color.map(({ pattern }): string => pattern),
+      );
     const coloured: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] =
       shownMeshes.filter(
         ({
           path,
           mesh,
         }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
-          request.color.some(({ pattern }): boolean =>
-            matchInspectionIdentity(path, identityOf(mesh), pattern),
-          ),
+          colours(path, identityOf(mesh)),
       );
-    if (coloured.length !== 0)
-      ledger.change({
-        id: "colour",
-        effects: AutoMovieRenderInspectionEffect.MATERIAL,
-        restore: colorInspectionObjects({
-          meshes: coloured.map(
-            ({
-              path,
-              mesh,
-            }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): AutoMovieRenderInspectionMaterial.IColorObjectsMesh => ({
-              path,
-              identity: identityOf(mesh),
-              mesh,
-            }),
-          ),
-          shade: request.shade,
-          color: request.color,
-          ...(props.passes === undefined ? {} : { passes: props.passes }),
-        }),
-      });
 
     // Marks: one group at the scene root holding the measured marks and the current supplied ones.
     ledger.change({
@@ -511,7 +477,7 @@ export function applyRenderInspection(
     let kinds: Map<string, IAutoMovieInspectionKindStyle> =
       resolveInspectionColors({
         marks: [...current.marks, ...ownMarks, ...cut],
-        reserved,
+        reserved: reserve(),
         recolor: request.color,
       });
     const own: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
@@ -588,30 +554,82 @@ export function applyRenderInspection(
         if (group.parent === null) scene.add(group);
       } else group.removeFromParent();
     }
-    attachMarks();
 
-    // Section: the cut and the restore of the clipping state it borrows belong to the section owner.
-    const renderer: IAutoMovieRenderSectionRenderer = props.renderer ?? {
-      localClippingEnabled: false,
-    };
-    if (section !== null)
-      ledger.change({
-        id: "section",
-        effects: AutoMovieRenderInspectionEffect.GEOMETRY,
-        restore: applyInspectionSection({
-          scene,
-          renderer,
-          section,
-        }),
-      });
-
-    // Layers: their contours lie in the plane, so the plane does not cut them.
+    // Layers: the lines the section plane cuts from them.
     let contours: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
       paint([[null, cut]], kinds),
       style,
     );
     ledger.own((): void => contours.dispose());
-    group.add(contours.object);
+
+    const renderer: IAutoMovieRenderSectionRenderer = props.renderer ?? {
+      localClippingEnabled: false,
+    };
+    /** Draw the scene in a pass, with the colours, the marks and the section over its shade. */
+    function wear(): void {
+      const { pass, values }: typeof worn = worn;
+      // The override owns its own failure, so the undo is recorded once it stands.
+      const made: IAutoMovieRenderModeHandle = applyRenderPass(
+        scene,
+        pass,
+        values,
+      );
+      shade = made;
+      if (made.effects === 0) dress.own(made.restore);
+      else
+        dress.change({
+          id: `shade ${pass.id}`,
+          effects: made.effects,
+          restore: made.restore,
+        });
+      if (coloured.length !== 0)
+        dress.change({
+          id: "colour",
+          effects: AutoMovieRenderInspectionEffect.MATERIAL,
+          restore: colorInspectionObjects({
+            meshes: coloured.map(
+              ({
+                path,
+                mesh,
+              }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): AutoMovieRenderInspectionMaterial.IColorObjectsMesh => ({
+                path,
+                identity: identityOf(mesh),
+                mesh,
+              }),
+            ),
+            shade: pass.id,
+            color: request.color,
+            ...(props.passes === undefined ? {} : { passes: props.passes }),
+          }),
+        });
+      // The shade never covers the marks, so they join the scene after it and leave before it.
+      dress.own((): void => {
+        contours.object.removeFromParent();
+        group.removeFromParent();
+      });
+      attachMarks();
+      // The cut and the restore of the clipping state it borrows belong to the section owner.
+      if (section !== null)
+        dress.change({
+          id: "section",
+          effects: AutoMovieRenderInspectionEffect.GEOMETRY,
+          restore: applyInspectionSection({
+            scene,
+            renderer,
+            section,
+          }),
+        });
+      // The contours lie in the plane, so the plane does not cut them.
+      group.add(contours.object);
+    }
+    /** Forget what the pass changed, and give the steps that take it off. */
+    function undress(): (() => void)[] {
+      const steps: (() => void)[] = dress.steps();
+      dress.clear();
+      shade = null;
+      return steps;
+    }
+    wear();
 
     // Labels: names stamped on the finished picture, which touch no object.
     if (request.label.length !== 0)
@@ -624,11 +642,13 @@ export function applyRenderInspection(
     // The legend and the selection are rewritten in place whenever the supplied marks change.
     const legend: IAutoMovieInspectionLegendEntry[] = [];
     const selected: string[] = [];
-    const uncoloured: number = coloured.filter(({ mesh }): boolean =>
-      readDrawFaults(mesh).some(
-        ({ code }): boolean => code === "colour-not-applied",
-      ),
-    ).length;
+    function countUncoloured(): number {
+      return coloured.filter(({ mesh }): boolean =>
+        readDrawFaults(mesh).some(
+          ({ code }): boolean => code === "colour-not-applied",
+        ),
+      ).length;
+    }
     function legendUndrawn(
       label: string,
       count: number,
@@ -646,11 +666,11 @@ export function applyRenderInspection(
         request.grid !== null && floor !== null && wholeGrid
           ? legendInspectionGrid(request.grid, floor.marks, kinds.get("grid"))
           : [],
-        surfaces,
+        surfaceLegend(worn.pass, request.surface ? shownMeshes.length : 0),
         underlayLegend(request, underlayPlacement),
         legendUndrawn(underlay.problem ?? "", underlay.problem === null ? 0 : 1),
         legendUndrawn("marks not drawn", countUndrawn()),
-        legendUndrawn(`surfaces that keep the ${request.shade} shade`, uncoloured),
+        legendUndrawn(`surfaces that keep the ${worn.pass.id} shade`, countUncoloured()),
       ])) legend.push(entry);
       selected.length = 0;
       for (const path of objectPaths) selected.push(path);
@@ -671,7 +691,7 @@ export function applyRenderInspection(
         const nextKinds: Map<string, IAutoMovieInspectionKindStyle> =
           resolveInspectionColors({
             marks: [...next.marks, ...ownMarks, ...nextCut],
-            reserved,
+            reserved: reserve(),
             recolor: request.color,
           });
         const built: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
@@ -707,7 +727,7 @@ export function applyRenderInspection(
       settle();
     }
     function settle(): void {
-      shade.update?.();
+      shade?.update?.();
       scene.updateMatrixWorld();
       for (const set of measured) set.refresh();
       own.update();
@@ -715,6 +735,30 @@ export function applyRenderInspection(
       contours.update();
     }
     settle();
+
+    /** Draw the same selection and marks in another pass. */
+    function change(id: string): void {
+      const next: typeof worn = settleRequestPass(
+        { shade: id, settings: request.settings },
+        props.passes,
+      );
+      restoreRenderModeState(undress());
+      worn = next;
+      try {
+        wear();
+        // Read through the settled poses the marks already have.
+        shade?.update?.();
+      } catch (error) {
+        return restoreRenderModeState(undress(), { error });
+      }
+      // Another pass reserves other colours, which only the names of the kinds tell.
+      kinds = resolveInspectionColors({
+        marks: [...current.marks, ...ownMarks, ...cut],
+        reserved: reserve(),
+        recolor: request.color,
+      });
+      describe();
+    }
 
     // The drawn marks with the objects their frames belong to, for labels and focus.
     function placed(): IInspectionPlaced[] {
@@ -741,13 +785,16 @@ export function applyRenderInspection(
       ];
     }
 
+    const labelled: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns(request.label);
     return {
       get effects(): number {
-        return ledger.effects();
+        return ledger.effects() | dress.effects();
       },
       legend,
       selected,
       update,
+      shade: change,
       labels: (
         camera: THREE.Camera,
         width: number,
@@ -759,10 +806,7 @@ export function applyRenderInspection(
           boxes: measureInspectionPaths({
             objects: shownObjects,
             marks: placed(),
-            choose: (path: string): boolean =>
-              request.label.some((pattern: string): boolean =>
-                matchInspectionIdentity(path, identify(path), pattern),
-              ),
+            choose: (path: string): boolean => labelled(path, identify(path)),
           }),
           camera,
           width,
@@ -791,11 +835,13 @@ export function applyRenderInspection(
               marks: placed(),
             }),
       restore: restoreSceneRenderModeOnce((): void => {
-        restoreRenderModeState(ledger.steps());
+        restoreRenderModeState([...undress(), ...ledger.steps()]);
         ledger.clear();
       }),
     };
   } catch (error) {
-    return restoreRenderModeState(ledger.steps(), { error });
+    return restoreRenderModeState([...dress.steps(), ...ledger.steps()], {
+      error,
+    });
   }
 }

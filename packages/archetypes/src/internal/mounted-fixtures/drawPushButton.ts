@@ -7,8 +7,6 @@ import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_LIMITS } from "./SWITCH_LIMITS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
 
-type Dimension = AutoMovieArchetypeSwitch.Dimension;
-
 /** The sizes of a round push button. */
 export function drawPushButton(
   params: AutoMovieArchetypeSwitch.IParams,
@@ -47,9 +45,17 @@ export function drawPushButton(
     ],
     choices: {
       parts: foreignSizes(SWITCH_UNITS, [
-        "height", "size", "width", "travel", "faceDepth", "plateDepth", "margin",
+        "height",
+        "size",
+        "width",
+        "travel",
+        "faceDepth",
+        "plateDepth",
+        "margin",
         "mass",
       ]),
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSwitch.Dimension;

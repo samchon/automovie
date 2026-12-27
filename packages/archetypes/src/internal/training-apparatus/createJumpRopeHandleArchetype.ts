@@ -19,19 +19,30 @@ export function createJumpRopeHandleArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<"grip" | "cordMount", JumpRopeHandleDimension> {
   const { gripDiameter, handleLength, mass } = params;
-  return declareJumpRopeHandle(withReference<JumpRopeHandleDimension>({
-    family: "jumpRopeHandle",
-    units: JUMP_ROPE_UNITS,
-    seed,
-    fixed: { gripDiameter, handleLength, mass },
-    limits: authoredLimits<JumpRopeHandleDimension>(JUMP_ROPE_UNITS, {
-      mass: "The handle has a weight.",
-      gripDiameter: "A hand closes round the handle.",
-    }),
-    choices: {
-      handle: modelChoice<JumpRopeHandleDimension>(params.handle, JUMP_ROPE_HANDLES, JUMP_ROPE_UNITS, {
-        handleLength: "A handle has a length.",
-      }),
-    },
-  }, { gripDiameter: JUMP_ROPE_REFERENCE.gripDiameter }), params);
+  return declareJumpRopeHandle(
+    withReference<JumpRopeHandleDimension>(
+      {
+        family: "jumpRopeHandle",
+        units: JUMP_ROPE_UNITS,
+        seed,
+        fixed: { gripDiameter, handleLength, mass },
+        limits: authoredLimits<JumpRopeHandleDimension>(JUMP_ROPE_UNITS, {
+          mass: "The handle has a weight.",
+          gripDiameter: "A hand closes round the handle.",
+        }),
+        choices: {
+          handle: modelChoice<JumpRopeHandleDimension>(
+            params.handle,
+            JUMP_ROPE_HANDLES,
+            JUMP_ROPE_UNITS,
+            {
+              handleLength: "A handle has a length.",
+            },
+          ),
+        },
+      },
+      { gripDiameter: JUMP_ROPE_REFERENCE.gripDiameter },
+    ),
+    params,
+  );
 }

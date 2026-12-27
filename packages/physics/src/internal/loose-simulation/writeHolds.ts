@@ -5,7 +5,7 @@ import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addRow } from "./addRow";
 import { gripEnd } from "./gripEnd";
 import { loadEnd } from "./loadEnd";
@@ -85,8 +85,8 @@ export function writeHolds(
       second,
     );
     const grips: readonly ILooseGrip[] = [
-      ...gripEnd(one, system, a, 1, near.place, places, states, second).grips,
-      ...gripEnd(one, system, b, -1, near.place, places, states, second).grips,
+      ...gripEnd(one, system, a, 1, near.place, places, states, second, near).grips,
+      ...gripEnd(one, system, b, -1, near.place, places, states, second, far).grips,
     ];
     const [ox, oy, oz] = readOpening(one, holds[hold], from, begin, second);
     /** The first end without the way that is not closed yet. */
@@ -99,7 +99,9 @@ export function writeHolds(
       (value, axis) => value - far.place[axis],
     );
     // Point holds can duplicate the length row of an already taut cord.
-    const give: number = bare ? Math.sqrt(Number.EPSILON) * from.give : from.give;
+    const give: number = bare
+      ? Math.sqrt(Number.EPSILON) * from.give
+      : from.give;
     const force: [number, number, number] = [0, 0, 0];
     const moment: [number, number, number] = [0, 0, 0];
     const rows: number = directions.length / 3;
@@ -154,18 +156,8 @@ export function writeHolds(
       const pull: number = pulls[pullIndex]!;
       if (state === "free") {
         // What is within its bounds is pushed by nothing.
-        const size: number = system.elimination.sizes[node];
         system.right[system.elimination.starts[node] + row] -= pull;
-        addBlock(
-          system,
-          node,
-          node,
-          Array.from(
-            { length: size * size },
-            (_, at) => (at === (size + 1) * row ? 1 : 0),
-          ),
-          1,
-        );
+        addDiagonal(system, node, row);
         continue;
       }
       if (state === "pushed") pushed.push(pullIndex);
@@ -188,16 +180,16 @@ export function writeHolds(
     // Of such a turn only what they can follow gives way.
     if (soft && lever < Infinity)
       depth =
-        Math.max(depth, (from.give / lever) * Math.sqrt(moment[0] ** 2 + moment[1] ** 2 + moment[2] ** 2));
+        Math.max(depth, (from.give / lever) * Math.sqrt(moment[0] * moment[0] + moment[1] * moment[1] + moment[2] * moment[2]));
     for (const { node: own, share, arm } of grips)
       if (arm)
       stiffenArm(system, own, arm, force.map((
       value,
     ) => -share * value));
-    for (const [end, sign] of [[a, -1], [b, 1]] as const)
+    for (const [end, sign, known] of [[a, -1, near], [b, 1, far]] as const)
       loads.push(...loadEnd(one, end, {
         statement, point: near.place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * moment[0], sign * moment[1], sign * moment[2]],
-      }, places, states, second));
+      }, places, states, second, known));
   }
   return { loads, depth, pushed };
 }

@@ -30,7 +30,9 @@ export function colorHumanSkin(
   readonly eyes: readonly (number[] | null)[];
   readonly lining: number;
 } {
-  const lining: readonly boolean[] = owners.map((name) => HUMAN_MOUTH_LINING_OWNERS.has(name));
+  const lining: readonly boolean[] = owners.map((name) =>
+    HUMAN_MOUTH_LINING_OWNERS.has(name),
+  );
   let count: number = 0;
   let skin: number[] | null = null;
   for (let v: number = 0; v < coordinates.length; v += 3) {
@@ -43,7 +45,16 @@ export function colorHumanSkin(
     materials: [...HUMAN_SKIN_MATERIALS, ...HUMAN_MOUTH_MATERIALS],
     skin,
     eyes: eyes.map(({ positions, iris }) =>
-      iris ? Array.from(paintHumanIris(positions, resolveHumanEye(USUAL, iris.side, 0), iris.globe)) : null),
+      iris
+        ? Array.from(
+            paintHumanIris(
+              positions,
+              resolveHumanEye(USUAL, iris.side, 0),
+              iris.globe,
+            ),
+          )
+        : null,
+    ),
     lining: count,
   };
 }
@@ -53,7 +64,10 @@ const USUAL: Parameters<typeof resolveHumanEye>[0] = { iris: "brown" };
 
 /** Factors over the usual skin that give the lining the colour of its material. */
 const MUCOSA: readonly number[] = ((): number[] => {
-  const colorOf = (materials: IAutoMovieModel["materials"], name: string): IAutoMovieColor =>
+  const colorOf = (
+    materials: IAutoMovieModel["materials"],
+    name: string,
+  ): IAutoMovieColor =>
     materials.find(({ id }) => id === name)!.baseColor;
   const [under, own]: readonly IAutoMovieColor[] = [
     colorOf(HUMAN_SKIN_MATERIALS, "human.skin"), colorOf(HUMAN_MOUTH_MATERIALS, "human.mucosa"),

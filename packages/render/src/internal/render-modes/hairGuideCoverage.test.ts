@@ -92,14 +92,18 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
     restore();
     assert.equal(mesh.material, original);
     assert.deepEqual(scene.children, [mesh]);
-    assert.equal(retired, 3);
+    assert.equal(retired, 0);
     assert.equal(borrowed, 0);
     for (const material of original) material.dispose();
+    assert.equal(retired, 3);
     mesh.geometry.dispose();
     map.dispose();
     alphaMap.dispose();
   });
+}
 
+// The three ways to a pass: a slot of a palette, a shader of its own, the semantic mask.
+for (const mode of ["mask", "depth", "semantic"] as const)
   test(`a failed second ${mode} slot restores the entire scene`, (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const background: THREE.Color = new THREE.Color(0x245999);
@@ -121,7 +125,6 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
     last.geometry.dispose();
     for (const material of [prior, ...original].flat()) material.dispose();
   });
-}
 
 test("a palette shares equal hair bindings and isolates different ones", (): void => {
   const scene: THREE.Scene = new THREE.Scene();

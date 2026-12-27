@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { fixtureDrawObstacle } from "../mounted-fixtures/fixtureDrawObstacle";
 import { declareCrowdBarrier } from "./declareCrowdBarrier";
 
@@ -12,7 +12,10 @@ export function createCrowdBarrierArchetype(
   params: AutoMovieArchetypeCrowdBarrier.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCrowdBarrier.Affordance, Dimension> {
-  const length = authoredLimit<Dimension>("m", "Measure the installed component in metres.");
+  const length = authoredLimit<Dimension>(
+    "m",
+    "Measure the installed component in metres.",
+  );
   return declareCrowdBarrier(params, {
     family: "obstacle",
     units: fixtureDrawObstacle,
@@ -30,7 +33,14 @@ export function createCrowdBarrierArchetype(
     },
     choices: {
       parts: foreignSizes(fixtureDrawObstacle, [
-        "length", "height", "tube", "spacing", "foot", "bottomRail", "picket", "mass",
+        "length",
+        "height",
+        "tube",
+        "spacing",
+        "foot",
+        "bottomRail",
+        "picket",
+        "mass",
       ]),
     },
   });

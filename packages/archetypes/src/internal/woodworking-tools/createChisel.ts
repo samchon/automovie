@@ -108,7 +108,10 @@ export function createChisel(
           stations: [
             { y: 0, outer: scaled(0.5, buttDiameter) },
             { y: scaled(build.butt, handleLength), outer: halfHandle },
-            { y: scaled(build.waist, handleLength), outer: scaled(0.5, waistDiameter) },
+            {
+              y: scaled(build.waist, handleLength),
+              outer: scaled(0.5, waistDiameter),
+            },
             { y: handleLength, outer: halfHandle },
           ],
         },

@@ -1,10 +1,13 @@
 import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseEndParts } from "./ILooseEndParts";
+import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseGrip } from "./ILooseGrip";
 import type { ILoosePass } from "./ILoosePass";
 import type { ILooseSwing } from "./ILooseSwing";
 import type { ILooseSystem } from "./ILooseSystem";
+import { readEnd } from "./readEnd";
 import { readMade } from "./readMade";
 import { spotEnd } from "./spotEnd";
 import { turnEndSite } from "./turnEndSite";
@@ -18,6 +21,7 @@ import { turnEndSite } from "./turnEndSite";
  *
  * @param sign 1 for the first end, -1 for the second one, and for a part of an end that times its share.
  * @param place The place, metres in the world.
+ * @param known The end as `readEnd` reads it at the same places, states and second, for a caller that has it already.
  * @returns The grips, and how the place turns with the root of the body when the points do not tell all of it. Of an
  *   end that is made of others `loadEnd` tells what such roots receive.
  */
@@ -30,6 +34,7 @@ export function gripEnd(
   places: Float64Array,
   states: Float64Array,
   second: number,
+  known?: ILooseEndReading,
 ): { readonly grips: readonly ILooseGrip[]; readonly root: ILooseSwing | null } {
   const { points, weights, rigid, own: at, site, made } = spotEnd(end, second);
   function armFrom(
@@ -38,22 +43,26 @@ export function gripEnd(
     return [place[0] - centre[0], place[1] - centre[1], place[2] - centre[2]];
   }
   if (made) {
-    const { reading, shares, seats, passTo } = readMade(
+    const { place: middle, parts } = known ?? readMade(
+      readEnd,
       one,
       { made, own: at },
       places,
       states,
       second,
     );
+    const { inner, shares, seats, passTo }: ILooseEndParts = parts!;
     /** From the end to the place, which goes with it. */
-    const ahead: readonly [number, number, number] = armFrom(reading.place);
+    const ahead: readonly [number, number, number] = armFrom(middle);
     return {
       root: null,
       grips: made.members.flatMap(({ end }, member): readonly ILooseGrip[] => {
         if (shares[member] === 0) return [];
         const pass: ILoosePass = passTo(member, ahead);
-        const spot: readonly number[] = seats[member].map((value, axis) => value + ahead[axis]);
-        return gripEnd(one, system, end, sign * shares[member], spot, places, states, second).grips.map(
+        const spot: readonly number[] = seats[member].map(
+          (value, axis) => value + ahead[axis],
+        );
+        return gripEnd(one, system, end, sign * shares[member], spot, places, states, second, inner[member]).grips.map(
           (grip) => ({ ...grip, passes: [pass, ...(grip.passes ?? [])] }),
         );
       }),

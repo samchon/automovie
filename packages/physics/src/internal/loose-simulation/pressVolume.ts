@@ -1,7 +1,6 @@
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseVolume } from "./ILooseVolume";
 import { deformCell } from "./deformCell";
-import { keepSlopes } from "./keepSlopes";
 import { moveRows } from "./moveRows";
 import { readDrift } from "./readDrift";
 
@@ -14,7 +13,7 @@ import { readDrift } from "./readDrift";
  * case.
  *
  * @param shape The volume at its present rest shape.
- * @param wear Nine numbers of each tetrahedron that tell the shape that it keeps.
+ * @param kept Gradients at the shape each tetrahedron keeps.
  * @param cells The tetrahedra in the order in which they are solved.
  * @param lag Share by which its stress runs ahead of its strain.
  * @returns What each tetrahedron gave for its size, newton metres.
@@ -22,8 +21,8 @@ import { readDrift } from "./readDrift";
  */
 export function pressVolume(
   sweep: ILooseSweep,
-  { first, volume: { stiffness, contraction }, mesh: { cells: corners }, sizes, slopes }: ILooseVolume,
-  wear: Float64Array,
+  { first, volume: { stiffness, contraction }, mesh: { cells: corners }, sizes }: ILooseVolume,
+  kept: (cell: number) => Float64Array,
   cells: readonly number[],
   lag: number,
 ): Float64Array {
@@ -35,7 +34,7 @@ export function pressVolume(
     const points: readonly number[] = [0, 1, 2, 3].map(
       (corner) => first + corners[4 * cell + corner],
     );
-    const own: Float64Array = keepSlopes(slopes, wear, cell);
+    const own: Float64Array = kept(cell);
     const f: Float64Array = deformCell(sweep.places, own, 0, points);
     const long: number = Math.sqrt(
       f.reduce((sum, value) => sum + value * value, 0),
@@ -75,7 +74,8 @@ export function pressVolume(
       for (let row: number = 0; row < 2; ++row)
       misses[row] += lag * readDrift(sweep, points, moves, row);
     const give: number = 1 / (rigidity * sizes[cell]);
-    forces[cell] = moveRows(sweep, points, moves, misses, Float64Array.of(give, 0, 0, open * give), lag)[1]!;
+    forces[cell] =
+      moveRows(sweep, points, moves, misses, Float64Array.of(give, 0, 0, open * give), lag)[1]!;
   }
   return forces;
 }

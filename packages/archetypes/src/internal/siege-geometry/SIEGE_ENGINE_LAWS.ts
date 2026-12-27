@@ -20,10 +20,7 @@ const timbers = (
   Object.fromEntries(
     Object.entries(sizes).map(([key, size]) => [
       key,
-      scaled(
-        size / arm,
-        quantity<Dimension>("armLength"),
-      ),
+      scaled(size / arm, quantity<Dimension>("armLength")),
     ]),
   );
 

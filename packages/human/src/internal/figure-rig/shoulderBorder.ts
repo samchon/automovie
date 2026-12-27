@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
+import type { ILimbReach } from "../humanoid-rom/ILimbReach";
+import { prepareLimbClearance } from "../humanoid-rom/prepareLimbClearance";
 import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { ROW_MISS } from "./ROW_MISS";
@@ -33,15 +35,29 @@ export function shoulderBorder(
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
   const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
-  const { along, from: e1, across: e2, most, past } = prepareLimbReach({
-    axes: axes!, border: border!, reach: farthest,
+  const measured: ILimbReach = prepareLimbReach({
+    axes: axes!,
+    border: border!,
+    reach: farthest,
   });
+  const { along, from: e1, across: e2, most, past } = measured;
+  const clearance: (direction: IAutoMovieVector3) => number = prepareLimbClearance(
+    measured,
+  );
   // The rays belong to the twist axis, against which one of both arms points.
   const way: number = V.dot(axis, along);
   const rows = girdle?.coupling.rows ?? [{ angle: 0, follower: 0 }];
   const turned: (degrees: number) => IAutoMovieQuaternion = girdle
     ? Q.prepareAxisAngle(girdle.axes[0]!.direction)
     : () => Q.identity();
+  // The humerus turns with the ball and with the girdle that follows it, so at most this many
+  // degrees against the chest for each degree of the ball.
+  const pace: number = 1 + rows.reduce((most, { angle, follower }, i) => {
+    const last = rows[i - 1];
+    return last === undefined || follower === last.follower
+      ? most
+      : Math.max(most, Math.abs((follower - last.follower) / (angle - last.angle)));
+  }, 0);
 
   const pole: IAutoMovieVector3 = middle();
   const from: IAutoMovieVector3 = V.normalize(
@@ -61,28 +77,34 @@ export function shoulderBorder(
       across,
       M.sin(M.radians(azimuth)),
     );
-    const inside = (angle: number): boolean =>
-      allowed(
+    /** Where the humerus points against the chest at an angle from the pole. */
+    const placedAt = (angle: number): IAutoMovieVector3 =>
+      placed(
         V.addScaled(
           V.scale(pole, M.cos(M.radians(angle))),
           outward,
           M.sin(M.radians(angle)),
         ),
       );
-    for (let angle: number = LOOK; angle <= 180; angle += LOOK)
-      if (!inside(angle))
+    const inside = (angle: number): boolean => past(placedAt(angle)) <= 0;
+    for (let angle: number = LOOK; angle <= 180;) {
+      const humerus: IAutoMovieVector3 = placedAt(angle);
+      if (past(humerus) > 0)
         return M.bracketedBisection(inside, angle - LOOK, angle, ROW_MISS / 10, "lower");
+      // No look is needed as long as the humerus cannot have come to the border.
+      angle +=
+        LOOK * Math.max(1, Math.floor(clearance(humerus) / (LOOK * pace)));
+    }
     return 180;
   }
 
-  /** Whether the arm may take a direction that is stated in the frame of its ball. */
-  function allowed(direction: IAutoMovieVector3): boolean {
+  /** Where the humerus points against the chest for a direction that is stated in the frame of its ball. */
+  function placed(direction: IAutoMovieVector3): IAutoMovieVector3 {
     const raise: number = between(girdle?.coupling.from ?? axis, direction);
-    const placed: IAutoMovieVector3 = V.scale(
+    return V.scale(
       Q.rotateVector(Q.multiply(turned(follower(raise)), rotation), direction),
       way,
     );
-    return past(placed) <= 0;
   }
 
   function follower(angle: number): number {
@@ -103,15 +125,15 @@ export function shoulderBorder(
       sum = V.addScaled(sum, along, (1 - M.cos(2 * end)) / 4);
       sum = V.addScaled(sum, ray, end / 2 - M.sin(2 * end) / 4);
     }
-    const placed: IAutoMovieVector3 = V.normalize(V.scale(sum, way));
+    const mean: IAutoMovieVector3 = V.normalize(V.scale(sum, way));
     const raise: number = between(
       girdle?.coupling.from ?? axis,
-      Q.rotateVector(Q.inverse(rotation), placed),
+      Q.rotateVector(Q.inverse(rotation), mean),
     );
     return V.normalize(
       Q.rotateVector(
         Q.inverse(Q.multiply(turned(follower(raise)), rotation)),
-        placed,
+        mean,
       ),
     );
   }

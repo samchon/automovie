@@ -61,7 +61,13 @@ export function insideSurface(
   }
 
   /** Whether an edge passes above the point, seen along the ray. */
-  function passes(from: number, to: number, fromY: number, toY: number, fromLow: boolean): boolean {
+  function passes(
+    from: number,
+    to: number,
+    fromY: number,
+    toY: number,
+    fromLow: boolean,
+  ): boolean {
     const low: number = fromLow ? fromY : toY;
     const high: number = fromLow ? toY : fromY;
     const start: number = tree[(fromLow ? from : to) + 2]!;

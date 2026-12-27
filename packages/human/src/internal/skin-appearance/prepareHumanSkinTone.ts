@@ -30,16 +30,25 @@ import { resolveHumanSkinTissue } from "./resolveHumanSkinTissue";
 export function prepareHumanSkinTone(
   eumelaninShare: number,
   table: readonly IHumanSkinRegion[] = HUMAN_SKIN_REGIONS,
-): (pigmentation: Omit<HumanSkinPigments, "eumelaninShare">, change?: IHumanSkinPigmentChange) => IHumanSkinTone {
-  const regions: readonly IRegion[] = table.map(({ name, pigment, reflectance }: IHumanSkinRegion): IRegion => ({
-    name, reflectance, pigment: typeof pigment === "function" ? pigment(eumelaninShare) : pigment,
-  }));
+): (
+  pigmentation: Omit<HumanSkinPigments, "eumelaninShare">,
+  change?: IHumanSkinPigmentChange,
+) => IHumanSkinTone {
+  const regions: readonly IRegion[] = table.map(
+    ({ name, pigment, reflectance }: IHumanSkinRegion): IRegion => ({
+      name,
+      reflectance,
+      pigment: typeof pigment === "function" ? pigment(eumelaninShare) : pigment,
+    }),
+  );
   return (
     pigmentation: Omit<HumanSkinPigments, "eumelaninShare">,
     change?: IHumanSkinPigmentChange,
   ): IHumanSkinTone => {
     const tissue: IHumanSkinTissue = resolveHumanSkinTissue(pigmentation);
-    function colour({ pigment, reflectance }: Omit<IRegion, "name">): IHumanSkinReflectance {
+    function colour(
+      { pigment, reflectance }: Omit<IRegion, "name">,
+    ): IHumanSkinReflectance {
       const own: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> & {
         readonly epidermis?: number;
       } =
@@ -53,7 +62,10 @@ export function prepareHumanSkinTone(
       const held: Parameters<typeof changeHumanSkinPigment>[0] = {
         melanin: own.melanin,
         eumelaninShare,
-        haemoglobin: Math.min(HUMAN_PIGMENT_RANGES.haemoglobin[1], own.haemoglobin),
+        haemoglobin: Math.min(
+          HUMAN_PIGMENT_RANGES.haemoglobin[1],
+          own.haemoglobin,
+        ),
       };
       const settled: typeof held =
         change === undefined ? held : changeHumanSkinPigment(held, change);
@@ -66,11 +78,20 @@ export function prepareHumanSkinTone(
       );
       return reflectance === undefined
         ? { rgb, clipped }
-        : { rgb: [rgb[0] * reflectance[0], rgb[1] * reflectance[1], rgb[2] * reflectance[2]], clipped };
+        : {
+            rgb: [
+              rgb[0] * reflectance[0],
+              rgb[1] * reflectance[1],
+              rgb[2] * reflectance[2],
+            ],
+            clipped,
+          };
     }
     return {
       skin: colour({ pigment: { melanin: 1, haemoglobin: 1 }, reflectance: undefined }),
-      regions: Object.fromEntries(regions.map((region: IRegion): [string, IHumanSkinReflectance] =>
+      regions: Object.fromEntries(regions.map((
+        region: IRegion,
+      ): [string, IHumanSkinReflectance] =>
         [region.name, colour(region)])),
     };
   };

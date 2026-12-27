@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { declareButton } from "../../internal/garment-closure/declareButton";
-import { declareZipper } from "../../internal/garment-closure/declareZipper";
-import { declarePairs } from "../../internal/garment-closure/declarePairs";
 import { declareHardware } from "../../internal/garment-closure/declareHardware";
+import { declarePairs } from "../../internal/garment-closure/declarePairs";
+import { declareZipper } from "../../internal/garment-closure/declareZipper";
 import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 /** Fasten after sewing. Declare the cloth around the opening separately. */

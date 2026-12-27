@@ -22,7 +22,10 @@ export function squareNet<Dimension extends string>(net: {
   readonly lap?: IAutoMovieModelDeclaration.IBind<number, Dimension>;
 }): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapePattern.IRuns, Dimension> {
   const { corners, pitch, twine, lap } = net;
-  const edge = (from: number, to: number) => [from, to].map((i) => ({ ...corners[i]!, z: 0 }));
+  const edge = (from: number, to: number) => [from, to].map((i) => ({
+    ...corners[i]!,
+    z: 0,
+  }));
   const stand = (share: number) => lap === undefined
     ? {}
     : { offset: { operator: "*", left: share, right: lap } as const };

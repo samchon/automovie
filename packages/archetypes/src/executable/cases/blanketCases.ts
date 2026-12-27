@@ -67,9 +67,9 @@ const rest = (kind: AutoMovieArchetypeBlanket.Kind): IArchetypeCase => ({
   ],
 });
 
-const faulty = (create: IArchetypeCase["create"]): IArchetypeCase => ({
+const faulty = (create: IArchetypeCase["create"], faults: string): IArchetypeCase => ({
   create,
-  faults: true,
+  faults,
 });
 
 /** What sleep and lounging need of a blanket. */
@@ -120,12 +120,20 @@ export const blanketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "blanket-duvet-folded-past-its-end": faulty(() =>
-    blanket("duvet", { fold: 2.3 }),
+  "blanket-duvet-folded-past-its-end": faulty(
+    () => blanket("duvet", { fold: 2.3 }),
+    "A fold runs across the blanket between its two edges.",
   ),
-  "blanket-throw-too-narrow": faulty(() => blanket("throw", { width: 0.03 })),
-  "blanket-throw-too-short": faulty(() => blanket("throw", { length: 0.03 })),
-  "blanket-duvet-negative-length": faulty(() =>
-    blanket("duvet", { length: -0.1 }),
+  "blanket-throw-too-narrow": faulty(
+    () => blanket("throw", { width: 0.03 }),
+    "The textile lies flat between its two sides.",
+  ),
+  "blanket-throw-too-short": faulty(
+    () => blanket("throw", { length: 0.03 }),
+    "The textile lies flat between its two ends.",
+  ),
+  "blanket-duvet-negative-length": faulty(
+    () => blanket("duvet", { length: -0.1 }),
+    "The length of the blanket along Z.",
   ),
 };

@@ -1,7 +1,7 @@
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
-import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { WORLD_FRAME } from "../frame-moving/WORLD_FRAME";
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
 
 /** An entry of the ground that asks nothing and makes two frames read. */
 export function readFrames(

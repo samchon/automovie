@@ -6,7 +6,15 @@ import type {
 
 export function declareProfileLoft<D extends string>(
   sections: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft.ISection, D>[],
-  axis: IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionAxis, D> = { type: "level", origin: null },
+  axis: IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionAxis, D> = {
+    type: "level",
+    origin: null,
+  },
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieConstructionLoft, D> {
-  return { type: "loft", name: "profile", axis, loops: [{ name: "outer", sections }] };
+  return {
+    type: "loft",
+    name: "profile",
+    axis,
+    loops: [{ name: "outer", sections }],
+  };
 }

@@ -41,6 +41,12 @@ export interface IMediumShading<Light extends THREE.Light = THREE.Light> {
    */
   readonly statements: string;
 
+  /**
+   * Expression of whether the light has edges that the reach does not bound, as a
+   * pattern has. Absent for a light that varies smoothly.
+   */
+  readonly edged?: string;
+
   /** Values of the uniforms, named without the index. */
   values(light: Light): Record<string, IMediumShading.Value>;
 }

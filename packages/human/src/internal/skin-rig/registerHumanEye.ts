@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshBuildingOperations as Mesh,
+  AutoMovieGeometryTriangleGeometryOperations as Triangle,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -16,27 +20,32 @@ import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
  * The globe has the person's own measures. The pocket is drawn round them, so a
  * globe that does not fit into it comes through the skin and is named.
  *
- * @param centre Eye joint in the skin's space, metres.
- * @param pocket Vertices of the eye pocket in the same space.
  * @param accuracy Greatest error of a point of the drawn skin that is allowed, metres. A chord of the
  *   globe misses its curve by a quarter of it, so that the lids that rest on it keep the rest.
  * @param globe The person's eyeball, millimetres.
- * @param notes Takes an entry for a globe that comes through its pocket.
+ * @returns A placement for each eye with these dimensions. The pocket and
+ *   centre are in metres. Each face indexes three points in the pocket.
  */
 export function registerHumanEye(
-  centre: AutoMovieVector3Tuple, pocket: readonly AutoMovieVector3Tuple[],
   accuracy: number,
   globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
-  notes: IAutoMovieConstructionDiagnostic[] = [],
-): { positions: number[]; indices: number[] } {
+): (
+  centre: AutoMovieVector3Tuple,
+  pocket: readonly AutoMovieVector3Tuple[],
+  notes?: IAutoMovieConstructionDiagnostic[],
+  faces?: readonly number[],
+) => { positions: number[]; indices: number[] } {
   const { radial, limbusRadius, cornealRadius } = globe;
   const { axial, cornealCentre, apex } = humanEyeGlobeDerive(globe);
   const sag: number = accuracy / 4;
   const step = (radius: number): number => 4 *
-    Math.asin(Math.sqrt(1000 * sag / (2 * radius)));
+    AutoMovieGeometryMath.asin(Math.sqrt(1000 * sag / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
-  const sclera: number = Math.PI - Math.asin(limbusRadius / radial);
-  const cornea: number = Math.asin(limbusRadius / cornealRadius);
+  const sclera: number = Math.PI -
+    AutoMovieGeometryMath.asin(limbusRadius / radial);
+  const cornea: number = AutoMovieGeometryMath.asin(
+    limbusRadius / cornealRadius,
+  );
   // An ellipse contracts the circle on its longer semi-axis, which bounds its sag.
   const back: number = Math.ceil(sclera / step(Math.max(axial, radial)));
   const front: number = Math.ceil(cornea / step(cornealRadius));
@@ -45,15 +54,15 @@ export function registerHumanEye(
   for (let i = 0; i <= back; ++i) {
     const angle: number = sclera * i / back;
     profile.push({
-      x: i ? radial * Math.sin(angle) / 1000 : 0,
-      y: -axial * Math.cos(angle) / 1000,
+      x: i ? radial * AutoMovieGeometryMath.sin(angle) / 1000 : 0,
+      y: -axial * AutoMovieGeometryMath.cos(angle) / 1000,
     });
   }
   for (let i = 1; i < front; ++i) {
     const angle: number = cornea * (front - i) / front;
     profile.push({
-      x: cornealRadius * Math.sin(angle) / 1000,
-      y: (cornealCentre + cornealRadius * Math.cos(angle)) / 1000,
+      x: cornealRadius * AutoMovieGeometryMath.sin(angle) / 1000,
+      y: (cornealCentre + cornealRadius * AutoMovieGeometryMath.cos(angle)) / 1000,
     });
   }
   profile.push({ x: 0, y: apex / 1000 });
@@ -96,19 +105,67 @@ export function registerHumanEye(
   const radius: ReturnType<typeof prepareHumanGlobeRadius> = prepareHumanGlobeRadius(
     local,
   );
-  let room: number = Infinity;
-  for (const p of pocket) {
-    const [x, y, z] = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]];
-    room = Math.min(room, Math.hypot(x, y, z) - radius(x, y, z));
-  }
-  if (room < -sag)
-    notes.push({
-      node: "eye.pocket",
-      contract: "the eyeball lies inside its pocket",
-      detail: `The globe of the ${centre[2] > 0 ? "right" : "left"} eye reaches up to ${(-1000 * room).toFixed(2)} mm through its pocket. It is drawn in its own size.`,
-    });
-  return {
-    indices,
-    positions: local.map((value, i) => centre[i % 3]! + value),
+  return (centre, pocket, notes = [], faces = []) => {
+    let room: number = Infinity;
+    let throughCentre: boolean = false;
+    const measure = (x: number, y: number, z: number): void => {
+      const length: number = AutoMovieGeometryMath.hypot(x, y, z);
+      if (length === 0) throughCentre = true;
+      else room = Math.min(room, length - radius(x, y, z));
+    };
+    for (const p of pocket)
+      measure(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]);
+
+    // An edge or a face can pass inside even when all corners clear the eye.
+    // Test the nearest points in scleral and corneal coordinates against
+    // the actual meridian, including where the two surfaces meet.
+    const weights: Float64Array = new Float64Array(3);
+    const sample = (
+      a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple,
+      x: number, scale: number,
+    ): void => {
+      Triangle.closestPointOnTriangle(
+        0,
+        centre[1],
+        centre[2],
+        (a[0] - x) * scale,
+        a[1],
+        a[2],
+        (b[0] - x) * scale,
+        b[1],
+        b[2],
+        (c[0] - x) * scale,
+        c[1],
+        c[2],
+        weights,
+      );
+      const at = (i: number): number =>
+        weights[0]! * (a[i]! - centre[i]!) +
+        weights[1]! * (b[i]! - centre[i]!) +
+        weights[2]! * (c[i]! - centre[i]!);
+      measure(at(0), at(1), at(2));
+    };
+    for (let t = 0; t < faces.length; t += 3) {
+      const a = pocket[faces[t]!]!;
+      const b = pocket[faces[t + 1]!]!;
+      const c = pocket[faces[t + 2]!]!;
+      sample(a, b, c, centre[0], radial / axial);
+      if (Math.max(a[0], b[0], c[0]) >= centre[0] + profile[back]!.y)
+        sample(a, b, c, centre[0] + cornealCentre / 1000, 1);
+    }
+    const side = centre[2] > 0 ? "right" : "left";
+    // settleHumanOpenings reports a missing patch independently of fit.
+    if (throughCentre || room < -sag)
+      notes.push({
+        node: "eye.pocket",
+        contract: "the eyeball lies inside its pocket",
+        detail: throughCentre
+          ? `The pocket passes through the centre of the ${side} eye.`
+          : `The globe of the ${side} eye reaches up to ${(-1000 * room).toFixed(2)} mm through its pocket. It is drawn in its own size.`,
+      });
+    return {
+      indices: indices.slice(),
+      positions: local.map((value, i) => centre[i % 3]! + value),
+    };
   };
 }

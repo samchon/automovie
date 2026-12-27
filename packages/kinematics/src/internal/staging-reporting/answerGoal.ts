@@ -8,6 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { freeSince } from "../least-work/freeSince";
+import { measureTurns } from "../least-work/measureTurns";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { frameParts } from "../motion-measuring/frameParts";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
@@ -25,7 +27,7 @@ import { walkDirections } from "./walkDirections";
  * behind the moment is the exception, because it is the one with which the body leaves.
  */
 export function answerGoal(
-  { context, masses }: IReportBasis,
+  { context, masses, reads, wanted }: IReportBasis,
   number: number,
 ): readonly IAutoMovieStagingAnswer[] {
   const resolved: IAutoMovieResolvedStatement = context.staging.statements[number]!;
@@ -59,9 +61,52 @@ export function answerGoal(
     answers.push(...speed("velocity.linear", false, linear, aim.speedTolerance));
   if (angular !== undefined)
     answers.push(...speed("velocity.angular", true, angular, aim.turnTolerance));
-  // Two attitudes do not tell a count of turns, and nobody measures it from the hold before.
-  if (aim.turns !== undefined)
-    answers.push(untestedAnswer(interval, "turns", "count of whole turns"));
+  if (aim.turns !== undefined) {
+    // A pair of attitudes cannot tell how many turns came between.
+    // The whole free interval must be present in the played motion.
+    const second = time.whole.start;
+    const frame = resolved.frames[1]!;
+    const since = frame.type === "fixed"
+      ? freeSince(masses, frame.body, second)
+      : null;
+    if (since === null || since < context.motion.interval.start)
+      answers.push(untestedAnswer(interval, "turns", "count of whole turns"));
+    else {
+      const at = { start: second, end: second };
+      const { staging, schedule, pieces, tracks, motion } = context;
+      const measured = measureTurns(
+        {
+          staging,
+          schedule,
+          pieces,
+          tracks,
+          reads,
+          masses,
+          wanted,
+          interval: motion.interval,
+          clearances: [],
+          last: null,
+        },
+        number,
+        aim.turns,
+        since,
+        second,
+      );
+      if (typeof measured === "string")
+        answers.push(untestedAnswer(at, "turns", measured));
+      else {
+        const remains = { unit: "deg", value: measured.remains } as const;
+        answers.push({
+          interval: at,
+          part: "turns",
+          worst: second,
+          outcome: measured.weight <= 1
+            ? { type: "met", remains, by: "samples" }
+            : { type: "nearest", remains, against: [] },
+        });
+      }
+    }
+  }
   return answers;
 
   function speed(

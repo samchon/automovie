@@ -102,3 +102,16 @@ describe("createInspectorPathColors", (): void => {
     assert.deepEqual(colors("hero/contact")?.colors, [0x00c2a8]);
   });
 });
+
+test("a path's own marks take precedence over all of its children", () => {
+  const colors = createInspectorPathColors({
+    objects: [],
+    marks: [
+      { path: "hall/a/door", color: 1 }, { path: "hall/b", color: 2 },
+      { path: "hall/a", color: 3 }, { path: "hallway", color: 4 },
+    ] as unknown as Parameters<typeof createInspectorPathColors>[0]["marks"],
+  });
+  assert.deepEqual(colors("hall"), { colors: [1, 2, 3], textured: false });
+  assert.deepEqual(colors("hall/a"), { colors: [3], textured: false });
+  assert.equal(colors("hal"), null);
+});

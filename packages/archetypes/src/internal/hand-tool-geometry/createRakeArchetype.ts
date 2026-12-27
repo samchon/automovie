@@ -15,6 +15,7 @@ import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { sectionBar } from "../device-parts/sectionBar";
 import { RAKE_COLORS } from "./RAKE_COLORS";
+import { RAKE_COMB } from "./RAKE_COMB";
 import { RAKE_FORMS } from "./RAKE_FORMS";
 import { RAKE_UNITS } from "./RAKE_UNITS";
 
@@ -66,7 +67,7 @@ export function createRakeArchetype(
   const bladeHeight = quantity<Dimension>("bladeHeight");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const front = scaled<Dimension>(0.5, headSize);
-  const root = scaled<Dimension>(ROOT, headSize);
+  const root = scaled<Dimension>(RAKE_COMB.root, headSize);
   const sheet = scaled<Dimension>(0.5, thickness);
   return {
     type: "model",
@@ -137,7 +138,7 @@ export function createRakeArchetype(
             )
           : extrudedPart<Dimension>(
               "tines",
-              combOutline(params.tines ?? TINES, params.tineGap ?? GAP, width, root, sum(root, reach)),
+              combOutline(params.tines ?? RAKE_COMB.tines, params.tineGap ?? RAKE_COMB.gap, width, root, sum(root, reach)),
               thickness,
               colors.head,
             )),
@@ -207,10 +208,3 @@ export function createRakeArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
-/** A head's tines when its author states none, and a gap in widths of one. */
-const TINES: number = 14;
-
-const GAP: number = 3;
-
-/** How deep the tines' common root sits in the head bar, a share of the bar, which hides it. */
-const ROOT: number = 0.25;

@@ -2,5 +2,11 @@ import type { AutoMovieArchetypeEscalator } from "../../models/architecture/buil
 
 /** The sites that a body walks over, from the lower floor to the upper one. */
 export const ESCALATOR_GROUNDS: readonly AutoMovieArchetypeEscalator.Ground[] = [
-  "lowerLanding", "lowerRun", "lowerBend", "incline", "upperBend", "upperRun", "upperLanding",
+  "lowerLanding",
+  "lowerRun",
+  "lowerBend",
+  "incline",
+  "upperBend",
+  "upperRun",
+  "upperLanding",
 ];

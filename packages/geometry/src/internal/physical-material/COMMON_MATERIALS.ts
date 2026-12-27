@@ -26,7 +26,13 @@ const material = (
 
 const substance = (
   youngsModulus: number, density: number, lossFactor: number, contactSeconds: number,
-): IAutoMovieModelSubstance["acoustic"] => ({ type: "substance", youngsModulus, density, lossFactor, contactSeconds });
+): IAutoMovieModelSubstance["acoustic"] => ({
+  type: "substance",
+  youngsModulus,
+  density,
+  lossFactor,
+  contactSeconds,
+});
 
 /**
  * Ice without sliding between its grains, at the usual density of ice at 0 °C. No measured

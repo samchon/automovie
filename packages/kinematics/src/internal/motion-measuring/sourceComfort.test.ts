@@ -6,6 +6,7 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { acceptStaged } from "../test/acceptStaged";
 import { drawRig } from "../test/drawRig";
 import type { IMeasureContext } from "./IMeasureContext";
+import { createContext } from "./createContext";
 import { findComforts } from "./findComforts";
 import { halveMeasure } from "./halveMeasure";
 import { integrateComfort } from "./integrateComfort";
@@ -25,8 +26,8 @@ function bend(hinges: readonly { readonly comfort?: IAutoMovieRigComfort; readon
     kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.from(cubic, (one) => one * DEGREE),
   }));
   const body = { id: "one", rig, fixed: false, start: null, from: 0, to: 1 };
-  return {
-    laid: null, pieces: [], tracks: [], schedule: { seconds: Float64Array.of(0, 1), phases: [], missed: [] },
+  return createContext({
+    schedule: { seconds: Float64Array.of(0, 1), phases: [], missed: [] },
     staging: {
       bodies: [body], moments: [], durations: [], statements: [], choices: [], cycles: [],
       staging: {
@@ -41,7 +42,7 @@ function bend(hinges: readonly { readonly comfort?: IAutoMovieRigComfort; readon
         coordinates: Int32Array.from(hinges.keys()),
       }],
     },
-  };
+  }, null);
 }
 
 function read(context: IMeasureContext) {

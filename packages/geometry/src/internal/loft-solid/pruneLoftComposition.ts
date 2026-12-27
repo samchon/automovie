@@ -3,6 +3,7 @@ import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { containsLoftReach } from "./containsLoftReach";
 import { loftBoxDistance } from "./loftBoxDistance";
 import { loftBoxInReach } from "./loftBoxInReach";
+import { measureLoftRoom } from "./measureLoftRoom";
 import { needsLoftLength } from "./needsLoftLength";
 import { windLoftSolid } from "./windLoftSolid";
 
@@ -60,7 +61,14 @@ export function pruneLoftComposition(
     const bounds: Float64Array = solid.bounds;
     function inReach(node: number): boolean {
       return loftBoxInReach(
-        bounds, node, px, py, pz, reach, reach2, loftBoxDistance(bounds, node, px, py, pz),
+        bounds,
+        node,
+        px,
+        py,
+        pz,
+        reach,
+        reach2,
+        loftBoxDistance(bounds, node, px, py, pz),
       );
     }
     let canFilterLeaves: boolean = false;
@@ -70,7 +78,8 @@ export function pruneLoftComposition(
       tree.reach !== undefined &&
       tree.reach >= reach
     ) {
-      canFilterLeaves = containsLoftReach(tree.middle, px, py, pz, tree.reach - reach);
+      canFilterLeaves =
+        containsLoftReach(tree.middle, px, py, pz, tree.reach - reach);
     }
     let root: number | null = null;
     let leaves: Int32Array | undefined;
@@ -79,8 +88,7 @@ export function pruneLoftComposition(
       let keptCount: number = 0;
       for (let i: number = 0; i < parentLeaves.length; ++i) {
         const leaf: number = parentLeaves[i]!;
-        if (inReach(leaf))
-          gatherKept[keptCount++] = leaf;
+        if (inReach(leaf)) gatherKept[keptCount++] = leaf;
       }
       if (keptCount > 0) {
         root = keptCount === 1 ? gatherKept[0]! : tree.root;
@@ -152,7 +160,9 @@ export function pruneLoftComposition(
         }
       }
     }
-    const evidence: ILoftWindingEvidence | undefined = windingEvidence?.get(tree);
+    const evidence: ILoftWindingEvidence | undefined = windingEvidence?.get(
+      tree,
+    );
     const evidenceMatch: boolean =
       evidence !== undefined &&
       evidence.x === px &&
@@ -169,39 +179,31 @@ export function pruneLoftComposition(
     const hint: number | undefined =
       evidenceMatch && evidence!.nearest >= 0 ? evidence!.nearest : tree.hint;
     if (root === null && turns <= 0) return null;
-    if (root === null) {
-      const { leaves: _leaves, reach: _reach, hint: _hint, ...rest } = tree;
-      return { ...rest, root: null, middle: { x: px, y: py, z: pz, turns } };
-    }
-    if (leaves !== undefined) {
-      return {
-        ...tree,
-        root,
-        leaves,
-        reach,
-        ...(hint !== undefined ? { hint } : {}),
-        middle: { x: px, y: py, z: pz, turns },
-      };
-    }
-    const { leaves: _leaves, reach: _reach, ...rest } = tree;
+    // Every search reads these fields, so all pruned parts state them in one order.
     return {
-      ...rest,
+      type: "part",
+      name: tree.name,
+      solid,
+      frame,
+      holds: tree.holds,
+      folds: tree.folds,
       root,
-      ...(hint !== undefined ? { hint } : {}),
+      leaves,
+      reach: leaves === undefined ? undefined : reach,
+      hint: root === null ? undefined : hint,
       middle: { x: px, y: py, z: pz, turns },
     };
   }
-  // Two readings farther apart than the radius do not blend.
   const children: ILoftComposition[] = [];
-  const { radius } = tree;
-  for (const [order, child] of tree.children.entries()) {
+  const reach: number = Math.max(limit + tree.radius, measureLoftRoom(tree));
+  for (let order: number = 0; order < tree.children.length; ++order) {
     const kept: ILoftComposition | null = pruneLoftComposition(
-      child,
+      tree.children[order]!,
       x,
       y,
       z,
       spread,
-      limit + radius,
+      reach,
       windingEvidence,
     );
     const full: boolean = kept?.type === "part" && kept.root === null;

@@ -23,6 +23,9 @@ test("solves the same correlated system for distinct damping levels, before and 
     assert.ok(Math.abs(fit.gradient - 2) < 8 * Number.EPSILON);
     // (A^T A)^-1 = [[1, -3], [-3, 25]] / 16. The normalized columns have the cosine 3 / 5.
     const covariance: number[][] = fit.covariance();
+    assert.deepEqual(fit.variances(0), []);
+    assert.deepEqual(fit.variances(1), [covariance[0]![0]]);
+    assert.deepEqual(fit.variances(2), [covariance[0]![0], covariance[1]![1]]);
     for (const [a, row] of [[1, -3], [-3, 25]].entries())
       for (const [b, value] of row.entries())
         assert.ok(Math.abs(covariance[a]![b]! - value / 16) < 1e-14);
@@ -43,6 +46,28 @@ test("solves the same correlated system for distinct damping levels, before and 
       const predicted: number = first * (2 - first / 2) + second * (1 - second / 2);
       assert.ok(Math.abs(solution.length / length - 1) < 128 * Number.EPSILON);
       assert.ok(Math.abs(solution.predicted / predicted - 1) < 256 * Number.EPSILON);
+    }
+  }
+});
+
+test("compact pose blocks keep full-design rank, damping and lens variance", (): void => {
+  const blocks = { shared: 1, width: 3, offsets: [1, 1, 1, 2, 2, 2] };
+  const right = [1, -1, 1, -1, 1, -1];
+  for (const gap of [1, 1e-9]) {
+    const rows = [[1, 1], [1, 1 + gap], [2, 2], [1, 1], [1, 1 - gap], [2, 2]];
+    const expand = rows.map(([a, b], i) => i < 3 ? [a!, b!, 0] : [a!, 0, b!]);
+    const compact = () => factorRecoveryDesignStep({ rows, right, blocks }, 1e-6, recoveryStereoChart.budget);
+    const full = () => factorRecoveryDesignStep({ rows: expand, right }, 1e-6, recoveryStereoChart.budget);
+    if (gap === 1) {
+      const a = compact(), b = full();
+      assert.equal(a.gradient, b.gradient);
+      assert.equal(a.designRatio, b.designRatio);
+      assert.deepEqual(a.variances(1), [b.covariance()[0]![0]]);
+      for (const damping of [1e-6, 1, 1e6]) assert.deepEqual(a.solve(damping), b.solve(damping));
+    } else {
+      // Each private column has rank one, but together they duplicate the lens.
+      assert.throws(compact, /rank-degenerate/u);
+      assert.throws(full, /rank-degenerate/u);
     }
   }
 });

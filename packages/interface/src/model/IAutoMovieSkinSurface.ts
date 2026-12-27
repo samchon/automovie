@@ -53,5 +53,8 @@ export namespace IAutoMovieSkinSurface {
      * one. A reader of posed positions has none, because it needs no displacement at rest.
      */
     readonly flat: number;
+
+    /** What the fit of garments found wrong at this pose, one sentence each. Absent for any other skin. */
+    readonly faults?: readonly string[];
   }
 }

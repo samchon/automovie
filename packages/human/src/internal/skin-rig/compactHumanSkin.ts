@@ -1,4 +1,7 @@
-import { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArrayArchiveOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -83,7 +86,7 @@ function allUnitNormals(normals: ArrayLike<number>): boolean {
     const z: number = normals[i + 2]!;
     const len2: number = x * x + y * y + z * z;
     if (len2 >= 0.99980002 && len2 <= 1.00019998) continue;
-    if (Math.abs(Math.hypot(x, y, z) - 1) > 1e-4) return false;
+    if (Math.abs(AutoMovieGeometryMath.hypot(x, y, z) - 1) > 1e-4) return false;
   }
   return true;
 }

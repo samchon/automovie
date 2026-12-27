@@ -1,4 +1,8 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { attentionParts } from "../../../internal/social/attentionParts";
 import { act } from "../../../internal/statement/act";
@@ -8,9 +12,9 @@ import { comes } from "../../../internal/statement/comes";
 import { lasts as staying } from "../../../internal/statement/lasts";
 import { meets } from "../../../internal/statement/meets";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import { AutoMovieMotionTrail } from "./AutoMovieMotionTrail";
 
 /**
@@ -21,7 +25,10 @@ import { AutoMovieMotionTrail } from "./AutoMovieMotionTrail";
  */
 export namespace AutoMovieMotionAttention {
   /** Both eyes on a place. */
-  export interface IEyes extends IAutoMovieMotionStart, Pick<AutoMovieMotionReach.ILook, "arrives" | "lasts" | "approach" | "rank"> {
+  export interface IEyes
+    extends
+      IAutoMovieMotionStart,
+      Pick<AutoMovieMotionReach.ILook, "arrives" | "lasts" | "approach" | "rank"> {
     readonly body: IAutoMovieMotionBody;
 
     /** What the eyes are on. */
@@ -37,7 +44,19 @@ export namespace AutoMovieMotionAttention {
     const { location } = props;
     return act(props, ({ body, toward, arrives, lasts, approach, rank }) => {
       const { moments, end } = meets("arrival", arrives, lasts);
-      return { moments, way: attentionParts.EYES.map((eye) => AutoMovieMotionReach.look({ ...attentionParts.look(body, eye, toward), ...stated({ approach, rank }), location, from: at("begin"), arrives: at("arrival"), lasts: stays(lasts, end) })) };
+      return {
+        moments,
+        way: attentionParts.EYES.map((eye) =>
+          AutoMovieMotionReach.look({
+            ...attentionParts.look(body, eye, toward),
+            ...stated({ approach, rank }),
+            location,
+            from: at("begin"),
+            arrives: at("arrival"),
+            lasts: stays(lasts, end),
+          }),
+        ),
+      };
     });
   }
 
@@ -87,7 +106,9 @@ export namespace AutoMovieMotionAttention {
    */
   export function attend(props: IAttend): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ body, toward, arrives, lasts, approach, rank, follows, carrier }) => {
+    return act(props, (
+      { body, toward, arrives, lasts, approach, rank, follows, carrier },
+    ) => {
       const { moments, end } = staying("turned", lasts);
       const on = { ...stated({ approach, rank }), location, from: at("begin"), lasts: stays(lasts, end) };
       const followLasts = lasts === 0 ? at("turned") : end;
@@ -115,10 +136,18 @@ export namespace AutoMovieMotionAttention {
 const AXES = ["twist", "flexion"] as const;
 
 /** How long a look of the act stays: to the end of the act, or as long as the staging, or not at all. */
-function stays(lasts: AutoMovieMotionWhen | null, end: IAutoMovieInstantReference | null): AutoMovieMotionWhen | null {
+function stays(
+  lasts: AutoMovieMotionWhen | null,
+  end: IAutoMovieInstantReference | null,
+): AutoMovieMotionWhen | null {
   return lasts === 0 ? 0 : end;
 }
 
-function stated({ approach, rank }: Pick<AutoMovieMotionAttention.IEyes, "approach" | "rank">): Pick<AutoMovieMotionAttention.IEyes, "approach" | "rank"> {
-  return { ...(approach === undefined ? {} : { approach }), ...(rank === undefined ? {} : { rank }) };
+function stated(
+  { approach, rank }: Pick<AutoMovieMotionAttention.IEyes, "approach" | "rank">,
+): Pick<AutoMovieMotionAttention.IEyes, "approach" | "rank"> {
+  return {
+    ...(approach === undefined ? {} : { approach }),
+    ...(rank === undefined ? {} : { rank }),
+  };
 }

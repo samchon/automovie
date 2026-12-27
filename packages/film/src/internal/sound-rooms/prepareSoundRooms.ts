@@ -61,7 +61,12 @@ export function prepareSoundRooms(
     errors.push(...faults);
     rooms.set(room.id, {
       room: faults.length ? null : room,
-      bus: { seconds: room.reverberationTimeSeconds, bands: room.bands, size: room.size, sends: [] },
+      bus: {
+        seconds: room.reverberationTimeSeconds,
+        bands: room.bands,
+        size: room.size,
+        sends: [],
+      },
     });
   }
   return {
@@ -91,7 +96,10 @@ export function prepareSoundRooms(
       sends.push((bus): void => add(bus.subarray(later), gain));
       return true;
     },
-    respond: ({ reverberationTimeSeconds, directToDiffuseRatio, room, bands }, add): void => {
+    respond: (
+      { reverberationTimeSeconds, directToDiffuseRatio, room, bands },
+      add,
+    ): void => {
       const key: string = JSON.stringify([reverberationTimeSeconds, room ?? null, bands ?? null]);
       const bus: IBus = responses.get(key) ?? { seconds: reverberationTimeSeconds!, bands, size: room, sends: [] };
       responses.set(key, bus);
@@ -102,7 +110,12 @@ export function prepareSoundRooms(
       const outputs: number = plan.channels;
       const frames: number = pcm.length / outputs;
       let samples: Float32Array<ArrayBuffer> | undefined;
-      for (const { seconds, bands, size, sends } of [...[...rooms.values()].map(({ bus }): IBus => bus), ...responses.values()]) {
+      for (
+        const { seconds, bands, size, sends } of
+        [...[...rooms.values()].map((
+        { bus },
+      ): IBus => bus), ...responses.values()]
+      ) {
         if (!sends.length) continue;
         if (samples) samples.fill(0);
         else samples = new Float32Array(frames * width);

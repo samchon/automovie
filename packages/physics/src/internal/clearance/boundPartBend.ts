@@ -54,7 +54,8 @@ export function boundPartBend(
       bend += slideBend;
     }
     if (turnSpeed > 0 || turnBend > 0) {
-      const span: number = !turned && inner === 0 && turnsInItself(links, link, part, first, scratch)
+      const span: number = !turned && inner === 0 &&
+          (link === outer ? part.spins : turnsInItself(links, link, part, first, scratch))
         ? 0
         : part.span;
       turned = true;

@@ -37,16 +37,21 @@ export function looseCord(
   const triangles: number[] = [];
   const coordinates: number[] = [];
   const starts: number[] = [];
-  const rows: readonly (readonly IRow[])[] = chains.map(({ points: chain, closed }): readonly IRow[] => {
-    const dome: readonly number[] = closed || ends === "flat"
-      ? []
-      : Array.from({ length: AROUND / 4 }, (_, step): number => (Math.PI / 2) * (1 - (4 * step) / AROUND));
-    return [
-      ...dome.map((angle): IRow => ({ i: 0, angle: -angle })),
-      ...chain.map((_, i): IRow => ({ i, angle: 0 })),
-      ...dome.map((angle): IRow => ({ i: chain.length - 1, angle })).reverse(),
-    ];
-  });
+  const rows: readonly (readonly IRow[])[] = chains.map(
+    ({ points: chain, closed }): readonly IRow[] => {
+      const dome: readonly number[] = closed || ends === "flat"
+        ? []
+        : Array.from(
+            { length: AROUND / 4 },
+            (_, step): number => (Math.PI / 2) * (1 - (4 * step) / AROUND),
+          );
+      return [
+        ...dome.map((angle): IRow => ({ i: 0, angle: -angle })),
+        ...chain.map((_, i): IRow => ({ i, angle: 0 })),
+        ...dome.map((angle): IRow => ({ i: chain.length - 1, angle })).reverse(),
+      ];
+    },
+  );
   const restFrames: readonly (IRestFrame | null)[] = chains.map(
     ({ points: chain, closed }): IRestFrame | null =>
       flat === undefined ? null : readRestFrame(chain, closed, places, flat),
@@ -94,8 +99,8 @@ export function looseCord(
       for (let side: number = 0; side < AROUND; ++side) {
         points.push(chain.at(-end)!);
         coordinates.push(
-          0.5 + AutoMovieGeometryMath.cos((2 * Math.PI * side) / AROUND) / 2,
-          0.5 + AutoMovieGeometryMath.sin((2 * Math.PI * side) / AROUND) / 2,
+          0.5 + RING.cosines[side]! / 2,
+          0.5 + RING.sines[side]! / 2,
         );
         if (side > 1)
           triangles.push(cap, ...(end ? [cap + side - 1, cap + side] : [cap + side, cap + side - 1]));
@@ -139,17 +144,20 @@ export function looseCord(
           normal.toArray(normals, 3 * vertex);
           ++vertex;
         }
-        const binormals: readonly THREE.Vector3[] = sides.map((side, i): THREE.Vector3 => tangents[i]!.clone().cross(side));
-        function ringAngle(i: number, side: number): number {
-          return (2 * Math.PI * side) / AROUND + (turn * i) / (at.length - 1);
-        }
-        for (const { i, angle } of rows[number]!)
+        const binormals: readonly THREE.Vector3[] = sides.map((
+          side,
+          i,
+        ): THREE.Vector3 => tangents[i]!.clone().cross(side));
+        for (const { i, angle } of rows[number]!) {
+          // The last ring of a closed cord is the first one, without the rounding of the turn.
+          const from: number = closed && i === at.length - 1 ? 0 : i;
+          // An open cord spreads no turn, so all of its rings stand alike.
+          const ring: IRing = closed ? turnRing((turn * from) / (at.length - 1)) : RING;
+          const cosA: number = AutoMovieGeometryMath.cos(angle);
+          const sinA: number = AutoMovieGeometryMath.sin(angle);
           for (let side: number = 0; side <= AROUND; ++side) {
-            // The last ring of a closed cord is the first one, without the rounding of the turn.
-            const from: number = closed && i === at.length - 1 ? 0 : i;
-            const theta: number = ringAngle(from, side);
-            const cosT: number = AutoMovieGeometryMath.cos(theta);
-            const sinT: number = AutoMovieGeometryMath.sin(theta);
+            const cosT: number = ring.cosines[side]!;
+            const sinT: number = ring.sines[side]!;
             const a: number = flat !== undefined ? flat.halfThickness : radii[from]!;
             const b: number = flat !== undefined ? flat.halfWidth : radii[from]!;
             const c: number = Math.min(a, b);
@@ -157,8 +165,6 @@ export function looseCord(
             const bn: THREE.Vector3 = binormals[from]!;
             const t: THREE.Vector3 = tangents[from]!;
             if (angle !== 0) {
-              const cosA: number = AutoMovieGeometryMath.cos(angle);
-              const sinA: number = AutoMovieGeometryMath.sin(angle);
               const offset: THREE.Vector3 = s
                 .clone()
                 .multiplyScalar(a * cosA * cosT)
@@ -191,17 +197,17 @@ export function looseCord(
               write(from, offset, normal);
             }
           }
+        }
         if (closed || ends === "round") continue;
         for (const end of [0, at.length - 1]) {
           const normal: THREE.Vector3 = tangents[end]!.clone().multiplyScalar(end ? 1 : -1);
           const a: number = flat !== undefined ? flat.halfThickness : radii[end]!;
           const b: number = flat !== undefined ? flat.halfWidth : radii[end]!;
           for (let side: number = 0; side < AROUND; ++side) {
-            const theta: number = ringAngle(end, side);
             const offset: THREE.Vector3 = sides[end]!
               .clone()
-              .multiplyScalar(a * AutoMovieGeometryMath.cos(theta))
-              .addScaledVector(binormals[end]!, b * AutoMovieGeometryMath.sin(theta));
+              .multiplyScalar(a * RING.cosines[side]!)
+              .addScaledVector(binormals[end]!, b * RING.sines[side]!);
             write(end, offset, normal);
           }
         }
@@ -237,6 +243,26 @@ interface IRestFrame {
 /** Sides of the tube, by the rule of every cord that is drawn without a view. */
 const AROUND: number = countCordSides(1, measureCordError([], 1, undefined));
 
+/** Where the corners of a ring stand about the cord, the first one again at the end. */
+interface IRing {
+  readonly cosines: Float64Array;
+  readonly sines: Float64Array;
+}
+
+/** The corners of a ring that is turned about the cord, radians. */
+function turnRing(turn: number): IRing {
+  const angles: Float64Array = Float64Array.from(
+    { length: AROUND + 1 },
+    (_: unknown, side: number): number => (2 * Math.PI * side) / AROUND + turn,
+  );
+  return {
+    cosines: angles.map((angle): number => AutoMovieGeometryMath.cos(angle)),
+    sines: angles.map((angle): number => AutoMovieGeometryMath.sin(angle)),
+  };
+}
+
+const RING: IRing = turnRing(0);
+
 /** The points before and after one, by their places in the chain. */
 function beside(
   i: number,
@@ -256,9 +282,15 @@ function chainTangents(
   closed: boolean,
 ): readonly THREE.Vector3[] {
   return at.map((_, i): THREE.Vector3 => {
-    const [before, after]: readonly [number, number] = beside(i, at.length, closed);
+    const [before, after]: readonly [number, number] = beside(
+      i,
+      at.length,
+      closed,
+    );
     const tangent: THREE.Vector3 = at[after]!.clone().sub(at[before]!);
-    return tangent.lengthSq() > 0 ? tangent.normalize() : new THREE.Vector3(0, 1, 0);
+    return tangent.lengthSq() > 0
+      ? tangent.normalize()
+      : new THREE.Vector3(0, 1, 0);
   });
 }
 
@@ -279,9 +311,15 @@ function flatSides(
   tangents: readonly THREE.Vector3[],
   { firstTangent, firstOut, twists }: IRestFrame,
 ): THREE.Vector3[] {
-  const sides: THREE.Vector3[] = [transport(firstOut, firstTangent, tangents[0]!)];
+  const sides: THREE.Vector3[] = [
+    transport(firstOut, firstTangent, tangents[0]!),
+  ];
   for (let i: number = 1; i < tangents.length; ++i) {
-    const side: THREE.Vector3 = transport(sides[i - 1]!, tangents[i - 1]!, tangents[i]!);
+    const side: THREE.Vector3 = transport(
+      sides[i - 1]!,
+      tangents[i - 1]!,
+      tangents[i]!,
+    );
     const twist: number = twists[i]!;
     if (twist !== 0) side.applyAxisAngle(tangents[i]!, twist);
     side.addScaledVector(tangents[i]!, -side.dot(tangents[i]!));
@@ -297,15 +335,17 @@ function readRestFrame(
   places: ArrayLike<number>,
   flat: ILooseCordFlat,
 ): IRestFrame {
-  const at: readonly THREE.Vector3[] = chain.map(
-    (point): THREE.Vector3 => new THREE.Vector3().fromArray(places, 3 * point),
+  const at: readonly THREE.Vector3[] = chain.map((point): THREE.Vector3 =>
+    new THREE.Vector3().fromArray(places, 3 * point),
   );
   const tangents: readonly THREE.Vector3[] = chainTangents(at, closed);
   const pieceTangents: THREE.Vector3[] = [];
   const pieceOuts: THREE.Vector3[] = [];
   for (let k: number = 0; k < chain.length - 1; ++k) {
     const delta: THREE.Vector3 = at[k + 1]!.clone().sub(at[k]!);
-    const pt: THREE.Vector3 = delta.lengthSq() > 0 ? delta.normalize() : tangents[k]!.clone();
+    const pt: THREE.Vector3 = delta.lengthSq() > 0
+      ? delta.normalize()
+      : tangents[k]!.clone();
     pieceTangents.push(pt);
     const raw: THREE.Vector3 = flat.outOf(chain[k]!, chain[k + 1]!).clone();
     raw.addScaledVector(pt, -raw.dot(pt));
@@ -316,7 +356,11 @@ function readRestFrame(
         : squareTo(pt);
     // Align the sign with the previous piece so opposite sides of a flat band stay continuous.
     if (k > 0) {
-      const expected: THREE.Vector3 = transport(pieceOuts[k - 1]!, pieceTangents[k - 1]!, pt);
+      const expected: THREE.Vector3 = transport(
+        pieceOuts[k - 1]!,
+        pieceTangents[k - 1]!,
+        pt,
+      );
       if (expected.dot(out) < 0) out.negate();
     }
     pieceOuts.push(out);
@@ -329,7 +373,11 @@ function readRestFrame(
     if (i === 0 || (closed && i === chain.length - 1)) {
       sum.add(pieceOuts[0]!);
       if (closed && lastPiece > 0) {
-        const wrapped: THREE.Vector3 = transport(pieceOuts[lastPiece]!, pieceTangents[lastPiece]!, pieceTangents[0]!);
+        const wrapped: THREE.Vector3 = transport(
+          pieceOuts[lastPiece]!,
+          pieceTangents[lastPiece]!,
+          pieceTangents[0]!,
+        );
         sum.add(wrapped.dot(pieceOuts[0]!) < 0 ? wrapped.negate() : wrapped);
       }
     } else if (i === chain.length - 1) {
@@ -348,7 +396,11 @@ function readRestFrame(
   }
   const twists: number[] = [0];
   for (let i: number = 1; i < chain.length; ++i) {
-    const carried: THREE.Vector3 = transport(pointOuts[i - 1]!, tangents[i - 1]!, tangents[i]!);
+    const carried: THREE.Vector3 = transport(
+      pointOuts[i - 1]!,
+      tangents[i - 1]!,
+      tangents[i]!,
+    );
     const target: THREE.Vector3 = pointOuts[i]!;
     twists.push(
       AutoMovieGeometryMath.atan2(

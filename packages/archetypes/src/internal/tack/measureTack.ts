@@ -19,7 +19,10 @@ export function measureTack(
     measures: Object.fromEntries(
       Object.entries(sizes).map(([name, size]) => {
         const [value, limit] = typeof size === "number" ? [size, {}] : size;
-        return [`tack.${piece}.${name}`, { value, limit: { ...LENGTH, ...limit } }];
+        return [
+          `tack.${piece}.${name}`,
+          { value, limit: { ...LENGTH, ...limit } },
+        ];
       }),
     ),
   };

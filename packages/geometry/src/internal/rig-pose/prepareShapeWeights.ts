@@ -10,9 +10,6 @@ import type { IRigValueReader } from "./IRigValueReader";
 import type { ITargetShare } from "./ITargetShare";
 import { listTargetShares } from "./listTargetShares";
 
-type ITurns = (pose: IPosedRig) => readonly number[];
-type IWeightsReader = (pose: IPosedRig, readings: (readonly number[])[]) => number;
-
 /**
  * Prepare the weights of the morph targets of one mesh for the poses of a rig.
  *
@@ -32,13 +29,18 @@ export function prepareShapeWeights(
     outputs,
   );
   const groups: Map<ITurns, number> = new Map();
-  const readers: readonly IWeightsReader[] = targets.map(({ weight }, index): IWeightsReader => {
+  const readers: readonly IWeightsReader[] = targets.map((
+    { weight },
+    index,
+  ): IWeightsReader => {
     if (!weight) {
       const own: readonly ITargetShare[] = shares[index]!;
       return ({ values }) =>
         own.reduce((sum, { channel, factor }) => sum + factor * values[channel]!, 0);
     }
-    const factors: readonly IWeightsReader[] = weight.factors.map(({ coordinate, curve }): IWeightsReader => {
+    const factors: readonly IWeightsReader[] = weight.factors.map((
+      { coordinate, curve },
+    ): IWeightsReader => {
       const value: IRigValueReader | null = valueOf(coordinate);
       const evaluate = prepareEvaluateDrivenCurve(curve);
       if (value === null) return (): number => evaluate(0);
@@ -65,3 +67,9 @@ export function prepareShapeWeights(
     return readers.map((read) => read(posed, readings));
   };
 }
+type ITurns = (pose: IPosedRig) => readonly number[];
+
+type IWeightsReader = (
+  pose: IPosedRig,
+  readings: (readonly number[])[],
+) => number;

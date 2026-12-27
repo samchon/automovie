@@ -2,14 +2,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSoundNodeFilter } from "@automovie/interface";
 
 /**
- * Dimensionless Nyquist safety ceiling (`0.499` of `sampleRate`, strictly below
- * `0.5 * sampleRate`) keeping `omega < pi` and `sin(omega) > 0` so the
- * Bristow-Johnson biquad denominator `a0 = 1 + alpha` never degenerates across
- * all positive sample rates and `q > 0`.
- */
-const NYQUIST_SAFETY_RATIO: number = 0.499;
-
-/**
  * Filter samples in place by one section of second order in direct form 1. The
  * coefficients follow the frequency, and are computed again only when it moves.
  *
@@ -57,3 +49,11 @@ export function filterSound(
   }
   return samples;
 }
+
+/**
+ * Dimensionless Nyquist safety ceiling (`0.499` of `sampleRate`, strictly below
+ * `0.5 * sampleRate`) keeping `omega < pi` and `sin(omega) > 0` so the
+ * Bristow-Johnson biquad denominator `a0 = 1 + alpha` never degenerates across
+ * all positive sample rates and `q > 0`.
+ */
+const NYQUIST_SAFETY_RATIO: number = 0.499;

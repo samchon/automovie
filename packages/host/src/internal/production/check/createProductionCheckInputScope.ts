@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashFile } from "../../file/hashFile";
+import type { InstalledFileHash } from "../../file/InstalledFileHash";
+import { createInstalledFileHash } from "../../file/createInstalledFileHash";
 import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWithin";
 import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 
@@ -21,6 +22,8 @@ export function createProductionCheckInputScope(
 ): ICreateProductionCheckInputScopeResult {
   let projectDirectory: Promise<string> | undefined;
   let checkoutDirectory: Promise<string | null> | undefined;
+  // Checks share the files of their modules, and each is read before and after it runs.
+  const hash: InstalledFileHash = createInstalledFileHash();
   function project(): Promise<string> {
     return (projectDirectory ??= fs.realpath(root));
   }
@@ -59,7 +62,7 @@ export function createProductionCheckInputScope(
       for (const [name, loaded] of sources) {
         const [relative, actual]: readonly [relative: string, actual: string] =
           await resolve(name);
-        const current: string = await hashFile(actual);
+        const current: string | null = await hash(actual);
         if (current !== loaded) throw changedSource(relative);
       }
     },
@@ -83,11 +86,13 @@ export function createProductionCheckInputScope(
       ])) {
         const [relative, actual]: readonly [relative: string, actual: string] =
           await resolve(name);
-        const hash: string = await hashFile(actual);
+        const digest: string | null = await hash(actual);
+        if (digest === null)
+          throw new Error(`Verification input is no file: ${name}.`);
         const loaded: string | undefined = graph?.get(relative);
-        if (loaded !== undefined && hash !== loaded)
+        if (loaded !== undefined && digest !== loaded)
           throw changedSource(relative);
-        inputs.push([relative, hash]);
+        inputs.push([relative, digest]);
       }
       return inputs;
     },

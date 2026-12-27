@@ -19,7 +19,9 @@ export function chainParted(
   entries: readonly Pick<IAutoMovieResolvedPieces, "interval" | "parted">[],
   end: number,
 ): NonNullable<IAutoMovieResolvedPieces["parted"]> {
-  const sorted = [...entries].sort((a, b) => a.interval.start - b.interval.start);
+  const sorted = [...entries].sort(
+    (a, b) => a.interval.start - b.interval.start,
+  );
   const links: ReadonlySet<number> = new Set(
     sorted.flatMap(({ parted }) => parted?.map(({ link }) => link) ?? []),
   );

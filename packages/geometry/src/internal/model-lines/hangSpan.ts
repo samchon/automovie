@@ -1,14 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { weldDistance } from "../mesh-topology/weldDistance";
-import { scale, subtract } from "../vectors/vector3";
-import type { IHangingSpan } from "./IHangingSpan";
-import { hangingCurve } from "./hangingCurve";
 import {
   expBinary64,
   hypotBinary64,
   logBinary64,
 } from "../binary64/binary64Operations";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { scale, subtract } from "../vectors/vector3";
+import type { IHangingSpan } from "./IHangingSpan";
+import { hangingCurve } from "./hangingCurve";
 
 /**
  * Hang a limp line of an even weight between two points, down along `-Y`.
@@ -42,14 +42,20 @@ export function hangSpan(
   }
   const half: number = hangingCurve(flat / wide);
   if (!half) {
-    const way: IAutoMovieVector3 = scale(subtract(end, start), 1 / hypotBinary64(wide, rise));
+    const way: IAutoMovieVector3 = scale(
+      subtract(end, start),
+      1 / hypotBinary64(wide, rise),
+    );
     return { points: [start, end], from: way, to: way };
   }
   const size: number = wide / (2 * half);
   const middle: number = asinhBinary64(rise / flat);
   const [first, last] = [middle - half, middle + half];
   const stepBound: number = Math.sqrt(8 * within / size);
-  const step: number = Math.min(TURN, stepBound * expBinary64(-Math.min(TURN, stepBound) / 4));
+  const step: number = Math.min(
+    TURN,
+    stepBound * expBinary64(-Math.min(TURN, stepBound) / 4),
+  );
   const count: number = Math.max(1, Math.ceil(2 * half / step));
   const points: IAutoMovieVector3[] = [start];
   for (let i: number = 1; i < count; ++i) {

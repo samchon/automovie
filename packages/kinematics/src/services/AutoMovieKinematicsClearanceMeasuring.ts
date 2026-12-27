@@ -15,6 +15,8 @@ import type {
   AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
+import type { IMovementGround } from "../internal/clearance-measuring/IMovementGround";
+import { joinSolids } from "../internal/clearance-measuring/joinSolids";
 import { measureClearances } from "../internal/clearance-measuring/measureClearances";
 import { prepareReader } from "../internal/clearance-measuring/prepareReader";
 import { prepareSolids } from "../internal/clearance-measuring/prepareSolids";
@@ -40,6 +42,12 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /** What `prepare` has found for the rigs of its bodies. */
     readonly prepared: IPrepared;
+
+    /**
+     * What all movements of this staging at these seconds have in common, where somebody measures
+     * several of them. Absent, it is found for this one.
+     */
+    readonly ground?: IMovementGround;
   }
 
   /** What follows from the rigs of all bodies alone. */
@@ -93,8 +101,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     readonly later: readonly ISpan[];
 
     /**
-     * An earlier look at the same staging and seconds, or `null`. A pair that was looked at there
-     * and of which neither link has moved since then keeps its answer.
+     * An earlier look at the same staging, or `null`. A pair that was looked at there and whose links
+     * have not moved to each other since then keeps its answer. One that was clear is proven again
+     * only over the time in which they have, also where the seconds behind it are other ones.
      */
     readonly last: ILast | null;
   }
@@ -109,9 +118,15 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   }
 
   /** An earlier look. */
-  export interface ILast extends Pick<IProps, "pieces" | "moving" | "later"> {
+  export interface ILast extends Pick<
+    IProps,
+    "schedule" | "pieces" | "moving" | "later"
+  > {
     /** What was found. */
     readonly measured: readonly IMeasured[];
+
+    /** Findings that accompany this answer when the same look is used again. */
+    readonly findings?: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
   }
 
   /** What was found of two links over a time, with what may be done about it. */
@@ -142,6 +157,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /** Pairs that count however far they are, with the gap that was asked for last. */
     readonly named: readonly INamed[];
+
+    /** Bodies whose alternative poses must be checked before distance can exclude a global pair. */
+    readonly alternate?: ReadonlySet<number>;
   }
 
   /** A pair that was found too near before. */
@@ -160,9 +178,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     /**
      * List the pairs that a pose at one second has to hear.
      *
-     * Beside those that are named these are all whose links are no farther from each other than
-     * they are large, by the balls around them. A pose that goes farther than that is found by
-     * `measure` behind it, and the pair is then named.
+     * Beside the named pairs and global pairs involving an alternate pose, these are all whose links
+     * are no farther from each other than they are large, by the balls around them. A pose that goes farther
+     * than that is found by `measure` behind it, and the pair is then named.
      *
      * A pair of links counts once. Where solids of one link keep unlike gaps, the least one counts
      * for the link, so that nothing is held off that may come near. `measure` tells them apart.
@@ -209,17 +227,36 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   }
 
   /**
+   * Put the answers of {@link prepare} for single rigs behind each other, as if they had been
+   * asked together.
+   *
+   * No solid is prepared again. Whoever keeps the answer of each rig joins it for every staging
+   * in which the rig stands. A finding names its link by the number among all links.
+   *
+   * @param props.parts The answer for the rig of each body, in the order of the staging.
+   * @param props.bodies The solids of these answers, joined by
+   *   `AutoMoviePhysicsClearancePreparing.join`.
+   */
+  export function join(props: {
+    readonly parts: readonly IAutoMovieStagingResult<IPrepared, IPrepared>[];
+    readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+  }): IAutoMovieStagingResult<IPrepared, IPrepared> {
+    return joinSolids(props.parts, props.bodies);
+  }
+
+  /**
    * Read what every pair keeps over the time of the bodies that are looked at.
    *
    * What a pair has to keep changes with the statements, so the time is cut there and each part
-   * is read for itself. Two links that no box around their ways brings near each other are
-   * clear without a reading. For other pairs the two surface speeds bound how far the gap
-   * can close between readings. Without a bound, observations can show a breach but cannot
-   * establish clearance. A pair for which nobody states a distance has no entry.
+   * is proven for itself. Two links that no box around their ways brings near each other are
+   * clear without a pose. The way of every other pair is seen from the last link that carries
+   * both, so what moves them together costs nothing. A pair for which nobody states a distance
+   * has no entry.
    *
-   * A pair that keeps its gap has one entry for its whole time. One that does not has an entry
-   * for each time in which it was read too near, from the last reading before to the first one
-   * behind. The cost is one distance for each pair that comes near and each reading.
+   * A pair that keeps its gap has one entry for its whole time, with a distance that it never
+   * falls below. One that does not has an entry for each time in which it is too near, whose
+   * begin and end are known within the time of the staging's tolerance. A time that no proof
+   * covers is `untested` and says why.
    */
   export function measure(
     props: IProps,
@@ -228,7 +265,10 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   }
 
   /** Prepare only the laws and observation schedule used in a way search. */
-  export function read(props: IMovement, need: "stages"): Pick<IReader, "during" | "seconds">;
+  export function read(
+    props: IMovement,
+    need: "stages",
+  ): Pick<IReader, "during" | "seconds">;
   /**
    * Prepare to tell which pairs count in a movement, at any second and over any time.
    *

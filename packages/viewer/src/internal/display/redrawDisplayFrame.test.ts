@@ -30,7 +30,15 @@ describe("redrawDisplayFrame", (): void => {
     };
   }
 
-  function redraw(viewer: IViewer, seconds: number): void {
+  function redraw(
+    viewer: IViewer,
+    seconds: number,
+    publish: (frame: Frame, time: number) => void = (frame: Frame, time: number): void => {
+      viewer.published.push([frame, time]);
+      ++viewer.count;
+      viewer.seconds = time;
+    },
+  ): void {
     redrawDisplayFrame({
       seconds,
       options: {
@@ -41,11 +49,7 @@ describe("redrawDisplayFrame", (): void => {
           viewer.produced.push(time);
           viewer.produce(viewer, time);
         },
-        publish: (frame: Frame, time: number): void => {
-          viewer.published.push([frame, time]);
-          ++viewer.count;
-          viewer.seconds = time;
-        },
+        publish,
       },
     });
   }
@@ -87,10 +91,29 @@ describe("redrawDisplayFrame", (): void => {
         self.frame = undefined;
       },
     ]) {
-      const viewer: IViewer = viewerOf(produce);
-      assert.throws((): void => redraw(viewer, 2), /did not complete a new redraw/u);
-      assert.deepEqual(viewer.published, []);
+      // The old frame is no new one either when it shows the second that is asked, or none.
+      for (const [seconds, frame] of [[2, frameAt(1)], [1, frameAt(1)], [2, frameAt(undefined)]] as const) {
+        const viewer: IViewer = { ...viewerOf(produce), frame };
+        assert.throws((): void => redraw(viewer, seconds), /did not complete a new redraw/u);
+        assert.deepEqual(viewer.published, []);
+      }
     }
+  });
+
+  test("passes on the producer's own refusal and refuses a publication that completes nothing", (): void => {
+    const refusal: Error = new Error("source refused");
+    const failing: IViewer = viewerOf((): void => {
+      throw refusal;
+    });
+    assert.throws((): void => redraw(failing, 2), (error: unknown): boolean => error === refusal);
+    assert.deepEqual(failing.published, []);
+    const silent: IViewer = viewerOf((self: IViewer): void => {
+      self.frame = frameAt(2);
+    });
+    assert.throws(
+      (): void => redraw(silent, 2, (): void => {}),
+      /did not complete the requested scene time/u,
+    );
   });
 
   test("refuses a new frame finished at another scene time without publishing it", (): void => {

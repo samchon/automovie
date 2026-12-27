@@ -9,6 +9,7 @@ import { SQUID_COLORS } from "../../../internal/squid-geometry/SQUID_COLORS";
 import { SQUID_REFERENCE } from "../../../internal/squid-geometry/SQUID_REFERENCE";
 import { SQUID_UNITS } from "../../../internal/squid-geometry/SQUID_UNITS";
 import { createSquidArchetype } from "../../../internal/squid-geometry/createSquidArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a squid swimming tail first. */
 export namespace AutoMovieArchetypeSquid {
@@ -75,7 +76,8 @@ export namespace AutoMovieArchetypeSquid {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanEyePattern } from "./IHumanEyePattern";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
@@ -41,21 +44,20 @@ export function sampleHumanIris(
   out: [number, number, number, number],
 ): void {
   const aa: number = Math.max(1e-5, pixel);
-  const r: number = Math.hypot(x, y);
+  const r: number = Math.sqrt(x * x + y * y);
   if (r >= 1 + aa) {
     out[3] = 0;
     return;
   }
-  const angle: number = Math.atan2(y, x);
-  // Periodic circular coordinates avoid a seam at the branch cut.
+  // Periodic circular coordinates avoid a seam at the branch cut. The middle has no direction, and its angle is zero.
   const broad: number = noiseHumanIris(
-    Math.cos(angle) * 7 + r * 2,
-    Math.sin(angle) * 7 + r * 2 * 0.37,
+    (r === 0 ? 1 : x / r) * 7 + r * 2,
+    (r === 0 ? 0 : y / r) * 7 + r * 2 * 0.37,
     seed + 31,
   );
-  const jitteredAngle: number = angle +
+  const jitteredAngle: number = AutoMovieGeometryMath.atan2(y, x) +
     Math.PI +
-    0.018 * Math.sin(r * 13 + broad * 4);
+    0.018 * AutoMovieGeometryMath.sin(r * 13 + broad * 4);
   const resolved: number =
     sampleRadial(jitteredAngle, fibers, 67, seed) * 0.7 +
     sampleRadial(jitteredAngle, fibers * 0.43, 91, seed) * 0.3;
@@ -65,7 +67,8 @@ export function sampleHumanIris(
     smooth(0.4, 1.2, (aa * fibers) / (2 * Math.PI * Math.max(r, 0.1))),
   );
   const fiber: number = (fine - 0.5) * contrast;
-  const rings: number = 0.5 + 0.5 * Math.sin(r * 36 + broad * 6 + fine * 2);
+  const rings: number = 0.5 +
+    0.5 * AutoMovieGeometryMath.sin(r * 36 + broad * 6 + fine * 2);
   const inner: number =
     ring * (1 - smooth(pupil + 0.08, pupil + 0.4, r + broad * 0.055));
   const invFine: number = 1 - fine;

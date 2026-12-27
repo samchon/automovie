@@ -8,10 +8,10 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { STAGE_FITTED_CARRIER_COLORS } from "./STAGE_FITTED_CARRIER_COLORS";
 import { STAGE_FITTED_CARRIER_LAWS } from "./STAGE_FITTED_CARRIER_LAWS";
 import { STAGE_FITTED_CARRIER_REFERENCE } from "./STAGE_FITTED_CARRIER_REFERENCE";
 import { STAGE_FITTED_CARRIER_UNITS } from "./STAGE_FITTED_CARRIER_UNITS";
-import { STAGE_FITTED_CARRIER_COLORS } from "./STAGE_FITTED_CARRIER_COLORS";
 
 type Dimension = AutoMovieArchetypeStageFittedCarrier.Dimension;
 

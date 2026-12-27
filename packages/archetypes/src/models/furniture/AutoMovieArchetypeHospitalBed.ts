@@ -97,6 +97,7 @@ export namespace AutoMovieArchetypeHospitalBed {
     IBedInputs,
     | "location"
     | "id"
+    | "detail"
     | "width"
     | "length"
     | "overallLength"

@@ -37,6 +37,13 @@ export interface IAutoMovieSweepSpine {
    * speed, so only the end segment's shape changes. Omitted, the spline's own.
    */
   tangents?: IAutoMovieSweepSpine.IEndpointTangents;
+
+  /**
+   * Round corners follow the curve through the points. Mitred corners join straight
+   * lengths in the plane that halves the turn, as a handrail or a frame does, and leave
+   * the end tangents without effect. Omission selects round.
+   */
+  corners?: "round" | "mitred";
 }
 
 /** Named inputs extending the authored spine. */

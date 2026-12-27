@@ -1,13 +1,8 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMovieGeometry,
   IAutoMovieMesh,
-  IAutoMovieModel,
   IAutoMovieRecoveryReconstruction,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
@@ -22,34 +17,6 @@ describe("reconstructRecovery", (): void => {
     assert.deepEqual(result.unresolved, []);
     assert.ok(result.primitiveRanges.length > 0);
     for (const range of result.primitiveRanges) assert.deepEqual([range.beforeMm, range.afterMm, range.group], [0, 2, 0]);
-  });
-
-  test("admits the recovered walls and isolates their published mesh", (): void => {
-    const { model }: IAutoMovieRecoveryReconstruction = reconstructRecovery(prism.makeInput(false));
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    try {
-      assert.ok(compiler.add(model).success);
-      const published: ReturnType<typeof compiler.model.compile> =
-        compiler.model.compile(model.id);
-      assert.ok(published.success);
-      const geometry: IAutoMovieGeometry = model.source.model.parts[0]!.geometry;
-      assert.equal(geometry.type, "mesh");
-      const positions: number[] = [...geometry.mesh.positions];
-      geometry.mesh.positions[0] += 1;
-      const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(published.value, { type: "scene" });
-      assert.ok(scene.success);
-      const wall: IAutoMovieGeometry = scene.value.parts[0]!.geometry;
-      assert.equal(wall.type, "mesh");
-      assert.deepEqual(wall.mesh.positions, positions);
-      wall.mesh.positions[0] += 1;
-      const replay: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(model.id, { type: "scene" });
-      assert.ok(replay.success);
-      const repeated: IAutoMovieGeometry = replay.value.parts[0]!.geometry;
-      assert.equal(repeated.type, "mesh");
-      assert.deepEqual(repeated.mesh.positions, positions);
-    } finally {
-      compiler.close();
-    }
   });
 
   test("keeps an unsupported domain unresolved without adding its walls", (): void => {

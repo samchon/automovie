@@ -2,8 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { faultyCases } from "./internal/faultyCases";
 import { liesOn } from "./internal/liesOn";
 import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
@@ -47,11 +49,6 @@ const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...changes,
   });
 
-const faulty = (
-  create: () => IAutoMovieModelDeclaration,
-  faults: true | string = true,
-): IArchetypeCase => ({ create, faults });
-
 /** What a woodworker needs of the sanding block, measuring tape and chisel. */
 export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "woodworking-tools-sanding-block-rest": {
@@ -83,21 +80,18 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "woodworking-tools-sanding-block-foreign-dimension": faulty(() =>
-    block({ travel: measuringTape.travel }),
-  ),
-  "woodworking-tools-sanding-block-flat": faulty(() =>
-    block({ blockHeight: 0 }),
-  ),
-  "woodworking-tools-sanding-block-pointed": faulty(() =>
-    block({ topInset: 0.5 * sandingBlock.blockWidth }),
-  ),
-  "woodworking-tools-sanding-block-high-sheet": faulty(() =>
-    block({ sheetRise: sandingBlock.blockHeight + 0.001 }),
-  ),
-  "woodworking-tools-sanding-block-short": faulty(() =>
-    block({ blockLength: 0.01 }),
-  ),
+  ...faultyCases(block, {
+    "woodworking-tools-sanding-block-foreign-dimension": [{ travel: measuringTape.travel }, OTHER_KIND_REASON],
+    "woodworking-tools-sanding-block-pointed": [
+      { topInset: 0.5 * sandingBlock.blockWidth }, "The top keeps a width between its cut corners.",
+    ],
+    "woodworking-tools-sanding-block-high-sheet": [
+      { sheetRise: sandingBlock.blockHeight + 0.001 }, "The block rises from the sheet's ends to its top.",
+    ],
+    "woodworking-tools-sanding-block-short": [
+      { blockLength: 0.01 }, "The block between the sheet's ends outruns its cut corners.",
+    ],
+  }),
   "woodworking-tools-measuring-tape-rest": {
     create: () => tape(),
     promises: [
@@ -204,35 +198,27 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "woodworking-tools-measuring-tape-foreign-dimension": faulty(() =>
-    tape({ blockHeight: sandingBlock.blockHeight }),
-  ),
-  "woodworking-tools-measuring-tape-overdrawn": faulty(() =>
-    tape({ travel: 0.7 }),
-  ),
-  "woodworking-tools-measuring-tape-long-leaf": faulty(
-    () => tape({ leafLength: measuringTape.caseLength }),
-    " into caseBack",
-  ),
-  "woodworking-tools-measuring-tape-lock-behind": faulty(() =>
-    tape({ lockPlace: 0.02 }),
-  ),
-  "woodworking-tools-measuring-tape-deep-press": faulty(() =>
-    tape({ lockTravel: 0.008 }),
-  ),
-  "woodworking-tools-measuring-tape-wide-blade": faulty(
-    () => tape({ bladeWidth: 0.034 }),
-    " into caseLeft",
-  ),
-  "woodworking-tools-measuring-tape-long-lock": faulty(() =>
-    tape({ lockLength: 0.04 }),
-  ),
-  "woodworking-tools-measuring-tape-low-mouth": faulty(() =>
-    tape({ hookDrop: 0.005 }),
-  ),
-  "woodworking-tools-measuring-tape-high-mouth": faulty(() =>
-    tape({ hookDrop: 0.06 }),
-  ),
+  ...faultyCases(tape, {
+    "woodworking-tools-measuring-tape-foreign-dimension": [{ blockHeight: sandingBlock.blockHeight }, OTHER_KIND_REASON],
+    "woodworking-tools-measuring-tape-overdrawn": [{ travel: 0.7 }, "The drawn blade's leaves still overlap."],
+    "woodworking-tools-measuring-tape-long-leaf": [{ leafLength: measuringTape.caseLength }, " into caseBack"],
+    "woodworking-tools-measuring-tape-lock-behind": [
+      { lockPlace: 0.02 }, "The lock button starts on the flat of the case's top.",
+    ],
+    "woodworking-tools-measuring-tape-deep-press": [
+      { lockTravel: 0.008 }, "The pressed lock button does not sink below the case top.",
+    ],
+    "woodworking-tools-measuring-tape-wide-blade": [{ bladeWidth: 0.034 }, " into caseLeft"],
+    "woodworking-tools-measuring-tape-long-lock": [
+      { lockLength: 0.04 }, "The lock button ends before the case's front corner.",
+    ],
+    "woodworking-tools-measuring-tape-low-mouth": [
+      { hookDrop: 0.005 }, "The mouth opens above the case's lower corner.",
+    ],
+    "woodworking-tools-measuring-tape-high-mouth": [
+      { hookDrop: 0.06 }, "The mouth opens below the case's upper corner.",
+    ],
+  }),
   "woodworking-tools-chisel-rest": {
     create: () => cutter(),
     promises: [
@@ -275,26 +261,26 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("grip", "z", 180),
     ],
   },
-  "woodworking-tools-chisel-foreign-dimension": faulty(() =>
-    cutter({ caseWall: measuringTape.caseWall }),
-  ),
-  "woodworking-tools-chisel-narrow-ferrule": faulty(() =>
-    cutter({ ferruleDiameter: 0.02 }),
-  ),
-  "woodworking-tools-chisel-long-ferrule": faulty(() =>
-    cutter({ ferruleLength: 0.2 }),
-  ),
-  "woodworking-tools-chisel-long-bevel": faulty(() =>
-    cutter({ bevelLength: 0.2 }),
-  ),
+  ...faultyCases(cutter, {
+    "woodworking-tools-chisel-foreign-dimension": [{ caseWall: measuringTape.caseWall }, OTHER_KIND_REASON],
+    "woodworking-tools-chisel-narrow-ferrule": [
+      { ferruleDiameter: 0.02 }, "The ferrule bore wraps the handle's diameter.",
+    ],
+    "woodworking-tools-chisel-long-ferrule": [
+      { ferruleLength: 0.2 }, "The ferrule lies round the handle's front end.",
+    ],
+    "woodworking-tools-chisel-long-bevel": [{ bevelLength: 0.2 }, "The bevel lies within the blade's length."],
+    "woodworking-tools-chisel-long-shoulder": [
+      { shoulderLength: chisel.neckLength + 0.001 }, "The shoulder lies within the neck's length.",
+    ],
+    "woodworking-tools-chisel-wide-neck": [
+      { neckDiameter: chisel.handleDiameter + 0.001 }, " over the edge of a face of handle",
+    ],
+  }),
   "woodworking-tools-chisel-thick-blade": {
     create: () => cutter({ bladeThickness: chisel.neckDiameter + 0.001 }),
     promises: [RESTING_PROMISE],
   },
-  "woodworking-tools-chisel-wide-neck": faulty(
-    () => cutter({ neckDiameter: chisel.handleDiameter + 0.001 }),
-    " over the edge of a face of handle",
-  ),
   "woodworking-tools-chisel-wide-butt": {
     create: () => cutter({ buttDiameter: chisel.handleDiameter + 0.001 }),
     promises: [RESTING_PROMISE],
@@ -303,9 +289,6 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => cutter({ waistDiameter: chisel.handleDiameter + 0.001 }),
     promises: [RESTING_PROMISE],
   },
-  "woodworking-tools-chisel-long-shoulder": faulty(() =>
-    cutter({ shoulderLength: chisel.neckLength + 0.001 }),
-  ),
   "woodworking-tools-chisel-narrow-blade": {
     create: () => cutter({ bladeWidth: chisel.bladeThickness - 0.001 }),
     promises: [RESTING_PROMISE],

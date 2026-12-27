@@ -20,7 +20,9 @@ export function rideHumanBone(
 ): (vertex: number) => number {
   const skin: IAutoMovieMeshSkin | null | undefined = bodyMesh.skin;
   if (!skin) return (): number => 1;
-  const parents: ReadonlyMap<string, string | null> = listLinkParents(model.rig!.rig);
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(
+    model.rig!.rig,
+  );
   const rides: boolean[] = skin.joints.map((joint: string): boolean => {
     let at: string | null | undefined = joint;
     while (at && at !== bone) at = parents.get(at);
@@ -29,7 +31,13 @@ export function rideHumanBone(
   const { boneIndices, weights, influences = 4 }: IAutoMovieMeshSkin = skin;
   return (vertex: number): number => {
     let share: number = 0;
-    for (let at: number = influences * vertex; at < influences * (vertex + 1); ++at)
+    for (
+      let at: number = influences *
+      vertex;
+      at < influences * (vertex +
+      1);
+      ++at
+    )
       if (rides[boneIndices[at]!]) share += weights[at]!;
     return Math.min(1, share);
   };

@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypePlatformBed {
   /** Required bed size and optional scene ID and fixed band dimensions. */
   export interface IParams extends Pick<
     IBedInputs,
-    "location" | "id" | "sizes" | "squeeze" | Dimension
+    "location" | "id" | "detail" | "sizes" | "squeeze" | Dimension
   > {
     /** Selects the single or double platform width and mass interval. */
     kind: Kind;

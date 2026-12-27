@@ -15,6 +15,9 @@ export function describeArrayArchive(
 ): IOpenArchive {
   return openArrayArchive(
     props,
-    ({ reference, length }): IArrayDescription => ({ type: reference.$array, length }),
+    ({ reference, length }): IArrayDescription => ({
+      type: reference.$array,
+      length,
+    }),
   );
 }

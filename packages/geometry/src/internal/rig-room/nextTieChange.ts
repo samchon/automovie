@@ -53,7 +53,9 @@ export function nextTieChange(
   const along = (tie: RigTie, second: number): number =>
     (tie.oneWay?.sign ?? 1) * slackOf(rig, tie, read(second)).value;
 
-  const steps: number = Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP);
+  const steps: number = Math.ceil(
+    (end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP,
+  );
   /** The step at which each slack was farthest, with that place. */
   const farthest: IPlace[] = ties.map((tie) => ({
     step: 0,
@@ -90,7 +92,9 @@ export function nextTieChange(
   return null;
 
   function secondOf(step: number): number {
-    return step === steps ? end : start + step * AutoMovieGeometryMotionSampling.FRAME_STEP;
+    return step === steps
+      ? end
+      : start + step * AutoMovieGeometryMotionSampling.FRAME_STEP;
   }
 
   /** The second at which a slack is farthest on its way, beside the step that was the farthest. */

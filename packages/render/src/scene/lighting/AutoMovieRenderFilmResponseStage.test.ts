@@ -34,6 +34,23 @@ test("starts a fresh shutter sum and resolves exactly once for each requested sa
   stage.dispose();
 });
 
+test("prepares the lens response once for the samples of a picture", () => {
+  const stage = new AutoMovieRenderFilmResponseStage();
+  let reads = 0;
+  const input = {
+    scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), width: 16, height: 12, seconds: 0,
+    renderer: createFilmResponseRendererDouble({ toneMapping: THREE.AgXToneMapping, exposure: 1 }).renderer,
+    optics: { ev100: 1, get toneMapping() { ++reads; return "agx" as const; } },
+  };
+  const after = [0, 1, 2, 3].map((index) => {
+    stage.accumulate({ ...input, index, count: 4 });
+    return reads;
+  });
+  assert.ok(after[0]! > 0);
+  assert.deepEqual(after, after.map(() => after[0]));
+  stage.dispose();
+});
+
 test("restores the sampled exposure and keeps both the sample and rebind failures", () => {
   const stage = new AutoMovieRenderFilmResponseStage();
   const draw = new Error("sample submission");

@@ -48,7 +48,9 @@ export function stateSkinHelper(
     motion: {
       type: "axes",
       axes: [
-        ...SKIN_SLIDES.flatMap(({ id, axis, way }): readonly IAutoMovieRigAxis[] => {
+        ...SKIN_SLIDES.flatMap((
+          { id, axis, way },
+        ): readonly IAutoMovieRigAxis[] => {
           const [least, most] = [slide?.min[axis] ?? 0, slide?.max[axis] ?? 0];
           return least === most
             ? []

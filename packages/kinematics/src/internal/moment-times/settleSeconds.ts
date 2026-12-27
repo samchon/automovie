@@ -7,7 +7,7 @@ import type { SettledSeconds } from "./SettledSeconds";
  * straight line, and the third reading stands where that line misses nothing. Its answer counts,
  * and what it still misses is told when it is more than two times may differ by.
  *
- * @param start Where the search begins. Not a number for a moment that does not come.
+ * @param start Where the search begins, `Infinity` for a moment that does not come.
  * @param read Numbers of the moments on which the following seconds depend.
  * @param rest Seconds by which a reading may miss to be the answer at once.
  * @param tolerance Seconds within which two times are one.
@@ -38,7 +38,9 @@ export function settleSeconds<T>(
   const share: number = turned > 0 ? along / turned : 0;
   const { at, miss, worst, most, answer }: ISecondsReading<T> = readFrom(
     second.after.map((after: number, moment: number): number =>
-      Math.max(0, after - share * (after - first.after[moment])),
+      after < Infinity
+        ? Math.max(0, after - share * (after - first.after[moment]))
+        : after,
     ),
   );
   return most <= tolerance

@@ -16,6 +16,7 @@ import type { IFilmBodies } from "../production-scheduling/IFilmBodies";
 import { prepareFilmBodies } from "../production-scheduling/prepareFilmBodies";
 import { productionTimeline } from "../production-scheduling/productionTimeline";
 import { readFilmRaster } from "../production-scheduling/readFilmRaster";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
@@ -26,6 +27,7 @@ export async function precheckFilmCamera(
   options?: AutoMovieRenderInspectionCamera.IPrecheckOptions,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const production: IAutoMovieRenderFilmProduction = await film.create();
+  let checked: Awaited<ReturnType<typeof precheckCamera>>;
   try {
     const { width, height }: ReturnType<typeof readFilmRaster> =
       readFilmRaster(film);
@@ -56,7 +58,7 @@ export async function precheckFilmCamera(
       }),
     };
     const bodies: IFilmBodies | undefined = reader &&
-      prepareFilmBodies(reader, production.playback?.bodies?.bind(production.playback));
+      prepareFilmBodies(reader, production.playback?.bodies?.bind(production.playback), layout);
     let targetsAt: ReturnType<typeof prepareFilmCameraTargets> | undefined;
     const entries: readonly IAutoMoviePlaybackEntry[] = cut?.entries ?? [
       { entry: 0, shot: name, start: 0, played: film.durationSeconds, offset: 0 },
@@ -74,7 +76,7 @@ export async function precheckFilmCamera(
           await placeDrawLayer(name, placement, reader ? entry : null, filmTime);
           const entryId: string | null = layout ? layout.entries[entry.entry]!.entryId : null;
           const local: number = reader && entryId !== null ? readLayerTime(reader, entryId, filmTime) : filmTime;
-          bodies?.place(filmTime, { shot: entry.shot, time: local });
+          bodies?.place(filmTime, { shot: entry.shot, time: local, ...(entryId === null ? {} : { entryId }) });
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
@@ -94,11 +96,15 @@ export async function precheckFilmCamera(
         },
       }),
     );
-    return await precheckCamera(
+    checked = await precheckCamera(
       { ...options, rate: options?.rate ?? film.fps, shots },
       true,
     );
-  } finally {
-    production.dispose();
+  } catch (error) {
+    return restoreRenderModeState([(): void => production.dispose()], {
+      error,
+    });
   }
+  production.dispose();
+  return checked;
 }

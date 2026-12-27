@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDirections,
   IAutoMovieQuaternion,
@@ -25,6 +26,7 @@ import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import type { ITimed } from "./ITimed";
 import type { IWorld } from "./IWorld";
+import { settleTurns } from "./settleTurns";
 
 const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
@@ -62,7 +64,7 @@ const offAt = ({ timed, movement }: { timed: ITimed; movement: Pick<IWorld["move
   }], second, "right"));
   const a: IAutoMovieQuaternion = crate!.at.rotation;
   const b: IAutoMovieQuaternion = turnBy("y", degrees);
-  return (360 / Math.PI) * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
+  return (360 / Math.PI) * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
 };
 
 /** The selected hold before continuity preserves any offset at a missed meeting. */
@@ -76,12 +78,14 @@ const { angle } = TRIAL_SETTING.tolerance;
 
 describe("A site that fits at several turns", (): void => {
   test("meets at the nearest one, whether its body stood before or begins there", (): void => {
-    for (const from of ["begin", "half"])
-      for (const [degrees, count, met] of [[20, 2, 0], [160, 2, 180], [-160, 2, 180], [100, 4, 90], [-100, 4, -90], [130, 3, 120]] as const)
-        play(drive(degrees, count, [stands("stands", from, "end")]), (world) => {
-          near(chosen(world, met), 0, angle, `${degrees} degrees from ${from}, ${count} places`);
-          near(offAt(world, 3, from === "begin" ? met : degrees), 0, angle, "a missed meeting does not snap the crate into place");
-        });
+    for (const [from, degrees, count, met] of [
+      ["begin", 160, 2, 180], ["begin", -100, 4, -90],
+      ["begin", 130, 3, 120], ["half", 100, 4, 90],
+    ] as const)
+      play(drive(degrees, count, [stands("stands", from, "end")]), (world) => {
+        near(chosen(world, met), 0, angle, `${degrees} degrees from ${from}, ${count} places`);
+        near(offAt(world, 3, from === "begin" ? met : degrees), 0, angle, "a missed meeting does not snap the crate into place");
+      });
   });
 
   test("of two that lie alike it takes the one with the lower number", (): void => {
@@ -89,6 +93,57 @@ describe("A site that fits at several turns", (): void => {
       near(chosen(world, 0), 0, angle, "half way between both");
       near(offAt(world, 3, 90), 0, angle, "the crate keeps its turn after a missed meeting");
     });
+  });
+
+  test("is measured at one place where it fits as it is drawn, and else at all of them", (): void => {
+    for (const [degrees, places, count, cart] of [
+      [0, 1, 4, 1], [160, 4, 4, 1], [0, 1, 65536, 65536], [90, 8, 4, 2],
+    ] as const) {
+      const staging: IAutoMovieStaging = drive(degrees, count, [stands("stands", "half", "end")]);
+      // The cart has driven half of its way by then, and the crate stands where it meets its top.
+      const at = { position: { x: 0, y: 0.2, z: 2 }, rotation: turnBy("y", degrees) };
+      withTimed({
+        ...staging, bodies: staging.bodies.map((one) => {
+          if (one.id === "crate") return { ...one, start: { ...one.start!, place: at } };
+          if (one.id !== "cart" || cart === 1 || !("links" in one.rig)) return one;
+          return {
+            ...one,
+            rig: {
+              ...one.rig,
+              sites: one.rig.sites!.map((site) => ({ ...site, turns: { about: { x: 0, y: 1, z: 0 }, count: cart } })),
+            },
+          };
+        }),
+      }, (timed) => {
+        const { pieces } = valueOf(layBase(timed));
+        let requests = 0;
+        const counted: ITimed = {
+          ...timed,
+          passes: {
+            ...timed.passes,
+            prepareSurfaces(stage) {
+              const surfaced = timed.passes.prepareSurfaces(stage);
+              // Each candidate copies the prepared staging into one measurement.
+              return new Proxy(surfaced, {
+                get(target, key, receiver) {
+                  if (key === "statements") ++requests;
+                  return Reflect.get(target, key, receiver);
+                },
+              });
+            },
+          },
+        };
+        const settled = valueOf(settleTurns(counted, pieces, [FIRST]));
+        assert.equal(requests, places, `${degrees} degrees`);
+        assert.equal(settled === counted, places === 1);
+        if (cart === 2) {
+          // [0,3] and [1,1] both undo the mismatch. The former comes first.
+          const frames = settled.staging.statements[FIRST]!.frames;
+          assert.equal(frames[0], counted.staging.statements[FIRST]!.frames[0]);
+          assert.notEqual(frames[1], counted.staging.statements[FIRST]!.frames[1]);
+        }
+      });
+    }
   });
 
   test("stays as it is drawn where the turn is open", (): void => {

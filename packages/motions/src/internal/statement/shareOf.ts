@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
+} from "@automovie/interface";
 
 import { edge } from "./edge";
 
@@ -6,29 +9,28 @@ import { edge } from "./edge";
  * A moment at a share of the present pass of a cycle, counted from the phase of the
  * reader. Beyond 1 it lies in a pass after it, which ends with the cycle.
  *
- * @param passed Id of the instant at which the present pass of the reader ends. A member
- *   that names a share beyond 1 declares it, because the edges of a cycle name no other
- *   pass than the present one.
+ * @param passed Id of the pass end for a contact that may run into the next pass,
+ *   or true to use the edges of the enclosing cycle.
+ *   A calculated share uses the cycle itself. Without this option the share must
+ *   stay within the present pass.
+ * @param of Total of which the share is a part, such as the seconds of the pass. Absent, 1.
  */
 export function shareOf(
   cycle: string,
-  share: number,
-  passed: string,
+  share: number | IAutoMovieNumberSum,
+  passed?: string | true,
+  of?: number | IAutoMovieNumberSum,
 ): IAutoMovieInstantReference {
   if (share === 0) return edge(cycle, "begin");
-  if (share === 1) return edge(cycle, "end");
-  if (share < 1)
-    return { type: "between", from: edge(cycle, "begin"), to: edge(cycle, "end"), share };
-  const whole: number = Math.floor(share);
-  const ends = (later: number): IAutoMovieInstantReference => (later === 0
-    ? edge(cycle, "end")
-    : { type: "instant", id: passed, later });
-  return share === whole
-    ? ends(whole - 1)
-    : {
-        type: "between",
-        from: ends(whole - 1),
-        to: ends(whole),
-        share: share - whole,
-      };
+  if (share === 1 && of === undefined) return edge(cycle, "end");
+  return {
+    type: "between",
+    from: edge(cycle, "begin"),
+    to: edge(cycle, "end"),
+    share,
+    ...(of === undefined ? {} : { of }),
+    ...(passed === undefined ? {} : typeof share !== "number" || of !== undefined || (passed === true && share > 1)
+      ? { passed: "cycle" as const }
+      : share > 1 && passed !== true ? { passed: { type: "instant", id: passed } as const } : {}),
+  };
 }

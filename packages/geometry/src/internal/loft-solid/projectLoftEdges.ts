@@ -33,8 +33,14 @@ export function projectLoftEdges(
     u < LOW || v < LOW || largest > HIGH ||
     Math.abs(px) > HIGH || Math.abs(py) > HIGH || Math.abs(pz) > HIGH
   ) ? powerOfTwo(Math.max(-1022, Math.min(1023, -ceilLog2Binary64(largest)))) : 1;
-  const uxn: number = ux * factor, uyn: number = uy * factor, uzn: number = uz * factor;
-  const vxn: number = vx * factor, vyn: number = vy * factor, vzn: number = vz * factor;
+  const uxn: number = ux *
+    factor, uyn: number = uy *
+    factor, uzn: number = uz *
+    factor;
+  const vxn: number = vx *
+    factor, vyn: number = vy *
+    factor, vzn: number = vz *
+    factor;
   const uu: number = uxn * uxn + uyn * uyn + uzn * uzn;
   const uv: number = uxn * vxn + uyn * vyn + uzn * vzn;
   const vv: number = vxn * vxn + vyn * vyn + vzn * vzn;
@@ -85,7 +91,9 @@ export function projectLoftEdges(
   const qx: number = px - s * ux - t * vx;
   const qy: number = py - s * uy - t * vy;
   const qz: number = pz - s * uz - t * vz;
-  const d: number = byLength ? hypotBinary64(qx, qy, qz) : qx * qx + qy * qy + qz * qz;
+  const d: number = byLength
+    ? hypotBinary64(qx, qy, qz)
+    : qx * qx + qy * qy + qz * qz;
   if (d < Infinity) {
     // A scaled dot and a length do not share the squared-distance units.
     // Leave comparisons on those exceptional paths to the original grid.

@@ -4,6 +4,8 @@ import { describe, test } from "vitest";
 
 import type { ISlipRun } from "./ISlipRun";
 import { findSlipRuns } from "./findSlipRuns";
+import { readContactForces } from "./readContactForces";
+import { traceContactSlides } from "./traceContactSlides";
 
 const TOLERANCE: IAutoMovieTolerance = { distance: 0.001, angle: 0.1, time: 0.001 };
 
@@ -42,4 +44,41 @@ describe("Times in which a contact slides", (): void => {
     assert.deepEqual(find(() => 1, [1, 1]), []);
     assert.equal(findSlipRuns(() => null, [0, 2], TOLERANCE), null);
   });
+});
+
+test("a 2.2 mm slide includes travel from both speed crossings", (): void => {
+  for (const sign of [-1, 1]) for (const knots of [[0, 1], [0, 0.5, 1]]) {
+    const slid = traceContactSlides((_, t) =>
+      ({ x: sign * 0.0132 * t * (1 - t), y: 0, z: 0 }), knots, 0.4, TOLERANCE);
+    assert.equal(slid.length, 1);
+    const { slides } = readContactForces(
+      { share: null, force: null, slid, passed: null, load: null },
+      { begin: 0.25, end: 0.5 }, 0.125,
+    );
+    assert.equal(slides?.friction, 0.4);
+    assert.equal(slides?.against.x, -sign);
+  }
+});
+
+test("a repeated knot keeps each velocity and fixed samples are used once", (): void => {
+  let calls = 0;
+  const runs = traceContactSlides(({ start }) => {
+    ++calls;
+    return { x: start === 0 ? 1 : -1, y: 0, z: 0 };
+  }, [0, 1, 2], 0.4, TOLERANCE);
+  assert.deepEqual(runs.map(({ against }) => against.coefficients[0]), [-1, 1]);
+  assert.equal(calls, 2 * 9);
+});
+
+test("an unreadable slip is distinct from rest, including at the last representable instant", (): void => {
+  let unknown = 0;
+  let calls = 0;
+  for (const mode of ["rest", "missing", "crossing"]) {
+    const runs = traceContactSlides((_, second) => {
+      assert.ok(++calls < 100);
+      return mode === "missing" ? null : { x: mode === "rest" ? 0 : 1.5 - second, y: 0, z: 0 };
+    }, [1, 2], 0.4, { ...TOLERANCE, time: 1e-18 }, () => { ++unknown; });
+    assert.deepEqual(runs, []);
+  }
+  assert.equal(unknown, 2);
 });

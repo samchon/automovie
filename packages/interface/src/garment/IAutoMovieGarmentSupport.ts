@@ -43,18 +43,18 @@ export interface IAutoMovieGarmentSupport {
 
   /**
    * Seconds that the cloth moves at most until it is worn. It ends sooner when nothing moves any more, and what still
-   * moves then is told as a warning.
+   * moves then is told as a warning. Without a time it is worn as it comes to rest.
    */
   readonly moves?: {
     /**
-     * While stitches draw open seams together. Absent: a quarter of a second.
+     * While stitches draw open seams together. Absent: until they are shut and the cloth rests.
      *
      * @exclusiveMinimum 0
      */
     readonly stitches?: number;
 
     /**
-     * While folds and hems fall under the weight. Absent: half a second.
+     * While folds and hems fall under the weight. Absent: until they rest.
      *
      * @exclusiveMinimum 0
      */

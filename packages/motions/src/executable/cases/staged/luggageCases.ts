@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeBag, AutoMovieArchetypeOverheadBin } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -117,11 +118,11 @@ function hoisted(): IStagedCase {
     does: () => [
       standsUntil("a", at("steps in/begin")), jointKept("bin", "doorHinge", BIN.doorTravel), jointKept("suitcase", "telescope", 0),
       AutoMovieMotionGrappling.hold({
-        id: "holds too", location: here(), from: BEGIN, holds: [{ grip: take("left"), closes: graspOf({ side: "left", on: "suitcase" }) }], arrives: at("lifts/contact"), loads: at("lifts/lifts"), lasts: at("sets in/leaves"), stance: UNSTATED, returns: [goesHome({ side: "left", arrives: 0.8 })],
+        id: "holds too", location: here(), from: BEGIN, holds: [{ grip: take("left"), closes: graspOf({ side: "left", on: "suitcase", radius: BAR }) }], arrives: at("lifts/contact"), loads: at("lifts/lifts"), lasts: at("sets in/leaves"), stance: UNSTATED, returns: [goesHome({ side: "left", arrives: 0.8 })],
       }),
       AutoMovieMotionHandling.pickUp({
         id: "lifts", location: here(), from: BEGIN, support: { a: worldAt({ x: 0, y: 0, z: 0.42 }), b: facing(onPart("suitcase")), clear: 0.04 },
-        grip: take("right"), closes: graspOf({ side: "right", on: "suitcase" }),
+        grip: take("right"), closes: graspOf({ side: "right", on: "suitcase", radius: BAR }),
         arrives: 0.9, loads: 0.2, holds: at("sets in/leaves"), carry: comesTo(onPart("suitcase"), lying({ x: 0.275, y: 1.2, z: 0.45 }), 1), stays: 0,
         // The hips go down for it.
         stance: { ...UNSTATED, root: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ y: -0.269 }), spread: { distance: 0.06, angle: 40 } } },
@@ -157,9 +158,9 @@ function tilted(seconds: number, axle: number, degrees: number, speed?: number):
   const angle: number = (degrees * Math.PI) / 180;
   return {
     at: seconds, ...(speed === undefined ? {} : { speed }),
-    place: { x: -0.3, y: WHEEL.radius * (1 - Math.cos(angle)) + WHEEL.back * Math.sin(angle), z: axle - WHEEL.radius * Math.sin(angle) - WHEEL.back * Math.cos(angle) },
+    place: { x: -0.3, y: WHEEL.radius * (1 - AutoMovieGeometryMath.cos(angle)) + WHEEL.back * AutoMovieGeometryMath.sin(angle), z: axle - WHEEL.radius * AutoMovieGeometryMath.sin(angle) - WHEEL.back * AutoMovieGeometryMath.cos(angle) },
     // Turned about and then tipped: one half turn about an axis between the two.
-    turned: { x: 0, y: Math.cos(angle / 2), z: Math.sin(angle / 2), w: 0 },
+    turned: { x: 0, y: AutoMovieGeometryMath.cos(angle / 2), z: AutoMovieGeometryMath.sin(angle / 2), w: 0 },
   };
 }
 

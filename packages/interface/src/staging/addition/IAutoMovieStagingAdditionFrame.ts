@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 
 /** A frame, moved along or about one direction by the law times a factor. */
@@ -25,5 +26,5 @@ export interface IAutoMovieStagingAdditionFrame {
   readonly turn?: IAutoMovieVector3;
 
   /** Seconds by which it follows the law. Absent, 0. */
-  readonly delay?: number;
+  readonly delay?: number | IAutoMovieNumberSum;
 }

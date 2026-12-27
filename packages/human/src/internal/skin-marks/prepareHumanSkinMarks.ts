@@ -55,19 +55,17 @@ export function prepareHumanSkinMarks(
     );
   let widest: number = 0;
   if (typeof filter === "number") {
-    // Reject infinite filter radius before building mark spatial cells.
-    if (filter < 0 || filter === Infinity)
+    if (filter < 0)
       throw new RangeError(
-        "prepareHumanSkinMarks: filter radius must be finite and non-negative",
+        "prepareHumanSkinMarks: filter radius must be non-negative",
       );
     widest = filter;
   } else {
     for (let i: number = 0; i < filter.length; ++i) {
       const radius: number = filter[i]!;
-      // Reject infinite filter radius before building mark spatial cells.
-      if (radius < 0 || radius === Infinity)
+      if (radius < 0)
         throw new RangeError(
-          "prepareHumanSkinMarks: filter radius must be finite and non-negative",
+          "prepareHumanSkinMarks: filter radius must be non-negative",
         );
       if (radius > widest) widest = radius;
     }
@@ -83,15 +81,22 @@ export function prepareHumanSkinMarks(
   const triangleCount: number = indices.length / 3;
   if (fields.length === 0) return emptyMarks(filter, triangleCount, fields);
 
-  const rest: Float64Array = new Float64Array(positions.length);
-  for (let i: number = 0; i < positions.length; ++i) {
-    const x: number = positions[i]!;
-    if (Math.abs(x) < Infinity) rest[i] = x;
-    else
-      throw new RangeError(
-        `prepareHumanSkinMarks: position component ${i} is not finite`,
-      );
+  const rest: Float64Array = Float64Array.from(positions);
+  // A translation does not change a mark. Guard overflow in the squared
+  // distance across the mesh, using its extent rather than its offset.
+  let diagonal: number = 0;
+  for (let axis: number = 0; axis < 3 && vertexCount > 0; ++axis) {
+    let low: number = rest[axis]!;
+    let high: number = low;
+    for (let i: number = axis + 3; i < rest.length; i += 3) {
+      low = Math.min(low, rest[i]!);
+      high = Math.max(high, rest[i]!);
+    }
+    const span: number = high - low;
+    diagonal += span * span;
   }
+  if (diagonal === Infinity)
+    throw new RangeError("prepareHumanSkinMarks: mesh extent overflows the squared distance");
   const corners: Int32Array = new Int32Array(indices.length);
   for (let i: number = 0; i < indices.length; ++i) {
     const v: number = indices[i]!;
@@ -119,7 +124,15 @@ export function prepareHumanSkinMarks(
   if (markCount === 0) return emptyMarks(filter, triangleCount, fields);
 
   // The fields' marks follow one another, and each field's table views its part.
-  const owner: Uint8Array = new Uint8Array(markCount);
+  const owner = fields.length <= 256
+    ? new Uint8Array(markCount)
+    : fields.length <= 65536
+      ? new Uint16Array(markCount)
+      : new Uint32Array(markCount);
+  // Sample with the radii that defined support, even if the caller reuses its input.
+  const radiiOfFaces = typeof filter === "number"
+    ? filter
+    : Float64Array.from(filter);
   const centres: Float64Array = new Float64Array(3 * markCount);
   const radii: Float64Array = new Float64Array(markCount);
   const shares: Float32Array = new Float32Array(markCount);
@@ -144,10 +157,14 @@ export function prepareHumanSkinMarks(
     owner.fill(f, first, first + count);
     for (let m: number = first; m < first + count; ++m) {
       const r: number = radii[m]!;
-      reach[m] =
-        (r * (1 +
+      const extent: number = (r * (1 +
         irregularity) +
-        blur(widest, softness, r)) * invMmPerM;
+        blur(widest, softness, r)) *
+        invMmPerM;
+      // Detect overflow of the squared support used in the distance test.
+      if (extent * extent === Infinity)
+        throw new RangeError("prepareHumanSkinMarks: filter radius overflows the squared support");
+      reach[m] = extent;
     }
     const address: Uint32Array = Uint32Array.from(drawn.address);
     const ordinal: Uint32Array = Uint32Array.from(drawn.ordinal);
@@ -207,9 +224,10 @@ export function prepareHumanSkinMarks(
   );
   return {
     tables,
-    filterRadiusMm: filter,
+    filterRadiusMm: radiiOfFaces,
     retainedBytes:
       columnBytes +
+      (typeof radiiOfFaces === "number" ? 0 : radiiOfFaces.byteLength) +
       rest.byteLength +
       corners.byteLength +
       offsets.byteLength +
@@ -240,7 +258,7 @@ export function prepareHumanSkinMarks(
       const begin: number = offsets[triangle]!;
       const end: number = offsets[triangle + 1]!;
       if (begin < end) {
-        const texel: number = typeof filter === "number" ? filter : filter[triangle]!;
+        const texel: number = typeof radiiOfFaces === "number" ? radiiOfFaces : radiiOfFaces[triangle]!;
         const tri: number = 3 * triangle;
         const a: number = 3 * corners[tri]!;
         const b: number = 3 * corners[tri + 1]!;
@@ -286,7 +304,9 @@ export function prepareHumanSkinMarks(
 
 /** Radius of the disc that filters and blurs one mark, millimetres. */
 function blur(texel: number, softness: number, radius: number): number {
-  return softness === 0 ? texel : Math.hypot(texel, softness * radius);
+  return softness === 0
+    ? texel
+    : AutoMovieGeometryMath.hypot(texel, softness * radius);
 }
 
 /** Address every triangle that some field may populate and sort them by it. */

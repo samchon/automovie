@@ -12,7 +12,7 @@ describe("One rise and one fall of the speed", (): void => {
   const read = ({ bends, thirds }: AutoMovieKinematicsEasedStep.IStep, share: number): readonly [number, number, number] => {
     let [value, speed, acceleration, from] = [0, 0, 0, 0];
     [bends[0], bends[1], 1].forEach((end, index) => {
-      const [h, third] = [Math.max(0, Math.min(end, share) - from), thirds[index] ?? Number.NaN];
+      const [h, third] = [Math.max(0, Math.min(end, share) - from), thirds[index]!];
       value += h * (speed + h * (acceleration / 2 + (h * third) / 6));
       speed += h * (acceleration + (h * third) / 2);
       acceleration += h * third;

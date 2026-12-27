@@ -1,12 +1,12 @@
 import { type IAutoMovieFitRigidMeshTransform } from "@automovie/interface";
 
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import {
   atan2Binary64,
   cosBinary64,
   sinBinary64,
 } from "../../binary64/binary64Operations";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { repeats } from "../../numeric-search/repeats";
 
 /**
@@ -151,7 +151,7 @@ export function prepareFitRigidMeshTransform(
  * One centroid sum or centred difference, refused where it overflows.
  */
 function admitCentroidTerm(result: number): number {
-  if (AutoMovieGeometryMath.overflowsBinary64(result))
+  if (overflowsBinary64(result))
     throw new Error("Rigid fitting overflowed its coordinate arithmetic.");
   return result;
 }

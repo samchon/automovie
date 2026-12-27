@@ -26,15 +26,14 @@ export interface IAutoMovieHumanNose {
   protrusion: number;
 
   /**
-   * Long axis of the opening of a nostril, seen from below. Absent: 0.27 of `width`, read
-   * on one woman.
+   * Long axis of the opening of a nostril, seen from below. Absent: 0.3 of `width`.
    *
    * @exclusiveMinimum 0
    */
   nostrilLength?: number;
 
   /**
-   * Short axis of that opening. Absent: 0.17 of `width`, read on one woman.
+   * Short axis of that opening. Absent: 0.17 of `width`.
    *
    * @exclusiveMinimum 0
    */
@@ -42,7 +41,7 @@ export interface IAutoMovieHumanNose {
 
   /**
    * Angle between the long axis of a nostril and the columella, seen from below, degrees,
-   * positive when its front end leans to the midline. Absent: 23.9, read on one woman.
+   * positive when its front end leans to the midline. Absent: 33.
    *
    * @minimum -90
    * @maximum 90

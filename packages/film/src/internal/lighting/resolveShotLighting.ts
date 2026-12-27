@@ -29,7 +29,9 @@ const withArticle = AutoMovieGeometryText.withArticle;
 export function resolveShotLighting(
   input: IAutoMovieShotLightingInput,
 ): IAutoMovieShotLightingInput.IResult {
-  let scene: Pick<IAutoMovieShotLightingInput, "lights"> = { lights: input.lights };
+  let scene: Pick<IAutoMovieShotLightingInput, "lights"> = {
+    lights: input.lights,
+  };
   const errors: IAutoMovieConstraintError[] = [];
   for (const [index, clip] of input.clips.entries()) {
     const path: string = `$shot.lightMotions[${index}]`;

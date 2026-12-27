@@ -4,7 +4,6 @@ import type {
   IAutoMovieHumanMaterialCoordinate,
 } from "@automovie/interface";
 
-
 /** One selected face, local to a single prepared part and inspection pose. */
 export interface IHumanContactTrace {
   readonly part: string;

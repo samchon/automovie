@@ -37,7 +37,8 @@ export function nameGraphicsTextures(
     name(shadow?.mapPass?.texture, `${path} shadow`);
     if (material === undefined) return;
     for (const one of Array.isArray(material) ? material : [material]) {
-      for (const [input, value] of Object.entries(one)) name(value, `${path} ${input}`);
+      for (const [input, value] of Object.entries(one))
+        name(value, `${path} ${input}`);
       const { uniforms } = properties.get(one) as {
         uniforms?: Readonly<Record<string, { value: unknown }>>;
       };
@@ -45,5 +46,10 @@ export function nameGraphicsTextures(
         name(uniform.value, `${path} ${input}`);
     }
   });
-  return new Map([...names].map(([handle, texts]): [object, string] => [handle, [...texts].join(", ")]));
+  return new Map(
+    [...names].map(([handle, texts]): [object, string] => [
+      handle,
+      [...texts].join(", "),
+    ]),
+  );
 }

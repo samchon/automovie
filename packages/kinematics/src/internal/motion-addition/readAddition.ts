@@ -15,8 +15,8 @@ import type { ScalarStatement } from "./ScalarStatement";
 import { coordinateName } from "./coordinateName";
 import { divideUse } from "./divideUse";
 import { followMeasure } from "./followMeasure";
+import type { prepareTracks } from "./prepareTracks";
 import { rampPieces } from "./rampPieces";
-import { readTrack } from "./readTrack";
 import { tellAddition } from "./tellAddition";
 import { writeKeys } from "./writeKeys";
 
@@ -32,18 +32,23 @@ import { writeKeys } from "./writeKeys";
  * before the start and in the movement below all additions. How fast a frame moves is known only
  * with the poses, so its curves stay those of a speed of 1 until then.
  *
+ * @param trackOf The movement below, by coordinate.
  * @param findings Gets what was left out or assumed.
  */
 export function readAddition(
   props: AutoMovieKinematicsMotionAddition.IProps,
   statement: number,
+  trackOf: ReturnType<typeof prepareTracks>["trackOf"],
   findings: StagedFinding[],
 ): IAdditionWork | null {
-  const { staging, schedule: { seconds }, pieces, follows } = props;
+  const { staging, schedule: { seconds }, follows } = props;
   const read = staging.statements[statement]!;
   const addition = read.statement as AdditionStatement;
   const { law, on, size, ramp } = addition;
-  const span: IAutoMovieMotionInterval | null = statementInterval(props.staging.statements[statement]!, props.schedule);
+  const span: IAutoMovieMotionInterval | null = statementInterval(
+    props.staging.statements[statement]!,
+    props.schedule,
+  );
   if (span === null || span.start === span.end) return null;
   const { start: begin, end } = span;
   // An earlier target reads the law beyond its end.
@@ -116,7 +121,7 @@ export function readAddition(
     : null;
   if (
     ahead !== null &&
-    Array.from(ahead.coordinates).some((one) => readTrack(pieces, ahead.body, one) === null)
+    Array.from(ahead.coordinates).some((one) => trackOf(ahead.body, one) === null)
   ) return tell({
     kind: "missing", value: staging.bodies[ahead.body]!.id, expected: "A movement of the body that is ahead",
     reason: "The addition trails a coordinate of which no movement was handed on, so it is left out.", fix: "Lay that body before this addition.",
@@ -128,7 +133,12 @@ export function readAddition(
   for (const [index, target] of on.entries()) {
     if (target.type === "frame") {
       // A start that never comes leaves nothing to add.
-      if (law.type !== "decay" || law.start !== "motion" || (given as number) > -Infinity) frames.push(index);
+      if (
+        law.type !== "decay" ||
+        law.start !== "motion" ||
+        (given as number) < Infinity
+      )
+        frames.push(index);
       continue;
     }
     const use: IAutoMovieResolvedCoordinateUse = read.coordinates[named++]!;
@@ -143,11 +153,7 @@ export function readAddition(
     const parts: readonly number[] = stated ??
       Array.from(use.coordinates, (): number => 1 / use.coordinates.length);
     for (const [part, coordinate] of use.coordinates.entries()) {
-      const track: IAutoMovieStagedCurve | null = readTrack(
-        pieces,
-        use.body,
-        coordinate,
-      );
+      const track: IAutoMovieStagedCurve | null = trackOf(use.body, coordinate);
       if (track === null) {
         tell({
           kind: "missing",
@@ -161,7 +167,7 @@ export function readAddition(
       let weight: number = target.factor * parts[part]!;
       if (law.type === "decay" && law.start === "motion") {
         const speed: number = rateBefore(track, given as number);
-        // A start that never comes is not a number and leaves nothing to tell.
+        // A start that never comes leaves nothing to tell.
         if (speed === 0 && (given as number) <= end) tell({
           kind: "conflict", value: 0, expected: "A target that moves just before the swing starts",
           reason: `${coordinateName(staging, use.body, coordinate)} rests just before the start, so it has no speed to swing on with.`, fix: "Start the swing where the target moves, or state its start as speed.",
@@ -194,7 +200,7 @@ export function readAddition(
   };
 
   function rateBefore(track: IAutoMovieStagedCurve, second: number): number {
-    if (second > -Infinity) {
+    if (second < Infinity) {
       const [value, rate]: readonly Float64Array[] = [
         new Float64Array(1),
         new Float64Array(1),

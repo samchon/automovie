@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigLink,
   IAutoMovieRigLoose,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-
 import { AutoMoviePhysicsFluidDrag } from "@automovie/physics";
 
 import type { IMadeRig } from "./IMadeRig";
@@ -13,11 +13,11 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { assumedBorders } from "./assumedBorders";
-import { chartSymmetries } from "./chartSymmetries";
 import { coupledJoints } from "./coupledJoints";
 import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
 import { limpHolds } from "./limpHolds";
+import { linkParts } from "./linkParts";
 import { modelCords } from "./modelCords";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
@@ -26,7 +26,6 @@ import { modelSheets } from "./modelSheets";
 import { modelSites } from "./modelSites";
 import { modelSprings } from "./modelSprings";
 import { modelStrengths } from "./modelStrengths";
-import { modelTree } from "./modelTree";
 import { modelWheels } from "./modelWheels";
 import { ownSurface } from "./ownSurface";
 import { partCords } from "./partCords";
@@ -44,7 +43,10 @@ export function modelRig(
   products: IModelSource,
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const whole: IModelSource = ownSurface(products);
-  const tree: IModelTree = modelTree(whole, coupledJoints(whole));
+  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(
+    whole,
+    coupledJoints(whole),
+  );
   const report: IRigFinding[] = [...assumedBorders(tree.joints)];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(
     whole,
@@ -56,12 +58,14 @@ export function modelRig(
     ...contacts.map((site) => site.id),
     ...(whole.statedRig?.sites ?? []).map((site) => site.id),
   ]);
-  const sheets = modelSheets(whole, tree, contacts, taken, report);
+  const riding: ReadonlyMap<string, readonly string[]> = linkParts(whole, tree);
+  const sheets = modelSheets(whole, tree, riding, contacts, taken, report);
   const ropes = partCords(whole, tree, sheets.sites, taken, report);
   const limp: ReadonlySet<string> = new Set([...sheets.parts, ...ropes.parts]);
   const cords: readonly IAutoMovieRigLooseCord[] = modelCords(
     whole,
     tree,
+    riding,
     ropes.sites,
     limp,
     taken,
@@ -69,25 +73,28 @@ export function modelRig(
   );
   // From here on a link has only the parts that are rigid with it.
   const source: IModelSource = withoutParts(whole, tree, limp);
-  const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks({
-    drag: source.drag,
-    links: modelLinks(source, tree),
-    frames: tree.frames,
-  });
+  const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks(
+    {
+      drag: source.drag,
+      links: modelLinks(
+        source,
+        tree,
+        source === whole ? riding : linkParts(source, tree),
+      ),
+      frames: tree.frames,
+    },
+  );
   report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));
   const wheels = modelWheels(source, tree, bare, report);
   const springs = modelSprings(source, tree, bare, report);
-  const sites: readonly IAutoMovieRigSite[] = [
-    ...ropes.sites,
-    ...wheels.sites,
-  ];
+  const sites: readonly IAutoMovieRigSite[] = [...ropes.sites, ...wheels.sites];
   const loose: readonly IAutoMovieRigLoose[] = [
     ...springs.loose,
     ...sheets.loose,
     ...ropes.loose,
     ...cords,
   ];
-  const rig = chartSymmetries(
+  const rig = AutoMovieGeometryRigReadingOperations.chartSymmetries(
     source,
     layStated(
       {

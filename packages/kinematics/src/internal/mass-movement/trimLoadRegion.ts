@@ -33,10 +33,15 @@ export function trimLoadRegion(
     contacts.some((contact: AutoMovieKinematicsMassSupport.IContact): boolean =>
       contact.normal?.y !== 1 || contact.normal.x !== 0 || contact.normal.z !== 0 ||
       contact.friction !== friction || (contact.pull ?? 0) !== 0 ||
-      isLimitedContact(contact) || contact.corners.some((corner: IAutoMovieVector3): boolean => corner.y !== height),
+      isLimitedContact(contact) || contact.corners.some((
+        corner: IAutoMovieVector3,
+      ): boolean => corner.y !== height),
     )
   ) return undefined;
-  const { corners }: ILoadRegion = prepared ?? boundLoadPlaces(contacts.flatMap(({ corners }: AutoMovieKinematicsMassSupport.IContact, owner: number): ILoadPlace[] =>
+  const { corners }: ILoadRegion = prepared ?? boundLoadPlaces(contacts.flatMap((
+    { corners }: AutoMovieKinematicsMassSupport.IContact,
+    owner: number,
+  ): ILoadPlace[] =>
     corners.map(({ x, z }: IAutoMovieVector3): ILoadPlace => ({ x, z, bearers: [owner] })),
   ), near);
   if (corners.length < 2) return { bears: false, sides: [], corners: [] };
@@ -50,9 +55,12 @@ export function trimLoadRegion(
     if (length < 2 * d)
       return corners.length === 2 ? { bears: false, sides: [], corners: [] } : undefined;
     const share: number = d / length;
-    const bearers: readonly number[] = a.bearers[0] === b.bearers[0] ? a.bearers : [...a.bearers, ...b.bearers];
+    const bearers: readonly number[] = a.bearers[0] === b.bearers[0]
+      ? a.bearers
+      : [...a.bearers, ...b.bearers];
     places.push({ x: a.x + share * dx, z: a.z + share * dz, bearers });
-    if (share < 0.5) places.push({ x: b.x - share * dx, z: b.z - share * dz, bearers });
+    if (share < 0.5)
+      places.push({ x: b.x - share * dx, z: b.z - share * dz, bearers });
     if (corners.length === 2) break;
   }
   return boundLoadPlaces(places, near);

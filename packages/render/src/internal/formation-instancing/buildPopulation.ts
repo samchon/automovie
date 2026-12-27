@@ -25,11 +25,11 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
+import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import type { IPopulationBatch } from "./IPopulationBatch";
 import type { IPopulationChunk } from "./IPopulationChunk";
 import type { IPopulationMember } from "./IPopulationMember";
 import type { ISlotException } from "./ISlotException";
-import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { POPULATION_PREFIX } from "./POPULATION_PREFIX";
 import { boundsRadius } from "./boundsRadius";
 import { buildPopulationBatch } from "./buildPopulationBatch";
@@ -97,7 +97,10 @@ export function buildPopulation(
           );
         if (!built.success) errors.push(...built.errors);
         if (built.value === null) continue;
-        for (const { geometry, materials, cycle, shadows } of built.value.values()) {
+        for (
+          const { geometry, materials, cycle, shadows } of
+          built.value.values()
+        ) {
           own(geometry);
           for (const material of materials) own(material);
           for (const { texture } of cycle?.takes.values() ?? []) own(texture);
@@ -368,7 +371,8 @@ export function buildPopulation(
               camera.matrixWorldInverse,
             ),
           );
-          for (const tier of Object.keys(stats.visible)) stats.visible[tier] = 0;
+          for (const tier of Object.keys(stats.visible))
+            stats.visible[tier] = 0;
           stats.culled = 0;
           stats.removed = 0;
           stats.visibleHeroes = placeHeroes(motion, frustum, heroSources);

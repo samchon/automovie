@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { ulps } from "@automovie/config";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -16,12 +17,12 @@ test("normalizes symmetric taps and keeps the footprint bounded for taller frame
   const tall = planFilmGlareImplementation(2160, KERNELS);
   assert.equal(standard.length, 3);
   assert.equal(tall.length, 3);
-  assert.ok((tall[2]?.level ?? Number.NaN) > (standard[2]?.level ?? Number.NaN));
+  assert.ok(tall[2]!.level > standard[2]!.level);
   for (const { blurs } of [...standard, ...tall]) {
     assert.deepEqual(blurs.map(({ x, y }) => [x, y]), [[1, 0], [0, 1]]);
     assert.deepEqual(blurs[0]!.weights, blurs[1]!.weights);
     for (const { weights } of blurs) {
-      const sum = (weights[0] ?? Number.NaN) + 2 * weights.slice(1).reduce((a, b) => a + b, 0);
+      const sum = weights[0]! + 2 * weights.slice(1).reduce((a, b) => a + b, 0);
       assert.ok(Math.abs(sum - 1) <= ulps(1, 32));
       assert.ok(weights.length <= 13);
     }
@@ -35,14 +36,16 @@ test("draws a streak out along its turn by few taps, and keeps both of its devia
     { deviation: 0.002, weight: 1, streak: { deviation: 0.1, turn } },
   ]);
   assert.equal(streak!.level, 0);
-  const along = [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)] as const;
+  const along = [(Math.sqrt(3) / 2), 0.5] as const;
   let [length, width] = [0, 0];
   for (const { x, y, weights } of streak!.blurs) {
     assert.ok(weights.length <= 13);
     // A pass is one line: it adds the variance of its taps along its own step.
     const variance = weights.reduce((sum, weight, k) => sum + 2 * weight * k * k, 0);
-    length += variance * (x * along[0] + y * along[1]) ** 2;
-    width += variance * (y * along[0] - x * along[1]) ** 2;
+    const parallel: number = x * along[0] + y * along[1];
+    const across: number = y * along[0] - x * along[1];
+    length += variance * (parallel * parallel);
+    width += variance * (across * across);
   }
   // Taps end at three deviations, where a Gaussian has lost 3 % of its variance.
   assert.ok(Math.abs(Math.sqrt(length) - 108) <= 0.02 * 108);
@@ -61,9 +64,9 @@ test("preserves a centered pixel's energy and its expected glare spread", () => 
   }
 
   const continuousCenter =
-    0.6 / (2 * Math.PI * 1.44 ** 2) +
-    0.3 / (2 * Math.PI * 7.2 ** 2) +
-    0.1 / (2 * Math.PI * 36 ** 2);
+    0.6 / (2 * Math.PI * (1.44 * 1.44)) +
+    0.3 / (2 * Math.PI * (7.2 * 7.2)) +
+    0.1 / (2 * Math.PI * (36 * 36));
   assert.ok(Math.abs(center - continuousCenter) <= 0.05 * continuousCenter);
   assert.ok(Math.abs(900 + 100 * center - 904.7) <= 5);
   assert.ok(Math.abs(900 + 100 * energy - 1000) <= 5);
@@ -83,7 +86,7 @@ function readAxisImpulse(
   pixels: number,
   center: number,
 ): { at: number; sum: number } {
-  const scale = 2 ** kernel.level;
+  const scale = AutoMovieGeometryMath.pow(2, kernel.level);
   const impulse = Math.floor(center / scale);
   const lastCell = Math.ceil(pixels / scale) - 1;
   // Both blurs of a round kernel take the same taps.

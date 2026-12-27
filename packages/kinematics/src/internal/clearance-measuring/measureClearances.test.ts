@@ -1,0 +1,193 @@
+import type { IAutoMovieRig, IAutoMovieStagingMeeting } from "@automovie/interface";
+import { AutoMoviePhysicsClearanceProof, AutoMoviePhysicsImpact } from "@automovie/physics";
+import assert from "node:assert/strict";
+import { test, vi } from "vitest";
+
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { createContext } from "../motion-measuring/createContext";
+import { viewPieces } from "../motion-measuring/viewPieces";
+import { impactsAt } from "../strike-resolving/impactsAt";
+import { strikesAt } from "../strike-resolving/strikesAt";
+import { acceptStaged } from "../test/acceptStaged";
+import { playStated } from "../test/playStated";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { meetAt } from "../test/trial/meetAt";
+import { onBody } from "../test/trial/onBody";
+import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
+import { measureClearances } from "./measureClearances";
+import { openContext } from "./openContext";
+import { preparePairTable } from "./preparePairTable";
+
+/** The moving link has a site on its upper face. Its other links pass well clear of the target. */
+function rigOf(id: string, count: number, y: number): IAutoMovieRig {
+  const base = createBlockRig({
+    id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2,
+    sites: [{ id: "face", frame: { ...TRIAL_ORIGIN, position: { x: 0, y, z: 0 } } }],
+  });
+  const root = base.links[0]!;
+  const links = Array.from({ length: count }, (_, i) => ({
+    ...root, id: `side${i}`, solids: root.solids.map((solid) => ({ ...solid, id: `solid${i}` })),
+  }));
+  return {
+    ...base, links: [root, ...links],
+    joints: links.map((link, i) => ({
+      id: `slide${i}`, parent: root.id, child: link.id,
+      frame: { ...TRIAL_ORIGIN, position: { x: 2 + i, y: 0, z: 0 } },
+      motion: { type: "axes", axes: [{
+        id: "distance", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: 0,
+      }] },
+    })),
+  };
+}
+
+function countStrike(count: number, named: boolean, type: "solid" | "pass") {
+  const side = (body: string): IAutoMovieStagingMeeting["a"] => ({
+    bodies: [body], ...(named ? { only: [{ body, part: `${body}Body` }] } : {}),
+  });
+  const { staging, schedule, motion } = playStated({
+    end: 1, bodies: [
+      { id: "one", rig: rigOf("one", count, 0.1), place: [0, [-1.2, 1], 0] },
+      { id: "two", rig: rigOf("two", 0, -0.1) },
+    ],
+    statements: [{
+      type: "meeting", id: "touch", during: spanOf(atMoment("start")), a: side("one"), b: side("two"), law: { type },
+    }, {
+      type: "goal", id: "arrives", when: { type: "moment", at: atMoment("last") },
+      aim: { type: "frame", in: onBody("two", "face"), frame: onBody("one", "face") },
+    }],
+  });
+  const pieces = viewPieces(staging, motion);
+  const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
+  let poses = 0;
+  // Each law reads the common clearance once. Exclude the reads to prepare the same goal.
+  let decisions = 0;
+  const observed = { ...staging, staging: { ...staging.staging, get clearance() {
+    ++decisions;
+    return staging.staging.clearance;
+  } } };
+  preparePairTable(openContext({ staging: observed, schedule, pieces }), prepared.rules);
+  const setup = decisions;
+  decisions = 0;
+  let proven = 0;
+  const { prepare } = AutoMoviePhysicsClearanceProof;
+  const proof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prepare").mockImplementation(() => {
+    const proveOver = prepare();
+    return (bodies) => {
+      const prove = proveOver(bodies);
+      return (asked) => {
+        proven += asked.pairs.length;
+        return prove({
+          ...asked,
+          place: (at, out) => {
+            ++poses;
+            return asked.place(at, out);
+          },
+        });
+      };
+    };
+  });
+  const impact = vi.spyOn(AutoMoviePhysicsImpact, "resolve");
+  try {
+    const measured = acceptStaged(measureClearances({
+      staging: observed, schedule, pieces, prepared, moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
+    }));
+    const candidates = decisions - setup;
+    const hits = withTimed(staging.staging, (timed) => [...strikesAt(timed).values()].flatMap((at) =>
+      acceptStaged(impactsAt(timed, pieces, at)).met));
+    assert.equal(hits.length, Number(type === "solid"));
+    return [candidates, measured.length, proven, poses, impact.mock.calls.length];
+  } finally {
+    impact.mockRestore();
+    proof.mockRestore();
+  }
+}
+
+test("a named strike proves only the pair within reach, whether four or eight links pass by", (): void => {
+  const counts = [4, 8].flatMap((n) => [true, false].map((named) => {
+    const [candidates, measured, proven, poses, impacts] = countStrike(n, named, "solid");
+    // One pair is proven and struck. Only an unnamed strike has to bound the side links first.
+    const asked = named ? 1 : n + 1;
+    assert.deepEqual([candidates, measured, proven, impacts], [asked, asked, 1, 1]);
+    assert.deepEqual(countStrike(n, named, "pass"), [0, 0, 0, 0, 0]);
+    return poses!;
+  }));
+  // The links that pass by add no pose.
+  assert.ok(counts[0]! > 0);
+  assert.deepEqual(counts, counts.map(() => counts[0]));
+  // The boxes close in on a straight way, so of the second only the half with the touch stays open.
+  // It is halved down to the 1 ms that the staging tells apart, with a pose at each end of a half.
+  const most = 2 * Math.ceil(Math.log2(1 / 0.001)) + 2;
+  assert.ok(counts[0]! <= most, `${counts[0]} poses, at most ${most}`);
+});
+
+test("a share that touches zero at the midpoint carries the load on both sides", () => {
+  const during = spanOf(atMoment("start"));
+  const played = playStated({
+    end: 1,
+    bodies: ["carrier", "load", "target"].map((id) => ({ id, rig: rigOf(id, 0, 0.1) })),
+    statements: [
+      meetAt("joins", during, onBody("carrier", "face"), onBody("load", "face")),
+      { type: "meeting", id: "apart", during, a: { bodies: ["carrier"], carried: true },
+        b: { bodies: ["target"] }, law: { type: "clear", margin: 0.25, yields: "a" } },
+    ],
+  });
+  const { motion } = played;
+  const context = createContext({ ...played, motion: {
+    ...motion,
+    relations: motion.relations.map((one) => ({ ...one, lead: motion.curves.length })),
+    curves: [...motion.curves, {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(1, -4, 4, 0),
+    }],
+  } }, null);
+  const table = preparePairTable(context, [[], [], []]);
+  assert.deepEqual(table.times, [{ start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
+  for (const interval of table.times) {
+    const { units, lawOf } = table.during(interval);
+    const law = lawOf(units[1]!, units[2]!);
+    assert.ok(law && typeof law !== "string" && law.type === "clear" && law.gap === 0.25);
+  }
+});
+
+test("the meeting index and every pair agree on ordered laws, carried links and changes of scope", (): void => {
+  const base = rigOf("carrier", 2, 0.1);
+  const rig = { ...base, links: base.links.map((link, i) => i === 0 ? {
+    ...link, solids: [...link.solids, { ...link.solids[0]!, id: "extra" }],
+  } : link) };
+  const interval = spanOf(atMoment("start"));
+  const first = spanOf(atMoment("start"), atMoment("switch"));
+  const side = { bodies: ["carrier"], only: [{ body: "carrier", part: "extra" }] };
+  const other = { bodies: ["target"] };
+  const declarations: IAutoMovieStagingMeeting[] = [
+    { type: "meeting", id: "all", a: other, b: side, law: { type: "clear", margin: 0.25, yields: "a" }, during: interval },
+    { type: "meeting", id: "also", a: side, b: other, law: { type: "solid" }, during: first },
+    { type: "meeting", id: "except", a: other, b: { ...side, carried: false }, law: { type: "pass" }, during: first },
+  ];
+  const bodies = [
+    { id: "carrier", rig }, { id: "load", rig: rigOf("load", 0, 0.1) }, { id: "target", rig: rigOf("target", 0, -0.1) },
+  ];
+  for (const order of [bodies, [...bodies].reverse()]) {
+    const { staging, motion, schedule } = playStated({
+      bodies: order, end: 1, instants: { switch: 0.5 },
+      statements: [meetAt("joins", first, onBody("load", "face"), onBody("carrier", "face")), ...declarations],
+    });
+    const table = preparePairTable(openContext({ staging, schedule, pieces: viewPieces(staging, motion) }), order.map(() => []));
+    assert.equal(table.times.length, 2);
+    for (const interval of table.times) {
+      const { units, candidates, lawOf } = table.during(interval);
+      assert.ok(candidates);
+      const partners = candidates();
+      const read = (indices: (i: number) => readonly number[]) => units.flatMap((a, i) =>
+        indices(i).flatMap((j) => {
+          if (j <= i) return [];
+          const law = lawOf(a, units[j]!);
+          return law === null || typeof law === "string" ? [] : [{ i, j, law }];
+        }));
+      const expected = read(() => [...units.keys()]);
+      assert.deepEqual(read(partners), expected);
+      assert.deepEqual(expected.map(({ law }) => law.type), [interval.start === 0 ? "solid" : "clear"]);
+    }
+  }
+});

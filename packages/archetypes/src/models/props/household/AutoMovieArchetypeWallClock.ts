@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import { WALL_CLOCK_COLORS } from "../../../internal/wall-clock/WALL_CLOCK_COLORS";
 import { WALL_CLOCK_REFERENCE } from "../../../internal/wall-clock/WALL_CLOCK_REFERENCE";
 import { WALL_CLOCK_UNITS } from "../../../internal/wall-clock/WALL_CLOCK_UNITS";
 import { createWallClockArchetype } from "../../../internal/wall-clock/createWallClockArchetype";
-import { WALL_CLOCK_COLORS } from "../../../internal/wall-clock/WALL_CLOCK_COLORS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a wall clock with three geared hands. */
 export namespace AutoMovieArchetypeWallClock {
@@ -30,7 +33,12 @@ export namespace AutoMovieArchetypeWallClock {
     AutoMovieArchetypeWallClock.Affordance,
     AutoMovieArchetypeWallClock.Dimension
   > {
-    return createWallClockArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createWallClockArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.wallClock,
+    );
   }
 
   /**
@@ -95,7 +103,7 @@ export namespace AutoMovieArchetypeWallClock {
   >;
 
   /** Source location, optional scene ID and the measurements. */
-  export type IParams = IMeasures & {
+  export type IParams = Detail.IOptions & IMeasures & {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -27,4 +27,7 @@ export interface ISlotException {
 
   /** The last placement written to every level for this arrangement. */
   placement: ISlotExceptionPlacement | null;
+
+  /** Where this matrix last queued a partial upload in the shared buffer. */
+  pending?: number;
 }

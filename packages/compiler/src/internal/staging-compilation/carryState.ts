@@ -25,8 +25,12 @@ export function carryState(props: {
   readonly begin: number;
 }): AutoMovieKinematicsStepPlaying.IPassState {
   const { from, to, state, passed, begin } = props;
-  const old: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(from);
-  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(to);
+  const old: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(
+    from,
+  );
+  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(
+    to,
+  );
   const moments: ReadonlyMap<string, number> = new Map(
     keys.map((key, moment) => [key, moment]),
   );
@@ -47,15 +51,22 @@ export function carryState(props: {
     const start: number | undefined = passed.has(old[moment]!)
       ? begin
       : moments.get(old[moment]!);
-    const kept: readonly AutoMovieKinematicsTimeSetting.IAskedDuration[] = asked.flatMap(carry);
+    const kept: readonly AutoMovieKinematicsTimeSetting.IAskedDuration[] = asked.flatMap(
+      carry,
+    );
     if (mover === undefined || start === undefined || kept.length === 0)
       continue;
     const name: string = `${mover}/${start}`;
     limits.set(name, [...(limits.get(name) ?? []), ...kept]);
   }
-  const named: readonly string[] = AutoMovieKinematicsStagingNaming.nameDurations(from, old);
+  const named: readonly string[] = AutoMovieKinematicsStagingNaming.nameDurations(
+    from,
+    old,
+  );
   const durations: ReadonlyMap<string, number> = new Map(
-    AutoMovieKinematicsStagingNaming.nameDurations(to, keys).map((key, duration) => [key, duration]),
+    AutoMovieKinematicsStagingNaming.nameDurations(to, keys).map(
+      (key, duration) => [key, duration],
+    ),
   );
   return {
     durations: state.durations.flatMap(carry),
@@ -67,7 +78,9 @@ export function carryState(props: {
     counts: new Map(),
   };
 
-  function carry(one: AutoMovieKinematicsTimeSetting.IAskedDuration): readonly AutoMovieKinematicsTimeSetting.IAskedDuration[] {
+  function carry(
+    one: AutoMovieKinematicsTimeSetting.IAskedDuration,
+  ): readonly AutoMovieKinematicsTimeSetting.IAskedDuration[] {
     const { bound, statement }: AutoMovieKinematicsTimeSetting.IAskedDuration = one;
     const [first, last]: readonly [string, string] = [
       old[bound.from]!,
@@ -84,7 +97,11 @@ export function carryState(props: {
       return [];
     const number: number | undefined = statement === -1
       ? -1
-      : statements.get(AutoMovieKinematicsStagingNaming.nameAddress(from.statements[statement]!.address));
+      : statements.get(
+          AutoMovieKinematicsStagingNaming.nameAddress(
+            from.statements[statement]!.address,
+          ),
+        );
     return number === undefined
       ? []
       : [

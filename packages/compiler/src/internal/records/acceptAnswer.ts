@@ -7,6 +7,7 @@ import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 import { equalValues } from "./equalValues";
 import { freezePlain } from "./freezePlain";
+import { isPlainShape } from "./inputs/isPlainShape";
 import { inspectOpaque } from "./inspectOpaque";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
@@ -30,6 +31,8 @@ export function acceptAnswer(
   answer: IAnswer,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
+  // Compared as it comes, because owning an answer walks and often copies all of it.
+  if (before && !query.opaque && equalValues(before, answer)) return before;
   const fresh: {
     readonly answer: IAnswer;
     readonly owners: ReadonlyMap<object, number>;
@@ -41,9 +44,11 @@ export function acceptAnswer(
     ? equalObjects(query, before, fresh.answer)
     : equalValues(before, fresh.answer)))
     return before;
-  record.frozen = !query.opaque && query.frozen
-    ? freezePlain(fresh.answer)
-    : false;
+  const spine: Set<object> | null = !query.opaque && query.frozen
+    ? new Set()
+    : null;
+  if (spine) freezePlain(fresh.answer, { spine });
+  record.spine = spine;
   if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
       && !store.kept.has(fresh.answer.value))
     keepValue(store, fresh.answer.value, fresh.valueOwners);
@@ -55,6 +60,7 @@ export function acceptAnswer(
   record.answer = fresh.answer;
   const charged: Map<object, number> = new Map(fresh.owners);
   if (!charged.has(fresh.answer)) charged.set(fresh.answer, 8);
+  if (spine?.size) charged.set(spine, 8 * spine.size);
   charge(store, record, "answer", charged);
   return fresh.answer;
 }
@@ -85,6 +91,7 @@ function ownOpaque(
 
 /** Read intrinsic byteLength across realms via ArrayBuffer/SharedArrayBuffer internal slots, ignoring shadowed own properties. */
 function readBufferByteLength(item: object): number | null {
+  if (isPlainShape(item)) return null;
   if (ARRAY_BUFFER_BYTE_LENGTH !== undefined) {
     try {
       return ARRAY_BUFFER_BYTE_LENGTH.call(item);
@@ -141,10 +148,7 @@ function ownPlain(
     typeof value.value === "object" &&
     !valueOwners.has(value.value);
   if (valueHolder) valueOwners.set(value.value as object, value.bytes);
-  const owners: Map<object, number> = new Map([
-    ...valueOwners,
-    ...rest.owners,
-  ]);
+  const owners: Map<object, number> = new Map([...valueOwners, ...rest.owners]);
   const restCharge: number = valueHolder || kept
     ? rest.bytes
     : value.bytes + rest.bytes;

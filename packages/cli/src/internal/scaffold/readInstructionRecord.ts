@@ -28,7 +28,7 @@ export function readInstructionRecord(
       : [["", null]];
   return new Map(
     entries.map(([relative, digest]): [string, string] => {
-      if (typeof digest !== "string")
+      if (typeof digest !== "string" || !/^[0-9a-f]{64}$/u.test(digest))
         throw new Error(
           `${file} is not a record AutoMovie wrote. Restore it from your repository, or delete it to keep every instruction file as it is.`,
         );

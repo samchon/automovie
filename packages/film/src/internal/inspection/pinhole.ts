@@ -52,17 +52,14 @@ export function pinhole(
   const basis: IAutoMovieVector3[] = [x, y, z];
   for (const [i, axis] of basis.entries()) {
     const norm: number = AutoMovieGeometryVector3.dot(axis, axis);
-    if (!(Math.abs(norm - 1) <= precision * Math.min(1, norm))) return fail();
+    if (Math.abs(norm - 1) > precision * Math.min(1, norm)) return fail();
     for (let j: number = 0; j < i; ++j)
-      if (
-        !(Math.abs(AutoMovieGeometryVector3.dot(axis, basis[j]!)) <=
-        precision)
-      )
+      if (Math.abs(AutoMovieGeometryVector3.dot(axis, basis[j]!)) > precision)
         return fail();
   }
   if (
-    !(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(x, y), z) >
-    0)
+    AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(x, y), z) <=
+    0
   )
     return fail();
   const fx: number = width * (p[0]! / 2);

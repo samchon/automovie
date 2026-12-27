@@ -1,4 +1,3 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 /**
@@ -7,9 +6,6 @@ import type { IAutoMovieCompilerFilm } from "@automovie/interface";
  * changed.
  */
 export interface IViewerClock {
-  /** Opened while the clock runs and closed when it stops. */
-  compiler?: AutoMovieCompiler;
-
   /** Clock domain, interval, cursor, last placement, grid, rate and mode. */
   transport: IAutoMovieCompilerFilm.ITransport;
 

@@ -3,6 +3,14 @@ import { describe, test } from "vitest";
 import { sampleRecoveryCameraIndices } from "./sampleRecoveryCameraIndices";
 
 describe("sampleRecoveryCameraIndices", (): void => {
+  test("a three-point fit needs no population-sized array", () => {
+    const population = 0x100000000;
+    const points = sampleRecoveryCameraIndices(population, 3, 401, 9, 2);
+    assert.equal(new Set(points).size, 3);
+    for (const point of points) assert.ok(point >= 0 && point < population);
+    assert.deepEqual(sampleRecoveryCameraIndices(population, 2, 401, 9, 2), points.slice(0, 2));
+  });
+
   test("draws a stable unique sequence with a common prefix across sample sizes", (): void => {
     const sequence: number[] = sampleRecoveryCameraIndices(6, 6, 2026, 17, 0);
     const prefix: number[] = sampleRecoveryCameraIndices(6, 3, 2026, 17, 0);

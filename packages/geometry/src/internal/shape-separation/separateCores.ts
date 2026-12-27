@@ -21,6 +21,8 @@ import { separateRoundCores } from "./separateRoundCores";
  * @param within Give up once the pair is proven at least this far apart.
  * @param out Receives the separation. Null only asks whether the pair is closer
  *   than `within`, which the first proof answers.
+ * @param met Whether the pair overlapped where it was read before. It changes the cost and
+ *   not the answer.
  * @returns Whether the pair is closer than `within`.
  */
 export function separateCores(
@@ -33,6 +35,7 @@ export function separateCores(
   within: number,
   work: ISeparationWorkspace,
   out: ISeparation | null,
+  met: boolean = false,
 ): boolean {
   const round: boolean = a.disc !== null || b.disc !== null;
   const hullA: ISeparationCore = a.disc === null ? a : a.disc.outer;
@@ -50,6 +53,7 @@ export function separateCores(
     work,
     out === null && !round,
     margin,
+    met,
   );
   if (slack < 0) return false;
   const { found, shared, ways } = work;

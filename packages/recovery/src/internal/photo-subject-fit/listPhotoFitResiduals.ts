@@ -1,4 +1,5 @@
 import type { IPhotoSubjectFit } from "../../photo/IPhotoSubjectFit";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import type { IPhotoFitEvaluation } from "./IPhotoFitEvaluation";
 import type { IPhotoFitProblem } from "./IPhotoFitProblem";
 
@@ -16,7 +17,7 @@ export function listPhotoFitResiduals(
     unit: number,
     share: number,
   ): void {
-    const deviations: number = Math.hypot(...residuals.slice(at, at + count)) /
+    const deviations: number = recoveryNorm(residuals.slice(at, at + count)) /
       Math.sqrt(share);
     list.push({ view, name, error: deviations * unit, deviations });
     at += count;

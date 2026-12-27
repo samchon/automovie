@@ -1,7 +1,16 @@
-import type { IAutoMovieStagingMeetingLaw, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingMeetingLaw,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { appendTouches } from "../contact-resting/appendTouches";
+import type { ITimed } from "../leg-solving/ITimed";
+import { addressKey } from "../staging-reading/addressKey";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { meetAt } from "../test/trial/meetAt";
@@ -10,6 +19,10 @@ import { playBlow } from "../test/trial/playBlow";
 import { spanOf } from "../test/trial/spanOf";
 import type { IStrike } from "./IStrike";
 import { strikesAt } from "./strikesAt";
+
+function on(body: number): IAutoMovieResolvedFrameFixed {
+  return { type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN };
+}
 
 /** All impacts of the blow, as its statements declare them. */
 const strikes = (law?: IAutoMovieStagingMeetingLaw, more: readonly IAutoMovieStagingStatement[] = []): readonly IStrike[] =>
@@ -40,8 +53,29 @@ describe("The impacts that a staging declares", (): void => {
     assert.deepEqual([strike!.kind, strike!.holds.length, strike!.findings.map(({ kind }) => kind)], ["goal", 6, []]);
   });
 
+  test("an arrival strikes again only once the earlier touch has let go", (): void => {
+    playBlow({ law: { type: "stick" } }, (timed: ITimed): void => {
+      const meeting: IAutoMovieResolvedStatement = timed.staging.statements.find(
+        ({ statement }: IAutoMovieResolvedStatement): boolean => statement.type === "meeting",
+      )!;
+      function times(second: number, until: number | null, reverse: boolean = false): readonly number[] {
+        const { staging, touches, seconds }: ReturnType<typeof appendTouches> = appendTouches(timed.staging, [{
+          meeting: addressKey(meeting.address), moment: null, second, until,
+          a: on(reverse ? 1 : 0), b: on(reverse ? 0 : 1),
+        }]);
+        const schedule: IAutoMovieResolvedSchedule = { ...timed.schedule, seconds: Float64Array.of(...timed.schedule.seconds, ...seconds) };
+        return [...strikesAt({ ...timed, staging, touches, schedule }).values()].flat().map((strike: IStrike): number => strike.second);
+      }
+      assert.deepEqual(times(0.5, 0.75), [0.5, 1]);
+      assert.deepEqual(times(0.5, 1), [0.5, 1]);
+      assert.deepEqual(times(1, null), [1]);
+      assert.deepEqual(times(1.5, null), [1, 1.5]);
+      assert.deepEqual(times(0.5, 1.5), [0.5]);
+      assert.deepEqual(times(0.5, null, true), [0.5]);
+    });
+  });
+
   test("a touch that was found strikes by the law that lets both touch", (): void => {
-    const on = (body: number) => ({ type: "fixed" as const, body, link: 0, site: -1, transform: TRIAL_ORIGIN });
     const found = playBlow({ law: { type: "solid", rebound: 0.5, friction: 0, moves: "a" } }, (timed) => {
       const meeting: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "meeting");
       return strikesAt({ ...timed, touches: [{ meeting, relation: -1, second: 1.5, a: on(0), b: on(1) }] }).get(1.5)!;

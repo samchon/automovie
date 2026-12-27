@@ -13,10 +13,6 @@ import type { IHumanPolygonContactProfile } from "./IHumanPolygonContactProfile"
 import { humanFinding } from "./humanFinding";
 import type { overlappingParts } from "./overlappingParts";
 
-interface IPart extends overlappingParts.IPart {
-  readonly meshes: readonly string[];
-}
-
 /**
  * Place a collision profile once in dependency order.
  *
@@ -59,13 +55,22 @@ export function restingLinks(
   const plan = Dependency.prepare(parents);
   if (!plan.success) for (const { witness } of plan.errors) {
     const slot: number = witness[0]!;
-    errors.push(humanFinding(producer, "reference", ["joints", incoming.get(slot)!, "parent"],
-      "an acyclic joint tree", "Cyclic contact path: " + witness.map((i) => links[i]!.id).join(" -> "), links[slot]!.id));
+    errors.push(
+      humanFinding(
+        producer,
+        "reference",
+        ["joints", incoming.get(slot)!, "parent"],
+        "an acyclic joint tree",
+        "Cyclic contact path: " + witness.map((i) => links[i]!.id).join(" -> "),
+        links[slot]!.id,
+      ),
+    );
   }
   if (!links.length || links.length - incoming.size > 1)
     errors.push(humanFinding(producer, "reference", ["links"],
       "one root link", "A contact profile needs one root.", links.length - incoming.size));
-  if (!plan.success || errors.length) return { success: false, value: null, errors };
+  if (!plan.success || errors.length)
+    return { success: false, value: null, errors };
   const order = plan.value.select([...links.keys()]);
   if (!order.success) return {
     success: false, value: null,
@@ -89,12 +94,31 @@ export function restingLinks(
     const shapes: IAutoMoviePhysicalShape[] = [];
     const { x, y, z } = frame.rotation;
     const rotate = x === 0 && y === 0 && z === 0
-      ? undefined : R.prepareCompose({ position: Rig.IDENTITY.position, rotation: frame.rotation });
+      ? undefined
+      : R.prepareCompose({
+          position: Rig.IDENTITY.position,
+          rotation: frame.rotation,
+        });
     for (const shape of solids)
       if (shape.kind === "mesh") meshes.push(shape.id);
-      else if (shape.kind === "hull" || shape.kind === "capsule" || shape.kind === "sphere" || shape.kind === "box")
+      else if (
+        shape.kind === "hull" ||
+        shape.kind === "capsule" ||
+        shape.kind === "sphere" ||
+        shape.kind === "box"
+      )
         shapes.push(rotate ? { ...shape, transform: rotate(shape.transform) } : shape);
-    parts.push({ bone: id, parent: above, origin: frame.position, shapes, meshes });
+    parts.push({
+      bone: id,
+      parent: above,
+      origin: frame.position,
+      shapes,
+      meshes,
+    });
   }
   return { success: true, value: parts };
+}
+
+interface IPart extends overlappingParts.IPart {
+  readonly meshes: readonly string[];
 }

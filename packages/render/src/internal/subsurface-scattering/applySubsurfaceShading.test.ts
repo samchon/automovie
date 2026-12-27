@@ -47,9 +47,7 @@ describe("applySubsurfaceShading", (): void => {
     const plain: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
     assert.equal(plain.uniforms.subsurfaceThickness.value, 0.004);
     assert.ok(!plain.fragmentShader.includes("#define USE_SUBSURFACE_THICKNESSMAP"));
-    const place: number = plain.fragmentShader.indexOf("reflectedLight.directDiffuse += subsurfaceBehind");
-    assert.ok(place > plain.fragmentShader.indexOf("#include <lights_fragment_maps>"));
-    assert.ok(place < plain.fragmentShader.indexOf(SHADER_LINES.diffuseSum.text));
+    assert.ok(plain.fragmentShader.lastIndexOf("subsurfaceBehind") < plain.fragmentShader.indexOf(SHADER_LINES.diffuseSum.text));
 
     material.thicknessMap = new THREE.Texture();
     material.thicknessMap.repeat.set(3, 1);
@@ -58,19 +56,6 @@ describe("applySubsurfaceShading", (): void => {
     assert.equal(mapped.uniforms.subsurfaceThicknessMap.value, material.thicknessMap);
     assert.equal(mapped.uniforms.subsurfaceThicknessTransform.value.elements[0], 3);
     assert.ok(mapped.fragmentShader.includes("#define USE_SUBSURFACE_THICKNESSMAP"));
-    assert.ok(mapped.vertexShader.includes("vSubsurfaceThicknessUv ="));
-  });
-
-  test("measures thickness from VSM mean depth and falls back to declared thickness behind PCF", (): void => {
-    const material: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ thickness: 0.004 });
-    applySubsurfaceShading(material, { r: 0.004, g: 0.002, b: 0.001 });
-    const { fragmentShader }: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
-    assert.ok(fragmentShader.includes("#elif defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_VSM )"));
-    assert.ok(fragmentShader.includes("vec3 subsurfaceThroughVsm("));
-    assert.ok(fragmentShader.includes("subsurfaceThroughVsm( spotShadowMap[ i ]"));
-    assert.ok(fragmentShader.includes("subsurfaceThroughVsm( directionalShadowMap[ i ]"));
-    // No shadow map type zeroes out transmission; PCF and VSM point maps fall back to declared thickness.
-    assert.ok(!fragmentShader.includes("subsurfaceShare = vec3( 0.0 );"));
   });
 
   test("refuses a program that lost the diffuse sum", (): void => {

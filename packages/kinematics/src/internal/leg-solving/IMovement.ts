@@ -117,7 +117,10 @@ export namespace IMovement {
   export type IMass = IAutoMovieResolvedMass & (
     | { readonly load: null }
     | { readonly bearing: Int32Array }
-  );
+  ) & {
+    /** Whether the root goes as this mass does. Absent, something else leads the root. */
+    readonly leads?: boolean;
+  };
 
   /** A time in which the root of one body follows its own curves. */
   export interface ILed {
@@ -126,6 +129,9 @@ export namespace IMovement {
 
     /** Its seconds. */
     readonly interval: IAutoMovieMotionInterval;
+
+    /** Set where its curves lie in the axes of the link that bears the root then. Absent, they lie in the world. */
+    readonly in?: "bearer";
   }
 
   /** A coordinate that something else leads from a second on. */

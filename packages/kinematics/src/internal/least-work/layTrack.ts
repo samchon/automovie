@@ -4,17 +4,18 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { coverTime } from "../curve-writing/coverTime";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPacedWay } from "./IPacedWay";
 import type { IPlaceState } from "./IPlaceState";
 import { addCurves } from "./addCurves";
 import { carryKnot } from "./carryKnot";
 import { chainCurves } from "./chainCurves";
-import { cutCurve } from "./cutCurve";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
@@ -55,6 +56,7 @@ const STANDING: IPlaceState = {
 export function layTrack(
   track: IBaseTrack,
   findings: StagedFinding[],
+  curves?: IKeyedCurves,
 ): IAutoMovieStagedCurve | Float64Array | null {
   const { kind, life, limits, tolerance } = track;
   const uses: readonly IBaseUse[] = joinUses(
@@ -88,7 +90,7 @@ export function layTrack(
     if (until <= start) continue;
 
     if (going !== null && state !== null && start > state.second) {
-      parts.push(cutCurve(going, state.second, start));
+      parts.push(coverTime(going, { start: state.second, end: start }));
       state = readKnot(going, start, "left");
     }
     const frame: IPlaceState | string = use.in === null
@@ -115,6 +117,7 @@ export function layTrack(
       // A base that takes over by a ramp keeps its own form, and the ramp takes up the rate that is there.
       there === null || use.ramp > 0 ? use.keys[0]!.value.map(zero) : there.rate,
       findings,
+      curves,
     );
     const tail: IAutoMovieStagedCurve | null = goOn(
       kind,
@@ -185,7 +188,7 @@ export function layTrack(
       use.in === null && until >= end.second ? played : goOn(kind, state, limits.acceleration, last ?? until - start);
   }
   if (going !== null && state !== null && life.end > state.second)
-    parts.push(cutCurve(going, state.second, life.end));
+    parts.push(coverTime(going, { start: state.second, end: life.end }));
   return parts.length > 0
     ? foldCurve(chainCurves(parts))
     : state === null
@@ -206,7 +209,7 @@ function carryUse(
   until: number,
 ): IAutoMovieStagedCurve | string {
   const { in: frame }: IBaseUse = use;
-  if (frame === null) return cutCurve(played, start, until);
+  if (frame === null) return coverTime(played, { start, end: until });
   const read = (
     second: number,
     side: AutoMovieCompilerSide,

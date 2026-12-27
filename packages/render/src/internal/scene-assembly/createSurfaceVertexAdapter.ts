@@ -45,7 +45,7 @@ export function createSurfaceVertexAdapter(
         (weights.length === 0
           ? 0
           : (weights.length + 1) *
-            2 ** -24 *
+            (1 / 16777216) *
             weights.reduce(
               (sum: number, weight: number): number => sum + Math.abs(weight),
               1,

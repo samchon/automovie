@@ -1,6 +1,5 @@
 import type { IVesselInputs } from "./IVesselInputs";
 
-
 /**
  * Recorded ceramic bowl and glass ashtray sizes and masses. The IKEA 365+ mass
  * is its packed weight.

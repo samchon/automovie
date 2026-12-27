@@ -1,9 +1,12 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
   IAutoMovieQuaternion,
   IAutoMovieStagingNumber,
+  IAutoMovieStagingRotation,
   IAutoMovieStagingValue,
+  IAutoMovieStagingWindow,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,7 +15,9 @@ import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
 import { isSameUnkeyedDraw } from "./isSameUnkeyedDraw";
 import { mapStatement } from "./mapStatement";
+import { orientRotation } from "./orientRotation";
 import { readFrame } from "./readFrame";
+import { readMoment } from "./readMoment";
 import { readNumber } from "./readNumber";
 
 /** Write a statement with plain numbers, each within its bounds, and refuse a field that nothing reads. */
@@ -49,9 +54,15 @@ export function readNumbers(
           if (field.unit)
             Reading.checkDirection(report, segments, value as IAutoMovieVector3);
           return value;
-        case "rotation":
-          Reading.checkRotation(report, segments, value as IAutoMovieQuaternion);
-          return value;
+        case "rotation": {
+          const rotation: IAutoMovieQuaternion = orientRotation(
+            report,
+            segments,
+            value as IAutoMovieStagingRotation,
+          );
+          Reading.checkRotation(report, segments, rotation);
+          return rotation;
+        }
         case "transform":
           Reading.checkRotation(
             report,
@@ -80,15 +91,22 @@ export function readNumbers(
               ...(rate === undefined ? {} : { rate: readNumber(reading, entry, [...segments, index, "rate"], rate, {}) }),
             }),
           );
+        case "moment":
+          return readMoment(value as IAutoMovieInstantReference);
+        case "window":
+        case "interval": {
+          const window = value as IAutoMovieStagingWindow;
+          return window.type === "moment"
+            ? { ...window, at: readMoment(window.at) }
+            : { ...window, from: readMoment(window.from), to: window.to && readMoment(window.to) };
+        }
         case "body":
         case "bounds":
         case "coordinate":
         case "directions":
         case "duration":
-        case "interval":
         case "list":
         case "measure":
-        case "moment":
         case "part":
         case "predicate":
         case "record":
@@ -98,7 +116,6 @@ export function readNumbers(
         case "union":
         case "until":
         case "value":
-        case "window":
           return value;
       }
     },

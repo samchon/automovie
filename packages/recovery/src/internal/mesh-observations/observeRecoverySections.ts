@@ -28,6 +28,7 @@ import {
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
@@ -135,7 +136,7 @@ export function observeRecoverySections<
     const frame: IAutoMoviePlaneFrame = registered.value;
     if (
       ![frame.n, frame.u, frame.v].every(
-        (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
+        (axis: [number, number, number]): boolean => recoveryNorm(axis) > 0,
       )
     )
       throw new Error("Section frame has no nonzero axis");

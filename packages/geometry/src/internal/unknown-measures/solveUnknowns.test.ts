@@ -30,6 +30,25 @@ test("a measure alone takes the root nearest to its start and names the other", 
   assert.ok(nclose(others[0]!.values[0]!, -Math.SQRT2, 1e-12));
 });
 
+test("a row that changes evenly with its measure is read at five places and once for what it ties", (): void => {
+  let reads: number = 0;
+  const row = (far: number) => (at: (id: string) => number): readonly number[] => {
+    ++reads;
+    return [0.375 * at("x") - far];
+  };
+  const { values, open, others } = solve({ x: [0, 4, 1] }, [[["x"], row(1.125)]]);
+  assert.ok(nclose(values.get("x")!, 3, 1e-14));
+  assert.deepEqual([open, others], [[], []]);
+  assert.ok(reads <= 6, `${reads} readings`);
+});
+
+test("a wave about its middle is not taken for a straight row, and all its roots are told", (): void => {
+  // It is 0 at -2, 0 and 2, and stands on the chord of its ends at the start, which is its middle.
+  const { values, others } = solve({ x: [-3, 3, 0] }, [[["x"], (at) => [at("x") * (at("x") ** 2 - 4)]]]);
+  assert.equal(values.get("x"), 0);
+  assert.deepEqual(others.map(({ values: all }) => all.map(Math.round).sort((a, b) => a - b)), [[-2, 2]]);
+});
+
 test("measures tied by two rows are found together, and a third row that agrees changes nothing", (): void => {
   const { values, open } = solve({ x: [0, 4, 1], y: [0, 4, 2] }, [
     [["x", "y"], (at) => [at("x") ** 2 + at("y") ** 2 - 5]],

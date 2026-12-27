@@ -6,8 +6,9 @@ import { quantizeSkinWeightRowU16 } from "./quantizeSkinWeightRowU16";
  * values in a `Float32Array`.
  *
  * Largest-remainder apportionment preserves exact partition of unity on every
- * positive-sum vertex row (`sum(u16) === 65535`), keeps per-weight rounding
- * error at most `1 / 131070` (`~7.6e-6`), and stays within the `1e-6`
+ * positive-sum vertex row (`sum(u16) === 65535`). Each normalized share
+ * gets its floor or ceiling in integer units. The four quarters cannot all
+ * round to 16384. The decoded sum stays within the `1e-6`
  * admission tolerance after binary32 rounding (`<= 2.4e-7` over eight slots).
  * Each emitted `Math.fround(q / 65535)` maps back to the exact integer `q`
  * under `Math.round(w * 65535)`, so preparation and archive decode match bit

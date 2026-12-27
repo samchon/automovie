@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { dressModel } from "../detail-forms/dressModel";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
 import { strayRides } from "../jointed-legs/strayRides";
 import { CRAB_BUILD } from "./CRAB_BUILD";
@@ -16,9 +18,9 @@ export function createCrabArchetype(
   AutoMovieArchetypeCrab.Affordance,
   AutoMovieArchetypeCrab.Dimension
 > {
-  const { location, id, build, colors, ...fixed } = params;
+  const { location, id, build, colors, detail, ...fixed } = params;
   const made = { ...CRAB_BUILD, ...build };
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeCrab.Affordance, AutoMovieArchetypeCrab.Dimension> = {
     type: "model",
     location,
     id: id ?? "crab",
@@ -44,4 +46,5 @@ export function createCrabArchetype(
       acoustic: "plastic",
     },
   };
+  return dressModel(model, detail, ANIMAL_DETAILS.crab);
 }

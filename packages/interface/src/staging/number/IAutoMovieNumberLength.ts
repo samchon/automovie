@@ -1,4 +1,5 @@
 import type { IAutoMovieFrameBody } from "../term/IAutoMovieFrameBody";
+import type { IAutoMovieNumberSum } from "./IAutoMovieNumberSum";
 
 /** A multiple of the distance between two frames of one body at rest, metres. */
 export interface IAutoMovieNumberLength {
@@ -12,5 +13,5 @@ export interface IAutoMovieNumberLength {
   readonly to: IAutoMovieFrameBody;
 
   /** The factor. */
-  readonly share: number;
+  readonly share: number | IAutoMovieNumberSum;
 }

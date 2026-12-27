@@ -45,11 +45,21 @@ export function carveRecoveryHull(
     (end: number, axis: number): number => end - low[axis]!,
   );
   const errors: IAutoMovieRecoveryError[] = [];
-  function record(path: string, value: unknown, expected: string, reason: string): void {
-    errors.push(recoveryAdmissionFinding(
-      path, value, expected, reason,
-      "Correct the named property, or read the result with this finding.",
-    ));
+  function record(
+    path: string,
+    value: unknown,
+    expected: string,
+    reason: string,
+  ): void {
+    errors.push(
+      recoveryAdmissionFinding(
+        path,
+        value,
+        expected,
+        reason,
+        "Correct the named property, or read the result with this finding.",
+      ),
+    );
   }
   if (!extent.every((size: number): boolean => size > 0))
     record("$input.maximumMm", high, "A corner above the lower one on every axis.", "The box holds no space.");
@@ -61,8 +71,12 @@ export function carveRecoveryHull(
     ["spacingMm", "maxSamples"],
     errors,
     {
-      spacingMm: { above: 0, below: Infinity, assumed: Math.max(...extent) / 64 },
-      maxSamples: { least: 1, assumed: 2 ** 21 },
+      spacingMm: {
+        above: 0,
+        below: Infinity,
+        assumed: Math.max(...extent) / 64,
+      },
+      maxSamples: { least: 1, assumed: AutoMovieGeometryMath.pow(2, 21) },
     },
   );
   const input: IAutoMovieRecoveryHullInput = settleRecoverySettings(
@@ -90,7 +104,12 @@ export function carveRecoveryHull(
     },
   );
   if (views.length === 0) {
-    record("$input.views", input.views.length, "At least one silhouette.", "No view can be read.");
+    record(
+      "$input.views",
+      input.views.length,
+      "At least one silhouette.",
+      "No view can be read.",
+    );
     return { success: false, value: null, operator, type: "refused", errors };
   }
 
@@ -103,7 +122,10 @@ export function carveRecoveryHull(
   }
   let step: number = input.spacingMm;
   let cells: number[] = divide(step);
-  while (count(cells) > input.maxSamples && cells.some((n: number): boolean => n > 1)) {
+  while (
+    count(cells) > input.maxSamples &&
+    cells.some((n: number): boolean => n > 1)
+  ) {
     step *= Math.max(
       1.01,
       AutoMovieGeometryMath.pow(count(cells) / input.maxSamples, 1 / 3),
@@ -131,7 +153,9 @@ export function carveRecoveryHull(
     ];
   }
   function holds(point: Readonly<AutoMovieVector3Tuple>): boolean {
-    if (point.some((x: number, axis: number): boolean => x < low[axis]! || x > high[axis]!))
+    if (
+      point.some((x: number, axis: number): boolean => x < low[axis]! || x > high[axis]!)
+    )
       return false;
     let seen: boolean = false;
     for (const view of views) {
@@ -156,7 +180,14 @@ export function carveRecoveryHull(
       for (let i: number = 1; i < nx! - 1; ++i) {
         if (!holds(place(i, j, k))) continue;
         filled[i + nx! * (j + ny! * k)] = 1;
-        if (i === 1 || j === 1 || k === 1 || i === nx! - 2 || j === ny! - 2 || k === nz! - 2)
+        if (
+          i === 1 ||
+          j === 1 ||
+          k === 1 ||
+          i === nx! - 2 ||
+          j === ny! - 2 ||
+          k === nz! - 2
+        )
           bounded = false;
       }
     options.onProgress?.("silhouette-hull", k, nz! - 2);
@@ -166,11 +197,25 @@ export function carveRecoveryHull(
   const triangles: [number, number, number][] = [];
   const known: Map<number, number> = new Map();
   /** The vertex between an inner and an outer corner of the cube at a point. */
-  function vertex(i: number, j: number, k: number, edge: readonly [number, number]): number {
+  function vertex(
+    i: number,
+    j: number,
+    k: number,
+    edge: readonly [number, number],
+  ): number {
     const [inner, outer]: readonly [number, number] = edge;
     const start: number = inner & outer;
     const at: number =
-      i + (start & 1) + nx! * (j + ((start >> 1) & 1) + ny! * (k + (start >> 2)));
+      i +
+        (start &
+        1) +
+        nx! * (j +
+        ((start >>
+        1) &
+        1) +
+        ny! * (k +
+        (start >>
+        2)));
     const key: number = 8 * at + (inner ^ outer);
     const old: number | undefined = known.get(key);
     if (old !== undefined) return old;
@@ -180,7 +225,11 @@ export function carveRecoveryHull(
     let from: AutoMovieVector3Tuple = corner(inner);
     let to: AutoMovieVector3Tuple = corner(outer);
     function halve(): AutoMovieVector3Tuple {
-      return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+      return [
+        (from[0] + to[0]) / 2,
+        (from[1] + to[1]) / 2,
+        (from[2] + to[2]) / 2,
+      ];
     }
     let point: AutoMovieVector3Tuple = halve();
     let length: number = AutoMovieGeometryMath.hypot(
@@ -206,14 +255,31 @@ export function carveRecoveryHull(
     for (let j: number = 0; j < ny! - 1; ++j)
       for (let i: number = 0; i < nx! - 1; ++i) {
         const at: number = i + nx! * (j + ny! * k);
-        const inside: boolean[] = [];
+        let mask: number = 0;
         for (let bits: number = 0; bits < 8; ++bits)
-          inside.push(
-            filled[at + (bits & 1) + nx! * (((bits >> 1) & 1) + ny! * (bits >> 2))] === 1,
-          );
-        if (inside.every((value: boolean): boolean => value === inside[0])) continue;
+          if (
+            filled[at +
+            (bits &
+            1) +
+            nx! * (((bits >>
+            1) &
+            1) +
+            ny! * (bits >>
+            2))] ===
+            1
+          )
+            mask |= 1 << bits;
+        if (mask === 0 || mask === 255) continue;
+        const inside: boolean[] = Array.from(
+          { length: 8 },
+          (_, bit) => (mask & (1 << bit)) !== 0,
+        );
         cutRecoveryCell(inside, (a, b, c): void => {
-          triangles.push([vertex(i, j, k, a), vertex(i, j, k, b), vertex(i, j, k, c)]);
+          triangles.push([
+            vertex(i, j, k, a),
+            vertex(i, j, k, b),
+            vertex(i, j, k, c),
+          ]);
         });
       }
   }

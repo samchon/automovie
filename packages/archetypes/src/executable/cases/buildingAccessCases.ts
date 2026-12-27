@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { STAIRS_BUILD } from "../../internal/building-access/STAIRS_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
@@ -222,7 +223,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { site: "slope", axis: "y" },
           to: "y",
         },
-        equals: (Math.atan(1 / 10) * 180) / Math.PI,
+        equals: (AutoMovieGeometryMath.atan2(1, 10) * 180) / Math.PI,
         within: 1e-9,
       },
     ],
@@ -245,7 +246,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { site: "slope", axis: "y" },
           to: "y",
         },
-        equals: (Math.atan(1 / 12) * 180) / Math.PI,
+        equals: (AutoMovieGeometryMath.atan2(1, 12) * 180) / Math.PI,
         within: 1e-6,
       },
       {
@@ -450,7 +451,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { site: "leftRail", axis: "x" },
           to: "y",
         },
-        equals: (Math.asin(1 / 4) * 180) / Math.PI,
+        equals: (AutoMovieGeometryMath.asin(1 / 4) * 180) / Math.PI,
         within: 1e-6,
       },
     ],

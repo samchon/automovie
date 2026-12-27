@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -7,7 +8,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  *
  * The lines are read in the frontal plane. The seam is the smoothed middle of the rim
  * where the lips turn into the mouth, or halfway between the borders without a rim.
- * Without borders each lip is as high as measured in the middle and tapers as an
+ * Where a sparse rim leaves a gap without borders, interpolate the smoothed
+ * seam between its neighbouring stations. Each lip then tapers as an
  * ellipse to the corners.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the place between the seam and either border, and the least height of 1.3 mm
@@ -39,28 +41,46 @@ export function placeHumanLips(
   const seams: Float64Array = new Float64Array(STATIONS + 1);
   const tops: Float64Array = new Float64Array(STATIONS + 1);
   const bottoms: Float64Array = new Float64Array(STATIONS + 1);
+  let previous = 0;
   for (let i: number = 0; i <= STATIONS; ++i) {
     const right: number = left + (width * i) / STATIONS;
     let sum: number = 0;
     let weight: number = 0;
     for (const [up, at] of edge) {
-      const near: number = Math.exp(-(((right - at) / SMOOTH) ** 2));
+      const away: number = (right - at) / SMOOTH;
+      const near: number = AutoMovieGeometryMath.exp(-away * away);
       sum += near * up;
       weight += near;
     }
     const lines: readonly [number, number] | null = border === undefined
       ? null
       : [cross(border.upper, right), cross(border.lower, right)];
-    const middle: number = weight > 1e-6
-      ? sum / weight
-      : lines === null
-        ? 0
-        : (lines[0] + lines[1]) / 2;
-    const taper: number = 1000 *
-      Math.sqrt(Math.max(0, 1 - ((2 * i) / STATIONS - 1) ** 2));
-    tops[i] = lines?.[0] ?? middle + heights[0] * taper;
-    bottoms[i] = lines?.[1] ?? middle - heights[1] * taper;
-    seams[i] = Math.min(tops[i]!, Math.max(bottoms[i]!, middle));
+    if (lines !== null) {
+      const middle = weight > 1e-6 ? sum / weight : (lines[0] + lines[1]) / 2;
+      tops[i] = lines[0];
+      bottoms[i] = lines[1];
+      seams[i] = Math.min(lines[0], Math.max(lines[1], middle));
+      continue;
+    }
+    // The two ends coincide with measured rim vertices. Between them a
+    // sparse sample must still move with the head.
+    if (weight <= 1e-6) continue;
+    const middle = sum / weight;
+    for (let j = previous + 1; j < i; ++j)
+      seams[j] =
+        seams[previous]! + (middle -
+        seams[previous]!) * ((j -
+        previous) /
+        (i -
+        previous));
+    seams[i] = middle;
+    previous = i;
+  }
+  if (border === undefined) for (let i = 0; i <= STATIONS; ++i) {
+    const offset: number = (2 * i) / STATIONS - 1;
+    const taper: number = 1000 * Math.sqrt(Math.max(0, 1 - offset * offset));
+    tops[i] = seams[i]! + heights[0] * taper;
+    bottoms[i] = seams[i]! - heights[1] * taper;
   }
   return (y: number, z: number): readonly [number, number] => {
     const across: number = Math.max(0, Math.min(1, (1000 * z - left) / width));

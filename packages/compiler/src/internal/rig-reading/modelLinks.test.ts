@@ -1,12 +1,13 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { modelSource } from "../test/modelSource";
 import type { IModelSource } from "./IModelSource";
+import { linkParts } from "./linkParts";
 import { modelLinks } from "./modelLinks";
-import { modelTree } from "./modelTree";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const origin = { x: 0, y: 0, z: 0 };
@@ -37,7 +38,8 @@ function supplied(bodies: IAutoMovieEntity["bodies"]): IModelSource {
 }
 
 function read(source: IModelSource): (id: string) => IAutoMovieRigLink {
-  const links = modelLinks(source, modelTree(source));
+  const tree = AutoMovieGeometryRigReadingOperations.modelTree(source);
+  const links = modelLinks(source, tree, linkParts(source, tree));
   return (id) => links.find((link) => link.id === id)!;
 }
 
@@ -88,6 +90,27 @@ describe("The mass and the solids of the links", (): void => {
     assert.equal(read(supplied([unknown]))("arm").mass, null);
   });
 
+  test("the frame of a link is turned round once, however many parts ride it", (): void => {
+    const parts: readonly string[] = Array.from({ length: 40 }, (_, i) => `part${i}`);
+    const mass = { mass: 1, centerOfMass: origin, inertia: { x: 1, y: 2, z: 3 }, inertiaRotation: upright };
+    const inverse = vi.spyOn(AutoMovieGeometryRigidTransform, "inverse");
+    const compose = vi.spyOn(AutoMovieGeometryRigidTransform, "prepareCompose");
+    try {
+      const source = modelSource({
+        fixedParts: parts,
+        masses: Object.fromEntries(parts.map((part) => [part, 1])),
+        moments: Object.fromEntries(parts.map((part, i) => [part, { ...mass, centerOfMass: { x: i, y: 0, z: 0 } }])),
+        solids: Object.fromEntries(parts.map((part) => [part, body("root", 1, 0, part).shapes])),
+      });
+      const link = read(source)("root");
+      assert.deepEqual([inverse.mock.calls.length, compose.mock.calls.length], [1, 1]);
+      assert.deepEqual(link.solids.map(({ id }) => id), parts);
+      assert.deepEqual([link.mass?.mass, link.mass?.centre.x], [40, 19.5]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   test("what lies in a room goes with its link, as full as at rest", (): void => {
     const still = { inertia: origin, inertiaRotation: upright };
     const source: IModelSource = modelSource({
@@ -107,5 +130,33 @@ describe("The mass and the solids of the links", (): void => {
     assert.equal(link.contents?.length, 1);
     assert.equal(link.contents?.[0]?.rows[1]?.mass.mass, 4);
     assert.equal(read(source)("root")?.contents, undefined);
+  });
+
+  test("two nonempty fill rows turn into the arm frame before their inertia is combined", (): void => {
+    const rotation = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const link = read(modelSource({
+      joints: [{ ...arm, rest: { ...arm.rest, rotation } }],
+      statedRig: { channels: [{ id: "add", unit: "share", range: null, rest: 0.5 }] },
+      fills: [{
+        part: "beam", share: 0.5, channels: [{ id: "add", factor: 0.5 }],
+        rows: [
+          { share: 0, mass: { mass: 0, centerOfMass: origin, inertia: origin, inertiaRotation: upright } },
+          { share: 0.5, mass: {
+            mass: 2, centerOfMass: { x: 0, y: 1, z: 0 }, inertia: { x: 1, y: 2, z: 2 }, inertiaRotation: upright,
+          } },
+          { share: 1, mass: {
+            mass: 4, centerOfMass: { x: 3, y: 1, z: 0 }, inertia: { x: 3, y: 4, z: 5 }, inertiaRotation: upright,
+          } },
+        ],
+      }],
+    }))("arm");
+    // At three quarters the rows contribute 1 and 2 kg, 3 m apart along local Z.
+    // The shift adds 1 * 2² + 2 * 1² to both transverse moments.
+    assert.ok(link.mass && link.mass.mass === 3);
+    const { centre, moments } = link.mass;
+    assert.ok(nclose(centre.x, 0, 1e-12) && nclose(centre.y, 0, 1e-12) && nclose(centre.z, 2, 1e-12));
+    assert.ok(nclose(moments.x, 9.5, 1e-12) && nclose(moments.y, 9, 1e-12) && nclose(moments.z, 2, 1e-12));
+    const full = link.contents?.[0]?.rows[2]?.mass;
+    assert.ok(full && full.mass === 4 && nclose(full.centre.z, 3, 1e-12) && nclose(full.moments.x, 5, 1e-12));
   });
 });

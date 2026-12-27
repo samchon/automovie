@@ -13,15 +13,18 @@ export function nameSkinMiss(
     clearDrawFaults(mesh, "skin-unmet");
     return;
   }
-  const { load, stretched, leaned, flat }: typeof missed = missed;
+  const { load, stretched, leaned, flat, faults = [] }: typeof missed = missed;
   const parts: string[] = [];
   if (load > 0)
     parts.push(`${(100 * load).toFixed(1)} percent of the load of its shape is left over`);
   if (stretched) parts.push("a triangle is longer than its strain allows");
   if (leaned) parts.push("a triangle leans further than it may");
   if (flat > 0) parts.push(`the joints press ${flat} of its vertices flat`);
-  setDrawFault(mesh, {
-    code: "skin-unmet",
-    message: `The skin "${mesh.name}" is drawn as near as it could be solved: ${parts.join(", ")}.`,
-  });
+  const sentences: readonly string[] = [
+    ...(parts.length ? [`The skin "${mesh.name}" is drawn as near as it could be solved: ${parts.join(", ")}.`] : []),
+    ...(faults.length ? [`The garment "${mesh.name}" does not fit as it should:`, ...faults] : []),
+  ];
+  if (sentences.length)
+    setDrawFault(mesh, { code: "skin-unmet", message: sentences.join(" ") });
+  else clearDrawFaults(mesh, "skin-unmet");
 }

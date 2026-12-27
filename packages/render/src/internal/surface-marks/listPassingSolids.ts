@@ -8,9 +8,12 @@ export function listPassingSolids(
   counts: (body: number, link: number) => boolean,
 ): readonly IPassingSolid[] {
   return bodies.flatMap(({ rig }, body): readonly IPassingSolid[] =>
-    rig.links.flatMap(({ id }, link): readonly IPassingSolid[] => counts(body, link)
-      ? (rig.rig.links.find((one): boolean => one.id === id)?.solids ?? []).map(
-        (solid): IPassingSolid => ({ body, link, solid }),
-      )
-      : []));
+    rig.links.flatMap(({ id }, link): readonly IPassingSolid[] =>
+      counts(body, link)
+        ? (rig.rig.links.find((one): boolean => one.id === id)?.solids ?? []).map(
+            (solid): IPassingSolid => ({ body, link, solid }),
+          )
+        : [],
+    ),
+  );
 }

@@ -123,7 +123,10 @@ export function buildingWalls(
         finish: building.finish,
         lean: 0,
         outline: [],
-        ends: [{ y: 0, z: 0 }, { y: 0, z: 0 }],
+        ends: [
+          { y: 0, z: 0 },
+          { y: 0, z: 0 },
+        ],
       };
       walls.push(run);
       node.value ??= run;
@@ -136,7 +139,8 @@ export function buildingWalls(
       : spec.thickness;
     if (!matches.length || thickness !== spec.thickness)
       builder.report(new EnvironmentFault([...path, "walls", i], "Invalid wall reference or thickness"));
-    const upright: boolean = spec.lean !== undefined && Math.abs(spec.lean) >= 90;
+    const upright: boolean = spec.lean !== undefined &&
+      Math.abs(spec.lean) >= 90;
     if (upright)
       builder.report(new EnvironmentFault([...path, "walls", i, "lean"], "A wall leans less than 90 degrees"));
     const face = spec.outline && faceRing(spec.outline);
@@ -148,8 +152,7 @@ export function buildingWalls(
       wall.finish = spec.finish ?? wall.finish;
       if (spec.lean !== undefined && !upright)
         wall.lean = behind ? -spec.lean : spec.lean;
-      if (face)
-        wall.outline = (behind && faceRing(face, wall.length)) || face;
+      if (face) wall.outline = (behind && faceRing(face, wall.length)) || face;
     }
   }
   for (const wall of walls) if (!wall.outline.length) {
@@ -157,11 +160,19 @@ export function buildingWalls(
       ? level.height / cosBinary64(wall.lean * Math.PI / 180)
       : level.height;
     const [x, y]: [number, number] = [wall.length, top];
-    const face: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x, y: 0 }, { x, y }, { x: 0, y }];
+    const face: IAutoMovieVector2[] = [
+      { x: 0, y: 0 },
+      { x, y: 0 },
+      { x, y },
+      { x: 0, y },
+    ];
     wall.outline = face;
   }
-  wallEnds(walls, (wall, reason) => builder.report(
-    new EnvironmentFault([...path, "rooms", wall.from, "outline"], reason)));
+  wallEnds(walls, (wall, reason) =>
+    builder.report(
+      new EnvironmentFault([...path, "rooms", wall.from, "outline"], reason),
+    ),
+  );
   return { rooms, walls, find, along, inset };
 
   function conflict(id: string, reason: string): void {
@@ -180,7 +191,9 @@ export function buildingWalls(
     if (!ref.edge) return between;
     const { from, to } = ref.edge;
     if (!distance(from, to)) return [];
-    const straight = between.filter((wall) => contains(wall.a, wall.b, from) && contains(wall.a, wall.b, to));
+    const straight = between.filter(
+      (wall) => contains(wall.a, wall.b, from) && contains(wall.a, wall.b, to),
+    );
     return straight.length ? straight : chain(between, from, to);
   }
 
@@ -194,7 +207,9 @@ export function buildingWalls(
         const row: IWallRun[] = [first];
         let length: number = first.length;
         for (let last: IWallRun = first; !contains(last.a, last.b, end);) {
-          const next = rows.find((wall) => wall.a.x === last.b.x && wall.a.z === last.b.z && !row.includes(wall));
+          const next = rows.find(
+            (wall) => wall.a.x === last.b.x && wall.a.z === last.b.z && !row.includes(wall),
+          );
           if (!next) {
             length = Infinity;
             break;

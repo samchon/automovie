@@ -28,7 +28,8 @@ export function leavesSphere(
       16 * (after - 1) + c,
       times[after]! - times[after - 1]!,
     );
-    squared += ((coefficients[16 * before + c]! + end) / 2) ** 2;
+    const middle = (coefficients[16 * before + c]! + end) / 2;
+    squared += middle * middle;
   }
   return 1 - Math.sqrt(squared);
 }

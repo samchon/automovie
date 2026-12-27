@@ -17,23 +17,14 @@ export function hideSceneHelpers(scene: THREE.Scene): IHiddenSceneHelpers {
   const helper: THREE.Layers = new THREE.Layers();
   helper.set(SCENE_HELPER_LAYER);
   const omitted: string[] = [];
-  scene.traverseVisible((object: THREE.Object3D): void => {
-    if (
-      isDrawn(object) &&
-      !isMesh(object) &&
-      object.layers.mask !== 0 &&
-      !object.layers.test(helper)
-    )
-      omitted.push(`${object.type} "${object.name}"`);
-  });
   const hidden: THREE.Object3D[] = [];
-  scene.traverse((object: THREE.Object3D): void => {
-    if (
-      object.visible &&
-      isDrawn(object) &&
-      (!isMesh(object) || object.layers.test(helper))
-    )
-      hidden.push(object);
+  scene.traverseVisible((object: THREE.Object3D): void => {
+    if (!isDrawn(object)) return;
+    const marked: boolean = object.layers.test(helper);
+    if (isMesh(object) && !marked) return;
+    hidden.push(object);
+    if (!marked && object.layers.mask !== 0)
+      omitted.push(`${object.type} "${object.name}"`);
   });
   for (const object of hidden) object.visible = false;
   return {

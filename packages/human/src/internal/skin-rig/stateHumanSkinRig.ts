@@ -16,8 +16,8 @@ import { encloseRange } from "../figure-rig/encloseRange";
 import { figureCouplings } from "../figure-rig/figureCouplings";
 import { girdleLaw } from "../figure-rig/girdleLaw";
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
-import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
+import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanJointFollow } from "../humanoid-rom/IHumanJointFollow";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
@@ -57,48 +57,79 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
   readonly channels?: readonly string[];
 }): IAutoMovieSkinRig {
   const { id, bones, helpers, floors, follows } = skeleton;
-  const root: IHumanBone | undefined = bones.find(({ parent }) => parent === null);
-  if (root === undefined) throw new Error("The skeleton of a skin has no root.");
+  const root: IHumanBone | undefined = bones.find(
+    ({ parent }) => parent === null,
+  );
+  if (root === undefined)
+    throw new Error("The skeleton of a skin has no root.");
   const limits: Readonly<Partial<Record<string, IHumanJointLimits>>> = Object.fromEntries(
-    bones.flatMap(({ bone, constraint }) => constraint ? [[bone, constraint]] : []),
+    bones.flatMap(({ bone, constraint }) =>
+      constraint ? [[bone, constraint]] : [],
+    ),
   );
   const girdles: readonly { readonly arm: string; readonly bone: string; readonly law: IGirdleLaw }[] =
     ARMS.flatMap(({ bone: arm, side }) => {
-      const follow: IHumanJointFollow | undefined = follows.find(({ of }) => of === arm);
+      const follow: IHumanJointFollow | undefined = follows.find(
+        ({ of }) => of === arm,
+      );
       return follow && bones.some(({ bone }) => bone === follow.bone)
-        ? [{ arm, bone: follow.bone, law: girdleLaw(toFigure(follow), side, (limits[follow.bone] ?? HUMAN_JOINT_LIMITS[follow.bone])!) }]
+        ? [
+            {
+              arm,
+              bone: follow.bone,
+              law: girdleLaw(
+                toFigure(follow),
+                side,
+                (limits[follow.bone] ?? HUMAN_JOINT_LIMITS[follow.bone])!,
+              ),
+            },
+          ]
         : [];
     });
-  const arms: ReadonlyMap<string, ReturnType<typeof stateSkinArm>> = new Map(
-    bones.flatMap((bone): readonly [string, ReturnType<typeof stateSkinArm>][] => {
+  type Arm = ReturnType<typeof stateSkinArm> & { frame: IClinicalFrame };
+  const arms: ReadonlyMap<string, Arm> = new Map(
+    bones.flatMap((bone): readonly [string, Arm][] => {
       const side = ARMS.find((one) => one.bone === bone.bone)?.side;
       if (side === undefined || bone.constraint === null) return [];
       const law: IGirdleLaw | null = girdles.find(({ arm }) => arm === bone.bone)?.law ?? null;
-      return [[bone.bone, stateSkinArm(side, bone.constraint, law, frameOf(bone))]];
+      const frame = frameOf(bone);
+      return [
+        [
+          bone.bone,
+          { frame, ...stateSkinArm(side, bone.constraint, law, frame) },
+        ],
+      ];
     }),
   );
+  const readings: IAutoMovieSkinReading[] = [];
   const joints: readonly IAutoMovieRigJoint[] = [
     ...bones.flatMap((bone) => bone.parent === null ? [] : [jointOf(bone, bone.parent)]),
     ...helpers.map(stateSkinHelper),
   ];
-  const links: readonly IAutoMovieRigLink[] = [...bones, ...helpers].map(({ bone }) => ({
-    id: bone,
-    mass: null,
-    solids: [],
-  }));
-  const twists: readonly IAutoMovieSkinTwist[] = helpers.flatMap(({ bone, parent, segmentTwist }) =>
-    segmentTwist
-      ? [
-          {
-            follower: { of: bone, axis: "twist" },
-            segment: parent,
-            parent: segmentTwist.parent,
-            end: segmentTwist.end,
-            fraction: segmentTwist.fraction,
-            ...(segmentTwist.carriesEnd && { carriesEnd: true as const }),
-          },
-        ]
-      : [],
+  const motions: Map<string, IAutoMovieRigJoint["motion"]> = new Map();
+  for (const { id, motion } of joints)
+    if (!motions.has(id)) motions.set(id, motion);
+  const links: readonly IAutoMovieRigLink[] = [...bones, ...helpers].map(
+    ({ bone }) => ({
+      id: bone,
+      mass: null,
+      solids: [],
+    }),
+  );
+  const twists: readonly IAutoMovieSkinTwist[] = helpers.flatMap(
+    ({ bone, parent, segmentTwist }) =>
+      segmentTwist
+        ? [
+            {
+              follower: { of: bone, axis: "twist" },
+              segment: parent,
+              parent: segmentTwist.parent,
+              end: segmentTwist.end,
+              fraction: segmentTwist.fraction,
+              ...(segmentTwist.carriesEnd && { carriesEnd: true as const }),
+            },
+          ]
+        : [],
   );
   const couplings: readonly IAutoMovieRigCoupling[] = [
     ...figureCouplings(links, limits),
@@ -131,13 +162,14 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     root: { position: root.rest.translation, rotation: root.rest.rotation },
     twists,
     floors,
-    readings: bones.flatMap(readingOf),
+    readings,
   };
 
   /** The clinical zero of a bone. An axis without a range keeps the posture of the skin. */
   function frameOf(
     { bone, axes, rest, constraint }: IHumanBone,
-    moves: (name: ClinicalAxis) => boolean = (name) => constraint === null || constraint[name] !== null,
+    moves: (name: ClinicalAxis) => boolean = (name) => constraint === null ||
+      constraint[name] !== null,
   ): IClinicalFrame {
     return clinicalFrame(
       axes ?? jointAxes[bone] ?? DEFAULT_JOINT_AXES,
@@ -152,9 +184,9 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     const girdle = girdles.find((one) => one.bone === name);
     const frame: IClinicalFrame = girdle
       ? frameOf(bone, (axis) => girdle.law.axes.some((one) => one.id === axis))
-      : frameOf(bone);
+      : (arms.get(name)?.frame ?? frameOf(bone));
     const ball = arms.get(name)?.ball;
-    return {
+    const joint: IAutoMovieRigJoint = {
       id: name,
       parent,
       child: name,
@@ -174,19 +206,13 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
               })),
       },
     };
-  }
-
-  /** The angles of a joint that turns otherwise than by one turn for each of them. */
-  function readingOf(bone: IHumanBone): readonly IAutoMovieSkinReading[] {
-    const { bone: name, constraint }: IHumanBone = bone;
-    const motion = joints.find((joint) => joint.id === name)?.motion;
-    const { order, directionOf, restOf }: IClinicalFrame = frameOf(bone);
-    if (!motion || !constraint || (motion.type === "axes" &&
-      motion.axes.every((axis) => order.some((one) => one === axis.id)))) return [];
-    // A girdle has one clinical turn less than its table of ranges.
-    if (girdles.some((one) => one.bone === name)) return [];
-    return [
-      {
+    // A joint with extra followers or a ball needs a clinical reading.
+    // A girdle instead uses its own smaller set of axes.
+    const { order, directionOf, restOf }: IClinicalFrame = frame;
+    const { motion } = joint;
+    if (!girdle && constraint && (motion.type !== "axes" ||
+      motion.axes.some((axis) => !order.some((one) => one === axis.id))))
+      readings.push({
         id: skinReadingId(name),
         joint: name,
         axes: order.map((axis): IAutoMovieRigAxis => {
@@ -199,8 +225,8 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
             rest: restOf(axis),
           };
         }),
-      },
-    ];
+      });
+    return joint;
   }
 
   /** Let a coupling cover the posture in which the skin is bound. */
@@ -215,9 +241,12 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
         ...coupling.rows,
         ...(range.most > last.leader ? [{ leader: range.most, follower: last.follower }] : []),
       ];
-      return rows.length === coupling.rows.length ? coupling : { ...coupling, rows };
+      return rows.length === coupling.rows.length
+        ? coupling
+        : { ...coupling, rows };
     }
-    if (coupling.type !== "sum" || coupling.range.least === coupling.range.most) return coupling;
+    if (coupling.type !== "sum" || coupling.range.least === coupling.range.most)
+      return coupling;
     const rest: number = coupling.terms.reduce(
       (sum, { coordinate, factor }) => sum + factor * (freedomOf(coordinate.of, coordinate.axis)?.rest ?? 0),
       0,
@@ -225,9 +254,14 @@ export function stateHumanSkinRig({ skeleton, jointAxes, restFrames, expressionJ
     return { ...coupling, range: encloseRange(coupling.range, rest) };
   }
 
-  function freedomOf(of: string, axis: string | undefined): IAutoMovieRigFreedom | undefined {
-    const motion = joints.find((joint) => joint.id === of)?.motion;
-    return motion?.type === "axes" ? motion.axes.find((one) => one.id === axis) : undefined;
+  function freedomOf(
+    of: string,
+    axis: string | undefined,
+  ): IAutoMovieRigFreedom | undefined {
+    const motion = motions.get(of);
+    return motion?.type === "axes"
+      ? motion.axes.find((one) => one.id === axis)
+      : undefined;
   }
 }
 
@@ -253,7 +287,9 @@ function girdleAxes(
 }
 
 /** The skin counts forward, up and right, and the figure left, up and forward. */
-function toFigure({ from: { x, y, z }, ...follow }: IHumanJointFollow): IHumanJointFollow {
+function toFigure(
+  { from: { x, y, z }, ...follow }: IHumanJointFollow,
+): IHumanJointFollow {
   return { ...follow, from: { x: 0 - z, y, z: x } };
 }
 

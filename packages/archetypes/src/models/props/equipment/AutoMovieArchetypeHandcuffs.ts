@@ -6,13 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { HANDCUFFS_COLORS } from "../../../internal/wearable-geometry/HANDCUFFS_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
 import { HANDCUFFS_BUILD } from "../../../internal/wearable-geometry/HANDCUFFS_BUILD";
+import { HANDCUFFS_COLORS } from "../../../internal/wearable-geometry/HANDCUFFS_COLORS";
 import { HANDCUFFS_MODELS } from "../../../internal/wearable-geometry/HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "../../../internal/wearable-geometry/HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "../../../internal/wearable-geometry/HANDCUFFS_UNITS";
 import { createHandcuffsArchetype } from "../../../internal/wearable-geometry/createHandcuffsArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a pair of chain handcuffs. */
 export namespace AutoMovieArchetypeHandcuffs {
@@ -40,7 +43,12 @@ export namespace AutoMovieArchetypeHandcuffs {
     AutoMovieArchetypeHandcuffs.Affordance,
     AutoMovieArchetypeHandcuffs.Dimension
   > {
-    return createHandcuffsArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createHandcuffsArchetype(own, seed),
+      detail,
+      PROP_DETAILS.handcuffs,
+    );
   }
 
   /**
@@ -148,6 +156,7 @@ export namespace AutoMovieArchetypeHandcuffs {
   /** What both kinds of pair state. */
   export interface IBase
     extends
+      AutoMovieArchetypeDetail.IOptions,
       Readonly<Record<HardwareDimension, number>>,
       Readonly<Partial<Record<keyof IReference | "slotDepth" | "perimeter", number>>> {
     readonly location?: IAutoMovieCompilerLocation;

@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
-  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingStatement,
@@ -130,7 +130,7 @@ function standing({ human, at }: IPerson): IAutoMovieStagingBody {
     start: {
       in: facing(footprint(at, "left")),
       frame: "leftSole",
-      place: { position: { x: 0, y: 0, z: 0 }, rotation: upright(0) },
+      place: ORIGIN,
     },
   };
 }
@@ -143,11 +143,11 @@ function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
       ? {}
       : {
           start: {
-            in: { type: "world" },
-            place: {
-              position: { x: at.x, y: at.y, z: at.z },
-              rotation: upright(at.facing),
-            },
+            in: beside(
+              { type: "world" },
+              { x: at.x, y: at.y, z: at.z, turn: at.facing },
+            ),
+            place: ORIGIN,
           },
         }),
     ...(fixed ? { fixed } : {}),
@@ -157,14 +157,10 @@ function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
 /** Ten metres of wood to each side. */
 function floor(): IAutoMovieStagingBody {
   const [half, depth] = [10, 0.5];
-  const level: IAutoMovieQuaternion = upright(0);
   return {
     id: "floor",
     fixed: true,
-    start: {
-      in: { type: "world" },
-      place: { position: { x: 0, y: 0, z: 0 }, rotation: level },
-    },
+    start: { in: { type: "world" }, place: ORIGIN },
     rig: {
       type: "rig",
       id: "floor",
@@ -181,7 +177,7 @@ function floor(): IAutoMovieStagingBody {
               halfExtents: { x: half, y: depth, z: half },
               transform: {
                 position: { x: 0, y: -depth, z: 0 },
-                rotation: level,
+                rotation: ORIGIN.rotation,
               },
             },
           ],
@@ -194,7 +190,7 @@ function floor(): IAutoMovieStagingBody {
           on: {
             type: "link",
             id: "slab",
-            frame: { position: { x: 0, y: 0, z: 0 }, rotation: level },
+            frame: ORIGIN,
           },
           surface: {
             type: "patch",
@@ -211,7 +207,8 @@ function floor(): IAutoMovieStagingBody {
   };
 }
 
-function upright(degrees: number): IAutoMovieQuaternion {
-  const half: number = (degrees * Math.PI) / 360;
-  return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
-}
+/** Exactly on a frame, with its axes. */
+const ORIGIN: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};

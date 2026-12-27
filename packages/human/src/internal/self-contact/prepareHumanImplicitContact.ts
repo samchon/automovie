@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations as Inspection,
 } from "@automovie/geometry";
 import type {
@@ -14,6 +15,7 @@ import type {
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
+import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { listLinkParents } from "../skin-rig/listLinkParents";
@@ -41,7 +43,9 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * (`carryHumanLinks`), and the mouth's lining belongs to none.
  *
  * Own: the rig gives the pairs (`declarePairs`). A hinge folds its two
- * regions together by one angle, so their contact is baked over that angle.
+ * regions together by one angle, so their contact is baked over that angle. It
+ * needs no field: both limbs lie flat on the plane that halves the angle
+ * (`createHumanContactBakeEvaluator`).
  * Every other contact depends on more than one angle and is resolved per pose.
  * Each baked contact is sampled from rest to the end of each side on which the
  * joint folds, until linear interpolation between samples stays within half the clearance, so that
@@ -116,7 +120,7 @@ export function prepareHumanImplicitContact(input: {
   const names: string[] = [];
   const numbers: Map<string, number> = new Map();
   for (const pair of [
-    ...declared.baked.flatMap((b) => b.pairs),
+    ...declared.baked.map(({ pair }) => pair),
     ...declared.resolved,
   ])
     for (const bone of pair)
@@ -151,9 +155,10 @@ export function prepareHumanImplicitContact(input: {
       memberCursors[r] = at + 1;
     }
   }
+  const { poser, rest }: IHumanSkinPoser = prepareHumanSkinPoser(rig);
   const restByBone: Map<string, IAutoMovieResolvedBone> =
     new Map(
-      prepareHumanSkinPoser(rig).rest.map(
+      rest.map(
         (
           b: IAutoMovieResolvedBone,
         ): [string, IAutoMovieResolvedBone] => [
@@ -164,24 +169,35 @@ export function prepareHumanImplicitContact(input: {
     );
   const restOf = (bone: string): IAutoMovieResolvedBone =>
     restByBone.get(bone)!;
-  const fieldTasks: IHumanContactFieldTask[] = names.map(
-    (bone: string, r: number): IHumanContactFieldTask => {
+  // A hinge presses its limbs flat without a field.
+  const resolvedNames: ReadonlySet<string> = new Set(declared.resolved.flat());
+  const fieldTasks: IHumanContactFieldTask[] = names.flatMap(
+    (bone: string, r: number): IHumanContactFieldTask[] => {
+      if (!resolvedNames.has(bone)) return [];
       const regionVertices: Int32Array = members[r]!;
       const { segment, joined } = carrierSegment(bone, regionVertices);
-      return {
-        region: r,
-        vertices: regionVertices,
-        segment,
-        joined,
-        samples: CENTRES,
-      };
+      return [
+        {
+          region: r,
+          vertices: regionVertices,
+          segment,
+          joined,
+          samples: CENTRES,
+        },
+      ];
     },
   );
 
-  const fields: (IAutoMovieImplicitRegion | null)[] = work("contactField", {
+  const fields: (IAutoMovieImplicitRegion | null)[] = names.map(() => null);
+  work("contactField", {
     positions: positionsF64,
     normals,
-  })(fieldTasks);
+  })(fieldTasks).forEach((
+    field: IAutoMovieImplicitRegion | null,
+    i: number,
+  ): void => {
+    fields[fieldTasks[i]!.region] = field;
+  });
   const fitted = (
     pair: readonly [string, string],
   ): boolean =>
@@ -220,15 +236,18 @@ export function prepareHumanImplicitContact(input: {
   const targets: IAutoMovieMeshMorphTarget[] = [];
   type IBakedSample = AutoMovieGeometryImplicitSkinning.IInBetweenSample;
   const jobs: IHumanContactBakeJob[] = [];
-  for (const { bone, pairs } of declared.baked) {
-    const active: [number, number][] = pairs.filter(fitted).map(indexPair);
-    if (active.length === 0) continue;
+  for (const { bone, pair } of declared.baked) {
     const { least, most }: IBend = bends.get(bone)!;
-    jobs.push({
-      bone,
-      pairs: active,
-      range: [-least > FOLD ? least : 0, most > FOLD ? most : 0],
-    });
+    const still: number = poser.valueOf({ of: bone, axis: "flexion" })!(
+      poser.rest,
+    )!;
+    // Each side starts at the rest pose, which therefore is a knot of both.
+    for (
+      const [bend, range] of
+      [[-least, [least, still]], [most, [still, most]]] as const
+    )
+      if (bend > FOLD && range[0] < range[1])
+        jobs.push({ bone, pair: indexPair(pair), rest: still, range });
   }
 
   const bakeContext: IHumanContactBakeContext = {
@@ -236,9 +255,8 @@ export function prepareHumanImplicitContact(input: {
     normals: mesh.normals,
     indices: mesh.indices,
     skin,
-    regions,
     carriers: names,
-    vertexRegions: base.vertexRegions,
+    vertexRegions,
     clearance,
     rig,
     jobs,
@@ -284,7 +302,10 @@ export function prepareHumanImplicitContact(input: {
         const x: number = sample.shifts[3 * i]!;
         const y: number = sample.shifts[3 * i + 1]!;
         const z: number = sample.shifts[3 * i + 2]!;
-        if (Math.hypot(stored(x), stored(y), stored(z)) <= leastShift) continue;
+        if (
+          AutoMovieGeometryMath.hypot(stored(x), stored(y), stored(z)) <= leastShift
+        )
+          continue;
         indices.push(sample.vertices[i]!);
         positions.push(x, y, z);
       }
@@ -297,7 +318,7 @@ export function prepareHumanImplicitContact(input: {
           : []),
       ];
       targets.push({
-        name: `contact.${job.bone}.${k}`,
+        name: `contact.${job.bone}.${job.range[1] === job.rest ? "back" : ""}${k}`,
         indices,
         positions,
         normals: null,
@@ -401,7 +422,8 @@ export function prepareHumanImplicitContact(input: {
         end[2] = end[2]! + child.worldPosition.z / children.length;
       }
       if (
-        Math.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) > 0
+        AutoMovieGeometryMath.hypot(end[0]! - start.x, end[1]! - start.y, end[2]! - start.z) >
+          0
       )
         return {
           segment: [start.x, start.y, start.z, ...end],
@@ -415,8 +437,12 @@ export function prepareHumanImplicitContact(input: {
       start.y - from.y,
       start.z - from.z,
     ];
-    const length: number = Math.hypot(axis[0]!, axis[1]!, axis[2]!);
-    if (!(length > 0)) return { segment: null, joined: [false, false] };
+    const length: number = AutoMovieGeometryMath.hypot(
+      axis[0]!,
+      axis[1]!,
+      axis[2]!,
+    );
+    if (length <= 0) return { segment: null, joined: [false, false] };
     let reach: number = 0;
     for (let i: number = 0; i < vertices.length; ++i) {
       const v: number = vertices[i]!;
@@ -428,7 +454,7 @@ export function prepareHumanImplicitContact(input: {
           length,
       );
     }
-    if (!(reach > 0)) return { segment: null, joined: [false, false] };
+    if (reach <= 0) return { segment: null, joined: [false, false] };
     return {
       segment: [
         start.x,
@@ -456,7 +482,10 @@ interface IBend extends IAutoMovieRigRange {
  */
 function bendOf(motion: IAutoMovieRigJointMotion): IBend {
   if (motion.type === "ball") {
-    const swings: readonly IAutoMovieRigRange[] = [motion.x.range ?? ROUND, motion.y.range ?? ROUND];
+    const swings: readonly IAutoMovieRigRange[] = [
+      motion.x.range ?? ROUND,
+      motion.y.range ?? ROUND,
+    ];
     return {
       least: Math.min(...swings.map(({ least }) => least)),
       most: Math.max(...swings.map(({ most }) => most)),
@@ -464,8 +493,14 @@ function bendOf(motion: IAutoMovieRigJointMotion): IBend {
     };
   }
   const flexion = motion.axes.find(({ id }) => id === "flexion");
-  const { least, most }: IAutoMovieRigRange = flexion ? flexion.range ?? ROUND : { least: 0, most: 0 };
-  return { least, most, hinge: !motion.axes.some(({ id }) => id === "abduction") };
+  const { least, most }: IAutoMovieRigRange = flexion
+    ? (flexion.range ?? ROUND)
+    : { least: 0, most: 0 };
+  return {
+    least,
+    most,
+    hinge: !motion.axes.some(({ id }) => id === "abduction"),
+  };
 }
 
 const ROUND: IAutoMovieRigRange = { least: -180, most: 180 };
@@ -488,7 +523,7 @@ function declarePairs(
 ): {
   baked: {
     bone: string;
-    pairs: [string, string][];
+    pair: [string, string];
   }[];
   resolved: [string, string][];
 } {
@@ -503,14 +538,15 @@ function declarePairs(
     while (at !== null && !held.has(at)) at = parents.get(at) ?? null;
     return at;
   };
-  const parts: readonly string[] = [...parents.keys()].filter((link) => held.has(link));
+  const parts: readonly string[] = [...parents.keys()].filter((link) =>
+    held.has(link),
+  );
   parts.forEach((bone: string, i: number): void => {
     const neighbour: string | null = neighbourOf(bone);
     const bend: IBend | undefined = bends.get(bone);
     if (neighbour !== null && bend !== undefined) {
       if (Math.max(-bend.least, bend.most) > FOLD)
-        if (bend.hinge)
-          baked.push({ bone, pairs: [[bone, neighbour]] });
+        if (bend.hinge) baked.push({ bone, pair: [bone, neighbour] });
         else resolved.push([bone, neighbour]);
     }
     for (const other of parts.slice(i + 1))

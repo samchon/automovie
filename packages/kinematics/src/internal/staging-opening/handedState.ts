@@ -10,13 +10,13 @@ import type { ITimed } from "../leg-solving/ITimed";
  * Give the state in which an earlier motion leaves a loose part of points, or `null` where none hands it over.
  *
  * It holds at the second at which the body begins. Loose joints are left out, because the values and the
- * rates of the start tell them.
+ * rates of the start tell them. A state whose memory cannot be read comes without it and says so.
  */
 export function handedState(
   { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
   part: AutoMoviePhysicsLooseSimulation.IPart,
   second: number,
-): AutoMoviePhysicsLooseSimulation.IState | null {
+): ReturnType<typeof AutoMoviePhysicsLooseHanding.hand> | null {
   if (part.loose === null) return null;
   const { rig, start, from }: IAutoMovieResolvedBody = staging.bodies[part.body]!;
   const places: Float32Array | undefined = start?.loose?.loose[part.loose];

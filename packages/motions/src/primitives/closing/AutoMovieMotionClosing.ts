@@ -16,6 +16,7 @@ import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { measured } from "../../internal/statement/measured";
 import { meets } from "../../internal/statement/meets";
+import { sum } from "../../internal/statement/sum";
 import { valued } from "../../internal/statement/valued";
 import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -45,11 +46,16 @@ export namespace AutoMovieMotionClosing {
     readonly closes: AutoMovieMotionWhen;
 
     /**
-     * The members, such as each segment of a digit, or a jaw.
-     *
-     * @minItems 1
+     * The members that come until they touch, such as each segment of a digit, or a jaw. Empty
+     * where `stands` says it for all of them.
      */
-    readonly members: readonly [IClose.IMember, ...IClose.IMember[]];
+    readonly members: readonly IClose.IMember[];
+
+    /**
+     * Where joints stand when they have closed, for a thing whose size is known, such as a hand
+     * round a handle. They come there together, and nobody looks where they touch.
+     */
+    readonly stands?: readonly IAutoMovieMotionBend[];
 
     /**
      * Metres by which both may press into each other.
@@ -125,18 +131,20 @@ export namespace AutoMovieMotionClosing {
    * Close members on a thing until each touches it.
    *
    * A member that is too short misses its wish by its distance and breaks no hold. What
-   * holds the thing is a contact of its own. No angle of a closed member is stated.
+   * holds the thing is a contact of its own. The angle of a closed member is stated only by
+   * `stands`.
    *
    * @returns The act with the moments `begin`, `open`, `closed` and `end`, which is the end of
    *   the hold.
    */
   export function close(props: IClose): IAutoMovieStagingGroup {
     return act(props, (
-      { on, opens, arrives, closes, members, depth, lasts: stays, parts: parting },
+      { on, opens, arrives, closes, members, stands = [], depth, lasts: stays, parts: parting },
     ) => {
       const { moments, end } = lasts("closed", stays);
       const parts: IClose.IParting | null = end === null ? null : parting;
-      const opening = parts === null ? null : at("end", -parts.begins);
+      const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: parts.begins, factor: -1 }));
+      const held = opening === null ? keeping("closed", stays, end) : during(at("closed"), opening);
       const solids: IAutoMovieBodySet = {
         bodies: Array.from(new Set(members.map((
           { solid }: IClose.IMember,
@@ -148,12 +156,21 @@ export namespace AutoMovieMotionClosing {
       return {
         moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
         way: [
-          { type: "meeting", id: "solid", during: during(at("begin"), parts === null ? end : at("end", parts.solid)), a: solids, b: on, law: { type: "solid", depth } },
+          // Members stop at the thing, whose place its own holds decide. Behind the end each stops the other.
+          ...(members.length === 0 ? [] : [{
+            type: "meeting" as const, id: "solid", during: during(at("begin"), end), a: solids, b: on, law: { type: "solid" as const, depth, moves: "a" as const },
+          }]),
+          ...(parts === null || parts.solid === 0 || members.length === 0 ? [] : [{
+            type: "meeting" as const, id: "apart", during: during(at("end"), at("end", parts.solid)), a: solids, b: on, law: { type: "solid" as const, depth },
+          }]),
           // The meeting applies before the opening pose. Give each member its own
-          // freedoms at entry so an overlapping rest pose can clear the object.
-          ...members.map(({ solid, by }: IClose.IMember, index: number): StatementDraft => ({
-            ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: -depth }),
-            by,
+          // freedoms at entry so an overlapping rest pose can clear the object, which itself stays.
+          ...members.map((
+            { solid, by }: IClose.IMember,
+            index: number,
+          ): StatementDraft => ({
+            ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: sum({ value: depth, factor: -1 }) }),
+            by, roots: [],
           })),
           ...opens.map((
             bend: IAutoMovieMotionBend,
@@ -163,9 +180,13 @@ export namespace AutoMovieMotionClosing {
             { solid, by, later, spread }: IClose.IMember,
             index: number,
           ): StatementDraft => ({
-            type: "goal", id: `closes${index}`, when: during(at("closed", later), opening ?? end), by, approach: { from: at("open") },
+            type: "goal", id: `closes${index}`, when: later === 0 ? windowOf(held) : during(at("closed", later), opening ?? end), by, roots: [], approach: { from: at("open") },
             aim: { type: "measure", measure: { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, within: { most: 0 }, tolerance: spread },
           })),
+          ...stands.map((
+            bend: IAutoMovieMotionBend,
+            index: number,
+          ): StatementDraft => ({ ...valued(`stands${index}`, held, bend), approach: { from: at("open") } })),
           ...(parts === null || opening === null ? [] : parts.bends.map((
             bend: IAutoMovieMotionBend,
             index: number,
@@ -179,7 +200,7 @@ export namespace AutoMovieMotionClosing {
   /** Which members close on what, for an act that gives the times itself. */
   export interface IGrasp extends Pick<
     IClose,
-    "on" | "opens" | "members" | "depth" | "parts"
+    "on" | "opens" | "members" | "stands" | "depth" | "parts"
   > {}
 
   /** A holder with its members, for an act that takes hold with several. */

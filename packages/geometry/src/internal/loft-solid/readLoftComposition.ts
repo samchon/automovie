@@ -2,6 +2,9 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
+import { cutLoftReading } from "./cutLoftReading";
+import { measureLoftGap } from "./measureLoftGap";
+import { measureLoftRoom } from "./measureLoftRoom";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
@@ -23,7 +26,16 @@ export function readLoftComposition(
 ): ILoftComposition.IReading | null {
   const windSlot: Float64Array | undefined =
     windingEvidence !== undefined ? windScratch : undefined;
-  return readNode(tree, x, y, z, limit, windingEvidence, windSlot, skipDeepInside);
+  return readNode(
+    tree,
+    x,
+    y,
+    z,
+    limit,
+    windingEvidence,
+    windSlot,
+    skipDeepInside,
+  );
 }
 
 function readNode(
@@ -81,7 +93,8 @@ function readNode(
       });
     }
     if (!reading || reading.distance >= limit) return null;
-    if (frame !== null) reading.normal = turnLoftFrame(frame, ...reading.normal);
+    if (frame !== null)
+      reading.normal = turnLoftFrame(frame, ...reading.normal);
     return {
       distance: reading.distance,
       hold: readShare(tree.holds, reading, 1),
@@ -90,39 +103,75 @@ function readNode(
     };
   }
   const { radius, children } = tree;
+  // Skins that face each other matter as long as the distances to both add up to less.
+  const room: number = measureLoftRoom(tree);
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
+    const joined: ILoftComposition.IReading[] = [];
     for (let i: number = 0; i < children.length; ++i) {
       const child: ILoftComposition = children[i]!;
       // Deep inside one child, another still matters where it is nearly as deep.
-      const reach: number = Math.max(result ? result.distance : limit, 0) + radius;
-      const other: ILoftComposition.IReading | null = readNode(child, x, y, z, reach, windingEvidence, windSlot, false);
-      if (other) result = result ? blendLoftReadings(result, other, radius) : other;
+      const reach: number = result
+        ? Math.max(
+            Math.max(result.distance, 0) + radius,
+            room - Math.abs(result.distance),
+          )
+        : Math.max(Math.max(limit, 0) + radius, room);
+      const other: ILoftComposition.IReading | null = readNode(
+        child,
+        x,
+        y,
+        z,
+        reach,
+        windingEvidence,
+        windSlot,
+        false,
+      );
+      if (!other) continue;
+      result =
+        result ? blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other)) : other;
+      joined.push(other);
     }
     return result;
   }
-  let result: ILoftComposition.IReading | null = readNode(children[0]!, x, y, z, limit, windingEvidence, windSlot, false);
+  let result: ILoftComposition.IReading | null = readNode(
+    children[0]!,
+    x,
+    y,
+    z,
+    limit,
+    windingEvidence,
+    windSlot,
+    false,
+  );
   for (let i: number = 1; i < children.length; ++i) {
     if (!result) return null;
-    const reach: number = radius - result.distance;
+    const reach: number = Math.max(
+      radius - result.distance,
+      room - Math.abs(result.distance),
+    );
     if (reach <= 0) continue;
-    const cut: ILoftComposition.IReading | null = readNode(children[i]!, x, y, z, reach, windingEvidence, windSlot, false);
-    if (cut) result = { ...negate(blendLoftReadings(negate(result), cut, radius, false)), hold: result.hold };
+    const cut: ILoftComposition.IReading | null = readNode(
+      children[i]!,
+      x,
+      y,
+      z,
+      reach,
+      windingEvidence,
+      windSlot,
+      false,
+    );
+    if (cut) result = cutLoftReading(result, cut, radius);
   }
   return result;
 }
 
-function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {
-  return {
-    distance: -reading.distance,
-    hold: reading.hold,
-    fold: reading.fold,
-    parts: reading.parts.map((entry) => ({ ...entry, weight: -entry.weight })),
-  };
-}
-
 /** Value of a skin at the closest place, or the other one if the skin has none. */
-function readShare(values: Float64Array | undefined, { vertices, shares }: ILoftSolidReading, without: number): number {
+function readShare(
+  values: Float64Array | undefined,
+  { vertices, shares }: ILoftSolidReading,
+  without: number,
+): number {
   if (values === undefined) return without;
   return (
     shares[0] * values[vertices[0]]! +

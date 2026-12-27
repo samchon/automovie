@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConicApproximation,
@@ -26,8 +27,8 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  * positive-weight bitangent family, and bisects the weight until the refined
  * positive and negative normal extrema balance. Located extrema join the
  * fitting nodes; independent held-out nodes validate the chosen coefficient
- * without driving its fit. Endpoint bisection then selects an interval within
- * the requested tolerance.
+ * without driving its fit. A search of the endpoint then takes an interval
+ * within the requested tolerance and close to the longest one.
  *
  * Unlike the paper's symbolic implementation, admission and extrema use finite
  * samples, so neither Hausdorff certification nor the global minimum arc
@@ -98,8 +99,9 @@ export function approximateRecoveryConicsGhosh(
     const width: number = curve.domain.end - curve.domain.start;
     const parameterScale: number = Math.max(width, Math.abs(t));
     const scale: number =
-      Math.hypot(v[0], v[1]) *
-      (Math.hypot(a[0], a[1]) + parameterScale * Math.hypot(j[0], j[1]));
+      AutoMovieGeometryMath.hypot(v[0], v[1]) *
+      (AutoMovieGeometryMath.hypot(a[0], a[1]) +
+        parameterScale * AutoMovieGeometryMath.hypot(j[0], j[1]));
     return Math.abs(crossRecoveryConicDirections(v, a)) <= roundoff * scale;
   }
 
@@ -145,12 +147,16 @@ export function approximateRecoveryConicsGhosh(
         i === 0 ? "right" : i === 8 ? "left" : undefined;
       const v: Readonly<AutoMovieVector2Tuple> = point(t, 1, side);
       const acceleration: Readonly<AutoMovieVector2Tuple> = point(t, 2, side);
-      const vNorm: number = Math.hypot(v[0], v[1]);
+      const vNorm: number = AutoMovieGeometryMath.hypot(v[0], v[1]);
       if (vNorm === 0) return "Nonregular source jet.";
       const determinant: number = crossRecoveryConicDirections(v, acceleration);
       const determinantScale: number =
-        vNorm * Math.hypot(acceleration[0], acceleration[1]);
-      if ((i === 0 || i === 8) && zeroCurvature(t, v, acceleration, point(t, 3, side))) {
+        vNorm * AutoMovieGeometryMath.hypot(acceleration[0], acceleration[1]);
+      if (
+        (i === 0 ||
+        i === 8) &&
+        zeroCurvature(t, v, acceleration, point(t, 3, side))
+      ) {
         ++boundary;
         ++zero;
         continue;
@@ -186,7 +192,7 @@ export function approximateRecoveryConicsGhosh(
     const p: Readonly<AutoMovieVector2Tuple> = point(a);
     const q: Readonly<AutoMovieVector2Tuple> = point(b);
     const chord: Readonly<AutoMovieVector2Tuple> = subtract(q, p);
-    const length: number = Math.hypot(chord[0], chord[1]);
+    const length: number = AutoMovieGeometryMath.hypot(chord[0], chord[1]);
     // Detects arithmetic overflow in the chord length.
     if (length <= 0 || length === Infinity) return undefined;
     const direction: AutoMovieVector2Tuple = [
@@ -197,7 +203,7 @@ export function approximateRecoveryConicsGhosh(
     let maximum: number = 0;
     function forward(t: number, side?: "left" | "right"): boolean {
       const v: Readonly<AutoMovieVector2Tuple> = point(t, 1, side);
-      const speed: number = Math.hypot(v[0], v[1]);
+      const speed: number = AutoMovieGeometryMath.hypot(v[0], v[1]);
       // Detects arithmetic overflow in the tangent speed.
       return speed < Infinity &&
         v[0] * direction[0] + v[1] * direction[1] > 0 &&
@@ -236,8 +242,8 @@ export function approximateRecoveryConicsGhosh(
     const v: Readonly<AutoMovieVector2Tuple> = point(a, 1, "right");
     const z: Readonly<AutoMovieVector2Tuple> = point(b, 1, "left");
     const determinant: number = crossRecoveryConicDirections(v, z);
-    const vLen: number = Math.hypot(v[0], v[1]);
-    const zLen: number = Math.hypot(z[0], z[1]);
+    const vLen: number = AutoMovieGeometryMath.hypot(v[0], v[1]);
+    const zLen: number = AutoMovieGeometryMath.hypot(z[0], z[1]);
     if (Math.abs(determinant) <= roundoff * vLen * zLen) return undefined;
     const factor: number = crossRecoveryConicDirections(subtract(q, p), z) /
       determinant;
@@ -271,7 +277,7 @@ export function approximateRecoveryConicsGhosh(
     function sample(t: number): Coordinate | undefined {
       const position: Readonly<AutoMovieVector2Tuple> = point(t);
       const tangent: Readonly<AutoMovieVector2Tuple> = point(t, 1);
-      const speed: number = Math.hypot(tangent[0], tangent[1]);
+      const speed: number = AutoMovieGeometryMath.hypot(tangent[0], tangent[1]);
       if (speed === 0) return undefined;
       return coordinates({
         point: position,
@@ -290,8 +296,11 @@ export function approximateRecoveryConicsGhosh(
     const kb: number = zeroCurvature(b, z, accelerationB, point(b, 3, "left"))
       ? 0
       : Math.abs(crossRecoveryConicDirections(z, accelerationB)) / (zLen * zLen * zLen);
-    const xLen: number = Math.hypot(x[0], x[1]);
-    const endLen: number = Math.hypot(endDirection[0], endDirection[1]);
+    const xLen: number = AutoMovieGeometryMath.hypot(x[0], x[1]);
+    const endLen: number = AutoMovieGeometryMath.hypot(
+      endDirection[0],
+      endDirection[1],
+    );
     const wa: number = Math.sqrt(
       Math.abs(area) / (2 * ka * xLen * xLen * xLen),
     );
@@ -421,15 +430,35 @@ export function approximateRecoveryConicsGhosh(
           iteration < options.maximumDepth - depth;
           ++iteration
         ) {
-          const middle: number = (left + right) / 2;
-          candidate = fit(a, middle);
+          // The error grows with the fifth power of the length, so the last
+          // error tells how much longer or shorter the arc may be.
+          const growth: number = candidate === undefined
+            ? Infinity
+            : AutoMovieGeometryMath.pow(
+                options.toleranceMm / candidate.maximumSampleErrorMm,
+                1 / 5,
+              );
+          if (
+            accepted !== undefined &&
+            candidate === accepted &&
+            growth <= 1 + LENGTH_SHARE
+          )
+            break;
+          const aimed: number = candidate === undefined
+            ? Infinity
+            : a + (candidate.domain[1] - a) * growth * (1 - LENGTH_SHARE / 2);
+          const end: number = aimed > left && aimed < right
+            ? aimed
+            : (left + right) / 2;
+          if (end <= left || end >= right) break;
+          candidate = fit(a, end);
           if (
             candidate !== undefined &&
             candidate.maximumSampleErrorMm <= options.toleranceMm
           ) {
-            left = middle;
+            left = end;
             accepted = candidate;
-          } else right = middle;
+          } else right = end;
         }
         if (accepted !== undefined) {
           if (arcs === undefined) arcs = [accepted];
@@ -462,3 +491,6 @@ export function approximateRecoveryConicsGhosh(
   }
   return result();
 }
+
+/** Share of its length by which an arc may fall short of the longest one. */
+const LENGTH_SHARE: number = 0.01;

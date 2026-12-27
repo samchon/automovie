@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IBoxFit } from "./IBoxFit";
@@ -33,7 +34,11 @@ export function fitBoxView(props: IBoxFitProps): IBoxFit {
         index & 4 ? halfExtent.z : -halfExtent.z,
       ).applyMatrix4(view),
   );
-  const radius: number = Math.hypot(halfExtent.x, halfExtent.y, halfExtent.z);
+  const radius: number = AutoMovieGeometryMath.hypot(
+    halfExtent.x,
+    halfExtent.y,
+    halfExtent.z,
+  );
   const flat: boolean = corners.every(
     ({ x, y }: THREE.Vector3): boolean =>
       Math.max(Math.abs(x), Math.abs(y)) <= 8 * Number.EPSILON * radius,
@@ -52,7 +57,9 @@ export function fitBoxView(props: IBoxFitProps): IBoxFit {
       ...orthographicViewClips(distance),
     };
   }
-  const slope: number = Math.tan(THREE.MathUtils.degToRad(props.fovDeg) / 2);
+  const slope: number = AutoMovieGeometryMath.tan(
+    THREE.MathUtils.degToRad(props.fovDeg) / 2,
+  );
   const distance: number = Math.max(
     ...corners.map(
       (corner: THREE.Vector3): number =>
@@ -62,13 +69,13 @@ export function fitBoxView(props: IBoxFitProps): IBoxFit {
   const depths: number[] = corners.map(
     ({ z }: THREE.Vector3): number => distance - z,
   );
-  const last: number = Math.max(...depths) * (1 + 2 ** -10);
+  const last: number = Math.max(...depths) * (1 + (1 / 1024));
   // A margin under one can put the eye inside the box.
-  const near: number = Math.max(Math.min(...depths) / 2, last / 2 ** 16);
+  const near: number = Math.max(Math.min(...depths) / 2, last / 65536);
   return {
     distance,
     half: distance * slope,
     near,
-    far: Math.max(last, Math.min(props.far, near * 2 ** 16)),
+    far: Math.max(last, Math.min(props.far, near * 65536)),
   };
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieColor } from "@automovie/interface";
 
 import { humanHairTint } from "./humanHairTint";
@@ -20,8 +21,16 @@ export function absorbHumanHair(
 ): IAutoMovieColor {
   const { r, g, b }: IAutoMovieColor = humanHairTint("white");
   const pass = (dark: number, red: number): number =>
-    Math.exp(-DEPTH * Math.sqrt(eumelanin * dark + pheomelanin * red));
-  return { r: r * pass(0.419, 0.187), g: g * pass(0.697, 0.4), b: b * pass(1.37, 1.05), a: 1, hex: null };
+    AutoMovieGeometryMath.exp(
+      -DEPTH * Math.sqrt(eumelanin * dark + pheomelanin * red),
+    );
+  return {
+    r: r * pass(0.419, 0.187),
+    g: g * pass(0.697, 0.4),
+    b: b * pass(1.37, 1.05),
+    a: 1,
+    hex: null,
+  };
 }
 
 /** Roughness round a hair. */
@@ -29,4 +38,8 @@ const ROUGH: number = 0.34;
 
 /** How deep the light goes at that roughness. */
 const DEPTH: number = 5.969 +
-  ROUGH * (-0.215 + ROUGH * (2.532 + ROUGH * (-10.73 + ROUGH * (5.574 + ROUGH * 0.245))));
+  ROUGH * (-0.215 +
+    ROUGH * (2.532 +
+    ROUGH * (-10.73 +
+    ROUGH * (5.574 +
+    ROUGH * 0.245))));

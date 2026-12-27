@@ -1,7 +1,7 @@
-import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import type { ILoftExactWitness } from "./ILoftExactWitness";
 import type { ILoftSolid } from "./ILoftSolid";
 import { exactLoftWitness } from "./exactLoftWitness";
+import { loftWitnessInReach } from "./loftWitnessInReach";
 import { sameLoftFeature } from "./sameLoftFeature";
 
 /**
@@ -21,7 +21,9 @@ export function compareLoftWitness(
   if (best === Infinity || reach <= 0) return d < best;
   // The current ceiling includes projection and final rounding error.
   // The candidate stores its own projection error beside its shares.
-  const error: number = shared[0]! + (8 * Number.EPSILON * d + 8 * Number.MIN_VALUE);
+  const error: number = shared[0]! +
+    (8 * Number.EPSILON * d +
+    8 * Number.MIN_VALUE);
   if (d + error < best - (ceiling - best)) {
     if (winners[lane] !== undefined) winners[lane] = undefined;
     return true;
@@ -29,19 +31,15 @@ export function compareLoftWitness(
   if (d - error > ceiling) return false;
   if (nearest < 0) {
     const candidate: ILoftExactWitness = exactLoftWitness(solid, k, x, y, z);
-    const { residual, denominator } = candidate;
-    const { significand, exponent } = decomposeFiniteBinary64(reach);
-    const square: bigint = significand * significand * denominator;
-    const inside: boolean = exponent <= 0
-      ? (residual << BigInt(-2 * exponent)) < square
-      : residual < (square << BigInt(2 * exponent));
+    const inside: boolean = loftWitnessInReach(candidate, reach);
     if (inside) winners[lane] = candidate;
     return inside;
   }
   if (sameLoftFeature(solid, k, nearest, x, y, z, shared[1]!, shared[2]!, s, t))
     return k < nearest;
   const a: ILoftExactWitness = exactLoftWitness(solid, k, x, y, z);
-  const b: ILoftExactWitness = winners[lane] ?? exactLoftWitness(solid, nearest, x, y, z);
+  const b: ILoftExactWitness = winners[lane] ??
+    exactLoftWitness(solid, nearest, x, y, z);
   const left: bigint = a.residual * b.denominator;
   const right: bigint = b.residual * a.denominator;
   const closer: boolean = left < right || (left === right && k < nearest);

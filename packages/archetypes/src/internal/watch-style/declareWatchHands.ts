@@ -52,6 +52,8 @@ export function declareWatchHands(color: string): {
         depth: quantity<Dimension>(length),
       },
       color,
+      // Polished steel. Estimated.
+      roughness: 0.2,
       surface: "steel",
     })),
     connections: HANDS.map(({ part, under }) => ({

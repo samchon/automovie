@@ -67,7 +67,12 @@ export function admitRegionRings(
       ),
   );
   const sides = loops.flatMap((loop, ring) =>
-    loop.map((from, edge) => ({ ring, edge, from, to: loop[(edge + 1) % loop.length]! })),
+    loop.map((from, edge) => ({
+      ring,
+      edge,
+      from,
+      to: loop[(edge + 1) % loop.length]!,
+    })),
   );
   const met: readonly [number, number] | null = findMeetingSides(
     sides,

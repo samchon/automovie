@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
 import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairBody } from "./IHumanHairBody";
@@ -30,6 +32,7 @@ export function layHumanHairLock(
   body: IHumanHairBody,
   points: number,
 ): { readonly path: Float64Array; readonly held: number; readonly side: number } {
+  const { cos, exp, hypot, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { ways, rise }: IHumanHairLead = lead;
   const path: Float64Array = new Float64Array(3 * points);
   for (let axis: number = 0; axis < 3; ++axis) path[axis] = start[axis]!;
@@ -37,13 +40,13 @@ export function layHumanHairLock(
   const arcs: number[] = [0];
   let highest: number = LEAST;
   for (let k: number = 1; k < WAYS; ++k) {
-    arcs.push(arcs[k - 1]! + Math.hypot(
+    arcs.push(arcs[k - 1]! + hypot(
       ways[4 * k]! - ways[4 * k - 4]!, ways[4 * k + 1]! - ways[4 * k - 3]!, ways[4 * k + 2]! - ways[4 * k - 2]!,
     ));
     highest = Math.max(highest, ways[4 * k - 1]!, ways[4 * k + 3]!);
   }
   const end: number = arcs[WAYS - 1]!;
-  const base: number = Math.hypot(start[0]!, start[1]!, start[2]!) -
+  const base: number = hypot(start[0]!, start[1]!, start[2]!) -
     shell.radius(start[0]!, start[1]!, start[2]!);
   const heading: Float64Array = new Float64Array(3);
   let angle: number = 0;
@@ -63,7 +66,7 @@ export function layHumanHairLock(
       );
       const next: number = off *
         (1 -
-        Math.exp(-k * step * Math.sin(rise) / Math.min(highest, 1.6 * off)));
+        exp(-k * step * sin(rise) / Math.min(highest, 1.6 * off)));
       const up: number = Math.min(
         0.985 * step,
         Math.max(-0.7 * step, next - height),
@@ -82,12 +85,12 @@ export function layHumanHairLock(
       // The root stands on the skin and the shell a little off it.
       const reach: number = (shell.radius(x!, y!, z!) +
         height +
-        base * Math.exp(-k * step / 0.01)) /
-        Math.hypot(x!, y!, z!);
+        base * exp(-k * step / 0.01)) /
+        hypot(x!, y!, z!);
       heading[0] = x! * reach - path[at - 3]!;
       heading[1] = y! * reach - path[at - 2]!;
       heading[2] = z! * reach - path[at - 1]!;
-      const size: number = Math.hypot(heading[0], heading[1], heading[2]) || 1;
+      const size: number = hypot(heading[0], heading[1], heading[2]) || 1;
       for (let axis: number = 0; axis < 3; ++axis) {
         heading[axis]! /= size;
         path[at + axis] = path[at - 3 + axis]! + step * heading[axis]!;
@@ -95,13 +98,13 @@ export function layHumanHairLock(
     }
   if (k === 1) {
     // Without a way the hair leans down the skin.
-    const lean: number = Math.cos(rise);
-    const flat: number = Math.max(1e-6, Math.hypot(normal[0]!, normal[2]!));
+    const lean: number = cos(rise);
+    const flat: number = Math.max(1e-6, hypot(normal[0]!, normal[2]!));
     heading[0] =
-      Math.sin(rise) * normal[0]! + lean * normal[1]! * normal[0]! / flat;
-    heading[1] = Math.sin(rise) * normal[1]! - lean * flat;
+      sin(rise) * normal[0]! + lean * normal[1]! * normal[0]! / flat;
+    heading[1] = sin(rise) * normal[1]! - lean * flat;
     heading[2] =
-      Math.sin(rise) * normal[2]! + lean * normal[1]! * normal[2]! / flat;
+      sin(rise) * normal[2]! + lean * normal[1]! * normal[2]! / flat;
     for (let axis: number = 0; axis < 3; ++axis)
       path[3 +
       axis] = path[axis]! + step * heading[axis]!;
@@ -119,13 +122,13 @@ export function layHumanHairLock(
         1 -
         back) +
         axis]!;
-    const size: number = Math.hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
+    const size: number = hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
     for (let axis: number = 0; axis < 3; ++axis) heading[axis]! /= size;
   }
   // Hair led over an ear does not stand out behind it, unless it holds itself.
   const flat: number = Math.max(
     1e-6,
-    Math.hypot(path[3 * k - 3]!, path[3 * k - 1]!),
+    hypot(path[3 * k - 3]!, path[3 * k - 1]!),
   );
   const out: number = (heading[0]! * path[3 * k -
     3]! +

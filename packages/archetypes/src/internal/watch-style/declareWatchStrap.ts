@@ -41,7 +41,11 @@ export function declareWatchStrap(
   const buckleFit: Node<IAutoMovieModelFit>[] = [
     {
       parts: ["strap", "buckle"],
-      depth: { operator: "min", left: thickness, right: quantity("buckleThickness") },
+      depth: {
+        operator: "min",
+        left: thickness,
+        right: quantity("buckleThickness"),
+      },
     },
   ];
   const handle = {
@@ -60,6 +64,7 @@ export function declareWatchStrap(
             depth: quantity("depth"),
           },
           color: colors.strap,
+          roughness: STRAP,
           // It is fast under the case and at its buckle, and limp between.
           ...sheetOf(sheet, "z", ["wear", "clasp"]),
         },
@@ -116,6 +121,7 @@ export function declareWatchStrap(
           ],
         },
         color: colors.strap,
+        roughness: STRAP,
       },
       buckle(colors.buckle),
     ],
@@ -165,6 +171,11 @@ function buckle(color: string): Node<IAutoMovieModelElement> {
       depth: quantity("buckleLength"),
     },
     color,
+    // Brushed steel. Estimated.
+    roughness: 0.35,
     surface: "steel",
   };
 }
+
+/** The matt rubber or leather of a strap. Estimated. */
+const STRAP: number = 0.65;

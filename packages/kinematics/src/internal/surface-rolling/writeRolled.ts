@@ -63,10 +63,19 @@ export function writeRolled({
   const corrections: IAutoMovieResolvedPieces[] = [];
   for (const entry of pieces.filter((one): boolean => one.body === body)) {
     const parts: (readonly IRollView[])[][] = [];
-    for (const stretch of stretches) {
-      const { start, end } = entry.interval;
+    const { start, end } = entry.interval;
+    // walkRolling supplies stretches in time order. Pieces can arrive in any order.
+    let low = 0;
+    let high = stretches.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (stretches[middle]![0]!.second < start) low = middle + 1;
+      else high = middle;
+    }
+    for (let index = low; index < stretches.length; ++index) {
+      const stretch = stretches[index]!;
       const first: number = stretch[0]!.second;
-      if (first < start || stretch.at(-1)!.second > end) continue;
+      if (first > end || stretch.at(-1)!.second > end) break;
       if (parts.length === 0 || jumps.has(first)) parts.push([stretch]);
       else parts.at(-1)!.push(stretch);
     }
@@ -223,7 +232,10 @@ export function writeRolled({
     const around: IPlaceState | string = placeFixed(
       staging,
       pieces,
-      { ...frame, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+      {
+        ...frame,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+      },
       second,
       side,
     );

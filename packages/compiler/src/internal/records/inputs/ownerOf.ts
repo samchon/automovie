@@ -23,10 +23,14 @@ export function ownerOf(
   if (Object.hasOwn(data, "id") && kinds.has(type as string))
     return { type: type as string, id: id as string };
   if (!row) return undefined;
-  if (typeof row.type === "string")
-    return { type: row.type, id: id as string };
+  if (typeof row.type === "string") return { type: row.type, id: id as string };
   if (typeof type !== "string" || (row.type && !row.type.includes(type))) {
-    tell?.("type", row.type ? `One of ${row.type.join(", ")}` : "A string that tells its kind");
+    tell?.(
+      "type",
+      row.type
+        ? `One of ${row.type.join(", ")}`
+        : "A string that tells its kind",
+    );
     return undefined;
   }
   return { type, id: id as string };

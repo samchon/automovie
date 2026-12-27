@@ -20,7 +20,7 @@ import { RIG_SHARE } from "./RIG_SHARE";
 
 /**
  * Find the frames that the rigs keep in place against each other, as far as unknowns move
- * them: both ends of each closed loop, and each corner of a surface that lies on another one.
+ * them: both ends of each closed loop and the surfaces that lie on each other.
  *
  * Parts that stay apart or inside each other are pairs of solids, which the caller hands on.
  *
@@ -85,17 +85,40 @@ export function findJoints(
 
     for (const [index, relation] of (rig.rig.relations ?? []).entries()) {
       if (relation.type !== "covered") continue;
-      const missing = measureCover(rig, relation);
-      if (typeof missing === "string") {
+      const cover = measureCover(rig, relation);
+      if (typeof cover === "string") {
         findings.push(...refuseWay("AutoMovieKinematicsPoseSolve.solve", {
-          kind: "missing", value: relation.id, expected: missing,
+          kind: "missing", value: relation.id, expected: cover,
           reason: `The rig ${rig.rig.id} states that ${relation.of} lies on ${relation.on}, and that cannot be measured on a pose, so no pose keeps it.`,
-          fix: "Name two sites on links whose surfaces are a patch or a line, on a patch.",
+          fix: "Name two sites on links whose surfaces are a patch or line on a patch, line or supported solid.",
         }, ["bodies", body, "rig", "relations", index]).errors);
         continue;
       }
-      if (moves(missing.a, missing.b))
-        found.push(...coverFrames(rig, relation, place, begin - found.length, fixed, held));
+      if (!moves(cover.a, cover.b)) continue;
+      // The plane and edge rows give exact local directions at a flat contact.
+      // The additional row asks about the whole surface, even between those points.
+      found.push(
+        ...coverFrames(rig, relation, place, begin - found.length, fixed, held),
+      );
+      const identity: IAutoMovieRigidTransform = {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      };
+      found.push({
+        number: begin - found.length,
+        body: place,
+        part: relation.id,
+        outline: null,
+        cover,
+        ask: {
+          type: "hold",
+          surfaces: null,
+          a: fixed(cover.b, identity),
+          b: fixed(cover.a, identity),
+          directions: [null, null, null, null, null, null],
+          tolerance: { distance: relation.tolerance, angle: tolerance.angle },
+        },
+      });
     }
   }
   return found;

@@ -27,13 +27,28 @@ export function tellLedJoints(
 ): readonly IPasses.IFinding[] {
   const { staging, schedule: { seconds } } = timed;
   if (members.length === 0) return [];
-  const loads: readonly ILoad[] = staging.statements.flatMap(({ statement, frames, address }, number): readonly ILoad[] => {
-    if (statement.type !== "influence") return [];
-    const { type } = statement.law;
-    const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-    if ((type !== "force" && type !== "impulse" && type !== "tie") || !(during.start <= during.end)) return [];
-    return [{ name: address.path.join("/"), during, frames: type === "tie" ? frames : frames.slice(0, 1) }];
-  });
+  const loads: readonly ILoad[] = staging.statements.flatMap(
+    ({ statement, frames, address }, number): readonly ILoad[] => {
+      if (statement.type !== "influence") return [];
+      const { type } = statement.law;
+      const during: IAutoMovieMotionInterval = statementInterval(
+        staging,
+        seconds,
+        number,
+      );
+      if (
+        (type !== "force" && type !== "impulse" && type !== "tie") || !(during.start <= during.end)
+      )
+        return [];
+      return [
+        {
+          name: address.path.join("/"),
+          during,
+          frames: type === "tie" ? frames : frames.slice(0, 1),
+        },
+      ];
+    },
+  );
   if (loads.length === 0) return [];
   const released: readonly ILooseRequest.IMember[] = releasedMembers(timed);
   return members.flatMap((member): readonly IPasses.IFinding[] => {
@@ -56,10 +71,18 @@ export function tellLedJoints(
   });
 
   /** Whether a load acts on a link behind the joints of a member while these are loose. */
-  function reaches({ during, frames }: ILoad, member: ILooseRequest.IMember): boolean {
-    if (!overlapInTime(during, { start: seconds[member.from]!, end: seconds[member.to]! })) return false;
+  function reaches(
+    { during, frames }: ILoad,
+    member: ILooseRequest.IMember,
+  ): boolean {
+    if (
+      !overlapInTime(during, { start: seconds[member.from]!, end: seconds[member.to]! })
+    )
+      return false;
     const moves = movesIn(staging, [member]);
-    return frames.some((frame) => movesFrame(staging, frame, (part) => part.link !== null && moves(part)));
+    return frames.some((frame) =>
+      movesFrame(staging, frame, (part) => part.link !== null && moves(part)),
+    );
   }
 }
 

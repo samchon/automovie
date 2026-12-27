@@ -1,48 +1,36 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
+import { statesOutcome } from "../../../internal/test/staging/statesOutcome";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import type { IStagedCase } from "./IStagedCase";
+import { inspectStages } from "./inspectStages";
 import { listStagedCases } from "./listStagedCases";
-import { runStagedCasesBucket } from "./runStagedCasesBucket";
-
-/** The share of the cases that this run plays, as `1/8` in `MOTION_CASE_SHARD`. Absent, all of them. */
-const [SHARD = 1, SHARDS = 1]: readonly number[] = (process.env.MOTION_CASE_SHARD ?? "1/1").split("/").map(Number);
 
 describe("Uses of the acts", async (): Promise<void> => {
-  const cases: readonly IStagedCase[] = await listStagedCases();
+  const families: readonly string[] = listStagedCases.families();
+  const cases: ReadonlyMap<string, readonly IStagedCase[]> = new Map(
+    await Promise.all(families.map(async (family) => [family, await listStagedCases.family(family)] as const)),
+  );
+  const { compiler } = useStageCompiler();
+  const inspected: AutoMovieCompiler = inspectStages(compiler);
 
   test("each has a name of its own", (): void => {
-    assert.deepEqual(cases.map(({ name }) => name).filter((name, index, all) => all.indexOf(name) !== index), []);
+    const names = new Set<string>();
+    const repeated: string[] = [];
+    for (const family of cases.values())
+      for (const { name } of family)
+        if (names.has(name)) repeated.push(name);
+        else names.add(name);
+    assert.deepEqual(repeated, []);
   });
 
-  test("the shard names a share of them", (): void => {
-    assert.ok(Number.isInteger(SHARD) && Number.isInteger(SHARDS) && SHARD >= 1 && SHARD <= SHARDS, process.env.MOTION_CASE_SHARD);
-  });
-
-  test("static parallel buckets partition every staged case family with no omissions or duplicates", async (): Promise<void> => {
-    const allFamilies: readonly string[] = listStagedCases.families();
-    const bucketedFamilies: string[] = [];
-    const bucketedNames: string[] = [];
-    for (let bucket: number = 0; bucket < runStagedCasesBucket.BUCKETS; ++bucket) {
-      const file: string = path.join(__dirname, `stagedCases.${String(bucket + 1).padStart(2, "0")}.test.ts`);
-      assert.ok(existsSync(file), `missing static bucket test file ${file}`);
-      bucketedFamilies.push(...listStagedCases.familiesInBucket(bucket, runStagedCasesBucket.BUCKETS));
-      bucketedNames.push(...(await listStagedCases.bucket(bucket, runStagedCasesBucket.BUCKETS)).map(({ name }) => name));
-    }
-    assert.deepEqual([...bucketedFamilies].sort(), [...allFamilies]);
-    assert.equal(new Set(bucketedFamilies).size, allFamilies.length);
-    assert.deepEqual([...bucketedNames].sort(), cases.map(({ name }) => name).sort());
-    assert.equal(bucketedNames.length, cases.length);
-
-    // Every named cross-proportion and outcome witness exists in the discovered staged cases.
-    const discovered: ReadonlySet<string> = new Set(bucketedNames);
-    for (const witness of [
-      ...runStagedCasesBucket.CROSS_PROPORTION_CASES,
-      ...runStagedCasesBucket.OUTCOME_WITNESS_CASES,
-    ]) {
-      assert.ok(discovered.has(witness), `missing witness staged case ${witness}`);
-    }
+  test.each(families)("every case of the family %s states a contact, a goal, a way or a condition", (family): void => {
+    const unfinished: readonly IStagedCase[] = withStageCompiler(inspected, () =>
+      cases.get(family)!.filter((one) => !statesOutcome(one.stage(UNLIKE_PEOPLE[0]).statements)));
+    assert.deepEqual(unfinished.map(({ name }) => name), []);
   });
 });

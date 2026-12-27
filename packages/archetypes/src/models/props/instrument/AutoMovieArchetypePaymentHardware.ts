@@ -6,10 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PAYMENT_BUILD } from "../../../internal/payment-hardware/PAYMENT_BUILD";
 import { PAYMENT_COLORS } from "../../../internal/payment-hardware/PAYMENT_COLORS";
 import { PAYMENT_UNITS } from "../../../internal/payment-hardware/PAYMENT_UNITS";
 import { createPaymentHardwareArchetype } from "../../../internal/payment-hardware/createPaymentHardwareArchetype";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the card and the terminal of a payment at a counter. */
 export namespace AutoMovieArchetypePaymentHardware {
@@ -25,7 +28,12 @@ export namespace AutoMovieArchetypePaymentHardware {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createPaymentHardwareArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createPaymentHardwareArchetype(own, seed),
+      detail,
+      PROP_DETAILS.payment,
+    );
   }
 
   /** A payment card or a card terminal. */
@@ -74,7 +82,10 @@ export namespace AutoMovieArchetypePaymentHardware {
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

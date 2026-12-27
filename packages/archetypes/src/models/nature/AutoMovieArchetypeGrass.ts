@@ -10,6 +10,7 @@ import { GRASS_COLORS } from "../../internal/plant-geometry/GRASS_COLORS";
 import { GRASS_PROPORTIONS } from "../../internal/plant-geometry/GRASS_PROPORTIONS";
 import { GRASS_UNITS } from "../../internal/plant-geometry/GRASS_UNITS";
 import { createGrass } from "../../internal/plant-geometry/createGrass";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Constructs a bunchgrass clump whose blades and culms lean in the wind. */
 export namespace AutoMovieArchetypeGrass {
@@ -106,7 +107,10 @@ export namespace AutoMovieArchetypeGrass {
   export const COLORS: Readonly<Record<Colored, string>> = GRASS_COLORS;
 
   /** Source location, model id, source, form and any fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

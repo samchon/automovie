@@ -14,6 +14,6 @@ It reads no session and no file, keeps nothing and changes nothing. It delegates
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-The function cannot fail and gives no empty result. `src/services/AutoMovieCompilerMotionLayout.test.ts` calls the public service and varies the identity; `src/internal/motion-archive/describeLayout.test.ts` shows that removing each sample part changes the form digest, and the loading tests refuse another form (`src/services/AutoMovieCompilerMotionLoading.test.ts:83`). All passed on CI at `d7d2963f66`, with compiler source unchanged since. No declaration or edit enters this function, so fresh-session equivalence does not apply.
+The function cannot fail and gives no empty result. `src/services/AutoMovieCompilerMotionLayout.test.ts` calls the public service and varies the identity, and the loading tests refuse another form (`src/services/AutoMovieCompilerMotionLoading.test.ts:83`). Both passed on CI at `d7d2963f66`, with compiler source unchanged since. `src/services/AutoMovieCompilerMotionStoring.test.ts` compares the form digest in a stored header with that of hand-written bytes; this case has no CI result yet. No declaration or edit enters this function, so fresh-session equivalence does not apply.
 
 - satisfied: true

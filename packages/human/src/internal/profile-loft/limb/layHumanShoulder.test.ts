@@ -1,0 +1,194 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { frameHumanLimb } from "./frameHumanLimb";
+import { layHumanShoulder } from "./layHumanShoulder";
+import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { tapeHumanPoints } from "./tapeHumanPoints";
+
+const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
+const SHOULDER: AutoMovieVector3Tuple = [160, 1290, 0];
+/** A humerus of 250 mm. */
+const HUMERUS: number = 250;
+/** The joints of an arm that is raised from the side by an angle in degrees. */
+const raised = (angle: number): AutoMovieVector3Tuple[] => {
+  const [out, down]: [number, number] = [AutoMovieGeometryMath.sin(angle * Math.PI / 180), -AutoMovieGeometryMath.cos(angle * Math.PI / 180)];
+  return [[20, 1290, 0], SHOULDER, ...[HUMERUS, 2 * HUMERUS].map((way): AutoMovieVector3Tuple => [SHOULDER[0] + way * out, SHOULDER[1] + way * down, 0])];
+};
+const ARM: readonly AutoMovieVector3Tuple[] = raised(45);
+const BODY: IAutoMovieHumanBodyMeasures = {
+  ...humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS),
+  biacromialBreadth: 362, acromialHeight: 1335, bideltoidBreadth: 432, axillaHeight: 1235, axillaryArmCircumference: 292, upperArmCircumference: 282,
+};
+/** Directions of the outer side of an arm, in degrees. */
+const TURNS: readonly number[] = Array.from({ length: 31 }, (_, i) => 135 + 3 * i);
+/** A calliper reads a tenth of a millimetre. */
+const CALLIPER: number = 0.1;
+
+/** The law keeps the stations of the form in their order. */
+const ARMPIT: number = HUMAN_ARM_FORM.stations.findIndex(({ girth }) => girth.axillaryArmCircumference === 1);
+/** How far the arm's outer side lies from the bone at the axillary girth. */
+const outsideOf = (change: Partial<IAutoMovieHumanBodyMeasures>): number => {
+  const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, { ...BODY, ...change });
+  return form.stations[ARMPIT]!.outside!;
+};
+
+describe("layHumanShoulder", (): void => {
+  test.each([15, 45, 80])("takes the axillary girth as far down the humerus as the armpit lies under the joint, with an arm raised by %s degrees", (angle): void => {
+    const joints: AutoMovieVector3Tuple[] = raised(angle);
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, joints, BODY);
+    const along: AutoMovieVector3Tuple = V.unit(V.sub(joints[2]!, SHOULDER))!;
+    const armpit: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, SHOULDER[1] - BODY.axillaHeight));
+    assert.ok(Math.abs(frameHumanLimb(joints, AHEAD).ahead(armpit, form.stations[ARMPIT]!.place)) <= CALLIPER);
+  });
+
+  test("the deltoid keeps more of the depth over the head when its crest is nearer the joint", () => {
+    // The form puts the crest halfway to the armpit. Vary that distance with the same hanging bone.
+    const level = 0.22 * (HUMERUS + 45) - 45;
+    const depth = (distance: number): number => layHumanShoulder(HUMAN_ARM_FORM, ARM, {
+      ...BODY, axillaHeight: SHOULDER[1] - distance,
+    }).stations[ARMPIT - 1]!.front;
+    const head = HUMAN_ARM_FORM.stations[ARMPIT - 2]!.front;
+    const crest = HUMAN_ARM_FORM.stations[ARMPIT - 1]!.front;
+    const pit = HUMAN_ARM_FORM.stations[ARMPIT]!.front;
+    assert.ok(Math.abs(depth(4 * level) - (head + crest) / 2) < 1e-9);
+    assert.ok(Math.abs(depth(2 * level) - crest) < 1e-9);
+    assert.ok(Math.abs(depth(4 * level / 3) - (crest + pit) / 2) < 1e-9);
+  });
+
+  test("the root starts at the measured acromion behind the joint when the clavicle runs back", (): void => {
+    const ahead: number = humanAcromionForward(BODY);
+    const joints: AutoMovieVector3Tuple[] = ARM.map(([x, y], i) => [x, y, ahead + 12 + (i === 0 ? 24 : 0)]);
+    const acromion: AutoMovieVector3Tuple = [BODY.biacromialBreadth / 2, BODY.acromialHeight, ahead];
+    const form = layHumanShoulder(HUMAN_ARM_FORM, joints, BODY);
+    const first = form.stations[ARMPIT - 2]!;
+    const frame = frameHumanLimb(joints, AHEAD);
+    const { origin, side } = frame(first.place);
+    assert.ok(Math.abs(frame.ahead(acromion, first.place)) <= CALLIPER);
+    assert.ok(Math.abs(first.outside! + V.dot(side, V.sub(acromion, origin))) <= CALLIPER);
+  });
+
+  test("carries the acromial depth over the joint and lets it go at the widest section", (): void => {
+    const ahead: number = humanAcromionForward(BODY);
+    const lay = (depth: number, move: number): readonly IHumanLimbForm.IStation[] => {
+      const arm: AutoMovieVector3Tuple[] = raised(0).map(([x, y]) => [x, y, ahead + depth + move]);
+      return layHumanShoulder(HUMAN_ARM_FORM, arm, { ...BODY, cervicaleForward: BODY.cervicaleForward + move }).stations;
+    };
+    const level = lay(0, 0);
+    const root = level[ARMPIT - 2]!;
+    const radius: number = root.girth.axillaryArmCircumference! * BODY.axillaryArmCircumference / (2 * Math.PI);
+    // A hanging humerus starts 45 mm under the acromion. The cap is
+    // 22 percent of 295 mm down, so the joint retains this share in depth.
+    const up: number = 1 - 45 / (0.22 * 295);
+    for (const move of [0, 30]) {
+      const carried = lay(12, move);
+      const first = carried[ARMPIT - 2]!;
+      assert.ok(Math.abs((root.front - first.front) * radius - 12 * up * up) < 1e-9);
+      assert.equal(first.place, root.place);
+      assert.equal(first.outside, root.outside);
+      assert.deepEqual(carried.slice(ARMPIT - 1), level.slice(ARMPIT - 1));
+    }
+  });
+
+  test("stands out farthest over the deltoid and runs without a corner into the upper arm", (): void => {
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
+    const { at }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);
+    const along: AutoMovieVector3Tuple = V.unit(V.sub(ARM[2]!, SHOULDER))!;
+    const out: AutoMovieVector3Tuple = V.cross(along, AHEAD);
+    /** Way of the outer side from the bone, at a way down from the acromion of the hanging arm. */
+    const course: number[] = Array.from({ length: 12 }, (_, i) => {
+      const point: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, 10 * i + 50 - (BODY.acromialHeight - SHOULDER[1])));
+      return Math.max(...TURNS.map((turn) => {
+        const place: number = AutoMovieGeometryIllinois.root((one) => V.dot(along, V.sub(at(one, turn), point)), 0.9, 1.6, 1e-3, 40)!;
+        return Math.abs(V.dot(V.sub(at(place, turn), SHOULDER), out));
+      }));
+    });
+    const farthest: number = 10 * course.indexOf(Math.max(...course)) + 50;
+    // The head of the humerus and the thickest part of the deltoid lie 50 to 80 mm under the acromion.
+    assert.ok(farthest >= 50 && farthest <= 80, `${farthest}`);
+    assert.ok(Math.abs(Math.max(...course) - (BODY.bideltoidBreadth / 2 - SHOULDER[0])) <= 1, course.join(" "));
+    // ESTIMATE: against the arm the line falls by 8 to 12 degrees on a woman, and it has no corner.
+    const falls: number[] = course.slice(1).map((way, i) => AutoMovieGeometryMath.atan2((course[i]! - way) / 10, 1) * 180 / Math.PI);
+    assert.ok(Math.max(...falls) <= 12, falls.join(" "));
+    // Over its farthest point the muscle is a round of some 60 mm, which turns by 10 degrees in 10 mm.
+    const down: number[] = falls.slice((farthest - 50) / 10);
+    assert.ok(down.slice(1).every((fall, i) => Math.abs(fall - down[i]!) <= 5), falls.join(" "));
+  });
+
+  // The circumference of the relaxed hanging arm at the front end of the armpit, square to the long axis of the arm (Young et al. 1983).
+  test("has the axillary girth on a tape that lies square to the humerus", (): void => {
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
+    const { at }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);
+    const along: AutoMovieVector3Tuple = V.unit(V.sub(ARM[2]!, SHOULDER))!;
+    const out: AutoMovieVector3Tuple = V.cross(along, AHEAD);
+    const armpit: AutoMovieVector3Tuple = V.add(SHOULDER, V.scale(along, SHOULDER[1] - BODY.axillaHeight));
+    const points: [number, number][] = Array.from({ length: 120 }, (_, i) => {
+      const place: number = AutoMovieGeometryIllinois.root((one) => V.dot(along, V.sub(at(one, 3 * i), armpit)), 0.9, 1.6, 1e-3, 40)!;
+      const point: AutoMovieVector3Tuple = V.sub(at(place, 3 * i), armpit);
+      return [V.dot(point, out), V.dot(point, AHEAD)];
+    });
+    const tape: number = tapeHumanPoints(points);
+    assert.ok(Math.abs(tape - BODY.axillaryArmCircumference) <= Math.max(2, 0.005 * BODY.axillaryArmCircumference), `${tape} for ${BODY.axillaryArmCircumference}`);
+  });
+
+  test("keeps the stations in their order from the clavicle to the elbow", (): void => {
+    for (const axillaHeight of [1150, 1235, 1285]) {
+      const places: number[] = layHumanShoulder(HUMAN_ARM_FORM, ARM, { ...BODY, axillaHeight }).stations.map(({ place }) => place);
+      assert.ok(places.every((place, i) => i === 0 || place > places[i - 1]!), places.join(" "));
+    }
+  });
+
+  test("draws the outer side of the arm where the stations say", (): void => {
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
+    const tube: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);
+    const laid: readonly IHumanLimbForm.IStation[] = form.stations.filter(({ outside }) => outside !== undefined);
+    assert.equal(laid.length, 4);
+    for (const { place, outside } of laid) {
+      const { origin, side } = tube.frame(place);
+      // The side axis of a left arm points to the body. A calliper meets the farthest point of the section, which the back of the deltoid shares.
+      const drawn: number = Math.max(...TURNS.map((turn) => -V.dot(side, V.sub(tube.at(place, turn), origin))));
+      assert.ok(Math.abs(drawn - outside!) <= CALLIPER, `${drawn} for ${outside} at ${place}`);
+    }
+  });
+
+  // The depth over the girth on 46 women and 31 men: at the middle of the upper arm 92.6 at 278 and 108.3 at 301, at the armpit
+  // 113.6 at 302.4 and 124.9 at 319.1.
+  test.each([
+    ["female", "upper arm", 2, 282, 92.6 / 278], ["male", "upper arm", 2, 326, 108.3 / 301],
+    ["female", "armpit", 0, 292, 113.6 / 302.4], ["male", "armpit", 0, 336, 124.9 / 319.1],
+  ] as const)("a relaxed %s arm is deeper than broad at the %s", (sex, _level, after, girth, share): void => {
+    const upperArmCircumference: number = after ? girth : girth - 10;
+    const body: IAutoMovieHumanBodyMeasures = { ...BODY, sex, upperArmCircumference, axillaryArmCircumference: upperArmCircumference + 10 };
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, body);
+    const { place }: IHumanLimbForm.IStation = form.stations[ARMPIT + after]!;
+    const { at, frame }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, body);
+    const { origin, side, front } = frame(place);
+    const skin: AutoMovieVector3Tuple[] = Array.from({ length: 120 }, (_, i) => V.sub(at(place, 3 * i), origin));
+    const [breadth, depth]: number[] = [side, front].map((axis) => {
+      const ways: number[] = skin.map((point) => V.dot(point, axis));
+      return Math.max(...ways) - Math.min(...ways);
+    });
+    // Own: 2 mm, a fiftieth of the depth.
+    assert.ok(Math.abs(depth! - share * girth) <= 2, `${breadth} by ${depth} at ${girth}`);
+    assert.ok(depth! > 1.08 * breadth!, `${breadth} by ${depth} at ${girth}`);
+  });
+
+  test("follows the breadth over the deltoids, until the trunk pushes the arms aside", (): void => {
+    const [narrow, own, pushed, farther]: number[] = [416, 432, 600, 700].map((bideltoidBreadth) => outsideOf({ bideltoidBreadth }));
+    assert.ok(narrow! < own! - 1 && own! < pushed!, `${narrow}, ${own}, ${pushed}`);
+    assert.equal(farther, pushed);
+  });
+
+  test("leaves an arm without these girths as it is", (): void => {
+    const plain: IHumanLimbForm = { ...HUMAN_ARM_FORM, stations: HUMAN_ARM_FORM.stations.slice(ARMPIT + 2) };
+    assert.equal(layHumanShoulder(plain, ARM, BODY), plain);
+  });
+});

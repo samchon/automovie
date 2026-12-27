@@ -107,20 +107,24 @@ export function readOccludedPoints(
     raycaster.far = before;
     const owner: AutoMovieRenderSceneMotion.IPointOwner | undefined =
       owners?.[index];
-    return raycaster
-      .intersectObjects(meshes, false)
-      .some((hit: THREE.Intersection): boolean => {
-        const drawn: THREE.Material | THREE.Material[] = (
-          hit.object as THREE.Mesh
-        ).material;
-        const material: THREE.Material | undefined = Array.isArray(drawn)
-          ? drawn[hit.face?.materialIndex ?? 0]
-          : drawn;
-        return (
-          material !== undefined &&
-          readSightStop(material) >= SIGHT_HIDING_SHARE &&
-          (owner === undefined || !owned(owner, hit))
-        );
-      });
+    // The first mesh that hides the point answers; the order of the hits does not matter.
+    return meshes.some((mesh: THREE.Mesh): boolean => {
+      const hits: THREE.Intersection[] = [];
+      mesh.raycast(raycaster, hits);
+      return hits.some(
+        (hit: THREE.Intersection): boolean =>
+          stops(mesh, hit) && (owner === undefined || !owned(owner, hit)),
+      );
+    });
   });
+}
+
+/** Whether the drawn surface that was hit stops at least half of the light. */
+function stops(mesh: THREE.Mesh, hit: THREE.Intersection): boolean {
+  const drawn: THREE.Material | THREE.Material[] = mesh.material;
+  const material: THREE.Material | undefined = Array.isArray(drawn)
+    ? drawn[hit.face?.materialIndex ?? 0]
+    : drawn;
+  return material !== undefined &&
+    readSightStop(material) >= SIGHT_HIDING_SHARE;
 }

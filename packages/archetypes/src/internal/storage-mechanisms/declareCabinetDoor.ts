@@ -22,7 +22,7 @@ import { declareBarPull } from "./declareBarPull";
  *   case's side it hangs on, and `1` where that side is on `+X`.
  * @param size The door's width and height, how far its lower edge is over the
  *   case's sides, and how high over that edge the pull stands.
- * @param look The door's color and surface, and the pull's color.
+ * @param look The door's color, surface and finish, and the pull's color.
  */
 export function declareCabinetDoor(
   door: Readonly<{
@@ -40,7 +40,7 @@ export function declareCabinetDoor(
     pullHeight: Value;
   }>,
   look: Readonly<{
-    door: Readonly<Pick<IAutoMovieModelElement, "color" | "surface">>;
+    door: Readonly<Pick<IAutoMovieModelElement, "color" | "surface" | "roughness">>;
     pull: string;
   }>,
 ): {

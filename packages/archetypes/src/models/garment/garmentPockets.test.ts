@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentDeclaration, IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -10,7 +11,7 @@ import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 const even = (value: number): AutoMovieArchetypeTrousers.IQuarters => (
   { frontLeft: value, frontRight: value, backLeft: value, backRight: value }
 );
-const far = (a: IAutoMovieVector2, b: IAutoMovieVector2): number => Math.hypot(b.x - a.x, b.y - a.y);
+const far = (a: IAutoMovieVector2, b: IAutoMovieVector2): number => AutoMovieGeometryMath.hypot(b.x - a.x, b.y - a.y);
 
 function coat(): IAutoMovieGarmentDeclaration {
   return AutoMovieArchetypeCoat.draft(undefined, {
@@ -19,7 +20,7 @@ function coat(): IAutoMovieGarmentDeclaration {
     left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.28, passage: 0.22, lowered: 0, forward: 0 },
     chest: even(0.25), chestEase: even(0.03), hip: even(0.23), hipEase: even(0.04), levels: [],
     allowance: { seam: 0.01, neck: 0.01, hem: 0.04, cuff: 0.03 },
-    density: 0.3, torso: 0.75, depth: 0.22, slope: 13, halfNeck: 0.08, frontDrop: 0.2, backDrop: 0.02,
+    density: 0.3, torso: 0.75, depth: 0.22, slope: { front: 13, back: 13 }, halfNeck: 0.08, frontDrop: 0.2, backDrop: 0.02,
     placket: 0.02, band: 0.04, stations: [0.1, 0.25, 0.4, 0.55], segments: 8,
     pocket: { level: 0.25, centre: 0.13, width: 0.14, depth: 0.16 },
   });
@@ -69,7 +70,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     ["trousers without seam allowance beside such darts", trousers(["frontLeft", "frontRight"], 0.155, 0), PAIRS],
   ] as const)("open into a bag on %s", (_name, declaration, ids): void => {
     const result = cutGarment(declaration);
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     // A mouth that met a seam or a dart would be left out with a warning.
     assert.equal(result.warnings, undefined, JSON.stringify(result.warnings));
     const { overlays, pattern: { panels }, seams, sites, topology } = result.value;
@@ -102,7 +103,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     ["trousers", trousers(["frontLeft", "frontRight"], 0.155, 0, { clear: 0.05 })],
   ] as const)("leaves the slanted mouths out of %s where the darts leave them no cloth, with a warning", (_name, declaration): void => {
     const result = cutGarment(declaration);
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     for (const id of ["frontLeftPocket", "frontRightPocket"]) {
       assert.ok(result.warnings?.some((one) => JSON.stringify(one).includes(`Opening ${id} of piece`)), JSON.stringify(result.warnings));
       assert.ok(!result.value.pattern.panels.some(({ openings }) => openings?.some((one) => one.id === id)), id);
@@ -112,7 +113,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
 
   it("ends the front mouth of a skirt one allowance before the side seam", (): void => {
     const result = cutGarment(skirt(0.24));
-    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result));
     const { edges, openings } = result.value.pattern.panels.find(({ id }) => id === "front")!;
     const seat: IAutoMovieVector2 = edges.find(({ id }) => id === "left.hip")!.points[0]!;
     const ends = openings!.find(({ id }) => id === "frontLeftPocket")!.lips[0].points;
@@ -130,7 +131,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     };
     for (const face of ["front", "back"] as const) {
       const result = cutGarment(declaration({ [face]: 0.25 }));
-      assert.ok(result.success, JSON.stringify(result));
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
       assert.ok(result.warnings?.length);
       assert.ok(result.warnings.every(({ path }) => path === `$.pockets.${face}`), JSON.stringify(result.warnings));
       const { overlays, sites, pattern: { panels } } = result.value;

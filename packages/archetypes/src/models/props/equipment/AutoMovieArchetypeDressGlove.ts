@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeDressGlove {
    * Declare one glove standing on its open cuff, fingers up `+Y`, palm toward
    * `+Z`, the thumb toward `-X` on a left glove and `+X` on a right one.
    *
-   * Its fingers bend at the hand's joints, each round like a knuckle, and stay
-   * stiff between them.
+   * It is the glove as a thing that is held, given or laid down, and it keeps its shape.
+   * What a hand wears is cloth, declared by `AutoMovieArchetypeHandwear`.
    *
    * @param params The required kind and side, source location, optional scene
    *   ID and the authored dimensions.
@@ -45,17 +45,13 @@ export namespace AutoMovieArchetypeDressGlove {
    * - `cuffMouth`: the cuff's mouth.
    * - `cuffPull`: the palm side of the cuff's hem.
    * - `indexTipPull`, `middleTipPull`: the ends of two fingers.
-   * - `digit1Knuckle` to `digit5End`: the bends of the thumb, `digit1`, and of the
-   *   index to the little finger, toward the palm. The thumb has no `Middle`.
    */
   export type Affordance =
     | "wear"
     | "cuffMouth"
     | "cuffPull"
     | "indexTipPull"
-    | "middleTipPull"
-    | `digit${1 | 2 | 3 | 4 | 5}${"Knuckle" | "End"}`
-    | `digit${2 | 3 | 4 | 5}Middle`;
+    | "middleTipPull";
 
   /**
    * Lengths in metres and `mass` in kilograms. `palmDepth` is the glove's outer
@@ -98,12 +94,6 @@ export namespace AutoMovieArchetypeDressGlove {
     /** How much shorter each finger is than half the hand. */
     short: IShort;
 
-    /** A finger's three lengths from its root, of its whole length. */
-    phalanges: readonly [number, number, number];
-
-    /** How far each of them bends toward the palm, degrees. */
-    curl: readonly [number, number, number];
-
     /** The thumb. */
     thumb: IThumb;
   }
@@ -126,12 +116,6 @@ export namespace AutoMovieArchetypeDressGlove {
 
     /** Its length, of the hand's. */
     length: number;
-
-    /** The place of its joint, of its length. */
-    joint: number;
-
-    /** How far it bends at its root and at its joint, degrees. */
-    curl: readonly [number, number];
   }
 
   /** The build of a glove whose author states none; the sizes are estimates. */

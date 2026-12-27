@@ -1,7 +1,7 @@
 import type { ILooseCase } from "./ILooseCase";
+import { SAME } from "./SAME";
 import { leavesOf } from "./leavesOf";
 import { readOpen } from "./readOpen";
-import { SAME } from "./SAME";
 import { standsWithin } from "./standsWithin";
 
 /** Whether nothing that leads or acts changes between two seconds. */
@@ -27,11 +27,15 @@ export function isQuiet(
   )
     return false;
   if (
-    holds.some(({ rows, yields }) => (yields && !standsWithin(yields.size, start, end)) || rows.some(({ least, most }) => !standsWithin(least, start, end) || !standsWithin(most, start, end)))
+    holds.some(({ rows, yields }) => (yields && !standsWithin(yields.size, start, end)) || rows.some((
+      { least, most },
+    ) => !standsWithin(least, start, end) || !standsWithin(most, start, end)))
   )
     return false;
   if (
-    holds.some(({ a, b, over }) => [a, ...(over ?? []), b].flatMap((end) => leavesOf(end)).some(({ along }) => along && !standsWithin(along.at, start, end)))
+    holds.some(({ a, b, over }) => [a, ...(over ?? []), b].flatMap((end) => leavesOf(end)).some((
+      { along },
+    ) => along && !standsWithin(along.at, start, end)))
   )
     return false;
   if (

@@ -1,0 +1,98 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type {
+  IAutoMovieRigRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { solveSlides } from "./solveSlides";
+
+/**
+ * Fit the displacement left after the stopped slides have moved. Advance to
+ * the first bound hit on the way to the least-squares answer. A stopped axis
+ * can move again when doing so reduces the remaining squared distance.
+ */
+export function fitSlides(
+  axes: readonly IAutoMovieVector3[],
+  wanted: IAutoMovieVector3,
+  bounds: readonly IAutoMovieRigRange[],
+): { readonly values: readonly number[]; readonly cut: readonly number[] } {
+  if (axes.length === 1) {
+    const { least, most } = bounds[0]!;
+    const axis = axes[0]!;
+    const squared = V.dot(axis, axis);
+    const goal = squared === 0 ? 0 : V.dot(axis, wanted) / squared;
+    const value = Math.max(least, Math.min(most, goal));
+    return { values: [value], cut: [Math.abs(value - goal)] };
+  }
+  const values = bounds.map(({ least, most }) =>
+    Math.max(least, Math.min(0, most)),
+  );
+  const fixed = new Set<number>();
+  const cut = values.map(() => 0);
+  for (const [i, { least, most }] of bounds.entries())
+    if (least === most) fixed.add(i);
+  // At most three independent directions. Guard against revisiting the
+  // same face through roundoff at a degenerate corner.
+  const visited = new Set<string>();
+  for (;;) {
+    const face = [...fixed]
+      .map((i) => i + (values[i] === bounds[i]!.least ? "-" : "+"))
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .join();
+    if (visited.has(face)) break;
+    visited.add(face);
+    const free: number[] = [];
+    let left = wanted;
+    for (let i = 0; i < axes.length; ++i)
+      if (fixed.has(i)) left = V.addScaled(left, axes[i]!, -values[i]!);
+      else free.push(i);
+    const goal = free.length
+      ? solveSlides(
+          free.map((i) => axes[i]!),
+          left,
+        )
+      : [];
+    let share = 1;
+    let stop = -1;
+    let edge = 0;
+    for (const [k, i] of free.entries()) {
+      const { least, most } = bounds[i]!;
+      const aim = goal[k]!;
+      const bound = Math.max(least, Math.min(aim, most));
+      if (aim === bound) continue;
+      const fraction = (bound - values[i]!) / (aim - values[i]!);
+      if (stop < 0 || fraction < share) {
+        share = fraction;
+        stop = i;
+        edge = bound;
+      }
+    }
+    for (const [k, i] of free.entries()) {
+      const value = values[i]!;
+      values[i] = stop < 0 ? goal[k]! : value + share * (goal[k]! - value);
+    }
+    if (stop >= 0) {
+      cut[stop] = Math.abs(edge - goal[free.indexOf(stop)]!);
+      values[stop] = edge;
+      fixed.add(stop);
+      continue;
+    }
+    if (fixed.size === 0) break;
+    for (const i of free) left = V.addScaled(left, axes[i]!, -values[i]!);
+    let gain = 16 * Number.EPSILON * V.length(wanted);
+    let release = -1;
+    for (const i of fixed) {
+      const { least, most } = bounds[i]!;
+      if (least === most) continue;
+      const inward = V.dot(left, axes[i]!) * (values[i] === least ? 1 : -1);
+      if (inward > gain) {
+        gain = inward;
+        release = i;
+      }
+    }
+    if (release < 0) break;
+    fixed.delete(release);
+    cut[release] = 0;
+  }
+  return { values, cut };
+}

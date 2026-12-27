@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { SCUBA_SET_COLORS } from "../../../internal/wearable-geometry/SCUBA_SET_COLORS";
 import { SCUBA_SET_REFERENCE } from "../../../internal/wearable-geometry/SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a scuba cylinder on a jacket, with its valve, hose and second stage. */
 export namespace AutoMovieArchetypeScubaSet {
@@ -32,7 +35,12 @@ export namespace AutoMovieArchetypeScubaSet {
     AutoMovieArchetypeScubaSet.Affordance,
     AutoMovieArchetypeScubaSet.Dimension
   > {
-    return createScubaSetArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createScubaSetArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.scubaSet,
+    );
   }
 
   /* The scuba set's dimensions and socket. */
@@ -117,7 +125,8 @@ export namespace AutoMovieArchetypeScubaSet {
   export interface IParams
     extends
       Record<CylinderDimension, number>,
-      Partial<Record<ShapeDimension, number>> {
+      Partial<Record<ShapeDimension, number>>,
+      Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

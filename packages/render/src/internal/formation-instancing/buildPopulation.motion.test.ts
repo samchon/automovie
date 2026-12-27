@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieCompiledFormationLod,
@@ -157,17 +157,43 @@ describe("cues of a population", (): void => {
     }
   });
 
+  test("bounds pending matrix ranges while a moving exception is culled", (): void => {
+    const { runtime, near, far, draw } = prepareFixture();
+    try {
+      draw(0.5);
+      upload(near);
+      for (let step: number = 1; step <= 480; ++step) {
+        draw(step % 2 ? 1.25 : 1.75, 10, 20);
+        assert.equal(near.visible || far.visible, false);
+        assert.equal(near.instanceMatrix.updateRanges.length, 1);
+      }
+      const latest = readSlot(near, 1);
+      draw(1.75, 30);
+      assert.equal(far.visible, true);
+      assert.deepEqual(readSlot(far, 1), latest);
+      assert.deepEqual(upload(far), [{ start: 16, count: 16 }]);
+      draw(1.25);
+      assert.notDeepEqual(readSlot(near, 1), latest);
+      assert.deepEqual(upload(near), [{ start: 16, count: 16 }]);
+      draw(4.5);
+      draw(1.75);
+      draw(1.25);
+      assert.deepEqual(near.instanceMatrix.updateRanges, [{ start: 0, count: 48 }]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   test("uploads only a moved exception's slot, and the whole buffer after an arrangement rewrite", (): void => {
     const { runtime, near, far, draw } = prepareFixture();
     try {
       draw(0.5);
       upload(near);
-      upload(far);
       // The step-aside cue moves slot 1 (instance index 1) between 1 s and 2 s:
-      // one 16-element matrix per tier, at elements 16..31.
+      // one 16-element matrix for both tiers, at elements 16..31.
       draw(1.5);
+      assert.equal(near.instanceMatrix, far.instanceMatrix);
       assert.deepEqual(upload(near), [{ start: 16, count: 16 }]);
-      assert.deepEqual(upload(far), [{ start: 16, count: 16 }]);
       // No change uploads nothing.
       draw(1.5);
       assert.equal(near.instanceMatrix.updateRanges.length, 0);
@@ -346,12 +372,12 @@ describe("cues of a population", (): void => {
       assert.equal(nearMeshes.length, farMeshes.length);
       assert.ok(nearMeshes.length > 0);
       // Both tiers name one model: one flattened, baked representation
-      // uploads once, while each batch keeps its own matrices.
+      // uploads once, and both levels of a batch share its matrices.
       assert.equal(new Set(meshes.map((mesh) => mesh.geometry.getAttribute("position"))).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.material)).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.userData.automovieFormationClip)).size, 1);
       assert.equal(new Set(meshes.map((mesh) => mesh.geometry)).size, meshes.length);
-      assert.equal(new Set(meshes.map((mesh) => mesh.instanceMatrix)).size, meshes.length);
+      assert.equal(new Set(meshes.map((mesh) => mesh.instanceMatrix)).size, nearMeshes.length);
       const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
         50,
         16 / 9,
@@ -371,25 +397,7 @@ describe("cues of a population", (): void => {
           beforeAdvance,
         );
 
-        // 2. Sparse exception during advance (t = 1.0): uploads ONLY the 16 floats of slot 5.
-        runtime.update(camera, 720, 1.0);
-        const sparseBytes: number = nearMeshes.reduce(
-          (sum: number, m: THREE.InstancedMesh): number =>
-            sum +
-            upload(m).reduce(
-              (s: number, r: { count: number }): number => s + r.count * 4,
-              0,
-            ),
-          0,
-        );
-        for (const m of farMeshes) upload(m);
-        // 1 moved slot = 16 float32s = 64 bytes (plus untouched chunks which have no ranges).
-        assert.ok(
-          sparseBytes >= 64,
-          `expected sparse range upload for slot 5, got ${sparseBytes} bytes`,
-        );
-
-        // 3. Progressing re-form (t = 2.5, 3.0, 3.5): both tiers stay bit-exact identical.
+        // 2. Progressing re-form (t = 2.5, 3.0, 3.5): both tiers stay bit-exact identical.
         for (const t of [2.5, 3.0, 3.5]) {
           runtime.update(camera, 720, t);
           for (let c: number = 0; c < nearMeshes.length; ++c)
@@ -399,7 +407,7 @@ describe("cues of a population", (): void => {
             );
         }
 
-        // 4. Held re-form (t = 4.0 -> 5.0): 0 further buffer version bumps across repeated frames.
+        // 3. Held re-form (t = 4.0 -> 5.0): 0 further buffer version bumps across repeated frames.
         runtime.update(camera, 720, 4.0);
         const heldVersions: number[] = meshes.map((m) => m.instanceMatrix.version);
         for (const t of [4.25, 4.5, 4.75, 5.0, 4.25]) runtime.update(camera, 720, t);
@@ -567,7 +575,7 @@ function readSlot(
     matrix.elements[12]!,
     matrix.elements[13]!,
     matrix.elements[14]!,
-    Math.hypot(matrix.elements[0]!, matrix.elements[1]!, matrix.elements[2]!),
+    AutoMovieGeometryMath.hypot(matrix.elements[0]!, matrix.elements[1]!, matrix.elements[2]!),
   ];
 }
 
@@ -596,7 +604,7 @@ describe("members as bodies of their own", (): void => {
             {
               id: "hill",
               polygon: [{ x: -50, z: -50 }, { x: 50, z: -50 }, { x: 50, z: 50 }, { x: -50, z: 50 }],
-              height: { kind: "plane", originHeight: 0, slopeX: Math.tan((20 * Math.PI) / 180), slopeZ: 0 },
+              height: { kind: "plane", originHeight: 0, slopeX: AutoMovieGeometryMath.tan((20 * Math.PI) / 180), slopeZ: 0 },
               walkable: true,
             },
           ],
@@ -640,12 +648,12 @@ describe("members as bodies of their own", (): void => {
       }];
       input.motions = [{
         id: "roll", formation: "cars", start: 3, end: 4, easing: "linear",
-        from: still, to: { ...still, tilt: { x: 0, y: 0, z: Math.sin(-slope / 2), w: Math.cos(slope / 2) } },
+        from: still, to: { ...still, tilt: { x: 0, y: 0, z: AutoMovieGeometryMath.sin(-slope / 2), w: AutoMovieGeometryMath.cos(slope / 2) } },
       }];
     });
     try {
       runtime.update(camera, 720, 0);
-      assert.ok(readUp(runtime, mesh, 0).distanceTo(new THREE.Vector3(-Math.sin(slope), Math.cos(slope), 0)) < 1e-6);
+      assert.ok(readUp(runtime, mesh, 0).distanceTo(new THREE.Vector3(-AutoMovieGeometryMath.sin(slope), AutoMovieGeometryMath.cos(slope), 0)) < 1e-6);
       // Laid on its face, its head points along its front, +Z.
       runtime.update(camera, 720, 2.5);
       assert.ok(readUp(runtime, mesh, 1).distanceTo(new THREE.Vector3(0, 0, 1)) < 1e-6);

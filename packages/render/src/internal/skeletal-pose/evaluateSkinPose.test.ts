@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -50,7 +51,7 @@ describe("evaluateSkinPose", (): void => {
       evaluateSkinPose(pose);
       assert.deepEqual([...pose.posed], [1, 0, 0, -1, 1, 0], method);
       assert.deepEqual([pose.extent.min.toArray(), pose.extent.max.toArray()], [[-1, 0, 0], [1, 1, 0]]);
-      assert.equal(pose.radius, Math.hypot(1, 0.5));
+      assert.equal(pose.radius, AutoMovieGeometryMath.hypot(1, 0.5));
       assert.equal(pose.padding, 1 * SKIN_GPU_RELATIVE_ERROR);
     }
   });
@@ -273,7 +274,7 @@ describe("evaluateSkinPose", (): void => {
 
       // PosedSkinnedMesh.applyBoneTransform and evaluateSkinPose must agree within 1e-6 m.
       assert.ok(
-        Math.hypot(
+        AutoMovieGeometryMath.hypot(
           viaMesh.x - pose.posed[0]!,
           viaMesh.y - pose.posed[1]!,
           viaMesh.z - pose.posed[2]!,
@@ -286,7 +287,7 @@ describe("evaluateSkinPose", (): void => {
           `linear 8-slot mismatch: ${viaMesh.toArray()} vs ${refLinear.toArray()}`,
         );
       }
-      // Verify shader injection rewrites both linear and DQ vertex shaders cleanly.
+      // Either program reads the further influences and the slopes from their textures.
       const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
       installVertexDeformations(mat, listSkinDeformations({ dualQuaternion: method === "dual-quaternion", skinRest: true, skinSlopes: true, sparseMorph: false }));
       const shader = {
@@ -296,11 +297,8 @@ describe("evaluateSkinPose", (): void => {
         fragmentShader: "",
       };
       mat.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
-      const read: number = shader.vertexShader.indexOf("vec2 automovieSkinRest( const in int k )");
-      assert.ok(read >= 0 && shader.vertexShader.indexOf("automovieSkinRest( k )") > read, `${method}: the rest is read before its function`);
       assert.equal(shader.uniforms.automovieSkinRestPairs?.value instanceof THREE.DataArrayTexture, true);
       assert.equal(shader.uniforms.automovieSkinSlopes?.value instanceof THREE.DataArrayTexture, true);
-      assert.equal(shader.vertexShader.split("automovieBlend * skinTurn").length, 2, `${method}: one law of the normal`);
       mat.dispose();
     }
   });

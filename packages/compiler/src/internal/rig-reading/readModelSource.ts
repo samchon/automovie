@@ -36,10 +36,10 @@ export function readModelSource(
   const entity = take(model.product(key, { type: "entity" }), null);
   const masses = take(model.product(key, { type: "masses" }), {});
   const moments = take(model.product(key, { type: "moments" }), {});
-  const unweighed = take(model.product(key, { type: "unweighed" }), [
+  const unweighed = ask(model.product(key, { type: "unweighed" })).value ?? [
     ...fixedParts,
     ...joints.flatMap((joint) => joint.parts),
-  ]);
+  ];
   const fills = take(model.product(key, { type: "fills" }), []);
   const features = take(model.product(key, { type: "features" }), []);
   const lines = take(model.product(key, { type: "lines" }), []);

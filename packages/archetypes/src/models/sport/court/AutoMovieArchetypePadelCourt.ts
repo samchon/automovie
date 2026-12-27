@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { PADEL_COURT_REFERENCE } from "../../../internal/sport-implements/PADEL_COURT_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import{ PADEL_COURT_REFERENCE } from "../../../internal/sport-implements/PADEL_COURT_REFERENCE";
 import { PADEL_COURT_UNITS } from "../../../internal/sport-implements/PADEL_COURT_UNITS";
-import { createPadelCourtArchetype } from "../../../internal/sport-implements/createPadelCourtArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createPadelCourtArchetype } from "../../../internal/sport-implements/createPadelCourtArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A padel court with its glass walls, mesh fences and net. */
 export namespace AutoMovieArchetypePadelCourt {
@@ -25,6 +28,8 @@ export namespace AutoMovieArchetypePadelCourt {
    * net's top centre, `end` and `far` the middles of the two back walls' feet.
    * Left is `+X`, the left of a player who faces the far end.
    *
+   * Use `detail: "high"` for posts of rolled square tube with plugged ends.
+   *
    * @param params The mass and any size the author states.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
@@ -36,7 +41,12 @@ export namespace AutoMovieArchetypePadelCourt {
     AutoMovieArchetypePadelCourt.Affordance,
     AutoMovieArchetypePadelCourt.Dimension
   > {
-    return createPadelCourtArchetype(params, seed);
+    const { detail, ...court } = params;
+    return dressModel(
+      createPadelCourtArchetype(court, seed),
+      detail,
+      SPORT_DRESSES.padelCourt,
+    );
   }
 
   /* Companion types and constants of {@link AutoMovieArchetypePadelCourt.create}. */
@@ -119,7 +129,8 @@ export namespace AutoMovieArchetypePadelCourt {
   export const COLORS: Readonly<Record<Colored, string>> = SPORT_COLORS.padelCourt;
 
   /** The author states the mass, and any size other than the rule's. */
-  export interface IParams extends Partial<Record<Shape, number>> {
+  export interface IParams
+    extends Partial<Record<Shape, number>>, AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

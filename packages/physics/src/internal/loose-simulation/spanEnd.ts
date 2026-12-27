@@ -31,7 +31,9 @@ export function spanEnd(
   );
   // Both neighbours of a length on a point count, whatever rounding makes of it.
   const wide: number = SAME * whole;
-  const meets: readonly boolean[] = reaches.map(({ from, to }) => to >= least - wide && from <= most + wide);
+  const meets: readonly boolean[] = reaches.map(
+    ({ from, to }) => to >= least - wide && from <= most + wide,
+  );
   const points: readonly number[] = [
     ...new Set(
       reaches.filter((_, k) => meets[k] ||

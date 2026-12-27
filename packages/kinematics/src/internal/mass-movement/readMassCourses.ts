@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -66,8 +65,10 @@ export function readMassCourses(
     );
     const from: number = lasting[0]!.interval.start;
     const to: number = lasting[lasting.length - 1]!.interval.end;
-    const wants = group.wishes.map(
-      ({ second: asked, along, rank, weight, statement }) => {
+    type Along = AutoMovieKinematicsMassMovement.IAlong;
+    const wants: IMassCourse["wants"] = group.wishes.map(({
+      second: asked, along, rank, weight, statement,
+    }: AutoMovieKinematicsMassMovement.IWish): IMassCourse["wants"][number] => {
       const second: number = Math.min(Math.max(asked, from), to);
       if (second !== asked)
         findings.push(tellMass("range", asked, "A second inside the phases", `Statement ${statement} wants a place at ${asked} s, outside the phases. It is asked at ${second} s.`, "Ask for the phases that contain the second."));
@@ -75,13 +76,12 @@ export function readMassCourses(
         second,
         rank: rank ?? Infinity,
         weight,
-        along: along.map(({ direction, place }) => ({
-          direction: enter(direction),
-          place,
+        along: along.map((one: Along): Along => ({
+          ...one,
+          direction: enter(one.direction),
         })),
       };
-    },
-    );
+    });
 
     const stretches: IMassStretch[] = [];
     let carried: Pick<IMassStretch, "joins" | "pushes"> = { joins: [], pushes: [] };
@@ -119,7 +119,7 @@ export function readMassCourses(
         const end: number = cuts[part + 1]!;
         const middle: number = (begin + end) / 2;
         const holders: readonly number[] = holdersAt(number, middle);
-        const wanted: boolean = ((group.end !== null || group.repeats !== undefined) && end === to) || wants.some(
+        const wanted: boolean = (group.end !== null && end === to) || wants.some(
           ({ second }) => begin <= second && second <= end,
         );
         stretches.push({
@@ -137,19 +137,10 @@ export function readMassCourses(
         });
       }
     }
-    const turnBy = (degrees: number): ((vector: Vector) => Vector) => {
-      const angle: number = AutoMovieGeometryMath.radians(degrees);
-      const [c, s]: readonly [number, number] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
-      return ({ x, y, z }) => ({ x: c * x + s * z, y, z: c * z - s * x });
-    };
-    const { repeats } = group;
     return {
       stretches,
       start,
-      repeats: repeats
-        ? { turn: turnBy(repeats.turn), back: turnBy(-repeats.turn), shift: enter(repeats.shift) }
-        : null,
-      end: !group.end || repeats ? null : {
+      end: group.end && {
         place: enter(group.end.centre),
         rate: enter(group.end.velocity),
       },

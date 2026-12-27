@@ -18,9 +18,9 @@ import { coversSpan } from "./coversSpan";
  * and side.
  *
  * Only an answer that has met all it was asked is taken over, so nothing that a solve would tell
- * is lost. A span that keeps away from something near is solved by itself, because what stands near
- * is not compared. The next check looks at every copy like at a solve, and one that needs another
- * second than its source is solved as a whole.
+ * is lost. A span that moves something which has to keep away from another thing in its time is solved
+ * by itself, because what stands near is not compared. The next check looks at every copy like at a
+ * solve, and one that needs another second than its source is solved as a whole.
  *
  * @param start The movement without the corrections of these spans.
  * @param works The spans of a round. Those that were solved before stand among them.
@@ -34,8 +34,22 @@ export function sharedSolves(
   works: readonly ISpanWork[],
   { spans: asking, violations }: Pick<AutoMovieKinematicsBaseChecking.IChecked, "spans" | "violations">,
 ): (number: number, solved: readonly ISpanWork[]) => ISpanWork | null {
-  if (works.length < 2 || (start.gaps ?? []).length > 0) return () => null;
-  const { pieces } = start;
+  if (works.length < 2) return () => null;
+  const { pieces, gaps = [] } = start;
+  const held: Map<number, IAutoMovieResolvedPieces[]> = new Map();
+  if (gaps.length)
+    for (const piece of pieces) {
+      if (piece.holder < 0) continue;
+      const group = held.get(piece.body);
+      if (group) group.push(piece);
+      else held.set(piece.body, [piece]);
+    }
+  const keepsAway: readonly boolean[] = works.map(({ span }) => gaps.some((
+    { a, b, interval },
+  ) =>
+    interval.start <= span.interval.end && span.interval.start <= interval.end &&
+    [a, b].some(({ body }) => isMovedBy(span, body, held))));
+  if (keepsAway.filter((one) => !one).length < 2) return () => null;
   // A plan leaves out why a span is solved, and what counts beside its curves hangs on that.
   const spans: readonly IAutoMovieResolvedSpan[] = works.map(({ span }) => ({
     ...span,
@@ -50,7 +64,8 @@ export function sharedSolves(
 
   return (number, solved) => {
     const copy: AutoMovieKinematicsWorkSharing.ISource = shared.value[number]!;
-    if (copy.type === "own") return null;
+    if (copy.type === "own" || keepsAway[number]! || keepsAway[copy.span]!)
+      return null;
     const source: ISpanWork = solved[copy.span]!;
     const work: ISpanWork = works[number]!;
     const first: number = source.span.interval.start;
@@ -98,6 +113,25 @@ export function sharedSolves(
       copied: true,
     };
   };
+}
+
+/** Whether a span opens a body, or one that carries it in the time of the span. */
+function isMovedBy(
+  { unknowns, interval }: IAutoMovieResolvedSpan,
+  body: number,
+  held: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+): boolean {
+  const reached: Set<number> = new Set([body]);
+  for (const one of reached) {
+    if (unknowns.some((unknown) => unknown.body === one)) return true;
+    for (const piece of held.get(one) ?? [])
+      if (
+        piece.interval.start <= interval.end &&
+        interval.start <= piece.interval.end
+      )
+        reached.add(piece.holder);
+  }
+  return false;
 }
 
 /** Whether a solve has met all that it was asked. */

@@ -22,7 +22,8 @@ export function createKerb(
   params: AutoMovieArchetypeKerb.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeKerb.Affordance, Dimension> {
-  const form: AutoMovieArchetypeKerb.IForm = params.form ?? KERB_FORMS[params.kind];
+  const form: AutoMovieArchetypeKerb.IForm = params.form ??
+    KERB_FORMS[params.kind];
   const published: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     params.form === undefined ? KERB_BANDS[params.kind] : {};
   const { name, bedded } = form;
@@ -39,7 +40,12 @@ export function createKerb(
     : depth;
   const front = { part: name, align: { y: "max", z: "min" } } as const;
   const own: readonly Dimension[] = [
-    "height", "depth", "length", "mass", "batterWidth", "batterHeight",
+    "height",
+    "depth",
+    "length",
+    "mass",
+    "batterWidth",
+    "batterHeight",
     ...(bedded ? (["unitHeight"] as const) : []),
   ];
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {};

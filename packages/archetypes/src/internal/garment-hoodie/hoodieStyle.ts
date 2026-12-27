@@ -23,13 +23,22 @@ const SIDES = [
 ] as const;
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
-export function hoodieStyle(params: Hoodie.IParams, attachedWaist: boolean): IShirtStyle {
+export function hoodieStyle(
+  params: Hoodie.IParams,
+  attachedWaist: boolean,
+): IShirtStyle {
   const { pocket, stations, slider = GARMENT_FASTENERS.slider } = params;
   const pull = stations === undefined
     ? []
     : zipSite("zip", stations, {
         closure: "hood",
-        at: { type: "run", piece: "left.placket", run: "front", from: 0, to: 0.01 },
+        at: {
+          type: "run",
+          piece: "left.placket",
+          run: "front",
+          from: 0,
+          to: 0.01,
+        },
       });
   return {
     name: "hoodie",
@@ -71,7 +80,10 @@ export function hoodieStyle(params: Hoodie.IParams, attachedWaist: boolean): ISh
   };
 }
 
-function pocketLimits(params: Hoodie.IParams, pocket: Hoodie.IPocket): IAutoMovieGarmentLimit[] {
+function pocketLimits(
+  params: Hoodie.IParams,
+  pocket: Hoodie.IPocket,
+): IAutoMovieGarmentLimit[] {
   return [
       ...garmentLimits("pocket", pocket, ["height"], {
         above: 0,
@@ -97,7 +109,7 @@ function pocketLimits(params: Hoodie.IParams, pocket: Hoodie.IPocket): IAutoMovi
         reason: "the pocket lies between the hem and the armhole",
       },
       ...SIDES.flatMap(([side]) =>
-        ["hem", ...sideLevels(params).map(({ id }) => id)].map(
+        sideLevels(params).map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.width",
             value: pocket.width / 2,

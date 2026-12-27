@@ -34,7 +34,10 @@ export function prepareHumanNailTexels(
   factors: ArrayLike<number>,
 ): IHumanNailTexels | null {
   if (nail.vertices.length === 0) return null;
-  const [bedColor, edgeColor]: readonly (readonly [number, number, number])[] = [regions.nail!.rgb, regions.edge!.rgb];
+  const [bedColor, edgeColor]: readonly (readonly [number, number, number])[] = [
+    regions.nail!.rgb,
+    regions.edge!.rgb,
+  ];
   const plate: Uint8Array = new Uint8Array(nailPlaces.length);
   for (const { vertices } of [nail, edge])
     for (let i: number = 0; i < vertices.length; ++i) plate[vertices[i]!] = 1;

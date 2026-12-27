@@ -16,6 +16,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import { RIG_SHARE } from "./RIG_SHARE";
 import { coupledFollowers } from "./coupledFollowers";
+import { coverRow } from "./coverRow";
 import { nearestEdge } from "./nearestEdge";
 import { poseRow } from "./poseRow";
 import { sharedFollowers } from "./sharedFollowers";
@@ -61,10 +62,11 @@ export function rigRows(
       unit: AutoMovieStagingUnit,
       { value, lower, upper, limit }: Pick<IPoseRow, "value" | "lower" | "upper"> & { readonly limit: number },
       termsOf: (step: ArrayLike<number> | null) => readonly IFollower.ISlope[],
+      corner: boolean,
     ): void => {
-      const changeOf = (step: ArrayLike<number> | null): Float64Array => {
+      const changeOf = (terms: readonly IFollower.ISlope[]): Float64Array => {
         const row: Float64Array = new Float64Array(freedoms.length);
-        for (const { leader, slope } of termsOf(step)) {
+        for (const { leader, slope } of terms) {
           const unknown: number = columns[leader]!;
           if (unknown >= 0)
             row[unknown] = row[unknown]! + (slope *
@@ -72,10 +74,15 @@ export function rigRows(
         }
         return row;
       };
-      const change: Float64Array = changeOf(null);
-      const known: readonly IFollower.ISlope[] = rates === undefined
-        ? []
-        : termsOf(rates).filter(({ leader }): boolean => columns[leader]! < 0);
+      const terms = termsOf(null);
+      const change: Float64Array = changeOf(terms);
+      const drift: number | null = terms.every(({ leader }) => columns[leader]! >= 0)
+        ? 0
+        : rates && termsOf(rates).reduce((
+          sum: number,
+          { leader, slope },
+        ): number =>
+          columns[leader]! < 0 ? sum + (slope * rates[leader]!) / own(unit) : sum, 0);
       rows.push({
         ...plain,
         tolerance: own(unit),
@@ -84,6 +91,26 @@ export function rigRows(
         lower: lower / own(unit),
         upper: upper / own(unit),
         change,
+        ...(corner && { corner: {
+          body: body.body,
+          columns: terms.map(({ leader }) => columns[leader]!).filter((
+            column,
+          ) => column >= 0),
+          tangent: (sense: Float64Array, left: boolean) => {
+            // Choose the side in the direction away from the knot. A rate
+            // itself is always measured in the direction of increasing time.
+            const step = Float64Array.from(columns, (unknown, coordinate) => {
+              const speed = unknown < 0 ? (rates?.[coordinate] ?? 0) : sense[unknown]! * freedoms[unknown]!.scale;
+              return left ? -speed : speed;
+            });
+            const slopes = termsOf(step);
+            return {
+              change: changeOf(slopes),
+              drift: slopes.reduce((sum, { leader, slope }) =>
+                columns[leader]! < 0 ? sum + (slope * rates![leader]!) / own(unit) : sum, 0),
+            };
+          },
+        } }),
         along: (step: Float64Array): Float64Array | null => {
           const wanted: Float64Array = Float64Array.from(
             columns,
@@ -91,18 +118,14 @@ export function rigRows(
               ? 0
               : step[unknown]! * freedoms[unknown]!.scale),
           );
-          const other: Float64Array = changeOf(wanted);
+          const other: Float64Array = changeOf(termsOf(wanted));
           return other.every(
             (one: number, unknown: number): boolean => one === change[unknown],
           )
             ? null
             : other;
         },
-        drift: termsOf(null).every(
-          ({ leader }): boolean => columns[leader]! >= 0,
-        )
-          ? 0
-          : rates && known.reduce((sum: number, { leader, slope }): number => sum + (slope * rates[leader]!) / own(unit), 0),
+        drift,
         limit: {
           type: "limit",
           body: id,
@@ -113,7 +136,7 @@ export function rigRows(
       });
     };
     for (
-      const { follower, value, slopes, part } of
+      const { follower, value, slopes, part, corner } of
       [...coupledFollowers(body, values), ...sharedFollowers(body, values)]
     ) {
       const off: number = value - values[follower]!;
@@ -123,7 +146,7 @@ export function rigRows(
       ) => [
         { leader: follower, slope: 1 },
         ...slopes(step).map(({ leader, slope }): IFollower.ISlope => ({ leader, slope: -slope })),
-      ]);
+      ], corner);
     }
 
     for (const [index, coupling] of rig.couplings.entries()) {
@@ -134,17 +157,29 @@ export function rigRows(
         continue;
       const { coordinates, least, most } = coupling;
       const { value, slopes }: Room.IRigFollow = Room.sumOf(coupling, values);
-      add(rig.rig.couplings![index]!.id, "range", rig.coordinates[coordinates[0]!]!.unit, {
-        value,
-        lower: least - value,
-        upper: most - value,
-        limit: value - least <= most - value ? least : most,
-      }, (step) =>
-        slopes.map(({ leader, falling, growing }): IFollower.ISlope => ({ leader, slope: step !== null && step[leader]! > 0 ? growing : falling })));
+      add(
+        rig.rig.couplings![index]!.id,
+        "range",
+        rig.coordinates[coordinates[0]!]!.unit,
+        {
+          value,
+          lower: least - value,
+          upper: most - value,
+          limit: value - least <= most - value ? least : most,
+        },
+        (step) =>
+          slopes.map(
+            ({ leader, falling, growing }): IFollower.ISlope => ({
+              leader,
+              slope: step !== null && step[leader]! > 0 ? growing : falling,
+            }),
+          ),
+        slopes.some(({ falling, growing }) => falling !== growing),
+      );
     }
   }
 
-  for (const { number, body, part, ask, outline } of joints) {
+  for (const { number, body, part, ask, outline, cover } of joints) {
     const { id } = staging.bodies[bodies[body]!.body]!;
     const add = (row: IComparedRow, field: string): void => {
       const bound: number = row.value - row.asked.least <= row.asked.most - row.value
@@ -153,6 +188,7 @@ export function rigRows(
       rows.push(
         poseRow(freedoms, row, {
           statement: -1,
+          ask,
           limit: {
             type: "limit",
             body: id,
@@ -163,6 +199,11 @@ export function rigRows(
         }),
       );
     };
+    if (cover) {
+      const row = coverRow(scene, ask, cover, findings);
+      if (row) add(row, "on");
+      continue;
+    }
     measureHold(scene, ask, number, findings).forEach((row) =>
       add(row, outline === null ? "hold" : "on"),
     );

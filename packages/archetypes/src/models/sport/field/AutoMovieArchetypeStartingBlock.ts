@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_REFERENCE } from "../../../internal/track-apparatus/STARTING_BLOCK_REFERENCE";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
+import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createStartingBlockArchetype } from "../../../internal/track-apparatus/createStartingBlockArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The starting blocks a sprinter pushes off from. */
 export namespace AutoMovieArchetypeStartingBlock {
@@ -25,6 +28,8 @@ export namespace AutoMovieArchetypeStartingBlock {
    * across the foot. Each plate slides along the rail with its clamp, and pins
    * under the rail go into the track.
    *
+   * Use `detail: "high"` for a toothed rail, pointed spikes and ribbed rubber covers.
+   *
    * @param params The block's model and any setting the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
@@ -36,7 +41,12 @@ export namespace AutoMovieArchetypeStartingBlock {
     AutoMovieArchetypeStartingBlock.Affordance,
     AutoMovieArchetypeStartingBlock.Dimension
   > {
-    return createStartingBlockArchetype(params, seed);
+    const { detail, ...block } = params;
+    return dressModel(
+      createStartingBlockArchetype(block, seed),
+      detail,
+      TRACK_DRESSES.startingBlock,
+    );
   }
 
   /**
@@ -132,7 +142,10 @@ export namespace AutoMovieArchetypeStartingBlock {
    * The parameters: the block, and any setting fixed to a value inside its
    * band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** Colors in place of the authored ones, by part, as `#rrggbb`. */

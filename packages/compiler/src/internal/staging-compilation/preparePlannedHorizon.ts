@@ -8,9 +8,10 @@ import {
 } from "@automovie/kinematics";
 
 /**
- * Prepare leg-invariant horizon data once per leg so repeated per-step
- * `plannedHorizon` queries do not re-name moments or rescan choices, cycles,
- * static event statements, and stayed lock history on every step.
+ * Prepare what tells the earliest second of a leg at which the plan alone decides something,
+ * so that no step names the moments again or looks through the choices, cycles, events and locks.
+ *
+ * Its reader also tells whether something in the leg is known only from a drafted motion.
  */
 export function preparePlannedHorizon(props: {
   readonly staging: IAutoMovieResolvedStaging;
@@ -85,13 +86,16 @@ export function preparePlannedHorizon(props: {
   }
 
   return {
-    read({ timed, cut }): { readonly second: number; readonly hasDynamic: boolean } {
+    read(
+      { timed, cut },
+    ): { readonly second: number; readonly hasDynamic: boolean } {
       const { seconds } = timed.schedule;
       let second: number = horizon;
 
       const capAt = (known: number): void => {
         const value: number = seconds[known]!;
-        if (Number.isNaN(value)) return;
+        // It waits for something that has not come.
+        if (value === Infinity) return;
         const at: number = Math.max(leg.second, value);
         if (at < second) second = at;
       };

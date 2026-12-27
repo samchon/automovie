@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 /**
@@ -21,8 +22,11 @@ export function readTextRasterEdge(
   // Four times the picture's longer side: a text nearer than that is seen by a
   // part of a letter, whose edge may be soft.
   const most: number = Math.min(
-    2 ** Math.floor(Math.log2(limit)),
-    2 ** Math.ceil(Math.log2(4 * Math.max(viewport.width, viewport.height))),
+    AutoMovieGeometryMath.pow(2, 31 - Math.clz32(limit)),
+    AutoMovieGeometryMath.pow(
+      2,
+      32 - Math.clz32(4 * Math.max(viewport.width, viewport.height) - 1),
+    ),
   );
   const clip: THREE.Matrix4 = new THREE.Matrix4()
     .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -37,14 +41,20 @@ export function readTextRasterEdge(
     index: number,
   ): number => {
     const next: THREE.Vector4 = points[(index + 1) % points.length]!;
-    return Math.hypot(
+    return AutoMovieGeometryMath.hypot(
       ((next.x / next.w - point.x / point.w) * viewport.width) / 2,
       ((next.y / next.w - point.y / point.w) * viewport.height) / 2,
     );
   }));
   return Math.min(
     most,
-    Math.max(LEAST_EDGE, 2 ** Math.ceil(Math.log2(Math.max(longest, 1)))),
+    Math.max(
+      LEAST_EDGE,
+      AutoMovieGeometryMath.pow(
+        2,
+        32 - Math.clz32(Math.ceil(Math.min(longest, most)) - 1),
+      ),
+    ),
   );
 }
 

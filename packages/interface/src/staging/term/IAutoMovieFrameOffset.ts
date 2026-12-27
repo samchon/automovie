@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMov
 import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieFrameReference } from "./IAutoMovieFrameReference";
 import type { IAutoMovieScatter } from "./IAutoMovieScatter";
+import type { IAutoMovieStagingRotation } from "./IAutoMovieStagingRotation";
 
 /** A frame placed in another one by a fixed transform. */
 export interface IAutoMovieFrameOffset {
@@ -12,7 +13,7 @@ export interface IAutoMovieFrameOffset {
   readonly from: IAutoMovieFrameReference;
 
   /** This frame in `from`. */
-  readonly by: IAutoMovieRigidTransform;
+  readonly by: IAutoMovieFrameOffset.ITransform;
 
   /**
    * A further shift along the axes of `from`, metres, for lengths that depend on
@@ -24,6 +25,12 @@ export interface IAutoMovieFrameOffset {
   readonly scatter?: IAutoMovieScatter;
 }
 export namespace IAutoMovieFrameOffset {
+  /** A placement with its axes expressed in the enclosing frame. */
+  export interface ITransform extends IAutoMovieRigidTransform {
+    /** Attitude read before the optional scatter. */
+    rotation: IAutoMovieStagingRotation;
+  }
+
   /** A shift by axis. An absent one is 0. */
   export interface IShift {
     /** Along `+X`. */

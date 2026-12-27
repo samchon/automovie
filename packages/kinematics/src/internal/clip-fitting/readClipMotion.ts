@@ -22,9 +22,7 @@ export function readClipMotion(
       kind: "swing-x" | "swing-y" | "twist",
       axis: IAutoMovieVector3,
     ): IClipMotion.ITurn => ({
-      coordinate: rig.coordinates.findIndex(
-        (one) => one.link === link && one.motion === kind,
-      ),
+      coordinate: first + (kind === "swing-x" ? 0 : kind === "swing-y" ? 1 : 2),
       axis,
       spare: false,
     });
@@ -32,6 +30,7 @@ export function readClipMotion(
       link,
       frame,
       ball: true,
+      limits: motion,
       slides: [],
       turns: [
         turn("swing-x", motion.side),

@@ -29,7 +29,8 @@ export function humanHumanoid(
         centres.set(name, station.position);
         const next = line.stations[index + 1];
         // A path ends at the next joint or at a measured tip, which no joint names.
-        if (next?.joints.length === 0 && !named.has(next.id)) tips.set(name, next.position);
+        if (next?.joints.length === 0 && !named.has(next.id))
+          tips.set(name, next.position);
       }
   const carriers = new Map<AutoMovieHumanJointName, string>();
   const pivots = new Map<string, IAutoMovieVector3>();
@@ -72,6 +73,7 @@ function slot(
   ancestor: string | null,
 ): string {
   if (bone in HUMAN_RIDING_JOINTS)
-    return (HUMAN_RIDING_JOINTS[bone as keyof typeof HUMAN_RIDING_JOINTS] ?? ancestor)!;
+    return (HUMAN_RIDING_JOINTS[bone as keyof typeof HUMAN_RIDING_JOINTS] ??
+      ancestor)!;
   return bone;
 }

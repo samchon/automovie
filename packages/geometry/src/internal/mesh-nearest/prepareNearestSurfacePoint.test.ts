@@ -136,3 +136,18 @@ describe("prepareNearestSurfacePoint", (): void => {
     assert.equal(prepareNearestSurfacePoint([], [])([0, 0, 0]), null);
   });
 });
+
+test("the previous witness yields to an earlier tie, a new facing limit and a changed surface", () => {
+  const vertices = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 1, 2, 1, 0, 2];
+  const indices = [0, 1, 2, 3, 4, 5];
+  const read = prepareNearestSurfacePoint(vertices, indices);
+  assert.equal(read([0.25, 0.25, 2])?.triangle, 1);
+  assert.equal(read([0.25, 0.25, 1])?.triangle, 0);
+  assert.equal(read([0.25, 0.25, 0], { facing: { normal: [0, 0, -1], cosine: 1 } })?.triangle, 1);
+  assert.equal(read([0.25, 0.25, 3], { within: 0.5 }), null);
+  vertices[2] = 4;
+  vertices[5] = 4;
+  vertices[8] = 4;
+  assert.equal(prepareNearestSurfacePoint(vertices, indices)([0.25, 0.25, 0])?.distance, 2);
+  assert.equal(read([0.25, 0.25, 0])?.distance, 0);
+});

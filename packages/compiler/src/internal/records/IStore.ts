@@ -7,7 +7,7 @@ import type { ISharedStore } from "./ISharedStore";
 
 /** Everything that a session keeps between its requests. */
 export interface IStore {
-  /** Bytes. Infinity: nothing is dropped until the session closes. */
+  /** Bytes beyond which only the answers of the last request stay. Infinity: each stays as long as its owner. */
   readonly capacity: number;
   readonly observe?: IAutoMovieCompilerExecution.Observe;
 
@@ -25,7 +25,7 @@ export interface IStore {
   /** The records by their address. */
   readonly records: Map<string, IRecord>;
 
-  /** The further versions of an address that the last request for it used. All of them read nothing. */
+  /** The further versions of an address that the last two requests for it used. */
   readonly beside: Map<string, Set<IRecord>>;
 
   /** Plain answers indexed until their last charged owner is released. */
@@ -49,9 +49,9 @@ export interface IStore {
   stamps: number;
   requests: number;
 
-  /** The queue of answers that may be dropped, and where the hand stands in it. */
-  newest?: IRecord;
-  oldest?: IRecord;
-  hand?: IRecord;
-  queued: number;
+  /** The number of the last request before the present edition of the declarations, and before the one before it. */
+  editions: { readonly before: number; readonly present: number };
+
+  /** Whether declarations have gone since the last request, so that their answers go behind the next one. */
+  isEdited: boolean;
 }

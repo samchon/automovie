@@ -18,6 +18,7 @@ export namespace AutoMovieArchetypeAshtray {
    *
    * The `edge` and supported `inside` face `+Y`. The `body` pinches across floor
    * thickness from below, toward `-Y`. A cigarette lies in a notch of the rim.
+   * Use `detail: "high"` for its foot ring and the melted edge of its rim.
    *
    * @param params Optional scene ID, a complete glass ashtray model or a
    *   specimen's own sizes, and build. The default ID is `ashtray`.

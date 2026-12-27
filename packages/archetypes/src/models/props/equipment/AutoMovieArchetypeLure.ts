@@ -4,10 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LURE_BUILD } from "../../../internal/handheld-accessories/LURE_BUILD";
 import { LURE_COLORS } from "../../../internal/handheld-accessories/LURE_COLORS";
+import { LURE_DRESS } from "../../../internal/handheld-accessories/LURE_DRESS";
 import { LURE_UNITS } from "../../../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../../../internal/handheld-accessories/createLureArchetype";
+import { drawLureBody } from "../../../internal/handheld-accessories/drawLureBody";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a fishing plug with a diving lip and two treble hooks. */
 export namespace AutoMovieArchetypeLure {
@@ -17,6 +21,9 @@ export namespace AutoMovieArchetypeLure {
    * a rod's tip and drawn back through the water.
    *
    * It lies at the origin along `+Z`, the eye at its front end.
+   *
+   * Use `detail: "high"` to show the curved body with its eyes, the spoon of the lip and
+   * the barbed points.
    *
    * @param params Measured dimensions in metres and mass in kilograms.
    * @param seed Optional draw identity.
@@ -29,7 +36,11 @@ export namespace AutoMovieArchetypeLure {
     AutoMovieArchetypeLure.Affordance,
     AutoMovieArchetypeLure.Dimension
   > {
-    return createLureArchetype(params, seed);
+    const { detail, ...lure } = params;
+    const model = createLureArchetype(lure, seed);
+    return dressModel(model, detail, LURE_DRESS, () =>
+      drawLureBody(model.parts),
+    );
   }
 
   /**
@@ -103,7 +114,8 @@ export namespace AutoMovieArchetypeLure {
   export interface IParams
     extends
       Record<"length" | "mass" | "thickness", number>,
-      Partial<Record<"hook" | "lip" | "wire", number>> {
+      Partial<Record<"hook" | "lip" | "wire", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;

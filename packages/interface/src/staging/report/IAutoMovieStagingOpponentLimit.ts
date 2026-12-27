@@ -16,4 +16,7 @@ export interface IAutoMovieStagingOpponentLimit {
 
   /** The limit. */
   readonly limit: IAutoMovieQuantity;
+
+  /** What is asked of it at the least, in the unit of the limit. Absent, it is not known. */
+  readonly asked?: IAutoMovieQuantity;
 }

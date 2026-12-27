@@ -9,10 +9,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
-import { SCARF_LOOK } from "./SCARF_LOOK";
-import { SCARF_UNITS } from "./SCARF_UNITS";
 import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { SCARF_LOOK } from "./SCARF_LOOK";
+import { SCARF_UNITS } from "./SCARF_UNITS";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
 type Affordance = AutoMovieArchetypeScarf.Affordance;

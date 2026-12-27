@@ -74,7 +74,11 @@ export function declareCarWipers(l: ICarLayout): ICarGroup {
           {
             id: `${id}-blade`,
             radius: blade.radius,
-            from: on(across, blade.gap + blade.radius, scaled(blade.from, length)),
+            from: on(
+              across,
+              blade.gap + blade.radius,
+              scaled(blade.from, length),
+            ),
             to: on(across, blade.gap + blade.radius, length),
             ...l.looks.dark,
           },

@@ -168,6 +168,27 @@ test("reports undeclared fields, unpaired sites and invalid JSON, and reads ever
   }
 });
 
+test.each(["raw", "auto"] as const)("an overflowing decimal in %s input leaves other observations and a reusable identity", (format) => {
+  const source = createHumanParameterExample();
+  const parameters = { ...source, body: { anatomy: { ...source.body.anatomy, hipForward: -31, cervicaleForward: Number.MAX_VALUE } } };
+  const text = JSON.stringify(format === "raw" ? parameters : { schema: 2, parameters })
+    .replace('"hipForward":-31', '"hipForward":-1e309').replace('"length":185', '"length":1e309');
+  const read = AutoMovieHumanParameters.decode(text, format);
+  assert.equal(read.success, false);
+  assert.ok(read.value);
+  const base = format === "raw" ? "$" : "$.parameters";
+  assert.deepEqual(read.errors.map(({ kind, path, reason }) => [kind, path, reason]), [
+    ["measurement", base + ".body.anatomy.hipForward", "Observation outside its declared domain."],
+    ["measurement", base + ".head.length", "Observation outside its declared domain."],
+  ]);
+  assert.equal(read.value.parameters.body.anatomy.hipForward, undefined);
+  assert.equal(read.value.parameters.body.anatomy.cervicaleForward, Number.MAX_VALUE);
+  assert.ok(read.value.parameters.head.length > 0);
+  const again = AutoMovieHumanParameters.decode(read.value.identity, "auto");
+  assert.ok(again.success);
+  assert.equal(again.value.identity, read.value.identity);
+});
+
 test("checks unaffected observations through missing groups before sorted unknown fields", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   const text: string = JSON.stringify({

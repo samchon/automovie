@@ -50,7 +50,11 @@ export function measureRecoveryPhotoSensitivity(
 ): IAutoMovieResult<IRecoveryPhotoSensitivity, IAutoMovieRecoveryError, IRecoveryPhotoSensitivity | null> {
   const found: IAutoMovieRecoveryError.IAdmission[] = [];
   /** The positive value, or null where it is unknown or has no meaning. */
-  function known(value: number | null, path: string, name: string): number | null {
+  function known(
+    value: number | null,
+    path: string,
+    name: string,
+  ): number | null {
     if (value === null) return null;
     return settleRecoverySettings({ [name]: value }, path, [name], found, { [name]: UNKNOWN })[name] ??
       null;
@@ -59,7 +63,8 @@ export function measureRecoveryPhotoSensitivity(
     screen(
       design,
       radii.map((radius: number | null, i: number): number | null =>
-        known(radius, "$input.radii", String(i))),
+        known(radius, "$input.radii", String(i)),
+      ),
       known(threshold, "$input", "threshold"),
       settleRecoverySettings(
         budget,

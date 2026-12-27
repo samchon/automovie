@@ -1,10 +1,10 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerReader,
+  IAutoMovieFluidFeatureFrame,
   IAutoMovieFluidSurface,
   IAutoMovieLowerFluidFeature,
   IAutoMovieResult,
-  IAutoMovieFluidFeatureFrame,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFluidDropsObject } from "../../scene/geometry/IAutoMovieRenderFluidDropsObject";

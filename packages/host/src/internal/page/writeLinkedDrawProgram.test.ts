@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 import { isProductionLinked } from "./isProductionLinked";
@@ -76,6 +75,58 @@ describe("writeLinkedDrawProgram", () => {
     });
   });
 
+  test("takes a kept bundle until a file that it was made from changes, comes or goes", () => {
+    withProduction(true, (production: string): void => {
+      const module: string = path.join(production, "src", "subjects.ts");
+      const source: string = path.join(production, "..", "dragon-body", "index.ts");
+      const settings: string = path.join(production, "..", "dragon-body", "tsconfig.json");
+      fs.mkdirSync(path.dirname(module));
+      for (const file of [module, source]) fs.writeFileSync(file, "export {};\n");
+      /** Bundle again only where no earlier bundle was taken, as Vite does, five seconds after the last edit. */
+      const run = (): string => {
+        const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 5000);
+        try {
+          const program: ILinkedDrawProgram = write(production);
+          if (!fs.existsSync(program.cacheDir)) {
+            fs.mkdirSync(program.cacheDir);
+            program.keep([module, source, path.join(packagesOf(production), program.name, "index.js")]);
+          }
+          program.remove();
+          return program.name;
+        } finally {
+          clock.mockRestore();
+        }
+      };
+      const first: string = run();
+      assert.equal(run(), first);
+      const changes: readonly (() => void)[] = [
+        (): void => fs.writeFileSync(source, "export default 1;\n"),
+        (): void => fs.writeFileSync(settings, "{}"),
+        (): void => fs.rmSync(settings),
+      ];
+      let last: string = first;
+      for (const change of changes) {
+        change();
+        const next: string = run();
+        assert.notEqual(next, last);
+        assert.equal(run(), next);
+        last = next;
+      }
+    });
+  });
+
+  test("gives up a bundle whose files changed while it was made", () => {
+    withProduction(true, (production: string): void => {
+      const module: string = path.join(production, "src", "subjects.ts");
+      fs.mkdirSync(path.dirname(module));
+      const program: ILinkedDrawProgram = write(production);
+      fs.writeFileSync(module, "export {};\n");
+      program.keep([module]);
+      program.remove();
+      assert.deepEqual(fs.readdirSync(packagesOf(production)), []);
+    });
+  });
+
   test("tells a linked package of any author from an installed one", () => {
     for (const linked of [true, false])
       withProduction(linked, (production: string): void => {
@@ -85,15 +136,25 @@ describe("writeLinkedDrawProgram", () => {
 
   test("removes the programs of ended processes and keeps those of running ones", () => {
     withProduction(true, (production: string): void => {
-      const ended: number = spawnSync(process.execPath, ["--version"]).pid;
       const packages: string = packagesOf(production);
-      const running: ILinkedDrawProgram = write(production);
-      fs.mkdirSync(path.join(packages, `draw-program-${ended}-killed`));
-      const next: ILinkedDrawProgram = write(production);
-      assert.deepEqual(
-        fs.readdirSync(packages).sort(),
-        [running.name, next.name].sort(),
-      );
+      const mine: ILinkedDrawProgram = write(production);
+      const [ended, running]: [string, string] = ["draw-program-11-killed", "draw-program-22-working"];
+      for (const name of [ended, running]) fs.mkdirSync(path.join(packages, name));
+      // The system knows every process but the eleventh.
+      const kill = vi.spyOn(process, "kill").mockImplementation((pid: number): true => {
+        if (pid === 11) throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
+        return true;
+      });
+      try {
+        const next: ILinkedDrawProgram = write(production);
+        assert.deepEqual(
+          fs.readdirSync(packages).sort(),
+          [running, mine.name, next.name].sort(),
+        );
+        assert.ok(kill.mock.calls.every(([, signal]): boolean => signal === 0));
+      } finally {
+        kill.mockRestore();
+      }
     });
   });
 });

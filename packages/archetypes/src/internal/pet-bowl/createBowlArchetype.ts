@@ -6,17 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
-import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { circlePoints } from "../contact-surfaces/circlePoints";
 import { touching } from "../contact-surfaces/touching";
 import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
-
-type Dimension = AutoMovieArchetypePetBowl.Dimension;
-type Affordance = AutoMovieArchetypePetBowl.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** A hollow weighted floor bowl on a separate rubber foot ring. */
 export function createBowlArchetype(
@@ -167,14 +161,17 @@ export function createBowlArchetype(
       aperture: wallThickness,
       // The whole rim, whose middle lies behind this place on it.
       surface: {
-        type: "line",
-        points: circlePoints<Dimension>(rimRadiusCentre, 24).map(({ x, z }) => ({
-          x,
-          y: scaled<Dimension>(-1, rimTube),
-          z: difference<Dimension>(z, rimRadiusCentre),
-        })),
-        closed: true,
-        radius: rimTube,
+        type: "round",
+        radius: rimRadiusCentre,
+        thickness: wallThickness,
+        frame: {
+          position: {
+            x: 0,
+            y: scaled<Dimension>(-1, rimTube),
+            z: scaled<Dimension>(-1, rimRadiusCentre),
+          },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
       },
     },
     {
@@ -247,3 +244,7 @@ export function createBowlArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypePetBowl.Dimension;
+type Affordance = AutoMovieArchetypePetBowl.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

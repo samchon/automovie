@@ -27,9 +27,10 @@ export function createSackLoad(
   const far = scaled(0.5, depth);
   /** The sack across at one place of a rounded end, degrees round from its flat face. */
   const section = (end: 1 | -1, turn: number) => {
-    const angle = (turn * Math.PI) / 180;
-    const x = scaled(end, difference(scaled(0.5, length), edge * (1 - Math.sin(angle))));
-    const cut = edge * (1 - Math.cos(angle));
+    const left = (part: "sin" | "cos") =>
+      scaled<Dimension>(edge, difference(1, { function: part, of: turn }));
+    const x = scaled(end, difference(scaled(0.5, length), left("sin")));
+    const cut = left("cos");
     const high = difference<Dimension>(scaled(0.5, height), cut);
     const low = scaled(-1, high);
     return [
@@ -53,6 +54,8 @@ export function createSackLoad(
       {
         id: "sack",
         shape: {
+          // @todo Extrude four round corners along the depth once an engine bend can run
+          // along an extrusion's outline. Its course runs along the depth today.
           type: "loft",
           outer: [
             ...[90, 60, 30, 0].map((turn) => section(-1, turn)),

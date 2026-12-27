@@ -6,31 +6,39 @@ import type {
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 
-/**
- * Whether one declaration is a dressing that is laid on the body of another one.
- *
- * A skin and the figure under it are one body, so a dressing on either is worn by both.
- */
-export function isWornBy(
-  context: IAutoMovieCompilerQueryContext,
-  dressing: IDeclarationKey,
-  body: IDeclarationKey,
-): boolean {
-  if (dressing.target !== "dressing") return false;
-  const wearer: IDeclarationKey | null = keyOf(
-    context.member("dressing", dressing.id, dressing.scope)?.field("wearer")?.value,
-    dressing,
-  );
-  return wearer !== null && nameOf(figureOf(context, wearer)) === nameOf(figureOf(context, body));
-}
+/** Read the wearer and the underlying figure once per declared name in this query. */
+export function isWornBy(context: IAutoMovieCompilerQueryContext) {
+  const figures = new Map<string, string>();
+  const wearers = new Map<string, string | null>();
+  return { figure, wearer };
 
-/** The figure of a skin, and any other declaration itself. */
-function figureOf(
-  context: IAutoMovieCompilerQueryContext,
-  key: IDeclarationKey,
-): IDeclarationKey {
-  if (key.target !== "skin") return key;
-  return keyOf(context.member("skin", key.id, key.scope)?.field("human")?.value, key) ?? key;
+  function figure(body: IDeclarationKey): string {
+    const name: string = nameOf(body);
+    if (body.target !== "skin") return name;
+    const known = figures.get(name);
+    if (known !== undefined) return known;
+    const human = keyOf(
+      context.member("skin", body.id, body.scope)?.field("human")?.value,
+      body,
+    );
+    const result: string = human === null ? name : nameOf(human);
+    figures.set(name, result);
+    return result;
+  }
+
+  function wearer(dressing: IDeclarationKey): string | null {
+    if (dressing.target !== "dressing") return null;
+    const name: string = nameOf(dressing);
+    const known = wearers.get(name);
+    if (known !== undefined) return known;
+    const worn = keyOf(
+      context.member("dressing", dressing.id, dressing.scope)?.field("wearer")?.value,
+      dressing,
+    );
+    const result = worn === null ? null : figure(worn);
+    wearers.set(name, result);
+    return result;
+  }
 }
 
 /** Name what a declaration uses, or `null` for one without a name, such as a stated surface. */
@@ -46,7 +54,11 @@ function keyOf(
 }
 
 function nameOf({ target, id, scope = [] }: IDeclarationKey): string {
-  return JSON.stringify([target, id, scope.map((owner) => [owner.type, owner.id])]);
+  return JSON.stringify([
+    target,
+    id,
+    scope.map((owner) => [owner.type, owner.id]),
+  ]);
 }
 
 /** What stands where a declaration uses another one: a reference, or the declaration itself. */

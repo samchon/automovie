@@ -25,6 +25,7 @@ export async function loadBrowserFonts(props: {
   files: ReadonlyMap<string, Uint8Array>;
   sources: readonly IAutoMovieFontSource[];
   owned: { dispose(): void }[];
+  load?: (family: string, bytes: Uint8Array) => Promise<{ dispose(): void }>;
 }): Promise<{
   families: Map<string, string>;
   errors: IAutoMovieConstraintError[];
@@ -36,34 +37,40 @@ export async function loadBrowserFonts(props: {
     typeof document === "undefined"
       ? (globalThis as Partial<FontFaceSource>)
       : document;
-  if (held === undefined || typeof FontFace === "undefined")
+  if (!props.load && (held === undefined || typeof FontFace === "undefined"))
     return { families, errors };
-  await Promise.all(
-    [...props.ids].map(async (id: string): Promise<void> => {
-      const bytes: Uint8Array | undefined = props.files.get(id);
-      if (bytes === undefined) return;
-      const family: string = `automovie-shot-font-${++count}`;
-      try {
-        const face: FontFace = new FontFace(family, Uint8Array.from(bytes));
-        await face.load();
-        props.owned.push({ dispose: (): void => void held.delete(face) });
-        held.add(face);
-        families.set(id, family);
-      } catch (error) {
-        const index: number = props.sources.findIndex(
-          (source: IAutoMovieFontSource): boolean => source.id === id,
-        );
-        errors.push(
-          fontSourceFinding(
-            `$input.shot.fonts[${index}]`,
-            id,
-            "A font file that the browser can set text with.",
-            `The browser does not take the font "${id}": ${error instanceof Error ? error.message : String(error)}`,
-            "Use a font file that keeps to the format.",
-          ),
-        );
-      }
-    }),
-  );
+  const load = props.load ?? (async (family: string, bytes: Uint8Array) => {
+    const face: FontFace = new FontFace(family, Uint8Array.from(bytes));
+    await face.load();
+    held!.add(face);
+    return { dispose: (): void => void held!.delete(face) };
+  });
+  // The text engine may finish in any order. Publish in request order.
+  const loaded = await Promise.all([...props.ids].map(async (id: string) => {
+    const bytes = props.files.get(id);
+    if (bytes === undefined) return null;
+    const family: string = `automovie-shot-font-${++count}`;
+    try {
+      return { id, family, face: await load(family, bytes) };
+    } catch (error) {
+      const index: number = props.sources.findIndex(
+        (source: IAutoMovieFontSource): boolean => source.id === id,
+      );
+      return fontSourceFinding(
+        `$input.shot.fonts[${index}]`,
+        id,
+        "A font file that the browser can set text with.",
+        `The browser does not take the font "${id}": ${error instanceof Error ? error.message : String(error)}`,
+        "Use a font file that keeps to the format.",
+      );
+    }
+  }));
+  for (const item of loaded) {
+    if (!item) continue;
+    if ("face" in item) {
+      props.owned.push(item.face);
+      families.set(item.id, item.family);
+    } else errors.push(item);
+  }
   return { families, errors };
 }

@@ -188,18 +188,31 @@ export function bakeHumanSkinMarks(
         blue0 *= local[2];
       }
       const red: number = lastLipped
-        ? (row !== undefined ? row.readLip(x, t, weights, lip!) : lip!.weigh(t, weights))
+        ? row !== undefined
+          ? row.readLip(x, t, weights, lip!)
+          : lip!.weigh(t, weights)
         : 0;
       const deep: number = lastPored
-        ? (row !== undefined ? row.readPore(x, t, weights, red, pores!) : pores!.depth(t, weights, red))
+        ? row !== undefined
+          ? row.readPore(x, t, weights, red, pores!)
+          : pores!.depth(t, weights, red)
         : 0;
       if (!touched && red === 0 && deep <= 0) continue;
       if (red > 0) {
         const pigment: number = lip!.detail(t, weights)[1];
         const shade: number = -red * pigment;
-        red0 *= (1 - red * (1 - vermilion0)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt0));
-        green0 *= (1 - red * (1 - vermilion1)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt1));
-        blue0 *= (1 - red * (1 - vermilion2)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt2));
+        red0 *=
+          (1 -
+          red * (1 -
+          vermilion0)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt0));
+        green0 *=
+          (1 -
+          red * (1 -
+          vermilion1)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt1));
+        blue0 *=
+          (1 -
+          red * (1 -
+          vermilion2)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt2));
       }
       if (deep !== 0) {
         red0 *= AutoMovieGeometryMath.exp(-deep * hollow0);

@@ -26,6 +26,15 @@ export function readTriangleConnectivity(
   )
     return before;
   const triangles: Uint32Array = new Uint32Array(end - start);
-  for (let i: number = start; i < end; ++i) triangles[i - start] = index?.getX(i) ?? i;
-  return { index, array, version, start, end, connectivity: prepareTriangleConnectivity(triangles) };
+  for (let i: number = start; i < end; ++i)
+    triangles[i -
+    start] = index?.getX(i) ?? i;
+  return {
+    index,
+    array,
+    version,
+    start,
+    end,
+    connectivity: prepareTriangleConnectivity(triangles),
+  };
 }

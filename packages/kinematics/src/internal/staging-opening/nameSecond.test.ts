@@ -5,9 +5,10 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
+import { neverComes } from "../test/trial/neverComes";
 import { timeStaging } from "../test/trial/timeStaging";
 import { nameSecond } from "./nameSecond";
-import { prepareSecondNamer } from "./prepareSecondNamer";
+import { prepareMomentKey } from "./prepareMomentKey";
 
 const stage = (middle: number, end: number): ITimed =>
   timeStaging({
@@ -17,6 +18,23 @@ const stage = (middle: number, end: number): ITimed =>
 
 describe("The name of a second", (): void => {
   const [slow, fast]: readonly ITimed[] = [stage(2, 8), stage(1, 3)];
+
+  test("shared and nested shares name each ancestor once across renumbering", () => {
+    const key = (depth: number, skip: number, share: number): string => {
+      const first = slow!.staging.moments[0]!;
+      const moments = Array.from({ length: skip }, () => first);
+      moments.push({ ...first, statement: { path: ['a"b', "x/y"], passes: [0] } }, slow!.staging.moments[1]!);
+      for (let i = 0; i < depth; ++i)
+        moments.push({ ...first, between: { from: moments.length - 2, to: moments.length - 1, share } });
+      return prepareMomentKey({ moments, durations: [] })(moments.length - 1);
+    };
+    for (const n of [32, 64]) {
+      const known = key(n, 0, 0.5);
+      assert.equal(known, key(n, 3, 0.5));
+      assert.notEqual(known, key(n, 0, 0.25));
+      assert.ok(known.length < n * 60);
+    }
+  });
 
   test("a moment has one name in every tempo", (): void => {
     for (const [one, other] of [[0, 0], [2, 1], [8, 3]] as const) assert.equal(nameSecond(slow!, one), nameSecond(fast!, other));
@@ -31,66 +49,34 @@ describe("The name of a second", (): void => {
     assert.equal(new Set([0, 1, 2, 3.5, 5, 8, 9].map((second) => nameSecond(slow!, second))).size, 7);
   });
 
-  test("Rank #8: prepareSecondNamer builds momentKeys once for 64 queries (32 targets + 32 plan groups) with bit-identical names and tie order", (): void => {
-    // 32 moments including exact ties (m4/m5 at 1.0, m10/m11 at 2.5) and spread timestamps.
-    const statements = Array.from({ length: 32 }, (_, i) => {
-      const t: number =
-        i === 5 ? 1.0 : i === 11 ? 2.5 : i * 0.25;
-      return momentAt(`m${i}`, t);
-    });
-    const base: ITimed = timeStaging({
-      ...TRIAL_SETTING,
-      id: "many-moments",
-      end: atMoment("m31"),
-      bodies: [],
-      statements,
-    });
-    // Include an unreached NaN moment to confirm NaN moments are skipped identically.
-    const secondsWithNan: Float64Array = base.schedule.seconds.slice();
-    secondsWithNan[secondsWithNan.length - 1] = Number.NaN;
-    const schedule = { ...base.schedule, seconds: secondsWithNan };
+  test("a play prepares its clock once and gives ties their first declaration", () => {
+    const replay: NonNullable<ITimed["replay"]> = { now: { spans: [], targets: [], folds: [] } };
+    let visits = 0;
+    const timed = { ...slow!, replay, staging: { ...slow!.staging, durations: slow!.staging.durations.map((one) => ({
+      ...one, get from() { ++visits; return one.from; },
+    })) } };
+    for (const second of [8, 2, 0, 2, 1, 3, 4]) assert.equal(nameSecond(timed, second), nameSecond(slow!, second));
+    assert.equal(visits, timed.staging.durations.length);
+    assert.equal(nameSecond({ ...fast!, replay }, 1), nameSecond(fast!, 1));
+    const seconds = timed.schedule.seconds.map(() => 0);
+    assert.equal(nameSecond({ ...timed, schedule: { ...timed.schedule, seconds } }, 0), nameSecond(slow!, 0));
+  });
 
-    let momentKeyBuilds: number = 0;
-    const instrumentedStaging = {
-      ...base.staging,
-      get durations() {
-        ++momentKeyBuilds;
-        return base.staging.durations;
-      },
+  test("only the moments around it are named, and one that never comes names none", (): void => {
+    const never = neverComes("never");
+    const reads = (count: number): number => {
+      const timed: ITimed = timeStaging({
+        ...TRIAL_SETTING, id: "many", end: atMoment(`m${count - 1}`), bodies: [never.body],
+        statements: [...Array.from({ length: count }, (_, index) => momentAt(`m${index}`, index)), never.event],
+      });
+      let sides: number = 0;
+      const moments = timed.staging.moments.map((one) => ({ ...one, get side() { ++sides; return one.side; } }));
+      const name: string = nameSecond({ ...timed, staging: { ...timed.staging, moments } }, 1.5);
+      assert.ok(name.includes("m1") && name.includes("m2") && !name.includes("never"), name);
+      return sides;
     };
-    const timed = { staging: instrumentedStaging, schedule };
-
-    const namer = prepareSecondNamer(timed);
-    assert.equal(
-      momentKeyBuilds,
-      1,
-      "prepareSecondNamer must construct momentKeys exactly once",
-    );
-
-    // 32 target seconds (exact hits, ties, before-start, after-end) + 32 plan-group interior seconds.
-    const queries: readonly number[] = [
-      ...Array.from({ length: 32 }, (_, i) =>
-        i === 0 ? -0.5 : i === 31 ? 12.0 : i * 0.25,
-      ),
-      ...Array.from({ length: 32 }, (_, i) => i * 0.25 + 0.073),
-    ];
-    assert.equal(queries.length, 64);
-
-    const preparedNames: readonly string[] = queries.map((q) => namer(q));
-    assert.equal(
-      momentKeyBuilds,
-      1,
-      "64 prepared queries must trigger 0 additional momentKeys constructions",
-    );
-
-    const referenceTimed = { staging: base.staging, schedule };
-    for (let i: number = 0; i < queries.length; ++i) {
-      const q: number = queries[i]!;
-      assert.equal(
-        preparedNames[i],
-        nameSecond(referenceTimed, q),
-        `query ${i} (${q} s) must match uncached nameSecond bit-for-bit`,
-      );
-    }
+    const few: number = reads(4);
+    assert.ok(few > 0);
+    assert.equal(reads(32), few);
   });
 });

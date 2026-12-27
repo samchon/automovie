@@ -63,7 +63,7 @@ function jumpsuit(
   const top: G.IBlock = Shirt.block({
     sleeveless: true, closed: true, left: { shoulder: 0.19 },
     chest: even(0.23), chestEase: even(0.02), hip: params.waist, hipEase: params.waistEase,
-    levels: [], torso, depth: 0.19, slope: 13, halfNeck: 0.075,
+    levels: [], torso, depth: 0.19, slope: { front: 13, back: 13 }, halfNeck: 0.075,
     frontDrop: 0.09, backDrop: 0.025, placket: 0.015,
     density: params.density, segments: 8, allowance: { seam: 0.01, neck: 0.01, hem: 0.01 },
   }, { id: "top", attachedWaist: true });
@@ -127,7 +127,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
   it("cuts the outseam above the seat as long as the wearer's side", (): void => {
     for (const side of [0.175, 0.185]) {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, side }));
-      assert.ok(cut.success, JSON.stringify(cut));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
       for (const id of ["leftBack", "rightBack"]) {
         const { points } = cut.value.pattern.panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "outseam.hip")!;
         const length: number = points.slice(1).reduce((sum, b, i) =>
@@ -249,7 +249,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
       ["fly.0", "fly.1"],
     );
     const buttoned = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.3, 0.65], slider: null }));
-    assert.ok(buttoned.success, JSON.stringify(buttoned));
+    assert.ok(buttoned.success, buttoned.success ? "" : JSON.stringify(buttoned));
     assert.deepEqual(buttoned.value.solids!.map(({ id }) => id), ["waistButton", "flyButton0", "flyButton1"]);
     // It takes nothing from the cut.
     assert.equal(cut.value.solution["left.front.turn"], sewn.value.solution["left.front.turn"]);
@@ -262,7 +262,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     const plain: string[] = ["frontWaistband", "leftHem", "rightHem"];
     const sites = (pockets: AutoMovieArchetypeTrousers.IPockets): string[] => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
-      assert.ok(cut.success, JSON.stringify(cut));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
       return cut.value.sites.map(({ id }) => id).sort();
     };
     assert.deepEqual(sites({ front: true, back: true }), [...plain, "backLeftPocket", "backRightPocket", "frontLeftPocket", "frontRightPocket"].sort());
@@ -273,7 +273,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
   it("hangs bags as long as the author states", (): void => {
     const depths = (pockets: AutoMovieArchetypeTrousers.IPockets): (number | null)[] => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
-      assert.ok(cut.success, JSON.stringify(cut));
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
       return ["frontLeftPocket", "backLeftPocket"].map((id) => cut.value.sites.find((site) => site.id === id)!.depth);
     };
     assert.deepEqual(depths({ front: 0.15, back: 0.12 }), [0.15, 0.12]);
@@ -289,7 +289,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     const { BLOCK } = AutoMovieArchetypeTrousers;
     const cut = (block?: Partial<AutoMovieArchetypeTrousers.IBlock>) => {
       const result = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, block }));
-      assert.ok(result.success, JSON.stringify(result));
+      assert.ok(result.success, result.success ? "" : JSON.stringify(result));
       return result.value;
     };
     const hem = ({ pattern }: ReturnType<typeof cut>, id: string): number => {

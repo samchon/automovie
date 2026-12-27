@@ -47,8 +47,7 @@ export function normalizeRecoveryImagePoints(
     ) {
       cx += point[0];
       cy += point[1];
-    } else
-      return refuse(point, "camera-design: nonfinite image point");
+    } else return refuse(point, "camera-design: nonfinite image point");
   }
   cx /= points.length;
   cy /= points.length;

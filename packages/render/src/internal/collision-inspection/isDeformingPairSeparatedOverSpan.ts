@@ -216,4 +216,8 @@ function isTriangleApart(
 }
 
 /** The corners at which each edge of a triangle begins and ends. */
-const EDGES = [[0, 1], [1, 2], [2, 0]] as const;
+const EDGES = [
+  [0, 1],
+  [1, 2],
+  [2, 0],
+] as const;

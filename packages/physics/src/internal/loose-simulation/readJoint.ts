@@ -94,10 +94,11 @@ export function readJoint(
     const units: readonly number[][] = Array.from({ length: 6 }, (_, k) =>
       Array.from({ length: 6 }, (_value, other) => (k === other ? 1 : 0)),
     );
-    const sizes: readonly number[] = units.map((unit) =>
-      dot(rest(unit), rest(unit)),
-    );
-    take(units[sizes.indexOf(Math.max(...sizes))]);
+    const lefts: readonly (readonly number[])[] = units.map(rest);
+    const sizes: readonly number[] = lefts.map((left) => dot(left, left));
+    const most: number = Math.max(...sizes);
+    const size: number = Math.sqrt(most);
+    taken.push(lefts[sizes.indexOf(most)].map((value) => value / size));
   }
   const closed: readonly (readonly number[])[] = taken.slice(open);
   return {
@@ -131,13 +132,8 @@ function share(
   const squares: Float64Array = Float64Array.from(
     own.flatMap((one) => own.map((other) => dot(one, other))),
   );
-  const columns: readonly Float64Array[] = Array.from({ length: 6 }, (_, k) =>
-    solveDense(
-      squares,
-      own.map((one) => one[k]),
-    ),
-  );
-  return own.map((_, row) => columns.map((column) => column[row]));
+  const solved: readonly number[] = [...solveDense(squares, own.flat(), 6)];
+  return own.map((_, row) => solved.slice(6 * row, 6 * (row + 1)));
 }
 
 /** From a pose of the joint to the one that there is, six numbers in metres. */

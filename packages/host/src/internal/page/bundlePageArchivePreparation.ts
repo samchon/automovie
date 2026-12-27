@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import * as path from "node:path";
 
+import { createBundleInputPlugin } from "./createBundleInputPlugin";
+
 /**
  * Bundle a preparation entry, which exports `prepareArchive`, into the script of
  * its child process.
@@ -24,14 +26,18 @@ import * as path from "node:path";
  *   separately so statement-level tree-shaking keeps sibling stages isolated.
  *
  * @param sentinel The prefix of the line that reports the archive.
+ * @param tell Hears the full paths of the files that decide the script, an absent list of stages too.
  */
 export async function bundlePageArchivePreparation(
   esbuild: typeof Esbuild,
   root: string,
   entry: string,
   sentinel: string,
+  tell: (files: readonly string[]) => void = () => {},
 ): Promise<string> {
   const listed: string = entry.replace(/(?=\.[cm]?[jt]sx?$)/u, ".stages");
+  tell([listed, __filename]);
+  const inputs: Esbuild.Plugin = createBundleInputPlugin(tell);
   const listing: IStageListing | null = listed !== entry && existsSync(listed)
     ? await readStageListing(esbuild, root, listed)
     : null;
@@ -52,7 +58,9 @@ export async function bundlePageArchivePreparation(
       format: "cjs",
       target: "es2022",
       write: false,
+      metafile: true,
       logLevel: "silent",
+      plugins: [inputs],
     });
     const script: string = outputFiles[0]?.text ?? "";
     return `${script}\nmodule.exports.start({});\n`;
@@ -81,8 +89,10 @@ export async function bundlePageArchivePreparation(
       format: "cjs",
       target: "es2022",
       write: false,
+      metafile: true,
       logLevel: "silent",
       plugins: [
+        inputs,
         {
           name: "automovie-stages",
           setup(build): void {
@@ -141,6 +151,7 @@ export async function bundlePageArchivePreparation(
     metafile: true,
     logLevel: "silent",
     plugins: [
+      inputs,
       {
         name: "automovie-stages",
         setup(build): void {
@@ -191,7 +202,9 @@ export async function bundlePageArchivePreparation(
 
   const textByOutput: Map<string, string> = new Map();
   for (const file of splitResult.outputFiles) {
-    const rel: string = path.relative(root, file.path).split(path.sep).join("/");
+    const rel: string = path.relative(root, file.path).split(path.sep).join(
+      "/",
+    );
     textByOutput.set(rel, file.text);
   }
   const outputs = splitResult.metafile.outputs;
@@ -242,7 +255,9 @@ export async function bundlePageArchivePreparation(
               namespace: "automovie-mem",
             }),
           );
-          build.onResolve({ filter: /./, namespace: "automovie-mem" }, (args) => {
+          build.onResolve({ filter: /./, namespace: "automovie-mem" }, (
+            args,
+          ) => {
             if (!args.path.startsWith("."))
               return { path: args.path, external: true };
             const resolved: string = path.posix.normalize(

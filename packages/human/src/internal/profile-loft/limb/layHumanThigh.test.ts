@@ -1,0 +1,247 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanFold } from "./IHumanFold";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { layHumanThigh } from "./layHumanThigh";
+import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { shapeHumanFold } from "./shapeHumanFold";
+import { tapeHumanPoints } from "./tapeHumanPoints";
+
+/** Places on the leg, of whose bone 400 mm go to one place. */
+const SEAT: number = 0;
+const TAPE: number = 0.25;
+const FREE: number = 0.5;
+const CLEAR: number = 7;
+const BODY = { hipCircumference: 940, thighCircumference: 560 } as Parameters<typeof prepareHumanLimbTube>[3];
+
+/** A round tube round straight bones, as broad as the girth makes it. */
+function tube(
+  tape: "hipCircumference" | "thighCircumference", joints: readonly AutoMovieVector3Tuple[], [from, to]: readonly [number, number], body: typeof BODY = BODY, wall?: number,
+): IHumanLimbTube {
+  const stations: IHumanLimbForm.IStation[] = [from, to].map((place) => ({ place, girth: { [tape]: 1 }, ratio: 1, square: 0, side: 0, front: 0 }));
+  return prepareHumanLimbTube(
+    { stations, swellings: {}, reach: { from, to, root: from, depth: 0.5, ...(wall !== undefined && { wall: joints.map(() => wall) }) } }, joints, [0, 0, 1], body);
+}
+const trunk: IHumanLimbTube = tube("hipCircumference", [[0, 700, 0], [0, 800, 0], [0, 900, 0]], [0, 2]);
+/** As every leg, it is cut at the plane between the two. */
+const own: IHumanLimbTube = tube("thighCircumference", [[95, 850, 0], [95, 450, 0], [95, 50, 0]], [-0.1, 2], BODY, 95 - CLEAR);
+const foldOf = (girth: number, way: number = 100): IHumanFold => shapeHumanFold(trunk, [95, 850, 0], CLEAR, way, girth);
+const fold: IHumanFold = foldOf(560);
+const thigh: IHumanLimbTube = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE], () => CLEAR);
+
+const TURNS: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
+/** How far apart two points lie. */
+const apart = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => V.norm(V.sub(a, b));
+/** Point of the fold in a direction from the bone. Its sides are drawn out or in, so its own points stand beside their directions. */
+function foldTowards(turn: number): readonly [number, number] {
+  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
+  const asideOf = ([left, ahead]: readonly [number, number]): number => ahead * cos - (95 - left) * sin;
+  let [low, high]: [number, number] = [turn - 30, turn + 30];
+  for (let round: number = 0; round < 40; ++round) {
+    const middle: number = (low + high) / 2;
+    if (asideOf(fold.at(middle)) < 0) low = middle;
+    else high = middle;
+  }
+  return fold.at(low);
+}
+/** Tape round a fold, on the points that size it. */
+const tapeOf = (section: IHumanFold): number => tapeHumanPoints(Array.from({ length: 42 }, (_, i) => section.at(360 * i / 42)));
+
+test("the thigh is the half of the trunk at the seat", (): void => {
+  const [right, , ahead]: AutoMovieVector3Tuple = trunk.at(1.5, 0);
+  // The outer half of the directions meets no parting plane.
+  for (const turn of TURNS.filter((one) => one >= 105 && one <= 255)) {
+    const [x, y, z]: AutoMovieVector3Tuple = thigh.at(SEAT, turn);
+    assert.equal(y, 850);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, z) - AutoMovieGeometryMath.hypot(right, ahead)) < 1e-3, `${turn}: ${x}, ${z}`);
+  }
+});
+
+test("the thigh never crosses the plane between the two", (): void => {
+  for (let place: number = -0.1; place <= 0.6; place += 0.05)
+    for (const turn of TURNS) assert.ok(thigh.at(place, turn)[0] >= 0, `${place.toFixed(2)} at ${turn}`);
+});
+
+test.each([0.054, 0.062])("the thigh follows a plane leaning by %s from the seat down", (lean): void => {
+  // At the seat the plane lies at 1.6 or 0.8 mm, under the 1.75 mm allowance for the buried ends.
+  const plane = (height: number): number => CLEAR - lean * (height - 750);
+  const leaning: IHumanLimbTube = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE], plane);
+  for (let place: number = SEAT; place <= TAPE + 1e-9; place += 0.025) {
+    const [inner, height]: AutoMovieVector3Tuple = leaning.at(place, 0);
+    // With an upright way out of the seat it lies 0.8 beside the plane.
+    assert.ok(Math.abs(inner - plane(height)) < 0.2, `${place.toFixed(3)}: ${inner} for ${plane(height)}`);
+  }
+});
+
+test("a thigh that is rounder than its fold does not pass the plane on the way between them", (): void => {
+  // Two heavy thighs under a hip that is broader than both, whose fold lies flat on the plane.
+  const body = { hipCircumference: 1680, thighCircumference: 1160 } as typeof BODY;
+  const hip: IHumanLimbTube = tube("hipCircumference", [[0, 700, 0], [0, 800, 0], [0, 900, 0]], [0, 2], body);
+  const round: IHumanLimbTube = tube("thighCircumference", [[95, 850, 0], [115, 450, 0], [140, 50, 0]], [-0.1, 2], body, 83);
+  const heavy: IHumanLimbTube = layHumanThigh(round, hip, shapeHumanFold(hip, [95, 850, 0], 12, 30, 1160), [SEAT, 0.075, 0.9], () => 12);
+  for (let place: number = 0.1; place < 0.9; place += 0.05)
+    for (const turn of TURNS) assert.ok(heavy.at(place, turn)[0] >= 12 - 1e-9, `${heavy.at(place, turn)[0].toFixed(1)}, ${place.toFixed(2)} at ${turn}`);
+});
+
+test("the thigh has the section of the fold at its tape and its own skin farther down", (): void => {
+  for (const turn of TURNS) {
+    const [x, y, z]: AutoMovieVector3Tuple = thigh.at(TAPE, turn);
+    const [left, ahead] = foldTowards(turn);
+    // The skin meets the chords between points of the outline 1 degree apart, which pass it by less than 0.1.
+    assert.ok(apart([x, y, z], [left, 750, ahead]) < 0.1, `${turn}: ${x}, ${y}, ${z} for ${left}, ${ahead}`);
+    for (const place of [FREE, 1.5]) assert.deepEqual(thigh.at(place, turn), own.at(place, turn));
+  }
+});
+
+test("the front shares its tangent across an unevenly spaced seat, fold and free thigh", () => {
+  const low = 0.6;
+  const skin = layHumanThigh(own, trunk, fold, [SEAT, TAPE, low], () => CLEAR);
+  const front = (place: number): number => skin.at(place, 90)[2];
+  const before = (front(TAPE) - front(SEAT)) / (TAPE - SEAT);
+  const after = (front(low) - front(TAPE)) / (low - TAPE);
+  const tangent = (before * (low - TAPE) + after * (TAPE - SEAT)) / (low - SEAT);
+  // The tangent is in mm per bone. A millimetre per bone is 1/400 of the run.
+  assert.ok(Math.abs((front(TAPE + 1e-5) - front(TAPE)) / 1e-5 - tangent) < 1);
+  assert.deepEqual(skin.at(low, 90), own.at(low, 90));
+});
+
+test("a level 20 mm above a low tape samples only the upper arc on the drawn columns", () => {
+  // The tape is 50 mm below the seat. The three cuts are all above it.
+  // Unlike the 90 degree tangent, front support can pass between columns.
+  const tape: number = 50 / 400;
+  const levels: readonly number[] = [810, 820, 830];
+  const skin = layHumanThigh(own, trunk, foldOf(560, 50), [SEAT, tape, FREE], () => CLEAR);
+  const turns: readonly number[] = Array.from({ length: 42 }, (_, i) => 360 * i / 42);
+  // The two columns straddling 90 degrees still start on the circular
+  // hip, on opposite sides of the thigh axis, clear of the inner wall.
+  const radius = trunk.at(1.5, 0)[0];
+  for (const index of [10, 11]) {
+    const [x, , z] = skin.at(SEAT, turns[index]!);
+    assert.ok(index === 10 ? x < 95 : x > 95);
+    assert.ok(Math.abs(z - Math.sqrt(radius * radius - x * x)) < 0.01);
+  }
+  for (const height of levels) {
+    const place: number = (850 - height) / 400;
+    const drawn = turns.map((turn) => skin.at(place, turn));
+    assert.ok(drawn.every(([x, y]) => x >= CLEAR - 1e-8 && Math.abs(y - height) < 1e-8));
+    const front: number = Math.max(...drawn.map(([, , z]) => z));
+    const back: number = Math.min(...drawn.map(([, , z]) => z));
+    assert.ok(front > 0 && back < 0);
+    // Reversing traversal must neither move the plane nor change the winner.
+    assert.deepEqual([...turns].reverse().map((turn) => skin.at(place, turn)).reverse(), drawn);
+  }
+});
+
+test("the skin runs through the seat, the tape and the end of the fold without an edge", (): void => {
+  const step: number = 1e-3;
+  for (const place of [SEAT, TAPE, FREE]) for (const turn of TURNS) {
+    const [before, at, after]: AutoMovieVector3Tuple[] = [place - step, place, place + step].map((one) => thigh.at(one, turn));
+    // The skin goes 0.4 mm along the bone in a step, and a hundredth of that is a turn of half a degree.
+    assert.ok(apart(V.sub(at!, before!), V.sub(after!, at!)) < 4e-3, `${place} at ${turn}: ${apart(V.sub(at!, before!), V.sub(after!, at!))}`);
+  }
+});
+
+test.each([520, 560, 640, 680, 760])("a fold with a tape of %d mm has it", (girth): void => {
+  assert.ok(Math.abs(tapeOf(foldOf(girth)) - girth) < 0.02, `${tapeOf(foldOf(girth))}`);
+});
+
+test.each([[20, 560], [20, 700], [100, 560], [100, 640], [100, 760]])("outside its bone a fold %d mm down with a tape of %d has the line of the hip and only its sides move", (way, girth): void => {
+  const { at }: IHumanFold = foldOf(girth, way);
+  const [left, , ahead] = trunk.at(1.5, 0);
+  const radius: number = AutoMovieGeometryMath.hypot(left, ahead);
+  /** The skin against that of the hip in the same direction, to the side and to the front or the back. */
+  const sharesAt = (turns: readonly number[], axis: 0 | 1): number[] => turns.map((turn) => {
+    const [cos, sin]: [number, number] = [-AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
+    const half: number = Math.sqrt(radius * radius - (95 * sin) * (95 * sin)) - 95 * cos;
+    return (at(turn)[axis] - [95, 0][axis]!) / (half * [cos, sin][axis]!);
+  });
+  const [front, back]: number[][] = [[105, 120, 135, 150, 165], [195, 210, 225, 240, 255]];
+  for (const shares of [sharesAt([...front!, ...back!], 0), sharesAt(front!, 1), sharesAt(back!, 1)])
+    assert.ok(Math.max(...shares) - Math.min(...shares) < 2e-3, shares.join());
+});
+
+test("the shorter the tape, the rounder the fold is beside the other thigh", (): void => {
+  /** Skin at the plane, by how far the fold lies within a millimetre of it. */
+  const flats: number[] = [771, 758, 560].map((girth) => {
+    const own: IHumanFold = foldOf(girth);
+    const met: number[] = Array.from({ length: 721 }, (_, i) => own.at(i / 4 - 90)).filter(([left]) => left < CLEAR + 1).map(([, ahead]) => ahead);
+    return Math.max(...met) - Math.min(...met);
+  });
+  assert.ok(flats[0]! > flats[1]! && flats[1]! >= flats[2]! && flats[2]! < 60, flats.join());
+});
+
+
+test("the fold reads the original tape once per direction, including its centre and inner wall", (): void => {
+  const reads: number[] = [];
+  let foldReads: number = 0;
+  const counted = layHumanThigh({ ...own, at(place, turn) {
+    if (place === TAPE) reads.push(turn);
+    return own.at(place, turn);
+  } }, trunk, { ...fold, at(turn) {
+    ++foldReads;
+    return fold.at(turn);
+  } }, [SEAT, TAPE, FREE], () => CLEAR);
+  for (const place of [SEAT, FREE]) assert.deepEqual(counted.at(place, 0), thigh.at(place, 0));
+  assert.equal(foldReads, 0);
+  assert.equal(reads.length, 0);
+  for (const turn of [0, 90, 120, 359, 0]) assert.deepEqual(counted.at(TAPE, turn), thigh.at(TAPE, turn));
+  assert.equal(reads.length, 360);
+  assert.equal(new Set(reads).size, 360);
+  assert.deepEqual(counted.at(TAPE, 0.25), thigh.at(TAPE, 0.25));
+  assert.deepEqual(counted.at(TAPE, 0.25), thigh.at(TAPE, 0.25));
+  assert.equal(reads.length, 361);
+  assert.equal(foldReads, 360);
+});
+
+test("the buried medial wall stays apart while the outer seat keeps its tangent", (): void => {
+  const plane = (height: number): number => CLEAR - 0.062 * (height - 750);
+  const leaning = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE], plane);
+  for (const step of [0.001, 0.0005]) {
+    const [inner, height] = leaning.at(-step, 0);
+    assert.ok(Math.abs(inner - 0.8) < 1e-9 && inner > plane(height));
+    const [left, , ahead] = trunk.at(1.5, 0);
+    assert.ok(inner < AutoMovieGeometryMath.hypot(left, ahead));
+    for (const turn of [135, 180, 225]) {
+      const before = leaning.at(-step, turn);
+      const at = leaning.at(SEAT, turn);
+      const after = leaning.at(step, turn);
+      assert.ok(apart(V.sub(at, before), V.sub(after, at)) < 4e-3 * step / 0.001);
+    }
+  }
+});
+
+test.each([680, 718, 731, 758, 771])("the outer arc has absolute support at a %d mm fold", (girth): void => {
+  const [x, , z] = trunk.at(1.5, 0);
+  const radius: number = AutoMovieGeometryMath.hypot(x, z);
+  const depth: number = Math.sqrt(radius * radius - 95 * 95);
+  for (const way of [0, 100]) {
+    const section = foldOf(girth, way);
+    assert.ok(Math.abs(tapeOf(section) - girth) < 0.02);
+    const { at, outside, front, back, flat } = section;
+    const samples = Array.from({ length: 42 }, (_, i) => at(360 * i / 42));
+    assert.ok(Math.abs(Math.max(...samples.map(([left]) => left)) - outside) < 1e-3);
+    assert.ok(Math.abs(Math.max(...samples.map(([, ahead]) => ahead)) - front) < 1e-3);
+    assert.ok(Math.abs(Math.min(...samples.map(([, ahead]) => ahead)) - back) < 1e-3);
+    // At zero drop only a tape outside the range of the inside rounding
+    // can move the outer side. At 100 mm the two parabolas allow 62.5 mm
+    // and the side can take its 1.03 breadth and 7 mm clearance.
+    if (way === 100) assert.ok(Math.abs(outside - (1.03 * radius + CLEAR)) < 1e-3);
+    else if (flat === 0) assert.ok(outside <= radius + 1e-3);
+    else if (flat === 1) assert.ok(outside >= radius - 1e-3);
+    else assert.ok(Math.abs(outside - radius) < 1e-3);
+    // Undo the three measured stretches about the bone. Every point
+    // outside the bone must recover the original round hip in mm.
+    const fore: number = at(90)[1];
+    const aft: number = -at(270)[1];
+    for (const turn of TURNS.filter((one) => one >= 90 && one <= 270)) {
+      const [left, ahead] = at(turn);
+      const across: number = 95 + (left - 95) * (radius - 95) / (outside - 95);
+      const along: number = ahead * depth / (ahead > 0 ? fore : aft);
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(across, along) - radius) < 1e-3, `${way} mm at ${turn}`);
+    }
+  }
+});

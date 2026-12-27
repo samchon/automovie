@@ -9,10 +9,10 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
-import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Evaluate a curve point and tangent at a phase of its declared chart.
@@ -25,7 +25,7 @@ export function evaluateCurve64(
   curve: IAutoMovieCurvePrimitive64,
   parameter: number,
 ): IAutoMovieEvaluateCurve64.IResult {
-  if (!Number.isFinite(parameter) || parameter < 0)
+  if (parameter < 0)
     throw new Error("A nonnegative curve parameter is required");
   assertCurve64(curve);
   if (curve.type === "analyticOval") {

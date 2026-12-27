@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
@@ -27,7 +28,7 @@ export function placeMetricView(
       ? new THREE.Vector3(0, 1, 0)
       : new THREE.Vector3(input.up.x, input.up.y, input.up.z).normalize();
   const right: THREE.Vector3 = new THREE.Vector3().crossVectors(up, back);
-  if (right.length() <= 2 ** -20) {
+  if (right.length() <= (1 / 1048576)) {
     const shares: number[] = direction.toArray().map(Math.abs);
     up.set(0, 0, 0).setComponent(shares.indexOf(Math.min(...shares)), 1);
     right.crossVectors(up, back);
@@ -66,7 +67,7 @@ export function placeMetricView(
   const room: number =
     Math.max(
       span,
-      Math.hypot(max.x - min.x, max.y - min.y, max.z - min.z),
+      AutoMovieGeometryMath.hypot(max.x - min.x, max.y - min.y, max.z - min.z),
       input.pixelPitchMeters,
     ) / 64;
   camera.near = room;

@@ -1,17 +1,16 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
-  IAutoMovieStagingBaseCorrection,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IMovementPlan } from "../movement-plan/IMovementPlan";
 import type { IFinding } from "./IFinding";
 import type { IOpenSet } from "./IOpenSet";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
 import { crossingSeconds } from "./crossingSeconds";
 import { meetsTime } from "./meetsTime";
 import { statementInterval } from "./statementInterval";
-import { targetSeconds } from "./targetSeconds";
 
 /**
  * Give the seconds of a correction with its growth and its fading.
@@ -25,16 +24,21 @@ import { targetSeconds } from "./targetSeconds";
  *
  * @param violated Seconds in which something does not hold.
  * @param findings What does not hold in them.
+ * @param targetsOf Lists the seconds at which a statement states a target.
  */
 export function correctionTime(
-  props: AutoMovieKinematicsBaseChecking.IProps,
-  roots: Int32Array,
-  placed: readonly IPlacedUnknown[],
+  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
+  plan: IMovementPlan,
+  placed: ReadonlyMap<number, readonly IPlacedUnknown[]>,
   violated: IAutoMovieMotionInterval,
   findings: readonly IFinding[],
   open: IOpenSet,
+  targetsOf: (statement: number) => readonly number[],
 ): IAutoMovieMotionInterval {
-  const { staging, schedule } = props;
+  /** The bodies of which something may move. */
+  const moved: ReadonlySet<number> = new Set(
+    Array.from(open.unknowns, (unknown) => plan.owners[unknown]!),
+  );
   const first: readonly IFinding[] = findings.filter(
     ({ interval }): boolean => interval.start === violated.start,
   );
@@ -42,7 +46,7 @@ export function correctionTime(
     ({ interval }): boolean => interval.end === violated.end,
   );
   const [before, after]: readonly [number, number] = statedFade();
-  const full: number = crossingSeconds(staging, roots, open);
+  const full: number = crossingSeconds(staging, plan, open);
   let start: number = violated.start -
     (edgeOver(first, "begin") ??
     (before >= 0 ? before : full));
@@ -55,35 +59,46 @@ export function correctionTime(
     if (second > violated.end) end = Math.min(end, second);
   };
   for (const number of open.statements)
-    for (const second of targetSeconds(props, staging.statements[number]!, number))
+    for (const second of targetsOf(number))
       if (
         !findings.some(({ statement, interval }): boolean => statement === number && interval.start <= second && second <= interval.end)
       )
         cut(second);
   const blockedAtStart: Set<number> = new Set();
   const blockedAtEnd: Set<number> = new Set();
-  for (const { unknown, interval } of placed) {
-    if (!open.unknowns.has(unknown)) continue;
+  for (const unknown of open.unknowns) for (
+    const { interval } of
+    placed.get(unknown) ??
+    []
+  ) {
     if (interval.end === violated.start) blockedAtStart.add(unknown);
     if (interval.start === violated.end) blockedAtEnd.add(unknown);
   }
   const allBlockedAtStart: boolean = blockedAtStart.size >= open.unknowns.size;
   const allBlockedAtEnd: boolean = blockedAtEnd.size >= open.unknowns.size;
-  for (const { unknown, interval } of placed) {
-    if (!open.unknowns.has(unknown)) continue;
+  for (const unknown of open.unknowns) for (
+    const { interval } of
+    placed.get(unknown) ??
+    []
+  ) {
     // Do not collapse growth room to zero when another open unknown (e.g. a bearer) is still free before/after the violation.
-    if (interval.end <= violated.start && (interval.end < violated.start || allBlockedAtStart))
+    if (
+      interval.end <= violated.start &&
+      (interval.end < violated.start ||
+      allBlockedAtStart)
+    )
       start = Math.max(start, interval.end);
-    if (interval.start >= violated.end && (interval.start > violated.end || allBlockedAtEnd))
+    if (
+      interval.start >= violated.end &&
+      (interval.start > violated.end ||
+      allBlockedAtEnd)
+    )
       end = Math.min(end, interval.start);
   }
   start = Math.max(start, schedule.seconds[0]!);
   end = Math.min(end, schedule.seconds[1]!);
-  for (const [body, { from, to }] of staging.bodies.entries()) {
-    if (
-      ![...open.unknowns].some((one: number): boolean => one >= roots[body]! && one < roots[body + 1]!)
-    )
-      continue;
+  for (const body of moved) {
+    const { from, to } = staging.bodies[body]!;
     start = Math.max(start, schedule.seconds[from]!);
     end = Math.min(end, schedule.seconds[to]!);
   }
@@ -119,24 +134,8 @@ export function correctionTime(
   /** The longest growth and fading that a base of a moved body states, or -1. */
   function statedFade(): readonly [number, number] {
     let longest: readonly [number, number] = [-1, -1];
-    for (const one of staging.statements) {
-      if (one.statement.type !== "base") continue;
-      const fade: IAutoMovieStagingBaseCorrection.IFade | undefined = one.statement.correction?.fade;
-      const body: number = one.bodies[0]!;
-      const interval: IAutoMovieMotionInterval | null = statementInterval(
-        one,
-        schedule,
-      );
-      if (
-        fade === undefined ||
-        interval === null ||
-        !meetsTime(interval, violated)
-      )
-        continue;
-      if (
-        ![...open.unknowns].some((unknown: number): boolean => unknown >= roots[body]! && unknown < roots[body + 1]!)
-      )
-        continue;
+    for (const body of moved) for (const fade of plan.fades.get(body) ?? []) {
+      if (!meetsTime(fade.interval, violated)) continue;
       longest =
         [Math.max(longest[0], fade.before), Math.max(longest[1], fade.after)];
     }

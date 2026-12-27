@@ -14,6 +14,7 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { holdsChoice } from "../family/holdsChoice";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
 import { statedLaws } from "../model-runtime/statedLaws";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
@@ -25,6 +26,7 @@ import { environmentFinding } from "./environmentFinding";
 import { environmentKind } from "./environmentKind";
 import { environmentPose } from "./environmentPose";
 import { placedModelPath } from "./placedModelPath";
+import { prepareModelAddress } from "./prepareModelAddress";
 
 /**
  * Read an environment with every model that it places. A model that comes with findings
@@ -40,6 +42,7 @@ export function environmentInput(
       selection: IAutoMovieCompilerModel.ISource,
       seed?: number,
     ) => ReturnType<IAutoMovieCompilerModel["compile"]>;
+    [LENT_PRODUCT]: IAutoMovieCompilerModel["product"];
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];
   const root = request.run<IEnvironmentInput["source"], "reference" | "unsupported" | "duplicate", IEnvironmentInput["source"] | null>({ selection }, (
@@ -52,7 +55,9 @@ export function environmentInput(
     const names = new Set<string>();
     const choices: Readonly<Record<string, string>> = node.field("choices")?.value ?? {};
     const entries = node.field("entries")!.value.filter((entry, i) => {
-      const stands: boolean = holdsChoice(choices, entry.when, ({ finding }) => {
+      const stands: boolean = holdsChoice(choices, entry.when, (
+        { finding },
+      ) => {
         faults.push(finding("environment.source", ["entries", i]));
       });
       if (!stands) return false;
@@ -86,6 +91,9 @@ export function environmentInput(
   const shared: Use | undefined = source.seed === undefined && source.entries.length > 1
     ? { next: new Map() }
     : undefined;
+  // An unqualified name still checks the entry before a shared parent.
+  // This tree lives no longer than the request that recorded those reads.
+  const resolve = prepareModelAddress();
   const unavailable: string[] = [];
   const requested = new Set<Use>();
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = root.success
@@ -112,7 +120,8 @@ export function environmentInput(
       }
     };
     for (const { model, stands } of kind.models?.(body) ?? [])
-      if (stands) note(model, { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
+      if (stands)
+        note(model, { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
       else refs.push(model);
     const owners = [
       ...scope,
@@ -130,12 +139,14 @@ export function environmentInput(
           const chain = ref.type === "reference" && ref.scope
             ? ref.scope
             : owners;
-          for (let n: number = chain.length; n >= 0; --n) {
-            const path = chain.slice(0, n);
-            if (context.member(target, ref.id, path))
-              return { success: true, value: path };
-            if (ref.type !== "reference" || ref.scope) break;
-          }
+          const path = resolve(
+            target,
+            ref.id,
+            chain,
+            ref.type !== "reference" || !!ref.scope,
+            (scope) => Boolean(context.member(target, ref.id, scope)),
+          );
+          if (path) return { success: true, value: path };
           return {
             success: false,
             value: null,
@@ -226,15 +237,20 @@ export function environmentInput(
           missing = true;
           continue;
         }
-        const scene = model.product(publication.value, { type: "scene" });
-        const fixed = model.product(publication.value, { type: "fixedParts" });
+        // The layout only reads them, and what it answers is copied where it is kept.
+        const scene = model[LENT_PRODUCT](publication.value, { type: "scene" });
+        const fixed = model[LENT_PRODUCT](publication.value, {
+          type: "fixedParts",
+        });
         const joints = kind.still
           ? { success: true as const, value: [] }
-          : model.product(publication.value, { type: "joints" });
+          : model[LENT_PRODUCT](publication.value, { type: "joints" });
         const rig = kind.still
           ? { success: true as const, value: null }
-          : model.product(publication.value, { type: "statedRig" });
-        const solids = model.product(publication.value, { type: "solids" });
+          : model[LENT_PRODUCT](publication.value, { type: "statedRig" });
+        const solids = model[LENT_PRODUCT](publication.value, {
+          type: "solids",
+        });
         for (const result of [scene, fixed, joints, rig, solids])
           if (!result.success) hand(result.errors);
         if (
@@ -248,7 +264,9 @@ export function environmentInput(
         }
         base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
           joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
-        if (common) common.value = base;
+        // A recovered value carries diagnostics with an occurrence's
+        // path. A later stand must receive its own copy of each one.
+        if (common && !told.size) common.value = base;
       }
       if (!base) {
         missing = true;
@@ -259,10 +277,10 @@ export function environmentInput(
       const drivePaths = new Map<string, IEnvironmentKind.Path>();
       const { joints } = base;
       for (const { name, path, values, open } of drawn.get(node) ?? []) {
-          if (!values && !open?.length) continue;
-          drivePaths.set(name, [...path, "values"]);
+        if (!values && !open?.length) continue;
+        drivePaths.set(name, [...path, "values"]);
           // A value past a stop holds at the stop. One of no joint is told where the opening is filled.
-          drives.set(
+        drives.set(
             name,
             Object.fromEntries(
               joints.flatMap((joint): [string, readonly number[]][] => {

@@ -115,7 +115,9 @@ export function applyPoseMode(
       const now: ReturnType<IBoneLink["ends"]> = ends();
       line.visible = now !== null;
       if (now === null) continue;
-      now.forEach((end, i): void => void position.setXYZ(i, end.x, end.y, end.z));
+      now.forEach(
+        (end, i): void => void position.setXYZ(i, end.x, end.y, end.z),
+      );
       position.needsUpdate = true;
       // The renderer culls a line by this sphere, so it moves with the segment.
       line.geometry.computeBoundingSphere();

@@ -30,9 +30,7 @@ export function leastGiving(
       times,
       slack,
     );
-    const fine: boolean = times.every(
-      (second: number): boolean => Math.abs(second) * STEPS_IN_SLACK * Number.EPSILON <= slack,
-    );
+    const fine = times.every((second) => leastGiving.slackOf(second) <= slack);
     if (ring === null) return { giving, ring: last, fine };
     if (ring.share === 0) return { giving: Infinity, ring, fine };
     const more: number = ring.least / ring.share;
@@ -42,5 +40,9 @@ export function leastGiving(
   }
 }
 
-/** Rounding steps of a double that have to fit into the slack. */
-const STEPS_IN_SLACK = 8;
+export namespace leastGiving {
+  /** Eight rounding steps of a double must fit into the slack. */
+  export function slackOf(second: number): number {
+    return Math.abs(second) * (8 * Number.EPSILON);
+  }
+}

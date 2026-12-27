@@ -58,13 +58,19 @@ describe("readMp4SampleTable", () => {
     for (const offsets of [
       box("stco", words(0, 2, 100, 50)),
       box("co64", words(0, 2, 0, 100, 0, 50)),
-    ])
+    ]) {
+      const table = read(times(3), SIZES, runs, offsets);
       assert.deepEqual(
-        [...read(times(3), SIZES, runs, offsets)].map(
+        [...table].map(
           ({ offset, size }: IMp4Sample) => [offset, size],
         ),
         [[100, 2], [102, 3], [50, 4]],
       );
+      const first = table[Symbol.iterator]();
+      assert.equal(first.next().value?.offset, 100);
+      assert.deepEqual([...table].map(({ offset }) => offset), [100, 102, 50]);
+      assert.equal(first.next().value?.offset, 102);
+    }
     // An offset beyond 32 bits.
     assert.equal(
       [...read(times(3), SIZES, PLACES[0]!, box("co64", words(0, 1, 2, 7)))][0]!.offset,

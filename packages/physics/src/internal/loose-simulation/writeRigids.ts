@@ -1,5 +1,4 @@
 import { STATE } from "../free-flight/STATE";
-import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -23,6 +22,7 @@ import { readMomentum } from "./readMomentum";
  * @param reach Seconds that turn what is left into a rate.
  * @param kicks Newton seconds and newton metre seconds about each root that the step takes in.
  * @param second The end of the step, just before it when something jumps there.
+ * @param roots The root of each of them there, from {@link writeRoots}.
  */
 export function writeRigids(
   { props: { gravity }, rigids }: ILooseCase,
@@ -35,38 +35,60 @@ export function writeRigids(
   reach: number,
   kicks: Float64Array,
   second: number,
+  roots: readonly Float64Array[],
   rate: number = reach,
 ): void {
   const { right, elimination: { starts } } = system;
-  const pull: readonly [number, number, number] = [gravity.x, gravity.y, gravity.z];
+  const pull: readonly [number, number, number] = [
+    gravity.x,
+    gravity.y,
+    gravity.z,
+  ];
   const block: Float64Array = new Float64Array(36);
   const force: Float64Array = new Float64Array(6);
   const inertScale: number = 1 / (reach * rate);
   for (let number: number = 0; number < rigids.length; ++number) {
     const rigid = rigids[number]!;
-    const { mass, shape } = rigid;
+    const { mass } = rigid;
     const acting = outside[number];
     rigid.watch?.(states, from.places);
     const node: number = system.rigids[number]!;
     const to: number = starts[node]!;
     const at: number = STATE * number;
     const state: Float64Array = states.subarray(at, at + STATE);
-    const { values, inertia, arm }: IRigidMomentum = readMomentum(
+    const { values, inertia }: IRigidMomentum = readMomentum(
       rigid,
       state,
       second,
     );
     const momAt: number = MOMENTA * number;
     for (let axis: number = 0; axis < 3; ++axis) {
-      const drive: number = near * from.rigids[at + 7 + axis]! + far * from.rigidsBefore[at + 7 + axis]!;
-      right[to + axis]! += mass * (pull[axis]! - (state[7 + axis]! - drive) / rate);
+      const drive: number = near * from.rigids[at +
+        7 +
+        axis]! +
+        far * from.rigidsBefore[at +
+        7 +
+        axis]!;
+      right[to +
+        axis]! +=
+        mass * (pull[axis]! -
+        (state[7 +
+        axis]! -
+        drive) / rate);
       right[to + 3 + axis]! -=
-        (values[axis]! - near * from.momenta[momAt + axis]! - far * from.momentaBefore[momAt + axis]!) / rate;
+        (values[axis]! -
+          near * from.momenta[momAt +
+          axis]! -
+          far * from.momentaBefore[momAt +
+          axis]!) / rate;
     }
     if (acting) {
+      const root: Float64Array = roots[number]!;
       force.fill(0);
-      acting.read(second, writeRoot(shape, second, state, 1), force);
-      const [x, y, z] = arm;
+      acting.read(second, root, force);
+      const x: number = root[0]! - state[0]!;
+      const y: number = root[1]! - state[1]!;
+      const z: number = root[2]! - state[2]!;
       const u: number = force[0]! + kicks[6 * number]! / rate;
       const v: number = force[1]! + kicks[6 * number + 1]! / rate;
       const w: number = force[2]! + kicks[6 * number + 2]! / rate;

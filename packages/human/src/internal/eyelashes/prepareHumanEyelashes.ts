@@ -9,7 +9,8 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
-import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
+import { prepareHumanLidBoundaries } from "../eye-rig/prepareHumanLidBoundaries";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
@@ -45,20 +46,32 @@ import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
  * @param skin The rest generation.
  * @param profile Counts preparations when supplied.
  * @param law The lash law.
+ * @param edges Reader of that skin's lid edges, to share with what else reads them.
+ * @param ranges Search over the skin shared by both eyes.
  * @returns A reader of authored pairs, which takes the person's seed, or the one of the skin.
  */
 export function prepareHumanEyelashes(
   skin: IHumanLashSkin,
   profile?: IHumanLashProfile,
   law: IHumanLashLaw = HUMAN_LASH_LAW,
-): (pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>, seed?: number) => IHumanLashOutcome {
+  edges: () => IHumanLidBoundaries = prepareHumanLidBoundaries(skin),
+  ranges: ReturnType<typeof prepareHumanEyeRanges> = prepareHumanEyeRanges(
+    skin.bodyMesh,
+  ),
+): (
+  pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>,
+  seed?: number,
+) => IHumanLashOutcome {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanLashSurface | undefined;
   let margins: IHumanLidBoundaries["margins"] | undefined;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
-  return (pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>, seed: number = deriveHumanSeed(revision)): IHumanLashOutcome => {
+  return (
+    pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>,
+    seed: number = deriveHumanSeed(revision),
+  ): IHumanLashOutcome => {
     if (pair === undefined) return { success: true, value: [] };
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale lash skin generation");
@@ -82,7 +95,7 @@ export function prepareHumanEyelashes(
         positions.length !== skin.coordinates.length)
       throw new Error("Lash attachment needs an indexed skin with aligned charts");
     const { coordinates, owners }: IHumanLashSkin = skin;
-    surface = { positions, indices, coordinates, owners };
+    surface = { positions, indices, ranges, coordinates, owners };
     return surface;
   }
 
@@ -113,16 +126,26 @@ export function prepareHumanEyelashes(
       if (length === 0) return undefined;
       const findings: IHumanAppearanceFinding[] = [];
       const { perMm = law.upper.perMm, curlDeg }: IAutoMovieHumanEyelash = settleHumanFields(
-        `lashPair.${side}`, authored, { perMm: [0.5, 15], curlDeg: [0, 180] }, findings,
+        `lashPair.${side}`,
+        authored,
+        { perMm: [0.5, 15], curlDeg: [0, 180] },
+        findings,
       );
       const lash: IAutoMovieHumanEyelash = {
-        length, color: settleHumanHairColor(`lashPair.${side}.color`, authored.color, findings),
+        length,
+        color: settleHumanHairColor(
+          `lashPair.${side}.color`,
+          authored.color,
+          findings,
+        ),
       };
       for (const { path, reason } of findings)
         diagnostics.push({ side, row: null, path: `$input.${path}`, vertex: null, reason });
       const key: string = [length, seed, perMm, curlDeg].join();
       if (placed === undefined || grown !== key) {
-        const curl: number = curlDeg === undefined ? law.upper.curl : curlDeg * Math.PI / 180;
+        const curl: number = curlDeg === undefined
+          ? law.upper.curl
+          : curlDeg * Math.PI / 180;
         placed = place(side, length, seed, {
           ...law,
           upper: { ...law.upper, perMm, curl },
@@ -139,6 +162,12 @@ export function prepareHumanEyelashes(
         diagnostics.push(...placed.diagnostics);
         return undefined;
       }
+      for (const { row, roots, piercing } of placed.rows)
+        if (piercing.length > 0)
+          diagnostics.push({
+            side, row, path: `$skin.eyelid.${side}.${row}`, vertex: roots[piercing[0]!]!.corners[0],
+            reason: `${piercing.length} of ${roots.length} lashes pierce the skin before them`,
+          });
       if (set === undefined || set.color !== lash.color) {
         set = {
           side,
@@ -167,14 +196,16 @@ export function prepareHumanEyelashes(
     if (margins === undefined) {
       // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
       margins =
-        new Map([...deriveHumanLidMargins(skinned).margins, ...traceHumanLidRing(skinned)]);
+        new Map([...edges().margins, ...traceHumanLidRing({ ...skinned, stationSpans: skin.stationSpans })]);
       if (profile) ++profile.margins;
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =
       margins.get(side === "right" ? 1 : -1);
     const bone: IAutoMovieResolvedBone | undefined = skin.restBones.find(
       (entry: IAutoMovieResolvedBone): boolean => {
-        const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(entry.bone);
+        const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(
+          entry.bone,
+        );
         return record !== undefined && record.part === "Eye" && record.side === side;
       },
     );
@@ -185,7 +216,11 @@ export function prepareHumanEyelashes(
           reason: lids === undefined ? "the eye has no lid margins" : "the eye has no joint",
         }],
       };
-    const eye: AutoMovieVector3Tuple = [bone.worldPosition.x, bone.worldPosition.y, bone.worldPosition.z];
+    const eye: AutoMovieVector3Tuple = [
+      bone.worldPosition.x,
+      bone.worldPosition.y,
+      bone.worldPosition.z,
+    ];
     // The margins run toward the wearer's right.
     const [first, second]: number[][] = lids.map(
       (path: readonly number[]): number[] =>
@@ -196,7 +231,9 @@ export function prepareHumanEyelashes(
         path.length;
     }
     const raised: boolean = height(first!) > height(second!);
-    const sizing: { readonly maxLength: number; scale?: number } = { maxLength: length / 1000 };
+    const sizing: { readonly maxLength: number; scale?: number } = {
+      maxLength: length / 1000,
+    };
     const upper: IHumanLashRow | null =
       prepareHumanLashRow(
         skinned,

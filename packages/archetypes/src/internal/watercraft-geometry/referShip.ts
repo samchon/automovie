@@ -82,5 +82,10 @@ const SAILS: Reference = {
  * All are estimates for a fictional ship.
  */
 export function referShip({ helm, oars, sails }: IShipForm): Reference {
-  return { ...HULL, ...HELM[helm], ...(oars ? OARS : {}), ...(sails ? SAILS : {}) };
+  return {
+    ...HULL,
+    ...HELM[helm],
+    ...(oars ? OARS : {}),
+    ...(sails ? SAILS : {}),
+  };
 }

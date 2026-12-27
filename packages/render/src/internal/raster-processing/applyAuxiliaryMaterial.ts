@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
-import { INSPECTED_SURFACE } from "./INSPECTED_SURFACE";
 import type { IInspectedSurface } from "./IInspectedSurface";
+import { INSPECTED_SURFACE } from "./INSPECTED_SURFACE";
 
 /**
  * Borrow a surface for one pass and return its restoration.

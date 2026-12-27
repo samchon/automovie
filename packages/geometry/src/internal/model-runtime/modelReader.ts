@@ -11,14 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
+import { supportArea } from "../environment-runtime/supportArea";
 import { familyFinding } from "../family/familyFinding";
-import { finiteInputs } from "../family/finiteInputs";
 import { poseLines } from "../model-lines/poseLines";
 import { modelSweep } from "../model-sweep/modelSweep";
-import { supportArea } from "../environment-runtime/supportArea";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
+import { copyPlainContent } from "../plain-content/copyPlainContent";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -27,6 +27,9 @@ import { rotateVector } from "../rotation/quaternion";
 import { dot, length, normalize, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
+import { detachParts } from "./detachParts";
+import { freezeData } from "./freezeData";
+import { freezeDrawings } from "./freezeDrawings";
 import { invertFrame } from "./invertFrame";
 import { modelCavity } from "./modelCavity";
 import { modelCrossings } from "./modelCrossings";
@@ -41,6 +44,7 @@ import { posedMesh } from "./posedMesh";
 import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
+import { prepareModelCores } from "./prepareModelCores";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
 
@@ -49,9 +53,14 @@ import { splitModel } from "./splitModel";
  *
  * @param issues Hears of a site or a table that cannot be prepared, which is then left
  *   out. Without it the first one throws.
+ * @param frozen The frozen drawings of the record, when its keeper knows them already.
  */
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
+  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({
+    parts: record.model.parts,
+    solids: record.solids,
+  }),
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
@@ -99,6 +108,7 @@ export function modelReader(
   }
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const cores: ReturnType<typeof prepareModelCores> = prepareModelCores(record);
   type RestFinding = readonly [
     readonly (string | number)[],
     string,
@@ -131,10 +141,10 @@ export function modelReader(
       ),
     };
   }
-  const joints: IAutoMovieModelProducts["joints"] = structuredClone(
+  const joints: IAutoMovieModelProducts["joints"] = copyPlainContent(
     record.joints,
   );
-  freeze(joints);
+  freezeData(joints);
   return { read, batch, joints };
 
   function readRestState(
@@ -165,7 +175,8 @@ export function modelReader(
   ): IAutoMovieModelPart | undefined {
     const index: number | undefined = partIndex.get(id);
     if (index !== undefined) {
-      const candidate: IAutoMovieModelPart | undefined = posed.part?.(index) ?? posed.parts[index];
+      const candidate: IAutoMovieModelPart | undefined = posed.part?.(index) ??
+        posed.parts[index];
       if (candidate?.id === id) return candidate;
     }
     return posed.parts.find((candidate) => candidate.id === id);
@@ -177,7 +188,8 @@ export function modelReader(
   ): IAutoMovieModelPlace | undefined {
     const index: number | undefined = affordanceIndex.get(id);
     if (index !== undefined) {
-      const candidate: IAutoMovieModelPlace | undefined = posed.site?.(index) ?? posed.affordances[index];
+      const candidate: IAutoMovieModelPlace | undefined = posed.site?.(index) ??
+        posed.affordances[index];
       if (candidate?.id === id) return candidate;
     }
     return posed.affordances.find((candidate) => candidate.id === id);
@@ -190,12 +202,6 @@ export function modelReader(
   ): void {
     if (!issues) throw new RangeError(reason);
     issues.tell("model.prepare", "reference", segments, reason, value);
-  }
-
-  function freeze(value: unknown): void {
-    if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
-    for (const child of Object.values(value)) freeze(child);
-    Object.freeze(value);
   }
 
   function read<T extends Request>(
@@ -214,14 +220,16 @@ export function modelReader(
       next: new Map(),
     };
     return requests.map((request: Request): Result<Sample> => {
-      const errors = finiteInputs("model.reader", request);
-      if (errors.length) return { success: false, value: null, errors };
       if (!tables.has(request.type)) return { success: false, value: null,
         errors: [familyFinding("model.reader", "reference", ["type"], request.type,
           "Unprepared table.", "Include this table in the preparation.")] };
       return modelResult("model.reader", (told): Sample => {
         const value = sample(request, told);
-        return value.type === "mesh" ? value : structuredClone(value);
+        if (value.type === "mesh") return value;
+        if (value.type === "pose") return detachParts(value, frozen);
+        if (value.type === "repose")
+          return { ...value, model: detachParts(value.model, frozen) };
+        return copyPlainContent(value);
       });
     });
 
@@ -236,7 +244,7 @@ export function modelReader(
       const lost = (field: string) => (reason: string, id: string): void =>
         told.tell("model.reader", "reference", [field], reason, id);
       if (request.type === "sweep")
-        return modelSweep(record, request, state, pose, told);
+        return modelSweep(record, cores, request, state, pose, told);
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));
         const affordances = record.model.affordances.map((a) => {
@@ -264,8 +272,14 @@ export function modelReader(
         });
         for (const id of replacements.keys())
           tell(["transforms", id], "Unknown replacement part", id);
-        const adjusted = poseLines(record.model.spans, parts, affordances, record.linePaths);
-        if (adjusted.warnings) told.warnings.push(...structuredClone(adjusted.warnings()));
+        const adjusted = poseLines(
+          record.model.spans,
+          parts,
+          affordances,
+          record.linePaths,
+        );
+        if (adjusted.warnings)
+          told.warnings.push(...copyPlainContent(adjusted.warnings()));
         return {
           type: "repose",
           model: {
@@ -284,10 +298,11 @@ export function modelReader(
           );
         }
       }
-      const atRest: boolean = Object.keys(request.state).length === 0;
+      const coordinates = request.state;
+      const atRest: boolean = Object.keys(coordinates).length === 0;
       const resolved: IAutoMovieModelReader.IState = atRest
         ? readRestState(tell)
-        : state(request.state, (segments, reason, value) =>
+        : state(coordinates, (segments, reason, value) =>
             tell(["state", ...segments], reason, value),
           );
       if (request.type === "state") return { type: "state", state: resolved };
@@ -298,12 +313,16 @@ export function modelReader(
       // Scope diagnostics to the result, independently of what else may
       // already have been resolved in this batch at the same coordinates.
       if (posed.warnings) {
-        const warnings = request.type === "pose" ? posed.warnings()
-          : request.type === "mesh" ? posed.warnings(request.part)
-          : request.type === "span" ? posed.warnings(request.line)
-          : request.type === "site" ? posed.warnings(request.id, true)
-          : undefined;
-        if (warnings?.length) told.warnings.push(...structuredClone(warnings));
+        const warnings = request.type === "pose"
+          ? posed.warnings()
+          : request.type === "mesh"
+            ? posed.warnings(request.part)
+            : request.type === "span"
+              ? posed.warnings(request.line)
+              : request.type === "site"
+                ? posed.warnings(request.id, true)
+                : undefined;
+        if (warnings?.length) told.warnings.push(...copyPlainContent(warnings));
       }
       switch (request.type) {
         case "mesh": {
@@ -339,8 +358,14 @@ export function modelReader(
             state: resolved,
             from: request.along,
           }).unit;
-          const x: number = dot(direction, rotateVector(area.frame.rotation, { x: 1, y: 0, z: 0 }));
-          const z: number = dot(direction, rotateVector(area.frame.rotation, { x: 0, y: 0, z: 1 }));
+          const x: number = dot(
+            direction,
+            rotateVector(area.frame.rotation, { x: 1, y: 0, z: 0 }),
+          );
+          const z: number = dot(
+            direction,
+            rotateVector(area.frame.rotation, { x: 0, y: 0, z: 1 }),
+          );
           const offset: number = dot(direction, area.frame.position);
           let min: number = Infinity;
           let max: number = -Infinity;
@@ -359,7 +384,7 @@ export function modelReader(
         case "gap":
           return {
             type: "gap",
-            metres: modelGap(record, posed, request, told),
+            metres: modelGap(record, cores, posed, request, told),
           };
         case "distance":
         case "crossings": {
@@ -404,7 +429,8 @@ export function modelReader(
         }
         case "extent": {
           const along: IAutoMovieVector3 = normalize(request.along);
-          if (!length(along)) throw new RangeError("A support needs a direction");
+          if (!length(along))
+            throw new RangeError("A support needs a direction");
           if (!(Math.abs(length(request.along) - 1) <= UNIT_TOLERANCE))
             tell(
               ["along"],
@@ -464,7 +490,7 @@ export function modelReader(
         case "cavity":
           if (!sites.has(request.id))
             throw new RangeError(`Unprepared site ${request.id}`);
-          return modelCavity(record, posed, resolved, request, told);
+          return modelCavity(record, cores, posed, resolved, request, told);
       }
     }
   }

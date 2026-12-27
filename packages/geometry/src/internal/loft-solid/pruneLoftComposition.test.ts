@@ -136,9 +136,11 @@ describe("pruneLoftComposition", () => {
     const kept: ILoftComposition = pruneLoftComposition(tree, ...at, 0.2, 0.2)!;
     assert(kept.type === "part" && kept.root !== null);
     expect(kept.name).toBe("limb");
-    // The spread, the limit and the round of both joins above it, and what the skin stands off its triangles.
+    // The spread, and what the skin stands off its triangles. Between them lies as much as each join
+    // asks of its children: its round beyond what is asked of it, or the diagonal of its coarsest later cell.
     const { solid, root } = kept;
-    const reach: number = 0.2 + 0.2 + 0.4 + 1.2 + solid.rise;
+    const cut: number = Math.max(0.2 + 0.4, Math.sqrt(3) * 0.6);
+    const reach: number = 0.2 + Math.max(cut + 1.2, Math.sqrt(3) * 1.5) + solid.rise;
     const isNear = (node: number): boolean => boundLoftSolid(solid, node, ...at) < reach * reach;
     // Both halves of what is left are in reach, so no smaller root would do.
     const [first, second] = [solid.nodes[2 * root]!, solid.nodes[2 * root + 1]!];

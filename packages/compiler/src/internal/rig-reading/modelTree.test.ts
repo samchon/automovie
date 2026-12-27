@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieModelProducts, IAutoMovieResolvedRig, IAutoMovieRigCoupling, IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -9,7 +9,6 @@ import { modelSource } from "../test/modelSource";
 import type { IModelTree } from "./IModelTree";
 import { admitMade } from "./admitMade";
 import { coupledJoints } from "./coupledJoints";
-import { modelTree } from "./modelTree";
 
 const quarter = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
 
@@ -49,7 +48,7 @@ function sweep(
 
 describe("The links of a model", (): void => {
   test("stand at rest where its joints do, below a turned and shifted root", (): void => {
-    const tree = modelTree({
+    const tree = AutoMovieGeometryRigReadingOperations.modelTree({
       joints: [joint("mast", "hinge", null, at(1, 2, quarter)), joint("boom", "slider", "mast", at(3, 0))],
       entity: {
         id: "crane", bodies: [], sites: [],
@@ -76,7 +75,7 @@ describe("The links of a model", (): void => {
       statedRig: { couplings: [{ type: "sum", id: "level", range: { least: 0, most: 0 },
         terms: [{ coordinate: { of: "spindle" }, factor: 1 }, { coordinate: { of: "arm" }, factor: 1 }] }] },
     });
-    const tree = modelTree(source, coupledJoints(source));
+    const tree = AutoMovieGeometryRigReadingOperations.modelTree(source, coupledJoints(source));
     assert.deepEqual([...tree.frames.keys()], ["root", "arm", "spindle", "plate"]);
     const couplings = source.statedRig!.couplings!;
     const rest = sweep(tree, {}, couplings)("plate");
@@ -84,7 +83,7 @@ describe("The links of a model", (): void => {
     for (const index of [3, 4, 5, 6]) assert.ok(nclose(turned[index]!, rest[index]!, 0.001));
     assert.ok(Math.hypot(turned[0]! - rest[0]!, turned[1]! - rest[1]!, turned[2]! - rest[2]!) > 0.1);
     // The kinds of the joints add nothing: without the joint between, the plate rides the arm.
-    const bare = modelTree({ entity: null, joints: [arm, joint("plate", "slider", "arm", at(0.2, 0), press)] });
+    const bare = AutoMovieGeometryRigReadingOperations.modelTree({ entity: null, joints: [arm, joint("plate", "slider", "arm", at(0.2, 0), press)] });
     assert.deepEqual([...bare.frames.keys()], ["root", "arm", "plate"]);
     const { rotation } = AutoMovieGeometryRigidTransform.prepareRelative(bare.frames.get("arm")!)(bare.frames.get("plate")!);
     assert.ok(nclose(Math.abs(rotation.w), 1, 0.001));

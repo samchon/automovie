@@ -39,7 +39,9 @@ export function turnUntilTouch(
   }
   return turn;
 
-  function coefficients(point: IAutoMovieVector3): { axial: number; a: number; b: number } {
+  function coefficients(
+    point: IAutoMovieVector3,
+  ): { axial: number; a: number; b: number } {
     const axial: number = axis.y * dot(axis, point);
     return { axial, a: point.y - axial, b: cross(axis, point).y };
   }

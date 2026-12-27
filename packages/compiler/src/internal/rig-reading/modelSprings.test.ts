@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieModelPlace, IAutoMovieModelProducts, IAutoMovieRigLink, IAutoMovieRigMass } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,7 +7,6 @@ import { describe, test } from "vitest";
 import { modelSource } from "../test/modelSource";
 import type { IRigFinding } from "./IRigFinding";
 import { modelSprings } from "./modelSprings";
-import { modelTree } from "./modelTree";
 
 const frame = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 const zero = { x: 0, y: 0, z: 0 };
@@ -26,7 +26,7 @@ const link = (id: string, mass: IAutoMovieRigMass | null): IAutoMovieRigLink => 
 describe("A hinge that stands for a bent beam", (): void => {
   test("gives way at its tip as the beam does and dies out by its damping ratio", (): void => {
     const report: IRigFinding[] = [];
-    const { joints, loose } = modelSprings(source, modelTree(source), [link("root", null), link("rod", point(1, 1)), link("cap", point(2, 0))], report);
+    const { joints, loose } = modelSprings(source, AutoMovieGeometryRigReadingOperations.modelTree(source), [link("root", null), link("rod", point(1, 1)), link("cap", point(2, 0))], report);
     assert.deepEqual(loose, [{ type: "joints", id: "root#springs", joints: ["rod"] }]);
     const { motion } = joints[0]!;
     assert.ok(motion.type === "axes");
@@ -50,7 +50,7 @@ describe("A hinge that stands for a bent beam", (): void => {
 
   test("has no damping while a mass that it carries is unknown", (): void => {
     const report: IRigFinding[] = [];
-    const { joints } = modelSprings(source, modelTree(source), [link("root", null), link("rod", point(1, 1)), link("cap", null)], report);
+    const { joints } = modelSprings(source, AutoMovieGeometryRigReadingOperations.modelTree(source), [link("root", null), link("rod", point(1, 1)), link("cap", null)], report);
     const { motion } = joints[0]!;
     assert.ok(motion.type === "axes" && motion.axes[0]!.stiffness! > 0);
     assert.equal(motion.axes[0]!.damping, undefined);
@@ -61,7 +61,7 @@ describe("A hinge that stands for a bent beam", (): void => {
     const invalid: IAutoMovieModelPlace = { id: "rod", kind: "hinge", frame, extent: null, beam: { ...beam, length: 0, radius: -0.02 } };
     const badSource = modelSource({ joints: [joint("rod", null, 3), joint("cap", "rod", 2)], affordances: [invalid] });
     const report: IRigFinding[] = [];
-    const { joints, loose } = modelSprings(badSource, modelTree(badSource), [link("root", null), link("rod", point(1, 1)), link("cap", point(2, 0))], report);
+    const { joints, loose } = modelSprings(badSource, AutoMovieGeometryRigReadingOperations.modelTree(badSource), [link("root", null), link("rod", point(1, 1)), link("cap", point(2, 0))], report);
     assert.deepEqual(loose, [{ type: "joints", id: "root#springs", joints: ["rod"] }]);
     const { motion } = joints[0]!;
     assert.ok(motion.type === "axes");

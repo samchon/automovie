@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { fontFaces } from "./fontFaces";
 import type { IFontFace } from "./IFontFace";
+import { fontFaces } from "./fontFaces";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
 

@@ -32,7 +32,7 @@ describe("prepareTracks", () => {
         track("a", [...A], [0, 0, 0, 1, 1, 1, 2, 2, 2, 4, 4, 4]),
         track("b", [...B], [0, 0, 0, 5, 5, 5, 6, 6, 6, 8, 8, 8]),
         track("c", [...A], [9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6], "step"),
-        track("d", [...A], [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]),
+        track("d", [...A], [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 4]),
         track("e", [0, 4], [0, 0, 0, 4, 4, 4]),
       ],
     };
@@ -45,6 +45,32 @@ describe("prepareTracks", () => {
       prepared.tracks.map(({ clock }) => clock),
       [0, 1, 0, 0, -1],
     );
+  });
+
+  test("searches no key times for a track that holds one value", () => {
+    const still: number[] = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
+    // Tangent before, value and tangent after of each key.
+    const cubic = (tangent: number): number[] => A.flatMap(() => [0, 0, 0, 1, 2, 3, 0, 0, tangent]);
+    const prepared = prepareTracks({
+      id: "clip",
+      name: null,
+      duration: 4,
+      loop: "none",
+      tracks: [
+        track("linear", [...A], still),
+        track("step", [...A], still, "step"),
+        track("cubic", [...A], cubic(0), "cubicspline"),
+        // Equal values, but the curve leaves them between the keys.
+        track("bent", [...B], cubic(1), "cubicspline"),
+      ],
+    });
+    assert.deepEqual(prepared.tracks.map(({ clock }) => clock), [-1, -1, -1, 0]);
+    assert.deepEqual(prepared.times, [B]);
+    for (const { read } of prepared.tracks.slice(0, 3)) {
+      const value: number[] = read(1.5, 0);
+      value[0] = 42;
+      assert.deepEqual(read(1.5, 0), [1, 2, 3]);
+    }
   });
 
   test("tells signed-zero key times apart", () => {

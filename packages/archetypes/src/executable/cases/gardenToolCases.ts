@@ -2,8 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { faultyCases } from "./internal/faultyCases";
 import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
@@ -46,11 +48,6 @@ const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
     ...nurseryPot,
     ...changes,
   });
-
-const faulty = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
-  create,
-  faults: true,
-});
 
 /** What a gardener needs of the trowel, the shears, the seedling and its pot. */
 export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -122,9 +119,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-hand-trowel-foreign-dimension": faulty(() =>
-    trowel({ opening: pruningShears.opening }),
-  ),
+  "garden-tools-hand-trowel-foreign-dimension": {
+    create: () => trowel({ opening: pruningShears.opening }),
+    faults: OTHER_KIND_REASON,
+  },
   "garden-tools-pruning-shears-rest": {
     create: () => shears(),
     promises: [
@@ -234,23 +232,17 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
           ],
         },
       }),
-    faults: true,
+    faults: " into upperGrip",
   },
-  "garden-tools-pruning-shears-foreign-dimension": faulty(() =>
-    shears({ potWall: nurseryPot.potWall }),
-  ),
-  "garden-tools-pruning-shears-long-grip": faulty(() =>
-    shears({ gripLength: 0.15 }),
-  ),
-  "garden-tools-pruning-shears-crossed-handles": faulty(() =>
-    shears({ handleSpread: 0.005 }),
-  ),
-  "garden-tools-pruning-shears-thick-handle": faulty(() =>
-    shears({ handleThickness: 0.034 }),
-  ),
-  "garden-tools-pruning-shears-thick-blade": faulty(() =>
-    shears({ bladeThickness: 0.005 }),
-  ),
+  ...faultyCases(shears, {
+    "garden-tools-pruning-shears-foreign-dimension": [{ potWall: nurseryPot.potWall }, OTHER_KIND_REASON],
+    "garden-tools-pruning-shears-long-grip": [{ gripLength: 0.15 }, "The grip leaves a tang behind the pivot."],
+    "garden-tools-pruning-shears-crossed-handles": [{ handleSpread: 0.005 }, " into upperGrip"],
+    "garden-tools-pruning-shears-thick-handle": [
+      { handleThickness: 0.034 }, "The grip is wide enough for its cut corners.",
+    ],
+    "garden-tools-pruning-shears-thick-blade": [{ bladeThickness: 0.005 }, "nut reaches"],
+  }),
   "garden-tools-seedling-rest": {
     create: () => potted(),
     promises: [
@@ -284,10 +276,16 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-seedling-foreign-dimension": faulty(() =>
-    potted({ rootHeight: seedlingPlug.rootHeight }),
-  ),
-  "garden-tools-seedling-thick-pot": faulty(() => potted({ potWall: 0.04 })),
+  ...faultyCases(potted, {
+    "garden-tools-seedling-foreign-dimension": [{ rootHeight: seedlingPlug.rootHeight }, OTHER_KIND_REASON],
+    "garden-tools-seedling-thick-pot": [{ potWall: 0.04 }, "The pot's walls leave room inside its bottom."],
+  }),
+  "garden-tools-seedling-with-its-leaves-in-the-soil": {
+    create: () => AutoMovieArchetypeGardenTool.create({
+      kind: "seedling", ...seedling, stemHeight: 0.03, form: { leafRise: -1.2 },
+    }),
+    faults: " into rootball",
+  },
   "garden-tools-seedling-plug-rest": {
     create: () => plug(),
     promises: [
@@ -362,9 +360,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-seedling-plug-foreign-dimension": faulty(() =>
-    plug({ potHeight: nurseryPot.potHeight }),
-  ),
+  "garden-tools-seedling-plug-foreign-dimension": {
+    create: () => plug({ potHeight: nurseryPot.potHeight }),
+    faults: OTHER_KIND_REASON,
+  },
   "garden-tools-seedling-plug-undercut": {
     create: () => plug({ rootTopDiameter: 0.05 }),
     promises: [RESTING_PROMISE],
@@ -411,12 +410,12 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "garden-tools-nursery-pot-foreign-dimension": faulty(() =>
-    pot({ stemHeight: seedling.stemHeight }),
-  ),
+  ...faultyCases(pot, {
+    "garden-tools-nursery-pot-foreign-dimension": [{ stemHeight: seedling.stemHeight }, OTHER_KIND_REASON],
+    "garden-tools-nursery-pot-flat": [{ potHeight: 0.0016 }, "The pot's wall rises above its floor."],
+  }),
   "garden-tools-nursery-pot-narrow-top": {
     create: () => pot({ potTopDiameter: 0.06 }),
     promises: [RESTING_PROMISE, spanPromise("x", "potTopDiameter", ["rim"])],
   },
-  "garden-tools-nursery-pot-flat": faulty(() => pot({ potHeight: 0.0016 })),
 };

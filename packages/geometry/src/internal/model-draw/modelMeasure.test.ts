@@ -43,8 +43,8 @@ test("the path and its opening share one perimeter inversion per active draw", (
       },
     });
     assert.ok(result.success);
-    // finiteInputs visits every field once, then only the active law reads its input.
-    assert.equal(reads, preset ? 1 : 2);
+    // A preset bypasses the inversion. Both dependants share one active solve.
+    assert.equal(reads, preset ? 0 : 1);
     return result.value.dimensions;
   }
   // E(1/2) as in the case of two proportional radii below. Swap the long and short axes.

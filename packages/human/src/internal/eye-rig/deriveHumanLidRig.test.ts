@@ -1,7 +1,10 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryHarmonicFieldOperations,
   AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform as RigidTransform,
   AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -11,12 +14,15 @@ import { nclose } from "@automovie/config";
 
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstraintError,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieMeshMorphTarget,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieRigPose,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -93,9 +99,9 @@ function syntheticLids(eye: IEye = EYES.middle): {
       const a: number = (i * Math.PI) / 36;
       const b: number = (j * 2 * Math.PI) / 36;
       globe.push(
-        eye.radius * Math.cos(a),
-        eye.radius * Math.sin(a) * Math.cos(b),
-        eye.radius * Math.sin(a) * Math.sin(b),
+        eye.radius * AutoMovieGeometryMath.cos(a),
+        eye.radius * AutoMovieGeometryMath.sin(a) * AutoMovieGeometryMath.cos(b),
+        eye.radius * AutoMovieGeometryMath.sin(a) * AutoMovieGeometryMath.sin(b),
       );
     }
   const positions: number[] = [];
@@ -110,9 +116,9 @@ function syntheticLids(eye: IEye = EYES.middle): {
         const t: number = (theta * Math.PI) / 180;
         const r: number = eye.radius + 0.0002;
         positions.push(
-          centre[0] + r * Math.cos(p) * Math.cos(t),
-          centre[1] + r * Math.sin(p),
-          centre[2] + r * Math.cos(p) * Math.sin(t),
+          centre[0] + r * AutoMovieGeometryMath.cos(p) * AutoMovieGeometryMath.cos(t),
+          centre[1] + r * AutoMovieGeometryMath.sin(p),
+          centre[2] + r * AutoMovieGeometryMath.cos(p) * AutoMovieGeometryMath.sin(t),
         );
         upper.push(phi >= eye.upper ? 0.9 * Math.max(0, 1 - (phi - eye.upper) / 58) : 0);
         lower.push(phi <= eye.lower ? 0.9 * Math.max(0, 1 - (eye.lower - phi) / 45) : 0);
@@ -136,18 +142,22 @@ function syntheticLids(eye: IEye = EYES.middle): {
 }
 
 /** The rig of a skin that has these lids, with the channels of its shapes. */
-function skinOf(
+function rigOf(
   { skeleton, jointAxes, restFrames }: IHumanDerivedSkinRig,
   { helpers, expressionJoints }: IHumanLidRig,
   channels: readonly string[] = [],
-): IHumanSkinPoser {
-  return prepareHumanSkinPoser(stateHumanSkinRig({
+): IAutoMovieSkinRig {
+  return stateHumanSkinRig({
     skeleton: { ...skeleton, helpers, floors: [] },
     jointAxes,
     restFrames,
     expressionJoints: [...expressionJoints, ...humanGazeJoints()],
     channels,
-  }));
+  });
+}
+
+function skinOf(...parts: Parameters<typeof rigOf>): IHumanSkinPoser {
+  return prepareHumanSkinPoser(rigOf(...parts));
 }
 
 /** An eye turned by its clinical angles, degrees. */
@@ -173,7 +183,7 @@ describe("deriveHumanLidRig", (): void => {
     const samples: Map<number, IHumanLidSample> = new Map();
     for (let v: number = 0; v < 3; ++v) {
       const rest: AutoMovieVector3Tuple = [1.1 * eye.radius, (v - 1) * 0.001, 0];
-      const gap: number = Math.hypot(...rest) - radius(...rest);
+      const gap: number = AutoMovieGeometryMath.hypot(...rest) - radius(...rest);
       points.set(v, {
         rest, gap, turn: [0, 0, 0], lift: 0,
       });
@@ -202,7 +212,7 @@ describe("deriveHumanLidRig", (): void => {
     const posed: AutoMovieVector3Tuple[] = [[0.9 * RADIUS, 0, 0], [1.01 * RADIUS, 0.001, 0], [1.1 * RADIUS, 0, 0.001]];
     posed.forEach((point, v) => {
       const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, v * 0.001, 0];
-      const gap: number = Math.hypot(...rest) - RADIUS;
+      const gap: number = AutoMovieGeometryMath.hypot(...rest) - RADIUS;
       points.set(v, { rest, gap, turn: [0, 0, 0], lift: 0 });
       samples.set(v, { point: [...point], posed: [...point], gap, upper: 0, lower: 0, conform: 1 });
     });
@@ -210,7 +220,7 @@ describe("deriveHumanLidRig", (): void => {
     prepareHumanLidChords(points, [0, 1, 2], new Set([0, 2]), radius, pierced)(samples, radius);
     assert.deepEqual([...pierced], [0]);
     assert.deepEqual(samples.get(0)!.point, posed[0]);
-    assert.ok(Math.hypot(...samples.get(1)!.point) < 1.2 * RADIUS);
+    assert.ok(AutoMovieGeometryMath.hypot(...samples.get(1)!.point) < 1.2 * RADIUS);
   });
 
   /** Project the free second vertex while the first and third stay pinned. */
@@ -222,7 +232,7 @@ describe("deriveHumanLidRig", (): void => {
     const points: Map<number, IHumanLidPoint> = new Map();
     const samples: Map<number, IHumanLidSample> = new Map();
     rest.forEach((p: AutoMovieVector3Tuple, v: number): void => {
-      const gap: number = Math.hypot(...p) - eye.radius;
+      const gap: number = AutoMovieGeometryMath.hypot(...p) - eye.radius;
       points.set(v, {
         rest: p, gap, turn: [0, 0, 0], lift: 0,
       });
@@ -247,7 +257,7 @@ describe("deriveHumanLidRig", (): void => {
     const r: number = 1.01 * eye.radius;
     const length: number = 1.02 * eye.radius;
     const rest: AutoMovieVector3Tuple[] = [
-      [r, 0, 0], [length * Math.cos(angle), length * Math.sin(angle), 0], [r, 0, r],
+      [r, 0, 0], [length * AutoMovieGeometryMath.cos(angle), length * AutoMovieGeometryMath.sin(angle), 0], [r, 0, r],
     ];
     const samples: ReadonlyMap<number, IHumanLidSample> = projectTriangle(rest, eye);
     for (const [v, sample] of samples)
@@ -261,25 +271,25 @@ describe("deriveHumanLidRig", (): void => {
   test.each(Object.values(EYES).flatMap((eye) => [false, true].map((unequal) => ({ unequal, eye }))))("the lining clears the sphere with one free endpoint, unequal radii $unequal, globe of $eye.radius m", ({ unequal, eye }): void => {
     const r: number = unequal ? eye.radius * 1.002 : eye.radius + 0.00003;
     // The second chord clears the sphere at rest by 0.02% of the radius.
-    const angle: number = unequal ? 2 * Math.acos(1.0002 / 1.002) : 0.04;
+    const angle: number = unequal ? 2 * AutoMovieGeometryMath.acos(1.0002 / 1.002) : 0.04;
     const turn: number = unequal ? Math.PI / 10 : Math.PI / 2;
     const length: number = unequal ? eye.radius * 1.02 : r;
     const rest: AutoMovieVector3Tuple[] = [
-      [r, 0, 0], [r * Math.cos(angle), r * Math.sin(angle), 0], [r, 0, 3 * r],
+      [r, 0, 0], [r * AutoMovieGeometryMath.cos(angle), r * AutoMovieGeometryMath.sin(angle), 0], [r, 0, 3 * r],
     ];
     const samples: ReadonlyMap<number, IHumanLidSample> = projectTriangle(rest, eye, [
-      length * Math.cos(turn), length * Math.sin(turn), 0,
+      length * AutoMovieGeometryMath.cos(turn), length * AutoMovieGeometryMath.sin(turn), 0,
     ]);
     // The bound is the same picometre resolution as the depth projection.
     for (const v of [0, 2])
       for (let axis: number = 0; axis < 3; ++axis)
         assert.ok(nclose(samples.get(v)!.point[axis]!, rest[v]![axis]!, 1e-12));
     const [x, y, z]: AutoMovieVector3Tuple = samples.get(1)!.point;
-    const midpoint: number = Math.hypot(r + x, y, z) / 2;
+    const midpoint: number = AutoMovieGeometryMath.hypot(r + x, y, z) / 2;
     assert.ok(midpoint >= eye.radius, `the midpoint entered the sphere by ${eye.radius - midpoint} m`);
     // The perpendicular from the origin lands on the segment or its nearest endpoint.
-    const area: number = r * Math.hypot(y, z);
-    const distance: number = x >= r ? r : area / Math.hypot(x - r, y, z);
+    const area: number = r * AutoMovieGeometryMath.hypot(y, z);
+    const distance: number = x >= r ? r : area / AutoMovieGeometryMath.hypot(x - r, y, z);
     assert.ok(distance >= eye.radius, `the chord entered the sphere by ${eye.radius - distance} m`);
   });
 
@@ -323,9 +333,9 @@ describe("deriveHumanLidRig", (): void => {
       side.gaps = new Float64Array(5).fill(gap);
       for (const [angle, lateral] of [[0, -0.5], [0.3, 0], [0, 0.5], [-0.3, 0], [0.4, 0]] as const) {
         const z: number = lateral * RADIUS;
-        const radial: number = Math.sqrt((RADIUS + gap) ** 2 - z * z);
-        positions.push(side.centre[0] + radial * Math.cos(angle),
-          side.centre[1] + radial * Math.sin(angle), side.centre[2] + z);
+        const radial: number = Math.sqrt((RADIUS + gap) * (RADIUS + gap) - z * z);
+        positions.push(side.centre[0] + radial * AutoMovieGeometryMath.cos(angle),
+          side.centre[1] + radial * AutoMovieGeometryMath.sin(angle), side.centre[2] + z);
       }
       indices.push(base, base + 1, base + 4, base + 1, base + 2, base + 4);
     }
@@ -354,8 +364,8 @@ describe("deriveHumanLidRig", (): void => {
     const end: number = 0.8;
     const points: AutoMovieVector3Tuple[] = [];
     function add(angle: number, lateral: number = 0): void {
-      const x: number = Math.sqrt((RADIUS + gap) ** 2 - lateral ** 2);
-      points.push([x * Math.cos(angle), x * Math.sin(angle), lateral]);
+      const x: number = Math.sqrt((RADIUS + gap) * (RADIUS + gap) - lateral * lateral);
+      points.push([x * AutoMovieGeometryMath.cos(angle), x * AutoMovieGeometryMath.sin(angle), lateral]);
     }
     add(0, -end * RADIUS);
     add(a);
@@ -402,14 +412,14 @@ describe("deriveHumanLidRig", (): void => {
     const next: AutoMovieVector3Tuple = samples.get(4)!.point;
     assert.ok(next[1] > edge[1], "the lining folded over the closed upper edge");
     for (const point of [edge, next]) {
-      const clearance: number = Math.hypot(...point) - RADIUS;
+      const clearance: number = AutoMovieGeometryMath.hypot(...point) - RADIUS;
       assert.ok(clearance >= 0, "the vertex entered the globe");
       // Only roundoff and the picometre depth solve affect this synthetic sphere.
       assert.ok(nclose(clearance, gap, 1e-11));
     }
-    const distance: number = Math.hypot(...edge.map(
+    const distance: number = AutoMovieGeometryMath.hypot(...edge.map(
       (x: number, i: number): number => (x + next[i]!) / 2,
-    ));
+    ) as AutoMovieVector3Tuple);
     assert.ok(distance >= RADIUS, `the chord entered the globe by ${RADIUS - distance} m`);
   });
 
@@ -431,12 +441,12 @@ describe("deriveHumanLidRig", (): void => {
       ...margin,
       ...margin.slice(1, -1).map(([at, open]) => [at, -open] as const),
     ]) {
-      const radius: number = r * Math.sqrt(1 - lateral ** 2);
-      const [up, aside]: [number, number] = [radius * Math.sin(share * half), r * lateral];
+      const radius: number = r * Math.sqrt(1 - lateral * lateral);
+      const [up, aside]: [number, number] = [radius * AutoMovieGeometryMath.sin(share * half), r * lateral];
       points.push([
-        radius * Math.cos(share * half),
-        up * Math.cos(slant) - aside * Math.sin(slant),
-        up * Math.sin(slant) + aside * Math.cos(slant),
+        radius * AutoMovieGeometryMath.cos(share * half),
+        up * AutoMovieGeometryMath.cos(slant) - aside * AutoMovieGeometryMath.sin(slant),
+        up * AutoMovieGeometryMath.sin(slant) + aside * AutoMovieGeometryMath.cos(slant),
       ]);
     }
     const end: number = margin.length - 1;
@@ -484,7 +494,7 @@ describe("deriveHumanLidRig", (): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight, eye);
     const { upper, lower } = HUMAN_FACE_MOTIONS.eyeBlink!.lids!;
     const share: number = upper / (upper + lower);
-    const angle = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => Math.hypot(...measureHumanLidTurn(a, b));
+    const angle = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(...measureHumanLidTurn(a, b));
     for (const upperOne of [1, 2, 3]) {
       const [p, q]: AutoMovieVector3Tuple[] = [upperOne, upperOne + 4].map((v: number): AutoMovieVector3Tuple => samples.get(v)!.posed);
       const meeting: AutoMovieVector3Tuple = p!.map((value: number, k: number): number => value + share * (q![k]! - value)) as AutoMovieVector3Tuple;
@@ -501,18 +511,18 @@ describe("deriveHumanLidRig", (): void => {
   // under the same height, and the lids keep the same millimetres off it.
   test.each([7, 10, 14].flatMap((height) => [11, 12, 13].flatMap((size) => [0, 10].map((slant) => ({ height, size, slant })))))("a blink shuts an opening of $height mm, slanted by $slant degrees, all along a globe of $size mm", ({ height, size, slant }): void => {
     const margin = Array.from({ length: 13 }, (_: unknown, k: number): [number, number] =>
-      [(k - 6) / 10, 1 - ((k - 6) / 6) ** 2]);
+      [(k - 6) / 10, 1 - ((k - 6) / 6) * ((k - 6) / 6)]);
     for (const radius of [size / 1000, 1.1 * size / 1000]) {
       const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(1, { ...EYES.middle, radius }, {
-        margin, half: Math.asin(height / 2000 / radius), slant: slant * Math.PI / 180,
+        margin, half: AutoMovieGeometryMath.asin(height / 2000 / radius), slant: slant * Math.PI / 180,
       });
       for (let upperOne: number = 1; upperOne < 12; ++upperOne) {
         const [p, q]: AutoMovieVector3Tuple[] = [upperOne, upperOne + 12].map((v: number): AutoMovieVector3Tuple => samples.get(v)!.point);
-        const open: number = 1000 * Math.hypot(p![0] - q![0], p![1] - q![1], p![2] - q![2]);
+        const open: number = 1000 * AutoMovieGeometryMath.hypot(p![0] - q![0], p![1] - q![1], p![2] - q![2]);
         assert.ok(open < 0.1, `sample ${upperOne} leaves ${open} mm open`);
       }
       for (const [v, { point, gap }] of samples)
-        assert.ok(Math.hypot(...point) >= radius + gap - 1e-12, `vertex ${v} lies ${Math.hypot(...point) - radius} m off the globe`);
+        assert.ok(AutoMovieGeometryMath.hypot(...point) >= radius + gap - 1e-12, `vertex ${v} lies ${AutoMovieGeometryMath.hypot(...point) - radius} m off the globe`);
     }
   });
 
@@ -575,7 +585,7 @@ describe("deriveHumanLidRig", (): void => {
       const [px, py, pz]: AutoMovieVector3Tuple = samples.get(v)!.point;
       // Closed-form rotations on a sphere incur only rounding error.
       assert.ok(nclose(pz, z, 1e-12), `lateral drift at ${v} by ${pz - z} m`);
-      assert.ok(nclose(Math.atan2(py, px), Math.atan2(y, x) - pitch * fractions[v]!, 1e-12));
+      assert.ok(nclose(AutoMovieGeometryMath.atan2(py, px), AutoMovieGeometryMath.atan2(y, x) - pitch * fractions[v]!, 1e-12));
     }
   });
 
@@ -588,8 +598,8 @@ describe("deriveHumanLidRig", (): void => {
     const x: number = eye.radius + 0.006;
     const offset: number = 0.004;
     const angle: number = rear ? 179 * Math.PI / 180 : 0;
-    const cosine: number = Math.cos(angle);
-    const sine: number = Math.sin(angle);
+    const cosine: number = AutoMovieGeometryMath.cos(angle);
+    const sine: number = AutoMovieGeometryMath.sin(angle);
     function place(distance: number, lateral: number): AutoMovieVector3Tuple {
       return [distance * cosine, distance * sine, lateral];
     }
@@ -600,7 +610,7 @@ describe("deriveHumanLidRig", (): void => {
       place(x - offset, 0), place(x, offset), place(x + offset, 0),
     ];
     const gaps: Float64Array = Float64Array.from(
-      points, (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - eye.radius,
+      points, (p: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(...p) - eye.radius,
     );
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!,
@@ -635,8 +645,8 @@ describe("deriveHumanLidRig", (): void => {
     ]));
     const [px, py, pz]: AutoMovieVector3Tuple = samples.get(5)!.point;
     // One unknown makes the harmonic solve exact up to floating-point rounding.
-    assert.ok(nclose(px, rear ? -x : x * Math.cos(pitch / 2), 1e-12));
-    assert.ok(nclose(py, -x * Math.sin(pitch / 2), 1e-12));
+    assert.ok(nclose(px, rear ? -x : x * AutoMovieGeometryMath.cos(pitch / 2), 1e-12));
+    assert.ok(nclose(py, -x * AutoMovieGeometryMath.sin(pitch / 2), 1e-12));
     assert.ok(nclose(pz, offset, 1e-12));
   });
 
@@ -645,12 +655,12 @@ describe("deriveHumanLidRig", (): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
     /** A cornea one millimetre proud, which ends in a step 0.5 rad off the gaze. */
     const radius = (x: number, y: number, z: number): number =>
-      eye.radius + (Math.atan2(Math.hypot(y, z), x) < 0.5 ? 0.001 : 0);
+      eye.radius + (AutoMovieGeometryMath.atan2(AutoMovieGeometryMath.hypot(y, z), x) < 0.5 ? 0.001 : 0);
     const r: number = eye.radius + 0.0002;
     const x: number = eye.radius + 0.004;
     // Two points of the skin on either side of the step, as far from the middle of the eye.
     const place = (angle: number, lateral: number): AutoMovieVector3Tuple =>
-      [x * Math.cos(angle), x * Math.sin(angle) * Math.cos(lateral), x * Math.sin(angle) * Math.sin(lateral)];
+      [x * AutoMovieGeometryMath.cos(angle), x * AutoMovieGeometryMath.sin(angle) * AutoMovieGeometryMath.cos(lateral), x * AutoMovieGeometryMath.sin(angle) * AutoMovieGeometryMath.sin(lateral)];
     const points: AutoMovieVector3Tuple[] = [
       [0.8 * r, 0, -0.6 * r], [0.8 * r, 0.6 * r, 0], [0.8 * r, 0, 0.6 * r], [0.8 * r, -0.6 * r, 0],
       place(0.48, 0), place(0.52, 0), place(0.5, 0.2), place(0.5, -0.2),
@@ -658,7 +668,7 @@ describe("deriveHumanLidRig", (): void => {
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!, centre: [0, 0, 0], radius: (): number => eye.radius, equator: eye.radius,
       margins: [[0, 1, 2], [0, 3, 2]], vertices: [0, 1, 2, 3, 4, 5],
-      gaps: Float64Array.from(points.slice(0, 6), (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - eye.radius),
+      gaps: Float64Array.from(points.slice(0, 6), (p: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(...p) - eye.radius),
     };
     const binding: IHumanLidRig.ISide["surface"] = prepareHumanLidSurface(side, {
       positions: points.flat(), indices: [4, 6, 5, 4, 5, 7],
@@ -669,7 +679,7 @@ describe("deriveHumanLidRig", (): void => {
     const samples: Map<number, IHumanLidSample> = new Map(points.map((p, i): [number, IHumanLidSample] =>
       [i, { point: [...p], posed: [...p], gap: 0, upper: 0, lower: 0, conform: 0 }]));
     binding.project(samples, radius, 0, 0, new Map());
-    for (const v of [4, 5]) assert.ok(nclose(Math.hypot(...samples.get(v)!.point), x, 1e-12), `vertex ${v} took the step`);
+    for (const v of [4, 5]) assert.ok(nclose(AutoMovieGeometryMath.hypot(...samples.get(v)!.point), x, 1e-12), `vertex ${v} took the step`);
   });
 
   test("extends direct cheekSquint displacements smoothly across the orbital patch with C1 Hermite harmonic weights", (): void => {
@@ -690,7 +700,7 @@ describe("deriveHumanLidRig", (): void => {
     ];
     const gaps: Float64Array = Float64Array.from(
       points,
-      (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - RADIUS,
+      (p: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(...p) - RADIUS,
     );
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!,
@@ -721,8 +731,8 @@ describe("deriveHumanLidRig", (): void => {
     );
     const d5: AutoMovieVector3Tuple | undefined = extended.get(5);
     assert.ok(d5 !== undefined, "expected free orbital vertex 5 to receive harmonic cheekSquint extension");
-    const thetaOuter: number = Math.atan2(dy, points[6]![0]);
-    const theta5: number = Math.atan2(points[5]![1] + d5[1], points[5]![0] + d5[0]);
+    const thetaOuter: number = AutoMovieGeometryMath.atan2(dy, points[6]![0]);
+    const theta5: number = AutoMovieGeometryMath.atan2(points[5]![1] + d5[1], points[5]![0] + d5[0]);
     // At s = 0.5, Hermite outer weight (1 - s)^2 (1 + 2s) = 0.5 -> exact half angular elevation.
     assert.ok(
       nclose(theta5, thetaOuter / 2, 1e-12),
@@ -748,7 +758,7 @@ describe("deriveHumanLidRig", (): void => {
     ];
     const gaps: Float64Array = Float64Array.from(
       points,
-      (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - RADIUS,
+      (p: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(...p) - RADIUS,
     );
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!,
@@ -793,8 +803,8 @@ describe("deriveHumanLidRig", (): void => {
     // outer rim vertex 6 combines gaze faceShift (`samples`) and direct blink (`carried`).
     binding.project(samples, side.radius, 0, 0, carried);
     const p5: AutoMovieVector3Tuple = samples.get(5)!.point;
-    const thetaOuter: number = Math.atan2(dyGaze + dyBlink, points[6]![0]);
-    const theta5: number = Math.atan2(p5[1], p5[0]);
+    const thetaOuter: number = AutoMovieGeometryMath.atan2(dyGaze + dyBlink, points[6]![0]);
+    const theta5: number = AutoMovieGeometryMath.atan2(p5[1], p5[0]);
     assert.ok(
       nclose(theta5, thetaOuter / 2, 1e-12),
       `orbital vertex elevation ${theta5} differed from half combined gaze+blink outer elevation ${thetaOuter / 2}`,
@@ -823,7 +833,7 @@ describe("deriveHumanLidRig", (): void => {
     );
     const gaps: Float64Array = Float64Array.from(
       localPoints,
-      (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - RADIUS,
+      (p: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.hypot(...p) - RADIUS,
     );
     const positions: number[] = points.flat();
     const indices: number[] = [4, 5, 6, 5, 7, 6];
@@ -882,7 +892,7 @@ describe("deriveHumanLidRig", (): void => {
     for (const v of [6, 7]) {
       const row: number = downBlinkTarget.indices!.indexOf(v);
       if (row >= 0) {
-        const mag: number = Math.hypot(
+        const mag: number = AutoMovieGeometryMath.hypot(
           downBlinkTarget.positions[3 * row]!,
           downBlinkTarget.positions[3 * row + 1]!,
           downBlinkTarget.positions[3 * row + 2]!,
@@ -971,7 +981,7 @@ describe("deriveHumanLidRig", (): void => {
     const e: number = p[7]! - p[1]!;
     const f: number = p[8]! - p[2]!;
     const cross: AutoMovieVector3Tuple = [b * f - c * e, c * d - a * f, a * e - b * d];
-    const length: number = Math.hypot(...cross);
+    const length: number = AutoMovieGeometryMath.hypot(...cross);
     const normal: number[] = normals.slice(6);
     targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
       const row: number = target.indices!.indexOf(2);
@@ -1035,6 +1045,33 @@ describe("deriveHumanLidRig", (): void => {
         if (bones[i] === 1) actual += weights[i]!;
       assert.ok(nclose(actual, joint, 1e-9));
     }
+  });
+
+  test.each(Object.entries(EYES))("the skin over the globe stays outside it as the head turns on the trunk, %s eye", (_size, eye): void => {
+    const { lids, positions }: ReturnType<typeof syntheticLids> = syntheticLids(eye);
+    const palette: readonly string[] = ["head", "chest", ...lids.helpers.map(({ bone }): string => bone)];
+    const count: number = positions.length / 3;
+    // The mean share of the bones below the head that the heat of the skin leaves there.
+    const bones: number[] = Array.from({ length: count }, (): number[] => [0, 1, 0, 0]).flat();
+    const weights: number[] = Array.from({ length: count }, (): number[] => [0.98, 0.02, 0, 0]).flat();
+    weighHumanLids(lids, palette, bones, weights, {
+      positions, indices: [], coordinates: new Array<number>(3 * count).fill(0), owners: ["trunk"],
+    });
+    const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    // A sixth of a revolution about the vertical.
+    const turned: IAutoMovieRigidTransform = { ...still, rotation: { x: 0, y: 0.5, z: 0, w: Math.sqrt(0.75) } };
+    let nearest: number = Infinity;
+    for (const { centre, vertices } of lids.sides) {
+      const globe: IAutoMovieVector3 = RigidTransform.preparePoint(turned)({ x: centre[0], y: centre[1], z: centre[2] });
+      for (const v of vertices) {
+        let trunk: number = 0;
+        for (let k: number = 4 * v; k < 4 * v + 4; ++k) if (bones[k] === 1) trunk += weights[k]!;
+        const place: IAutoMovieVector3 = RigidTransform.preparePoint(RigidTransform.blend([turned, still], [1 - trunk, trunk]))(
+          { x: positions[3 * v]!, y: positions[3 * v + 1]!, z: positions[3 * v + 2]! });
+        nearest = Math.min(nearest, AutoMovieGeometryMath.hypot(place.x - globe.x, place.y - globe.y, place.z - globe.z));
+      }
+    }
+    assert.ok(nearest >= eye.radius, `the skin entered the globe by ${eye.radius - nearest} m`);
   });
 
   test("the smoothing boundary preserves contact samples and the pocket's rim", (): void => {
@@ -1114,7 +1151,7 @@ describe("deriveHumanLidRig", (): void => {
     const { input, lids, positions } = syntheticLids();
     const [side, other] = lids.sides;
     const at = (degrees: number): number => side!.vertices.find((v) =>
-      Math.abs(Math.asin(Math.min(1, Math.max(-1, (positions[3 * v + 2]! - side!.centre[2]) / (RADIUS + 0.0002)))) * 180 / Math.PI - degrees) < 1 &&
+      Math.abs(AutoMovieGeometryMath.asin(Math.min(1, Math.max(-1, (positions[3 * v + 2]! - side!.centre[2]) / (RADIUS + 0.0002)))) * 180 / Math.PI - degrees) < 1 &&
       positions[3 * v + 1]! > side!.centre[1])!;
     const derive = (path: number[]): { rig: IHumanLidRig | null; notes: IAutoMovieConstructionDiagnostic[] } => {
       const notes: IAutoMovieConstructionDiagnostic[] = [];
@@ -1152,12 +1189,12 @@ describe("deriveHumanLidRig", (): void => {
               y: positions[3 * v + 1]! - rest.worldPosition.y,
               z: positions[3 * v + 2]! - rest.worldPosition.z,
             });
-            const moved: number = Math.hypot(
+            const moved: number = AutoMovieGeometryMath.hypot(
               posed.worldPosition.x + q.x - side.centre[0],
               posed.worldPosition.y + q.y - side.centre[1],
               posed.worldPosition.z + q.z - side.centre[2],
             );
-            const before: number = Math.hypot(
+            const before: number = AutoMovieGeometryMath.hypot(
               positions[3 * v]! - side.centre[0],
               positions[3 * v + 1]! - side.centre[1],
               positions[3 * v + 2]! - side.centre[2],
@@ -1175,11 +1212,11 @@ describe("deriveHumanLidRig", (): void => {
       function point(lateral: number, degrees: number): number {
         const angle: number = degrees * Math.PI / 180;
         const r: number = RADIUS + 0.0002;
-        const arc: number = r * Math.sqrt(1 - lateral ** 2);
+        const arc: number = r * Math.sqrt(1 - lateral * lateral);
         const v: number = positions.length / 3;
         positions.push(
-          centre[0] + arc * Math.cos(angle),
-          centre[1] + arc * Math.sin(angle),
+          centre[0] + arc * AutoMovieGeometryMath.cos(angle),
+          centre[1] + arc * AutoMovieGeometryMath.sin(angle),
           centre[2] + r * lateral,
         );
         return v;
@@ -1220,7 +1257,7 @@ describe("deriveHumanLidRig", (): void => {
         const dy: number = positions[3 * v + 1]! - side.centre[1];
         const dx: number = positions[3 * v]! - side.centre[0];
         if (Math.abs(dz) > 1e-9) continue;
-        const phi: number = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+        const phi: number = Math.round((AutoMovieGeometryMath.atan2(dy, dx) * 180) / Math.PI);
         if (phi === eye.upper) assert.ok(Math.abs(lids.upper[v]! - 1) < 1e-2, `upper margin ${lids.upper[v]}`);
         if (phi === eye.lower) assert.ok(Math.abs(lids.lower[v]! - 1) < 1e-2, `lower margin ${lids.lower[v]}`);
       }
@@ -1344,7 +1381,7 @@ describe("deriveHumanLidRig", (): void => {
           const x: number = posed[3 * v]! - side.centre[0];
           const y: number = posed[3 * v + 1]! - side.centre[1];
           const z: number = posed[3 * v + 2]! - side.centre[2];
-          const gap: number = Math.hypot(x, y, z) - side.radius(x, y, z);
+          const gap: number = AutoMovieGeometryMath.hypot(x, y, z) - side.radius(x, y, z);
           assert.ok(gap >= 0, `${side.eye} enters the globe at blink ${blink}, vertex ${v}`);
           if (lids.upper[v]! + lids.lower[v]! > 0.5)
             drift = Math.max(drift, Math.abs(gap - side.gaps[n]!));
@@ -1476,9 +1513,9 @@ describe("deriveHumanLidRig", (): void => {
       const edges: [upper: number, lower: number] = [Infinity, -Infinity];
       for (const v of vertices) {
         const [ahead, up, aside] = [skin[3 * v]! - x, skin[3 * v + 1]! - y, skin[3 * v + 2]! - z];
-        assert.ok(Math.hypot(ahead, up, aside) >= radius * Math.cos(Math.PI / 36) ** 2, `${eye} vertex ${v} lies in the globe`);
+        assert.ok(AutoMovieGeometryMath.hypot(ahead, up, aside) >= radius * (AutoMovieGeometryMath.cos(Math.PI / 36) * AutoMovieGeometryMath.cos(Math.PI / 36)), `${eye} vertex ${v} lies in the globe`);
         if (fixture.positions[3 * v + 2] !== z) continue;
-        const elevation: number = Math.atan2(up, ahead);
+        const elevation: number = AutoMovieGeometryMath.atan2(up, ahead);
         if (fixture.positions[3 * v + 1]! > y) edges[0] = Math.min(edges[0], elevation);
         else edges[1] = Math.max(edges[1], elevation);
       }
@@ -1519,14 +1556,14 @@ describe("deriveHumanLidRig", (): void => {
   test.each(Object.entries(EYES))("a lowered inward gaze keeps the lids' clearance off a bulging cornea, %s eye", (_size, eye): void => {
     const fixture: ReturnType<typeof syntheticLids> = syntheticLids(eye);
     /** A cornea 1 mm proud at the gaze, falling to the sclera about 40 degrees off it. */
-    const bulge = (cosine: number): number => eye.radius + 0.001 * Math.max(0, cosine) ** 8;
+    const bulge = (cosine: number): number => eye.radius + 0.001 * AutoMovieGeometryMath.pow(Math.max(0, cosine), 8);
     for (const side of fixture.lids.sides) {
-      side.radius = (x: number, y: number, z: number): number => bulge(x / Math.hypot(x, y, z));
+      side.radius = (x: number, y: number, z: number): number => bulge(x / AutoMovieGeometryMath.hypot(x, y, z));
       side.gaps = Float64Array.from(side.vertices, (v: number): number => {
         const [x, y, z]: AutoMovieVector3Tuple = [0, 1, 2].map(
           (axis: number): number => fixture.positions[3 * v + axis]! - side.centre[axis]!,
         ) as AutoMovieVector3Tuple;
-        return Math.hypot(x, y, z) - side.radius(x, y, z);
+        return AutoMovieGeometryMath.hypot(x, y, z) - side.radius(x, y, z);
       });
     }
     const read: ReturnType<typeof bindLids> = bindLids(fixture, []);
@@ -1549,7 +1586,7 @@ describe("deriveHumanLidRig", (): void => {
         const px: number = skin[3 * v]! - side.centre[0];
         const py: number = skin[3 * v + 1]! - side.centre[1];
         const pz: number = skin[3 * v + 2]! - side.centre[2];
-        const reach: number = Math.hypot(px, py, pz);
+        const reach: number = AutoMovieGeometryMath.hypot(px, py, pz);
         const gap: number = reach - bulge((px * gaze.x + py * gaze.y + pz * gaze.z) / reach);
         assert.ok(
           nclose(gap, side.gaps[n]!, 1e-9),
@@ -1595,16 +1632,41 @@ describe("deriveHumanLidRig", (): void => {
               }
   });
 
+  test("the lids and the gaze make a rig that a model may state", (): void => {
+    const { rig, lids } = syntheticLids();
+    const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: {
+      id: "lids", name: null, origin: "generated", parts: [], rig: rigOf(rig, lids), body: null, materials: [], asset: null,
+    } });
+    const errors: readonly IAutoMovieConstraintError[] = report.success ? [] : report.errors;
+    assert.deepEqual(errors.filter(({ path }) => path.startsWith("$input.rig")).map(({ path, reason }) => `${path}: ${reason}`), []);
+  });
+
+  test.each(Object.entries(EYES))("a widened eye gives way as it blinks, %s eye", (_size, eye): void => {
+    const { rig, lids } = syntheticLids(eye);
+    const skin: IHumanSkinPoser = skinOf(rig, lids);
+    const { eyeBlink, eyeWide } = HUMAN_FACE_MOTIONS;
+    for (const { upper, contact } of lids.sides)
+      for (const blink of [0, 0.5, 1])
+        for (const wide of [0, 0.5, 1]) {
+          const suffix: string = upper.startsWith("left") ? "Left" : "Right";
+          const stood: number = lidAngle(skin, skin.place([
+            { coordinate: { of: `eyeBlink${suffix}` }, value: blink }, { coordinate: { of: `eyeWide${suffix}` }, value: wide },
+          ]), upper);
+          const asked: number = contact * (eyeBlink!.lids!.upper * blink + eyeWide!.lids!.upper * wide * (1 - blink));
+          assert.ok(nclose(stood, asked, 1e-9), `${upper} at ${stood} for ${asked}, blink ${blink}, wide ${wide}`);
+        }
+  });
+
   test.each(Object.entries(EYES))("vertices far from the eye change nothing in its lids, %s eye", (_size, { radius }): void => {
     const centre: AutoMovieVector3Tuple = [0.08, 1.58, 0.032];
     const globe: number[] = Array.from({ length: 17 }, (_, i): number[] => {
       const angle: number = (Math.PI * i) / 16;
-      return [radius * Math.cos(angle), radius * Math.sin(angle), 0];
+      return [radius * AutoMovieGeometryMath.cos(angle), radius * AutoMovieGeometryMath.sin(angle), 0];
     }).flat();
     // Two columns of an upper and a lower margin, half a millimetre off the globe.
     const elevation: number = 0.35;
-    const forward: number = (radius + 0.0005) * Math.cos(elevation);
-    const rise: number = (radius + 0.0005) * Math.sin(elevation);
+    const forward: number = (radius + 0.0005) * AutoMovieGeometryMath.cos(elevation);
+    const rise: number = (radius + 0.0005) * AutoMovieGeometryMath.sin(elevation);
     const derive = (distant: number): IHumanLidRig => {
       const positions: number[] = [0, 0.001].flatMap((aside) => [rise, -rise].flatMap(
         (height) => [centre[0] + forward, centre[1] + height, centre[2] + aside],
@@ -1705,14 +1767,14 @@ describe("deriveHumanLidRig", (): void => {
       const angle: number = (2 * Math.PI * (s + 0.5)) / stations;
       const rowVerts: number[] = [];
       across.forEach((part: number, row: number): void => {
-        const latitude: number = -0.75 * Math.cos(angle) * (1 + 0.08 * part);
-        const elevation: number = -0.35 * Math.sin(angle) * (1 + 0.25 * part);
+        const latitude: number = -0.75 * AutoMovieGeometryMath.cos(angle) * (1 + 0.08 * part);
+        const elevation: number = -0.35 * AutoMovieGeometryMath.sin(angle) * (1 + 0.25 * part);
         const gap: number = 0.0003 + 0.0018 * Math.min(1, part);
         const r: number = RADIUS + gap;
         const p: AutoMovieVector3Tuple = [
-          r * Math.cos(latitude) * Math.cos(elevation),
-          r * Math.cos(latitude) * Math.sin(elevation),
-          r * Math.sin(latitude),
+          r * AutoMovieGeometryMath.cos(latitude) * AutoMovieGeometryMath.cos(elevation),
+          r * AutoMovieGeometryMath.cos(latitude) * AutoMovieGeometryMath.sin(elevation),
+          r * AutoMovieGeometryMath.sin(latitude),
         ];
         const v: number = addPoint(p, gap, row === 0 ? 0 : 1, s, part, row < across.length - 1);
         rowVerts.push(v);
@@ -1733,11 +1795,11 @@ describe("deriveHumanLidRig", (): void => {
     // Shared outer and inner canthus vertices on the posterior margin.
     const canthusR: number = RADIUS + 0.0003;
     const outerCanthus: number = addPoint(
-      [canthusR * Math.cos(-0.75), 0, canthusR * Math.sin(-0.75)],
+      [canthusR * AutoMovieGeometryMath.cos(-0.75), 0, canthusR * AutoMovieGeometryMath.sin(-0.75)],
       0.0003, 0, 0, 0, true,
     );
     const innerCanthus: number = addPoint(
-      [canthusR * Math.cos(0.75), 0, canthusR * Math.sin(0.75)],
+      [canthusR * AutoMovieGeometryMath.cos(0.75), 0, canthusR * AutoMovieGeometryMath.sin(0.75)],
       0.0003, 0, stations / 2, 0, true,
     );
     // Disconnected eyelid vertex inside `outside` but omitted from `face` (cheek.row < 0)
@@ -1808,7 +1870,7 @@ describe("deriveHumanLidRig", (): void => {
     for (let s: number = 0; s < stations / 2; ++s) {
       const lo: AutoMovieVector3Tuple = closedSquint.get(ringGrid[s]![2]!)!.point;
       const hi: AutoMovieVector3Tuple = closedSquint.get(ringGrid[stations - 1 - s]![2]!)!.point;
-      const gapMm: number = 1000 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+      const gapMm: number = 1000 * AutoMovieGeometryMath.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
       assert.ok(gapMm < 1e-3, `station ${s} left ${gapMm} mm front margin gap at closure 1`);
     }
 
@@ -1827,11 +1889,11 @@ describe("deriveHumanLidRig", (): void => {
       const pCommon: AutoMovieVector3Tuple = halfTinyCommon.get(v)!.point;
       const pCarried: AutoMovieVector3Tuple = halfTinyCarried.get(v)!.point;
       assert.ok(
-        Math.hypot(pCommon[0] - p0[0], pCommon[1] - p0[1], pCommon[2] - p0[2]) < 1e-5,
+        AutoMovieGeometryMath.hypot(pCommon[0] - p0[0], pCommon[1] - p0[1], pCommon[2] - p0[2]) < 1e-5,
         `discontinuity across |common| = 1e-6 at station ${s}`,
       );
       assert.ok(
-        Math.hypot(pCarried[0] - p0[0], pCarried[1] - p0[1], pCarried[2] - p0[2]) < 1e-6,
+        AutoMovieGeometryMath.hypot(pCarried[0] - p0[0], pCarried[1] - p0[1], pCarried[2] - p0[2]) < 1e-6,
         `partial-closure distortion when carried.size > 0 at station ${s}`,
       );
     }

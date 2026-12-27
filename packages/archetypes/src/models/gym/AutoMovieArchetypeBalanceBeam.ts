@@ -7,8 +7,11 @@ import type {
 
 import { BALANCE_BEAM_BANDS } from "../../internal/balance-apparatus/BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "../../internal/balance-apparatus/BALANCE_BEAM_UNITS";
-import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/createBalanceBeamArchetype";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
+import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
+import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/createBalanceBeamArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The balance beam of women's gymnastics: a narrow padded beam on two legs. */
 export namespace AutoMovieArchetypeBalanceBeam {
@@ -16,6 +19,8 @@ export namespace AutoMovieArchetypeBalanceBeam {
    * A competition balance beam with a narrow flat bearing surface, shaped sides,
    * padded ends and two braced floor stands. The beam runs along Z with its base at floor level
    * and its top socket at the centre of the bearing surface.
+   *
+   * Use `detail: "high"` for a beam with round edges, padded ends and rolled stands.
    *
    * @param params Installed mass, regulation dimensions and source.
    * @param seed Selects unspecified dimensions within their tolerances.
@@ -28,7 +33,12 @@ export namespace AutoMovieArchetypeBalanceBeam {
     AutoMovieArchetypeBalanceBeam.Affordance,
     AutoMovieArchetypeBalanceBeam.Dimension
   > {
-    return createBalanceBeamArchetype(params, seed);
+    const { detail, ...beam } = params;
+    return dressModel(
+      createBalanceBeamArchetype(beam, seed),
+      detail,
+      BALANCE_DRESSES.balanceBeam,
+    );
   }
 
   /* Companion dimensions and support for the competition balance beam. */
@@ -72,7 +82,10 @@ export namespace AutoMovieArchetypeBalanceBeam {
   export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.balanceBeam;
 
   /** Fixed dimension overrides and the scene model id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

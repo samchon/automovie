@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionReaction.test.ts` plays `give` through the SDK and asserts the beat moments, hip displacement along `way`, and upright recovery. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionReaction.test.ts` reads from the declaration that both feet stay and that the hips, the chest and the hand recover on one clock. No small case plays it.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionReaction.ts#AutoMovieMotionReaction.stagger
 
@@ -34,9 +34,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionReaction.test.ts` plays `stagger` through the SDK and asserts beat order (`still -> tipped -> lifts -> caught -> stands`) and displaced foot placement. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionReaction.test.ts` reads from the declaration that the foot which left the ground catches each step. No small case plays a stagger.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionReaction.ts#AutoMovieMotionReaction.fall
 
@@ -54,6 +54,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionReaction.test.ts` plays both `onto: "back"` and `onto: "front"` falls through the SDK and asserts beat moments and grounded body heights. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionReaction.test.ts` reads from the declaration which parts come to the ground in turn, onto the back and onto the front. No small case plays a fall.
 
-- satisfied: true
+- satisfied: false

@@ -9,8 +9,8 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { POGO_STICK_UNITS } from "./POGO_STICK_UNITS";
 import { POGO_STICK_COLORS } from "./POGO_STICK_COLORS";
+import { POGO_STICK_UNITS } from "./POGO_STICK_UNITS";
 
 type Dimension = AutoMovieArchetypePogoStick.Dimension;
 

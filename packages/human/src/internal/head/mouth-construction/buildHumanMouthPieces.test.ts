@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -82,7 +83,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
       for (const { name, neck, axis, crown } of placed) {
         const tip: number[] = neck.map((x, a) => x + axis[a]! * crown.height);
         const gap: number = Math.min(...group.map((_, v) =>
-          Math.hypot(...tip.map((x, a) => 1000 * teeth.positions[3 * v + a]! - x))));
+          Math.sqrt(tip.map((x, a) => 1000 * teeth.positions[3 * v + a]! - x).reduce((sum, value) => sum + value * value, 0))));
         const front: boolean = crown.kind === "incisor" || crown.kind === "canine";
         assert.equal(gap < cell, front, `${name}: ${gap} mm from the tip`);
       }
@@ -93,7 +94,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
     for (const [jaw, sign] of [["upper", -1], ["lower", 1]] as const) {
       const gum: IPiece = piece(`mouth.gum.${jaw}`);
       for (const tooth of MOUTH.teeth.filter((t) => t.jaw === jaw)) {
-        const beside = (i: number): boolean => Math.hypot(
+        const beside = (i: number): boolean => AutoMovieGeometryMath.hypot(
           1000 * gum.positions[i]! - tooth.neck[0], 1000 * gum.positions[i + 2]! - tooth.neck[2],
         ) < tooth.crown.width / 4;
         const crest: number = sign * (sign > 0 ? span(gum, 1, beside)[1] : span(gum, 1, beside)[0]);

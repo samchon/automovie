@@ -11,6 +11,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { coverTime } from "../curve-writing/coverTime";
 import type { IBodyImage } from "./IBodyImage";
 import type { IContent } from "./IContent";
 import type { IProblemNames } from "./IProblemNames";
@@ -18,7 +19,6 @@ import type { IProblemView } from "./IProblemView";
 import type { IRootMap } from "./IRootMap";
 import type { ISpanProblem } from "./ISpanProblem";
 import { carryingFrame } from "./carryingFrame";
-import { cutCurve } from "./cutCurve";
 import { mapRootCurve } from "./mapRootCurve";
 import { numbersInOrder } from "./numbersInOrder";
 import { partedOver } from "./partedOver";
@@ -79,16 +79,8 @@ export function writeMotionContent(
         }
       : heldMap(holder);
     if (map === null) return false;
-    writeCurve(
-      mapRootCurve(cutCurve(place, time.start, time.end), map),
-      "m",
-      1,
-    );
-    writeCurve(
-      mapRootCurve(cutCurve(attitude, time.start, time.end), map),
-      "share",
-      1,
-    );
+    writeCurve(mapRootCurve(coverTime(place, time), map), "m", 1);
+    writeCurve(mapRootCurve(coverTime(attitude, time), map), "share", 1);
     return true;
   }
 
@@ -142,7 +134,7 @@ export function writeMotionContent(
       const curve: IAutoMovieStagedCurve | null = one?.coordinates[coordinate] ??
         null;
       if (curve !== null)
-        writeCurve(cutCurve(curve, time.start, time.end), unit, factors[coordinate]!);
+        writeCurve(coverTime(curve, time), unit, factors[coordinate]!);
       else {
         content.text("rests");
         content.values(

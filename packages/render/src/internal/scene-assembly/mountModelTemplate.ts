@@ -131,7 +131,7 @@ export function mountModelTemplate(
   const parts: Map<string, THREE.Object3D> = new Map();
   const partSkins: IPartSkinBinding[] = [];
   const shapeParts: Map<string, IPreparedShapePart> = new Map();
-  /** The skins whose surface changes with the pose. */
+  /** The skins over which a solved surface can be laid. */
   const drawnSkins: Map<string, IDrawnSkin> = new Map();
 
   for (const tpl of template.parts) {
@@ -274,7 +274,9 @@ export function mountModelTemplate(
 
   // Without a rig every part is fixed to the root: one rigid assembly
   // for placed collision checks while its parts keep their built placement.
-  if (template.rest === null) bindModelAssembly(model, group, parts);
+  if (template.rest === null)
+    template.assembly =
+      bindModelAssembly(model, group, parts, template.assembly);
   for (const fault of template.overlaps) setDrawFault(group, fault);
   group.userData.automovieMorphBytes = template.morphBytes;
 

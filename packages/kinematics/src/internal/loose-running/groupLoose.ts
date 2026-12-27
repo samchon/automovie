@@ -67,13 +67,22 @@ export function groupLoose(
     ),
     ...releasedMembers(timed),
   ];
-  const led: readonly ILooseRequest.IMember[] = whichever.filter(({ part }) => moverOfLoose(timed, part) === "pose");
-  const parts: readonly ILooseRequest.IMember[] = whichever.filter((one) => !led.includes(one));
+  const led: ILooseRequest.IMember[] = [];
+  const lagging: ILooseRequest.IMember[] = [];
+  const simulated: ILooseRequest.IMember[] = [];
+  for (const one of whichever) {
+    const by = moverOfLoose(timed, one.part);
+    if (by === "pose") led.push(one);
+    else if (by === "lag") lagging.push(one);
+    else simulated.push(one);
+  }
   const findings: IPasses.IFinding[] = [...tellLedJoints(timed, led)];
-  const lagging: readonly ILooseRequest.IMember[] = parts.filter(({ part }) => moverOfLoose(timed, part) === "lag");
-  const simulated: readonly ILooseRequest.IMember[] = parts.filter((one) => !lagging.includes(one));
   const members: readonly ILooseRequest.IMember[] = [...simulated, ...spans];
-  if (parts.length + spans.length === 0) return answerWith([], findings);
+  if (members.length + lagging.length === 0) return answerWith([], findings);
+  /** What each member moves, asked by one statement after the other. */
+  const moving: ReadonlyMap<ILooseRequest.IMember, ReturnType<typeof movesIn>> = new Map(
+    [...members, ...lagging].map((one) => [one, movesIn(staging, [one])]),
+  );
 
   const lifeOf = (
     { from, to }: Pick<ILooseRequest.IMember, "from" | "to">,
@@ -138,8 +147,7 @@ export function groupLoose(
       const link = { body: rigid.body, link: rigid.link, loose: null };
       const hung: readonly IHeldSide[] = [...members.entries()].flatMap(
         ([member, one]): readonly IHeldSide[] => {
-          if (one.part.loose === null || !movesIn(staging, [one])(link))
-            return [];
+          if (one.part.loose === null || !moving.get(one)!(link)) return [];
           const own: IAutoMovieMotionInterval = overlapOf(lifeOf(one), during);
           return own.start < own.end || during.start === during.end
             ? [{ during: own, to: { type: "member", member } }]
@@ -226,7 +234,7 @@ export function groupLoose(
           : [];
     if (isTie || joined.some(({ type }) => type === "derived"))
       together.push([...members.entries()].flatMap(([member, one]) =>
-        (overlapInTime(lifeOf(one), during) && joined.some((frame) => movesFrame(staging, frame, movesIn(staging, [one]))) ? [member] : [])));
+        (overlapInTime(lifeOf(one), during) && joined.some((frame) => movesFrame(staging, frame, moving.get(one)!)) ? [member] : [])));
     if (stated.type !== "relation") continue;
     const [a, b] = frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
     join(sidesOf(a, during), sidesOf(b, during));
@@ -241,7 +249,9 @@ export function groupLoose(
     })),
   ].filter(({ among }) => among.length > 0);
   findings.push(...tellFreed(timed, lagging));
-  const requests: readonly ILooseRequest[] = groupings.flatMap(({ among, ...held }) => {
+  const requests: readonly ILooseRequest[] = groupings.flatMap((
+    { among, ...held },
+  ) => {
     const grouped: IAutoMovieStagingResult<readonly IGroup[], readonly IGroup[]> = AutoMoviePhysicsLooseGrouping.group({
       ...held,
       members: among.map((one) => ({
@@ -265,17 +275,27 @@ export function groupLoose(
     among: readonly ILooseRequest.IMember[],
     { members: numbers, leaders: read }: IGroup,
   ): readonly ILooseRequest[] {
-    const own: readonly ILooseRequest.IMember[] = numbers.map((number) => among[number]!);
+    const own: readonly ILooseRequest.IMember[] = numbers.map(
+      (number) => among[number]!,
+    );
     const touching: readonly IAutoMovieResolvedStatement[] = staging.statements.filter((
       statement,
     ) => pushes(statement, own));
-    const from: number = own.reduce((first, one) => (seconds[one.from]! < seconds[first]! ? one.from : first), own[0]!.from);
-    const to: number = own.reduce((last, one) => (seconds[one.to]! > seconds[last]! ? one.to : last), own[0]!.to);
+    const from: number = own.reduce(
+      (first, one) => (seconds[one.from]! < seconds[first]! ? one.from : first),
+      own[0]!.from,
+    );
+    const to: number = own.reduce(
+      (last, one) => (seconds[one.to]! > seconds[last]! ? one.to : last),
+      own[0]!.to,
+    );
     const life: IAutoMovieMotionInterval = lifeOf({ from, to });
     const holding: readonly number[] = joinsOf(staging.statements, own).flatMap((
       { frames },
     ) => frames.slice(0, 2).flatMap(bodiesOfFrame));
-    const carriers: readonly number[] = touching.flatMap(({ frames }) => frames.flatMap(bodiesOfFrame));
+    const carriers: readonly number[] = touching.flatMap(({ frames }) =>
+      frames.flatMap(bodiesOfFrame),
+    );
     const cutting: readonly number[] = staging.statements.filter((statement) => cuts(statement, own)).flatMap((
       { frames },
     ) => frames.flatMap(bodiesOfFrame));
@@ -375,11 +395,15 @@ export function groupLoose(
         !own.some((one) => overlapInTime(lifeOf(one), during))
       )
         continue;
-      const sides: readonly (readonly number[])[] = sets.slice(0, 2).map(({ parts }) =>
-        parts.map(({ body }) => body),
+      const sides: readonly (readonly number[])[] = sets.slice(0, 2).map(
+        ({ parts }) => parts.map(({ body }) => body),
       );
-      const hasA: boolean = own.some(({ part }) => sides[0]!.includes(part.body));
-      const hasB: boolean = own.some(({ part }) => sides[1]!.includes(part.body));
+      const hasA: boolean = own.some(({ part }) =>
+        sides[0]!.includes(part.body),
+      );
+      const hasB: boolean = own.some(({ part }) =>
+        sides[1]!.includes(part.body),
+      );
       if (hasA) found.push(...sides[1]!);
       if (hasB) found.push(...sides[0]!);
     }
@@ -464,7 +488,7 @@ export function groupLoose(
       return frame.body === body &&
       staging.bodies[body]!.rig.sites[frame.site]!.loose === loose;
     if (frame.type === "fixed")
-      return movesIn(staging, [member])({
+      return moving.get(member)!({
         body: frame.body,
         link: frame.link,
         loose: null,
@@ -478,7 +502,10 @@ type IBoxes = AutoMoviePhysicsLooseGrouping.IBoxes;
 type IGroup = AutoMoviePhysicsLooseGrouping.IGroup;
 
 /** Things that may run together, with what joins them. */
-interface IGrouping extends Pick<AutoMoviePhysicsLooseGrouping.IProps, "joins" | "together"> {
+interface IGrouping extends Pick<
+  AutoMoviePhysicsLooseGrouping.IProps,
+  "joins" | "together"
+> {
   readonly among: readonly ILooseRequest.IMember[];
 }
 

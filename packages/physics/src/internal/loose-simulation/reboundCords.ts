@@ -11,6 +11,7 @@ import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseTouch } from "./ILooseTouch";
 import { RISES } from "./RISES";
 import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 import { addMoves } from "./addMoves";
 import { addRow } from "./addRow";
 import { eliminateBlocks } from "./eliminateBlocks";
@@ -56,7 +57,7 @@ export function reboundCords(
 ): IRebound | null {
   const { props: { gravity }, masses, pieces, gives, cords, solids, owners, carriers, movers, rigids, holds, ties, distance } = one;
   const weight: number = Math.sqrt(
-    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
   const { places, speeds, rigids: states } = state;
   /** The speed with which a touch parts, or `null` when it does not rebound. */
@@ -175,19 +176,6 @@ export function reboundCords(
     }),
   ];
 
-  /** Let a number of a node stay as it is. */
-  function idle(node: number, row: number): void {
-    addBlock(
-      system,
-      node,
-      node,
-      Array.from(
-        { length: sizes[node] ** 2 },
-        (_, k) => (k === (sizes[node] + 1) * row ? 1 : 0),
-      ),
-      1,
-    );
-  }
   /** Rows of the holds with an end on a point, as the directions that they hold. Behind the three numbers of a way stand those of a turn. */
   const held = holds.flatMap((
     { statement, a, b, over, directions, turns, rows },
@@ -280,7 +268,7 @@ export function reboundCords(
     for (const [piece, node] of system.pulls.entries()) {
       if (node < 0) continue;
       if (gives[piece] > 0) {
-        idle(node, 0);
+        addDiagonal(system, node, 0);
         continue;
       }
       const [a, b]: [number, number] = [
@@ -290,7 +278,9 @@ export function reboundCords(
       const way: readonly number[] = [0, 1, 2].map(
         (axis) => places[3 * b + axis] - places[3 * a + axis],
       );
-      const long: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+      const long: number = Math.sqrt(
+        way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
+      );
       addMoves(
         system,
         [
@@ -321,12 +311,12 @@ export function reboundCords(
         row < sizes[node];
         ++row
       )
-        idle(node, row);
+        addDiagonal(system, node, row);
     for (const { node, ways, grips, lever } of held)
       for (const [row, way] of ways.entries())
         if (way)
           addRow(system, grips, way, 0, 0, { node, row, miss: 0, give: way[0] === 0 && way[1] === 0 && way[2] === 0 ? give / (lever * lever) : give });
-        else idle(node, row);
+        else addDiagonal(system, node, row);
     for (const { grips, pushed, up, parts, wanted: own, stiffness } of active)
       addMoves(system, readGrips(grips, [...up, 0, 0, 0]), stiffness * (parts - (own ?? 0)), stiffness, null, readGrips(pushed, [...up, 0, 0, 0]));
     for (const [point, node] of system.points.entries())
@@ -335,7 +325,12 @@ export function reboundCords(
         system.right[starts[node] +
         axis] += system.forces[3 * point +
         axis];
-    return eliminateBlocks(system.elimination, system.values, system.right, system.scratch);
+    return eliminateBlocks(
+      system.elimination,
+      system.values,
+      system.right,
+      system.scratch,
+    );
   }
   /** Metres per second by which a touch parts faster than before. */
   function changeOf({ grips, up }: IStop): number {
@@ -422,7 +417,7 @@ export function reboundCords(
       (axis) => places[3 * b + axis] - places[3 * a + axis],
     );
     const pull: number = system.right[starts[node]] /
-      Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+      Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
     for (const [point, sign] of [
       [a, 1],
       [b, -1],

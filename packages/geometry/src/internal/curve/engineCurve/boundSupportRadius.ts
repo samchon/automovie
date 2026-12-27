@@ -1,12 +1,12 @@
 import type { IAutoMovieGenerateSupportCurve64 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 import {
   cosBinary64,
   hypotBinary64,
   sinBinary64,
 } from "../../binary64/binary64Operations";
+import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 
 /**
  * Bound the radius of curvature `h + h''` of a support function from below over

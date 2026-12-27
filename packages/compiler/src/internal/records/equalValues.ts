@@ -1,3 +1,5 @@
+import { comparePairs } from "./comparePairs";
+
 /**
  * Walk two plain values together up to the first difference. Numbers are equal to
  * the last bit, except that every `NaN` is one. A field that is absent differs from
@@ -5,18 +7,32 @@
  */
 export function equalValues(before: unknown, after: unknown): boolean {
   if (Object.is(before, after)) return true;
-  if (
-    before === null ||
-    after === null ||
-    typeof before !== "object" ||
-    typeof after !== "object"
-  )
-    return false;
+  const matched = comparePairs();
+  return same(before, after);
+
+  function same(left: unknown, right: unknown): boolean {
+    if (Object.is(left, right)) return true;
+    if (
+      !left ||
+      !right ||
+      typeof left !== "object" ||
+      typeof right !== "object"
+    )
+      return false;
+    return matched(left, right, () => compare(left, right, same));
+  }
+}
+
+function compare(
+  before: object,
+  after: object,
+  same: typeof equalValues,
+): boolean {
   if (Array.isArray(before))
     return Array.isArray(after) &&
-    equalLists(before, after);
+    equalLists(before, after, same);
   if (before instanceof Map)
-    return after instanceof Map && equalMaps(before, after);
+    return after instanceof Map && equalMaps(before, after, same);
   if (ArrayBuffer.isView(before) || before instanceof ArrayBuffer)
     return (ArrayBuffer.isView(after) ||
       after instanceof ArrayBuffer) &&
@@ -32,12 +48,13 @@ export function equalValues(before: unknown, after: unknown): boolean {
   const right: Record<string, unknown> = after as Record<string, unknown>;
   const names: string[] = Object.keys(left);
   return names.length === Object.keys(right).length
-    && names.every((name) => Object.hasOwn(right, name) && equalValues(left[name], right[name]));
+    && names.every((name) => Object.hasOwn(right, name) && same(left[name], right[name]));
 }
 
 function equalMaps(
   before: ReadonlyMap<unknown, unknown>,
   after: ReadonlyMap<unknown, unknown>,
+  same: typeof equalValues,
 ): boolean {
   if (before.size !== after.size) return false;
   const left = before.entries();
@@ -46,7 +63,7 @@ function equalMaps(
     const a = left.next();
     const b = right.next();
     if (a.done || b.done) return a.done === b.done;
-    if (!equalValues(a.value[0], b.value[0]) || !equalValues(a.value[1], b.value[1]))
+    if (!same(a.value[0], b.value[0]) || !same(a.value[1], b.value[1]))
       return false;
   }
 }
@@ -54,10 +71,11 @@ function equalMaps(
 function equalLists(
   before: readonly unknown[],
   after: readonly unknown[],
+  same: typeof equalValues,
 ): boolean {
   if (before.length !== after.length) return false;
   for (let i: number = 0; i < before.length; ++i) {
-    if (!equalValues(before[i], after[i])) return false;
+    if (!same(before[i], after[i])) return false;
     if (
       before[i] === undefined &&
       Object.hasOwn(before, i) !== Object.hasOwn(after, i)

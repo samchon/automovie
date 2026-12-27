@@ -10,7 +10,29 @@ import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
 import { halveSpan } from "./halveSpan";
 
+/** The error of a cubic over a time, which falls with the fourth power of its length. */
+const cubicMiss = (start: number, end: number): number => {
+  const square: number = (end - start) * (end - start);
+  return square * square;
+};
+
 describe("Dividing the time between solved seconds", (): void => {
+  test("a rate miss at a solved end needs a representable second before another solve", (): void => {
+    const start = 1;
+    for (const steps of [1, 2]) {
+      const end = start + steps * Number.EPSILON;
+      const work = spanOf([start, end]);
+      const result = halveSpan(work, [rateOf("acceleration", start, end, start, 0)], IDS);
+      if (steps === 1) {
+        assert.equal(result.work, work);
+        assert.deepEqual(result.ended.map(({ interval }) => interval), [{ start, end }]);
+      } else {
+        assert.deepEqual(result.work.between, [start + Number.EPSILON]);
+        assert.deepEqual(result.ended, []);
+      }
+    }
+  });
+
   test("only a joint restriction changes the reference of later splits", (): void => {
     const work = spanOf([0, 1]);
     const miss = missOf(0, 1, 1);
@@ -29,7 +51,7 @@ describe("Dividing the time between solved seconds", (): void => {
 
   test("a miss that falls with its time needs few solves and leaves nothing to tell", (): void => {
     // The error of a cubic falls with the fourth power, to 1/4096 after three halvings.
-    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (end - start) ** 4);
+    const { solves, ended } = refine(spanOf([0, 1]), cubicMiss);
     assert.equal(solves, 1 + 2 + 4);
     assert.deepEqual(ended, []);
   });
@@ -51,7 +73,7 @@ describe("Dividing the time between solved seconds", (): void => {
 
   test("a jump between two poses is told once, and what lies beside it is mended", (): void => {
     // The jump at 0.3 keeps its size in every part, and the most is missed in the middle of it.
-    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (start < 0.3 && 0.3 < end ? 1 : (end - start) ** 4));
+    const { solves, ended } = refine(spanOf([0, 1]), (start, end) => (start < 0.3 && 0.3 < end ? 1 : cubicMiss(start, end)));
     assert.equal(ended.length, 1);
     assert.deepEqual(ended[0]!.interval, { start: 0.25, end: 0.375 });
     assert.ok(solves <= 7);
@@ -64,6 +86,108 @@ describe("Dividing the time between solved seconds", (): void => {
     // Near a solved second the times beside it are quartered, and what is left behind three of them is told.
     assert.deepEqual([narrow(0.1).solves, narrow(0.1).ended], [2, []]);
     assert.deepEqual([narrow(0.01).solves, narrow(0.01).ended.length], [3, 1]);
+  });
+
+  test("a time in which something bends is divided at the bend, and that is none of the three halvings", (): void => {
+    const bends = [{ second: 0.3, rate: 0, acceleration: 1000 }, { second: 0.45, rate: 1000, acceleration: 0 }];
+    // A cubic follows each side of a bend, and none follows across it.
+    const missed = (start: number, end: number): number =>
+      bends.some(({ second }) => start < second && second < end) ? 1 : cubicMiss(start, end);
+    const plain: ISpanWork = spanOf([0, 1]);
+    const bent: ISpanWork = { ...plain, span: { ...plain.span, bends } };
+    const met = refine(bent, missed);
+    assert.deepEqual(met.ended, []);
+    assert.ok(bends.every(({ second }) => met.seconds.includes(second)));
+    // Without them both bends stay between solved seconds and are told, after more solves.
+    const halved = refine(plain, missed);
+    assert.equal(halved.ended.length, 2);
+    assert.deepEqual([met.solves, halved.solves], [6, 7]);
+    // Nothing ends sooner or later where no solve helps: three halvings in each of three times.
+    assert.equal(refine(bent, () => 1).solves, 2 + 3 * (1 + 2 + 4));
+  });
+
+  test("a miss that spreads over all of a time takes every bend in it at once, and a narrow one the nearest", (): void => {
+    const plain: ISpanWork = spanOf([0, 1]);
+    const chosen = (count: number, acceleration: number, ...misses: readonly IAutoMovieResolvedViolation[]): readonly number[] => {
+      const bends = Array.from({ length: count }, (_, index) => ({ second: (index + 1) / (count + 1), rate: 0, acceleration }));
+      return halveSpan({ ...plain, span: { ...plain.span, bends } }, misses, IDS, { distance: 0.001, angle: 1 }).work.between;
+    };
+    const every: readonly number[] = Array.from({ length: 10 }, (_, index) => (index + 1) / 11);
+    const wide = missOf(0, 1, 0.02);
+    const narrow: IAutoMovieResolvedViolation = { ...missOf(0.35, 0.4, 0.02), worst: 4 / 11 };
+    assert.deepEqual(chosen(10, 1e5, wide), every);
+    assert.deepEqual(chosen(10, 1e5, narrow), [4 / 11]);
+    assert.deepEqual([chosen(10, 1e5, narrow, wide), chosen(10, 1e5, wide, narrow)], [every, every]);
+    // At 0.4 the jump strays by 1.05 tolerances over the whole, and in the middle by 0.46. Over the 0.6 that are left it is at most 0.58.
+    assert.deepEqual(chosen(9, 100, wide), [0.4]);
+  });
+
+  test("a miss that spreads over all of a time is divided at once into as many pieces as its size asks for", (): void => {
+    const allowed = { distance: 0.001, angle: 1 };
+    // Both leave nothing to tell. 1000 tolerances ask for 1000^(1/4) = 5.6 pieces, and halves come to 8.
+    const [whole, halves] = [refine(spanOf([0, 1]), cubicMiss, undefined, allowed), refine(spanOf([0, 1]), cubicMiss)];
+    assert.deepEqual([whole.ended, halves.ended], [[], []]);
+    assert.deepEqual([whole.solves, whole.checks, halves.solves, halves.checks], [5, 2, 7, 4]);
+    const between = (violation: IAutoMovieResolvedViolation): number => halveSpan(spanOf([0, 1]), [violation], IDS, allowed).work.between.length;
+    // 16 tolerances are gone with one second, and more than that are not.
+    assert.deepEqual([0.016, 0.017, 0.081, 0.082, 10].map((size) => between(missOf(0, 1, size))), [1, 2, 2, 3, 7]);
+    // The error of a cubic by 1000 tolerances is above one in 0.984 of its time. What covers less lies in a narrow place.
+    assert.deepEqual([[0.007, 0.993], [0.01, 0.99], [0, 0.5]].map(([start, end]) => between(missOf(start!, end!, 1))), [5, 1, 1]);
+    // A limit is no way that a cubic follows.
+    assert.equal(between({ ...missOf(0, 1, 1), of: { type: "limit", body: "b", part: "j", field: "range", limit: { value: 1, unit: "deg" } } }), 1);
+    // Where no solve helps, it ends after as many solves as by halves.
+    const stuck = refine(spanOf([0, 1]), () => 5, undefined, allowed);
+    assert.deepEqual([stuck.solves, stuck.ended.length], [7, 8]);
+  });
+
+  test("a miss that spreads over a time is divided in the middle, and a narrow one where it lies", (): void => {
+    const allowed = { distance: 0.001, angle: 1 };
+    const chosen = (start: number, end: number, value: number, worst: number, halved: number = 0): readonly number[] => {
+      const work: ISpanWork = { ...spanOf([2.5, 3]), halved: Array.from({ length: halved }, () => ({ start: 2.5, end: 3 })) };
+      return halveSpan(work, [{ ...missOf(start, end, value), worst }], IDS, allowed).work.between;
+    };
+    // Ten tolerances of a cubic are above one in 0.83 of the time.
+    assert.deepEqual(chosen(2.54, 2.96, 0.01, 2.8125), [2.75]);
+    assert.deepEqual(chosen(2.8, 2.82, 0.01, 2.8125), [2.8125]);
+    // One that is just missed covers little even as a cubic, but the middle is in it.
+    assert.deepEqual(chosen(2.7, 2.83, 0.00105, 2.8125), [2.75]);
+    assert.deepEqual(chosen(2.77, 2.9, 0.00105, 2.8125), [2.8125]);
+    // The last division makes two parts of a miss that asks for more.
+    assert.deepEqual(chosen(2.5, 3, 1, 2.8125, 2), [2.75]);
+  });
+
+  test("a bend divides its time at its own place, however near that is to a solved second, unless a cubic can follow it", (): void => {
+    const plain: ISpanWork = spanOf([0, 1]);
+    const chosen = (second: number, acceleration: number, worst: number = 0.5): ISpanWork =>
+      halveSpan({ ...plain, span: { ...plain.span, bends: [{ second, rate: 0, acceleration }] } }, [{ ...missOf(0, 1, 1), worst }], IDS).work;
+    // With 0.3 of the time before it the cubic strays by 1/66.3 of the jump.
+    assert.deepEqual(chosen(0.3, 67).between, [0.3]);
+    assert.deepEqual(chosen(0.3, 66).between, [0.5]);
+    // With 0.14 it is 1/72.4, and with 0.01 it is 1/692.
+    for (const second of [0.14, 0.86]) {
+      const { between, halved } = chosen(second, 100, 0.39);
+      assert.deepEqual([between, halved], [[second], []]);
+    }
+    for (const second of [0.01, 0.99]) {
+      assert.deepEqual(chosen(second, 100, 0.39).between, [0.39]);
+      assert.deepEqual(chosen(second, 1000, 0.39).between, [second]);
+    }
+    for (const second of [0, 1, 2]) assert.deepEqual(chosen(second, 1000).between, [0.5]);
+    assert.deepEqual(halveSpan({
+      ...plain, knots: [0, 0.04, 1].map((second) => knotAt(second)),
+      span: { ...plain.span, bends: [{ second: 0.01, rate: 1000, acceleration: 0 }] },
+    }, [missOf(0, 0.04, 1)], IDS).work.between, [0.01]);
+  });
+
+  test("a corner of what is tied is gone around between its two seconds, and that is one of the three halvings", (): void => {
+    const asked: unknown[][] = [];
+    const cornersOf = (...props: readonly unknown[]): readonly number[] => (asked.push([...props]), [0.29, 0.31]);
+    const { between, halved } = halveSpan(spanOf([0, 1]), [missOf(0, 1, 10)], IDS, { distance: 0.001, angle: 1 }, cornersOf).work;
+    assert.deepEqual([between, halved], [[0.29, 0.31], [{ start: 0, end: 1 }]]);
+    assert.deepEqual(asked, [[3, { start: 0, end: 1 }, 0.5]]);
+    // What moves away with each solve ends like any other miss.
+    const spent: ISpanWork = { ...spanOf([0, 1]), halved: [0, 1, 2].map(() => ({ start: 0, end: 1 })) };
+    assert.deepEqual(halveSpan(spent, [missOf(0, 1, 10)], IDS, undefined, cornersOf).ended.length, 1);
   });
 
   test("several misses in one time get one second at a check", (): void => {
@@ -80,6 +204,8 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(halveSpan(work(NEAREST, MET), [violation], IDS).work.between, [0.5]);
     const both: ISpanWork = work(NEAREST, NEAREST);
     assert.equal(halveSpan(both, [violation], IDS).work, both);
+    const small = { ...NEAREST, remains: { value: 0.1, unit: "m" as const } };
+    assert.deepEqual(halveSpan(work(small, small), [violation], IDS).work.between, [0.5]);
   });
 
   test("a balance that a copy misses is solved, and one that no solve could place is not", (): void => {
@@ -127,6 +253,21 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(between("acceleration", 1, 1, 1, 0), []);
   });
 
+  test("only the speed of the joint proved unreachable between these two poses stops asking for divisions", () => {
+    const work = { ...spanOf([0, 1, 3]), unreachable: [{ start: 0, end: 1, body: 1, part: "j" }] };
+    const speed = rateOf("speed", 0, 1, 0.5, 0);
+    assert.equal(speed.of.type, "limit");
+    const other = { ...speed, of: { ...speed.of, part: "other" } };
+    const earlier = { ...speed, of: { ...speed.of, body: "a" }, bodies: Int32Array.of(0) };
+    const between = (...violations: readonly typeof speed[]) => halveSpan(work, violations, IDS).work.between;
+    assert.deepEqual(between(speed), []);
+    assert.deepEqual(halveSpan({ ...work, unreachable: [{ ...work.unreachable[0]!, ambiguous: true }] }, [speed], IDS).work.between, [0.5]);
+    assert.deepEqual(between(speed, other), [0.5]);
+    assert.deepEqual(between(earlier), [0.5]);
+    assert.deepEqual(between(rateOf("speed", 1, 3, 2, 0)), [2]);
+    assert.deepEqual(between(rateOf("acceleration", 0, 1, 0.5, 0)), [0.5]);
+  });
+
   test("an interior miss chooses the split ahead of a boundary rate limit in the same time", (): void => {
     const work: ISpanWork = spanOf([0, 1]);
     const boundary: AutoMovieKinematicsBaseChecking.IViolation = rateOf("acceleration", 0, 0.25, 0, 0);
@@ -145,17 +286,18 @@ function refine(
   start: ISpanWork,
   missed: (start: number, end: number) => number,
   worst: (start: number, end: number) => number = (start, end) => (start + end) / 2,
-): { readonly solves: number; readonly ended: ReturnType<typeof halveSpan>["ended"] } {
+  tolerance?: Parameters<typeof halveSpan>[3],
+): { readonly solves: number; readonly checks: number; readonly seconds: readonly number[]; readonly ended: ReturnType<typeof halveSpan>["ended"] } {
   let work: ISpanWork = start;
-  for (;;) {
+  for (let checks: number = 1; ; ++checks) {
     const { knots } = work;
     const violations: readonly IAutoMovieResolvedViolation[] = knots.slice(1).flatMap(({ second }, index) => {
       const amount: number = missed(knots[index]!.second, second);
       const from: number = knots[index]!.second;
       return amount > 0.001 ? [{ ...missOf(from, second, amount), worst: worst(from, second) }] : [];
     });
-    const next: ReturnType<typeof halveSpan> = halveSpan(work, violations, IDS);
-    if (next.work === work) return { solves: work.between.length, ended: next.ended };
+    const next: ReturnType<typeof halveSpan> = halveSpan(work, violations, IDS, tolerance);
+    if (next.work === work) return { solves: work.between.length, checks, seconds: work.between, ended: next.ended };
     work = {
       ...next.work,
       knots: [...work.span.seconds, ...next.work.between].sort((a, b) => a - b).map((second) => knotAt(second)),
@@ -213,7 +355,6 @@ function spanOf(seconds: readonly number[]): ISpanWork {
       statements: Int32Array.of(3),
       worst: interval.start,
       seconds: Float64Array.from(seconds),
-      price: 1,
       unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
     },
     between: [],

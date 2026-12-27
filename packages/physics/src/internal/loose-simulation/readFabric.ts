@@ -14,14 +14,15 @@ const FULL: number = 1 / 2;
  * asks for another share gets the nearest one.
  *
  * @param cell Number of the triangle in the rig.
+ * @param run Its known panel, or `null` for the fabric outside all panels.
  */
 export function readFabric(
   sheet: IAutoMovieRigLooseSheet,
   cell: number,
-): ILooseFabric {
-  const run: IAutoMovieRigLooseSheet.IPanel | undefined = sheet.panels?.find(
+  run: IAutoMovieRigLooseSheet.IPanel | null = sheet.panels?.find(
     ({ from, count }) => cell >= from && cell < from + count,
-  );
+  ) ?? null,
+): ILooseFabric {
   const stretch: number | null = run?.stretch !== undefined
     ? run.stretch
     : sheet.stretch;

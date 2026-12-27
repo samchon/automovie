@@ -28,6 +28,19 @@ describe("A frame in which a base states a root", (): void => {
     assert.equal(typeof follow(alone, false).read(1.5, "right"), "string");
   });
 
+  test("a delay without a first body shifts just the track knots", (): void => {
+    for (const seconds of [0.25, 0.5]) {
+      const delayed: IAutoMovieResolvedFrameDerived = {
+        ...alone, rule: { type: "delayed", frame: NAME, seconds }, of: [alone],
+      };
+      const place = follow(delayed);
+      assert.deepEqual([...new Set(place.knots)], [seconds, 2 + seconds]);
+      const seen = place.read(1 + seconds, "right");
+      assert.ok(typeof seen !== "string");
+      assert.deepEqual(seen.at.position, { x: 3, y: 0, z: 0 });
+    }
+  });
+
   test("where it was at another moment it is read at that moment", (): void => {
     const held: IAutoMovieResolvedFrameDerived = { ...alone, rule: { type: "held", frame: NAME, at: { type: "instant", id: "last" } }, of: [alone], moment: 1 };
     const seen = follow(held).read(0.5, "right");

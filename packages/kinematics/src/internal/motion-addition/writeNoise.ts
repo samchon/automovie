@@ -24,35 +24,49 @@ import { spanPieces } from "./spanPieces";
  * @returns The noise, or the number of pieces where it takes more than a curve may have.
  */
 export function writeNoise(
+  noise: IAutoMovieStagingAdditionNoise,
+  begin: number,
+  end: number,
+): IAutoMovieStagedCurve | number {
+  const { frequency, parts } = noise;
+  // The largest grid stride is 2 to the power parts - 1. The next
+  // binary exponent after 1023 is outside the representation.
+  if (Number.isSafeInteger(parts) && parts > 0 && parts <= 1024) {
+    const finest: number = frequency * AutoMovieGeometryMath.pow(2, parts - 1);
+    const first: number = Math.floor(begin * finest);
+    const last: number = Math.ceil(end * finest);
+    // Check both products for grid index overflow before subtracting them.
+    if (finest > 0 && Number.isSafeInteger(first) && Number.isSafeInteger(last)) {
+      const count: number = Math.max(1, last - first);
+      // Each cell needs four consecutive seed indices, including its right neighbours.
+      if (Number.isSafeInteger(first + count + 2))
+        return count <= MOST_PIECES
+          ? writeGrid(noise, begin, end, finest, first, count)
+          : count;
+    }
+  }
+  return Infinity;
+}
+
+function writeGrid(
   { seed, frequency, parts }: IAutoMovieStagingAdditionNoise,
   begin: number,
   end: number,
-  tolerance: number = 0,
-): IAutoMovieStagedCurve | number {
+  finest: number,
+  first: number,
+  count: number,
+): IAutoMovieStagedCurve {
   const { restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const whole: number = 2 - AutoMovieGeometryMath.pow(2, 1 - parts);
-  // Truncate trailing octaves whose peak amplitude is strictly below tolerance / 4.
-  let usedParts: number = parts;
-  if (tolerance > 0) {
-    while (
-      usedParts > 1 &&
-      AutoMovieGeometryMath.pow(2, -(usedParts - 1)) / whole < tolerance / 4
-    )
-      --usedParts;
-  }
-  const finest: number = frequency * AutoMovieGeometryMath.pow(2, usedParts - 1);
-  const first: number = Math.floor(begin * finest);
-  const count: number = Math.max(1, Math.ceil(end * finest) - first);
-  if (count > MOST_PIECES) return count;
   const sums: Float64Array = new Float64Array(4 * count);
   const [cell, moved]: readonly [Float64Array, Float64Array] = [
     new Float64Array(4),
     new Float64Array(4),
   ];
-  for (let part: number = 0; part < usedParts; ++part) {
-    const steps: number = AutoMovieGeometryMath.pow(2, usedParts - 1 - part);
+  for (let part: number = 0; part < parts; ++part) {
+    const steps: number = AutoMovieGeometryMath.pow(2, parts - 1 - part);
     const speed: number = frequency * AutoMovieGeometryMath.pow(2, part);
-    let known: number = -1;
+    let known: number | undefined;
     for (let index: number = 0; index < count; ++index) {
       const at: number = Math.floor((first + index) / steps);
       if (at !== known) {

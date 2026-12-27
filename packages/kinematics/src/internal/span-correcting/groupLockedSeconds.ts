@@ -41,8 +41,7 @@ export function groupLockedSeconds(
   for (const second of seconds) {
     while (next < intervals.length && intervals[next]!.start < second)
       active.push(intervals[next++]!);
-    while (active.length > 0 && active.at(-1)!.end < second)
-      active.pop();
+    while (active.length > 0 && active.at(-1)!.end < second) active.pop();
     const start: number = active.at(-1)?.start ?? -Infinity;
     const group = groups.get(start);
     if (group === undefined) groups.set(start, [second]);

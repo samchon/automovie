@@ -10,15 +10,20 @@ export function verifyHumanArchive(
   archive: Uint8Array,
 ): boolean {
   try {
-    const document = AutoMovieGeometryArrayArchiveOperations.describeArrayArchive({
-      bytes: archive,
-      metadata: skinArchiveMetadata(preparation.identity),
-    }).document as IDescribedSkin | null;
+    const document = AutoMovieGeometryArrayArchiveOperations.describeArrayArchive(
+      {
+        bytes: archive,
+        metadata: skinArchiveMetadata(preparation.identity),
+      },
+    ).document as IDescribedSkin | null;
     if (!document || typeof document !== "object" ||
         !("bodyMesh" in document &&
           "model" in document &&
           "restBones" in document &&
-          "coordinates" in document))
+          "coordinates" in document &&
+          Array.isArray(document.owners) &&
+          document.stationSpans?.type === "Float64Array" &&
+          document.stationSpans.length === 2 * document.owners.length))
       return false;
     // A generic archive can carry an independent revision. Registered
     // publications must also agree with the requested chart and contact.
@@ -39,6 +44,8 @@ export function verifyHumanArchive(
 /** What of a described skin is compared, with the length of each array in its place. */
 interface IDescribedSkin {
   readonly revision: string;
+  readonly owners: readonly string[];
+  readonly stationSpans: AutoMovieGeometryArrayArchiveOperations.IDescription;
   readonly coordinates: AutoMovieGeometryArrayArchiveOperations.IDescription;
   readonly bodyMesh: {
     readonly positions: AutoMovieGeometryArrayArchiveOperations.IDescription;

@@ -1,0 +1,376 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedRig,
+  IAutoMovieRig,
+  IAutoMovieStagingRelation,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { viewPieces } from "../motion-measuring/viewPieces";
+import { acceptStaged } from "../test/acceptStaged";
+import { partedLoad } from "../test/partedLoad";
+import { playStated } from "../test/playStated";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
+import { onBody } from "../test/trial/onBody";
+import { spanOf } from "../test/trial/spanOf";
+import type { IFindings } from "./IFindings";
+import type { IMovementPart } from "./IMovementPart";
+import { keepAnswers } from "./keepAnswers";
+import { partsWithin } from "./partsWithin";
+import { prepareHeldReads } from "./prepareHeldReads";
+import { readSupports } from "./readSupports";
+
+function checkInput(count: number, statements: readonly IAutoMovieStagingStatement[]): Checking.IProps {
+  const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
+  const crate: IAutoMovieRig = rigs[1]!.rig.rig;
+  const { staging, schedule, motion }: playStated.IPlayed = playStated({
+    end: 4,
+    instants: { land: 1, release: 2 },
+    bodies: [
+      { id: "floor", rig: rigs[0]!.rig.rig, fixed: true },
+      ...Array.from({ length: count }, (_: unknown, i: number): playStated.IBody => ({ id: "load" + i, rig: crate })),
+    ],
+    statements,
+  });
+  return {
+    staging, schedule, pieces: viewPieces(staging, motion),
+    reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+    clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
+  };
+}
+
+/** Whether a balance was read over some time and never missed. */
+function stands({ violations, untested, parts = [] }: IFindings): boolean {
+  return parts.length > 0 && violations.length + untested.length === 0;
+}
+
+const seat: IAutoMovieStagingRelation = {
+  type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("land"), atMoment("release")),
+  a: onBody("floor", "face"), b: onBody("load0", "face"),
+};
+
+test("an unsupported phase keeps the positions of four answers with one empty result", (): void => {
+  const input = checkInput(4, []);
+  const found = acceptStaged(readSupports(input, keepAnswers(input), prepareHeldReads(input)));
+  assert.equal(found.length, 4 * input.schedule.phases.length);
+  assert.equal(new Set(found).size, 1);
+  assert.equal(found[0]!.violations.length + found[0]!.untested.length, 0);
+});
+
+const push: IAutoMovieStagingStatement = {
+  type: "influence", id: "push", when: spanOf(atMoment("land"), atMoment("release")),
+  law: { type: "force", at: onBody("load0"), in: TRIAL_WORLD, force: { x: 5, y: 0, z: 0 } },
+};
+
+test("support answers distinguish an unknown force from a known zero in either edit order", (): void => {
+  const unknown: Checking.IProps = checkInput(1, [seat, push]);
+  const zero: Checking.IProps = {
+    ...unknown, forces: [{ phase: 1, bodies: Int32Array.of(1), applied: [] }],
+  };
+  const pending: Checking.IChecked = acceptStaged(Checking.check(unknown));
+  const held: Checking.IChecked = acceptStaged(Checking.check(zero));
+  assert.deepEqual(pending.answers.supports.map((one: IFindings): number => one.untested.length), [0, 1, 0]);
+  assert.deepEqual(pending.answers.supports[1]!.untested.map(({ interval }) => interval), [{ start: 1, end: 2 }]);
+  assert.deepEqual(held.answers.supports.map(stands), [false, true, false]);
+  assert.deepEqual(held.answers.supports.map(({ parts }) => parts ?? []), [
+    [], [{ start: 1, end: 2, faults: [], missing: null }], [],
+  ]);
+  assert.equal(held.answers.supports[1]!.asked?.name, "1/1");
+  assert.deepEqual(held.answers.supports[1]!.asked?.interval, { start: 1, end: 2 });
+  for (const [input, expected] of [[unknown, pending], [zero, held]] as const)
+    for (const [previous, checked] of [[unknown, pending], [zero, held]] as const) {
+      const next: Checking.IChecked = acceptStaged(Checking.check({ ...input, last: { ...previous, checked } }));
+      assert.deepEqual(next, expected);
+      if (input === previous) assert.equal(next.answers.supports[1], checked.answers.supports[1]);
+      else assert.notEqual(next.answers.supports[1], checked.answers.supports[1]);
+    }
+});
+
+test("a second look reads each contact once for all bodies that stand", (): void => {
+  const count: number = 6;
+  const input: Checking.IProps = checkInput(count, Array.from({ length: count }, (_: unknown, i: number): IAutoMovieStagingRelation =>
+    ({ ...seat, id: "touch" + i, b: onBody("load" + i, "face") })));
+  const checked: Checking.IChecked = acceptStaged(Checking.check(input));
+  let visits: number = 0;
+  const again: Checking.IProps = {
+    ...input, last: { ...input, checked },
+    reads: { ...input.reads, statements: input.reads.statements.map((one) => ({ ...one, get values() { ++visits; return one.values; } })) },
+  };
+  const found: readonly IFindings[] = acceptStaged(readSupports(again, keepAnswers(again), prepareHeldReads(again)));
+  assert.deepEqual(found, checked.answers.supports);
+  // A phase without a contact asks nothing, so it has nothing to keep.
+  const kept: readonly IFindings[] = found.filter((one: IFindings, i: number): boolean => one === checked.answers.supports[i]);
+  assert.deepEqual([kept.length, kept.every(stands)], [count, true]);
+  assert.equal(visits, count);
+});
+
+test("a balance is read again only where the bodies or their contacts move otherwise", (): void => {
+  const [before, now] = [swayed(0), swayed(0.01)];
+  const checked: Checking.IChecked = acceptStaged(Checking.check(before));
+  const cold: Checking.IChecked = acceptStaged(Checking.check(now));
+  const warm: Checking.IChecked = acceptStaged(Checking.check({ ...now, last: { ...before, checked } }));
+  assert.deepEqual(warm, cold);
+  const parts = (one: Checking.IChecked) => one.answers.supports[1]!.parts!;
+  const tested = parts(warm).filter((one) => !parts(checked).includes(one)).map(({ start, end }) => [start, end]);
+  assert.deepEqual(tested, [[1.4, 1.5], [1.5, 1.6]]);
+  assert.equal(parts(warm).length, 4);
+});
+
+test("a balance of another play stands only where both plays had one answer to it before", (): void => {
+  const [still, aside, further] = [swayed(0), swayed(0.01), swayed(0.02)];
+  const look = (props: Checking.IProps, last: Checking.ILast | null, ...beside: readonly Checking.ILast[]): Checking.ILast => ({
+    ...props, checked: acceptStaged(Checking.check({ ...props, last, beside })), before: last?.checked.answers ?? null,
+  });
+  const balance = ({ checked }: Checking.ILast): IFindings => checked.answers.supports[1]!;
+  const first: Checking.ILast = look(still, null);
+  const second: Checking.ILast = look(aside, first);
+
+  // The same looks once more take everything, one behind the other.
+  const again: Checking.ILast = look(still, null, first);
+  assert.equal(balance(again), balance(first));
+  assert.equal(balance(look(aside, again, second)), balance(second));
+
+  // Behind another look the balance is read on from other loads, and so it is where nobody tells what was before.
+  const other: Checking.ILast = look(further, null, first);
+  assert.notEqual(balance(other), balance(first));
+  const { before: _before, ...unnamed } = second;
+  for (const [last, beside] of [[other, second], [null, second], [again, first], [again, unnamed]] as const) {
+    const found: Checking.ILast = look(aside, last, beside);
+    assert.notEqual(balance(found), balance(second));
+    assert.deepEqual(found, look(aside, last));
+  }
+});
+
+test.each([32, 64])("a balance near the end of %d parts reads only the overlapping motion", (count): void => {
+  let ends: number = 0;
+  const visited: number[] = [];
+  const parts: IMovementPart[] = Array.from({ length: count }, (_, start) => ({
+    start,
+    get end(): number { ++ends; return start + 1; },
+    get still(): boolean { visited.push(start); return start % 2 === 0; },
+  }));
+  const cut: number = count - 2;
+  assert.deepEqual(partsWithin(parts, { start: cut - 0.25, end: cut + 1 }), [
+    { start: cut - 0.25, end: cut, still: false },
+    { start: cut, end: cut + 1, still: true },
+  ]);
+  assert.deepEqual(visited, [cut - 1, cut]);
+  // One initial bound, five or six bisections and the two clipped ends.
+  assert.ok(ends <= (count === 32 ? 8 : 9), String(ends));
+});
+
+test("support answers stay within the request even when a load slips just outside it", (): void => {
+  const unknown: Checking.IProps = swayed(0.02, push);
+  const zero: Checking.IProps = { ...unknown, forces: [{ phase: 1, bodies: Int32Array.of(1), applied: [] }] };
+  for (const input of [zero, unknown]) {
+    const before: Checking.ILast = { ...input, checked: acceptStaged(Checking.check(input)) };
+    for (const [start, end, slips] of [
+      [1, 1.2, false], [1, 1.4, false], [1.6, 2, false], [1, 1, false], [2, 2, false],
+      [1.4, 1.4, true], [1.5, 1.5, true], [1.6, 1.6, false],
+      [1.5 - Number.EPSILON, 1.5 - Number.EPSILON, true],
+      [1.5 + Number.EPSILON, 1.5 + Number.EPSILON, true],
+    ] as const) {
+      const interval = { start, end };
+      const now: Checking.IProps = { ...input, interval };
+      const checked: Checking.IChecked = acceptStaged(Checking.check(now));
+      const found: IFindings = checked.answers.supports[1]!;
+      assert.deepEqual(found.untested.map((one) => one.interval), input === unknown ? [interval] : []);
+      assert.deepEqual(found.parts!.map(({ start, end }) => ({ start, end })), input === zero ? [interval] : []);
+      assert.deepEqual(found.violations.map((one) => [one.interval, one.worst, one.remains.value]),
+        input === zero && slips ? [[interval, start, -Infinity]] : []);
+      for (const last of [before, { ...now, checked }]) {
+        const again: Checking.IProps = { ...now, last };
+        assert.deepEqual(acceptStaged(readSupports(again, keepAnswers(again), prepareHeldReads(again)))[1], found);
+      }
+      const back: Checking.IProps = { ...input, last: { ...now, checked } };
+      assert.deepEqual(acceptStaged(readSupports(back, keepAnswers(back), prepareHeldReads(back)))[1], before.checked.answers.supports[1]);
+    }
+  }
+});
+
+/** A load on a floor that goes aside between 1.4 and 1.6 s by twice a way, and back. */
+function swayed(way: number, ...forces: IAutoMovieStagingStatement[]): Checking.IProps {
+  const input: Checking.IProps = checkInput(1, [seat, ...forces]);
+  return {
+    ...input, pieces: input.pieces.map((one) => {
+      if (one.body !== 1) return one;
+      const stands: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
+      const rises: number = way / 0.1;
+      const cubics: readonly (readonly number[])[] = [
+        [0, 0, 0, 0], [0, 0, 3 * rises / 0.1, -2 * rises / 0.01], [way, 0, -3 * rises / 0.1, 2 * rises / 0.01], [0, 0, 0, 0],
+      ];
+      return { ...one, place: {
+        kind: "place", width: 3, times: Float64Array.of(0, 1.4, 1.5, 1.6, 4),
+        coefficients: Float64Array.from(cubics.flatMap(([a, b, c, d]) => [stands[0]! + a!, b!, c!, d!, stands[1]!, 0, 0, 0, stands[2]!, 0, 0, 0])),
+      } };
+    }),
+  };
+}
+
+test.each([1e-14, 1e-12])("a time of %d s, over which a place changes by rounding, asks for no force", (length): void => {
+  const input: Checking.IProps = checkInput(1, [seat]);
+  const [cut, step]: readonly number[] = [1.5, 1e-16];
+  const pieces = input.pieces.map((one): Checking.IProps["pieces"][number] => {
+    if (one.body !== 1) return one;
+    const [x, y, z]: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
+    const bend: number = (3 * step!) / (length * length);
+    const back: number = (-2 * step!) / AutoMovieGeometryMath.pow(length, 3);
+    return { ...one, place: {
+      kind: "place", width: 3, times: Float64Array.of(0, cut!, cut! + length, 4),
+      coefficients: Float64Array.of(
+        x!, 0, 0, 0, y!, 0, 0, 0, z!, 0, 0, 0,
+        x!, 0, bend!, back!, y!, 0, 0, 0, z!, 0, 0, 0,
+        x!, 0, 0, 0, y!, 0, 0, 0, z!, 0, 0, 0,
+      ),
+    } };
+  });
+  const [, borne] = acceptStaged(Checking.check({ ...input, pieces })).answers.supports;
+  assert.deepEqual([borne!.violations, borne!.untested], [[], []]);
+  assert.deepEqual(borne!.parts!.map(({ start, end }) => [start, end]), [[1, cut], [cut! + length, 2]]);
+});
+
+test("a thing without joints is moved from outside and only has to lie on what bears it", (): void => {
+  const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
+  const jointed: IAutoMovieRig = rigs[1]!.rig.rig;
+  const thing: IAutoMovieRig = { ...jointed, joints: [], links: [jointed.links[0]!] };
+  /** What is missing over a second in which the thing goes along +X on a floor of 1 m, from a place and with an even acceleration. */
+  function missing(rig: IAutoMovieRig, from: number, acceleration: number): readonly number[] {
+    return misses(rig, from, acceleration).map(({ remains }): number => remains.value);
+  }
+  // The friction of 0.6 gives 5.9 m/s2 at most, so whoever moves the thing gives the 8 m/s2.
+  assert.deepEqual(missing(thing, 0, 0), []);
+  assert.deepEqual(missing(thing, 0, 8), []);
+  // Its middle lies 0.4 m beyond the edge at the begin and goes on by a t^2 / 2 in 0.2 s, which no push from the side makes up for.
+  for (const [acceleration, beyond] of [[0, 0.4], [8, 0.56]] as const) {
+    const [amount, ...rest] = missing(thing, 0.9, acceleration);
+    assert.ok(amount !== undefined && Math.abs(Math.abs(amount) - beyond) <= 1e-6, `${amount} m at ${acceleration} m/s2`);
+    assert.deepEqual(rest, []);
+  }
+  // What has joints moves itself, by its contacts alone.
+  assert.deepEqual(missing(jointed, -0.2, 0), []);
+  assert.equal(missing(jointed, -0.2, 8).length, 1);
+});
+
+test("a platform with a jointed load needs friction for the whole group in either body order", (): void => {
+  const [floor, load] = partedLoad().staging.bodies.map(({ rig }) => rig.rig);
+  const platform: IAutoMovieRig = {
+    ...load!, id: "platform", joints: [], links: [load!.links[0]!],
+    sites: [load!.sites![0]!, { ...floor!.sites![0]!, id: "top" }],
+  };
+  const contact: IAutoMovieStagingRelation = {
+    ...seat, during: spanOf(atMoment("start")), hold: { x: { type: "open" }, z: { type: "open" } },
+  };
+  for (const reversed of [false, true])
+    for (const acceleration of [0, 8]) {
+      const carried: playStated.IBody[] = [platform, load!].map((rig, index) => ({
+        id: index ? "load" : "platform", rig, place: [[-0.2, 0, acceleration / 2], 0, 0],
+      }));
+      const { staging, schedule, motion } = playStated({
+        end: 0.2,
+        bodies: [{ id: "floor", rig: floor!, fixed: true }, ...(reversed ? carried.reverse() : carried)],
+        statements: [
+          { ...contact, b: onBody("platform", "face") },
+          { ...contact, id: "onTop", a: onBody("platform", "top"), b: onBody("load", "face") },
+        ],
+      });
+      const input: Checking.IProps = {
+        staging, schedule, pieces: viewPieces(staging, motion),
+        reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+        clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
+      };
+      const answers = acceptStaged(readSupports(input, keepAnswers(input), prepareHeldReads(input)));
+      const group = answers.filter(({ asked }) => asked?.name.endsWith("/1,2"));
+      assert.equal(group.length, 1);
+      assert.deepEqual(group[0]!.untested, []);
+      assert.deepEqual(group[0]!.violations.map(({ remains }) => remains.value), acceleration ? [-Infinity] : []);
+    }
+});
+
+test("where no force would do the friction is named with what is asked of it, and without weight nothing is asked", (): void => {
+  const jointed: IAutoMovieRig = partedLoad().staging.bodies[1]!.rig.rig;
+  const [miss, ...rest] = misses(jointed, -0.2, 8);
+  assert.deepEqual([rest.length, miss!.remains.value], [0, -Infinity]);
+  const [limit, ...others] = miss!.against ?? [];
+  assert.deepEqual(others, []);
+  assert.ok(limit?.type === "limit" && limit.asked !== undefined);
+  assert.deepEqual([limit.body, limit.field, limit.limit.value], ["load", "friction", 0.6]);
+  // What speeds the load up by 8 m/s2 pushes 8 / 9.81 of its weight aside.
+  assert.ok(Math.abs(limit.asked.value - 8 / 9.81) <= 1e-4, `${limit.asked.value}`);
+  assert.deepEqual(misses(jointed, -0.2, 8, true), []);
+});
+
+/** What is missed over a second in which a load goes along +X on a floor of 1 m, from a place and with an even acceleration. */
+function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightless: boolean = false): IFindings["violations"] {
+  const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
+  const { staging, schedule, motion }: playStated.IPlayed = playStated({
+    end: 0.2,
+    ...(weightless ? { gravity: { x: 0, y: 0, z: 0 } } : {}),
+    bodies: [{ id: "floor", rig: rigs[0]!.rig.rig, fixed: true }, { id: "load", rig, place: [[from, 0, acceleration / 2], 0, 0] }],
+    statements: [{
+      type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("start")),
+      a: onBody("floor", "face"), b: onBody("load", "face"), hold: { x: { type: "open" }, z: { type: "open" } },
+    }],
+  });
+  const props: Checking.IProps = {
+    staging, schedule, pieces: viewPieces(staging, motion),
+    reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+    clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
+  };
+  const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
+  assert.deepEqual([rest, found?.untested ?? []], [[], []]);
+  const violations: IFindings["violations"] = found?.violations ?? [];
+  // Whoever checks the whole movement hears the same limits.
+  assert.deepEqual(
+    acceptStaged(Checking.check(props)).violations.flatMap(({ of, against }) => (of.type === "limit" && of.field === "support" ? [against] : [])),
+    violations.map(({ against }) => against),
+  );
+  return violations;
+}
+
+test("support answers retain empty slots without reading joint coordinates for unborne bodies", (): void => {
+  let visits: number = 0;
+  function observe(input: Checking.IProps): readonly IFindings[] {
+    visits = 0;
+    const bodies: readonly IAutoMovieResolvedBody[] = input.staging.bodies.map(
+      (body: IAutoMovieResolvedBody): IAutoMovieResolvedBody => ({
+        ...body,
+        rig: {
+          ...body.rig,
+          get coordinates(): IAutoMovieResolvedRig["coordinates"] {
+            ++visits;
+            return body.rig.coordinates;
+          },
+        },
+      }),
+    );
+    const props: Checking.IProps = { ...input, staging: { ...input.staging, bodies } };
+    return acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
+  }
+  const empty: IFindings = { violations: [], untested: [] };
+  const grounded: Checking.IProps = checkInput(1, [seat]);
+  const found: readonly IFindings[] = observe(grounded);
+  assert.deepEqual(found.map(stands), [false, true, false]);
+  assert.ok(visits > 0);
+  for (const count of [8, 16, 32]) {
+    assert.deepEqual(observe(checkInput(count, [])), Array<IFindings>(count).fill(empty));
+    assert.equal(visits, 0);
+  }
+  const loose: Checking.ILoose = {
+    phase: 1, bodies: new Int32Array(), relations: grounded.schedule.phases[1]!.relations,
+  };
+  assert.deepEqual(observe({ ...grounded, loose: [loose] }), [empty, empty, empty]);
+  assert.equal(visits, 0);
+  assert.deepEqual(observe({ ...grounded, loose: [{ ...loose, bodies: Int32Array.of(1) }] }), [empty, empty]);
+  assert.equal(visits, 0);
+  const supported = observe(grounded);
+  assert.deepEqual(supported, found);
+  assert.notEqual(supported[0], found[0]);
+  assert.equal(supported[0], supported[2]);
+  assert.ok(visits > 0);
+});

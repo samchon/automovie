@@ -1,7 +1,10 @@
 import type { IAutoMovieDrawnFilmCameras } from "@automovie/interface";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import promises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as path from "node:path";
-import { beforeEach, test, vi } from "vitest";
+import { afterEach, beforeEach, test, vi } from "vitest";
 
 import { createRenderDeliveryHost } from "../internal/test/cli/createRenderDeliveryHost";
 import { AutoMovieHostRender } from "./AutoMovieHostRender";
@@ -53,12 +56,8 @@ function absent(): never {
   throw Object.assign(new Error("Missing file"), { code: "ENOENT" });
 }
 
-vi.mock("node:child_process", () => ({ execFileSync: () => "" }));
-vi.mock("node:fs", () => ({
-  existsSync: () => false,
-  createReadStream: (file: string): Buffer[] => [files.get(file) ?? absent()],
-}));
-vi.mock("node:fs/promises", () => ({
+/** The operations on files that a render uses, over the files in memory. */
+const memory = {
   mkdir: async () => undefined,
   mkdtemp: async (prefix: string) => prefix + ++serial,
   writeFile: async (file: string, value: string | Uint8Array) => {
@@ -99,7 +98,20 @@ vi.mock("node:fs/promises", () => ({
     if (entries(folder).length !== 0)
       throw Object.assign(new Error("Occupied"), { code: "ENOTEMPTY" });
   },
-}));
+};
+
+beforeEach(() => {
+  vi.spyOn(fs, "createReadStream")
+    .mockImplementation(((file: string): Buffer[] => [files.get(file) ?? absent()]) as never);
+  for (const [name, operation] of Object.entries(memory))
+    vi.spyOn(promises, name as keyof typeof memory).mockImplementation(operation as never);
+  syncBuiltinESMExports();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
 
 const camera: IAutoMovieDrawnFilmCameras.ISource = {
   entry: null,

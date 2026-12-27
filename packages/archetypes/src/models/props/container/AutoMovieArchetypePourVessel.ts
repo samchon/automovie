@@ -8,6 +8,9 @@ import { POUR_VESSEL_BUILDS } from "../../../internal/container-geometry/POUR_VE
 import { POUR_VESSEL_COLORS } from "../../../internal/container-geometry/POUR_VESSEL_COLORS";
 import { POUR_VESSEL_MODELS } from "../../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A ceramic serving cup or pouring pitcher. */
 export namespace AutoMovieArchetypePourVessel {
@@ -38,7 +41,12 @@ export namespace AutoMovieArchetypePourVessel {
     AutoMovieArchetypePourVessel.Affordance,
     AutoMovieArchetypePourVessel.Dimension
   > {
-    return createPourVesselArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createPourVesselArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.pourVessel,
+    );
   }
 
   /**
@@ -157,7 +165,7 @@ export namespace AutoMovieArchetypePourVessel {
   }
 
   /** Select a serving vessel and optionally fix its size, mass, build and contents. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -1,11 +1,11 @@
-import type { IGarmentDrawing } from "./IGarmentDrawing";
-import { garmentLineKey } from "./garmentLineKey";
 import {
   acosBinary64,
   cosBinary64,
   hypotBinary64,
   sinBinary64,
 } from "../binary64/binary64Operations";
+import type { IGarmentDrawing } from "./IGarmentDrawing";
+import { garmentLineKey } from "./garmentLineKey";
 
 /**
  * Give every free edge of a drawn cloth a round lip.
@@ -82,14 +82,19 @@ export function prepareGarmentLips(
     charts.set(vertex, first);
     const point: number = points[vertex]!;
     const shared: number | undefined = lips.get(point);
-    const start: number = shared === undefined ? count + lips.size * turns : particles[shared]!;
+    const start: number = shared === undefined
+      ? count + lips.size * turns
+      : particles[shared]!;
     if (shared === undefined) lips.set(point, first);
     else copies.push([shared, first]);
     const length: number = hypotBinary64(x, y);
     for (const [i, { angle }] of round.entries()) {
       particles.push(start + i);
       const arc: number = radius(point) * angle;
-      uvs.push(flat[2 * vertex]! + arc * (x / length), flat[2 * vertex + 1]! + arc * (y / length));
+      uvs.push(
+        flat[2 * vertex]! + arc * (x / length),
+        flat[2 * vertex + 1]! + arc * (y / length),
+      );
     }
   }
   for (const [a, b] of free) {

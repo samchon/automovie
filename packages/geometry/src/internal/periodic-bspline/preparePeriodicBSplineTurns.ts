@@ -1,5 +1,5 @@
-import type { IPeriodicBSplineTurns } from "./IPeriodicBSplineTurns";
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import type { IPeriodicBSplineTurns } from "./IPeriodicBSplineTurns";
 
 /**
  * Compute the two N-by-N turn arrays for a control count, once per fit.

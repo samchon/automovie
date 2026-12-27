@@ -60,7 +60,7 @@ export function prepareCartoonLook(
   const bands: IAutoMovieRenderStyleBands | undefined =
     local === undefined ? style.bands : { ...style.bands, ...local };
   const count: number =
-    form === "surface" || form === "mass" ? bands?.stops?.length ?? 0 : 0;
+    form === "surface" || form === "mass" ? (bands?.stops?.length ?? 0) : 0;
   const specular: number | null | undefined =
     form === "surface" || form === "flat" ? bands?.specular : undefined;
   const rim: IAutoMovieRenderStyleBands.IRim | null | undefined =
@@ -68,7 +68,8 @@ export function prepareCartoonLook(
   // The program depends on which operations it runs, never on their values.
   const illustration: ICartoonIllustration | undefined =
     CARTOON_ILLUSTRATIONS.get(source);
-  const strokes: boolean = illustration?.uniforms.automovieHatchAxis !== undefined;
+  const strokes: boolean = illustration?.uniforms.automovieHatchAxis !==
+    undefined;
   const hatch: boolean = strokes && mesh.geometry.hasAttribute("uv");
   if (strokes && !hatch)
     report(mesh, {
@@ -82,7 +83,9 @@ export function prepareCartoonLook(
     typeof specular,
     typeof rim === "object" && rim !== null ? "rim" : String(rim),
   ].join(" ") + (illustration === undefined ? "" : ` ${illustration.revision} ${hatch}`);
-  const key: string = form === "mass" ? `${revision} ${mesh.geometry.id}` : revision;
+  const key: string = form === "mass"
+    ? `${revision} ${mesh.geometry.id}`
+    : revision;
   const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
     MATERIAL_SHADER_PATCHES.get(source) ?? NO_PATCHES;
   let look: ICartoonLook | undefined = looks.get(key);
@@ -92,10 +95,10 @@ export function prepareCartoonLook(
   }
   if (look === undefined) {
     look = createLook(looks, key, source, patches, count, specular, rim);
-    if (form === "mass") measureMass(mesh.geometry, look.cells);
     const screen: THREE.Vector4 | undefined =
       illustration?.uniforms.automovieDotAxis === undefined
-        ? undefined : new THREE.Vector4();
+        ? undefined
+        : new THREE.Vector4();
     if (screen !== undefined) {
       look.material.onBeforeRender = (...draw): void => {
         source.onBeforeRender(...draw);
@@ -105,12 +108,21 @@ export function prepareCartoonLook(
     addRenderShaderPatch(
       look.material,
       createCartoonPatch(
-        form, style.steps, smoothed, look.cells, revision,
-        specular === null, rim === null, illustration, hatch, screen,
+        form,
+        style.steps,
+        smoothed,
+        look.cells,
+        revision,
+        specular === null,
+        rim === null,
+        illustration,
+        hatch,
+        screen,
       ),
     );
   }
   const { cells }: ICartoonLook = look;
+  if (form === "mass") measureMass(mesh.geometry, cells);
   const shadow: IAutoMovieColor = bands?.shadow ?? style.shadow;
   cells.automovieCartoonShadow.value.setRGB(shadow.r, shadow.g, shadow.b);
   if (cells.automovieCartoonStops !== undefined)
@@ -127,12 +139,16 @@ export function prepareCartoonLook(
   if (rim !== undefined && rim !== null) {
     const { color, strength, exponent } = rim;
     cells.automovieCartoonRim!.value.set(
-      color.r * strength, color.g * strength, color.b * strength, exponent,
+      color.r * strength,
+      color.g * strength,
+      color.b * strength,
+      exponent,
     );
   }
   cells.automovieCartoonEdge.value = style.edge ?? CARTOON_TONES.edge;
   cells.automovieCartoonBright.value = style.bright ?? CARTOON_TONES.bright;
-  cells.automovieCartoonDetail.value = illustration?.detail ?? style.detail ?? CARTOON_TONES.detail;
+  cells.automovieCartoonDetail.value =
+    illustration?.detail ?? style.detail ?? CARTOON_TONES.detail;
   cells.automovieCartoonLine.value.copy(line);
   cells.automovieCartoonCut.value = readCartoonCut(source);
   follow(look.material, source);
@@ -161,13 +177,19 @@ function printFrame(
   renderer: THREE.WebGLRenderer,
   camera: THREE.Camera & Partial<Pick<THREE.PerspectiveCamera, "view">>,
 ): void {
-  const { x, y, z: width, w: height }: THREE.Vector4 = renderer.getCurrentViewport(frame);
+  const { x, y, z: width, w: height }: THREE.Vector4 = renderer.getCurrentViewport(
+    frame,
+  );
   const { view }: typeof camera = camera;
   if (view?.enabled) {
     const dx: number = view.width / width / view.fullHeight;
     const dy: number = view.height / height / view.fullHeight;
-    frame.set(dx, -dy, view.offsetX / view.fullHeight - x * dx,
-      view.offsetY / view.fullHeight + (y + height) * dy);
+    frame.set(
+      dx,
+      -dy,
+      view.offsetX / view.fullHeight - x * dx,
+      view.offsetY / view.fullHeight + (y + height) * dy,
+    );
   } else frame.set(1 / height, -1 / height, -x / height, (y + height) / height);
 }
 

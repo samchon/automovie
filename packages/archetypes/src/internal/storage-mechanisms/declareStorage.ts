@@ -11,14 +11,13 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { IStorageCase } from "./IStorageCase";
 import type { IStorageParts } from "./IStorageParts";
+import { STORAGE_ROUGHNESS } from "./STORAGE_ROUGHNESS";
 import { declareHollowCase } from "./declareHollowCase";
 import { declareStorageDoors } from "./declareStorageDoors";
 import { declareStorageDrawers } from "./declareStorageDrawers";
 import { declareStorageFaces } from "./declareStorageFaces";
 import { declareStorageLegs } from "./declareStorageLegs";
 import { declareStorageShelves } from "./declareStorageShelves";
-
-type Dimension = AutoMovieArchetypeStorage.Dimension;
 
 /**
  * A hollow case with its front toward `+Z`, on the floor, on a base board or on
@@ -52,7 +51,10 @@ export function declareStorage(
       ? { part: "plinth", height: plinth }
       : { part: "bottom", height: panel },
     colors: { ...form.colors, ...params.colors },
-    finish: steel ? { surface: "steel" } : {},
+    finish: {
+      roughness: STORAGE_ROUGHNESS[form.matter],
+      ...(steel ? { surface: "steel" } : {}),
+    },
   };
   const shell = declareHollowCase<Dimension>(
     { width, height, depth: body.deep, panel, floor: body.floor },
@@ -97,3 +99,5 @@ export function declareStorage(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeStorage.Dimension;

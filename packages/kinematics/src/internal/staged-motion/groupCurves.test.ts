@@ -7,6 +7,31 @@ import { evaluateGroups } from "./evaluateGroups";
 import { groupCurves } from "./groupCurves";
 
 describe("Bucketed and finger-cached staged curve groups", (): void => {
+  test("unequal interior knots need no pairwise search, equal ones occupy one group", () => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      const curves = Array.from({ length: count }, (_, i): IAutoMovieStagedCurve => {
+        const times = Float64Array.of(0, (i + 1) / (count + 1), 1, 2, 3);
+        const coefficients = new Float64Array(16);
+        coefficients[1] = 1;
+        return { kind: "scalar", width: 1, get times() { ++reads; return times; }, coefficients };
+      });
+      const places = Int32Array.from(curves, (_, i) => i);
+      const distinct = groupCurves(curves, places, new Float64Array(count));
+      assert.equal(distinct.length, count);
+      assert.deepEqual(distinct.map(({ slots }) => slots[0]), [...places]);
+      assert.ok(reads <= 3 * count);
+      reads = 0;
+      const uniform = groupCurves(curves.map(() => curves[0]!), places, new Float64Array(count));
+      assert.equal(uniform.length, 1);
+      assert.deepEqual(uniform[0]!.slots, places);
+      assert.ok(reads <= 3 * count);
+      reads = 0;
+      groupCurves(curves, new Int32Array(count).fill(-1), new Float64Array(count));
+      assert.equal(reads, 0);
+    }
+  });
+
   test("collapses multi-knot constant curves into still and matches locateCurvePiece on uneven knots and repeats", (): void => {
     const constantMulti: IAutoMovieStagedCurve = {
       kind: "scalar",
@@ -52,4 +77,65 @@ describe("Bucketed and finger-cached staged curve groups", (): void => {
       }
     }
   });
+});
+
+test("one piece gives both sides of a repeated curve without copying its other knots", () => {
+  for (const count of [32, 64]) {
+    const times = Float64Array.from({ length: count + 1 }, (_, i) => i);
+    const coefficients = new Float64Array(4 * count);
+    for (let i = 0; i < count; ++i) coefficients.set([i, i % 2 ? 2 : 0, 0, 0], 4 * i);
+    const curve: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times, coefficients, repeats: { count: 3, rise: Float64Array.of(count) },
+    };
+    const places = Int32Array.of(0);
+    const full = groupCurves([curve], places, new Float64Array(1));
+    const cursor = Int32Array.of(0);
+    for (const side of ["left", "right"] as const)
+      for (const second of [-1, 0, 1, count, count + 1, 2 * count, 2 * count + 1.5, 3 * count, 3 * count + 1]) {
+        const still = new Float64Array(1);
+        const one = groupCurves([curve], places, still, { second, side });
+        for (const group of one) {
+          assert.equal(group.times.length, 2);
+          assert.equal(group.coefficients.length, 4);
+          assert.equal(group.coefficients.buffer, coefficients.buffer);
+          assert.equal(group.bucketStart.length, 0);
+        }
+        // Each unit interval starts at its own integer and has alternating slopes.
+        const at = Math.min(3 * count, Math.max(0, second));
+        const index = Math.max(0, Math.min(3 * count - 1, side === "left" ? Math.ceil(at) - 1 : Math.floor(at)));
+        const slope = index % 2 ? 2 : 0;
+        const inside = side === "left" ? 0 < second && second <= 3 * count : 0 <= second && second < 3 * count;
+        for (const groups of [one, full]) {
+          const value = still.slice();
+          const rate = new Float64Array(1);
+          evaluateGroups(groups, second, side, value, rate, cursor);
+          assert.equal(value[0], index + slope * (at - index));
+          assert.equal(rate[0], inside ? slope : 0);
+        }
+      }
+  }
+});
+
+test("the final safe pass keeps the incoming and outgoing pieces distinct", () => {
+  const period = Number.EPSILON / 4;
+  const unsafe = 1 / period;
+  // At this index an increment and a decrement both fail to make progress.
+  assert.equal(unsafe + 1, unsafe);
+  assert.equal(unsafe - 1, unsafe);
+  const count = Number.MAX_SAFE_INTEGER;
+  const curve: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, period),
+    coefficients: Float64Array.of(0, 1, 0, 0),
+    repeats: { count, rise: Float64Array.of(0) },
+  };
+  const second = (count - 1) * period;
+  for (const side of ["left", "right"] as const)
+    for (const only of [null, { second, side }]) {
+      const value = new Float64Array(1);
+      const rate = new Float64Array(1);
+      const groups = groupCurves([curve], Int32Array.of(0), value, only);
+      evaluateGroups(groups, second, side, value, rate);
+      assert.equal(value[0], side === "left" ? period : 0);
+      assert.equal(rate[0], 1);
+    }
 });

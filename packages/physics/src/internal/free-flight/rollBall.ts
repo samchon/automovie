@@ -15,6 +15,7 @@ import { preparePatch } from "./preparePatch";
 import { readGap } from "./readGap";
 import { readPassing } from "./readPassing";
 import { readPull } from "./readPull";
+import { rollOnLevel } from "./rollOnLevel";
 import { writeRoot } from "./writeRoot";
 
 /** Share of a step below which its end counts as that of the whole one. */
@@ -51,10 +52,28 @@ export function rollBall(
   const response = other.response as AutoMoviePhysicsImpact.IResponse;
   const radius: number = given.ball!;
   const sliding: number = readSliding(response);
-  const wide: (press: number) => number = preparePatch(response, radius);
   const shape: Float64Array = new Float64Array(15);
   body.read(start, shape);
   const inertia: number = (shape[6] + shape[7] + shape[8]) / 3;
+  if (
+    end - start > PICTURE &&
+    shape[0] === 0 &&
+    shape[1] === 0 &&
+    shape[2] === 0
+  ) {
+    const level = rollOnLevel(
+      given,
+      solid,
+      state,
+      start,
+      end,
+      still,
+      inertia,
+      sliding,
+    );
+    if (level) return level;
+  }
+  const wide: (press: number) => number = preparePatch(response, radius);
   const frame: Float64Array = new Float64Array(FRAME);
 
   /** Speed of the lowest point against the solid, and that of the solid there. */
@@ -75,9 +94,14 @@ export function rollBall(
   }
 
   /** @param stops Whether the slip or the roll ends with this step. */
-  function attempt(most: number, stops: "slip" | "roll" | "spin" | null): IRoll | null {
+  function attempt(
+    most: number,
+    stops: "slip" | "roll" | "spin" | null,
+  ): IRoll | null {
     const { length, pull, twist } = readPull(given, state, start, most);
-    const to: number = end - start - length < WHOLE * length ? end : start + length;
+    const to: number = end - start - length < WHOLE * length
+      ? end
+      : start + length;
     const free: Float64Array = new Float64Array(STATE);
     prepareArc({ state, start, end: to, pull, twist }).read(to, free);
     const touch: IFlightTouch = readGap(
@@ -92,9 +116,13 @@ export function rollBall(
       const over: number = dot(one, normal);
       return [0, 1, 2].map((axis) => one[axis] - over * normal[axis]);
     };
-    const [before, after] = [pass(state, start, normal), pass(free, to, normal)];
+    const [before, after] = [
+      pass(state, start, normal),
+      pass(free, to, normal),
+    ];
     const press: number = -mass * dot(after.slip, normal);
-    if (!(press > 0)) return null;
+    const supported = press > 0;
+    if (!supported) return null;
     readMoveFrame(other, to, frame, 0);
     const turned: number = dot(frame.subarray(15, 18), normal);
 
@@ -106,8 +134,15 @@ export function rollBall(
       : slip.map((one) => one / pace);
     const slid: boolean = size(flat(before.slip)) > still;
     const needed: number = pace / (1 / mass + (radius * radius) / inertia);
-    const slides: boolean = needed > (slid ? sliding : response.friction) * press && stops !== "slip";
-    if (slid && !slides && stops === null && needed < (1 - WHOLE) * sliding * press)
+    const slides: boolean = needed > (slid ? sliding : response.friction) * press &&
+      stops !== "slip";
+    if (
+      slid &&
+      !slides &&
+      stops === null &&
+      needed < (1 -
+      WHOLE) * sliding * press
+    )
       return attempt((length * needed) / (sliding * press), "slip");
     const rub: number = slides ? sliding * press : needed;
     const speed: number[] = [0, 1, 2].map(
@@ -133,7 +168,13 @@ export function rollBall(
         (mass + inertia / (radius * radius));
       stands = stops === "roll" || fast <= loss;
       if (
-        stands && !slid && began > still && stops === null && began < (1 - WHOLE) * (began - fast + loss)
+        stands &&
+          !slid &&
+          began > still &&
+          stops === null &&
+          began < (1 -
+          WHOLE) * (began - fast +
+          loss)
       )
         return attempt((length * began) / (began - fast + loss), "roll");
       if (!slid) kind = stands && began <= still ? "rests" : "rolls";
@@ -146,13 +187,20 @@ export function rollBall(
 
     // A touch with a known firmness is a disk, whose friction brakes a spin about the normal.
     const about: number = dot(free.subarray(10, 13), normal) - turned;
-    const brake: number = ((2 / 3) * sliding * press * wide(press / length)) / inertia;
+    const brake: number = ((2 /
+      3) *
+      sliding *
+      press *
+      wide(press / length)) /
+      inertia;
     if (kind === "rests" && Math.abs(about) * radius > still) {
       kind = "spins";
       if (stops === null && Math.abs(about) < (1 - WHOLE) * brake)
         return attempt((length * Math.abs(about)) / brake, "spin");
     }
-    const left: number = stops === "spin" ? 0 : Math.sign(about) * Math.max(0, Math.abs(about) - brake);
+    const left: number = stops === "spin"
+      ? 0
+      : Math.sign(about) * Math.max(0, Math.abs(about) - brake);
     const last: Float64Array = Float64Array.of(
       ...speed,
       ...spin.map((one, axis) => one + (turned + left) * normal[axis]),
@@ -160,7 +208,9 @@ export function rollBall(
 
     // Where nothing changes any more one step holds all that is left.
     if (
-      stands && (kind === "rests" || (kind === "spins" && brake === 0)) && !outside && Math.abs(gap) <= near && size(state.subarray(7, 10)) === 0
+      stands && (kind === "rests" ||
+        (kind === "spins" &&
+        brake === 0)) && !outside && Math.abs(gap) <= near && size(state.subarray(7, 10)) === 0
       && standsWithin(other, start, end)
     )
       return {

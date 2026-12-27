@@ -521,7 +521,11 @@ test("distance thins nested guides and widens them without a new cut, and full d
     assert.deepEqual(Array.from(geometry.index!.array), indices);
     assert.ok(mesh.getVertexPosition(0, new THREE.Vector3()).equals(plain[0]!));
     assert.equal(mount.profile.hair.cuts, 1);
-    assert.throws((): void => mount.apply({ hair: crop }, NaN), /camera distance/u);
+    mount.apply({ hair: crop }, 0);
+    assert.throws((): void => mount.apply({ hair: crop }, -1), /camera distance/u);
+    assert.equal(mount.profile.hair.cuts, 1);
+    assert.equal(mesh.geometry, geometry);
+    assert.equal(countHairs(geometry), guides);
     // A new cut takes the distance at once.
     mount.apply({ hair: { ...crop, style: "short" } }, 5);
     assert.equal(countHairs(mesh.geometry), half);
@@ -543,7 +547,7 @@ test("draped cuts and shaped hairlines replace the shown crop, and one past the 
     // The vertex stands 125 mm over the eyes and the neck joint 250 mm below.
     mount.apply({
       hair: { ...crop, style: "bob", length: 376, hairline: "triangular" },
-      browPair: { left: { color: "red", thickness: 3 }, right: { color: "red", density: NaN } },
+      browPair: { left: { color: "red", thickness: 3 }, right: { color: "red", density: -1 } },
     });
     assert.notEqual(drawn(head).geometry, shown);
     assert.deepEqual(mount.findings.map(({ path }): string => path), [

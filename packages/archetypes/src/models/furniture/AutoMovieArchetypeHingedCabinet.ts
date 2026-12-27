@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { createHingedCabinetArchetype } from "../../internal/storage-mechanisms/createHingedCabinetArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
   /** Optional scene ID and the sizes both kinds have. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "location" | "id" | "colors" | SharedDimension
+    "location" | "id" | "colors" | "detail" | SharedDimension
   >;
 
   /**

@@ -134,19 +134,19 @@ describe("AutoMovieGeometryTimedOccupancy.join", (): void => {
       assert.deepEqual(result.errors.map((error) => error.path), [path]);
       assert.deepEqual(result.value, { pairs: [{ a: "a", b: "b", start: 0, end: 1 }], counts: { tested: 1, skipped: 0 } });
     }
-    // Rejects NaN and non-finite intervals or bounds without corrupting valid items.
-    const nonFinite = AutoMovieGeometryTimedOccupancy.join([
+    // Rejects reversed intervals or bounds without corrupting valid items.
+    const reversed = AutoMovieGeometryTimedOccupancy.join([
       item("a", 0, 1, 0, 1),
-      item("nan-time", Number.NaN, 1, 0, 1),
-      item("nan-box", 0, 1, Number.NaN, 1),
+      item("backwards", 2, 1, 0, 1),
+      item("inverted", 0, 1, 2, 1),
       item("b", 0, 1, 0, 1),
     ]);
-    assert.ok(!nonFinite.success);
+    assert.ok(!reversed.success);
     assert.deepEqual(
-      nonFinite.errors.map((error) => error.path),
+      reversed.errors.map((error) => error.path),
       ["$input[1].end", "$input[2].bounds.max.x"],
     );
-    assert.deepEqual(nonFinite.value, {
+    assert.deepEqual(reversed.value, {
       pairs: [{ a: "a", b: "b", start: 0, end: 1 }],
       counts: { tested: 1, skipped: 0 },
     });

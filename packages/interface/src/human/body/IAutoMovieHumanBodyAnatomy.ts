@@ -79,9 +79,10 @@ export interface IAutoMovieHumanBodyAnatomy {
   hipCircumference?: number;
 
   /**
-   * Neck base girth: over the back neck point, the side neck points and the
-   * front neck point (ISO 8559-1 5.3.3; ANSUR 1988). ANSUR 1988: 346.2 (16.3)
-   * and 408.4 (20.5).
+   * Neck base girth: in one plane across the back at cervicale, over both side
+   * neck points and across the front of the neck above suprasternale (ANSUR
+   * 1988). The girth of ISO 8559-1 5.3.3 runs through the front neck point and
+   * is a longer one. ANSUR 1988: 346.2 (16.3) and 408.4 (20.5).
    *
    * @exclusiveMinimum 0
    */
@@ -384,11 +385,11 @@ export interface IAutoMovieHumanBodyAnatomy {
   /**
    * Waist breadth: the torso's horizontal breadth at the natural waist, the
    * waist circumference's level, standing, tissue uncompressed; the front
-   * outline's knot there. No survey takes it at this level: ANSUR 1988 and
-   * ANSUR II take the waist breadth at the navel (ANSUR II: 299.9 and 326.4,
-   * means), so the default is a derivation: the navel section's
-   * breadth-on-girth law (ANSUR 1988) at the natural waist girth, 268.0 (20.6)
-   * and 302.1 (23.6) at the surveyed natural girths.
+   * outline's knot there. ANSUR 1988 and ANSUR II take the waist breadth at the
+   * navel (ANSUR II: 299.9 and 326.4, means), so the default is a derivation.
+   * Women have 0.359 of the natural waist girth (Clauser et al. 1972), 260.5 at
+   * the surveyed girth. Men follow the navel section's breadth-on-girth law
+   * (ANSUR 1988), 302.1 (23.6) at the surveyed girth.
    *
    * @exclusiveMinimum 0
    */
@@ -396,22 +397,22 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * Waist depth: horizontal, abdomen to back, at the natural waist, the waist
-   * circumference's level, standing; the side outline's knot there. No survey
-   * takes it at this level (ANSUR II at the navel: 213.0 and 237.8, means), so
-   * the default is the navel section's depth-on-girth law (ANSUR 1988) at the
-   * natural waist girth, 185.6 (17.5) and 220.0 (20.5) at the surveyed natural
-   * girths.
+   * circumference's level, standing; the side outline's knot there. ANSUR II
+   * takes it at the navel (213.0 and 237.8, means), so the default is a
+   * derivation. Women have 0.253 of the natural waist girth (Clauser et al.
+   * 1972), 183.6 at the surveyed girth. Men follow the navel section's
+   * depth-on-girth law (ANSUR 1988), 220.0 (20.5) at the surveyed girth.
    *
    * @exclusiveMinimum 0
    */
   waistDepth?: number;
 
   /**
-   * Hip breadth: the maximum horizontal breadth across the hips, between the
-   * most lateral points of the buttocks, standing, soft tissue included (ISO
-   * 7250-1 6.1.12 hip breadth, standing; ANSUR 1988 and ANSUR II hip breadth).
-   * It is the front outline's knot at its own widest level. ANSUR 1988: 342.7
-   * (22.4) and 341.8 (20.3); ANSUR II: 353.8 (26.7) and 345.7 (24.2).
+   * Hip breadth: horizontal, between the outermost skin of both sides at the
+   * buttock height, standing, soft tissue included (ANSUR 1988 hip breadth,
+   * NATICK/TR-90/032 pp. 22 and 37; ANSUR II, NATICK/TR-15/007 pp. 26 and 127).
+   * The thighs may be broader below that level. ANSUR 1988: 342.7 (22.4) and
+   * 341.8 (20.3); ANSUR II: 353.8 (26.7) and 345.7 (24.2).
    *
    * @exclusiveMinimum 0
    */
@@ -427,6 +428,18 @@ export interface IAutoMovieHumanBodyAnatomy {
    * @exclusiveMinimum 0
    */
   buttockDepth?: number;
+
+  /**
+   * Buttock height: the level of the buttocks' maximum posterior protrusion
+   * above the standing surface, standing (ANSUR II buttock height). The hip
+   * girth, the hip breadth and the buttock depth are taken at this level, and
+   * the top hip girth midway between it and the natural waist. Absent, it lies
+   * above the crotch by a share of the stature. ANSUR II: 833.7 and 887.9
+   * (means).
+   *
+   * @exclusiveMinimum 0
+   */
+  buttockHeight?: number;
 
   /**
    * Bideltoid breadth: the maximum horizontal breadth across the deltoid
@@ -510,7 +523,8 @@ export interface IAutoMovieHumanBodyAnatomy {
   /**
    * Ball-of-foot length: the back of the heel to the head of the first
    * metatarsal, along the foot's axis, standing (ANSUR II ball of foot length).
-   * It places the metatarsal heads. ANSUR II: 182.1 (9.6) and 200.9 (10.5).
+   * It places the metatarsal heads. ANSUR 1988: 179.4 (9.6) and 196.0 (10.5);
+   * ANSUR II: 182.1 (9.6) and 200.9 (10.5).
    *
    * @exclusiveMinimum 0
    */
@@ -528,23 +542,15 @@ export interface IAutoMovieHumanBodyAnatomy {
   ballOfFootCircumference?: number;
 
   /**
-   * Heel-ankle circumference: the girth round the back of the heel and over the
-   * front of the ankle at the instep's crease, standing (ANSUR II heel ankle
-   * circumference); the foot's diagonal girth, which bounds the dorsum's height
-   * at the ankle's front. ANSUR II: 310.3 (15.3) and 343.5 (16.6).
+   * Heel-ankle circumference: the girth under the base of the heel, where the
+   * heel first meets the floor, and over the crease between foot and leg at the
+   * front of the ankle, standing (ANSUR II heel ankle circumference); the
+   * foot's diagonal girth, which bounds the dorsum's height at the ankle's
+   * front. ANSUR II: 310.3 (15.3) and 343.5 (16.6).
    *
    * @exclusiveMinimum 0
    */
   heelAnkleCircumference?: number;
-
-  /**
-   * Instep length: the back of the heel to the instep's highest point, along
-   * the foot's axis, standing (ANSUR 1988 instep length). It places the
-   * dorsum's crest. ANSUR 1988: 179.4 (9.6) and 196.0 (10.5).
-   *
-   * @exclusiveMinimum 0
-   */
-  instepLength?: number;
 
   /**
    * Gluteal furrow height: the lowest point of the gluteal fold above the
@@ -632,7 +638,7 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * The hip joints' centre forward of the midpoint of the ankles, standing, mm: negative behind it.
-   * Absent: a share of the stature that puts it a little behind.
+   * Absent: a share of the stature that puts it before them, as surveyed adults stand.
    */
   hipForward?: number;
 

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { cutMeet } from "./cutMeet";
 import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { cutMeet } from "./cutMeet";
 
 /**
  * The control point of a curve with a stated direction at its ends, solved directly. Where

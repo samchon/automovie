@@ -16,9 +16,13 @@ import { readVertexDeformations } from "../vertex-deformation/readVertexDeformat
  * follow by inheriting the carrier's weights and vertex program.
  */
 export function countFollowedCarrierDeformations(mesh: THREE.Mesh): number {
-  const deformations: readonly IVertexDeformation[] = readVertexDeformations(mesh);
+  const deformations: readonly IVertexDeformation[] = readVertexDeformations(
+    mesh,
+  );
   if (deformations.length === 0) return 0;
-  const clip: IAutoMovieRenderFormationClip | null = readBoundFormationClip(mesh);
+  const clip: IAutoMovieRenderFormationClip | null = readBoundFormationClip(
+    mesh,
+  );
   const clipDeformation: IVertexDeformation | null =
     clip !== null &&
     mesh.geometry.hasAttribute("automovieRows") &&

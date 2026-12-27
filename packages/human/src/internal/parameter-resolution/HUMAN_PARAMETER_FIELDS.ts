@@ -20,6 +20,7 @@ import { humanParameterPair } from "./humanParameterPair";
 import { readHumanAttachmentSelection } from "./readHumanAttachmentSelection";
 import { readHumanDesignTargets } from "./readHumanDesignTargets";
 import { readHumanEarSelection } from "./readHumanEarSelection";
+import { readHumanFeatureSelection } from "./readHumanFeatureSelection";
 import { readHumanJointRanges } from "./readHumanJointRanges";
 import { readHumanSectionSelection } from "./readHumanSectionSelection";
 import { readHumanTusks } from "./readHumanTusks";
@@ -84,6 +85,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           waistDepth: { type: "measure", sign: "positive", optional: true },
           hipBreadth: { type: "measure", sign: "positive", optional: true },
           buttockDepth: { type: "measure", sign: "positive", optional: true },
+          buttockHeight: { type: "measure", sign: "positive", optional: true },
           bideltoidBreadth: { type: "measure", sign: "positive", optional: true },
           bicristalBreadth: { type: "measure", sign: "positive", optional: true },
           elbowBreadth: { type: "measure", sign: "positive", optional: true },
@@ -95,7 +97,6 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           ballOfFootLength: { type: "measure", sign: "positive", optional: true },
           ballOfFootCircumference: { type: "measure", sign: "positive", optional: true },
           heelAnkleCircumference: { type: "measure", sign: "positive", optional: true },
-          instepLength: { type: "measure", sign: "positive", optional: true },
           glutealFurrowHeight: { type: "measure", sign: "positive", optional: true },
           midpatellaHeight: { type: "measure", sign: "positive", optional: true },
           calfHeight: { type: "measure", sign: "positive", optional: true },
@@ -125,6 +126,8 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       faceHeight: { type: "measure", sign: "positive" },
       faceWidth: { type: "measure", sign: "positive" },
       mandibularWidth: { type: "measure", sign: "positive" },
+      jawAheadOfTragion: { type: "measure", sign: "signed", optional: true },
+      jawBelowTragion: { type: "measure", sign: "signed", optional: true },
       minimumFrontalWidth: { type: "measure", sign: "positive" },
       mouthOpening: { type: "measure", sign: "positive" },
       mandibularLaterotrusion: { type: "measure", sign: "unsigned" },
@@ -208,7 +211,11 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           },
           gains: {
             type: "record", optional: true,
-            read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+            read: (
+              input: unknown,
+              path: string,
+              errors: IAutoMovieHumanError[],
+            ): unknown =>
               copyHumanParameterForm(input, { named: "number" }, path, errors),
           },
         },
@@ -280,17 +287,29 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
             type: "group", optional: true, fields: {
               base: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
               },
               undertone: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
               },
               patterns: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.patterns, path, errors),
               },
             },
@@ -303,7 +322,11 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               melasma: HUMAN_PARAMETER_SKIN_MARK, mottling: HUMAN_PARAMETER_SKIN_MARK,
               own: {
                 type: "record", optional: true,
-                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                read: (
+                  input: unknown,
+                  path: string,
+                  errors: IAutoMovieHumanError[],
+                ): unknown =>
                   copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.own, path, errors),
               },
             },
@@ -322,12 +345,20 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           length: { type: "range", min: 0, max: 1500 },
           curl: {
             type: "variant", values: { I: true, II: true, III: true, IV: true, V: true, VI: true, VII: true, VIII: true },
-            read: (input: object, path: string, errors: IAutoMovieHumanError[]): unknown =>
+            read: (
+              input: object,
+              path: string,
+              errors: IAutoMovieHumanError[],
+            ): unknown =>
               copyHumanParameterForm(input, { fields: { diameterMm: "number", pitchMm: "number" } }, path, errors),
           },
           hairline: {
             type: "variant", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true },
-            read: (input: object, path: string, errors: IAutoMovieHumanError[]): unknown =>
+            read: (
+              input: object,
+              path: string,
+              errors: IAutoMovieHumanError[],
+            ): unknown =>
               copyHumanParameterForm(input, { list: { fields: { bearing: "number", elevation: "number" } } }, path, errors),
           },
           density: { type: "range", min: 10, max: 400, optional: true },
@@ -375,8 +406,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       pins: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
       parts: {
         type: "group", optional: true, omitEmpty: true, fields: {
-            sections: { type: "record", optional: true, independent: true, read: readHumanSectionSelection },
-            tusks: { type: "record", optional: true, independent: true, read: readHumanTusks },
+          sections: { type: "record", optional: true, independent: true, read: readHumanSectionSelection },
+          features: { type: "record", optional: true, independent: true, read: readHumanFeatureSelection },
+          tusks: { type: "record", optional: true, independent: true, read: readHumanTusks },
           ears: {
             type: "group", optional: true, omitEmpty: true, fields: {
               left: { type: "record", optional: true, read: readHumanEarSelection },

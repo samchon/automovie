@@ -24,12 +24,18 @@ export function joinConvexPieces(
   const sides: Map<number, { from: number; to: number; before: number; after: number }> = new Map();
   for (let at: number = 0; at < triangles.length; at += 3)
     for (const k of [0, 1, 2]) {
-      const [from, to, tip] = [0, 1, 2].map((i): number => triangles[at + ((k + i) % 3)]!) as [number, number, number];
+      const [from, to, tip] = [0, 1, 2].map(
+        (i): number => triangles[at + ((k + i) % 3)]!,
+      ) as [number, number, number];
       sides.set(planarEdgeKey(from, to), { from, to, before: tip, after: tip });
     }
   for (const [key, { from, to, before, after }] of sides) {
     const back = sides.get(planarEdgeKey(to, from));
-    if (back === undefined || !turnsLeft(before, from, back.after) || !turnsLeft(back.before, to, after))
+    if (
+      back === undefined ||
+      !turnsLeft(before, from, back.after) ||
+      !turnsLeft(back.before, to, after)
+    )
       continue;
     sides.get(planarEdgeKey(before, from))!.after = back.after;
     sides.get(planarEdgeKey(from, back.after))!.before = before;
@@ -42,7 +48,11 @@ export function joinConvexPieces(
   for (const { from, to } of sides.values()) {
     const piece: number[] = [];
     let [one, two]: [number, number] = [from, to];
-    for (let side = sides.get(planarEdgeKey(one, two)); side; side = sides.get(planarEdgeKey(one, two))) {
+    for (
+      let side = sides.get(planarEdgeKey(one, two));
+      side;
+      side = sides.get(planarEdgeKey(one, two))
+    ) {
       piece.push(one);
       sides.delete(planarEdgeKey(one, two));
       [one, two] = [two, side.after];

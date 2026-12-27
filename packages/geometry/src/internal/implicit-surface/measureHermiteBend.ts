@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IHermiteField } from "./IHermiteField";
 
 /**
@@ -15,7 +16,9 @@ export function measureHermiteBend(
 ): number {
   let most: number = 0;
   for (let i = 0; i < alphas.length; ++i) {
-    let [xx, yy, zz, xy, xz, yz]: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
+    let [xx, yy, zz, xy, xz, yz]: [number, number, number, number, number, number] = [
+      0, 0, 0, 0, 0, 0,
+    ];
     for (let j = 0; j < alphas.length; ++j) {
       if (j === i) continue;
       const x: number = centres[3 * i]! - centres[3 * j]!;
@@ -23,7 +26,11 @@ export function measureHermiteBend(
       const z: number = centres[3 * i + 2]! - centres[3 * j + 2]!;
       const r: number = Math.sqrt(x * x + y * y + z * z);
       if (r === 0) continue;
-      const [bx, by, bz]: [number, number, number] = [betas[3 * j]!, betas[3 * j + 1]!, betas[3 * j + 2]!];
+      const [bx, by, bz]: [number, number, number] = [
+        betas[3 * j]!,
+        betas[3 * j + 1]!,
+        betas[3 * j + 2]!,
+      ];
       const along: number = (bx * x + by * y + bz * z) / r;
       const round: number = 3 * (alphas[j]! * r + along);
       const out: number = 3 * (alphas[j]! / r - along / (r * r));
@@ -35,8 +42,10 @@ export function measureHermiteBend(
       xz += out * x * z + turn * (x * bz + z * bx);
       yz += out * y * z + turn * (y * bz + z * by);
     }
-    const own: number = 6 * Math.sqrt(betas[3 * i]! ** 2 + betas[3 * i + 1]! ** 2 + betas[3 * i + 2]! ** 2);
-    most = Math.max(most, own + Math.sqrt(xx * xx + yy * yy + zz * zz + 2 * (xy * xy + xz * xz + yz * yz)));
+    const own: number = 6 *
+      Math.sqrt(squareOf(betas[3 * i]!) + squareOf(betas[3 * i + 1]!) + squareOf(betas[3 * i + 2]!));
+    most =
+      Math.max(most, own + Math.sqrt(xx * xx + yy * yy + zz * zz + 2 * (xy * xy + xz * xz + yz * yz)));
   }
   return most;
 }

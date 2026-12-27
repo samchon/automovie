@@ -24,11 +24,8 @@ export function findSoftPropCordFault(
     positions.length % 3 !== 0
   )
     return `The line "${domain}" is not drawn: it needs an unindexed cord of at least two particles, with one positive radius or one for each particle.`;
-  if (
-    twist !== undefined &&
-    (twist.length * 3 !== positions.length || !twist.every(Number.isFinite))
-  )
-    return `The line "${domain}" is not drawn: its twist needs one finite angle for each particle.`;
+  if (twist !== undefined && twist.length * 3 !== positions.length)
+    return `The line "${domain}" is not drawn: its twist needs one angle for each particle.`;
   // The tube is stored in Float32, which rounds a larger number to an infinity.
   return Array.from(positions).some(
     (value: number): boolean => Math.abs(Math.fround(value)) === Infinity,

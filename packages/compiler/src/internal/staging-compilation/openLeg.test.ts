@@ -1,4 +1,4 @@
-import type { IAutoMovieStagedState } from "@automovie/interface";
+import type { IAutoMovieResolvedFrameFixed, IAutoMovieStagedCurve, IAutoMovieStagedState } from "@automovie/interface";
 import {
   type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementJoining,
@@ -8,6 +8,7 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { createDrive } from "../test/trial/createDrive";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { IBegunLeg } from "./IBegunLeg";
@@ -33,7 +34,7 @@ const runOf = (end: number): AutoMovieKinematicsLooseStopping.ILooseRun => ({
 
 /** What moved together, run on to a second and once more only up to the begin of the leg. */
 const courseOf = (end: number, ...bodies: readonly number[]): AutoMovieKinematicsLooseStopping.ILooseCourse => ({
-  bodies: Int32Array.from(bodies), members: AutoMovieKinematicsStagingNaming.nameLoose(TIMED.staging, requestOf(...bodies)), before: null, runs: [runOf(end)], stopped: [runOf(2)],
+  bodies: Int32Array.from(bodies), leaders: new Int32Array(0), members:AutoMovieKinematicsStagingNaming.nameLoose(TIMED.staging, requestOf(...bodies)), before: null, runs: [runOf(end)], stopped: [runOf(2)],
 });
 
 /** Nobody looks into the state here. It is only handed on. */
@@ -84,6 +85,21 @@ describe("Who begins anew when a leg begins", (): void => {
     assert.deepEqual(begun(endedOf([courseOf(1.5, CRATE)])), []);
   });
 
+  test("one that things could meet keeps its way, and they begin anew with it when that changes", (): void => {
+    const course: AutoMovieKinematicsLooseStopping.ILooseCourse = { ...courseOf(4, CRATE), leaders: Int32Array.of(BOX) };
+    const of = (began: string, loads: AutoMovieKinematicsLooseStopping.ILooseRun["loads"] = []): readonly number[] => {
+      const timed: AutoMovieKinematicsStepPlaying.ITimed = {
+        ...TIMED, staging: { ...TIMED.staging, bodies: TIMED.staging.bodies.map((one) => ({ ...one, fixed: false })) },
+      };
+      const before: IEndedLeg = { ...endedOf([{ ...course, runs: [{ ...runOf(4), loads }] }], { open: new Set([began]) }), timed };
+      return [...openLeg({ before, timed, requests: [requestOf(CRATE)], leg: LEG }).opened.bodies].sort((a, b) => a - b);
+    };
+    assert.deepEqual([of("crate"), of("box")], [[CRATE], [CRATE, BOX]]);
+    // One that they push has counted the push, so it begins anew with them.
+    const force: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 4), coefficients: new Float64Array(12) };
+    assert.deepEqual(of("crate", [{ statement: -1, body: BOX, link: 0, force, moment: force, impulses: [] }]), [CRATE, BOX]);
+  });
+
   test("a lock that changes at the second concerns what its statement moves", (): void => {
     // Any statement can stand for the lock here, because only what it moves is read.
     const lock: string = AutoMovieKinematicsStagingNaming.nameAddress(TIMED.staging.statements[DRIVES]!.address);
@@ -92,5 +108,18 @@ describe("Who begins anew when a leg begins", (): void => {
       return [...openLeg({ before: endedOf([]), timed: TIMED, requests: [], leg }).opened.bodies];
     };
     assert.deepEqual([at(2), at(1)], [[CART], []]);
+  });
+
+  test("two that strike each other at the second do", (): void => {
+    const on = (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN });
+    const at = (second: number, relation: number, fixed: boolean): readonly number[] => {
+      const timed: AutoMovieKinematicsStepPlaying.ITimed = {
+        ...TIMED, staging: { ...TIMED.staging, bodies: TIMED.staging.bodies.map((one) => ({ ...one, fixed })) },
+        touches: [{ meeting: DRIVES, relation, second, a: on(CRATE), b: on(BOX) }],
+      };
+      return [...openLeg({ before: endedOf([]), timed, requests: [], leg: LEG }).opened.bodies];
+    };
+    // What a relation holds together from then on begins anew by its statement, and a fixed thing without a joint takes nothing up.
+    assert.deepEqual([at(2, -1, false), at(1, -1, false), at(2, DRIVES, false), at(2, -1, true)], [[CRATE, BOX], [], [], []]);
   });
 });

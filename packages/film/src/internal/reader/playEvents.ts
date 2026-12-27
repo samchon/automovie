@@ -16,9 +16,11 @@ import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameIndex } from "../edit-clock/frameIndex";
+import { orderTime } from "../edit-clock/orderTime";
 import { outputTime } from "../edit-clock/outputTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import type { IStagedScene } from "../staged/IStagedScene";
+import type { IStages } from "../staged/IStages";
 import { addressText } from "../staged/addressText";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
 import type { IShotReader } from "./IShotReader";
@@ -35,7 +37,7 @@ import { stagedFacts } from "./stagedFacts";
  * each fact that does not hold, or cannot be measured, is a finding.
  */
 export function playEvents(
-  request: IAutoMovieCompilerRequest, edit: IEdit, span: ISpan, binding: IBinding, prepared?: IShotReader,
+  request: IAutoMovieCompilerRequest, stages: IStages, edit: IEdit, span: ISpan, binding: IBinding, prepared?: IShotReader,
 ): IFilmResult<IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFilm.IEvent[]> {
   const { shot, staging } = binding;
   const found: IFindings = { errors: [], warnings: [] };
@@ -53,7 +55,7 @@ export function playEvents(
     if (environment !== undefined || !binding.environment)
       return environment ??
       null;
-    const stage: ReturnType<typeof request.environment.compile> = request.environment.compile(
+    const stage: ReturnType<IStages["environment"]> = stages.environment(
       binding.environment,
     );
     for (const { reason, fix } of stage.success ? [] : stage.errors)
@@ -68,15 +70,19 @@ export function playEvents(
       binding.scene.id,
     );
     // Only the facts of the events are asked, so no feature of the camera is looked up.
-    staged = gather(found, prepareStagedScene(request, { shot, staging },
+    staged = gather(found, prepareStagedScene(request, stages, { shot, staging },
       { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null));
   }
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
-  function add(id: string, local: IRatio, origin: Pick<IAutoMovieCompilerFilm.IEvent, "staged" | "act"> = {}): void {
+  function add(
+    id: string,
+    local: IRatio,
+    origin: Pick<IAutoMovieCompilerFilm.IEvent, "staged" | "act"> = {},
+  ): void {
     const time: IRatio = outputTime(span, local);
     if (
-      subtractTime(time, span.activeStart).n < 0n ||
-      subtractTime(span.activeEnd, time).n <= 0n
+      orderTime(time, span.activeStart) < 0n ||
+      orderTime(span.activeEnd, time) <= 0n
     )
       return;
     const index: number | null = frameIndex(time, edit.display.rate, "nearest");
@@ -95,15 +101,21 @@ export function playEvents(
       filmSecond,
     });
   }
+  let indices: Map<string, number> | undefined;
   for (const event of binding.range.events) {
     const before: number = events.length;
     add(event.id, event.second);
-    // The binding leaves out events, so the positions of its own list are not those of the shot.
-    const i: number = (shot.events ?? []).findIndex(
-      ({ id }): boolean => id === event.id,
-    );
+    if (events.length === before) continue;
+    // A binding can omit events. Findings still name the original first declaration.
+    if (!indices) {
+      indices = new Map();
+      for (const [index, { id }] of (shot.events ?? []).entries())
+        if (!indices.has(id)) indices.set(id, index);
+    }
+    const i = indices.get(event.id);
+    if (i === undefined) continue;
     const predicates = shot.events?.[i]?.predicates;
-    if (events.length === before || !predicates?.length) continue;
+    if (!predicates?.length) continue;
     const { filmSecond } = events[before]!;
     if (!staged) {
       fault(

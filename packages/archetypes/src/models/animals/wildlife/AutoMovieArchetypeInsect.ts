@@ -11,6 +11,7 @@ import { INSECT_COLORS } from "../../../internal/insect-geometry/INSECT_COLORS";
 import { INSECT_UNITS } from "../../../internal/insect-geometry/INSECT_UNITS";
 import { declareInsect } from "../../../internal/insect-geometry/declareInsect";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an insect, a honey bee when nothing else is stated. */
 export namespace AutoMovieArchetypeInsect {
@@ -63,7 +64,10 @@ export namespace AutoMovieArchetypeInsect {
   export type Dimension = "length" | "mass";
 
   /** Source location, optional model id and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

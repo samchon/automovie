@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIELD_IMPLEMENTS_BANDS } from "../../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_BANDS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
@@ -12,6 +13,8 @@ import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geo
 import { STAGE_SPONGE_RAMMER_BUILD } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_BUILD";
 import { STAGE_SPONGE_RAMMER_COLORS } from "../../../internal/hand-tool-geometry/STAGE_SPONGE_RAMMER_COLORS";
 import { createStageSpongeRammerArchetype } from "../../../internal/hand-tool-geometry/createStageSpongeRammerArchetype";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** An inert sponge and rammer of a 6-pdr field gun. */
 export namespace AutoMovieArchetypeStageSpongeRammer {
@@ -29,7 +32,12 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
     AutoMovieArchetypeStageSpongeRammer.Affordance,
     LongImplementDrawDimension
   > {
-    return createStageSpongeRammerArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createStageSpongeRammerArchetype(own, seed),
+      detail,
+      PROP_DETAILS.spongeRammer,
+    );
   }
 
   /**
@@ -74,7 +82,7 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
   > = FIELD_IMPLEMENTS_BANDS.spongeRammer;
 
   /** The scene id, the dimensions to fix, the build and the colors. */
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "spongeRammer" }>, "kind"> & {
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "spongeRammer" }>, "kind"> & AutoMovieArchetypeDetail.IOptions & {
     /** What differs from {@link BUILD}. */
     build?: Partial<IBuild>;
 

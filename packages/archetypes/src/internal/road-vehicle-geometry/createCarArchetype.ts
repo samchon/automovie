@@ -4,10 +4,11 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { CAR_DRESS } from "../vehicle-detail/CAR_DRESS";
 import { declareVehicleLamps } from "../vehicle-structures/declareVehicleLamps";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
@@ -29,6 +30,7 @@ import { declareCarLamps } from "./declareCarLamps";
 import { declareCarRear } from "./declareCarRear";
 import { declareCarSeats } from "./declareCarSeats";
 import { declareCarShell } from "./declareCarShell";
+import { declareCarSideFrame } from "./declareCarSideFrame";
 import { declareCarWheels } from "./declareCarWheels";
 import { declareCarWipers } from "./declareCarWipers";
 import { layoutCar } from "./layoutCar";
@@ -175,6 +177,7 @@ export function createCarArchetype(
     declareCarWheels(layout),
     declareCarArches(layout),
     declareCarDoors(layout, params.cockpit !== undefined),
+    declareCarSideFrame(layout),
     declareCarSeats(layout, params.recline > 0),
     declareCarControls(layout, params.cockpit),
     ...(params.cockpit === undefined
@@ -184,7 +187,10 @@ export function createCarArchetype(
           declareCarBelts(layout),
         ]),
   ];
-  const lamps = declareVehicleLamps(["headlamp-left", "headlamp-right"], build.lamps);
+  const lamps = declareVehicleLamps(
+    ["headlamp-left", "headlamp-right"],
+    build.lamps,
+  );
   const catches = tieCarCatches(layout, params.cockpit);
   const model: IAutoMovieModelDeclaration<AutoMovieArchetypeCar.Affordance, Dimension> = {
     type: "model",
@@ -194,7 +200,8 @@ export function createCarArchetype(
     draw,
     materials: lamps.materials,
     parts: groups.flatMap((group) => group.parts).map((part) =>
-      part.material === undefined ? { roughness: 0.8, ...part } : part),
+      part.material === undefined ? { roughness: 0.8, ...part } : part,
+    ),
     fits: groups.flatMap((group) => group.fits ?? []),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
@@ -215,7 +222,7 @@ export function createCarArchetype(
       acoustic: "metal",
     },
   };
-  return Detail.apply(model, { detail, drawings: shell.drawings });
+  return dressModel(model, detail, CAR_DRESS, () => shell.drawings);
 }
 
 /** What a body has: its author's sizes or the reference of each, and what they have to meet. */
@@ -228,10 +235,9 @@ function bodyOf(
   return {
     bands,
     fixed: Object.fromEntries(
-      Object.entries({ ...referCarBody(traits), ...sizes }).map(([id, reference]) => [
-        id,
-        params[id as Dimension] ?? reference,
-      ]),
+      Object.entries({ ...referCarBody(traits), ...sizes }).map(
+        ([id, reference]) => [id, params[id as Dimension] ?? reference],
+      ),
     ),
     limits: limitCarSizes(listCarSizes(traits)),
   };
@@ -250,7 +256,9 @@ function classOf(
   const ranges: Readonly<Record<string, IAutoMovieModelOption<Dimension>["bands"]>> = CAR_MODELS.ranges;
   const tyres: Readonly<Record<string, Readonly<Record<string, Row>> | undefined>> = CAR_MODELS.tyres;
   const beside = Object.fromEntries(
-    Object.keys(models).map((model): [string, Omit<IAutoMovieModelOption<Dimension>, "figures">] => {
+    Object.keys(models).map((
+      model,
+    ): [string, Omit<IAutoMovieModelOption<Dimension>, "figures">] => {
       const wheels = tyres[model];
       return [
         model,

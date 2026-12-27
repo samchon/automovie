@@ -14,7 +14,7 @@ import { solidsSpanAlongAxis } from "./solidsSpanAlongAxis";
  * matching the extent of `solids` along `axis`, together with the site rotation aligning
  * local `+X` with `axis`.
  *
- * @returns `null` when no convex physical solid in `solids` defines an axial span.
+ * @returns `null` for a nonpositive radius or when no convex solid defines an axial span.
  */
 export function synthesizeRollingTread(params: {
   readonly id: string;
@@ -23,7 +23,8 @@ export function synthesizeRollingTread(params: {
   readonly axis: IAutoMovieVector3;
   readonly radius: number;
 }): IRollingTread | null {
-  const { id, material, solids, axis, radius } = params;
+  if (params.radius <= 0) return null;
+  const { id, material, solids, axis, radius }: typeof params = params;
   const span: readonly [number, number] | null = solidsSpanAlongAxis(
     solids,
     axis,

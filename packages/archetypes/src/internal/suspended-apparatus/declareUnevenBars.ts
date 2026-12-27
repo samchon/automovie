@@ -73,12 +73,14 @@ export function declareUnevenBars(
     { id: "lowBar", axis: low, ahead: -1 },
     { id: "highBar", axis: high, ahead: 1 },
   ] as const;
-  const give = bars.map(({ id }) => saggingBar<AutoMovieArchetypeUnevenBars.Dimension>({
-    part: id,
-    start: scaled(0.5, difference(length, between)),
-    span: between,
-    sag: quantity<AutoMovieArchetypeUnevenBars.Dimension>("sag"),
-  }));
+  const give = bars.map(({ id }) =>
+    saggingBar<AutoMovieArchetypeUnevenBars.Dimension>({
+      part: id,
+      start: scaled(0.5, difference(length, between)),
+      span: between,
+      sag: quantity<AutoMovieArchetypeUnevenBars.Dimension>("sag"),
+    }),
+  );
   /** The bar's axis at one end's post, level with the bar. */
   const at = (axis: Anchor, x: Measure): Anchor => ({
     ...axis,

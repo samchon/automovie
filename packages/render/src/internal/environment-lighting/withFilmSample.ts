@@ -1,13 +1,17 @@
 import { FILM_SAMPLE_UNIFORM } from "./FILM_SAMPLE_UNIFORM";
 
-/** Draw one sub-frame sample, with its number known to the shaders. */
-export function withFilmSample(index: number, draw: () => void): void {
+/** Draw one sub-frame sample of `count`, with both numbers known to the shaders. */
+export function withFilmSample(
+  index: number,
+  count: number,
+  draw: () => void,
+): void {
   const { value }: { readonly value: Float32Array } = FILM_SAMPLE_UNIFORM;
-  const prior: number = value[0]!;
-  value[0] = index;
+  const prior: Float32Array = value.slice();
+  value.set([index, count]);
   try {
     draw();
   } finally {
-    value[0] = prior;
+    value.set(prior);
   }
 }

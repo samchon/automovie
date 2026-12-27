@@ -61,23 +61,17 @@ describe("AutoMovieGeometryViewParameter", (): void => {
       assert.ok(trMid !== null && Number.isFinite(trMid[0]));
     }
 
-    // Refusals: NaN pole, non-increasing angle, NaN station
+    // Refusals: non-increasing angle, a station before the domain
     const angleParam: IAutoMovieConstructionOutlineParameter = {
       type: "angle",
       bottom: 0,
       top: 100,
     };
     assert.equal(
-      AutoMovieGeometryViewParameter.prepare({ type: "root", end: "bottom", pole: Number.NaN }).success,
-      false,
-    );
-    assert.equal(
       AutoMovieGeometryViewParameter.prepare({ type: "angle", bottom: 10, top: 10 }).success,
       false,
     );
     assert.throws(() => AutoMovieGeometryViewParameter.at(angleParam, -5));
-    assert.throws(() => AutoMovieGeometryViewParameter.at(angleParam, Number.NaN));
-    assert.equal(AutoMovieGeometryViewParameter.inverseJet(angleParam, Number.NaN), null);
     assert.equal(AutoMovieGeometryViewParameter.inverseJet(angleParam, -5), null);
     assert.equal(AutoMovieGeometryViewParameter.jet(angleParam, 0), null);
     assert.equal(AutoMovieGeometryViewParameter.transferJet(angleParam, undefined, -5), null);

@@ -15,7 +15,7 @@ const knotAt = (second: number): ISolvedKnot => ({ second, pose: { bodies: [] },
 const workOf = (body: number, knots: readonly ISolvedKnot[]): ISpanWork => {
   const span: IAutoMovieResolvedSpan = {
     interval: { start: 0.25, end: 0.75 }, violated: { start: 0.5, end: 0.5 }, violations: new Int32Array(0), statements: new Int32Array(0),
-    worst: 0.5, seconds: Float64Array.of(0.5), price: 1, unknowns: [{ body, root: true, coordinates: new Int32Array(0) }],
+    worst: 0.5, seconds: Float64Array.of(0.5), unknowns: [{ body, root: true, coordinates: new Int32Array(0) }],
   };
   return { span, between: [], knots, corrections: [], swings: [], findings: [], halved: [], under: null };
 };
@@ -34,6 +34,10 @@ describe("Spans that repeat each other", (): void => {
       assert.deepEqual(copy.knots.map(({ second }) => second), [0.5]);
       const gap = { a: { body: box, link: 0 }, b: { body: box, link: 0 }, statement: -1, interval: { start: 0, end: 1 }, gap: 0.01, found: 1, yields: -1 };
       assert.equal(take(workOf(box, [knotAt(0.5)]), { pieces, gaps: [gap] }), null);
+      const other: number = timed.staging.bodies.findIndex(({ id }) => id !== "box");
+      const elsewhere = { ...gap, a: { body: other, link: 0 }, b: { body: other, link: 0 } };
+      for (const one of [elsewhere, { ...gap, interval: { start: 0.8, end: 1 } }])
+        assert.deepEqual(take(workOf(box, [knotAt(0.5)]), { pieces, gaps: [one] }), copy);
       assert.equal(sharedSolves(timed, { pieces }, [workOf(box, []), workOf(box, [])], { spans: [], violations: [] })(0, []), null);
     });
   });

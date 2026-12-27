@@ -1,0 +1,139 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath as Angle } from "@automovie/geometry";
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { chainCurves } from "../curve-writing/chainCurves";
+import { lineCurve } from "../curve-writing/lineCurve";
+import { standCurve } from "../curve-writing/standCurve";
+import { numberUnknowns } from "../staging-reading/numberUnknowns";
+import { drawChain } from "../test/drawChain";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { withTimed } from "../test/trial/withTimed";
+import { listBends } from "./listBends";
+
+test("a hinge bends as soon as what it carries leaves the tolerance of a place", (): void => {
+  const interval = { start: 0, end: 2 };
+  // A cubic over both seconds could stray from this jump of 2 degrees per second by 4 / 27 of it times 2 s, so by 0.6 degrees.
+  const corner = chainCurves([lineCurve("scalar", 0, 1, [0], [1]), lineCurve("scalar", 1, 2, [1], [0])]);
+  const bendsOf = (lengths: readonly number[], hinge: number): readonly number[] =>
+    withTimed({
+      ...TRIAL_SETTING, id: "corner", end: atMoment("end"),
+      bodies: [placeBody("arm", drawChain("arm", lengths.map((length) => ({ length }))), { place: TRIAL_ORIGIN })],
+      statements: [momentAt("begin", 0), momentAt("end", 2)],
+    }, ({ staging }) => {
+      const pieces: AutoMovieKinematicsBaseChecking.IProps["pieces"] = [{
+        body: 0, interval, holder: -1,
+        place: standCurve("place", [0, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: lengths.map((_, index) => (index === hinge ? corner : null)), still: new Float64Array(lengths.length),
+      }];
+      return listBends({ staging, pieces }, numberUnknowns(staging), new Set([1 + hinge]), interval).map(({ second }) => second);
+    });
+  // That is within the angle, moves a tip at 0.3 m by 3.1 mm and one at 1 m by 10.3 mm.
+  assert.deepEqual([bendsOf([0.3], 0), bendsOf([1], 0), bendsOf([0.7, 0.3], 0), bendsOf([0.7, 0.3], 1)], [[], [1], [1], []]);
+});
+
+test("two cuts resolve a straight release in space but exceed finite joint limits", (): void => {
+  const a = 0.375;
+  const b = 0.5;
+  const travel = 0.0386;
+  const interval = { start: 0, end: 0.0156 };
+  const distance = 0.001;
+  const at = (u: number) => {
+    const r = a + b - travel * u;
+    const c = (r * r - a * a - b * b) / (2 * a * b);
+    const knee = Angle.acos(c);
+    const hip = -Angle.atan2(b * Angle.sin(knee), a + b * c);
+    const speed = u === 0 ? 0 : r * travel / (interval.end * a * b * Angle.sin(knee));
+    return [
+      [Angle.degrees(hip), Angle.degrees(-speed * b * (a * c + b) / (r * r))],
+      [Angle.degrees(knee), Angle.degrees(speed)],
+    ] as const;
+  };
+  const miss = (cuts: number[]) => {
+    const times = Float64Array.from(cuts, (u) => u * interval.end);
+    const knots = cuts.map(at);
+    const coordinates = [0, 1].map((axis) => {
+      const coefficients = new Float64Array(4 * (cuts.length - 1));
+      for (let i = 1; i < cuts.length; ++i)
+        Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
+          ...knots[i - 1]![axis]!, ...knots[i]![axis]!);
+      return { kind: "scalar", width: 1, times, coefficients } as const;
+    });
+    let most = 0;
+    let upper = 0;
+    let fastest = 0;
+    let sharpest = 0;
+    for (let i = 1; i < cuts.length; ++i) {
+      const index = 4 * (i - 1);
+      const duration = times[i]! - times[i - 1]!;
+      const hipCurve = coordinates[0]!.coefficients;
+      const kneeCurve = coordinates[1]!.coefficients;
+      const shinCurve = hipCurve.map((value, k) => value + kneeCurve[k]!);
+      const limits = (curve: Float64Array) => {
+        const first = Cubic.cubicAcceleration(curve, index, 0);
+        const last = Cubic.cubicAcceleration(curve, index, duration);
+        const ends = [0, duration];
+        if (first * last < 0) ends.push(duration * first / (first - last));
+        return {
+          speed: Math.max(...ends.map((h) => Math.abs(Cubic.cubicRate(curve, index, h)))),
+          acceleration: Math.max(Math.abs(first), Math.abs(last)),
+        };
+      };
+      const knee = limits(kneeCurve);
+      fastest = Math.max(fastest, knee.speed);
+      sharpest = Math.max(sharpest, knee.acceleration);
+      // The target is linear. A rotating bar's tip accelerates by at most
+      // length × (|angular acceleration| + angular speed²). For the sum,
+      // linear interpolation then misses by at most max |a| dt² / 8.
+      const bound = (curve: Float64Array): number => {
+        const { acceleration, speed } = limits(curve);
+        const radians = Angle.radians(speed);
+        return Angle.radians(acceleration) + radians * radians;
+      };
+      const acceleration = a * bound(hipCurve) + b * bound(shinCurve);
+      const count = Math.max(1, Math.ceil(duration * Math.sqrt(acceleration / (8 * 1e-7))));
+      const step = duration / count;
+      const between = acceleration * step * step / 8;
+      let peak = 0;
+      for (let sample = 0; sample <= count; ++sample) {
+        const h = duration * sample / count;
+        const hip = Angle.radians(Cubic.cubicValue(hipCurve, index, h));
+        const shin = Angle.radians(Cubic.cubicValue(shinCurve, index, h));
+        const asked = a + b - travel * (times[i - 1]! + h) / interval.end;
+        peak = Math.max(peak, Angle.hypot(a * Angle.sin(hip) + b * Angle.sin(shin),
+          a * Angle.cos(hip) + b * Angle.cos(shin) - asked));
+      }
+      most = Math.max(most, peak);
+      upper = Math.max(upper, peak + between);
+    }
+    return { most, upper, fastest, sharpest, coordinates };
+  };
+  assert.ok(miss([0, 1]).most > 0.012);
+  assert.ok(miss([0, 1 / 16, 1]).most > 0.004);
+  const { coordinates, upper, fastest, sharpest } = miss([0, 1 / 16, 1 / 4, 1]);
+  assert.ok(upper < 0.000757, String(upper));
+  assert.ok(fastest > 1080 && sharpest > 10800);
+  assert.ok(miss([0, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1]).upper < 0.000757);
+  const knee = coordinates[1]!;
+  assert.ok(Cubic.cubicRate(knee.coefficients, 0, knee.times[1]!) > 1080);
+  assert.ok(Cubic.cubicAcceleration(knee.coefficients, 0, 0) > 10800);
+  withTimed({
+    ...TRIAL_SETTING, tolerance: { ...TRIAL_SETTING.tolerance, distance },
+    id: "release", end: atMoment("end"),
+    bodies: [placeBody("leg", drawChain("leg", [{ length: a }, { length: b }]), { place: TRIAL_ORIGIN })],
+    statements: [momentAt("begin", 0), momentAt("end", interval.end)],
+  }, ({ staging }) => {
+    const pieces: AutoMovieKinematicsBaseChecking.IProps["pieces"] = [{
+      body: 0, interval, holder: -1,
+      place: standCurve("place", [0, 0, 0], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates, still: new Float64Array(2),
+    }];
+    const bends = listBends({ staging, pieces }, numberUnknowns(staging), new Set([1, 2]), interval);
+    assert.deepEqual(bends.map(({ second }) => second), [interval.end / 16, interval.end / 4]);
+  });
+});

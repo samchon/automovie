@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { cutLegs } from "./cutLegs";
 import { cutLength } from "./cutLength";
-import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** The ring of cloth that a dart takes up: its stretch of the run, then its legs. */
 export function cutMouth(

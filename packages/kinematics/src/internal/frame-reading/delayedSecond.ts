@@ -21,9 +21,11 @@ export function delayedSecond(
   side: AutoMovieCompilerSide,
   begin: number,
   firstOf: (body: number) => number,
+  clock?: (second: number, ago: number) => number,
 ): AutoMovieKinematicsFrameReading.IDelayed {
   const { rule } = frame;
-  const then: number = second - (rule.type === "delayed" ? rule.seconds : 0);
+  const ago = second - (rule.type === "delayed" ? rule.seconds : 0);
+  const then = clock?.(second, ago) ?? ago;
   const first: number = Math.max(begin, ...placersOf(frame).map(firstOf));
   const stands: boolean = then < first || (then === first && side === "left");
   return stands

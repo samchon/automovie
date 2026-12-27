@@ -55,6 +55,33 @@ describe("drawFilmResponseStage", (): void => {
     }
   });
 
+  test("walks and places the scene of a hazy picture once", (): void => {
+    const host: IResponseHost = createHost(THREE.NoToneMapping, 1);
+    const stage: IFilmResponseStage = createFilmResponseStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    applySceneMedia(scene, [{ scattering: 0.1, absorption: 0, anisotropy: 0 }]);
+    const group: THREE.Group = new THREE.Group();
+    let walks: number = 0;
+    let places: number = 0;
+    Object.defineProperty(group, "visible", {
+      get: (): boolean => {
+        ++walks;
+        return true;
+      },
+    });
+    group.updateMatrixWorld = (force?: boolean): void => {
+      ++places;
+      THREE.Group.prototype.updateMatrixWorld.call(group, force);
+    };
+    scene.add(group.add(new THREE.PointLight()));
+    try {
+      drawFilmResponseStage(stage, props(host, scene, { ev100: 0, toneMapping: "none" }));
+      assert.deepEqual([host.drawn.length, walks, places], [4, 1, 1]);
+    } finally {
+      disposeFilmResponseStage(stage);
+    }
+  });
+
   test("draws the linear light untoned, then the response at the optics' curve into the host's target, at unit exposure", (): void => {
     const curves: readonly (readonly [AutoMovieToneMapping, number])[] = [
       ["none", 0],

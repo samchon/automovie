@@ -23,7 +23,7 @@ export const HUMAN_CONTACT_WORK = {
     (task: IHumanContactFieldTask): IAutoMovieImplicitRegion | null =>
       evaluateHumanContactFieldTask(positions, normals, task),
 
-  /** Project one joint's contact at one angle. */
+  /** Press the limbs of one hinge flat at one angle. */
   contactSample: (context: IHumanContactBakeContext) => {
     const evaluate: ReturnType<typeof createHumanContactBakeEvaluator> =
       createHumanContactBakeEvaluator(context);

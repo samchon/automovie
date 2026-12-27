@@ -1,7 +1,6 @@
 import type { IAutoMovieProceduralPattern } from "@automovie/interface";
 
 import type { IViolationAppendSurfaceItemsSink } from "../validation-diagnostics/IViolationAppendSurfaceItemsSink";
-
 import { validateFractal } from "./validateFractal";
 
 /**

@@ -6,11 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { MIRROR_BANDS } from "../../../internal/mounted-fixtures/MIRROR_BANDS";
 import { MIRROR_BUILD } from "../../../internal/mounted-fixtures/MIRROR_BUILD";
 import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../../internal/mounted-fixtures/MIRROR_UNITS";
 import { createMirrorArchetype } from "../../../internal/mounted-fixtures/createMirrorArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a framed mirror on a wall, or a cheval mirror on the floor. */
 export namespace AutoMovieArchetypeMirror {
@@ -40,7 +43,12 @@ export namespace AutoMovieArchetypeMirror {
     AutoMovieArchetypeMirror.Affordance,
     AutoMovieArchetypeMirror.Dimension
   > {
-    return createMirrorArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createMirrorArchetype(own, seed),
+      detail,
+      FIXTURE_DETAILS.mirror,
+    );
   }
 
   /**
@@ -147,7 +155,7 @@ export namespace AutoMovieArchetypeMirror {
   }[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export type IKindParams<K extends Kind> = Partial<Record<Dimension, number>> & {
+  export type IKindParams<K extends Kind> = AutoMovieArchetypeDetail.IOptions & Partial<Record<Dimension, number>> & {
     location?: IAutoMovieCompilerLocation;
     mass: number;
     /** Which mirror. */

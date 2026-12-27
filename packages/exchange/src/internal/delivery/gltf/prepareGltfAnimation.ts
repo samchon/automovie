@@ -80,9 +80,7 @@ export function prepareGltfAnimation(
         const property = channel.path;
         const path: string[] = [entryId, ...channel.source, property];
         return {
-          outputs,
           sampled: !snapshot && channel.interpolation === "sampled",
-          written: false,
           // The film compiler plans the other outputs of a coupled value itself.
           binding: isGltfNodePath(property)
             ? { type: "node", entryId, path, node, property }
@@ -90,7 +88,7 @@ export function prepareGltfAnimation(
         };
       },
     );
-    pending.targets.push({ name, snapshot, tracks: targets });
+    pending.targets.push({ name, tracks: targets });
     // A node that the first clip opens hidden is hidden in the file at rest as well.
     const switches: IGltfTrack[] = snapshot || span !== clips[0]
       ? []
@@ -117,8 +115,7 @@ export function prepareGltfAnimation(
       const channels = plan.channels.get(entryId) ?? [];
       let index: number = 0;
       for (const [place, track] of tracks.entries()) {
-        const target: IGltfClipTargets["tracks"][number] = targets[place]!;
-        const { path } = target.binding;
+        const { path } = targets[place]!.binding;
         const own: boolean = channels[index]?.path.length === path.length &&
           path.every((part: string, i: number): boolean => part === channels[index]!.path[i]);
         if (!own) continue;
@@ -138,7 +135,6 @@ export function prepareGltfAnimation(
           return exportError("binding", "clips", null, "A measured channel in destination order",
             "The planned channel width does not match its destination.",
             "Prepare the same retained generation and bindings again.");
-        target.written = true;
         if (!snapshot && !isGltfNodePath(track.channel.path))
           asset.required.add("KHR_animation_pointer");
         const pointer: string = snapshot

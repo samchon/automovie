@@ -19,7 +19,9 @@ export function underwearPanels(
     runs: panels.map((piece) => ({ piece, run: edge })),
     spans: panels.map((panel) => ({ panel, edge, from: 0, to: 1 })),
   });
-  const flank = (side: string): string[] => garment === "boxerBriefs" ? [`${side}.side`] : [];
+  const flank = (side: string): string[] => garment === "boxerBriefs"
+    ? [`${side}.side`]
+    : [];
   const suffix: string = band ? ".band" : "";
   const block: G.IBlock = {
     ...part,
@@ -37,5 +39,7 @@ export function underwearPanels(
       })),
     }),
   };
-  return options?.id === undefined ? block : G.block({ id: options.id, part: block });
+  return options?.id === undefined
+    ? block
+    : G.block({ id: options.id, part: block });
 }

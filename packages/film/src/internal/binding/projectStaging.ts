@@ -33,7 +33,7 @@ export function projectStaging(
   selection: IAutoMovieCompilerSelection<"staging">,
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>,
   environment: IBinding["environment"],
-): Pick<IBinding, "staging" | "models"> {
+): Pick<IBinding.IProjected, "staging" | "models"> {
   const models: IBinding["models"][number][] = [];
   const replaces: Map<string, IAutoMovieStagingBody.IPlacement> = new Map();
   const grounds: Set<string> = new Set();
@@ -43,7 +43,11 @@ export function projectStaging(
     if (isDrawn(rig))
       models.push({ id, selection: findScope(context, rig.target, rig, eachOwner(selection)) });
     if (placement) replaces.set(id, placement);
-    else if (rig.type === "reference" && rig.target === "environment" && rig.id === environment?.id)
+    else if (
+      rig.type === "reference" &&
+      rig.target === "environment" &&
+      rig.id === environment?.id
+    )
       grounds.add(id);
   }
   return {

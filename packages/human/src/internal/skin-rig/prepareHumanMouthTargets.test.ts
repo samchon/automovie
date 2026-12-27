@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
@@ -11,6 +11,7 @@ import { createHumanLipSheets } from "../test/skin-rig/createHumanLipSheets";
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
+import { pairHumanSides } from "./pairHumanSides";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
@@ -134,6 +135,67 @@ describe("prepareHumanMouthTargets", (): void => {
     assert.equal(reads, storedRows);
     assert.equal(maps, 0);
     assert.deepEqual(actual, expected);
+  });
+
+  test("reflects what the other side's expressions gave", (): void => {
+    /** The half of an expression that leans to one side. */
+    const half = (name: string, lip: 1 | -1, height: number, side: "Left" | "Right"): IAutoMovieMeshMorphTarget => {
+      const whole: IAutoMovieMeshMorphTarget = lift(`${name}${side}`, lip, height);
+      return {
+        ...whole,
+        positions: Array.from(whole.positions, (shift: number, i: number): number => {
+          const lateral: number = SHEETS.positions[3 * whole.indices![Math.floor(i / 3)]! + 2]! / 0.025;
+          return shift * (1 + (side === "Right" ? lateral : -lateral)) / 2;
+        }),
+      };
+    };
+    const face: IAutoMovieMeshMorphTarget[] = [
+      ...(["Right", "Left"] as const).flatMap((side) => [half("press", -1, 0.006, side), half("raise", -1, 0.003, side)]),
+      ...(["Right", "Left"] as const).map((side) => half("drop", 1, -0.003, side)),
+      lift("sink", 1, -0.0015),
+    ];
+    // The way over the skin follows its edges, so the right half is cut as the reflection of the left one.
+    const partners: Int32Array = pairHumanSides(SHEETS.positions, []);
+    const indices: number[] = [];
+    for (let t: number = 0; t < SHEETS.indices.length; t += 3) {
+      const [a, b, c]: number[] = SHEETS.indices.slice(t, t + 3);
+      if ([a!, b!, c!].every((v: number): boolean => SHEETS.positions[3 * v + 2]! < 1e-9))
+        indices.push(a!, b!, c!, partners[a!]!, partners[c!]!, partners[b!]!);
+    }
+    assert.deepEqual([...pairHumanSides(SHEETS.positions, indices)], [...partners]);
+    const seal: IHumanLipSeal = prepareHumanLipSeal({
+      ...SHEETS, indices, lining: new Uint8Array(SHEETS.count),
+      upper: { red: 0, reach: 0.015 }, lower: { red: 0, reach: 0.015 },
+    })!;
+    const solve = (
+      across?: Int32Array,
+      expressions: readonly IAutoMovieMeshMorphTarget[] = face,
+    ): { readonly targets: IAutoMovieMeshMorphTarget[]; readonly solved: number } => {
+      let solved: number = 0;
+      const targets: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets({
+        accuracy: HUMAN_SKIN_ACCURACY, seal, positions: SHEETS.positions, face: expressions,
+        ...(across === undefined ? {} : { partners: across }),
+        shape: (...given) => {
+          ++solved;
+          return shape(...given);
+        },
+      });
+      return { targets, solved };
+    };
+    const alone: ReturnType<typeof solve> = solve();
+    const paired: ReturnType<typeof solve> = solve(partners);
+    assert.ok(paired.solved < 0.75 * alone.solved, `${paired.solved} of ${alone.solved}`);
+    assert.deepEqual(paired.targets.map(({ name, weight }) => [name, weight]), alone.targets.map(({ name, weight }) => [name, weight]));
+    paired.targets.forEach(({ name, indices, positions }: IAutoMovieMeshMorphTarget, n: number): void => {
+      assert.deepEqual(indices, alone.targets[n]!.indices, name);
+      positions.forEach((shift: number, i: number): void =>
+        assert.ok(Math.abs(shift - alone.targets[n]!.positions[i]!) < 1e-12, name));
+    });
+
+    // Sides that move differently are both solved.
+    const uneven: IAutoMovieMeshMorphTarget[] = face.map((target) => target.name.endsWith("Left")
+      ? { ...target, positions: Array.from(target.positions, (shift: number): number => 0.99 * shift) } : target);
+    assert.equal(solve(partners, uneven).solved, solve(undefined, uneven).solved);
   });
 
   test("leaves a pair alone whose crossing no one sees", (): void => {
@@ -399,5 +461,22 @@ describe("prepareHumanMouthTargets", (): void => {
       for (let k: number = 0; k < e.normals!.length; ++k)
         assert.equal(Object.is(a.normals![k], e.normals![k]), true, `${a.name} norm[${k}]`);
     }
+
+    // Three shapes close the lips over the whole turn of the jaw, and two more under an expression.
+    const closing: IAutoMovieMeshMorphTarget[] = actual.filter((t) => t.name.startsWith("mouthClose"));
+    const under: IAutoMovieMeshMorphTarget[] = actual.filter((t) => t.name.startsWith("lowerDrop"));
+    assert.deepEqual(closing.map((t) => t.name), ["mouthClose", "mouthClose_jaw_1", "mouthClose_jaw_2", "mouthClose_jaw_3"]);
+    assert.deepEqual(under.map((t) => t.name), [
+      "lowerDrop", "lowerDrop_mouthClose", "lowerDrop_mouthClose_jaw_1", "lowerDrop_mouthClose_jaw_2",
+    ]);
+    const weigh = (target: IAutoMovieMeshMorphTarget, flexion: number): number => {
+      const turn = target.weight?.factors.find(({ coordinate }) => coordinate.of === "jaw");
+      return turn ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(turn.curve)(flexion) : 1;
+    };
+    for (let flexion: number = 0; flexion <= 24; flexion += 0.5)
+      for (const targets of [closing, [...closing, ...under]]) {
+        const { skin } = fullPose(flexion, targets.map((target) => [target, weigh(target, flexion)] as const));
+        assert.ok(seal.separation(skin) < 1.5e-5, `${targets.length} shapes leave ${seal.separation(skin)} m at ${flexion} degrees`);
+      }
   });
 });

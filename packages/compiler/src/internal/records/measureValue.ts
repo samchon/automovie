@@ -2,16 +2,23 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
+import { LONG_LIST } from "./LONG_LIST";
+import { SMALL_PART } from "./SMALL_PART";
 import { ownBinary } from "./ownBinary";
 
 /**
  * Walk plain data once: refuse what is none, and add up what it holds.
  *
  * A number or a reference counts 8 bytes and a character 2. A buffer counts whole
- * and once. A part that is a kept answer brings what is known of it. The value
- * comes back as the session keeps it: a view that shows a part of its buffer or a
- * shared one is copied, and a map stands in the order of its keys. Nothing else is
- * copied.
+ * and once. A part that several places name counts once too, beside a reference for
+ * each of them, unless it is small. A long list is an owner of its own, so answers that
+ * hold the same points are charged for them together and only the first is walked. A part that is a kept answer brings
+ * what is known of it. The value comes back as the session keeps it: a view that shows a
+ * part of its buffer or a shared one is copied, and a map stands in the order of its
+ * keys. Nothing else is copied.
+ *
+ * @param options.detach Copy whatever somebody could still change. A frozen list or
+ *   record is kept as it is where all that it holds is.
  */
 export function measureValue(
   store: IStore,
@@ -25,33 +32,80 @@ export function measureValue(
   const detach: boolean = options?.detach === true;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
+  /** What was walked, as the session keeps it. */
+  const walked: Map<object, unknown> = new Map();
   let bytes: number = 0;
+  /** How many parts were met whose bytes do not count for the part that names them. */
+  let elsewhere: number = 0;
+  let depth: number = 0;
 
   function visit(item: unknown): unknown {
     bytes += 8;
-    if (typeof item === "string") bytes += 2 * item.length;
-    if (typeof item === "bigint") bytes += 2 * String(item).length;
-    if (typeof item === "function" || typeof item === "symbol")
-      throw new TypeError("A compiler value cannot retain a function or symbol");
-    if (item === null || typeof item !== "object") return item;
+    if (typeof item !== "object") {
+      if (typeof item === "string") bytes += 2 * item.length;
+      else if (typeof item === "bigint") bytes += 2 * String(item).length;
+      else if (typeof item === "function" || typeof item === "symbol")
+        throw new TypeError("A compiler value cannot retain a function or symbol");
+      return item;
+    }
+    if (item === null) return item;
     if (store.handles.has(item))
       throw new Error("A query handle escaped its request");
     const kept: IKept | undefined = store.kept.get(item);
     if (kept) {
+      ++elsewhere;
       for (const [owner, size] of kept.owners) owners.set(owner, size);
       return item;
     }
-    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer)
-      return visitBinary(item);
-    if (active.has(item)) throw new TypeError("Recursive compiler data");
-    active.add(item);
+    const known: unknown = walked.get(item);
+    if (known !== undefined) {
+      ++elsewhere;
+      return known;
+    }
+    // A list with a charge of its own holds nothing else that is charged, and was walked when it got it.
+    const charged = Array.isArray(item) && (!detach || Object.isFrozen(item))
+      ? store.charges.get(item)
+      : undefined;
+    if (charged) {
+      ++elsewhere;
+      owners.set(item, charged.bytes);
+      return item;
+    }
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+      ++elsewhere;
+      const whole: unknown = visitBinary(item);
+      if (whole !== item) walked.set(item, whole);
+      return whole;
+    }
+    // Data that holds itself goes down without an end, so only what lies this deep is noted on the way.
+    const deep: boolean = ++depth > 32;
+    if (deep) {
+      if (active.has(item)) throw new TypeError("Recursive compiler data");
+      active.add(item);
+    }
+    const before: number = bytes;
+    const outside: number = elsewhere;
     const own: unknown = Array.isArray(item)
       ? visitList(item)
       : item instanceof Map
         ? visitMap(item)
         : visitRecord(item);
-    active.delete(item);
+    if (deep) active.delete(item);
+    --depth;
+    const size: number = bytes - before;
+    // A corner that two faces hold stays one in a copy, however small it is.
+    if (size > SMALL_PART || own !== item) walked.set(item, own);
+    if (size > LONG_LIST && Array.isArray(own) && elsewhere === outside) {
+      ++elsewhere;
+      owners.set(own, size);
+      bytes = before;
+    }
     return own;
+  }
+
+  function count(item: number): number {
+    bytes += 8;
+    return item;
   }
 
   function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
@@ -69,7 +123,9 @@ export function measureValue(
   }
 
   function visitList(item: readonly unknown[]): readonly unknown[] {
-    let own: unknown[] | undefined = detach ? new Array(item.length) : undefined;
+    let own: unknown[] | undefined = detach && !Object.isFrozen(item)
+      ? new Array(item.length)
+      : undefined;
     for (let i: number = 0; i < item.length; ++i) {
       const part: unknown = item[i];
       if (part === undefined && !Object.hasOwn(item, i)) continue;
@@ -108,9 +164,15 @@ export function measureValue(
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype !== null && prototype !== Object.prototype)
       throw new TypeError("Expected plain compiler data");
-    let own: Record<string, unknown> | undefined = detach ? {} : undefined;
-    for (const [name, part] of Object.entries(item)) {
-      const next: unknown = visit(part);
+    let own: Record<string, unknown> | undefined = detach && !Object.isFrozen(item)
+      ? {}
+      : undefined;
+    // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
+    for (const name of Object.keys(item)) {
+      const part: unknown = (item as Readonly<Record<string, unknown>>)[name];
+      const next: unknown = typeof part === "number"
+        ? count(part)
+        : visit(part);
       if (own !== undefined) {
         if (name === "__proto__")
           Object.defineProperty(own, name, {

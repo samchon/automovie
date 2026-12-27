@@ -22,7 +22,10 @@ export function clearanceSolid(
     compose(placement, form.frame),
     of(solid.transform.position, solid.transform.rotation),
   );
-  const core: ISeparationCore = prepareSeparationCore({ ...solid, transform: { position, rotation } });
+  const core: ISeparationCore = prepareSeparationCore({
+    ...solid,
+    transform: { position, rotation },
+  });
   const { vertices, radius } = core;
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };

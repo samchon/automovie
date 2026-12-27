@@ -100,6 +100,30 @@ test("a root starts from the same place for a past tip and its fixed world point
   }
 });
 
+test("a wish for the turn of a site beside the root turns the root about its own place", (): void => {
+  const beside = { ...TRIAL_ORIGIN, position: { x: 0.5, y: 0, z: 0 } };
+  const open = { type: "open" } as const;
+  withTimed({
+    ...TRIAL_SETTING, id: "turned", end: atMoment("end"),
+    bodies: [placeBody("block", createBlockRig({ id: "block", half: { x: 0.5, y: 0.1, z: 0.1 }, mass: 1, sites: [{ id: "side", frame: beside }] }))],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      {
+        type: "goal", id: "turns", when: { type: "moment", at: atMoment("end") },
+        aim: {
+          type: "frame", in: { type: "offset", from: TRIAL_WORLD, by: { ...TRIAL_ORIGIN, rotation: turnBy("z", 90) } }, frame: onBody("block", "side"),
+          hold: { x: open, y: open, z: open },
+        },
+      },
+    ],
+  }, (timed): void => {
+    const target = { second: 1, statements: [2], roots: [0], open: [{ body: 0, root: true, coordinates: new Int32Array(0) }] };
+    const { root } = acceptStaged(nearTarget(timed, acceptStaged(layBase(timed)).pieces, target, () => false, () => false, [])).bodies[0]!;
+    assert.deepEqual(root.position, TRIAL_ORIGIN.position);
+    assert.ok(Math.abs(root.rotation.z - turnBy("z", 90).z) <= 1e-12, JSON.stringify(root));
+  });
+});
+
 // At zero degrees the two centres coincide. The outer pad can approach
 // the stop from either side, but no continuous turn can pass through zero.
 test.each([-1, 1])("a single clearance target keeps a feasible opening on side %d", (side) => {
@@ -177,7 +201,7 @@ test.each([-1, 1])("a solved approach is reusable only from the same side of a s
       span: {
         interval: { start: 0, end: 1 }, violated: { start: 1, end: 1 },
         violations: new Int32Array(), statements: Int32Array.of(statement), worst: 1,
-        seconds: Float64Array.of(0, 1), price: 1, unknowns: open,
+        seconds: Float64Array.of(0, 1), unknowns: open,
       },
       between: [], knots: [from(angle)], corrections: [], swings: [], findings: [], halved: [], under: [],
     }, [target]));

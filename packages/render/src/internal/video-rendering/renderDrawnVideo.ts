@@ -1,10 +1,10 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieDrawnVideoResult,
+  IAutoMovieFilmFrameClock,
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPass,
@@ -21,6 +21,7 @@ import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRend
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
@@ -41,9 +42,9 @@ import type { IDrawAhead } from "../draw-session/IDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
-import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { isDeepPixelFormat } from "../encoded-media/isDeepPixelFormat";
 import { readDeliveryFormat } from "../encoded-media/readDeliveryFormat";
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeDeepPng } from "../raster-processing/encodeDeepPng";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
@@ -140,21 +141,16 @@ export async function renderDrawnVideo(
     );
   let durationSeconds: number = subject.durationSeconds;
   if (schedule !== undefined) {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    try {
-      const end: ReturnType<typeof compiler.film.clock.seconds> =
-        compiler.film.clock.seconds(schedule.frames.length, schedule.rate);
-      if (!end.success)
-        return refuseVideoEncoding(
-          "clock", "$input.subject.schedule", schedule.rate,
-          "An addressable encoded frame boundary.",
-          end.errors.map((error) => error.reason).join(" "),
-          "Supply a production with a supported frame rate and duration.",
-        );
-      durationSeconds = end.value;
-    } finally {
-      compiler.close();
-    }
+    const end: ReturnType<IAutoMovieFilmFrameClock["seconds"]> =
+      statelessFilm().clock.seconds(schedule.frames.length, schedule.rate);
+    if (!end.success)
+      return refuseVideoEncoding(
+        "clock", "$input.subject.schedule", schedule.rate,
+        "An addressable encoded frame boundary.",
+        end.errors.map((error) => error.reason).join(" "),
+        "Supply a production with a supported frame rate and duration.",
+      );
+    durationSeconds = end.value;
   }
   const streaming: boolean = props.streamEncode !== undefined;
   const planned: ReturnType<typeof planVideoEncoding> = streaming
@@ -358,12 +354,15 @@ export async function renderDrawnVideo(
     count: times.length,
   });
   if (transparent) {
-    const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap({
-      frameDir: props.frameDir,
-      outputPath: props.outputPath,
-      frameRate,
-      frameCount: plan.frameCount,
-    }, streaming ? "pipe" : "files");
+    const alpha: ReturnType<typeof planVideoAlphaWrap> = planVideoAlphaWrap(
+      {
+        frameDir: props.frameDir,
+        outputPath: props.outputPath,
+        frameRate,
+        frameCount: plan.frameCount,
+      },
+      streaming ? "pipe" : "files",
+    );
     if (!alpha.success) return alpha;
     args = alpha.value;
   }
@@ -401,7 +400,8 @@ export async function renderDrawnVideo(
    * Ask the session for one frame, and right after it for the frame's forward
    * flow when one is written. One frame request ties every pass to the same
    * seek and camera, and the flow starts from the placement those passes
-   * leave standing. A refusal is held until the loop reaches the frame.
+   * leave standing. A refusal, also one the session throws, is held until the
+   * loop reaches the frame and both parts of it have settled.
    */
   function draw(index: number): Promise<IDrawnFrame> {
     const seconds: number = times[index]!;
@@ -410,7 +410,7 @@ export async function renderDrawnVideo(
     const drawn: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
       props.observe,
       { frame: index, seconds, frameCount: times.length, stage: "draw-frame" },
-      (): Promise<IAutoMovieDrawnPass[]> =>
+      async (): Promise<IAutoMovieDrawnPass[]> =>
         props.session.frame(
           seconds,
           [BEAUTY_PASS.id, ...passes],
@@ -434,31 +434,34 @@ export async function renderDrawnVideo(
         ),
     );
     const next: number | undefined = times[index + 1];
-    const flow: Promise<Float32Array> | undefined =
-      flows === undefined || next === undefined
-        ? undefined
-        : props.session.flow(
-            {
-              seconds,
-              next,
-              width: subject.width,
-              height: subject.height,
-            },
-            `Flow from ${seconds} s to ${next} s`,
-          );
-    void flow?.catch((): undefined => undefined);
-    const drawing: Promise<IDrawnFrame> = Promise.all([drawn, flow]).then(
-      ([pictures, measured]: [
-        IAutoMovieDrawnPass[],
-        Float32Array | undefined,
-      ]): IDrawnFrame =>
-        measured === undefined ? { pictures } : { pictures, flow: measured },
-    );
-    void drawing.catch((): undefined => {
+    const flow: Promise<Float32Array | undefined> = measureFlow(seconds, next);
+    function refuse(): void {
       refused = true;
-      return undefined;
-    });
+    }
+    void drawn.catch(refuse);
+    void flow.catch(refuse);
+    const drawing: Promise<IDrawnFrame> = Promise.allSettled([drawn, flow]).then(
+      async (): Promise<IDrawnFrame> => {
+        const pictures: IAutoMovieDrawnPass[] = await drawn;
+        const measured: Float32Array | undefined = await flow;
+        return measured === undefined
+          ? { pictures }
+          : { pictures, flow: measured };
+      },
+    );
+    void drawing.catch((): undefined => undefined);
     return drawing;
+  }
+  /** Ask for the flow from one frame to the next, when one is written. */
+  async function measureFlow(
+    seconds: number,
+    next: number | undefined,
+  ): Promise<Float32Array | undefined> {
+    if (flows === undefined || next === undefined) return undefined;
+    return props.session.flow(
+      { seconds, next, width: subject.width, height: subject.height },
+      `Flow from ${seconds} s to ${next} s`,
+    );
   }
   // The frames after the one being written are already asked for: the page
   // places the next while it reads this one back, and the host writes a frame
@@ -478,11 +481,10 @@ export async function renderDrawnVideo(
     while (!refused && asked < times.length && drawing.length < ahead.depth)
       drawing.push(draw(asked++));
   }
-  fill();
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
-  let projection: AutoMovieCompiler | undefined;
   try {
+    fill();
     for (const [index, seconds] of times.entries()) {
       filmTime = seconds;
       path = "$input.session.frame";
@@ -498,12 +500,7 @@ export async function renderDrawnVideo(
       voices.push(pictures[0]!.voices);
       if (channels !== undefined)
         cameras.push(
-          recordControlCamera(
-            (projection ??= new AutoMovieCompiler()).film,
-            index,
-            seconds,
-            pictures[0]!.filmCameras,
-          ),
+          recordControlCamera(index, seconds, pictures[0]!.filmCameras),
         );
       if (surfaces.length !== 0) {
         const { tracked }: IAutoMovieDrawnPass = pictures[0]!;
@@ -641,8 +638,6 @@ export async function renderDrawnVideo(
           },
       errors,
     };
-  } finally {
-    projection?.close();
   }
 
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =

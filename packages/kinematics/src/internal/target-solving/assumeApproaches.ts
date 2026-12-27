@@ -66,6 +66,8 @@ export function assumeApproaches(
       group.of.push(one);
     };
     for (const one of arrivals.value) {
+      // A row of keys states its begin and its share itself.
+      if (one.paced !== null) continue;
       const plan: IApproachPlan = plans.find(
         ({ body, freedom, meets }) => body === one.body && freedom === one.freedom && meets.some((
           { target },

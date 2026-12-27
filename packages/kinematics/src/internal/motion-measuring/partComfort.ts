@@ -18,8 +18,8 @@ export function partComfort(
     const { below, above } = comfort;
     const part = { origin: rest, value: 0, slope: 0 };
     return [
-      { ...part, least: -Infinity, most: rest, bend: below * unit ** 2 },
-      { ...part, least: rest, most: Infinity, bend: above * unit ** 2 },
+      { ...part, least: -Infinity, most: rest, bend: below * (unit * unit) },
+      { ...part, least: rest, most: Infinity, bend: above * (unit * unit) },
     ];
   }
   const { rows } = comfort;

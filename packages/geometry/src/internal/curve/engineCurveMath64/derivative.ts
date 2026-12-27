@@ -1,5 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { squareOf } from "../../scalar-arithmetic/squareOf";
+
 /**
  * Evaluate a cubic's derivative per chart unit.
  *
@@ -13,7 +15,7 @@ export function derivative(
   return [0, 1, 2].map(
     (k: number): number =>
       (3 / dy) *
-      ((1 - t) ** 2 * (a[1]![k]! - a[0]![k]!) +
+      (squareOf(1 - t) * (a[1]![k]! - a[0]![k]!) +
         2 * (1 - t) * t * (a[2]![k]! - a[1]![k]!) +
         t * t * (a[3]![k]! - a[2]![k]!)),
   ) as AutoMovieVector3Tuple;

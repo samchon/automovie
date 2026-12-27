@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IModelForm } from "../model-form/IModelForm";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import type { IModelForm } from "../model-form/IModelForm";
 import { convexCell } from "../model-form/convexCell";
 import { readPhysicalBoxCorner } from "../physical-shape/pair/readPhysicalBoxCorner";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -83,7 +83,9 @@ function corners({ solid, frame }: IModelForm): readonly IAutoMovieVector3[] {
   );
 }
 
-function cornersOf(solid: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] {
+function cornersOf(
+  solid: IAutoMoviePhysicalShape,
+): readonly IAutoMovieVector3[] {
   if (solid.kind === "hull") return solid.points;
   if (solid.kind !== "box") return [];
   return [0, 1, 2, 3, 4, 5, 6, 7].map((corner: number): IAutoMovieVector3 =>

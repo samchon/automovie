@@ -23,8 +23,8 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
@@ -45,6 +45,7 @@ import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
+import { findSeen } from "./findSeen";
 import { followSurfaceGraphic } from "./followSurfaceGraphic";
 import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
 import { readSurfaceRelief } from "./readSurfaceRelief";
@@ -125,9 +126,16 @@ export async function prepare(
 
   try {
     const files: Map<string, Uint8Array> = new Map();
+    const words: string = tracks
+      .flatMap(({ keys }) => keys)
+      .flatMap(({ graphic }) => graphic.layers)
+      .map((layer): string => (layer.kind === "text" ? layer.text : ""))
+      .join("\n");
     const decoded: Awaited<ReturnType<typeof decodeFontSources>> = await decodeFontSources(
       {
         sources: props.shot.fonts ?? [],
+        // A layout sets letters with their marks composed or apart.
+        characters: words + words.normalize("NFC") + words.normalize("NFD"),
         ...(props.readFontAsset === undefined ? {} : { readAsset: props.readFontAsset }),
       },
       files,
@@ -142,7 +150,8 @@ export async function prepare(
           layer.font !== undefined &&
           AutoMovieGeometryTypography.needsShaping(layer.text)
         )
-          for (const id of [layer.font, ...(layer.fallbacks ?? [])]) shaped.add(id);
+          for (const id of [layer.font, ...(layer.fallbacks ?? [])])
+            shaped.add(id);
     const { families, errors: untaken }: Awaited<ReturnType<typeof loadBrowserFonts>> =
       await loadBrowserFonts({
         ids: shaped,
@@ -210,8 +219,8 @@ export async function prepare(
       }
       if (
         surface === undefined ||
-        !(surface.width! > 0) ||
-        !(surface.depth! > 0)
+        (surface.width ?? 0) <= 0 ||
+        (surface.depth ?? 0) <= 0
       ) {
         tell(
           "surface",
@@ -345,6 +354,7 @@ export async function prepare(
         ): THREE.Group => {
           const made: ISurfaceGraphicFeed[] = [];
           const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][] = [];
+          const before: number = sheets.length;
           const built: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
             graphic: key.graphic,
             path: `${path}.keys[${keyIndex}].graphic`,
@@ -400,12 +410,15 @@ export async function prepare(
           if (!built.success) errors.push(...built.errors);
           warnings.push(...(built.warnings ?? []));
           const group: THREE.Group = built.value;
+          for (const sheet of sheets.slice(before)) sheet.key = group;
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.meshes = meshes[index]!;
             feed.group = group;
             for (const material of new Set(
               feed.meshes.map(
-                (mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>): THREE.Material =>
+                (
+                  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+                ): THREE.Material =>
                   mesh.material,
               ),
             ))
@@ -448,10 +461,14 @@ export async function prepare(
       scene: THREE.Scene,
       camera: (id: string) => THREE.Camera | undefined,
       response?: { optics: IAutoMovieFilmOptics; seconds: number },
+      viewer?: THREE.Camera,
     ): void => {
+      const seen: ((mesh: THREE.Mesh) => boolean) | undefined =
+        viewer === undefined ? undefined : findSeen(viewer);
       const shown: ISurfaceGraphicFeed[] = feeds.filter(
         (feed: ISurfaceGraphicFeed): boolean =>
-          feed.group.visible && feed.group.parent?.visible === true,
+          feed.group.visible && feed.group.parent?.visible === true &&
+          (seen === undefined || feed.meshes.some(seen)),
       );
       if (shown.length === 0) return;
       encoded.value = response === undefined ? 0 : 1;
@@ -528,5 +545,10 @@ export async function prepare(
   };
   return errors.length === 0
     ? { success: true, value: mounted, warnings }
-    : { success: false, value: roots.length === 0 ? null : mounted, errors, warnings };
+    : {
+        success: false,
+        value: roots.length === 0 ? null : mounted,
+        errors,
+        warnings,
+      };
 }

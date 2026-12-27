@@ -20,6 +20,40 @@ describe("Solids that are asked for distances", (): void => {
     return Math.hypot(x - cx, y - cy, z - cz) <= radius + 1e-12;
   };
 
+  test("selections prepare each immutable shape once and repeat faults in request order", () => {
+    const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    const mesh = surface(CORNERS, SIDES, true);
+    const broken = surface(CORNERS, [0, 1, 6], true);
+    const origin = at(0, 0, 0);
+    let reads = 0;
+    const ball = { kind: "sphere" as const, id: "ball", material: "stone", radius: 1,
+      get transform() { ++reads; return origin; },
+    };
+    const moved = { ...ball, transform: at(1, 0, 0) };
+    reads = 0;
+    const link = { parent: -1, line: null, solids: [mesh, ball] };
+    const first = select({ links: [link] });
+    assert.ok(first.success);
+    const initial = reads;
+    assert.ok(initial > 0);
+    const links = [
+      { ...link, solids: [broken, moved] },
+      { ...link, parent: 0, solids: [ball, mesh, broken] },
+    ];
+    const second = select({ links });
+    assert.equal(reads, initial);
+    assert.equal(second.success, false);
+    assert.deepEqual(second, prepare(links));
+    assert.ok(first.value.trees[0]![0] && first.value.cores[0]![1]);
+    assert.equal(first.value.trees[0]![0], second.value.trees[1]![1]);
+    assert.equal(first.value.cores[0]![1], second.value.cores[1]![0]);
+    assert.notEqual(first.value.cores[0]![1], second.value.cores[0]!.at(-1));
+    const temporary = { ...ball };
+    const chosen = { links: [{ ...link, solids: [temporary] }] };
+    const once = select(chosen, new Set([temporary]));
+    assert.notEqual(once.value.cores[0]![0], select(chosen).value.cores[0]![0]);
+  });
+
   test("the ball of a link holds every corner of its solids", (): void => {
     const prepared = prepare([
       { parent: -1, line: null, solids: [{ kind: "box", id: "slab", material: "stone", halfExtents: { x: 2, y: 0.1, z: 1 }, transform: at(1, 0, 0) }] },
@@ -109,34 +143,54 @@ describe("Solids that are asked for distances", (): void => {
     assert.deepEqual(part.trees, prepare(alone(surface(CORNERS, SIDES.slice(0, 9), false))).value.trees);
   });
 
-  test("non-finite solid placements, sizes and mesh vertices are refused with link faults", (): void => {
+  test("a solid of a negative size is refused with a fault of its link, and the one beside it stays", (): void => {
     const badSphere = {
       kind: "sphere" as const,
       id: "bad-ball",
       material: "stone",
-      radius: Number.NaN,
+      radius: -0.1,
       transform: at(0, 0, 0),
     };
     const badBox = {
       kind: "box" as const,
       id: "bad-box",
       material: "stone",
-      halfExtents: { x: 1, y: 1, z: 1 },
-      transform: at(Number.POSITIVE_INFINITY, 0, 0),
+      halfExtents: { x: 1, y: -1, z: 1 },
+      transform: at(0, 0, 0),
     };
-    const badMesh: IAutoMovieRigSolidMesh = surface(
-      [...CORNERS, Number.NaN, 0, 0],
-      [...SIDES.slice(0, 9), 1, 2, 4],
-      false,
-    );
     const good: IAutoMovieRigSolidMesh = surface(CORNERS, SIDES, true);
-    const result = prepare([{ parent: -1, line: null, solids: [badSphere, badBox, badMesh, good] }]);
-    assert.equal(result.success, false);
-    assert.equal(result.errors.length, 3);
-    assert.ok(result.value.faults[0] !== null);
-    // The mended mesh and the valid solid beside the rejected solids remain finite.
-    assert.equal(result.value.links[0]?.solids.length, 2);
-    for (const value of result.value.balls) assert.ok(Number.isFinite(value));
+    const result = prepare([{ parent: -1, line: null, solids: [badSphere, badBox, good] }]);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+      ["range", ["links", 0, "solids", 0], "bad-ball"], ["range", ["links", 0, "solids", 1], "bad-box"],
+    ]);
+    assert.match(result.value.faults[0] ?? "", /bad-ball/);
+    const { value: kept } = prepare(alone(good));
+    assert.deepEqual([result.value.links[0]?.solids, result.value.balls], [kept.links[0]?.solids, kept.balls]);
+  });
+
+  test("bodies that were prepared apart are joined to the bit as if they had been prepared together", (): void => {
+    const ball = (radius: number): AutoMoviePhysicsClearancePreparing.ILink["solids"][number] => ({
+      kind: "sphere", id: `ball-${radius}`, material: "stone", radius, transform: at(radius, 0, 0),
+    });
+    // The second body hangs in a chain and has a link with a broken surface beside a sound one.
+    const person: readonly AutoMoviePhysicsClearancePreparing.ILink[] = [
+      { parent: -1, line: null, solids: [ball(0.5)] }, { parent: 0, line: { x: 0, y: 1, z: 0 }, solids: [ball(0.25)] },
+    ];
+    const machine: readonly AutoMoviePhysicsClearancePreparing.ILink[] = [
+      { parent: -1, line: null, solids: [surface(CORNERS, SIDES, true)] }, { parent: 0, line: null, solids: [] },
+      { parent: 1, line: null, solids: [surface(CORNERS, [0, 1, 7], false), ball(0.125)] }, { parent: 1, line: null, solids: [ball(1)] },
+    ];
+    const post: readonly AutoMoviePhysicsClearancePreparing.ILink[] = [{ parent: -1, line: null, solids: [ball(2)] }];
+    for (const bodies of [[], [machine], [person, machine], [machine, person, post, machine]]) {
+      const begins: readonly number[] = bodies.map((_, index) => bodies.slice(0, index).flat().length);
+      const together = prepare(bodies.flatMap((links, index) =>
+        links.map((link) => ({ ...link, parent: link.parent < 0 ? -1 : begins[index]! + link.parent }))));
+      assert.deepEqual(AutoMoviePhysicsClearancePreparing.join({ parts: bodies.map((links) => prepare(links).value) }), together.value);
+    }
+    const { links, faults } = AutoMoviePhysicsClearancePreparing.join({ parts: [person, machine].map((body) => prepare(body).value) });
+    assert.deepEqual(links.map(({ parent }) => parent), [-1, 0, -1, 2, 3, 3]);
+    assert.deepEqual(faults.map((fault) => fault !== null), [false, false, false, false, true, false]);
   });
 
   test("enclosing balls rescale linearly with length units", (): void => {

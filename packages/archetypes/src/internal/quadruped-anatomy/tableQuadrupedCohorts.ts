@@ -11,6 +11,9 @@ export function tableQuadrupedCohorts<Cohort extends string, Row>(
   read: (row: Row, cohort: Cohort) => IDeclareQuadrupedAnimalProps.ICohort,
 ): Record<Cohort, IDeclareQuadrupedAnimalProps.ICohort> {
   return Object.fromEntries(
-    (Object.entries(measures) as [Cohort, Row][]).map(([cohort, row]) => [cohort, read(row, cohort)]),
+    (Object.entries(measures) as [Cohort, Row][]).map(([cohort, row]) => [
+      cohort,
+      read(row, cohort),
+    ]),
   ) as Record<Cohort, IDeclareQuadrupedAnimalProps.ICohort>;
 }

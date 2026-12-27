@@ -1,6 +1,6 @@
 import {
-  type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsStagingNaming,
+  type AutoMovieKinematicsLooseStopping,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 

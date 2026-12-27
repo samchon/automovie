@@ -2,9 +2,14 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_BONE_MEASURES } from "./HUMAN_BONE_MEASURES";
+import { HUMAN_MEASURE_EDGE } from "./HUMAN_MEASURE_EDGE";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { estimateHumanMeasures } from "./estimateHumanMeasures";
+
+/** Mean stature and breadth of the face at 3, 8 and 12 years as shares of those at 18 (PMC13796033, tables 2 and 4). */
+const GROWTH = { female: [[0.5778, 0.8234], [0.7748, 0.8969], [0.9286, 0.9553]], male: [[0.5412, 0.7986], [0.7266, 0.8712], [0.8571, 0.9252]] } as const;
 
 for (const sex of ["female", "male"] as const) {
   const names: readonly HumanMeasureName[] = Object.keys(HUMAN_MEASURE_TABLE[sex]) as HumanMeasureName[];
@@ -40,14 +45,80 @@ for (const sex of ["female", "male"] as const) {
     assert.ok(Math.abs(heavy.inseam.value - light.inseam.value) < 40);
   });
 
+  test(`flesh beyond the survey moves no bone of a ${sex} person and goes on moving the flesh`, (): void => {
+    const [stature] = HUMAN_MEASURE_TABLE[sex].stature;
+    const [mass, spread] = HUMAN_MEASURE_TABLE[sex].mass;
+    // Every surveyed person lies within three spreads and a half of the mean.
+    for (const side of [-1, 1]) {
+      const [edge, beyond] = [3.5, 5].map((spreads) => estimateHumanMeasures({ stature: stature!, mass: mass! + side * spreads * spread! }, sex));
+      for (const name of HUMAN_BONE_MEASURES)
+        assert.ok(nclose(beyond![name].value, edge![name].value, 1e-9), `${name} ${edge![name].value} ${beyond![name].value}`);
+      for (const name of ["waistCircumference", "hipCircumference", "neckCircumference", "neckBaseCircumference"] as const)
+        assert.ok(side * (beyond![name].value - edge![name].value) > 0, name);
+    }
+  });
+
+  test(`the tape over the kneecap of a ${sex} person grows beyond the survey as measured on the obese`, (): void => {
+    const { stature: [stature], mass: [mass, spread] } = HUMAN_MEASURE_TABLE[sex];
+    const [edge, beyond] = [3.5, 8].map((spreads) => estimateHumanMeasures({ stature: stature!, mass: mass! + spreads * spread! }, sex));
+    const gain = (name: HumanMeasureName): number => beyond![name].value - edge![name].value;
+    // Source: from no obesity to its third class legs gain 150 mm of girth 40 mm over the kneecap and 90 mm as far under it (PMC6254871).
+    // Between the two that is 1.09 at its upper border for each mm at its middle.
+    const slope: number = gain("lowerThighCircumference") / gain("kneeCircumference");
+    assert.ok(Math.abs(slope - 1.09) < 0.1, slope.toFixed(3));
+  });
+
+  test(`the neck base of a ${sex} person leans within the survey under any flesh`, (): void => {
+    const table: typeof HUMAN_MEASURE_TABLE[typeof sex] = HUMAN_MEASURE_TABLE[sex];
+    // The ring falls from cervicale to the side neck points. How far it falls varies as the difference of two normal heights.
+    const [[back, rise, ...ties], [side, run, ...links]]: readonly [readonly number[], readonly number[]] =
+      [table.cervicaleHeight, table.sideNeckPointHeight];
+    const shared: number = ties.reduce((sum, tie, i) => sum + tie * links[i]!, 0);
+    const spread: number = Math.sqrt(rise! * rise! + run! * run! - 2 * rise! * run! * shared);
+    // From under half the mean mass to over twice it.
+    for (const mass of [30, 120, 200]) {
+      const { cervicaleHeight, sideNeckPointHeight } = estimateHumanMeasures({ stature: table.stature[0]!, mass }, sex);
+      const fall: number = cervicaleHeight.value - sideNeckPointHeight.value;
+      assert.ok(Math.abs(fall - (back! - side!)) < 3 * spread, `${fall} at ${mass} kg, ${back! - side!} and ${spread} surveyed`);
+    }
+  });
+
+  test(`a stated bone of a ${sex} person stands beside any flesh`, (): void => {
+    const [breadth, spread] = HUMAN_MEASURE_TABLE[sex].biacromialBreadth;
+    const [mass] = HUMAN_MEASURE_TABLE[sex].mass;
+    const wide: number = breadth! + 5 * spread!;
+    assert.deepEqual(estimateHumanMeasures({ biacromialBreadth: wide, mass: 3 * mass! }, sex).biacromialBreadth, { value: wide, deviation: 0 });
+  });
+
+  test(`the face of a ${sex} person grows with the stature below the smallest adult`, (): void => {
+    const { stature: [tall, run], faceWidth: [broad, spread] } = HUMAN_MEASURE_TABLE[sex];
+    const face = (stature: number): number => estimateHumanMeasures({ stature }, sex).faceWidth.value;
+    // Girth and breadth against those at 18 years, and what a mean may miss. Someone as tall as at 12 years may be a small adult as well,
+    // whose face is broader, so there the estimate stays within one spread.
+    for (const [years, growth, off] of [[3, 0, 0.015], [8, 1, 0.015], [12, 2, spread! / broad!]] as const) {
+      const [stature, measured]: readonly [number, number] = GROWTH[sex][growth]!;
+      const drawn: number = face(stature * tall!) / broad!;
+      assert.ok(Math.abs(drawn - measured) < off, `${years} years: ${drawn.toFixed(3)} of the adult breadth, measured ${measured}`);
+    }
+    // Among adults the breadth follows the stature on one line, and below them it goes on without a jump.
+    const edge: number = tall! - HUMAN_MEASURE_EDGE[sex] * run!;
+    const line = (stature: number): number => broad! + ((face(tall! + run!) - broad!) * (stature - tall!)) / run!;
+    for (const stature of [edge, tall! - run!, tall! + 2 * run!]) assert.ok(nclose(face(stature), line(stature), 1e-9), `${stature}`);
+    const falls: number[] = Array.from({ length: 60 }, (_, i) => face(edge + 10 - 10 * i) - face(edge - 10 * i));
+    assert.ok(falls.every((fall) => fall > 0 && fall < 1.5), falls.map((fall) => fall.toFixed(2)).join(" "));
+  });
+
   test(`a measure at its own estimate leaves the rest of a ${sex} person as it was`, (): void => {
-    const given: Readonly<Partial<Record<HumanMeasureName, number>>> = {
+    const adult: Readonly<Partial<Record<HumanMeasureName, number>>> = {
       stature: HUMAN_MEASURE_TABLE[sex].stature[0]! + 40, hipCircumference: HUMAN_MEASURE_TABLE[sex].hipCircumference[0]! + 50,
     };
-    const first: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(given, sex);
-    const again: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
-      { ...given, waistCircumference: first.waistCircumference.value }, sex,
-    );
-    for (const name of names) assert.ok(nclose(again[name].value, first[name].value, 1e-9), name);
+    // A small child has less flesh than any surveyed adult, and still no more or less than goes with the bones.
+    for (const given of [adult, { stature: 1000 }]) {
+      const first: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(given, sex);
+      const again: ReturnType<typeof estimateHumanMeasures> = estimateHumanMeasures(
+        { ...given, mass: first.mass.value, waistCircumference: first.waistCircumference.value }, sex,
+      );
+      for (const name of names) assert.ok(nclose(again[name].value, first[name].value, 1e-9), `${name} at ${given.stature}`);
+    }
   });
 }

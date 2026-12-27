@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagingPaceEased,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -24,20 +25,16 @@ import { refusePath } from "./refusePath";
  * this time allows. Where the speed at the begin alone would go past the end, it gives way
  * sooner.
  *
- * @param pace The pace with its numbers read.
+ * @param pace The pace with its numbers read. Without a peak it is fastest half way.
  */
 export function easedLaw(
-  pace: IAutoMovieStagingPaceEased,
+  { peak = 0.5, passes }: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased>,
   stretch: ITimingStretch,
 ): IAutoMovieStagingResult<ITimingLaw> {
   const { from, to, start, end }: ITimingStretch = stretch;
-  const step: IEasedStep = easedStep(
-    typeof pace.peak === "number" ? pace.peak : 0.5,
-  );
+  const step: IEasedStep = easedStep(peak);
   const length: number = to - from;
-  const stated: number | null = typeof pace.passes === "number"
-    ? pace.passes
-    : null;
+  const stated: number | null = passes ?? null;
   const beginning: number | null = start > 0 ? (2 * length) / start : null;
   if (stated === 1 && end > 0)
     return refusePath({

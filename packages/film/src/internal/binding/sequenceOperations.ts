@@ -12,6 +12,8 @@ import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { ProductionReader } from "../reader/ProductionReader";
 import { playEvents } from "../reader/playEvents";
 import { prepareProduction } from "../reader/prepareProduction";
+import type { IStages } from "../staged/IStages";
+import { prepareStages } from "../staged/prepareStages";
 import { resolveAnchor } from "../take/resolveAnchor";
 import type { IBoundEdit } from "./IBoundEdit";
 import type { IFilmResult } from "./IFilmResult";
@@ -79,11 +81,12 @@ export function sequenceOperations(
       ) => {
         const found: IFindings = { errors: [], warnings: [] };
         const events: IAutoMovieCompilerFilm.IEvent[] = [];
+        const stages: IStages = prepareStages(scope);
         for (const span of edit.spans)
           if (span.entry.play)
             for (
               const event of
-              gather(found, playEvents(scope, edit, span, bindings.get(span.entry.entryId)!), span.index) ?? []
+              gather(found, playEvents(scope, stages, edit, span, bindings.get(span.entry.entryId)!), span.index) ?? []
             )
               events.push(event);
         return conclude<IAutoMovieCompilerFilm.IEvent[] | null>(events.sort((

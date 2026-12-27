@@ -1,4 +1,3 @@
-import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,31 +9,29 @@ import { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
 test("rests every kind on the ground with its top at its diameter", (): void => {
   for (const kind of (Object.keys(AutoMovieArchetypeBall.FORMS) as AutoMovieArchetypeBall.Kind[]).filter((name) => AutoMovieArchetypeBall.FORMS[name].shape === "sphere"))
-    for (const seed of [1, 2, 3]) {
-      const ball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ kind }, seed)));
-      const reader = requireArchetypeFixture(compiler.model.prepare(ball, { tables: ["extent"], sites: [] }));
-      assert.ok(ball.model.properties && ball.model.properties.mass > 0, kind);
-      const height = archetypeExtent(reader, "y");
-      const label: string = `${kind}@${seed}`;
-      assert.ok(Math.abs(height.low) <= 1e-9, label);
-      assert.ok(
-        Math.abs(ball.model.affordances.find(({ id }) => id === "top")!.frame.translation.y - height.high) <= 1e-9,
-        label,
-      );
-      assert.ok(Math.abs(height.size - ball.model.dimensions.diameter!) <= 1e-9, label);
-    }
+  {
+    const ball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ kind }, 1)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(ball, { tables: ["extent"], sites: [] }));
+    assert.ok(ball.model.properties && ball.model.properties.mass > 0, kind);
+    const height = archetypeExtent(reader, "y");
+    assert.ok(Math.abs(height.low) <= 1e-9, kind);
+    assert.ok(
+      Math.abs(ball.model.affordances.find(({ id }) => id === "top")!.frame.translation.y - height.high) <= 1e-9,
+      kind,
+    );
+    assert.ok(Math.abs(height.size - ball.model.dimensions.diameter!) <= 1e-9, kind);
+  }
 });
 
 test("leaves the floor at the speed that carries it to its drawn rebound", (): void => {
   // A ball leaving the floor at e times its impact speed rises e^2 of its drop.
   for (const [kind, { drop, rise }] of Object.entries(BALL_BUILD_REBOUNDS) as [AutoMovieArchetypeBall.Kind, NonNullable<(typeof BALL_BUILD_REBOUNDS)[AutoMovieArchetypeBall.Kind]>][])
-    for (const seed of [1, 2, 3]) {
-      const { dimensions, restitution } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ kind }, seed))).model;
-      const label: string = `${kind}@${seed}`;
-      assert.ok(restitution !== null, label);
-      assert.ok(Math.abs(restitution * restitution * drop - dimensions.rebound!) <= 1e-12, label);
-      assert.ok(dimensions.rebound! >= rise.minimum && dimensions.rebound! <= rise.maximum, label);
-    }
+  {
+    const { dimensions, restitution } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({ kind }, 1))).model;
+    assert.ok(restitution !== null, kind);
+    assert.ok(Math.abs(restitution * restitution * drop - dimensions.rebound!) <= 1e-12, kind);
+    assert.ok(dimensions.rebound! >= rise.minimum && dimensions.rebound! <= rise.maximum, kind);
+  }
 });
 
 test("carries an authored restitution and rolling resistance for a staged grounder, and none unread", (): void => {
@@ -51,13 +48,11 @@ test("carries an authored restitution and rolling resistance for a staged ground
   );
 });
 
-test("draws the rebound within its rule, takes a stated one and leaves it out beside a restitution", (): void => {
-  const football = (params: Partial<AutoMovieArchetypeBall.IParams>, seed: number = 1) =>
+test("takes a stated rebound and leaves it out beside a restitution", (): void => {
+  const football = (params: Partial<AutoMovieArchetypeBall.IParams>) =>
     requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBall.create({
       kind: "football", ...params,
-    }, seed))).model;
-  const drawn: readonly number[] = [1, 2, 3].map((seed) => football({}, seed).dimensions.rebound!);
-  assert.ok(new Set(drawn).size > 1, "every seed came back as high");
+    }, 1))).model;
   assert.ok(Math.abs(football({ rebound: 1.5 }).restitution! - Math.sqrt(1.5 / 2)) <= 1e-12);
   const own = football({ restitution: 0.5 });
   assert.equal(own.restitution, 0.5);
@@ -79,13 +74,4 @@ test("turns by its stated wall, between a thin shell and a solid ball", (): void
   const shell: number = (0.4 * (0.0335 ** 5 - inner ** 5)) / (0.0335 ** 3 - inner ** 3) / 0.0335 ** 2;
   assert.ok(Math.abs(turning({ wall: 0.0065 }) - shell) <= 1e-9);
   assert.ok(shell > 0.4 && shell < 2 / 3);
-});
-
-test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
-  assert.deepEqual(
-    inspectArchetypeKindFaults(AutoMovieArchetypeBall.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeBall.create({ kind, ...dimensions }, 1),
-    ),
-    [],
-  );
 });

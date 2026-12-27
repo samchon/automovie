@@ -136,7 +136,7 @@ export function prepareHumanAppearanceMount(
       const scalp: IAutoMovieHumanScalpHair | undefined = input === undefined ? undefined : structuredClone(input);
       const settled: ReturnType<typeof settleHumanScalpHair> | undefined =
         scalp === undefined ? undefined : settleHumanScalpHair(scalp);
-      if (distance !== null && !(distance >= 0))
+      if (distance !== null && distance < 0)
         throw new RangeError(`Expected a camera distance, got ${distance}.`);
       const pair: IHumanAppearanceChoice["browPair"] = choice?.browPair;
       const next: IHumanAppearanceChoice["browPair"] = pair === undefined ? undefined : {

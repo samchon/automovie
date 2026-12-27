@@ -25,7 +25,9 @@ export function heldPoints(
 ): readonly number[] {
   const bent: boolean = pieces.length > 1;
   const held: Set<number> = new Set(
-    pieces.flatMap(({ form, triangles }: ILaidSheetPiece): readonly number[] => {
+    pieces.flatMap((
+      { form, triangles }: ILaidSheetPiece,
+    ): readonly number[] => {
       const near: readonly IAutoMovieVector3[] = bent
         ? within(form, shape)
         : shape;
@@ -76,7 +78,10 @@ function within(
 ): readonly IAutoMovieVector3[] {
   const out: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(across, along);
   return [1, -1].reduce<readonly IAutoMovieVector3[]>(
-    (left: readonly IAutoMovieVector3[], side: number): readonly IAutoMovieVector3[] => {
+    (
+      left: readonly IAutoMovieVector3[],
+      side: number,
+    ): readonly IAutoMovieVector3[] => {
       const room = (point: IAutoMovieVector3): number =>
         thickness -
         side *
@@ -85,7 +90,10 @@ function within(
             AutoMovieGeometryVector3.subtract(point, origin),
           );
       return left.flatMap(
-        (from: IAutoMovieVector3, index: number): readonly IAutoMovieVector3[] => {
+        (
+          from: IAutoMovieVector3,
+          index: number,
+        ): readonly IAutoMovieVector3[] => {
           const to: IAutoMovieVector3 = left[(index + 1) % left.length]!;
           const a: number = room(from);
           const b: number = room(to);

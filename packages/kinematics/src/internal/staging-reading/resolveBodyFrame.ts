@@ -20,6 +20,20 @@ export function resolveBodyFrame(
   segments: Reading.ReadingPath,
   frame: IAutoMovieFrameBody,
 ): IAutoMovieResolvedFrame | null {
+  // A surface location may give findings at the occurrence that asks for it.
+  return frame.at !== undefined || !names.fixed
+    ? read(names, report, segments, frame)
+    : names.fixed(frame.body, frame.frame, () =>
+        read(names, report, segments, frame),
+      );
+}
+
+function read(
+  names: IFrameNames,
+  report: Reading.IReadingReport,
+  segments: Reading.ReadingPath,
+  frame: IAutoMovieFrameBody,
+): IAutoMovieResolvedFrame | null {
   const { at } = frame;
   const body: number = findBody(
     report,
@@ -27,7 +41,9 @@ export function resolveBodyFrame(
     [...segments, "body"],
     frame.body,
   );
-  const layout: Reading.IRigLayout | null = body < 0 ? null : names.layoutOf(body);
+  const layout: Reading.IRigLayout | null = body < 0
+    ? null
+    : names.layoutOf(body);
   if (layout === null) return null;
   const found = frame.frame === undefined
     ? { kind: "link" as const, index: layout.places.indexOf(0) }

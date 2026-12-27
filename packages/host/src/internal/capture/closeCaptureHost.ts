@@ -1,4 +1,5 @@
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
+import { closeAfterCaptureFailure } from "./closeAfterCaptureFailure";
 
 /**
  * Close the browser before stopping its draw page, including on failure.
@@ -12,7 +13,8 @@ export async function closeCaptureHost(
 ): Promise<void> {
   try {
     await host.browser.close();
-  } finally {
-    await host.page.close();
+  } catch (error) {
+    return closeAfterCaptureFailure(error, host.page);
   }
+  await host.page.close();
 }

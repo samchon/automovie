@@ -1,8 +1,8 @@
+import { readSize } from "../influence/readSize";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseState } from "./ILooseState";
-import { readSize } from "../influence/readSize";
 import { readStrand } from "./readStrand";
 
 /**

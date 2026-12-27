@@ -7,12 +7,13 @@ import { readLever } from "./readLever";
  * Whether the turn of a link leaves the shape of a part where it is, because the own axes
  * of all its solids lie on the line about which the link turns.
  *
- * The part has to be fixed to the link. Then one pose tells it for all of them.
+ * The part has to be fixed to the link. Then one pose tells it for all of them, and for the link of
+ * the part itself {@link IClearancePart.spins} has the answer.
  */
 export function turnsInItself(
   links: readonly AutoMoviePhysicsClearancePreparing.ILink[],
   link: number,
-  { link: outer, axes, ball }: IClearancePart,
+  { link: outer, axes, ball }: Pick<IClearancePart, "link" | "axes" | "ball">,
   places: Float64Array,
   scratch: Float64Array,
 ): boolean {

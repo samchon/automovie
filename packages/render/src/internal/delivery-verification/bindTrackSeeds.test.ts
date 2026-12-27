@@ -74,7 +74,7 @@ describe("bindTrackSeeds", (): void => {
       [[seed("a", 0), seed("a", 1)], /"a" is named twice/u, 0],
       [[seed("a", 3)], /frame 3, outside the film's 3 frames/u, 0],
       [[seed("a", 0.5)], /frame 0\.5, outside/u, 0],
-      [[seed("a", 0, Number.NaN)], /outside the picture/u, 0],
+      [[seed("a", 0, 1.5)], /outside the picture/u, 0],
       [[seed("a", 0, 0.75)], /no opaque surface at 0\.75:0\.5 of frame 0/u, 1],
     ];
     for (const [seeds, reason, draws] of refusals) {

@@ -8,8 +8,10 @@ import type {
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
 import { ARMOUR_BUILD } from "./ARMOUR_BUILD";
 import { ARMOUR_COLORS } from "./ARMOUR_COLORS";
+import { ARMOUR_DRESS } from "./ARMOUR_DRESS";
 import { ARMOUR_UNITS } from "./ARMOUR_UNITS";
 import type { IArmourShell } from "./IArmourShell";
 import { armourBone } from "./armourBone";
@@ -20,23 +22,7 @@ import { declareGauntlet } from "./declareGauntlet";
 import { declareHelmet } from "./declareHelmet";
 import { declareLimbGuard } from "./declareLimbGuard";
 import { declareTorsoArmour } from "./declareTorsoArmour";
-
-type Affordance = AutoMovieArchetypeArmour.Affordance;
-type Build = AutoMovieArchetypeArmour.IBuild;
-type Colors = Readonly<Record<AutoMovieArchetypeArmour.Colored, string>>;
-type Dimension = AutoMovieArchetypeArmour.Dimension;
-type Form = AutoMovieArchetypeArmour.IForm;
-type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
-
-/** What a named piece brings beside its form. */
-interface IRecords {
-  name?: string;
-  model?: string;
-  models?: Readonly<
-    Record<string, Readonly<Partial<Record<Dimension, number>>>>
-  >;
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
-}
+import { drawGauntlet } from "./drawGauntlet";
 
 /**
  * A piece of armour from its form, with the sizes of a read piece, of its author or
@@ -59,14 +45,21 @@ export function declareWornArmour(
   const names = fitted ? armourMeasures(form) : [];
   const laws = armourLaws(form, fitted, build);
   const recorded = RECORDED.filter((key) => laws[key] === undefined);
-  const { sites = [], ...made } = shell(form, fitted, build, colors, side === "right", Object.keys(models ?? {}));
+  const { sites = [], ...made } = shell(
+    form,
+    fitted,
+    build,
+    colors,
+    side === "right",
+    Object.keys(models ?? {}),
+  );
   const headed: boolean = form.shell === "dome" || form.shell === "brimmed";
   /** What a record leaves to the author. */
   const missing = (
     record: Readonly<Partial<Record<Dimension, number>>>,
   ): Limits =>
     limited(recorded.filter((key) => record[key] === undefined));
-  return {
+  const piece: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "armour",
@@ -132,6 +125,29 @@ export function declareWornArmour(
       ...(glance === undefined ? {} : { outcome: { glance } }),
     },
   };
+  // The rings of mail are no plates.
+  return form.shell === "trunk" && form.wall === "mail"
+    ? piece
+    : dressModel(piece, params.detail, ARMOUR_DRESS, () =>
+        form.shell === "limb" && form.segment === "hand" ? drawGauntlet() : [],
+      );
+}
+type Affordance = AutoMovieArchetypeArmour.Affordance;
+type Build = AutoMovieArchetypeArmour.IBuild;
+type Colors = Readonly<Record<AutoMovieArchetypeArmour.Colored, string>>;
+type Dimension = AutoMovieArchetypeArmour.Dimension;
+type Form = AutoMovieArchetypeArmour.IForm;
+
+type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
+
+/** What a named piece brings beside its form. */
+interface IRecords {
+  name?: string;
+  model?: string;
+  models?: Readonly<
+    Record<string, Readonly<Partial<Record<Dimension, number>>>>
+  >;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
 }
 
 /** What a record states of a piece. */

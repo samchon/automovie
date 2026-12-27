@@ -28,14 +28,29 @@ export function readGarmentStrip(
   const lean: number = V.dot(normal, along);
   if (lean * lean > 1 / 2) return null;
   const up: IAutoMovieVector3 = V.normalize(V.addScaled(along, normal, -lean));
-  const flat: IAutoMovieVector3 = V.normalize(V.addScaled(normal, along, -lean));
+  const flat: IAutoMovieVector3 = V.normalize(
+    V.addScaled(normal, along, -lean),
+  );
   // The side of the line on which the piece stands. One that holds the line lies on its outer side.
-  const sign: number = V.dot(V.subtract(places[draws[0]!]!, origin), normal) < 0 ? -1 : 1;
-  const azimuth: number = AutoMovieGeometryMath.atan2(sign * V.dot(flat, front), sign * V.dot(flat, side));
-  const round: IAutoMovieVector3 = V.addScaled(V.scale(side, -AutoMovieGeometryMath.sin(azimuth)), front, AutoMovieGeometryMath.cos(azimuth));
+  const sign: number = V.dot(V.subtract(places[draws[0]!]!, origin), normal) < 0
+    ? -1
+    : 1;
+  const azimuth: number = AutoMovieGeometryMath.atan2(
+    sign * V.dot(flat, front),
+    sign * V.dot(flat, side),
+  );
+  const round: IAutoMovieVector3 = V.addScaled(
+    V.scale(side, -AutoMovieGeometryMath.sin(azimuth)),
+    front,
+    AutoMovieGeometryMath.cos(azimuth),
+  );
   const cross: IAutoMovieVector3 = V.cross(normal, up);
-  const across: IAutoMovieVector3 = V.dot(cross, round) < 0 ? V.scale(cross, -1) : cross;
+  const across: IAutoMovieVector3 = V.dot(cross, round) < 0
+    ? V.scale(cross, -1)
+    : cross;
   const read = (way: IAutoMovieVector3): Map<number, number> =>
-    new Map(draws.map((draw) => [draw, V.dot(V.subtract(places[draw]!, origin), way)]));
+    new Map(
+      draws.map((draw) => [draw, V.dot(V.subtract(places[draw]!, origin), way)]),
+    );
   return { azimuth, draws, levels: read(up), ways: read(across) };
 }

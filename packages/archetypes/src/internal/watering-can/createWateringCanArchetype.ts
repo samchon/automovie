@@ -15,8 +15,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { streamsOf } from "../vessel-contents/streamsOf";
-import { WATERING_CAN_COLORS } from "./WATERING_CAN_COLORS";
 import { WATERING_CAN_BUILD } from "./WATERING_CAN_BUILD";
+import { WATERING_CAN_COLORS } from "./WATERING_CAN_COLORS";
 import { WATERING_CAN_UNITS } from "./WATERING_CAN_UNITS";
 
 type Dimension = AutoMovieArchetypeWateringCan.Dimension;
@@ -40,10 +40,15 @@ const OUTLET: number = 8;
 const OUTLET_HEIGHT: number = 0.52;
 
 /** The half chord of the spout's root at that height, the same share. */
-const OUTLET_CHORD: number = Math.sqrt(1 - OUTLET_HEIGHT ** 2);
+const OUTLET_CHORD: number = Math.sqrt(1 - OUTLET_HEIGHT * OUTLET_HEIGHT);
 
-/** The angles of the points round the spout, degrees. */
+/** The angles of the points round the spout, degrees from the can's left and down. */
 const ROUND: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
+
+/** Those of them within 30 degrees of the root's level, beside the outlet. */
+const BESIDE: ReadonlySet<number> = new Set([
+  0, 15, 30, 150, 165, 180, 195, 210, 330, 345,
+]);
 
 /**
  * An open can with a rear and a top handle. Its inclined spout runs from an
@@ -55,7 +60,10 @@ export function createWateringCanArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { location, id, colors, build, stream, ...fixed } = params;
   const painted = { ...WATERING_CAN_COLORS, ...colors };
-  const { rows, reach: spread, hole, face } = { ...WATERING_CAN_BUILD, ...build };
+  const { rows, reach: spread, hole, face } = {
+    ...WATERING_CAN_BUILD,
+    ...build,
+  };
   /** The rows and columns of the rose's holes, evenly over their spread. */
   const holes: readonly number[] = Array.from({ length: rows }, (_, row) =>
     rows === 1 ? 0 : spread * ((2 * row) / (rows - 1) - 1),
@@ -105,36 +113,30 @@ export function createWateringCanArchetype(
   };
   // Seen along the spout, the points of its root where they meet the round wall.
   const root = (radius: Bind): Anchor[] =>
-    ROUND.map((angle) => {
-      const [x, down] = around(angle);
-      const part = Math.abs(down) < OUTLET_HEIGHT
+    ROUND.map((angle) => ({
+      part: BESIDE.has(angle)
         ? "wallOutlet"
-        : down > 0
+        : angle < 180
           ? "wallLower"
-          : "wallUpper";
-      return {
-        part,
-        cast: {
-          from: {
-            part: null,
-            offset: {
-              x: scaled(x, radius),
-              y: difference(spoutRoot, scaled(down, radius)),
-              z: quantity<Dimension>("bodyDiameter"),
-            },
-          },
-          toward: { x: 0, y: 0, z: -1 },
+          : "wallUpper",
+      cast: {
+        from: {
+          part: null,
+          offset: { y: spoutRoot, z: quantity<Dimension>("bodyDiameter") },
+          turn: { z: -angle },
+          reach: { x: radius },
         },
-      };
-    });
+        toward: { x: 0, y: 0, z: -1 },
+      },
+    }));
+  // The rose stands on the spout's end, its `+Y` out along the spout.
   const tip = (radius: Bind): Anchor[] =>
-    ROUND.map((angle) => {
-      const [x, down] = around(angle);
-      return {
-        ...mouth,
-        reach: { x: scaled(x, radius), z: scaled(down, radius) },
-      };
-    });
+    ROUND.map((angle) => ({
+      part: "rose",
+      align: { y: "min" },
+      turn: { y: -angle },
+      reach: { x: radius },
+    }));
   const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
     {
       center: { x, y },
@@ -545,10 +547,4 @@ export function createWateringCanArchetype(
       rests: "plastic",
     },
   };
-}
-
-/** A point of a unit circle at an angle: to the can's left, and down. */
-function around(angle: number): readonly [left: number, down: number] {
-  const turn: number = (angle * Math.PI) / 180;
-  return [Math.cos(turn), Math.sin(turn)];
 }

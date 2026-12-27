@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /**
  * Find a place on a ball in the frame of a site on it: a great circle along `+X`, then one
  * along the turned `+Z`. The frame turns with the surface.

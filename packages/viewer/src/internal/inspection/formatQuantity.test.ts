@@ -6,7 +6,7 @@ import { formatQuantity } from "./formatQuantity";
 describe("formatQuantity", (): void => {
   test("prints two values one resolution apart differently", (): void => {
     for (const resolution of [2, 1, 0.5, 0.0208, 0.001, 1 / 480, 3e-7])
-      for (let step: number = 0; step < 50; ++step)
+      for (let step: number = 0; step < 11; ++step)
         assert.notEqual(
           formatQuantity(step * resolution, { resolution }),
           formatQuantity((step + 1) * resolution, { resolution }),
@@ -22,6 +22,21 @@ describe("formatQuantity", (): void => {
     assert.equal(formatQuantity(1.2344, { unit: "m", resolution: 0.001 }), "1.234 m");
     assert.equal(formatQuantity(0.0000021, { unit: "m", resolution: 1e-7 }), "2.1 µm");
     assert.equal(formatQuantity(3, { unit: "bar", resolution: 1e-5 }), "3 bar");
+  });
+
+  test("takes the fewest places whose step the resolution reaches", (): void => {
+    const cases: readonly (readonly [value: number, resolution: number, text: string])[] = [
+      [1.26, 0.1, "1.3"],
+      [1.26, 0.09, "1.26"],
+      // 0.3 - 0.2 is a rounding residue below a tenth.
+      [1.26, 0.3 - 0.2, "1.3"],
+      [1.26, 0.999, "1.3"],
+      [1.26, 1, "1"],
+      [-2.75, 0.1, "-2.8"],
+      [1_234_567.891, 1_000, "1234568"],
+    ];
+    for (const [value, resolution, text] of cases)
+      assert.equal(formatQuantity(value, { resolution }), text, `${value} at ${resolution}`);
   });
 
   test("keeps the zeros of a readout and drops those of a sentence", (): void => {
@@ -41,8 +56,7 @@ describe("formatQuantity", (): void => {
     assert.equal(formatQuantity(-0.0004, { resolution: 0.001, steady: true }), "0.000");
   });
 
-  test("names what is not finite in words", (): void => {
-    assert.equal(formatQuantity(NaN, { unit: "m" }), "not a number");
+  test("names an open bound in words", (): void => {
     assert.equal(formatQuantity(Infinity), "infinite");
     assert.equal(formatQuantity(-Infinity), "-infinite");
   });

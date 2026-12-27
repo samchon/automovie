@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameClock";
-import { DeliveryPlan } from "./DeliveryPlan";
 import type { IDeliverySpan } from "./IDeliverySpan";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryTrackError } from "./deliveryTrackError";
@@ -15,7 +14,7 @@ import { trackResidual } from "./trackResidual";
 test("rejects invalid rotations before comparing equivalent orientations", (): void => {
   const valid: number[] = [1, 2, 3, 4];
   assert.equal(trackResidual("rotation", valid, [-1, -2, -3, -4]), 0);
-  for (const value of [0, Infinity, NaN]) {
+  for (const value of [0, Infinity]) {
     const invalid: number[] = [0, value, 0, 0];
     assert.equal(trackResidual("rotation", invalid, invalid), Infinity);
     assert.equal(trackResidual("rotation", valid, invalid), Infinity);
@@ -43,36 +42,34 @@ test("shares adaptive probes and preserves both endpoint limits within the exact
   assert.equal(capture.value.samples, 19);
   assert.deepEqual(capture.value.channels[0]?.times, [0, 0.25, 0.5, 0.75, 1]);
   assert.equal(captureDelivery(span, [binding], 18, options).success, false);
-  const expected: IAutoMovieFilmDeliveryPlan.IContent = { channels: capture.value.channels, resources: [] };
-  const result: ReturnType<typeof measureDelivery> = measureDelivery(expected, structuredClone(expected), [capture.value], options, []);
-  assert.ok(result.success && result.value.type === "accepted");
-  assert.deepEqual(result.value.outcomes.map((item) => [item.feature, item.status]),
+  const result: ReturnType<typeof measureDelivery> = measureDelivery([], [capture.value], options, []);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.map((item) => [item.feature, item.status]),
     [["timing", "preserved"], ["animation", "baked"]]);
-  assert.deepEqual(result.value.outcomes[1]?.source, ["clip", "move", "model", "rig", "translation"]);
-  const evidence = result.value.outcomes[1]?.evidence[0];
+  assert.deepEqual(result.value[1]?.source, ["clip", "move", "model", "rig", "translation"]);
+  const evidence = result.value[1]?.evidence[0];
   assert.ok(evidence?.type === "measured");
   assert.equal(evidence.maximum, 1 / 64);
   assert.equal(evidence.bound, null);
-  const bad: IAutoMovieFilmDeliveryPlan.IContent = { resources: [], channels: [
-    { ...binding, node: 3, times: [0, 1], values: [[0, 0, 0], [1, 0, 0]], interpolation: "LINEAR" },
-  ] };
-  assert.equal(measureDelivery(expected, bad, [capture.value], options, []).success, false);
 });
 
-test("rejects a replaced probe and releases borrowed rows without retaining source aliases", (): void => {
-  const capture: ReturnType<typeof captureDelivery> = captureDelivery(span, [binding], 19, options);
-  assert.ok(capture.success);
-  const plan: DeliveryPlan = new DeliveryPlan({}, [capture.value], [], [], options,
-    (data: IAutoMovieFilmDeliveryPlan.IContent): string => JSON.stringify(data));
-  const probe: IAutoMovieFilmDeliveryPlan.IProbe = plan.segments[0]!.probes[0]!;
-  const reservation: IAutoMovieFilmDeliveryPlan.IReservation = plan.reservations[0]!;
-  assert.equal(reservation.capture(structuredClone(probe)).success, false);
-  const first: ReturnType<typeof reservation.capture> = reservation.capture(probe);
-  assert.ok(first.success);
-  first.value[0]![0] = 7;
-  assert.equal(reservation.capture(probe).value?.[0]?.[0], 0);
-  plan.release();
-  assert.equal(reservation.capture(probe).success, false);
+test("the distance of a vertex is over its three axes, and that of another attribute its own", (): void => {
+  const row = (property: string, value: readonly number[]): IAutoMovieFilmDeliveryPlan.IResource =>
+    ({ type: "geometry", path: ["box", "body"], property, value });
+  // 1 + 2^-25 rounds to one, and 2^-25 is lost on each axis that has it.
+  const near: number = 1 + 2 ** -25;
+  const result = measureDelivery([
+    row("attributes/POSITION", [0, 0, 0, near, near, near]), row("attributes/NORMAL", [near, near, near]), row("indices", [near]),
+  ], [], { budgets: [], allow: [{ feature: "geometry", loss: "approximated", source: null }] }, []);
+  assert.ok(result.success && !result.warnings);
+  const maxima: number[] = result.value.map(({ evidence }) => {
+    assert.ok(evidence[0]?.type === "measured");
+    return evidence[0].maximum;
+  });
+  assert.equal(maxima.length, 2);
+  assert.ok(Math.abs(maxima[0]! / (2 ** -25 * Math.sqrt(3)) - 1) <= 1e-15);
+  assert.equal(maxima[1], 2 ** -25);
+  assert.equal(measureDelivery([row("attributes/POSITION", [0, 1e39, 0])], [], options, []).success, false);
 });
 
 test("checks the actual STEP state separately from the incoming limit", (): void => {
@@ -87,6 +84,24 @@ test("checks the actual STEP state separately from the incoming limit", (): void
   assert.ok(early.success);
   assert.deepEqual(early.value.channels, exact.value.channels);
   assert.deepEqual(early.warnings?.map(({ kind, value }) => [kind, value]), [["interval", 0.5]]);
+});
+
+test("reads the limits of the keys at which a clip can jump, and of every key when it does not tell", (): void => {
+  const limits: [number, string][] = [];
+  const clip: IAutoMovieExportSource.IClip = { id: "move", duration: 1, channels: [
+    { source: ["model", "rig"], path: "translation", times: [0, 0.25, 0.5, 0.75, 1], interpolation: "STEP" },
+  ], sample: (t: number, side: "before" | "at" | "after"): number[][] => {
+    if (side !== "at") limits.push([t, side]);
+    return [[t > 0.5 || (t === 0.5 && side !== "before") ? 1 : 0, 0, 0]];
+  } };
+  const told = captureDelivery({ ...span, clip: { ...clip, breaks: [0.5] } }, [binding], 13, options);
+  assert.ok(told.success && !told.warnings);
+  assert.deepEqual(limits, [[0.5, "before"], [0.5, "after"]]);
+  limits.length = 0;
+  const untold = captureDelivery({ ...span, clip }, [binding], 13, options);
+  assert.ok(untold.success && !untold.warnings);
+  assert.equal(limits.length, 8);
+  assert.deepEqual(told.value.channels, untold.value.channels);
 });
 
 test("holds the last encoded frame and captures one exact state for a one-frame clip", (): void => {
@@ -242,13 +257,12 @@ test("a cubic turn is measured after its polynomial is divided by its length", (
   assert.ok(good.success);
   const channel: IAutoMovieFilmDeliveryPlan.IChannel = good.value.channels[0]!;
   assert.deepEqual(channel.values, [[0, 0, 0, 0, 0, 0, 0, 1, 0, 1.5, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]]);
-  const content = (value: typeof good.value): IAutoMovieFilmDeliveryPlan.IContent => ({ channels: value.channels, resources: [] });
-  const measured = measureDelivery(content(good.value), structuredClone(content(good.value)), [good.value], options, []);
+  const measured = measureDelivery([], [good.value], options, []);
   assert.ok(measured.success && !measured.warnings);
   // The arc between the same knots turns 90 degrees at the half. The curve does not.
   const arc: ReturnType<typeof captureDelivery> = capture([0, 1, 0, 0], 1.5, [0, Math.SQRT1_2, 0, Math.SQRT1_2]);
   assert.ok(arc.success);
-  const bent = measureDelivery(content(arc.value), structuredClone(content(arc.value)), [arc.value], options, []);
+  const bent = measureDelivery([], [arc.value], options, []);
   assert.ok(bent.success);
   assert.deepEqual([bent.warnings?.[0]?.kind, bent.warnings?.[0]?.value], ["binding", 0.5]);
   // Straight to the opposite quaternion, the curve passes zero.
@@ -268,12 +282,10 @@ test("a cubic and a step whose knots the file can only round are written, and th
   assert.ok(captured.success);
   assert.deepEqual(captured.value.channels[0]?.times, [0, 0.1, 1]);
   assert.deepEqual(captured.warnings?.map(({ kind, value }) => [kind, value]), [["interval", 0.1], ["loss", 0]]);
-  const { channels } = captured.value;
-  const measured = measureDelivery({ resources: [], channels }, { resources: [], channels: channels.map((channel) => ({ ...channel,
-    times: channel.times.map(Math.fround), values: channel.values.map((row) => row.map(Math.fround)) })) }, [captured.value], options, []);
-  assert.ok(measured.success && measured.value.type === "accepted");
+  const measured = measureDelivery([], [captured.value], options, []);
+  assert.ok(measured.success);
   assert.deepEqual(measured.warnings?.map(({ kind, value }) => [kind, value]), [["loss", "timing"], ["loss", "timing"]]);
-  const evidence = measured.value.outcomes[1]?.evidence[0];
+  const evidence = measured.value[1]?.evidence[0];
   assert.ok(evidence?.type === "measured");
   // Two values below one each round by at most 2^-25, and a knot moves by less than 2^-27 seconds.
   assert.ok(evidence.maximum > 0 && evidence.maximum <= 2 ** -23);
@@ -346,14 +358,11 @@ test("delivers a track that contradicts itself or exceeds its budget with what w
     ], sample: (t: number): number[][] => [[at === 0.1 ? 1 - t + 3 * t : t * t, 0, 0], [1, 1, 1]] };
     const captured = captureDelivery({ ...span, clip }, [binding, scale], 7, options);
     assert.ok(captured.success);
-    const content = { resources: [], channels: captured.value.channels };
-    const result = measureDelivery(content, { ...content, channels: content.channels.map((channel) =>
-      ({ ...channel, times: channel.times.map(Math.fround) })) }, [captured.value],
-    { ...options, budgets: [{ ...options.budgets[0]!, maximum: 0 }] }, []);
-    assert.ok(result.success && result.value.type === "accepted");
+    const result = measureDelivery([], [captured.value], { ...options, budgets: [{ ...options.budgets[0]!, maximum: 0 }] }, []);
+    assert.ok(result.success);
     assert.equal(result.warnings?.[0]?.kind, at === 0.1 ? "loss" : "binding");
     assert.equal(result.warnings?.[0]?.value, at === 0.1 ? Number.EPSILON : at);
-    const row = result.value.outcomes[1]?.evidence[0];
+    const row = result.value[1]?.evidence[0];
     assert.ok(row?.type === "measured");
     assert.equal(row.maximum, at === 0.1 ? Number.EPSILON : 0.25);
     assert.deepEqual(row.witness.slice(0, 4), ["observed-curve", "LINEAR", "local-second", String(at)]);

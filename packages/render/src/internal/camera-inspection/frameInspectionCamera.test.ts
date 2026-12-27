@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose, ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -58,7 +59,7 @@ describe("frameInspectionCamera", (): void => {
       [{ x: 500, y: 10, z: 0 }, { x: 80, y: 20, z: 12 }],
     ];
     for (const [centre, size] of cases) {
-      const gap: number = size.x / 2 / (Math.tan(Math.PI / 6) * (16 / 9));
+      const gap: number = size.x / 2 / ((1 / Math.sqrt(3)) * (16 / 9));
       const view: IAutoMovieInspectionViewFixed = frame({ bounds: box(centre, size) });
       assert.ok(nclose(view.target.x, centre.x, ulps(10, 64)));
       assert.ok(nclose(view.target.y, centre.y, ulps(10, 64)));
@@ -76,8 +77,8 @@ describe("frameInspectionCamera", (): void => {
       bounds: box({ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }),
       ...{ width: 900, height: 1600 },
     });
-    const angle: number = Math.atan(Math.tan(Math.PI / 6) * (9 / 16));
-    assert.ok(nclose(view.position.z, 1 / Math.tan(angle), ulps(10, 64)));
+    const angle: number = AutoMovieGeometryMath.atan2(9, 16 * Math.sqrt(3));
+    assert.ok(nclose(view.position.z, 1 / AutoMovieGeometryMath.tan(angle), ulps(10, 64)));
   });
 
   test("spans the height of an orthographic picture and keeps its own clips", (): void => {
@@ -106,7 +107,7 @@ describe("frameInspectionCamera", (): void => {
     // One metre each side fills tan(30 deg) * 16 / 9 before z = 4.
     assert.ok(nclose(
       frame({ bounds: point, sizes: [point, owner] }).position.z,
-      4 + 1 / (Math.tan(Math.PI / 6) * (16 / 9)),
+      4 + 1 / ((1 / Math.sqrt(3)) * (16 / 9)),
       ulps(10, 64),
     ));
     const turned: IAutoMovieInspectionViewFixed = frame({ bounds: point });

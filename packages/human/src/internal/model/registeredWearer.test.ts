@@ -24,10 +24,23 @@ test("a body of a generator of the caller is dressed on the surface that this ge
     const worn = compiler.model.product(dressing, { type: "dressed" });
     if (!worn.success) assert.fail(JSON.stringify(worn.errors));
     assert.deepEqual(worn.value.body[0]!.positions, Array.from(surface.positions));
-    const turned = compiler.model.product({ ...dressing, stance: [{ joint: "hip", channel: "flexion", value: 0.1 }] } as unknown as IAutoMovieDressing, { type: "wearer" });
+    const leaning = { ...dressing, stance: [{ joint: "hip", channel: "flexion", value: 0.1 }] } as unknown as IAutoMovieDressing;
+    const plain = compiler.model.product(dressing, { type: "wearer" });
+    assert.ok(plain.success);
+    assert.deepEqual(plain.warnings ?? [], []);
+    const turned = compiler.model.product(leaning, { type: "wearer" });
     assert.ok(turned.success);
     assert.deepEqual(turned.value.positions, surface.positions);
     assert.deepEqual(turned.warnings?.map(({ segments }) => segments.at(-1)), ["stance"]);
+    assert.deepEqual(compiler.model.product({ ...leaning }, { type: "wearer" }), turned);
+    assert.deepEqual(compiler.model.product(dressing, { type: "wearer" }), plain);
+    const fresh = new AutoMovieCompiler({ generators: [generator] });
+    try {
+      assert.deepEqual(fresh.model.product(leaning, { type: "wearer" }), turned);
+      assert.deepEqual(fresh.model.product(dressing, { type: "wearer" }), plain);
+    } finally {
+      fresh.close();
+    }
   } finally {
     compiler.close();
   }
@@ -35,59 +48,78 @@ test("a body of a generator of the caller is dressed on the surface that this ge
 
 describe("inline Human wearer surface and moving-skin reduction share one lifecycle-owned store", () => {
   let shared: ReturnType<typeof AutoMovieCompiler.createSharedStore>;
-  let coldExecutions: string[];
-  let coldEvictions: string[];
-  let coldNeutral: IAutoMovieModelProducts["wearer"];
-  let coldLayerCount: number;
-
-  beforeAll(() => {
+  beforeAll((): void => {
     shared = AutoMovieCompiler.createSharedStore({ version: "registered-wearer-v1" });
-    // Execute the cold unrigged request first in an explicitly ordered fixture
-    // so both tests are order-independent and `wearerSkin` reuses the cached surface.
-    coldExecutions = [];
-    coldEvictions = [];
-    const compiler = new AutoMovieCompiler({
-      shared,
-      observe: (event) => {
-        if (event.type === "execute") coldExecutions.push(event.name);
-        if (event.type === "evict") coldEvictions.push(event.name);
-      },
+  });
+  afterAll((): void => { shared.close(); });
+
+  // A filtered scene or reduction does not need the measurements fixture.
+  describe("cold preparation", (): void => {
+    let coldExecutions: string[];
+    let coldEvictions: string[];
+    let coldNeutral: IAutoMovieModelProducts["wearer"];
+    let coldLayerCount: number;
+
+    beforeAll(() => {
+      coldExecutions = [];
+      coldEvictions = [];
+      const compiler = new AutoMovieCompiler({
+        shared,
+        observe: (event) => {
+          if (event.type === "execute") coldExecutions.push(event.name);
+          if (event.type === "evict") coldEvictions.push(event.name);
+        },
+      });
+      const dressing = {
+        type: "dressing", id: "fit", layers: [],
+        wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
+      } satisfies IAutoMovieDressing;
+      try {
+        const taken = compiler.model.product(dressing, { type: "garmentMeasurements" });
+        if (!taken.success) assert.fail(JSON.stringify(taken.errors));
+        const neutral = compiler.model.product(dressing, { type: "wearer" });
+        if (!neutral.success) assert.fail(JSON.stringify(neutral.errors));
+        const result = compiler.model.product(dressing, { type: "dressed" });
+        if (!result.success) assert.fail(JSON.stringify(result.errors));
+        coldNeutral = neutral.value;
+        coldLayerCount = result.value.layers.length;
+      } finally {
+        compiler.close();
+      }
+    }, 120_000);
+
+    test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
+      assert.ok(coldNeutral.indices.length > 0);
+      assert.ok(coldNeutral.joints.leftUpperLeg && coldNeutral.joints.rightUpperLeg);
+      assert.equal(coldLayerCount, 0);
+      const work = JSON.stringify({ executions: coldExecutions, evictions: coldEvictions });
+      assert.equal(coldExecutions.filter((name) => name === "human.boundSkin").length, 0, work);
+      assert.equal(coldExecutions.filter((name) => name === "human.skinArchive").length, 0, work);
+      assert.equal(coldExecutions.filter((name) => name === "human.skinSurface").length, 1, work);
+      assert.equal(coldExecutions.filter((name) => name === "human.skinWearer").length, 1, work);
     });
-    const dressing = {
-      type: "dressing", id: "fit", layers: [],
-      wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
-    } satisfies IAutoMovieDressing;
+  });
+
+  test("a dressed person is drawn as a model that moves, with the skin and the rig of the person", () => {
+    const compiler = new AutoMovieCompiler({ shared });
     try {
-      const taken = compiler.model.product(dressing, { type: "garmentMeasurements" });
-      if (!taken.success) assert.fail(JSON.stringify(taken.errors));
-      const neutral = compiler.model.product(dressing, { type: "wearer" });
-      if (!neutral.success) assert.fail(JSON.stringify(neutral.errors));
-      const result = compiler.model.product(dressing, { type: "dressed" });
-      if (!result.success) assert.fail(JSON.stringify(result.errors));
-      coldNeutral = neutral.value;
-      coldLayerCount = result.value.layers.length;
+      const scene = compiler.model.product({
+        type: "dressing", id: "fit", layers: [],
+        wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
+      } satisfies IAutoMovieDressing, { type: "scene" });
+      if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+      assert.equal(scene.value.id, "fit");
+      const links = new Set(scene.value.rig?.rig.links.map(({ id }) => id));
+      const body = scene.value.parts.find(({ id }) => id === "body")?.geometry;
+      assert.ok(body?.type === "mesh" && body.mesh.skin);
+      assert.deepEqual(body.mesh.skin.joints.filter((joint) => !links.has(joint)), []);
     } finally {
       compiler.close();
     }
-  }, 120_000);
-
-  afterAll(() => {
-    shared.close();
-  });
-
-  test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
-    assert.ok(coldNeutral.indices.length > 0);
-    assert.ok(coldNeutral.joints.leftUpperLeg && coldNeutral.joints.rightUpperLeg);
-    assert.equal(coldLayerCount, 0);
-    const work = JSON.stringify({ executions: coldExecutions, evictions: coldEvictions });
-    assert.equal(coldExecutions.filter((name) => name === "human.boundSkin").length, 0, work);
-    assert.equal(coldExecutions.filter((name) => name === "human.skinArchive").length, 0, work);
-    assert.equal(coldExecutions.filter((name) => name === "human.skinSurface").length, 1, work);
-    assert.equal(coldExecutions.filter((name) => name === "human.skinWearer").length, 1, work);
   });
 
   test("the skin that bears cloth on a moving person leaves the drawn one as far as the dressing states", () => {
-    // Reuses `human.skinSurface` and `human.skinWearer` cached by the suite's shared store above.
+    // Reduce independently, including when this is the first request in the store.
     const compiler = new AutoMovieCompiler({ shared });
     try {
       function read(deviation?: number) {

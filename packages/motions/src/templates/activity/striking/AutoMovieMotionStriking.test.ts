@@ -74,21 +74,22 @@ describe("Bodies that fight", (): void => {
     const half = { x: 0.05, y: 0.05, z: 0.05 };
     const goal = { x: 0, y: 0.6, z: 0.5 };
     const played = playActs({
-      seconds: 0.4,
+      seconds: 0.45,
       bodies: [
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "goal", half, mass: null, at: goal }),
         placeBox({ id: "opponent", half, mass: 1, at: { x: -0.2, y: 1.6, z: 0.9 }, velocity: { x: 0.5, y: 0, z: 0 } }),
       ],
       statements: [AutoMovieMotionStriking.guard({
-        id: "guards", from: STAGE_START, goes: null, arrives: 0.2, lasts: 0.2, sways: [], looks: [], stance: UNSTATED,
+        // To be there with the speed of the place takes the arm 11,004 deg/s2 in 0.2 s and 6,208 in 0.25 s. It has 7,200.
+        id: "guards", from: STAGE_START, goes: null, arrives: 0.25, lasts: 0.2, sways: [], looks: [], stance: UNSTATED,
         raises: [{
-          end: onPart("arm", "tip"), arrives: 0.2, stance: UNSTATED,
+          end: onPart("arm", "tip"), arrives: 0.25, stance: UNSTATED,
           target: { type: "between", members: [{ frame: onPart("opponent", "middle"), weight: 2 }, { frame: onPart("goal", "middle"), weight: 1 }] },
         }],
       })],
     });
-    for (const [name, second] of [["arrival", 0.2], ["end", 0.4]] as const) assertNear(played.second(`guards/${name}`), second, name);
-    for (const second of [0.2, 0.3, 0.39]) {
+    for (const [name, second] of [["arrival", 0.25], ["end", 0.45]] as const) assertNear(played.second(`guards/${name}`), second, name);
+    for (const second of [0.25, 0.35, 0.44]) {
       const { x, y, z } = played.frame("opponent", "middle", second).position;
       const place = { x: (2 * x + goal.x) / 3, y: (2 * y + goal.y) / 3, z: (2 * z + goal.z) / 3 };
       assertNear(distanceOf(played.frame("arm", "tip", second).position, place), 0, `at ${second}`, 0.002001);

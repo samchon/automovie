@@ -13,27 +13,29 @@ const cells: IFilmHaze.ICells = {
   automovieHazeSize: { value: new THREE.Vector2() },
 };
 
-function compile(added: boolean, base?: { vertexShader: string; fragmentShader: string }): string {
+/** Whether the surface's finished colour loses light to the haze, and whether it gains the haze's own. */
+function haze(added: boolean, base?: { vertexShader: string; fragmentShader: string }): [loses: boolean, gains: boolean] {
   const material: THREE.Material = new THREE.MeshPhysicalMaterial();
   addRenderShaderPatch(material, createHazePatch(3, added, cells));
-  return compileMaterialShaderSource(material, base).fragmentShader;
+  const { fragmentShader, uniforms } = compileMaterialShaderSource(material, base);
+  material.dispose();
+  assert.equal(uniforms.automovieHazeLight, cells.automovieHazeLight);
+  const lit: number = fragmentShader.indexOf("#include <opaque_fragment>");
+  const toned: number = fragmentShader.indexOf("#include <tonemapping_fragment>");
+  assert.ok(lit > 0 && toned > lit);
+  const between: string = fragmentShader.slice(lit, toned);
+  assert.equal(/haze/u.test(fragmentShader.slice(toned)), false);
+  return [between.includes("hazePass"), between.includes("hazeLight")];
 }
 
 test("a surface keeps its light by its own way and takes the haze before it, before the picture is toned", (): void => {
-  const program: string = compile(false);
-  const lit: number = program.indexOf("gl_FragColor.rgb = gl_FragColor.rgb * hazePass + hazeLight;");
-  assert.ok(lit > program.indexOf("#include <opaque_fragment>"));
-  assert.ok(lit < program.indexOf("#include <tonemapping_fragment>"));
-  assert.match(program, /uniform float automovieHazeExtinction\[3\];/u);
-  // What a window shows loses the haze before the window, which is put over it again.
-  assert.match(program, /hazeSample\.rgb = max\( hazeSample\.rgb - hazeLight, 0\.0 \)/u);
-  assert.doesNotMatch(program, /return textureBicubic\( transmissionSamplerMap, fragCoord\.xy, lod \);/u);
+  assert.deepEqual(haze(false), [true, true]);
 });
 
 test("added light brings no haze of its own", (): void => {
-  assert.match(compile(true), /gl_FragColor\.rgb = gl_FragColor\.rgb \* hazePass;/u);
+  assert.deepEqual(haze(true), [true, false]);
 });
 
 test("a program without transmission takes the haze as well", (): void => {
-  assert.match(compile(false, THREE.ShaderLib.points), /\* hazePass \+ hazeLight;/u);
+  assert.deepEqual(haze(false, THREE.ShaderLib.points), [true, true]);
 });

@@ -191,4 +191,3 @@ export function createDiveMaskArchetype(
   };
 }
 type Dimension = AutoMovieArchetypeDiveMask.Dimension;
-

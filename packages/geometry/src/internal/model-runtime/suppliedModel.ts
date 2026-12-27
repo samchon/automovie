@@ -26,7 +26,6 @@ import { foldEntity } from "./foldEntity";
  */
 export function suppliedModel(
   scene: IAutoMovieModel,
-  digest: (value: unknown) => string,
   rigOnly = false,
   issues?: ModelIssues,
 ): IModelRecord {
@@ -48,25 +47,36 @@ export function suppliedModel(
       frame: part.transform ?? identity(),
     });
   }
-  const folded: IFoldedEntity | undefined = scene.entity && foldEntity(scene.entity, (segments, reason, value) => {
+  const folded: IFoldedEntity | undefined = scene.entity && foldEntity(scene.entity, (
+    segments,
+    reason,
+    value,
+  ) => {
     if (!issues) throw new RangeError(reason);
     issues.tell("model.supplied", "reference", ["entity", ...segments], reason, value);
   });
   const entity: IAutoMovieEntity | undefined = folded?.entity;
   const root: string = entity?.root.id ?? "root";
   if (folded) {
-    admitBodies(scene.entity!.bodies.filter(({ link }) => folded.frames.has(link)), folded.frames);
+    admitBodies(
+      scene.entity!.bodies.filter(({ link }) => folded.frames.has(link)),
+      folded.frames,
+    );
     for (const name of folded.frames.keys()) {
       const link: string = folded.carrier(name)!;
       if (link !== root) links.set(name, link);
     }
-    for (const { link, parts: own, shapes, body: physical } of folded.entity.bodies) {
+    for (
+      const { link, parts: own, shapes, body: physical } of
+      folded.entity.bodies
+    ) {
       const { translation, rotation } = folded.frames.get(link)!;
       const frame = { position: translation, rotation };
       // The bodies of a root without joints are the whole rigid body, in the same rest
       // placement as its solids. Never promote a member that moves.
       if (rigOnly && physical && scene.entity!.joints.length === 0)
-        body = { ...physical, centerOfMass: physical.centerOfMass && preparePoint(frame)(physical.centerOfMass) };
+        body =
+          { ...physical, centerOfMass: physical.centerOfMass && preparePoint(frame)(physical.centerOfMass) };
       if (link !== root) for (const name of own) links.set(name, link);
       const mount = prepareCompose(frame);
       for (const shape of shapes) {
@@ -121,11 +131,9 @@ export function suppliedModel(
       figures: {},
     },
   };
-  const { id: _id, name: _name, ...content } = { ...scene, body };
   const couplings = scene.entity?.couplings ?? [];
   const ends = folded?.ends ?? [];
   return {
-    key: digest({ content }),
     scene: { ...scene, body, affordances },
     model,
     features,

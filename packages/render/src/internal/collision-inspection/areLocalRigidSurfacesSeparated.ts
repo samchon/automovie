@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
@@ -73,18 +74,18 @@ export function areLocalRigidSurfacesSeparated(
   // length `<= worldMargin`: `|e_r^T * L_A^-1 * w| <= worldMargin * ||row_r(L_A^-1)||_2`.
   // The other way round, a local gap `g` on an axis lies between parallel world
   // planes `g / ||row_r(L_A^-1)||_2` apart, which bounds the distance below.
-  const rowX: number = Math.hypot(ie[0]!, ie[4]!, ie[8]!);
-  const rowY: number = Math.hypot(ie[1]!, ie[5]!, ie[9]!);
-  const rowZ: number = Math.hypot(ie[2]!, ie[6]!, ie[10]!);
+  const rowX: number = AutoMovieGeometryMath.hypot(ie[0]!, ie[4]!, ie[8]!);
+  const rowY: number = AutoMovieGeometryMath.hypot(ie[1]!, ie[5]!, ie[9]!);
+  const rowZ: number = AutoMovieGeometryMath.hypot(ie[2]!, ie[6]!, ie[10]!);
   const pruneLimit: number =
     targetMargin > worldMargin ? targetMargin : worldMargin;
 
   // With orthogonal columns the squared gaps of the three axes add up to the
   // Euclidean lower bound `(dx*sx)^2 + (dy*sy)^2 + (dz*sz)^2`. A cosine within
   // the roundoff of the drawn 32-bit coordinates changes no drawn vertex.
-  const sxA: number = Math.hypot(ea[0]!, ea[1]!, ea[2]!);
-  const syA: number = Math.hypot(ea[4]!, ea[5]!, ea[6]!);
-  const szA: number = Math.hypot(ea[8]!, ea[9]!, ea[10]!);
+  const sxA: number = AutoMovieGeometryMath.hypot(ea[0]!, ea[1]!, ea[2]!);
+  const syA: number = AutoMovieGeometryMath.hypot(ea[4]!, ea[5]!, ea[6]!);
+  const szA: number = AutoMovieGeometryMath.hypot(ea[8]!, ea[9]!, ea[10]!);
   const orthA: boolean =
     Math.abs(ea[0]! * ea[4]! + ea[1]! * ea[5]! + ea[2]! * ea[6]!) <=
       DRAWN_ROUNDOFF * sxA * syA &&
@@ -93,9 +94,9 @@ export function areLocalRigidSurfacesSeparated(
     Math.abs(ea[4]! * ea[8]! + ea[5]! * ea[9]! + ea[6]! * ea[10]!) <=
       DRAWN_ROUNDOFF * syA * szA;
   const scaleB: number = Math.max(
-    Math.hypot(eb[0]!, eb[1]!, eb[2]!),
-    Math.hypot(eb[4]!, eb[5]!, eb[6]!),
-    Math.hypot(eb[8]!, eb[9]!, eb[10]!),
+    AutoMovieGeometryMath.hypot(eb[0]!, eb[1]!, eb[2]!),
+    AutoMovieGeometryMath.hypot(eb[4]!, eb[5]!, eb[6]!),
+    AutoMovieGeometryMath.hypot(eb[8]!, eb[9]!, eb[10]!),
   );
   const scaleA: number = Math.max(sxA, syA, szA);
 

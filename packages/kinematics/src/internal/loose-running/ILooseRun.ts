@@ -3,10 +3,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedLoose,
 } from "@automovie/interface";
-import type {
-  AutoMoviePhysicsInfluenceMeasuring,
-  AutoMoviePhysicsLooseSimulation,
-} from "@automovie/physics";
+import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -29,8 +26,11 @@ export interface ILooseRun {
   /** Stored states of the loose parts by body, as the writer of the motion takes them. */
   readonly loose: readonly ILooseRun.IStored[];
 
+  /** Declared loose parts for which a simulation returned a state. */
+  readonly simulated?: readonly ILooseRun.ISimulated[];
+
   /** What the bodies that lead receive from what they lead. */
-  readonly loads: readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[];
+  readonly loads: readonly AutoMoviePhysicsLooseSimulation.ILoad[];
 
   /** Impacts and holds that let go, in order of time. */
   readonly events: readonly AutoMoviePhysicsLooseSimulation.IEvent[];
@@ -57,6 +57,18 @@ export interface ILooseRun {
   readonly kept: readonly ILooseRun.IKept[];
 }
 export namespace ILooseRun {
+  /** One part as it was numbered in the reading of the staging. */
+  export interface ISimulated {
+    /** Number of its body. */
+    readonly body: number;
+
+    /** Id of the loose part in its rig. */
+    readonly part: string;
+
+    /** Seconds kept from the simulation. */
+    readonly interval: IAutoMovieMotionInterval;
+  }
+
   /** The six numbers between the frames of a relation when it began. */
   export interface IKept {
     /** Key of `addressKey` of the relation. */

@@ -18,11 +18,11 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { IMoving } from "../frame-moving/IMoving";
-import { activeAt } from "../frame-moving/activeAt";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
+import { relationsRead } from "../frame-moving/relationsRead";
 import { partOfFrame } from "../frame-owners/partOfFrame";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -176,7 +176,7 @@ export function standLooseFrame(
       staging,
       pose: pose.value,
       frames: [frames[loose]!],
-      relations: activeAt(staging, seconds, second),
+      relations: relationsRead(staging, seconds, [frames[loose]!], second),
       loose: placed,
     });
     return read.success ? read.value[0]!.at.rotation : null;

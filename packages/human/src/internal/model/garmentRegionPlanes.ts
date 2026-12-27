@@ -15,8 +15,13 @@ export function garmentRegionPlanes(
   joints: IAutoMovieGarmentWearer["joints"],
   skin: readonly number[],
   part: IAutoMovieGarmentCoverage.IPart,
-  bounds: ReturnType<typeof prepareGarmentBounds> = prepareGarmentBounds(joints, part),
-  grid: readonly bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([...skin, 1]),
+  bounds: ReturnType<typeof prepareGarmentBounds> = prepareGarmentBounds(
+    joints,
+    part,
+  ),
+  grid: readonly bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
+    [...skin, 1],
+  ),
 ): Point[] | null {
   if (bounds === null) return null;
   const planes: Point[] = [];

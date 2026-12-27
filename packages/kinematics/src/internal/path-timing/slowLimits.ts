@@ -13,8 +13,8 @@ export function slowLimits(
   return {
     ...limits,
     speed: Math.max(floor, limits.speed / factor),
-    gain: limits.gain / factor ** 2,
-    braking: limits.braking / factor ** 2,
-    jerk: limits.jerk / (factor * factor ** 2),
+    gain: limits.gain / (factor * factor),
+    braking: limits.braking / (factor * factor),
+    jerk: limits.jerk / (factor * (factor * factor)),
   };
 }

@@ -53,6 +53,44 @@ const WAVE = { type: "wave", period: 1, sines: [{ amplitude: 5, phase: 0 }] } as
 const whole = spanOf(atMoment("begin"), atMoment("end"));
 
 describe("The layer of the additions", (): void => {
+  test.each([1, 32, 64])("%d rows keep their laws when one underlying joint changes", (count): void => {
+    const rows = Array.from({ length: count }, (_, i) => `row${i}`);
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "waves", end: atMoment("end"),
+      bodies: rows.map((id) => placeBody(id, createRowRig(id, ["low", "high"]), {}, true)),
+      statements: [
+        momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
+        ...rows.map((id) => addOver(`lift-${id}`, id, "low", spanOf(atMoment("begin"), atMoment("half")), WAVE, 0.5)),
+      ],
+    });
+    let reads = 0;
+    const entries = rows.map((_, i): IAutoMovieResolvedPieces => ({
+      ...state(0, 0)[0]!,
+      get body() { ++reads; return i; },
+      coordinates: [standCurve("scalar", [-80], LIFE), null],
+    })).reverse();
+    const first = layAdded(timed, entries, null);
+    assert.deepEqual(first.findings, []);
+    assert.ok(reads > 0 && reads <= 8 * count, `${reads} reads for ${count} bodies`);
+    assert.equal(first.pieces.length, count);
+    for (const piece of first.pieces)
+      for (const [second, expected] of [[0.75, -85], [1.25, -75], [2, -80], [2.6, -80], [3, -80]] as const)
+        near(readAt(piece.coordinates[0], second), expected, 0.05, `over the rest at ${second}`);
+    const moved = entries.slice();
+    moved[0] = { ...entries[0]!, coordinates: [standCurve("scalar", [-40], LIFE), null] };
+    reads = 0;
+    const next = layAdded(timed, moved, first);
+    assert.ok(reads <= 12 * count, `${reads} reads at a replay`);
+    const laws = new Map(next.written!.laws);
+    assert.equal(laws.size, count);
+    assert.equal(next.written!.laws.length, count);
+    for (const [number, law] of first.written!.laws)
+      assert.equal(laws.get(number), law);
+    assert.equal(next.pieces.filter((piece, index) => piece !== first.pieces[index]).length, 1);
+    near(readAt(next.pieces[0]!.coordinates[0], 0.75), -45, 0.05, "over the changed rest");
+    assert.deepEqual(next.pieces, layAdded(timed, moved, null).pieces);
+  });
+
   test("it lies over the stated movement, and only where it is asked", (): void => {
     const stated = state(40, 20);
     const layer: IAddedLayer = layAdded(time([addOver("sways", "mast", "low", whole, WAVE)]), stated, null);
@@ -91,6 +129,7 @@ describe("The layer of the additions", (): void => {
     near(readAt(overlayAdded(state(40, 40), first)[1]!.coordinates[0], 3), 20, 2 * angle, "behind the first way");
     const next = layAdded(timed, state(80, 40), first);
     assert.notEqual(next, first);
+    assert.notEqual(new Map(next.written!.laws).get(NEXT), new Map(first.written!.laws).get(NEXT));
     near(readAt(overlayAdded(state(80, 40), next)[1]!.coordinates[0], 3), 10, 2 * angle, "behind the second way");
   });
 
@@ -109,11 +148,59 @@ describe("The layer of the additions", (): void => {
     // It is read again when any way is another one, and else it stays.
     assert.equal(layAdded(timed, state(40, 20).map((one, body) => ({ ...one, place: stated[body]!.place, coordinates: stated[body]!.coordinates })), layer), layer);
     assert.notEqual(layAdded(timed, state(80, 20), layer), layer);
+    // The mast sways with its own turn, and no statement joins the flag to it.
+    const alone = time([{ ...addOver("sways", "mast", "low", whole, WAVE), follows: { measure: { type: "coordinate", coordinate: lowOf("mast") }, factors } }]);
+    const mast = layAdded(alone, stated, null);
+    assert.equal(layAdded(alone, [stated[0]!, state(40, -30)[1]!], mast), mast);
+    assert.notEqual(layAdded(alone, [{ ...stated[0]!, place: standCurve("place", [7, 0, 0], LIFE) }, stated[1]!], mast), mast);
 
     // Nothing states how strong the mast is, so the flag sways by its whole size and that is told.
     const unknown = layAdded(time([following({ type: "effort", coordinate: lowOf("mast") })]), stated, null);
     assert.deepEqual([unknown.follows, unknown.parts.length], [[], 1]);
     assert.ok(unknown.findings.some(({ kind, segments }) => kind === "missing" && segments[1] === NEXT));
+  });
+
+  test("a new way of one body writes nothing again for another one", (): void => {
+    const timed = time([addOver("sways", "mast", "low", whole, WAVE), addOver("waves", "flag", "low", whole, WAVE)]);
+    const stated = state(40, 20);
+    const first = layAdded(timed, stated, null);
+    const moved = [state(80, 20)[0]!, stated[1]!];
+    const next = layAdded(timed, moved, first);
+    assert.equal(next.pieces[1], first.pieces[1]);
+    assert.equal(next.parts[1], first.parts[1]);
+    // What is written again is what a layer without one before it writes.
+    assert.deepEqual(next.pieces, layAdded(timed, moved, null).pieces);
+  });
+
+  test("a lag has a finite factor budget when the largest factor cancels its leader", () => {
+    const follows = {
+      measure: { type: "coordinate", coordinate: { body: "mast", of: "high", axis: "turn" } },
+      factors: [{ at: 0, factor: 0 }, { at: 1, factor: 1 }],
+    } as const;
+    const leader = { body: "mast", of: "low", axis: "turn" };
+    const timed = time([
+      { ...addOver("cancel", "mast", "low", whole, {
+        type: "keys", curve: { keys: [{ at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: -4 }] },
+      }), follows },
+      { ...addOver("trail", "flag", "low", whole, { type: "lag", of: leader, delay: 0.2 }), follows },
+    ]);
+    const layer = layAdded(timed, state(4, 0), null);
+    const limit = layer.factors!.find(({ addition }) => addition === NEXT + 1)!.factor;
+    assert.ok(limit > 0 && limit * 0.2 <= angle);
+  });
+
+  test("a different requested precision rebuilds the layer at the same seconds", () => {
+    const timed = time([addOver("sways", "mast", "low", whole, WAVE)]);
+    const pieces = state(40, 20);
+    const first = layAdded(timed, pieces, null);
+    const staging = timed.staging.staging;
+    const finer = { ...timed, staging: { ...timed.staging, staging: {
+      ...staging, tolerance: { ...staging.tolerance, angle: angle / 4 },
+    } } };
+    const next = layAdded(finer, pieces, first);
+    assert.notEqual(next, first);
+    assert.deepEqual(next, layAdded(finer, pieces, null));
+    assert.deepEqual(next.tolerances.map((values) => [...values]), [[angle / 4, angle / 4], [angle / 4, angle / 4]]);
   });
 
   test("other seconds need another layer", (): void => {

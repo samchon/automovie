@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
-import { touching } from "../contact-surfaces/touching";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";
+import { touching } from "../contact-surfaces/touching";
 import { MICROPHONE_BUILDS } from "./MICROPHONE_BUILDS";
 import { MICROPHONE_COLORS } from "./MICROPHONE_COLORS";
 

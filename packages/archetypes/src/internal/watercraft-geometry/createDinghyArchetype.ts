@@ -1,16 +1,20 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { BOAT_DRESS } from "../vehicle-detail/BOAT_DRESS";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DINGHY_BUILD } from "./DINGHY_BUILD";
@@ -40,7 +44,7 @@ const LIFTING: Pick<IAutoMovieModelAnchor, "axes" | "facing"> = {
 
 /** A two-person sailing dinghy with an open footwell. */
 export function createDinghyArchetype(
-  params: AutoMovieArchetypeDinghy.IParams,
+  { detail, ...params }: AutoMovieArchetypeDinghy.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const colors = { ...DINGHY_COLORS, ...params.colors };
@@ -130,7 +134,26 @@ export function createDinghyArchetype(
       color: colors.spars,
     },
   ]);
-  return {
+  /** The mainsail's two panels bellied to one side, each through three heights. */
+  const cloth = (
+    from: number,
+    to: number,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>["form"] =>
+    Sketch.loft<Dimension>([0, 0.5, 1].map((share) => {
+      const up = from + share * (to - from);
+      // The free edge runs straight from the clew to the head.
+      const chord: Expr = scaled(1 - up, boom);
+      return Sketch.section<Dimension>(sum(own("gooseneck"), scaled(up, luff)), BELLY.map((
+        [aft, out, face, corner],
+      ) => ({
+        point: [
+          sum(scaled(out, chord), 0.5 * face * rig.cloth),
+          difference(mast, scaled(aft, chord)),
+        ],
+        ...(corner ? { corner } : {}),
+      })));
+    }));
+  return dressModel<Affordance, Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "dinghy",
@@ -562,5 +585,30 @@ export function createDinghyArchetype(
       material: "composite",
       acoustic: "plastic",
     },
-  };
+  }, detail, BOAT_DRESS.dinghy, () => [
+    ...hull.drawings(),
+    { part: "sail-lower", form: cloth(0, seam) },
+    { part: "sail-upper", form: cloth(seam, HEAD) },
+  ]);
 }
+
+/** Where the sail ends, short of its point, as a share of its luff. */
+const HEAD: number = 0.98;
+
+/**
+ * A sail's section from its luff to its free edge and back on the other face: how far aft and
+ * how far out in shares of its chord, the face, and whether the outline turns there. The belly
+ * is a design choice.
+ */
+const BELLY: readonly (readonly [aft: number, out: number, face: 1 | -1, corner?: true])[] = [
+  [0, 0, 1, true],
+  [0.2, 0.05, 1],
+  [0.42, 0.07, 1],
+  [0.7, 0.045, 1],
+  [1, 0, 1, true],
+  [1, 0, -1, true],
+  [0.7, 0.045, -1],
+  [0.42, 0.07, -1],
+  [0.2, 0.05, -1],
+  [0, 0, -1, true],
+];

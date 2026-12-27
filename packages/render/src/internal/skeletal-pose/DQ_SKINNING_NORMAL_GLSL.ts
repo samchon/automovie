@@ -6,11 +6,11 @@
 export const DQ_SKINNING_NORMAL_GLSL: string = /* glsl */ `
 #ifdef USE_SKINNING
 
-	objectNormal = automovieRotate( automovieSkinRotation, objectNormal );
+	objectNormal = automovieTurnDirection( automovieSkinRotation, objectNormal );
 
 	#ifdef USE_TANGENT
 
-		objectTangent = automovieRotate( automovieSkinRotation, objectTangent );
+		objectTangent = automovieTurnDirection( automovieSkinRotation, objectTangent );
 
 	#endif
 

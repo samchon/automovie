@@ -15,5 +15,9 @@ export function taperedTipCompliance(taper: number): number {
     for (let n: number = 27; n >= 4; --n) sum = 1 / n + q * sum;
     return sum;
   }
-  return (-AutoMovieGeometryMath.log(taper) - q * (1 + q * (0.5 + q / 3))) / powBinary64(q, 4);
+  return (-AutoMovieGeometryMath.log(taper) -
+    q * (1 +
+    q * (0.5 +
+    q / 3))) /
+    powBinary64(q, 4);
 }

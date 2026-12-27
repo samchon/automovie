@@ -23,13 +23,17 @@ async function noted(...notes: [type: string, data: number[]][]): Promise<Uint8A
 
 describe("readPngPicture", (): void => {
   test("finds what each profile states in the file written for it", async (): Promise<void> => {
-    for (const color of ["gray", "gray-alpha", "rgb", "rgba"] as const)
-      for (const bitDepth of [8, 16] as const)
-        for (const colorSpace of ["srgb", "linear", "data"] as const) {
-          const profile: IAutoMovieProductionPngProfile = resolveProductionPngProfile({ role: "chart", width: 9, height: 3, bitDepth, color, colorSpace });
-          const samples: number[] = new Array<number>(27 * { gray: 1, "gray-alpha": 2, rgb: 3, rgba: 4 }[color]).fill(0.5);
-          assertProductionPngPicture({ profile, actual: await readPngPicture(await encodeSamplePng({ ...profile, samples })) });
-        }
+    // Every layout, depth and colour space once: the file states each apart from the others.
+    for (const [color, bitDepth, colorSpace] of [
+      ["gray", 16, "data"],
+      ["gray-alpha", 8, "linear"],
+      ["rgb", 16, "srgb"],
+      ["rgba", 8, "srgb"],
+    ] as const) {
+      const profile: IAutoMovieProductionPngProfile = resolveProductionPngProfile({ role: "chart", width: 9, height: 3, bitDepth, color, colorSpace });
+      const samples: number[] = new Array<number>(27 * { gray: 1, "gray-alpha": 2, rgb: 3, rgba: 4 }[color]).fill(0.5);
+      assertProductionPngPicture({ profile, actual: await readPngPicture(await encodeSamplePng({ ...profile, samples })) });
+    }
   });
 
   test("tells a colour picture from data and linear light from sRGB", async (): Promise<void> => {

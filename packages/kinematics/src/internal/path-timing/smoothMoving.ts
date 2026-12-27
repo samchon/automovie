@@ -44,7 +44,9 @@ export function smoothMoving(
     start,
     end,
   };
-  const lay = (soft: readonly ITimingTrack[]): IAutoMovieStagingResult<ILaid> => {
+  const lay = (
+    soft: readonly ITimingTrack[],
+  ): IAutoMovieStagingResult<ILaid> => {
     const core: IAutoMovieStagingResult<ITimingRun> = sweepRun(soft, inner);
     if (!core.success) return core;
     const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = core.value.draw(
@@ -73,7 +75,7 @@ export function smoothMoving(
   if (reach !== null && factorOf(best) > 1 + DURATION_CLOSENESS) {
     // The speed goes with the root of the share of an acceleration.
     const share: number = reach.by === "speed"
-      ? 1 / reach.ratio ** 2
+      ? 1 / (reach.ratio * reach.ratio)
       : 1 / reach.ratio;
     const second: IAutoMovieStagingResult<ILaid> = lay(
       softTracks(tracks, stretch, share),

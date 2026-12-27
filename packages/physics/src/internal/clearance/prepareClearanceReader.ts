@@ -55,7 +55,9 @@ export function prepareClearanceReader(
     const solidsA = solidsByLink[a];
     const solidsB = solidsByLink[b];
     if (!solidsA || !solidsB) return false;
-    const key: number = ((type === "inside" ? 1 : 0) * linkCount + a) * linkCount + b;
+    const key: number = ((type === "inside" ? 1 : 0) * linkCount +
+      a) * linkCount +
+      b;
     const cached: boolean | undefined = validCache.get(key);
     if (cached !== undefined) return cached;
     const ok: boolean =
@@ -89,7 +91,7 @@ export function prepareClearanceReader(
     ball.normal.z = 0;
     const far: boolean =
       near !== undefined &&
-      readBallDistance(type, bodies.balls, a, b, places, ball) >= within;
+      readBallDistance(type, bodies.balls, a, b, places, 7 * a, 7 * b, work, ball) >= within;
     const { best } = work;
     let hit: boolean = false;
     if (!far)

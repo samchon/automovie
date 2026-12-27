@@ -5,7 +5,6 @@ import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -33,8 +32,7 @@ const SHAPE_DISTANCE: number = 1e-4;
 describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
   /**
    * A convex hull shape is read like the other shape kinds: its faces, mass,
-   * nearest point, bounds, span and distance to another shape agree with
-   * closed forms.
+   * nearest point, bounds and span agree with closed forms.
    *
    * Scenarios:
    *
@@ -52,11 +50,6 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
    *    interior distances under two composed turns for both a hull and a box.
    * 4. The hull's world bounds equal the box's, and the span of each kind along an
    *    axis and a diagonal is the hand value.
-   * 5. Shape pairs read their hand distance in either order: two spheres, two
-   *    overlapping capsules, two cubes face to face, and two cubes turned so that
-   *    a pair of skew edges are their nearest features, as boxes and as hulls.
-   * 6. A prepared pair retains its original hull after the points are replaced.
-   *    Preparing the narrower hull gives the new gap.
    */
   test("a convex hull shape is read like the other shape kinds", (): void => {
     const still: IAutoMovieRigidTransform = {
@@ -331,82 +324,6 @@ describe("AutoMovieGeometryPhysicalHull.createShapeFactory", (): void => {
         spans(rodSpan, axes[1]!, -0.4, 0.4) &&
         spans(rodSpan, axes[0]!, -0.1, 0.1) &&
         spans(sphereSpan, axes[0]!, 1.8, 2.2), "bounds and spans");
-
-    // 5. Shape pairs.
-    function at(
-      x: number,
-      rotation: IAutoMovieRigidTransform["rotation"] = still.rotation,
-    ): IAutoMovieRigidTransform {
-      return {
-        position: { x, y: 0, z: 0 },
-        rotation,
-      };
-    }
-    const cube: IAutoMovieVector3 = { x: 0.5, y: 0.5, z: 0.5 };
-    function preparePair(
-      a: IAutoMoviePhysicalShape,
-      b: IAutoMoviePhysicalShape,
-    ): (
-      poseA: IAutoMovieRigidTransform,
-      poseB: IAutoMovieRigidTransform,
-      expected: number,
-    ) => boolean {
-      const forward: ReturnType<
-        typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance
-      > = AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(a, b);
-      const reverse: typeof forward =
-        AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(b, a);
-      return (poseA, poseB, expected): boolean =>
-        Math.abs(forward(poseA, poseB) - expected) < SHAPE_DISTANCE &&
-        Math.abs(reverse(poseB, poseA) - expected) < SHAPE_DISTANCE;
-    }
-    function ball(radius: number): IAutoMoviePhysicalShape {
-      return {
-        id: "sphere",
-        material: "solid",
-        transform: still,
-        kind: "sphere",
-        radius,
-      };
-    }
-    const box: IAutoMoviePhysicalShape = boxOf(cube);
-    const cubeHull: IAutoMoviePhysicalShape = hullOf(corners(cube));
-    const balls = preparePair(ball(0.2), ball(0.3));
-    const rods = preparePair(rod, rod);
-    const boxes = preparePair(box, box);
-    const mixed = preparePair(cubeHull, box);
-    const hulls = preparePair(cubeHull, cubeHull);
-    // Cube A turned 45 degrees about Y shows the edge along Y at x = 0.5 sqrt 2;
-    // cube B at x = 3 turned 45 degrees about Z shows the edge along Z at
-    // x = 3 - 0.5 sqrt 2. The two edges are skew and nearest at their middles.
-    const skew: number = 3 - Math.SQRT2;
-    const turnedY: IAutoMovieRigidTransform = at(0, aboutY(45));
-    const turnedZ: IAutoMovieRigidTransform = at(3, aboutZ(45));
-    const apart: IAutoMovieRigidTransform = at(2);
-    assert.ok(balls(still, at(1), 0.5) &&
-        rods(still, at(0.15), -0.05) &&
-        boxes(still, apart, 1) &&
-        mixed(still, apart, 1) &&
-        boxes(turnedY, turnedZ, skew) &&
-        mixed(turnedY, turnedZ, skew) &&
-        hulls(turnedY, turnedZ, skew), "shape pair distances");
-
-    const raw: IAutoMoviePhysicalShapeHull = {
-      id: "raw cube",
-      kind: "hull",
-      material: "solid",
-      transform: still,
-      points: corners(cube),
-    };
-    const original: ReturnType<
-      typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance
-    > = AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(raw, box);
-    raw.points = corners({ ...cube, x: 0.25 });
-    const narrower: typeof original =
-      AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(raw, box);
-    assert.ok(Math.abs(original(still, apart) - 1) < SHAPE_DISTANCE &&
-        Math.abs(narrower(still, apart) - 1.25) < SHAPE_DISTANCE &&
-        raw.hull === undefined, "pair preparation retains the hull geometry");
   });
 
   test("prepareNearest reports full contact and scalar signed distances across shapes, scales and degenerate refusal", (): void => {

@@ -75,7 +75,7 @@ export function declareShirt(
     unknowns: [
       ...(typeof params.frontDrop === "number" ? []
         // The block starts as deep as half the neckline is wide.
-        : [{ id: "front.neck", from: "front.neckStart", above: "underarm", below: "neckSide" }]),
+        : [{ id: "front.neck", from: "front.neckStart", above: "underarm", below: "front.neckSide" }]),
       // The height of each cap, which starts at the block's share of the girth
       // and keeps the underarm above the cuff.
       ...(sleeveless
@@ -177,8 +177,9 @@ export function declareShirt(
                 ),
               ]
             : []),
-          sewSide(params, side),
-          sewRuns(`${side}.shoulder`, `${side}.front`, `${side}.back`, ["shoulder"]),
+          sewRuns(`${side}.side`, `${side}.${a}`, `${side}.${b}`, ["side"]),
+          // The two faces have their own slopes, and the longer one is eased into the other.
+          { ...sewRuns(`${side}.shoulder`, `${side}.front`, `${side}.back`, ["shoulder"]), ease: "spread" as const },
           ...(sleeveless
             ? []
             : [
@@ -216,6 +217,8 @@ export function declareShirt(
     finishes: [
       ...(hemDepth > 0 || attachedWaist ? [] : [{ opening: "hem", plies: plies.hem }]),
       ...(sleeveless ? SIDES.map((side) => ({ opening: `${side}.armhole`, plies: plies.cuff })) : []),
+      // A neck to which nothing is sewn is bound as the armholes are.
+      ...(neck ? [] : [{ opening: "neck", plies: plies.cuff }]),
       ...parts.flatMap((part) => part.finishes ?? []),
     ],
     sites: [...style.sites, ...parts.flatMap((part) => part.sites ?? [])],
@@ -265,23 +268,22 @@ function figures(
     { id: "upperLevel", value: below(torso, 1 / 4, depth) },
     // A fifth of half the armhole's depth.
     { id: "tipLength", value: { type: "product", values: [depth, 1 / 2 / 5] } },
-    // How far the neck lies above the shoulders' tips. The two sides meet at the lower one.
-    { id: "shoulderRise", value: {
-      type: "product", values: [
-        { type: "tan", degrees: params.slope },
-        { type: "least", values: SIDES.map((side) => below((params[side] ?? params.left).shoulder, 1, params.halfNeck)) },
-      ],
-    } },
-    // Both down from the height of the neck's sides.
-    { id: "neckSide", value: { type: "sum", values: [torso, "shoulderRise"] } },
+    // How far the neck lies above the shoulders' tips, on each face by its own slope. The two sides meet at the lower one.
+    ...FACES.flatMap((face): IAutoMovieGarmentDeclaration.IFigure[] => [
+      { id: `${face}.shoulderRise`, value: {
+        type: "product", values: [
+          { type: "tan", degrees: params.slope[face] },
+          { type: "least", values: SIDES.map((side) => below((params[side] ?? params.left).shoulder, 1, params.halfNeck)) },
+        ],
+      } },
+      { id: `${face}.slopeTurn`, value: below(180, 1, params.slope[face]) },
+      // The height of the neck's side, from which its depth goes down.
+      { id: `${face}.neckSide`, value: { type: "sum", values: [torso, `${face}.shoulderRise`] } },
+    ]),
     typeof frontDrop === "number"
-      ? { id: "front.neck", value: below("neckSide", 1, frontDrop) }
-      : { id: "front.neckStart", value: below("neckSide", 1, params.halfNeck) },
-    { id: "back.neck", value: { type: "sum", values: [torso, "shoulderRise", { type: "product", values: [-1, backDrop] }] } },
-    {
-      id: "slopeTurn",
-      value: below(180, 1, params.slope),
-    },
+      ? { id: "front.neck", value: below("front.neckSide", 1, frontDrop) }
+      : { id: "front.neckStart", value: below("front.neckSide", 1, params.halfNeck) },
+    { id: "back.neck", value: below("back.neckSide", 1, backDrop) },
     {
       id: "deeper",
       value: {
@@ -351,19 +353,6 @@ function rolled(params: Shirt.IParams, side: Side): IAutoMovieGarmentFold[] {
   }));
 }
 
-/** The face whose chart is not mirrored walks the side up. */
-function sewSide(params: Shirt.IDraft, side: Side): IAutoMovieGarmentSeam {
-  const [a, b]: readonly Face[] = side === "left"
-    ? FACES
-    : [...FACES].reverse();
-  return sewRuns(
-    `${side}.side`,
-    `${side}.${a}`,
-    `${side}.${b}`,
-    ["side", ...sideLevels(params).map(({ run }) => run).reverse()],
-  );
-}
-
 /**
  * Both armholes in one round from the underarm over the shoulder, against both halves of
  * the sleeve. The pitch of each face marks the cap.
@@ -398,7 +387,9 @@ function pieces(
   const { depth, placket, segments } = params;
   const sleeveless: boolean = style.sleeveless === true;
   const attachedWaist: boolean = style.attachedWaist === true;
-  const stations: readonly number[] = style.closed ? [] : (params.stations ?? []);
+  const stations: readonly number[] = style.closed
+    ? []
+    : (params.stations ?? []);
   // The neck and the front edges are open unless something is sewn to them.
   const neckline = style.neck === undefined ? { opening: "neck" } : {};
   const edge = style.closed ? {} : { opening: `${side}.placket` };
@@ -435,7 +426,9 @@ function pieces(
     around: `${side}Arm` as const,
   });
   // What a bent arm does not take of the sleeve's length starts above the shoulder.
-  const slack: number = s === undefined || s.reach === undefined ? 0 : s.length - s.reach;
+  const slack: number = s === undefined || s.reach === undefined
+    ? 0
+    : s.length - s.reach;
   const curve = { segments, allowance: seam };
   const front = shirtNeck(
     params,
@@ -460,7 +453,6 @@ function pieces(
   const past: number | undefined = s?.rolled !== undefined && s.rolled > band
     ? s.rolled - band
     : undefined;
-  const levels = sideLevels(params);
   const hemDepth: number = attachedWaist ? 0 : hemBandDepth(params);
   const armholeOpening = sleeveless ? { opening: `${side}.armhole` } : {};
   return [
@@ -540,11 +532,6 @@ function pieces(
       const collar = isFront ? front : shirtNeck(params, shoulder, face);
       const cap = sleeveless ? undefined : shirtCap(shirtBlock(params).cap, `${side}.girth`, `${side}.cap`, face);
       const hips = figure(`${side}.hem.${face}`);
-      // A place on the slope of a level, a height above it.
-      const on = (level: string, up: number): IAutoMovieGarmentDeclaration.IPoint => ({
-        x: { at: 0, plus: { [`${side}.${level}.${face}`]: 1, [`${side}.${level}.lean`]: -up } },
-        y: { at: up, plus: { [`${side}.${level}.height`]: 1 } },
-      });
       return [
         {
           id,
@@ -555,7 +542,7 @@ function pieces(
           points: [
             ...collar.points,
             ...(isFront && gorge !== undefined ? [{
-              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { shoulderRise: 1 } },
+              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { "front.shoulderRise": 1 } },
             }] : []),
             ...shirtArmhole({ side, face, depth }),
             ...(params.breastPocket && id === "left.front"
@@ -579,21 +566,14 @@ function pieces(
             {
               id: "side",
               from: { x: hips, y: hemDepth },
-              ...levels.slice(-1).map(({ id: level, below }) => ({
-                bend: [{ x: hips, y: hemDepth + below / 4 }, on(level, -below / 2)] as const,
+              ...(params.levels.length ? {
+                through: params.levels.map((_, i) => ({
+                  x: figure(`${side}.level${i}.${face}`), y: figure(`${side}.level${i}.height`),
+                })).reverse(),
                 segments,
-              }))[0],
+              } : {}),
               allowance: seam,
             },
-            ...levels.map(({ id: level, run, above }, i) => ({
-              id: run,
-              from: on(level, 0),
-              bend: [
-                on(level, above / 2),
-                i === 0 ? "underarm" : on(levels[i - 1]!.id, -above / 2),
-              ] as const,
-              ...curve,
-            })).reverse(),
             {
               id: ARMHOLE[0],
               from: "underarm",
@@ -720,10 +700,15 @@ function pieces(
   ];
 }
 
-function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimit[] {
+function limits(
+  params: Shirt.IDraft,
+  style: IShirtStyle,
+): IAutoMovieGarmentLimit[] {
   const { torso, depth, halfNeck, placket, frontDrop, backDrop } = params;
   const sleeveless: boolean = style.sleeveless === true;
-  const stations: readonly number[] = style.closed ? [] : (params.stations ?? []);
+  const stations: readonly number[] = style.closed
+    ? []
+    : (params.stations ?? []);
   const hemDepth: number = style.attachedWaist ? 0 : hemBandDepth(params);
   const necklines = (
     drops: Readonly<Record<string, number>>,
@@ -737,13 +722,17 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
       },
       {
         path,
-        value: { at: drop, plus: { shoulderRise: -1 } },
+        value: {
+          at: drop,
+          plus: {
+            [path === "backDrop" ? "back.shoulderRise" : "front.shoulderRise"]: -1,
+          },
+        },
         below: depth,
         reason: "the neck ends above the armhole",
       },
     ],
   );
-  const eases = { reason: "an ease is a finite length" };
   const cuts = {
     minimum: 0,
     reason: "a cut line lies outside its stitch line",
@@ -796,13 +785,7 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
             reason: "a measure is positive",
           },
         ]),
-    {
-      path: "slope",
-      value: params.slope,
-      minimum: 0,
-      below: 90,
-      reason: "a shoulder falls from the neck",
-    },
+    ...garmentLimits("slope", params.slope, FACES, { minimum: 0, below: 90, reason: "a shoulder falls from the neck" }),
     {
       path: "depth",
       value: depth,
@@ -828,9 +811,7 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
       ? []
       : [{ path: "allowance.cuff", value: params.allowance.cuff, ...cuts }]),
     ...sectionLimits("chest", params.chest),
-    ...garmentLimits("chestEase", params.chestEase, GARMENT_QUARTERS, eases),
     ...sectionLimits("hip", params.hip),
-    ...garmentLimits("hipEase", params.hipEase, GARMENT_QUARTERS, eases),
     ...params.levels.flatMap((level, i) => [
       {
         path: `levels[${i}].drop`,
@@ -840,7 +821,6 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
         reason: "each level lies below the last, between the armhole and the hem",
       },
       ...sectionLimits(`levels[${i}].arcs`, level.arcs),
-      ...garmentLimits(`levels[${i}].ease`, level.ease, GARMENT_QUARTERS, eases),
     ]),
     ...stations.map((y, i) => ({
       path: `stations[${i}]`,
@@ -860,9 +840,6 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
               ...garmentLimits(side, s, ["arm", "length", "passage", "cuff"], {
                 above: 0,
                 reason: "a measure is positive",
-              }),
-              ...garmentLimits(side, s, ["lowered", "forward"], {
-                reason: "an arm is held at a finite angle",
               }),
               {
                 path: `${side}.ease`,
@@ -916,7 +893,7 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
             below: `${side}.chest.${face}`,
             reason: "the armhole runs out from its pitch to the underarm",
           },
-          ...["hem", ...sideLevels(params).map(({ id }) => id)].map((level) => ({
+          ...sideLevels(params).map((level) => ({
             path: `${side}.${face}`,
             value: figure(`${side}.${level}.${face}`),
             above: face === "front" ? placket : 0,

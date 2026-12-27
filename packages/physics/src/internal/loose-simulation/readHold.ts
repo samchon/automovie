@@ -21,7 +21,9 @@ export function readHold(
   const [near, far]: readonly ILooseEndReading[] = [a, b].map((end) =>
     readEnd(one, end, places, states, second),
   );
-  const leaves: readonly ILooseEnd[] = [a, b].flatMap((end) => leavesOf(end, true));
+  const leaves: readonly ILooseEnd[] = [a, b].flatMap((end) =>
+    leavesOf(end, true),
+  );
   const bare: boolean = leaves.every(({ rigid }) => rigid < 0);
   /** Whether a rule turns an end by where something lies, or a mean of such ends. */
   function isAimed({ made }: ILooseEnd): boolean {

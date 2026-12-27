@@ -17,8 +17,8 @@ import type { IBodyImage } from "./IBodyImage";
 import type { IRootMap } from "./IRootMap";
 import { REFLECTION } from "./REFLECTION";
 import { carryingFrame } from "./carryingFrame";
-import { imageBody } from "./imageBody";
 import { mapRootCurve } from "./mapRootCurve";
+import { prepareImages } from "./prepareImages";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { sideOf } from "./sideOf";
 
@@ -47,10 +47,11 @@ export function carrySolution(
   const side: IAutoMovieQuaternion = shown < 0
     ? identity()
     : sideOf(staging.bodies[first]!.rig.rig.symmetries![shown]!.map);
+  const imageOf = prepareImages();
   const images: Map<number, IBodyImage | null> = new Map(
     copy.bodies.map(({ of, symmetry }): [number, IBodyImage | null] => [
       of,
-      imageBody(staging.bodies[of]!.rig, symmetry, hand, side),
+      imageOf(staging.bodies[of]!.rig, symmetry, hand, side),
     ]),
   );
   const world: IAutoMovieQuaternion = hand > 0

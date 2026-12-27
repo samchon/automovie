@@ -9,6 +9,11 @@ import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
+import { placeGarment } from "../garment-wear/placeGarment";
+import { raiseObstacles } from "../garment-wear/raiseObstacles";
+import { requestGarment } from "../garment-wear/requestGarment";
+import { writeGarmentSheet } from "../garment-wear/writeGarmentSheet";
+import { block, fabric, left, patch, support } from "../test/garmentPatch";
 import { prepareLoose } from "./prepareLoose";
 import { settleLoose } from "./settleLoose";
 import { settleLooseRest } from "./settleLooseRest";
@@ -88,7 +93,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       start: "settled",
       most: 1e8,
     });
-    const settledRigid = settleLoose(rigidCase, { left: 1e8 });
+    const { state: settledRigid } = settleLoose(rigidCase, { left: 1e8 });
     // Relative bond from rotated led frame to identity rigid root is NOT overwritten to identity (0,0,0,1).
     assert.ok(Math.abs(settledRigid.bonds[2]!) > 0.5, `all-rigid bond should preserve initial relative turn, got [${[...settledRigid.bonds]}]`);
 
@@ -140,7 +145,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       start: "settled",
       most: 1e8,
     });
-    const settledCord = settleLoose(cordCase, { left: 1e8 });
+    const { state: settledCord } = settleLoose(cordCase, { left: 1e8 });
     assert.deepEqual([...settledCord.bonds.subarray(0, 4)], [0, 0, 0, 1]);
   });
 
@@ -175,10 +180,12 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       most: 1e8,
     });
     const budget = { left: 1e8 };
-    const settled = settleLoose(quiet, budget);
+    const { state: settled, rests } = settleLoose(quiet, budget);
     assert.equal(reportOk.findings.length, 0);
     assert.ok(budget.left > 0);
     assert.deepEqual([...settled.places], [...sheet.rest]);
+    // A sheet may still creep when it counts as settled, so the play watches it from the begin.
+    assert.deepEqual({ since: settled.since, rests }, { since: 0, rests: false });
 
     // 2. Unpinned falling body in gravity never comes to rest: final undecided fault MUST be reported.
     const reportFail = createFindingReport("settleLoose-unresolved");
@@ -215,7 +222,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       settling: 0.05,
       most: 1e8,
     });
-    settleLoose(falling, { left: 1e8 });
+    assert.equal(settleLoose(falling, { left: 1e8 }).rests, false);
     assert.ok(reportFail.findings.some(({ kind }) => kind === "undecided"), "unresolved settling must surface undecided finding");
   });
 
@@ -374,7 +381,7 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
     };
 
     const restOnly = settleLooseRest(baseProps);
-    const settledDirect = settleLoose(prepareLoose(createFindingReport("direct"), baseProps), { left: 1e9 });
+    const { state: settledDirect } = settleLoose(prepareLoose(createFindingReport("direct"), baseProps), { left: 1e9 });
     const fullSim = AutoMoviePhysicsLooseSimulation.simulate(baseProps);
     assert.equal(restOnly.value.length, 12);
     for (let i: number = 0; i < restOnly.value.length; ++i)
@@ -388,4 +395,38 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
         `restOnly[${i}]=${restOnly.value[i]} vs simulate[${i}]=${simEnd[i]}`,
       );
   });
+});
+
+test("stationary support balances the sheet without stepping and a moving leader keeps the dynamic solve", (): void => {
+  const topology = patch.topology!;
+  const start: Float64Array = placeGarment(topology, patch.placements, support.at, left);
+  const sheet = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
+  const obstacles = raiseObstacles([{ ...block, clearance: support.clearance }], fabric.thickness);
+  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 });
+  for (const moving of [false, true]) {
+    const one = prepareLoose(createFindingReport("support"), request);
+    const reader = one.clearance!;
+    let calls: number = 0;
+    const movers = one.movers.map((mover) => {
+      const place = mover.move.place;
+      const coefficients = place.coefficients.slice();
+      if (moving) coefficients[1] = 1;
+      return { ...mover, move: { ...mover.move, place: { ...place, coefficients } } };
+    });
+    const { state } = settleLoose({
+      ...one, movers,
+      clearance: {
+        ...reader,
+        readBatch: (...args) => {
+          ++calls;
+          return reader.readBatch(...args);
+        },
+      },
+    }, { left: request.most }, true);
+    for (let k: number = 1; k < state.places.length; k += 3)
+      assert.ok(Math.abs(state.places[k]! - support.clearance) <= fabric.thickness);
+    // A flat patch over a level block rests after one step, and the way of the next ones tells it. Each looks once.
+    if (moving) assert.ok(calls > 6, String(calls));
+    else assert.ok(calls <= 6, String(calls));
+  }
 });

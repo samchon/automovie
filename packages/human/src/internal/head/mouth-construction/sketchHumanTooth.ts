@@ -53,7 +53,11 @@ export function sketchHumanTooth(
     start: crown.at(-recession - HUMAN_MOUTH_PRIOR_GINGIVA / 2, [0, 0]),
     end: crown.tip,
     rows: [
-      row(-recession - HUMAN_MOUTH_PRIOR_GINGIVA / 4, crown.rows[0]!.outline, ROOT),
+      row(
+        -recession - HUMAN_MOUTH_PRIOR_GINGIVA / 4,
+        crown.rows[0]!.outline,
+        ROOT,
+      ),
       ...crown.rows.map(({ above, outline }): AutoMovieVector3Tuple[] => row(above, outline, 1)),
     ],
   });
@@ -117,8 +121,12 @@ interface ISketch {
  * ridges, so it reaches no neighbour.
  */
 const FOSSA: ICutter = {
-  reach: 0.4, outer: 0.28,
-  sketches: [{ half: 0.22, floor: 0.85 }, { half: 0.16, floor: 0.9 }],
+  reach: 0.4,
+  outer: 0.28,
+  sketches: [
+    { half: 0.22, floor: 0.85 },
+    { half: 0.16, floor: 0.9 },
+  ],
 };
 
 /**
@@ -127,8 +135,12 @@ const FOSSA: ICutter = {
  * crown.
  */
 const GROOVE: ICutter = {
-  reach: 0.45, outer: 0.3,
-  sketches: [{ half: 0.07, floor: 0.8 }, { half: 0.07, floor: 0.84 }],
+  reach: 0.45,
+  outer: 0.3,
+  sketches: [
+    { half: 0.07, floor: 0.8 },
+    { half: 0.07, floor: 0.84 },
+  ],
 };
 
 /** ESTIMATE: width of the rounded rim of fossa and groove, mm. */

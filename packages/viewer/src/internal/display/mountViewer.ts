@@ -1,21 +1,8 @@
-import {
-  AutoMovieRenderInspectionCamera,
-  AutoMovieRenderSceneOrder,
-  AutoMovieRenderSceneRenderMode,
-  AutoMovieRenderSceneResource,
-  AutoMovieRenderStyle,
-} from "@automovie/render";
 import * as THREE from "three";
 
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
-import { createViewportFollower } from "./createViewportFollower";
-import { drawPictureArea } from "./drawPictureArea";
-import { planPictureArea } from "./planPictureArea";
-import { readViewportCamera } from "./readViewportCamera";
-import { refuseCamera } from "./refuseCamera";
-import { releaseViewer } from "./releaseViewer";
-import { runViewerMount } from "./runViewerMount";
+import { mountDisplay } from "./mountDisplay";
 
 /**
  * Mount a WebGL viewer on a canvas and run its frame loop on the browser's
@@ -40,62 +27,5 @@ export function mountViewer(
     antialias: options?.antialias ?? true,
     preserveDrawingBuffer: options?.preserveDrawingBuffer ?? false,
   });
-  AutoMovieRenderSceneOrder.sortByDepth(renderer);
-  try {
-    const viewed: AutoMovieViewerDisplay.IViewportCamera =
-      readViewportCamera(given);
-    const { camera }: typeof viewed = viewed;
-    const follow: ReturnType<typeof createViewportFollower> =
-      createViewportFollower({ renderer, camera: viewed });
-    let told: string | null = null;
-    return {
-      renderer,
-      ...runViewerMount({
-        canvas,
-        scene,
-        camera,
-        onFrame,
-        options,
-        follow: (): ReturnType<typeof follow> =>
-          follow({
-            width: canvas.clientWidth,
-            height: canvas.clientHeight,
-            pixelRatio: options?.pixelRatio ?? window.devicePixelRatio,
-          }),
-        render: (): boolean => {
-          // The camera may hang on something outside the scene.
-          AutoMovieRenderInspectionCamera.updatePlacement(camera);
-          const refusal: string | null = refuseCamera(camera);
-          if (refusal !== null && options?.onRefused === undefined)
-            throw new Error(refusal);
-          if (refusal !== told) options?.onRefused?.(refusal);
-          told = refusal;
-          if (refusal !== null) return false;
-          AutoMovieRenderSceneRenderMode.guardRetirement(scene);
-          drawPictureArea(
-            renderer,
-            planPictureArea(viewed, canvas.clientWidth, canvas.clientHeight),
-            (): void => AutoMovieRenderStyle.draw(renderer, scene, camera),
-          );
-          return true;
-        },
-        release: (stopLoop: () => void): void =>
-          releaseViewer(renderer, scene, stopLoop),
-        frames: {
-          request: (frame: (nowMs: number) => void): number =>
-            requestAnimationFrame(frame),
-          cancel: (id: number): void => cancelAnimationFrame(id),
-        },
-      }),
-    };
-  } catch (error) {
-    AutoMovieRenderSceneRenderMode.restoreState(
-      [
-        (): void => {
-          AutoMovieRenderSceneResource.releaseRenderer(renderer);
-        },
-      ],
-      { error },
-    );
-  }
+  return mountDisplay(renderer, canvas, scene, given, onFrame, options);
 }

@@ -136,7 +136,11 @@ export function prepareHumanJawTargets(
   }
 
   function mapPoint(map: IMap, from: readonly number[], out: number[]): void {
-    const result: IAutoMovieVector3 = map({ x: from[0]!, y: from[1]!, z: from[2]! });
+    const result: IAutoMovieVector3 = map({
+      x: from[0]!,
+      y: from[1]!,
+      z: from[2]!,
+    });
     out[0] = result.x;
     out[1] = result.y;
     out[2] = result.z;
@@ -146,7 +150,11 @@ export function prepareHumanJawTargets(
   // themselves share mapPoint without an extra closure for each direction.
   function placement(map: IMap): IPlacement {
     if (track) ++placementCallbacks;
-    return (point: readonly number[], out: number[]): void => mapPoint(map, point, out);
+    return (point: readonly number[], out: number[]): void => mapPoint(
+      map,
+      point,
+      out,
+    );
   }
 
   const { jaw, positions, jawWeights, onSubStage }: typeof input = input;
@@ -245,7 +253,9 @@ export function prepareHumanJawTargets(
         const from: Float64Array | undefined = support[v] ? posed : undefined;
         for (let k: number = 0; k < 3; ++k) {
           const j: number = 3 * v + k;
-          const turned: number = from === undefined ? 0 : from[j]! - positions[j]!;
+          const turned: number = from === undefined
+            ? 0
+            : from[j]! - positions[j]!;
           load[3 * row[e]! + k]! += weight[e]! * (turned + soft[j]!);
         }
       }
@@ -272,11 +282,18 @@ export function prepareHumanJawTargets(
     const rotation: IAutoMovieQuaternion = { x: qx, y: qy, z: qz, w: qw };
     const [x, y, z]: readonly number[] = pivot;
     const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-      rotation, { x: x!, y: y!, z: z! },
+      rotation,
+      { x: x!, y: y!, z: z! },
     );
     /** The turn about the joint with a slide after it. */
-    const slid = ([dx, dy, dz]: typeof channel.residual): IAutoMovieRigidTransform => ({
-      position: { x: x! - turned.x + dx, y: y! - turned.y + dy, z: z! - turned.z + dz },
+    const slid = (
+      [dx, dy, dz]: typeof channel.residual,
+    ): IAutoMovieRigidTransform => ({
+      position: {
+        x: x! - turned.x + dx,
+        y: y! - turned.y + dy,
+        z: z! - turned.z + dz,
+      },
       rotation,
     });
     const turn: IAutoMovieRigidTransform = slid([0, 0, 0]);
@@ -292,8 +309,12 @@ export function prepareHumanJawTargets(
         : prepareBlend(slide, AutoMovieGeometryRigidTransform.preparePoint);
     // The lip path adds its vertices to the common ones, so it comes before the list of them.
     const lip: ReturnType<ReturnType<typeof prepareHumanLipOpening>> | undefined =
-      channel === open && mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
-        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot, lipSides)(channel)
+      channel === open && mouth && lipContact && rimSides?.some((
+        side: number,
+      ): boolean => side !== 0)
+        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot, lipSides)(
+            channel,
+          )
         : undefined;
     const whole: boolean = channel === open || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);

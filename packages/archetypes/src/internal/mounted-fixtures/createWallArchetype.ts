@@ -2,10 +2,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { quantity } from "../authored-measures/quantity";
-import { roundedPanel } from "../table-geometry/roundedPanel";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
+import { slabForm } from "../detail-forms/slabForm";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 import { WALL_FORMS } from "./WALL_FORMS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
@@ -141,14 +140,26 @@ export function createWallArchetype(
         : { outcome: { fracture: { dimension: "fractureEnergy" } as const } }),
     },
   };
-  // A coursed wall has individually breakable cells, no single rigid slab.
-  if (params.detail !== "high" || breach !== undefined) return model;
-  const dim = quantity<AutoMovieArchetypeWall.Dimension>;
+  if (params.detail !== "high") return model;
+  // A formed concrete slab has a shallow reveal under the coping. Keep the
+  // full thickness of the top where a hand or a seated figure bears on it.
   return Detail.apply(model, {
     detail: params.detail,
     drawings: [{
       part: "wall",
-      form: roundedPanel(dim("length"), dim("height"), dim("thickness"), 0.08),
+      // Every block of a coursed wall has its own chipped corners, for each may break away alone.
+      form: breach === undefined
+        ? slabForm("y", [
+            [-1, -0.96], [-0.994, -1], [0.994, -1], [1, -0.96],
+            [1, 0.96], [0.994, 1], [-0.994, 1], [-1, 0.96],
+          ], [
+            [0, 1, 1], [0.89, 1, 1], [0.898, 0.96, 0.996],
+            [0.917, 0.96, 0.996], [0.925, 1, 1], [1, 1, 1],
+          ])
+        : { type: "truncate", share: CHIP },
     }],
   });
 }
+
+/** What a chipped corner takes from each end of a masonry block's edges, by the edge. A design choice. */
+const CHIP = 0.06;

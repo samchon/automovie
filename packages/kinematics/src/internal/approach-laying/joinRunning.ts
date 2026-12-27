@@ -5,9 +5,9 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-import { chainCurves } from "../least-work/chainCurves";
-import { cutCurve } from "../least-work/cutCurve";
+import { coverTime } from "../curve-writing/coverTime";
 import { standCurve } from "../curve-writing/standCurve";
+import { chainCurves } from "../least-work/chainCurves";
 import { findPieces } from "../pose-joining/findPieces";
 
 /**
@@ -52,9 +52,7 @@ export function joinRunning(
     curves: readonly (IAutoMovieStagedCurve | null)[],
   ): IAutoMovieStagedCurve | null => {
     const parts: readonly IAutoMovieStagedCurve[] = curves.flatMap(
-      (curve, index) => (curve
-        ? [cutCurve(curve, spans[index]!.start, spans[index]!.end)]
-        : []),
+      (curve, index) => (curve ? [coverTime(curve, spans[index]!)] : []),
     );
     if (parts.length === 0) return null;
     return chainCurves(
@@ -73,7 +71,7 @@ export function joinRunning(
         )?.[kind];
         const span: IAutoMovieMotionInterval = spans[index]!;
         return curve
-          ? [cutCurve(curve, Math.max(span.start, curve.times[0]!), span.end)]
+          ? [coverTime(curve, { start: Math.max(span.start, curve.times[0]!), end: span.end })]
           : [];
       },
     );

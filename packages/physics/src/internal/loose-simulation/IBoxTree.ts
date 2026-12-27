@@ -20,4 +20,7 @@ export interface IBoxTree {
 
   /** How many boxes a leaf holds. 0 for a branch. */
   readonly counts: Int32Array;
+
+  /** Greatest number of the boxes below each node. */
+  readonly lasts: Int32Array;
 }

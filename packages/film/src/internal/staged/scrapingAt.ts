@@ -23,7 +23,9 @@ export function scrapingAt(
   if (side.type === "derived" || side.body === -1) return undefined;
   const { rig } = motion.bodies[side.body]!;
   const state: IAutoMovieStagedSampleBody = sample.bodies[side.body]!;
-  return state.type === "absent" || !rig.rig.materials?.some(({ scraping }): boolean => scraping !== undefined)
+  return state.type === "absent" || !rig.rig.materials?.some((
+    { scraping },
+  ): boolean => scraping !== undefined)
     ? undefined
     : matterAt(rig, state, side.site, point)?.scraping;
 }

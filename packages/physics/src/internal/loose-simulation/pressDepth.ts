@@ -1,6 +1,9 @@
+import { AutoMovieGeometryIllinois } from "@automovie/geometry";
+
 import type { ILooseRule } from "./ILooseRule";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
+import { prepareLayers } from "./prepareLayers";
 import { pressMatter } from "./pressMatter";
 import { readRunOut } from "./readRunOut";
 
@@ -29,12 +32,16 @@ export function pressDepth(
 ): number {
   if (!(depth > 0)) return 0;
   if (!isSoft(rule)) return light > 0 ? depth / light : 0;
+  const layers: ReturnType<typeof prepareLayers> | undefined = rule.layers.length > 0
+    ? prepareLayers(rule.layers)
+    : undefined;
   function press(own: number): number {
     const { force, give, first } = pressMatter(
       rule,
       firm,
       { area, part: 1 },
       own,
+      layers,
     );
     if (!(force > 0)) return 0;
     const late: number = light > 0
@@ -50,14 +57,19 @@ export function pressDepth(
     ).press;
   }
   if (light === 0) return press(depth);
-  let [low, high]: [number, number] = [0, depth];
-  for (let k: number = 0; k < HALVES; ++k) {
-    const middle: number = (low + high) / 2;
-    if (press(middle) * light > depth - middle) high = middle;
-    else low = middle;
-  }
-  return (depth - (low + high) / 2) / light;
+  // What a depth lacks here changes at least as fast as the depth itself, so it bounds the error of the depth.
+  const left: number | null = AutoMovieGeometryIllinois.root(
+    (own) => (own > 0 ? press(own) * light : 0) - (depth - own),
+    0,
+    depth,
+    SHARE * depth,
+    ROUNDS,
+  );
+  return (depth - (left ?? depth)) / light;
 }
 
-/** Halvings after which a depth is known to a millionth of itself. */
-const HALVES: number = 20;
+/** Part of itself to which a depth is known. */
+const SHARE: number = 1 / 1_048_576;
+
+/** Most readings of the push. A push that rises evenly or bends is found within some ten. */
+const ROUNDS: number = 64;

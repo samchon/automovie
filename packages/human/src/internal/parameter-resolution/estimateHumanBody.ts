@@ -56,10 +56,12 @@ export function estimateHumanBody(
     selected,
     inferenceWarnings,
   );
-  if (errors.length !== 0) return { success: false, value, errors };
   const warnings: IAutoMovieHumanError[] = [
     ...noteUnusualHumanMeasures(observed, covariates, path),
     ...inferenceWarnings,
   ];
-  return { success: true, value, ...(warnings.length ? { warnings } : {}) };
+  const result = { value, ...(warnings.length ? { warnings } : {}) };
+  return errors.length
+    ? { success: false, ...result, errors }
+    : { success: true, ...result };
 }

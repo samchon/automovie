@@ -108,8 +108,14 @@ export function findMotionCandidatePairs(
 
   // Sort each distinct first path once, then only its own partners.
   const pairs: (readonly [string, string])[] = [];
-  for (const left of [...partners.keys()].sort(AutoMovieGeometryText.compareCodeUnits))
-    for (const right of partners.get(left)!.sort(AutoMovieGeometryText.compareCodeUnits))
+  for (
+    const left of
+    [...partners.keys()].sort(AutoMovieGeometryText.compareCodeUnits)
+  )
+    for (
+      const right of
+      partners.get(left)!.sort(AutoMovieGeometryText.compareCodeUnits)
+    )
       pairs.push([left, right]);
   return pairs;
 }

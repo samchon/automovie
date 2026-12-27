@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModelOutput, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieRigJoint, IAutoMovieStagedSamplePresent } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
@@ -33,7 +34,7 @@ function hinge(child: string, parent: string, y: number, rest: number = 0): IAut
 /** The quaternion of a turn about x. */
 function bent(degrees: number): [number, number, number, number] {
   const half: number = degrees * Math.PI / 360;
-  return [Math.sin(half), 0, 0, Math.cos(half)];
+  return [AutoMovieGeometryMath.sin(half), 0, 0, AutoMovieGeometryMath.cos(half)];
 }
 
 function at(x: number, y: number, z: number): IAutoMovieRigidTransform {
@@ -280,7 +281,7 @@ describe("bindStagedBody", (): void => {
       write(sample([0, 0, 0, 0, 0, 0, 1, 0, 1, 0, ...bent(angle)], [angle]));
       near(arm!, [0, 1, 0], bent(angle), 1e-9);
       const [turn] = [angle * Math.PI / 180];
-      near(watch!, [0, 1 + 0.5 * Math.cos(turn!), 0.5 * Math.sin(turn!)], bent(angle), 1e-9);
+      near(watch!, [0, 1 + 0.5 * AutoMovieGeometryMath.cos(turn!), 0.5 * AutoMovieGeometryMath.sin(turn!)], bent(angle), 1e-9);
     }
     // A link that came off is drawn where the sample has it.
     write(sample([0, 0, 0, 0, 0, 0, 1, 4, 0, 2, ...bent(90)], [0]));

@@ -15,14 +15,25 @@ import { lineMesh } from "./lineMesh";
 import { lineSection } from "./lineSection";
 
 /** The form of a line at rest. A bent one weighs what its straight pieces weigh together. */
-export function lineForm(line: IAutoMovieCompiledModel.ILine, { points, bars: path = points, across }: IResolvedLine): IModelForm {
+export function lineForm(
+  line: IAutoMovieCompiledModel.ILine,
+  { points, bars: path = points, across }: IResolvedLine,
+): IModelForm {
   const { section, radius } = line;
   const bars: IModelForm[] = [];
   for (let i: number = 1; i < path.length; ++i) {
     const [from, to] = [path[i - 1]!, path[i]!];
-    bars.push(section
-      ? betweenForm(from, to, { width: section.width, depth: section.thickness }, false, across!)
-      : betweenForm(from, to, radius!));
+    bars.push(
+      section
+        ? betweenForm(
+            from,
+            to,
+            { width: section.width, depth: section.thickness },
+            false,
+            across!,
+          )
+        : betweenForm(from, to, radius!),
+    );
   }
   if (bars.length === 1 && points.length === 2) return bars[0]!;
   const volume: number = bars.reduce((sum, bar) => sum + bar.volume, 0);
@@ -43,7 +54,10 @@ export function lineForm(line: IAutoMovieCompiledModel.ILine, { points, bars: pa
     preparePhysicalInertiaTensor(weighed)(weighed, centroid),
   );
   return {
-    geometry: { type: "mesh", mesh: lineMesh(points, lineSection(line, across)) },
+    geometry: {
+      type: "mesh",
+      mesh: lineMesh(points, lineSection(line, across)),
+    },
     frame: identity(),
     volume,
     centroid,

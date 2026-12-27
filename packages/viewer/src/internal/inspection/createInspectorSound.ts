@@ -1,4 +1,5 @@
 import type { IAutoMovieMixFilmSound } from "@automovie/interface";
+import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
@@ -49,6 +50,7 @@ export function createInspectorSound(
     try {
       context ??= props.open();
       const mixed: IInspectorSoundtrack = await props.mix();
+      if (disposed) return;
       const buffer: AudioBuffer = await context.decodeAudioData(
         mixed.wav.slice().buffer,
       );
@@ -135,10 +137,18 @@ export function createInspectorSound(
     dispose: (): void => {
       if (disposed) return;
       disposed = true;
-      silence();
-      source?.dispose();
+      ++generation;
+      phase = "silent";
+      const owned: typeof source = source;
       source = undefined;
-      void context?.close();
+      AutoMovieRenderSceneRenderMode.restoreState([
+        // The source silences itself before it releases what it mixed.
+        (): void => owned?.dispose(),
+        (): void => {
+          // A device that a page or a browser has closed before refuses again.
+          void context?.close().catch((): void => {});
+        },
+      ]);
     },
   };
 }

@@ -9,10 +9,13 @@ import type {
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
 import { BELT_BUCKLE } from "../../../internal/accessory-wearable/BELT_BUCKLE";
 import { BELT_COLORS } from "../../../internal/accessory-wearable/BELT_COLORS";
+import { BELT_DRESS } from "../../../internal/accessory-wearable/BELT_DRESS";
 import { BELT_LAP } from "../../../internal/accessory-wearable/BELT_LAP";
 import { BELT_LOOP } from "../../../internal/accessory-wearable/BELT_LOOP";
 import { BELT_TONGUE } from "../../../internal/accessory-wearable/BELT_TONGUE";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a belt with a buckle, which lies open and closes round a waist.
@@ -26,7 +29,8 @@ export namespace AutoMovieArchetypeAccessoryWearable {
    *
    * With a stated `waist` its channel `closed` from 0 to 1 bends the strap round that
    * waist and puts the tongue through the buckle. The waist then lies below the
-   * buckle with its axis along Z, its front toward `+Y`.
+   * buckle with its axis along Z, its front toward `+Y`. Use `detail: "high"` to show
+   * the polished edges of the buckle's frame and of the keeper.
    *
    * @param params Source location, optional scene ID and the authored dimensions.
    * @param seed Optional seed recorded with the draw.
@@ -39,7 +43,8 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     AutoMovieArchetypeAccessoryWearable.Affordance,
     AutoMovieArchetypeAccessoryWearable.Dimension
   > {
-    return createBelt(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createBelt(own, seed), detail, BELT_DRESS);
   }
 
   /**
@@ -139,7 +144,8 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   export const BUCKLE: Readonly<IBuckle> = BELT_BUCKLE;
 
   /** A belt's parameters. How far its pin turns up from the frame is `pinTravel`. */
-  export interface IParams extends Record<StrapDimension, number> {
+  export interface IParams
+    extends Record<StrapDimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

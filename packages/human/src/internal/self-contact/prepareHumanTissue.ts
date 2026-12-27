@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieVector3,
@@ -38,7 +41,9 @@ export function prepareHumanTissue(
   const joints: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     prepared.restBones.map(({ bone, worldPosition }) => [bone, worldPosition]),
   );
-  const parents: ReadonlyMap<string, string | null> = listLinkParents(prepared.model.rig!.rig);
+  const parents: ReadonlyMap<string, string | null> = listLinkParents(
+    prepared.model.rig!.rig,
+  );
   const hard: ReadonlySet<string> = new Set(
     prepared.mouthMeshes
       .filter(({ material }): boolean => material === "human.enamel")
@@ -81,13 +86,22 @@ export function prepareHumanTissue(
       ? []
       : [...parents].flatMap(([link, parent]) => {
           const at: IAutoMovieVector3 | undefined = joints.get(link);
-          return parent === region && humanBoneForm(link) && at !== undefined ? [at] : [];
+          return parent === region && humanBoneForm(link) && at !== undefined
+            ? [at]
+            : [];
         });
-    const line: ILine = { from, to: V.mean(riding.length === 0 ? skin : riding) };
-    return { ...line, bone: form.bone, moved: movedOf(form.toward, line, skin) };
+    const line: ILine = {
+      from,
+      to: V.mean(riding.length === 0 ? skin : riding),
+    };
+    return {
+      ...line,
+      bone: form.bone,
+      moved: movedOf(form.toward, line, skin),
+    };
   }
 
-  /** The bone's way from the line of the joints. A person at rest faces `+Z`, with the left at `+X`. */
+  /** Prepared skin faces +X and has its right at +Z. */
   function movedOf(
     toward: IHumanBoneForm.IToward | undefined,
     line: ILine,
@@ -98,9 +112,13 @@ export function prepareHumanTissue(
       skin.reduce((sum, at) => sum + V.distance(at, nearest(line, at)), 0) /
       skin.length;
     const angle: number = (toward.direction * Math.PI) / 180;
-    const outer: number = line.from.x < 0 ? -1 : 1;
+    const outer: number = line.from.z < 0 ? -1 : 1;
     return V.scale(
-      { x: outer * Math.cos(angle), y: 0, z: Math.sin(angle) },
+      {
+        x: AutoMovieGeometryMath.sin(angle),
+        y: 0,
+        z: outer * AutoMovieGeometryMath.cos(angle),
+      },
       toward.share * radius,
     );
   }

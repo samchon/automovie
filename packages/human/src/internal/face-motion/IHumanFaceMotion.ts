@@ -23,6 +23,12 @@ export interface IHumanFaceMotion {
 
   /** The way of each lid over the globe, for a motion that carries the lids. */
   readonly lids?: IHumanFaceMotion.ILids;
+
+  /**
+   * The motion of the same eye before which the way of the lids gives way, for a muscle that rests while
+   * its opponent acts. The more of that one, the less of this one, and none at its full strength.
+   */
+  readonly yields?: string;
 }
 export namespace IHumanFaceMotion {
   /** A shift for each place that a motion states. */

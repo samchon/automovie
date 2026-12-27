@@ -19,14 +19,22 @@ export function findStaging(
     id,
     scope,
   );
-  if (member) return { success: true, value: readStaging(member, includeReport) };
+  if (member)
+    return { success: true, value: readStaging(member, includeReport) };
   return {
     success: false,
     value: null,
     errors: [
       {
-        domain: "compiler", producer, kind: "reference", severity: "error",
-        segments: [], path: "", sources: [], iterations: [], value: id,
+        domain: "compiler",
+        producer,
+        kind: "reference",
+        severity: "error",
+        segments: [],
+        path: "",
+        sources: [],
+        iterations: [],
+        value: id,
         expected: "One declared staging",
         reason: "The selected staging is absent in this scope.",
         fix: "Choose a declared id in the selected scope or supply the missing declaration.",

@@ -83,7 +83,10 @@ export function boundCoveredRegions(
     while (ring.length > 1 && !apart(ring[0]!, ring.at(-1)!)) ring.pop();
     for (const piece of partPinchedRing(ring)) {
       const area: number = measureDoubledPlanarArea(piece);
-      if (piece.length < 3 || Math.abs(area) <= flatDoubledArea(piece, "x", "y"))
+      if (
+        piece.length < 3 ||
+        Math.abs(area) <= flatDoubledArea(piece, "x", "y")
+      )
         continue;
       if (area > 0) outers.push({ ring: piece, area });
       else holes.push(piece);
@@ -134,7 +137,9 @@ function partRepeatedCorners(walk: IRegionPoint[]): IRegionPoint[][] {
 }
 
 /** Part a rounded ring that returns within rounding to an earlier corner into separate rings. */
-function partPinchedRing(ring: readonly IAutoMovieVector2[]): IAutoMovieVector2[][] {
+function partPinchedRing(
+  ring: readonly IAutoMovieVector2[],
+): IAutoMovieVector2[][] {
   const rings: IAutoMovieVector2[][] = [];
   const open: IAutoMovieVector2[] = [];
   for (const corner of ring) {

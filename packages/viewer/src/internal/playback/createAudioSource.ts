@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import type { IAutoMovieViewerAudioCue } from "../../audio/IAutoMovieViewerAudioCue";
@@ -30,13 +30,9 @@ export function createAudioSource(
   let origin: number = 0;
   let started: boolean = false;
   let stop: AutoMovieViewerAudio.Stop | null = null;
-  let compiler: AutoMovieCompiler | undefined;
+  let pending: ICachedLoop<Promise<AudioBuffer>> | null = null;
   let cachedLoop: ICachedLoop | null = null;
   let disposed: boolean = false;
-
-  function ownCompiler(): AutoMovieCompiler {
-    return (compiler ??= new AutoMovieCompiler());
-  }
 
   function pause(): void {
     ++generation;
@@ -51,10 +47,8 @@ export function createAudioSource(
     try {
       pause();
     } finally {
+      pending = null;
       cachedLoop = null;
-      const owned: AutoMovieCompiler | undefined = compiler;
-      compiler = undefined;
-      owned?.close();
     }
   }
 
@@ -78,13 +72,11 @@ export function createAudioSource(
         source.stop();
       } catch {
         // A source that never started or already ended has nothing to stop.
-      } finally {
-        try {
-          source.disconnect();
-        } finally {
-          panner?.disconnect();
-        }
       }
+      AutoMovieRenderSceneRenderMode.restoreState([
+        (): void => source.disconnect(),
+        (): void => panner?.disconnect(),
+      ]);
     }
     try {
       source.buffer = buffer;
@@ -102,8 +94,7 @@ export function createAudioSource(
       started = true;
       stop = cleanup;
     } catch (error) {
-      cleanup();
-      throw error;
+      AutoMovieRenderSceneRenderMode.restoreState([cleanup], { error });
     }
   }
 
@@ -136,39 +127,48 @@ export function createAudioSource(
         );
         return;
       }
-      let buffer: AudioBuffer;
-      if (
-        cachedLoop !== null &&
-        Object.is(cachedLoop.start, loop.start) &&
-        Object.is(cachedLoop.end, loop.end) &&
-        Object.is(cachedLoop.rate, rate)
-      ) {
-        buffer = cachedLoop.buffer;
-        if (cachedLoop.findings.length > 0)
-          request.report?.(cachedLoop.findings);
-        if (own !== generation || disposed) return;
-      } else {
-        const findings: AutoMovieViewerAudio.IFinding[] = [];
-        buffer = await renderAudioLoop({
-          ...{ decoded, cues, rate, loop, clock: request.clock },
-          sampleRate: context.sampleRate,
-          compiler: ownCompiler(),
-          report: (items: readonly AutoMovieViewerAudio.IFinding[]): void =>
-            void findings.push(...items),
-        });
-        if (own !== generation || disposed) return;
-        cachedLoop = {
-          start: loop.start,
-          end: loop.end,
-          rate,
-          buffer,
-          findings,
-        };
-        if (findings.length > 0) request.report?.(findings);
-        if (own !== generation || disposed) return;
+      const matches = (
+        item: AutoMovieViewerTransport.IRange & { readonly rate: number },
+      ): boolean =>
+        Object.is(item.start, loop.start) &&
+        Object.is(item.end, loop.end) &&
+        Object.is(item.rate, rate);
+      let reading: ICachedLoop;
+      if (cachedLoop && matches(cachedLoop)) reading = cachedLoop;
+      else {
+        let work = pending;
+        if (!work || !matches(work)) {
+          const findings: AutoMovieViewerAudio.IFinding[] = [];
+          work = {
+            start: loop.start,
+            end: loop.end,
+            rate,
+            findings,
+            buffer: renderAudioLoop({
+              ...{ decoded, cues, rate, loop, clock: request.clock },
+              sampleRate: context.sampleRate,
+              report: (
+                items: readonly AutoMovieViewerAudio.IFinding[],
+              ): void => {
+                for (const item of items) findings.push(item);
+              },
+            }),
+          };
+          pending = work;
+        }
+        try {
+          const buffer = await work.buffer;
+          if (own !== generation || disposed) return;
+          reading = { ...work, buffer };
+          cachedLoop = reading;
+        } finally {
+          if (pending === work) pending = null;
+        }
       }
+      if (reading.findings.length > 0) request.report?.(reading.findings);
+      if (own !== generation || disposed) return;
       startLoopSource(
-        buffer,
+        reading.buffer,
         0,
         (loop.end - loop.start) / rate,
         (seconds - loop.start) / rate,
@@ -181,22 +181,19 @@ export function createAudioSource(
       started = true;
       return;
     }
-    const playing: ReturnType<typeof playAudioCues> = playAudioCues(
-      {
-        ...{ context, decoded, cues },
-        at: origin,
-        clock: {
-          clock: request.clock ?? cues[0]!.clock,
-          interval: [Math.min(0, seconds), OPEN_ONCE_END],
-          second: seconds,
-          grid: null,
-          rate,
-          mode: "once",
-          playing: true,
-        },
+    const playing: ReturnType<typeof playAudioCues> = playAudioCues({
+      ...{ context, decoded, cues },
+      at: origin,
+      clock: {
+        clock: request.clock ?? cues[0]!.clock,
+        interval: [Math.min(0, seconds), OPEN_ONCE_END],
+        second: seconds,
+        grid: null,
+        rate,
+        mode: "once",
+        playing: true,
       },
-      ownCompiler(),
-    );
+    });
     stop = playing.value;
     started = true;
     const findings: readonly AutoMovieViewerAudio.IFinding[] = [
@@ -207,8 +204,7 @@ export function createAudioSource(
       try {
         request.report?.(findings);
       } catch (error) {
-        pause();
-        throw error;
+        AutoMovieRenderSceneRenderMode.restoreState([pause], { error });
       }
     }
   }
@@ -224,11 +220,11 @@ export function createAudioSource(
   };
 }
 
-interface ICachedLoop {
+interface ICachedLoop<BufferType = AudioBuffer> {
   readonly start: number;
   readonly end: number;
   readonly rate: number;
-  readonly buffer: AudioBuffer;
+  readonly buffer: BufferType;
   readonly findings: readonly AutoMovieViewerAudio.IFinding[];
 }
 
@@ -253,10 +249,7 @@ function nativeLoop(
 ): INativeLoop | null {
   if (cues.length !== 1 || rate !== 1) return null;
   if (
-    !Number.isFinite(loop.start) ||
-    !Number.isFinite(loop.end) ||
     loop.end <= loop.start ||
-    !Number.isFinite(seconds) ||
     seconds < loop.start ||
     seconds >= loop.end
   )
@@ -264,18 +257,11 @@ function nativeLoop(
   const cue: IAutoMovieViewerAudioCue = cues[0]!;
   if (clock !== undefined && cue.clock !== clock) return null;
   if (cue.rate !== 1 || cue.gain !== 1 || cue.pan !== 0) return null;
-  if (
-    !Number.isFinite(cue.start) ||
-    !Number.isFinite(cue.offset) ||
-    (cue.duration !== null && !Number.isFinite(cue.duration))
-  )
-    return null;
   const entry: AutoMovieViewerAudio.IDecoded | undefined = decoded[cue.asset];
   if (
     entry === undefined ||
     entry.digest !== cue.digest ||
-    !Number.isFinite(entry.buffer.duration) ||
-    !(entry.buffer.duration > 0)
+    entry.buffer.duration <= 0
   )
     return null;
   if (

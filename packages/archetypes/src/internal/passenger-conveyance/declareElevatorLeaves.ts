@@ -8,11 +8,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 import { elevatorLeaves } from "./elevatorLeaves";
 import { rearElevatorLeaf } from "./rearElevatorLeaf";
-
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-type Leaf = AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf;
 
 /**
  * The leaves of a lift's door, closed, each sliding to its own side until it clears
@@ -35,21 +33,37 @@ export function declareElevatorLeaves(
   joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Leaf>, Dimension>[];
 } {
   const door = quantity<Dimension>("door");
-  const rows = elevatorLeaves(leaves).map((each) => ({ ...each, id: out === 1 ? each.id : rearElevatorLeaf(each.id) }));
+  const rows = elevatorLeaves(leaves).map((each) => ({
+    ...each,
+    id: out === 1 ? each.id : rearElevatorLeaf(each.id),
+  }));
   return {
-    rows: rows.map(({ id, from, width, layer }): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
-      id: `${id}-leaf`,
-      size: [scaled(width, door), quantity("doorHeight"), leaf],
-      on: {
-        part: null,
-        offset: {
-          x: sum(scaled(from, door), aside),
-          z: layer === 0 ? face.z : sum(face.z, scaled(layer * face.into, sum(leaf, quantity<Dimension>("leafGap")))),
+    rows: rows.map(
+      (
+        { id, from, width, layer },
+      ): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
+        id: `${id}-leaf`,
+        size: [scaled(width, door), quantity("doorHeight"), leaf],
+        on: {
+          part: null,
+          offset: {
+            x: sum(scaled(from, door), aside),
+            z: layer === 0
+              ? face.z
+              : sum(
+                  face.z,
+                  scaled(
+                    layer * face.into,
+                    sum(leaf, quantity<Dimension>("leafGap")),
+                  ),
+                ),
+          },
         },
-      },
-      by: { x: "min", y: "min", z: face.into === 1 ? "min" : "max" },
-      color,
-    })),
+        by: { x: "min", y: "min", z: face.into === 1 ? "min" : "max" },
+        color,
+        roughness: ELEVATOR_ROUGHNESS.doors,
+      }),
+    ),
     joints: rows.map(({ id, sign, travel }) => ({
       id,
       kind: "slider",
@@ -67,3 +81,6 @@ export function declareElevatorLeaves(
     })),
   };
 }
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+
+type Leaf = AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf;

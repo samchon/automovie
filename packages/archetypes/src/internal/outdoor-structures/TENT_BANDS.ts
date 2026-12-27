@@ -39,7 +39,10 @@ export const TENT_BANDS: Readonly<
     innerHeight: AutoMovieArchetypeBand.metres(
       0.97 * 1.75,
       1.75,
-      noted(TENT_DRAWING, "the upper half of the tolerance is left out, where the doorway would cut the inner roof of a tent at its least height"),
+      noted(
+        TENT_DRAWING,
+        "the upper half of the tolerance is left out, where the doorway would cut the inner roof of a tent at its least height",
+      ),
     ),
     mass: AutoMovieArchetypeBand.of("kg", 49, 53, TENT_UNHCR),
   },

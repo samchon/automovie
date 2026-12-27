@@ -424,7 +424,7 @@ Options, root and environment come from the caller; the checkpoint identity cove
 
 ## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
 
-`internal/render/renderProduction.ts` keeps the video result and adds host or checkpoint cleanup failures as findings. If rendering throws, the combined error retains it as the cause. The video publication step reports where any previous film or guides await recovery. Interrupt handling remains unverified. Accept and propagate an abort signal.
+`internal/render/finishRender.ts` keeps the result of a film or a draft and adds the failures of its cleanup as findings. If rendering throws, the combined error retains it as the cause. The video publication step reports where any previous film or guides await recovery. Interrupt handling remains unverified. Accept and propagate an abort signal.
 
 - satisfied: false
 
@@ -436,7 +436,7 @@ Options, root and environment come from the caller; the checkpoint identity cove
 
 ## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
 
-`src/render/AutoMovieHostRender.test.ts` calls `AutoMovieHostRender.render` for a published film with a failing host close and for a render+close dual failure; public tests for a layer and a draft remain. Repair: add public tests for a layer and a draft.
+`src/internal/render/finishRender.test.ts` checks that a film and a draft keep their result and release everything when a release or the render fails. No test calls `AutoMovieHostRender.render` itself. Repair: add public tests for a film, a layer and a draft.
 
 - satisfied: false
 

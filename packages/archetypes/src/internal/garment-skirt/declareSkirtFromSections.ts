@@ -7,7 +7,6 @@ import type {
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
-import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { declareSkirt } from "./declareSkirt";
@@ -98,11 +97,6 @@ export function declareSkirtFromSections(
     [
       ...sectionLimits("waist", waist),
       ...sectionLimits("hip", hip),
-      ...GARMENT_QUARTERS.flatMap((name) =>
-        garmentLimits(name, style[name], ["waistEase", "hipEase"], {
-          reason: "an ease is a finite length",
-        }),
-      ),
       ...profile.flatMap(({ section, path, id }): IAutoMovieGarmentLimit[] => [
         {
           path: `${path}.section`,

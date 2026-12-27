@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanPlacedSkinMark,
@@ -6,27 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlacedSkinMark } from "./IHumanPlacedSkinMark";
-
-/** Skin that marks are put on. */
-interface ISkin {
-  /** Rest positions, metres. */
-  readonly positions: ArrayLike<number>;
-
-  /** Corners of the triangles, three per triangle, outward by the right hand. */
-  readonly corners: ArrayLike<number>;
-
-  /** Joints at rest. */
-  readonly bones: readonly IAutoMovieResolvedBone[];
-
-  /** One per triangle that no mark reaches. */
-  readonly closed: Uint8Array;
-}
-
-/** A ray from the skeleton. */
-interface IRay {
-  readonly origin: AutoMovieVector3Tuple;
-  readonly direction: AutoMovieVector3Tuple;
-}
 
 /**
  * Find the skin under stated places.
@@ -67,17 +47,39 @@ export function castHumanSkinMarks(
     }
     out.push({ triangle: first.triangle, weights: first.weights, diameterMm });
     if (mark.to === undefined) return;
-    const length: number = Math.hypot(...first.point.map((x: number, axis: number): number => x - last.point[axis]!));
+    const length: number = V.distance(first.point, last.point);
     const steps: number = Math.min(MOST, Math.ceil((4000 * length) / diameterMm));
     for (let k: number = 1; k < steps; ++k) {
       const direction: AutoMovieVector3Tuple | null = unit(lerp(from.direction, until.direction, k / steps));
       const hit: IHit | null = direction &&
         shoot(skin, { origin: lerp(from.origin, until.origin, k / steps), direction });
-      if (hit !== null) out.push({ triangle: hit.triangle, weights: hit.weights, diameterMm });
+      if (hit !== null)
+        out.push({ triangle: hit.triangle, weights: hit.weights, diameterMm });
     }
     out.push({ triangle: last.triangle, weights: last.weights, diameterMm });
   });
   return out;
+}
+
+/** Skin that marks are put on. */
+interface ISkin {
+  /** Rest positions, metres. */
+  readonly positions: ArrayLike<number>;
+
+  /** Corners of the triangles, three per triangle, outward by the right hand. */
+  readonly corners: ArrayLike<number>;
+
+  /** Joints at rest. */
+  readonly bones: readonly IAutoMovieResolvedBone[];
+
+  /** One per triangle that no mark reaches. */
+  readonly closed: Uint8Array;
+}
+
+/** A ray from the skeleton. */
+interface IRay {
+  readonly origin: AutoMovieVector3Tuple;
+  readonly direction: AutoMovieVector3Tuple;
 }
 
 /** Where a ray leaves the body. */
@@ -96,7 +98,11 @@ function aim(
     ? from
     : find(bones, until);
   if (next === null) return `This body has no joint ${until}.`;
-  const direction: AutoMovieVector3Tuple | null = unit([toward.x, toward.y, toward.z]);
+  const direction: AutoMovieVector3Tuple | null = unit([
+    toward.x,
+    toward.y,
+    toward.z,
+  ]);
   return direction === null
     ? "Its direction has no length."
     : {
@@ -135,19 +141,35 @@ function shoot(
     const b: number = 3 * corners[3 * t + 1]!;
     const c: number = 3 * corners[3 * t + 2]!;
     const [ux, uy, uz]: AutoMovieVector3Tuple = [
-      positions[b]! - positions[a]!, positions[b + 1]! - positions[a + 1]!, positions[b + 2]! - positions[a + 2]!,
+      positions[b]! - positions[a]!,
+      positions[b + 1]! - positions[a + 1]!,
+      positions[b + 2]! - positions[a + 2]!,
     ];
     const [vx, vy, vz]: AutoMovieVector3Tuple = [
-      positions[c]! - positions[a]!, positions[c + 1]! - positions[a + 1]!, positions[c + 2]! - positions[a + 2]!,
+      positions[c]! - positions[a]!,
+      positions[c + 1]! - positions[a + 1]!,
+      positions[c + 2]! - positions[a + 2]!,
     ];
-    const [px, py, pz]: AutoMovieVector3Tuple = [dy * vz - dz * vy, dz * vx - dx * vz, dx * vy - dy * vx];
+    const [px, py, pz]: AutoMovieVector3Tuple = [
+      dy * vz - dz * vy,
+      dz * vx - dx * vz,
+      dx * vy - dy * vx,
+    ];
     // Below zero where the outward normal agrees with the ray.
     const facing: number = ux * px + uy * py + uz * pz;
     if (facing >= 0) continue;
-    const [sx, sy, sz]: AutoMovieVector3Tuple = [ox - positions[a]!, oy - positions[a + 1]!, oz - positions[a + 2]!];
+    const [sx, sy, sz]: AutoMovieVector3Tuple = [
+      ox - positions[a]!,
+      oy - positions[a + 1]!,
+      oz - positions[a + 2]!,
+    ];
     const u: number = (sx * px + sy * py + sz * pz) / facing;
     if (u < 0 || u > 1) continue;
-    const [qx, qy, qz]: AutoMovieVector3Tuple = [sy * uz - sz * uy, sz * ux - sx * uz, sx * uy - sy * ux];
+    const [qx, qy, qz]: AutoMovieVector3Tuple = [
+      sy * uz - sz * uy,
+      sz * ux - sx * uz,
+      sx * uy - sy * ux,
+    ];
     const v: number = (dx * qx + dy * qy + dz * qz) / facing;
     if (v < 0 || u + v > 1) continue;
     const far: number = (vx * qx + vy * qy + vz * qz) / facing;
@@ -155,7 +177,8 @@ function shoot(
     near = far;
     hit = { triangle: t, weights: [1 - u - v, u, v] };
   }
-  return hit && { ...hit, point: [ox + near * dx, oy + near * dy, oz + near * dz] };
+  return hit &&
+    { ...hit, point: [ox + near * dx, oy + near * dy, oz + near * dz] };
 }
 
 function lerp(
@@ -171,7 +194,7 @@ function lerp(
 }
 
 function unit([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
-  const length: number = Math.hypot(x, y, z);
+  const length: number = V.norm([x, y, z]);
   return length > 0 && length < Infinity
     ? [x / length, y / length, z / length]
     : null;

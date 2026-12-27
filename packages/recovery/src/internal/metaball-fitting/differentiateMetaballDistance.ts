@@ -64,9 +64,11 @@ export function differentiateMetaballDistance(
     return ratio * turn + densitySlope * density;
   }
   // The derivative of 1 / R² by `a`, times R².
-  const share: number =
-    AutoMovieGeometryMath.pow(strength, -4 / 3) /
-    (3 * metaballSizeRatio(strength) ** 2);
+  const sizeRatio = metaballSizeRatio(strength);
+  const share: number = AutoMovieGeometryMath.pow(strength, -4 / 3) /
+    (3 *
+    (sizeRatio *
+    sizeRatio));
   const excess: number = strength - 1;
   return [
     ...v.map((component: number, axis: number): number =>

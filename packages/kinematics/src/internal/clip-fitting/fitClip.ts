@@ -41,9 +41,11 @@ import { keyClipPoses } from "./keyClipPoses";
 import { listClipOmissions } from "./listClipOmissions";
 import { listClipSeconds } from "./listClipSeconds";
 import { listRigChain } from "./listRigChain";
+import { listTouchLinks } from "./listTouchLinks";
 import { measureClipArrival } from "./measureClipArrival";
 import { measureClipScale } from "./measureClipScale";
 import { nameRigCoordinate } from "./nameRigCoordinate";
+import { prepareClipBody } from "./prepareClipBody";
 import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
@@ -127,30 +129,29 @@ export function fitClip(
     rested,
   );
   tell(aimed);
-  const every: readonly IClipTouch[] = prepareClipTouches(
+  const every: readonly (IClipTouch | string)[] = prepareClipTouches(
     props,
     links,
     compared,
     rested,
   );
-  const sound: readonly number[] = every.flatMap(
-    ({ ratio }, index) => (ratio > 0 && ratio < Infinity ? [index] : []),
-  );
-  tell(
-    every.flatMap(({ ratio, entry }, index) => (sound.includes(index)
-      ? []
-      : [
-          clipFinding("error", {
-            kind: "range",
-            segments: ["map", "contacts", index, "chain"],
-            value: null,
-            expected: "Two chains with a length above 0",
-            reason: `The chain of ${entry.id} has no length in the ${ratio > 0 ? "recording" : "rig"}, so the touch is left out.`,
-            fix: "Name the carrier at which the chain begins, and a site away from it.",
-          }),
-        ])),
-  );
-  const touches: readonly IClipTouch[] = sound.map((index) => every[index]!);
+  const sound: number[] = [];
+  const touches: IClipTouch[] = [];
+  every.forEach((touch, index) => {
+    if (typeof touch === "string") {
+      tell([clipFinding("error", {
+        kind: "range",
+        segments: ["map", "contacts", index, "chain"],
+        value: null,
+        expected: "Two chains with a length above 0",
+        reason: `The chain of ${props.map.contacts[index]!.id} ${touch}, so the touch is left out.`,
+        fix: "Name the carrier at which the chain begins, and a site away from it.",
+      })]);
+      return;
+    }
+    touches.push(touch);
+    sound.push(index);
+  });
   props =
     { ...props, map: { ...props.map, contacts: touches.map(({ entry }) => entry) } };
   origins =
@@ -160,9 +161,7 @@ export function fitClip(
   // What the sampling may miss counts in the lengths of the rig, and no factor is above the greatest one.
   const size: number = compareClipSizes(map, rig, links, compared, rested);
   const greatest: number = map.scale ??
-    Math.max(size, ...touches.map((
-    { ratio },
-  ) => ratio));
+    touches.reduce((most, { ratio }) => Math.max(most, ratio), size);
   const numbers: readonly IClipNumber[] = map.channels.map(
     ({ node, path, component, factor, error }) => {
       const track = clip.tracks.find(({ channel }) => channel.kind === "node" && channel.node === node && channel.path === path)!;
@@ -196,14 +195,30 @@ export function fitClip(
     { used, translation, rotation: turned, scale: sized },
   ) =>
     !used || [translation, turned, sized].every((track) => !track || track.times.length === 1 || track.interpolation === "cubicspline"));
-  // An edge that is known no better than its distance from a sample is that sample.
-  const snap = (second: number): number => first.find(({ time }) => Math.abs(time - second) < tolerance.time / 2)?.time ??
-    second;
+  // Keep the first sample strictly within half the time tolerance of the edge.
+  const snap = (second: number): number => {
+    const half: number = tolerance.time / 2;
+    let lo: number = 0;
+    let hi: number = first.length;
+    while (lo < hi) {
+      const mid: number = Math.floor((lo + hi) / 2);
+      if (second - first[mid]!.time >= half) lo = mid + 1;
+      else hi = mid;
+    }
+    const frame: IClipFrame | undefined = first[lo];
+    return frame && frame.time - second < half ? frame.time : second;
+  };
   const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
     const { when } = touch.entry;
-    const read = rated ? (second: number): Float64Array => seeAt(touch, readFrame(second, false)) : null;
+    const readTouch: ClipFrameReader | null = rated && when.type === "found"
+      ? prepareClipFrames(clip, listTouchLinks(links, touch), [])
+      : null;
+    const read = readTouch && ((second: number): Float64Array => seeAt(touch, readTouch(second, false)));
     const intervals: readonly IAutoMovieMotionInterval[] = when.type === "found"
-      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (before: number, after: number): void => {
+      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (
+        before: number,
+        after: number,
+      ): void => {
           tell([clipFinding("warning", {
             kind: "undecided",
             segments: ["map", "contacts", contact, "when"],
@@ -214,7 +229,18 @@ export function fitClip(
           })]);
         })
       : when.spans;
-    return intervals.map(({ start, end }: IAutoMovieMotionInterval): IClipSpan => ({ contact, during: { start: snap(start), end: snap(end) } }));
+    const least: number = when.type === "found" ? when.least : tolerance.time;
+    return intervals.map((during, index): IClipSpan => {
+      const { start, end } = during;
+      // Two edges closer than the clock can share a sample. Keep them distinct,
+      // including the edges on opposite sides of a short gap.
+      if (end - start < tolerance.time) return { contact, during };
+      const before = intervals[index - 1];
+      const after = intervals[index + 1];
+      const from = before && start - before.end < tolerance.time ? start : snap(start);
+      const to = after && after.start - end < tolerance.time ? end : snap(end);
+      return { contact, during: to > from && to - from >= least ? { start: from, end: to } : during };
+    });
   });
   const frames: readonly IClipFrame[] = addClipSeconds(
     readFrame,
@@ -259,12 +285,6 @@ export function fitClip(
   }));
 
   const bodies: readonly Float64Array[] = transfer.poses.map(sweep);
-  const seen: readonly (readonly IAutoMovieRigidTransform[])[] = touches.map(
-    (touch) =>
-      frames.map((frame, index) =>
-        seeRigTouch(touch, frame, bodies[index]!, scale),
-      ),
-  );
   const holding: readonly IAutoMovieDirections[] = touches.map(
     ({ entry, site }) => entry.hold ?? rig.rig.sites!.find(({ id }) => id === site)!.holds ?? {},
   );
@@ -272,7 +292,8 @@ export function fitClip(
     touches,
     spans,
     frames,
-    seen,
+    (contact, index) =>
+      seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
     holding,
   );
 
@@ -299,7 +320,11 @@ export function fitClip(
     }
     return coords;
   });
-  const markSide = (frame: number | undefined, coords: readonly number[], side: -1 | 1): void => {
+  const markSide = (
+    frame: number | undefined,
+    coords: readonly number[],
+    side: -1 | 1,
+  ): void => {
     if (frame === undefined || coords.length === 0) return;
     let mapAt: Map<number, -1 | 0 | 1> | undefined = contactSides.get(frame);
     if (mapAt === undefined) {
@@ -312,8 +337,9 @@ export function fitClip(
       else if (prev === -side) mapAt.set(c, 0);
     }
   };
-  for (const { contact, during: { start, end } } of spans) {
-    if (end <= start) continue;
+  const byContact: number[][] = touches.map(() => []);
+  for (const [index, { contact, during: { start, end } }] of spans.entries()) {
+    byContact[contact]!.push(index);
     const coords: readonly number[] = touchCoords[contact]!;
     markSide(timeToFrame.get(start), coords, 1);
     markSide(timeToFrame.get(end), coords, -1);
@@ -352,11 +378,18 @@ export function fitClip(
     moved,
     pace,
   );
-  const statements: readonly IAutoMovieStagingStatement[] = written.filter(
-    ({ id }, index) => written.findIndex((one) => one.id === id) === index,
-  );
+  const names: Set<string> = new Set();
+  const statements: IAutoMovieStagingStatement[] = [];
+  const duplicates: IAutoMovieStagingStatement[] = [];
+  for (const statement of written) {
+    if (names.has(statement.id)) duplicates.push(statement);
+    else {
+      names.add(statement.id);
+      statements.push(statement);
+    }
+  }
   tell(
-    written.filter((one) => !statements.includes(one)).map(({ id }) =>
+    duplicates.map(({ id }) =>
       clipFinding("error", {
         kind: "duplicate",
         segments: ["map"],
@@ -374,7 +407,7 @@ export function fitClip(
     gravity: scale / (pace * pace),
     error: { distance: keys.distance, angle: keys.angle, time: 0 },
     keys: keys.kept.length,
-    omitted: listClipOmissions(props, links),
+    omitted: listClipOmissions(props, links, transfer.lost),
     clipped: [...cut].sort(([one], [other]) => one - other).map(
       ([coordinate, { most, at }]) => ({
         coordinate: nameRigCoordinate(rig, coordinate),
@@ -396,20 +429,24 @@ export function fitClip(
       return most > tolerance.angle ? [{ link: id, most, at }] : [];
     }),
     contacts: touches.map((touch, contact) => {
-      const own: readonly number[] = spans.flatMap(
-        (span, index) => (span.contact === contact ? [index] : []),
-      );
-      const rows: readonly Float64Array[] = see(touch, frames);
+      const own: readonly number[] = byContact[contact]!;
       const factor: number = (touch.entry.stands ? scale : (touch.entry.scale ?? scale)) / pace;
+      let slide = 0;
+      let lift = 0;
+      let arrives = 0;
+      const height = (index: number): number => seeClipTouch(touch, frames[index]!).position.y;
+      for (const index of own) {
+        slide = Math.max(slide, holds[index]!.slide);
+        lift = Math.max(lift, holds[index]!.lift);
+        const start = timeToFrame.get(spans[index]!.during.start)!;
+        arrives = Math.max(arrives, factor * measureClipArrival(frames, height, start));
+      }
       return {
         id: touch.entry.id,
         spans: own.map((index) => spans[index]!.during),
-        slide: Math.max(0, ...own.map((index) => holds[index]!.slide)),
-        lift: Math.max(0, ...own.map((index) => holds[index]!.lift)),
-        arrives: Math.max(
-          0,
-          ...own.map((index) => factor * measureClipArrival(frames, rows, spans[index]!.during.start)),
-        ),
+        slide,
+        lift,
+        arrives,
       };
     }),
     seam: clip.loop === "repeat"
@@ -434,9 +471,9 @@ function compareSeam(
   sweep: (pose: IClipPose) => Float64Array,
 ): { readonly distance: number; readonly angle: number } {
   const root: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
   return compareClipPoses(
-    rig,
-    sweep({ root, values: poses[0]!.values }),
-    sweep({ root, values: poses.at(-1)!.values }),
+    place(sweep({ root, values: poses[0]!.values })),
+    place(sweep({ root, values: poses.at(-1)!.values })),
   );
 }

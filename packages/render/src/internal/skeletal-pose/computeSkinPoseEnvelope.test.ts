@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -50,21 +51,19 @@ describe("computeSkinPoseEnvelope", (): void => {
     assert.ok(Math.abs(pose.envelope.radius - (33 + 64 * SKIN_GPU_RELATIVE_ERROR)) < 1e-12);
   });
 
-  test("matches the exhaustive quaternion minimum across repeated and distinct rotations", (): void => {
+  test("bounds the blend of several rotations by the two that lie farthest apart", (): void => {
     const { pose, position }: IRigged = rigged("dual-quaternion", [0, 1, 2, 3, 4]);
     const used: Int32Array = Int32Array.of(0, 1, 2, 3, 4);
-    for (const turn of [0.2, 1, 2.8, -0.7]) {
-      const rotations: THREE.Quaternion[] = [];
+    // The turn of the fourth joint and the greatest angle between two of the five.
+    for (const [turn, widest] of [[0.2, 0.6], [1, 1.4], [2.8, 3.2], [-0.7, 0.7]] as const) {
       for (const [i, angle] of [0, -0.4, -0.4, turn, 0].entries()) {
         const bone: THREE.Bone = pose.mesh.skeleton.bones[i]!;
         bone.rotation.z = angle;
         bone.updateMatrixWorld(true);
-        rotations.push(bone.quaternion);
       }
       refreshSkinPosePalette(pose, used);
-      let alignment: number = 1;
-      for (const q of rotations)
-        for (const r of rotations) alignment = Math.min(alignment, q.dot(r));
+      // Unit quaternions enclose half the angle of their turns.
+      const alignment: number = AutoMovieGeometryMath.cos(widest / 2);
       assert.equal(computeSkinPoseEnvelope(pose, used, position, 0), true);
       const radius: number = 1 + 2 / Math.sqrt(alignment + (1 - alignment) / 5);
       assert.ok(Math.abs(pose.envelope.radius - radius - (2 + radius) * SKIN_GPU_RELATIVE_ERROR) < 1e-12);
@@ -93,7 +92,7 @@ describe("computeSkinPoseEnvelope", (): void => {
       const { pose, position }: IRigged = rigged("dual-quaternion", [0, 1], turn);
       assert.equal(computeSkinPoseEnvelope(pose, Int32Array.of(0, 1), position, 0), true);
       // The mean of two unit rotations is as long as the cosine of half the angle between them.
-      const length: number = Math.cos(turn / 4);
+      const length: number = AutoMovieGeometryMath.cos(turn / 4);
       assert.ok(Math.abs(pose.envelope.radius - (1 + 1 / length) * (1 + SKIN_GPU_RELATIVE_ERROR)) < 1e-6);
     }
     const { pose, position }: IRigged = rigged("dual-quaternion", [0, 1]);

@@ -27,7 +27,10 @@ export interface IAutoMovieFluidWavesSea {
   count: number;
 
   /**
-   * How pointed the crests are, 0 to 1.
+   * How pointed the crests are, 0 to 1. Each wave draws the fluid to its crests by this share of its
+   * amplitude.
+   *
+   * A sea whose crests would fold over is given the greatest share that it can have, with a warning.
    *
    * @minimum 0
    * @maximum 1

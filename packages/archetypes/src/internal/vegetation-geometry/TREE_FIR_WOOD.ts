@@ -27,7 +27,9 @@ export const TREE_FIR_WOOD: Readonly<AutoMovieArchetypeTree.IWood> = {
       gnarl: 0.05 * DEGREE,
       twist: 0,
       sections: 12,
-      bears: [{ limb: "branch", count: 100, angle: 129, radius: 0.366, shorter: 1 }],
+      bears: [
+        { limb: "branch", count: 100, angle: 129, radius: 0.366, shorter: 1 },
+      ],
     },
     branch: {
       length: 34.85,

@@ -33,12 +33,6 @@ export namespace IAutoMovieInspectionTrailChannel {
 
     /** One value per second of the trail, null where the owner has none. */
     readonly values: readonly (Value | null)[];
-
-    /**
-     * Film seconds at which the owner's reading held a number that is not
-     * finite. The value there is null.
-     */
-    readonly invalid?: readonly number[];
   }
 
   /** One number, such as an angle or a speed. */

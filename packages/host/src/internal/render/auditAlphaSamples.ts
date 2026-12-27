@@ -1,10 +1,12 @@
 import * as fs from "node:fs/promises";
 
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
+import type { IMp4File } from "../delivery/mp4/IMp4File";
 import type { IMp4Movie } from "../delivery/mp4/IMp4Movie";
 import type { IMp4Track } from "../delivery/mp4/IMp4Track";
 import { readMp4File } from "../delivery/mp4/readMp4File";
 import { readMp4Movie } from "../delivery/mp4/readMp4Movie";
+import { readMp4Range } from "../delivery/mp4/readMp4Range";
 import { hashBytes } from "../file/hashBytes";
 
 /**
@@ -13,7 +15,8 @@ import { hashBytes } from "../file/hashBytes";
  * SHA-256 of the PNG that was streamed for it, and no audio track.
  *
  * The samples are located through the video track's sample table. Each is read
- * from the file, hashed and compared with the digest at the same index.
+ * from the file and hashed, unless `digestAlphaFile` did that already, and
+ * compared with the digest at the same index.
  *
  * It returns the findings in the profile-finding form the render report keeps,
  * empty when the file conforms: `track` for an audio track, `sampleCount` for a
@@ -26,7 +29,9 @@ export async function auditAlphaSamples(
   let samples: IMp4Track["samples"];
   let audio: boolean;
   try {
-    const { tracks }: IMp4Movie = readMp4Movie(await readMp4File(props.path));
+    const { tracks }: IMp4Movie = readMp4Movie(
+      await (props.boxes?.() ?? readMp4File(props.path)),
+    );
     audio = tracks.some(
       ({ handler }: IMp4Track): boolean => handler === "soun",
     );
@@ -67,6 +72,22 @@ export async function auditAlphaSamples(
   }
 
   // Each sample against its frame's digest, stopping at the first difference.
+  function refuse(index: number, observed: string): void {
+    findings.push({
+      media: "video",
+      field: `sample[${index}].sha256`,
+      expected: props.digests[index]!,
+      observed,
+    });
+  }
+  if (props.samples) {
+    const other: number = props.samples.findIndex(
+      (digest: string, index: number): boolean =>
+        digest !== props.digests[index],
+    );
+    if (other !== -1) refuse(other, props.samples[other]!);
+    return findings;
+  }
   let maxSize: number = 0;
   for (const sample of samples)
     if (sample.size > maxSize) maxSize = sample.size;
@@ -75,21 +96,22 @@ export async function auditAlphaSamples(
   try {
     let index: number = 0;
     for (const sample of samples) {
-      const { bytesRead }: fs.FileReadResult<Buffer> = await handle.read(
+      const bytesRead: number = await readMp4Range(
+        handle,
         bytes,
-        0,
         sample.size,
         sample.offset,
       );
+      if (bytesRead !== sample.size) {
+        refuse(
+          index,
+          `The file ended after ${bytesRead} of ${sample.size} sample bytes`,
+        );
+        break;
+      }
       const observed: string = hashBytes(bytes.subarray(0, bytesRead));
-      const expected: string = props.digests[index]!;
-      if (observed !== expected) {
-        findings.push({
-          media: "video",
-          field: `sample[${index}].sha256`,
-          expected,
-          observed,
-        });
+      if (observed !== props.digests[index]) {
+        refuse(index, observed);
         break;
       }
       index += 1;
@@ -110,4 +132,10 @@ interface IAuditAlphaSamplesProps {
    * The SHA-256 hex digest of each streamed PNG frame, in frame order.
    */
   digests: readonly string[];
+
+  /** Gives the boxes of the file, which its other checks share. */
+  boxes?: () => Promise<IMp4File>;
+
+  /** The digests that `digestAlphaFile` found in the file, absent or null to read them here. */
+  samples?: readonly string[] | null;
 }

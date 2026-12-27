@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
 import { frameMotion } from "../frame-moving/frameMotion";
@@ -47,6 +48,7 @@ export function placeBegun(
       [frame],
       second,
       "right",
+      (at) => at === second && frame.type === "derived" ? looseSites(frame) : [],
     );
     return read.success ? read.value[0]! : null;
   };
@@ -111,7 +113,20 @@ export function placeBegun(
     return null;
   };
 
-  return (frame) => {
+  // Resolve a loose leaf exactly as when it is itself the end. An earlier
+  // held frame cannot borrow the state of this run.
+  function looseSites(
+    frame: IAutoMovieResolvedFrame,
+  ): AutoMovieKinematicsFrameReading.ILoose[] {
+    if (frame.type === "derived") return frame.of.flatMap(looseSites);
+    if (frame.type !== "loose") return [];
+    const at = place(frame);
+    return at === null ? [] : [{ frame, at, velocity: null }];
+  }
+
+  function place(
+    frame: IAutoMovieResolvedFrame,
+  ): IAutoMovieRigidTransform | null {
     if (
       frame.type === "derived" ||
       (frame.type === "fixed" &&
@@ -174,7 +189,8 @@ export function placeBegun(
       : AutoMovieGeometryRigidTransform.prepareCompose(placed.at)(
           frame.transform,
         );
-  };
+  }
+  return place;
 }
 
 type IState = AutoMoviePhysicsLooseSimulation.IState;

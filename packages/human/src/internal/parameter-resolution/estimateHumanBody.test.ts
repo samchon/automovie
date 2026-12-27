@@ -118,7 +118,7 @@ test("reports observations and covariates independently and predicts nothing wit
   const result: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
     AutoMovieHumanParameters.estimateBody(
     { stature: 0, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 },
-    { type: "mass", ageYears: -1, massKg: Infinity },
+    { type: "mass", ageYears: -1, massKg: -5 },
   );
   assert.equal(result.success, false);
   assert.deepEqual(result.errors.map((error: IAutoMovieHumanError): string => error.path), [
@@ -135,7 +135,7 @@ test("reports observations and covariates independently and predicts nothing wit
 test("an observation that cannot be read is predicted like a missing one", (): void => {
   const prior = { type: "mass", massKg: 68, ageYears: 30 } as const;
   const faulty: ReturnType<typeof AutoMovieHumanParameters.estimateBody> = AutoMovieHumanParameters.estimateBody(
-    { sex: "female", stature: 1628, neckCircumference: Number.NaN }, prior,
+    { sex: "female", stature: 1628, neckCircumference: -1 }, prior,
   );
   const absent: ReturnType<typeof AutoMovieHumanParameters.estimateBody> =
     AutoMovieHumanParameters.estimateBody({ sex: "female", stature: 1628 }, prior);
@@ -215,8 +215,9 @@ test("propagates a warning finding when acrossBackShoulderWidth cannot be met", 
 });
 
 test("omits non-positive linear extrapolations as conflicts instead of emitting negative predictions", (): void => {
+  // The calf follows the lines of growth, 0.247 of the stature less 70 mm, and those end above the floor down to a stature of 283.
   const fit = AutoMovieHumanParameters.estimateBody(
-    { sex: "male", stature: 350 },
+    { sex: "male", stature: 150 },
     { type: "mass", massKg: 78, ageYears: 30 },
   );
   assert.ok(fit.success);
@@ -225,4 +226,41 @@ test("omits non-positive linear extrapolations as conflicts instead of emitting 
     fit.value.missing.find((item): boolean => item.key === "calfHeight"),
     { key: "calfHeight", reason: "conflict" },
   );
+});
+
+
+test("hip calipers and the tape meet at buttock height, independently of the thighs", (): void => {
+  const prior = { type: "mass", ageYears: 30, massKg: 68 } as const;
+  for (const axis of ["hipBreadth", "buttockDepth"] as const) {
+    const result = AutoMovieHumanParameters.estimateBody({ [axis]: 330, hipCircumference: 660 }, prior);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path, expected }) => [path, expected]), [
+      ["$.body.anatomy.hipCircumference", "a girth above 660 mm"],
+    ]);
+    assert.deepEqual(result.value.observed, { hipCircumference: 660 });
+  }
+  const valid = AutoMovieHumanParameters.estimateBody({
+    hipBreadth: 250, buttockDepth: 250, hipCircumference: 250 * Math.PI,
+    thighCircumference: 330 * Math.PI,
+  }, prior);
+  assert.ok(valid.success);
+  assert.equal(valid.value.observed.hipBreadth, 250);
+  assert.equal(valid.value.observed.thighCircumference, 330 * Math.PI);
+  for (const hipCircumference of [699, 1001]) {
+    const failed = AutoMovieHumanParameters.estimateBody({ hipBreadth: 300, buttockDepth: 200, hipCircumference }, prior);
+    assert.ok(!failed.success);
+    assert.deepEqual(failed.errors.map(({ path }) => path), ["$.body.anatomy.hipCircumference"]);
+  }
+});
+
+test("a repeated height relation is named once and independent errors keep their order", (): void => {
+  const prior = { type: "mass", massKg: 68, ageYears: 0 } as const;
+  const estimate = AutoMovieHumanParameters.estimateBody({
+    stature: 1700, waistHeight: 1701, buttockHeight: 1702, inseam: 1703,
+  }, prior);
+  assert.ok(!estimate.success);
+  assert.deepEqual(estimate.errors.map(({ path }) => path), [
+    "$.body.anatomy.waistHeight", "$.body.anatomy.buttockHeight", "$.body.anatomy.inseam",
+  ]);
+  assert.deepEqual(estimate.warnings?.map(({ path }) => path), ["$.prior.ageYears"]);
 });

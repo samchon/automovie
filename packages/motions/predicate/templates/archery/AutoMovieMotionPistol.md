@@ -8,15 +8,15 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:78-126,204-236`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations.
+`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:79-127,205-237`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPistol.test.ts` plays `carry` for both hands (mirroring) and observes sight placement, eyes, `toward`, `reach`, and `arrives` against input-derived values through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPistol.test.ts` reads from the declaration, for either hand, the eye behind the sights, the reach, the side of a ready carriage, the muzzle up or down and how long both hands and the index stay. No small case plays it.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/archery/AutoMovieMotionPistol.ts#AutoMovieMotionPistol.fire
 
@@ -28,12 +28,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:151-200`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain.
+`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:152-201`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPistol.test.ts` plays `fire` for both hands (mirroring) and observes `shown`, `break`, `launch`, recoil `kick`, bullet `shots`, and recovery back on the mark through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionPistol.test.ts` reads from the declaration that the trigger breaks once the sights are there, and that the pistol is taken by the kick and comes back on the same mark. No small case plays a shot.
 
-- satisfied: true
+- satisfied: false

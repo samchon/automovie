@@ -9,6 +9,9 @@ export interface IPreparedSheetMatter {
   /** Fold indices per triangle of this rest shape. An unbent sheet needs none. */
   readonly bends: readonly (IPreparedSheetBend | null)[] | null;
 
+  /** How the three strains of each triangle give way for its forces, or `null` where they do not depend on each other. */
+  readonly gives: readonly (Float64Array | null)[];
+
   /** Bitmask per triangle cell: bit 1 = in `shape.single[0]`, bit 2 = in `shape.single[1]`. */
   readonly singleMask: Uint8Array;
   /** Prepared per-thread coefficients (`null` for all-isotropic threads). */

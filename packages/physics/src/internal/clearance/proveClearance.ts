@@ -6,14 +6,13 @@ import type {
 
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceFinding } from "./IClearanceFinding";
+import type { IClearanceGrounds } from "./IClearanceGrounds";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceWalk } from "./IClearanceWalk";
 import { clearanceFault } from "./clearanceFault";
 import { clearanceFinding } from "./clearanceFinding";
-import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { joinUnproven } from "./joinUnproven";
-import { prepareClearancePart } from "./prepareClearancePart";
 import { proofFault } from "./proofFault";
 import { proveOverBox } from "./proveOverBox";
 import { proveOverTime } from "./proveOverTime";
@@ -43,9 +42,10 @@ const RESOLUTION: number = 1 / 1_048_576;
  * spent pose budget.
  */
 export function proveClearance(
-  asked: AutoMoviePhysicsClearanceProof.IProps,
+  { bodies, partOf, workspace }: IClearanceGrounds,
+  asked: AutoMoviePhysicsClearanceProof.IAsked,
 ): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[], readonly AutoMoviePhysicsClearanceProof.IAnswer[]> {
-  const { bodies, pairs } = asked;
+  const { pairs } = asked;
   const { faults: broken, links } = bodies;
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   for (
@@ -93,14 +93,14 @@ export function proveClearance(
     },
   );
   const { bend, ...rest } = asked;
-  if (domain.length !== 1 && asked.until === "first")
-    refuse("unsupported", ["until"], domain.length, "One parameter", `The first breach is asked over ${domain.length} parameters, and only one of them has an order. The whole domain is answered.`, "Ask for the whole domain.");
+  if (domain.length !== 1 && asked.until !== "whole")
+    refuse("unsupported", ["until"], domain.length, "One parameter", `The ${asked.until === "first" ? "first" : "deepest place of each"} breach is asked over ${domain.length} parameters, and only one of them has an order. The whole domain is answered.`, "Ask for the whole domain.");
   if (domain.length !== 1 && bend !== undefined)
     refuse("unsupported", ["bend"], domain.length, "One parameter that is time", `Speeds are given over ${domain.length} parameters, so they are not read.`, "Leave out the speeds.");
   const until: AutoMoviePhysicsClearanceProof.IProps["until"] = domain.length === 1
     ? asked.until
     : "whole";
-  const props: AutoMoviePhysicsClearanceProof.IProps = {
+  const props: AutoMoviePhysicsClearanceProof.IAsked = {
     ...rest,
     slack,
     domain,
@@ -111,7 +111,6 @@ export function proveClearance(
   };
 
   const parents: readonly number[] = links.map(({ parent }) => parent);
-  const parts: Map<number, IClearancePart> = new Map();
   const faults: (string | null)[] = pairs.map((pair) => {
     if (!isRange) return "A parameter has a range that is no number.";
     const lost: number | undefined = [pair.a, pair.b].find(
@@ -147,13 +146,11 @@ export function proveClearance(
     closed,
     open: closed.length === 0 ? 0 : LOOP_SHARE * slack,
     findings,
-    work: createClearanceWorkspace(
-      [...parts.values()].flatMap(({ solids }) => solids),
-    ),
+    work: workspace(),
     met: false,
   };
   const enough: boolean = tested.length === 0 ||
-    (domain.length === 1 && (walk.closed.length === 0 || until === "first") ? proveOverTime(walk) : proveOverBox(walk));
+    (domain.length === 1 && (walk.closed.length === 0 || until !== "whole") ? proveOverTime(walk) : proveOverBox(walk));
   const value: readonly AutoMoviePhysicsClearanceProof.IAnswer[] = pairs.map((
     _,
     number,
@@ -187,21 +184,18 @@ export function proveClearance(
     );
   }
 
-  function partOf(link: number): IClearancePart {
-    const known: IClearancePart | undefined = parts.get(link);
-    if (known !== undefined) return known;
-    const part: IClearancePart = prepareClearancePart(bodies, link, slack);
-    parts.set(link, part);
-    return part;
-  }
-
   function faultOf(pair: AutoMoviePhysicsClearanceProof.IPair): string | null {
     const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
     if (first.length === 0 || second.length === 0)
       return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
     const fault: string | null = clearanceFault(pair.type, first, second);
     if (fault !== null || pair.type === "inside") return fault;
-    return proofFault(pair, partOf(pair.a), partOf(pair.b), slack);
+    return proofFault(
+      pair,
+      partOf(pair.a, slack),
+      partOf(pair.b, slack),
+      slack,
+    );
   }
 
   function prepare(
@@ -210,10 +204,10 @@ export function proveClearance(
   ): IClearancePair {
     const a: IClearancePart = pair.type === "measured"
       ? around(pair.a, pair.ballA)
-      : partOf(pair.a);
+      : partOf(pair.a, slack);
     const b: IClearancePart = pair.type === "measured"
       ? around(pair.b, pair.ballB)
-      : partOf(pair.b);
+      : partOf(pair.b, slack);
     return {
       number,
       type: pair.type,
@@ -237,6 +231,7 @@ export function proveClearance(
       hull: null,
       span: 0,
       axes: null,
+      spins: false,
     };
   }
 
@@ -260,11 +255,7 @@ export function proveClearance(
       pair: number,
       type,
       least: least + gap,
-      spans: domain.length === 1
-        ? joinUnproven(
-            [...spans].sort((one, other) => one.from[0]! - other.from[0]!),
-          )
-        : spans,
+      spans: domain.length === 1 ? joinUnproven(spans) : spans,
       reason: reasonOf(type, whole),
     };
   }

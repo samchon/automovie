@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSex, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 import { createHumanPerson } from "../measure-estimate/createHumanPerson";
 

@@ -1,6 +1,7 @@
 import type { IAutoMovieAuditEncodedPresentationProbe } from "@automovie/interface";
 
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { IMp4File } from "./mp4/IMp4File";
 import type { IMp4Movie } from "./mp4/IMp4Movie";
 import type { IMp4Presentation } from "./mp4/IMp4Presentation";
 import type { IMp4Track } from "./mp4/IMp4Track";
@@ -20,21 +21,26 @@ import { readDeliveryStreams } from "./readDeliveryStreams";
  *
  * @param binary The FFmpeg executable.
  * @param path The file to read.
+ * @param listing The log of an earlier run that opened the file. FFmpeg lists the streams of an
+ *   input before it decodes any, so a run of its own is needed only without one.
+ * @param boxes Gives the boxes of the file, which its other checks share.
  * @throws When the file cannot be read, or the two sources disagree on the
  *   number of streams.
  */
 export async function readDeliveryPresentation(
   binary: string,
   path: string,
+  listing?: string,
   run: typeof runFfmpeg = runFfmpeg,
+  boxes: () => Promise<IMp4File> = (): Promise<IMp4File> => readMp4File(path),
 ): Promise<IAutoMovieAuditEncodedPresentationProbe> {
   const streams: ReturnType<typeof readDeliveryStreams> = readDeliveryStreams(
-    await run(binary, [
+    listing ?? await run(binary, [
       ...planDeliveryInput(path),
       ...["-map", "0", "-c", "copy", "-f", "null", "-"],
     ]),
   );
-  const movie: IMp4Movie = readMp4Movie(await readMp4File(path));
+  const movie: IMp4Movie = readMp4Movie(await boxes());
   if (movie.tracks.length !== streams.length)
     throw new Error(
       `the file holds ${movie.tracks.length} tracks, and FFmpeg lists ${streams.length}`,

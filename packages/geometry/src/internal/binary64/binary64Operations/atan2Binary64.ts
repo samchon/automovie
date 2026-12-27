@@ -34,18 +34,17 @@ const PI: number = Math.PI; // 0x400921FB, 0x54442D18
  *   minus to plus pi.
  */
 export function atan2Binary64(y: number, x: number): number {
-  if (Number.isNaN(x) || Number.isNaN(y)) return NaN;
   if (x === 1) return atanBinary64(y);
   const behind: boolean = x < 0 || Object.is(x, -0);
   const below: boolean = y < 0 || Object.is(y, -0);
   let angle: number;
-  if (y === 0) angle = behind ? PI : 0;
-  else if (x === 0) angle = PI / 2;
-  else if (Math.abs(x) === Infinity)
+  if (y === 0) angle = behind ? PI : Math.sign(x) * 0;
+  else if (x === 0 && Math.abs(y) > 0) angle = PI / 2;
+  else if (Math.abs(x) === Infinity && Math.abs(y) > 0)
     angle =
       Math.abs(y) === Infinity ? (behind ? 3 * (PI / 4) : PI / 4) : behind ? PI : 0;
-  else if (Math.abs(y) === Infinity) angle = PI / 2;
-  else {
+  else if (Math.abs(y) === Infinity && Math.abs(x) > 0) angle = PI / 2;
+  else if (Math.abs(x) > 0 && Math.abs(y) > 0) {
     // The quotient of two sizes this far apart could overflow or vanish.
     const apart: number = (highWord(Math.abs(y)) - highWord(Math.abs(x))) >> 20;
     // A direction this steep is square to `x`, before it or behind it.
@@ -54,7 +53,7 @@ export function atan2Binary64(y: number, x: number): number {
       angle = behind && apart < -60 ? 0 : atanBinary64(Math.abs(y / x));
       if (behind) angle = PI - (angle - PI_TAIL);
     }
-  }
+  } else return x + y;
   return below ? -angle : angle;
 }
 

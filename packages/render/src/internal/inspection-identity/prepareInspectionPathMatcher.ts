@@ -9,27 +9,18 @@ export function prepareInspectionPathMatcher(
   if (pattern === "") throw new Error("An inspection pattern cannot be empty");
   if (pattern.startsWith("!")) return prepareExactMatcher(pattern.slice(1));
   const written: string[] = pattern.split("/");
-  const segments: string[] =
-    written.length === 1 ? ["**", written[0]!, "**"] : [...written, "**"];
+  if (written.length === 1) {
+    // Any one name on the path.
+    const test: RegExp | null = compileSegment(pattern);
+    return (path: string): boolean =>
+      test === null ||
+      (path !== "" &&
+        path.split("/").some((name: string): boolean => test.test(name)));
+  }
 
   // One test per segment; `**` is handled by the table, not by a test.
-  const tests: (RegExp | null)[] = segments.map(
-    (segment: string): RegExp | null =>
-      segment === "**"
-        ? null
-        : new RegExp(
-            `^${segment
-              .split("*")
-              .map((literal: string): string =>
-                unescapeInspectionText(literal).replace(
-                  /[.*+?^${}()|[\]\\]/g,
-                  "\\$&",
-                ),
-              )
-              .join(".*")}$`,
-            "s",
-          ),
-  );
+  const segments: string[] = [...written, "**"];
+  const tests: (RegExp | null)[] = segments.map(compileSegment);
   return (path: string): boolean => {
     const names: string[] = path === "" ? [] : path.split("/");
     // reach[i][j]: names from i on are matched by segments from j on.
@@ -48,6 +39,24 @@ export function prepareInspectionPathMatcher(
       }
     return reach[0]![0]!;
   };
+}
+
+/** The test of one name, or null for the `**` that stands for any number of them. */
+function compileSegment(segment: string): RegExp | null {
+  return segment === "**"
+    ? null
+    : new RegExp(
+        `^${segment
+          .split("*")
+          .map((literal: string): string =>
+            unescapeInspectionText(literal).replace(
+              /[.*+?^${}()|[\]\\]/g,
+              "\\$&",
+            ),
+          )
+          .join(".*")}$`,
+        "s",
+      );
 }
 
 /** One path as written, with everything beneath it when `/**` ends it. */

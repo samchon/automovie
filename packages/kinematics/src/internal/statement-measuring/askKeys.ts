@@ -25,38 +25,53 @@ export function askKeys(
   side: AutoMovieCompilerSide,
 ): readonly StatementAsk.IValue[] {
   const walk: StatementWalk = new StatementWalk(resolved);
-  const named: Map<string, { readonly use: IAutoMovieResolvedCoordinateUse; readonly keys: IKeyed[] }> = new Map();
+  const named = new Map<string, {
+    readonly use: IAutoMovieResolvedCoordinateUse;
+    readonly keys: IKeyed[];
+    first: number;
+    last: IKeyed | null;
+  }>();
   for (const { values } of keys) {
     const at: number = seconds[walk.moment()]!;
-    for (const { value, rate } of values) {
+    for (const key of values) {
       const use: IAutoMovieResolvedCoordinateUse = walk.coordinate();
       const name: string = use.coordinates.join();
-      const known = named.get(name) ?? { use, keys: [] };
-      known.keys.push({ second: at, value, rate: rate ?? null });
-      named.set(name, known);
+      let known = named.get(name);
+      if (known === undefined) {
+        known = { use, keys: [], first: Infinity, last: null };
+        named.set(name, known);
+      }
+      // A key that never comes names its coordinate but sets no value or endpoint.
+      if (pace.type === "keyed" ? at === Infinity : at !== second) continue;
+      const entry = { second: at, value: key.value, rate: key.rate ?? null };
+      known.keys.push(entry);
+      if (pace.type === "keyed") {
+        known.first = Math.min(known.first, at);
+        // As in curveOfKeys, the later declaration at the same second wins.
+        if (known.last === null || at >= known.last.second) known.last = entry;
+      }
     }
   }
   return [...named.values()].flatMap(
-    ({ use, keys: own }): readonly StatementAsk.IValue[] => {
+    ({ use, keys: own, first, last }): readonly StatementAsk.IValue[] => {
       if (pace.type === "keyed") {
-        const times: readonly number[] = own.map(
-          (key: IKeyed): number => key.second,
-        );
-        if (second < Math.min(...times) || second > Math.max(...times))
-          return [];
-        const bound = boundKeys(own);
+        if (last === null || second < first || second > last.second) return [];
+        const bound = boundKeys(own, "keyed");
         return [
-          { use, asked: askRange({ least: bound, most: bound }, second, side) },
+          {
+            use,
+            asked: askRange({ least: bound, most: bound }, second, side),
+            ...(second === last.second && last.rate === null && { inferredRate: true as const }),
+          },
         ];
       }
-      const key: IKeyed | undefined = own.filter((one: IKeyed): boolean => one.second === second).at(
-        -1,
-      );
+      const key: IKeyed | undefined = own.at(-1);
       if (key === undefined) return [];
       const rate: number = key.rate ?? 0;
       return [
         {
           use,
+          ...(key.rate === null && { placeOnly: true as const }),
           asked: {
             least: key.value,
             most: key.value,

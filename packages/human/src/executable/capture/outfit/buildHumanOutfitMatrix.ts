@@ -1,111 +1,127 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
+  IAutoMovieDressing,
   IAutoMovieDressingSurface,
+  IAutoMovieGarmentStretchFit,
   IAutoMovieHumanBodyAnatomy,
+  IAutoMovieModelProducts,
 } from "@automovie/interface";
-import * as THREE from "three";
 
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { takeHumanProduct } from "../../takeHumanProduct";
+import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
+import type { IHumanCaptureSurveyScene } from "../IHumanCaptureSurveyScene";
 import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
+import type { IHumanUnderwearMount } from "../underwear/IHumanUnderwearMount";
+import { mountHumanDressingFit } from "../underwear/mountHumanDressingFit";
+import { prepareHumanOutfitInspection } from "../underwear/prepareHumanOutfitInspection";
+import { releaseHumanOutfit } from "../underwear/releaseHumanOutfit";
 import { type HumanOutfit, declareHumanOutfit } from "./declareHumanOutfit";
-
-/** How often each face of the worn cloth is divided for its picture. */
-const DIVISIONS: number = 2;
-/** Metres by which the drawn edge of a cloth may miss its round. */
-const ROUND: number = 5e-5;
+import { prepareHumanOutfitFinish } from "./prepareHumanOutfitFinish";
 
 /**
- * Draw a person's neutral skin in one outfit that the compiler cut to it and hung on it.
+ * Fit one complete outfit and keep it on the person through every action.
  *
- * Where the outfit cannot be measured, cut or hung the person is drawn without it, and
- * standard error names the reason.
+ * A placement checks the solved cloth and its finished drawing. Each camera
+ * checks that the same opaque surfaces will be drawn before revealing the figure.
  *
- * @param shots Pictures of the neutral pose, in which the cloth hangs.
+ * @param headCircumference The person's measured head circumference in millimetres.
  */
 export function buildHumanOutfitMatrix(
   figure: IHumanCaptureFigure,
   shots: readonly IHumanCaptureShot[],
   anatomy: IAutoMovieHumanBodyAnatomy,
   outfit: HumanOutfit,
+  headCircumference: number,
+  readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
 ): IHumanCaptureActionScene {
-  const { person, prepared, instance }: IHumanCaptureFigure = figure;
-  const worn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+  const { person, prepared, instance, root }: IHumanCaptureFigure = figure;
+  root.visible = false;
+  const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(prepared);
+  if (!binding.success) throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
+  const taken: ReturnType<typeof binding.value.measure> = binding.value.measure();
+  if (!taken.success) throw new Error("Cannot measure the wearer.", { cause: taken.errors });
+  const { accepts, ...surface }: typeof binding.value.neutral = binding.value.neutral;
+  const vertices: number[] = [];
+  if (accepts) {
+    for (let i: number = 0; i < surface.positions.length / 3; ++i) if (accepts(i)) vertices.push(i);
+    if (!vertices.length) throw new Error("Missing garment surface.");
+  }
+  const wearer: IAutoMovieDressingSurface = { type: "surface", ...surface, ...(accepts ? { vertices } : {}) };
+  const dressing: IAutoMovieDressing = declareHumanOutfit(wearer, taken.value, anatomy, outfit, headCircumference);
+  if (!dressing.coverage?.regions.length) throw new Error(`Missing coverage for the ${outfit}.`);
+  tellHumanSkinStage(person, `wear the ${outfit}`);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  let finish: ReturnType<typeof prepareHumanOutfitFinish>;
+  try {
+    const layers: IAutoMovieModelProducts["layers"] = takeHumanProduct(
+      `the worn ${outfit}`, compiler.model.product(dressing, { type: "layers" }), true,
+    );
+    if (!layers.length || layers.length !== dressing.layers.length ||
+      layers.some(({ id }: IAutoMovieModelProducts.ILayer, i: number): boolean => id !== dressing.layers[i]!.id))
+      throw new Error(`The worn ${outfit} needs every declared layer in order.`);
+    const fit: IAutoMovieGarmentStretchFit = takeHumanProduct(
+      `the fitted ${outfit}`, compiler.model.product(dressing, { type: "fit" }), true,
+    );
+    finish = prepareHumanOutfitFinish(wearer, dressing.coverage,
+      layers.map(({ id, cut, support }: IAutoMovieModelProducts.ILayer): Parameters<typeof prepareHumanOutfitFinish>[2][number] => ({
+        id, topology: cut.topology!, thickness: support.fabric.thickness,
+      })), fit,
+    );
+  } finally {
+    compiler.close();
+  }
+  const garment: IHumanUnderwearMount = mountHumanDressingFit(
+    prepared, instance, (): IAutoMovieGarmentStretchFit => finish, readSource, true, { prefix: outfit, shade: finish.shade },
+  );
+  let inspection: ReturnType<typeof prepareHumanOutfitInspection> | undefined;
   function release(): void {
-    for (const mesh of worn) {
-      mesh.removeFromParent();
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    }
-    worn.length = 0;
-  }
-  function wear(): void {
-    const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(prepared);
-    if (!binding.success) throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
-    const taken: ReturnType<typeof binding.value.measure> = binding.value.measure();
-    if (!taken.success)
-      throw new Error(`Cannot measure the wearer: ${taken.errors.map(({ reason }) => reason).join(" ")}`, { cause: taken.errors });
-    const { accepts, ...surface } = binding.value.neutral;
-    const vertices: number[] = [];
-    if (accepts)
-      for (let i: number = 0; i < surface.positions.length / 3; ++i) if (accepts(i)) vertices.push(i);
-    const wearer: IAutoMovieDressingSurface = { type: "surface", ...surface, ...(accepts ? { vertices } : {}) };
-    const dressing = declareHumanOutfit(wearer, taken.value!, anatomy, outfit);
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    tellHumanSkinStage(person, `wear the ${outfit}`);
-    try {
-      const layers = takeHumanProduct(`the worn ${outfit}`, compiler.model.product(dressing, { type: "layers" }));
-      const { surfaces, place, shade } = AutoMovieGeometryGarment.prepareFinish(
-        layers.map(({ cut: { topology }, support: { fabric } }) => ({ topology: topology!, thickness: fabric.thickness })),
-        { levels: DIVISIONS, tolerance: ROUND },
-      );
-      const placed: Float64Array[] = place(layers.map(({ cut: { topology }, surface: { mesh } }) => {
-        const points: number[] = new Array<number>(3 * topology!.masses.length);
-        for (const [vertex, point] of topology!.particles.entries())
-          for (let axis: number = 0; axis < 3; ++axis) points[3 * point + axis] = mesh.positions[3 * vertex + axis]!;
-        return points;
-      }));
-      const normals: number[][] = shade(placed);
-      for (const [i, { id }] of layers.entries()) {
-        const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.Float32BufferAttribute(placed[i]!, 3));
-        geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals[i]!, 3));
-        geometry.setIndex(surfaces[i]!.indices);
-        const { color } = dressing.layers.find((layer) => layer.id === id)!;
-        const drawn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> = new THREE.Mesh(geometry,
-          new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.88, side: THREE.DoubleSide }));
-        drawn.name = `${outfit}.${id}`;
-        instance.model.object.add(drawn);
-        worn.push(drawn);
-      }
-    } finally {
-      compiler.close();
-    }
+    releaseHumanOutfit([(): void => inspection?.dispose(), (): void => garment.dispose()]);
   }
   try {
-    wear();
-  } catch (error) {
-    release();
-    console.error(`The person is drawn without the ${outfit}:`, error);
-  }
-  try {
+    const names: string[] = finish.layers.map(({ name }: IAutoMovieGarmentStretchFit.ILayer): string => `${outfit}.${name}`);
+    const guard: ReturnType<typeof prepareHumanOutfitInspection> =
+      prepareHumanOutfitInspection(figure, names, undefined, garment.checkWearer);
+    inspection = guard;
+    const survey: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, shots, {
+      onPoseFaults(faults: ReturnType<typeof instance.applyPose>): void {
+        throw new Error(`Unresolved pose for ${person} in the ${outfit}.`, { cause: faults });
+      },
+      onPlaced(action: IHumanCaptureAction): void {
+        guard.cover(garment.update(), action.name);
+      },
+    });
+    let disposed: boolean = false;
+    let generation: number = 0;
     return {
-      ...buildHumanCaptureSurvey(figure, shots),
-      dispose: (): void => {
-        try {
-          release();
-        } finally {
-          figure.dispose();
-        }
+      ...survey,
+      async seek(seconds: number): Promise<void> {
+        if (disposed) throw new Error("Disposed outfit survey.");
+        root.visible = false;
+        const seeking: number = ++generation;
+        await survey.seek(seconds);
+        if (disposed || generation !== seeking) return;
+        guard.check();
+        root.visible = true;
+      },
+      dispose(): void {
+        if (disposed) return;
+        disposed = true;
+        root.visible = false;
+        releaseHumanOutfit([release, (): void => figure.dispose()]);
       },
     };
   } catch (error) {
-    release();
+    try {
+      release();
+    } catch (cleanup) {
+      throw new AggregateError([error, cleanup], "Outfit mount and cleanup failed.");
+    }
     throw error;
   }
 }

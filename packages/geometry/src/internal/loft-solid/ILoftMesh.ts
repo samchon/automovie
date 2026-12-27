@@ -7,6 +7,11 @@ export interface ILoftMesh {
   readonly owners: Int32Array;
   /** Sketch number along that part and share around it, per vertex. */
   readonly charts: Float64Array;
+  /**
+   * Vertex opposite each one across the mirror, or null where the mesh was not
+   * cut as a half and its reflection.
+   */
+  readonly partners: Uint32Array | null;
   /** Names of the parts, one for every place at which a part stands. */
   readonly parts: readonly string[];
   /**

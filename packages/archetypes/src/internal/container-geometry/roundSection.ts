@@ -12,9 +12,13 @@ export function roundSection<D extends string>(
   const diagonal = scaled(Math.SQRT1_2, radius);
   const reverse = scaled(-Math.SQRT1_2, radius);
   return Sketch.section(station, [
-    { point: [radius, 0] }, { point: [diagonal, diagonal] },
-    { point: [0, radius] }, { point: [reverse, diagonal] },
-    { point: [opposite, 0] }, { point: [reverse, reverse] },
-    { point: [0, opposite] }, { point: [diagonal, reverse] },
+    { point: [radius, 0] },
+    { point: [diagonal, diagonal] },
+    { point: [0, radius] },
+    { point: [reverse, diagonal] },
+    { point: [opposite, 0] },
+    { point: [reverse, reverse] },
+    { point: [0, opposite] },
+    { point: [diagonal, reverse] },
   ]);
 }

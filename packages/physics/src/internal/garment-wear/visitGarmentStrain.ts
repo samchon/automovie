@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieGarmentPattern,
   IAutoMovieGarmentTopology,
-  IAutoMovieVector2,
 } from "@automovie/interface";
+
+import type { prepareGarmentPanels } from "./prepareGarmentPanels";
 
 /**
  * Resolve the placement gradient in the panel's orthonormal yarn basis.
@@ -15,7 +15,7 @@ import type {
  */
 export function visitGarmentStrain(
   topology: IAutoMovieGarmentTopology,
-  pattern: IAutoMovieGarmentPattern,
+  cuts: ReturnType<typeof prepareGarmentPanels>,
   p: ArrayLike<number>,
   visit: (
     face: number, principal: number, area: number, shear: number,
@@ -23,12 +23,7 @@ export function visitGarmentStrain(
   ) => void,
 ): boolean {
   const { indices, flat, panels, particles } = topology;
-  const grains: Map<string, IAutoMovieVector2> = new Map();
-  for (const { id, grain } of pattern.panels) {
-    const length: number = AutoMovieGeometryMath.hypot(grain.x, grain.y);
-    if (!(length > 0 && Number.isFinite(length))) return false;
-    grains.set(id, { x: grain.x / length, y: grain.y / length });
-  }
+  for (const panel of cuts.values()) if (!panel.direction) return false;
   const alongYarn: Float64Array = new Float64Array(3);
   const acrossYarn: Float64Array = new Float64Array(3);
   for (let i: number = 0; i < indices.length; i += 3) {
@@ -38,7 +33,7 @@ export function visitGarmentStrain(
     const i0: number = particles[j0]!;
     const i1: number = particles[j1]!;
     const i2: number = particles[j2]!;
-    const grain = grains.get(panels[j0]!);
+    const grain = cuts.get(panels[j0]!)?.direction;
     if (!grain) return false;
     const { x: gx, y: gy } = grain;
     const a = flat[j0]!;
@@ -48,8 +43,16 @@ export function visitGarmentStrain(
     const y: number = b.y - a.y;
     const u: number = c.x - a.x;
     const v: number = c.y - a.y;
-    const det: number = x * v - y * u;
-    if (!(det > 0)) return false;
+    const positive = x * v;
+    const negative = y * u;
+    // Detect overflow of the chart products before subtracting them.
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(positive) ||
+      AutoMovieGeometryMath.overflowsBinary64(negative)
+    )
+      return false;
+    const det: number = positive - negative;
+    if (det <= 0 || det === Infinity) return false;
     let uu: number = 0;
     let uv: number = 0;
     let vv: number = 0;
@@ -74,10 +77,13 @@ export function visitGarmentStrain(
       plus += sum * sum;
       minus += difference * difference;
     }
+    // Detect overflow of the squared lengths before taking their difference.
+    if (uu + vv === Infinity) return false;
     const principal: number = Math.sqrt(
       (uu + vv + AutoMovieGeometryMath.hypot(uu - vv, 2 * uv)) / 2,
     );
-    if (!Number.isFinite(principal)) return false;
+    // Detect overflow of the sum used for the major stretch.
+    if (principal === Infinity) return false;
     const face: number = i / 3;
     const warp: number = Math.sqrt(uu);
     const weft: number = Math.sqrt(vv);
@@ -87,7 +93,8 @@ export function visitGarmentStrain(
       alongYarn[2]! * acrossYarn[0]! - alongYarn[0]! * acrossYarn[2]!,
       alongYarn[0]! * acrossYarn[1]! - alongYarn[1]! * acrossYarn[0]!,
     );
-    if (!(area > 0 && Number.isFinite(area))) return false;
+    // Detect overflow of the deformed area before using its ratio.
+    if (area === 0 || area === Infinity) return false;
     visit(
       face,
       principal,

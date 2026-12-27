@@ -27,7 +27,10 @@ export async function runProductionPhysics(
   return writeStagedSimulation({
     input: await producer.createSimulation(),
     program: JSON.stringify([
-      await readProductionSdkIdentity(root, "process"), process.version, process.platform, process.arch,
+      await readProductionSdkIdentity(root, "process"),
+      process.version,
+      process.platform,
+      process.arch,
     ]),
     output: path.resolve(root, destination),
     maximumBytes: maximumBytes ?? MEMORY_BUDGET_BYTES,

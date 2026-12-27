@@ -1,7 +1,4 @@
-import {
-  type AutoMovieGeometryFrameRuleOperations as Rule,
-  AutoMovieGeometryRigRoomOperations as Room,
-} from "@automovie/geometry";
+import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
@@ -26,6 +23,7 @@ import { sweepBodies } from "../statement-measuring/sweepBodies";
 import { tellMeasured } from "../statement-measuring/tellMeasured";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { ITieGround } from "./ITieGround";
+import { bindTie } from "./bindTie";
 
 /**
  * Instantiate the timestamp-dependent ground of a once-prepared tie at one second,
@@ -73,18 +71,7 @@ export function groundTieAt(
         ),
       );
     } else {
-      const law = tied === null
-        ? prepared.tie.rig.couplings[0]!
-        : tied.state.engaged
-          ? Room.engageTies(prepared.tie.rig, [tied.state]).couplings[0]!
-          : null;
-      ask = {
-        type: "tie",
-        tie: prepared.tie,
-        holds: prepared.holds,
-        law: law as Extract<StatementAsk, { readonly type: "tie" }>["law"],
-        around: tied?.values ?? null,
-      };
+      ask = bindTie(prepared, tied);
     }
   }
 

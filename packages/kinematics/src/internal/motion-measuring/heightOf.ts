@@ -7,5 +7,8 @@ export function heightOf(
   { place, axes }: Pick<ITrackEnd, "place" | "axes">,
   point: IAutoMovieVector3,
 ): number {
-  return place[1]! + point.x * axes[1]! + point.y * axes[4]! + point.z * axes[7]!;
+  return place[1]! +
+    point.x * axes[1]! +
+    point.y * axes[4]! +
+    point.z * axes[7]!;
 }

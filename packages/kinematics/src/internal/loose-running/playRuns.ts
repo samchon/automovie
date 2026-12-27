@@ -34,13 +34,19 @@ export function playRuns(
 ): IMovement {
   const { passes, staging, schedule: { seconds }, steps, requests, begin } = timed;
   let played: IMovement = movement;
+  let behind: string | undefined;
   for (const { request: number, from, to } of steps[step]!.runs) {
     const request: ILooseRequest = requests[number]!;
     const members: string = looseKey(staging, request);
     const start: number = Math.max(seconds[from]!, seconds[begin]!);
-    const own: ILaidRun | undefined = played.runs.filter((one) => one.members === members && one.run.interval.end === start).at(
-      -1,
-    );
+    let own: ILaidRun | undefined;
+    for (let i: number = played.runs.length - 1; i >= 0; --i) {
+      const laid: ILaidRun = played.runs[i]!;
+      if (laid.members === members && laid.run.interval.end === start) {
+        own = laid;
+        break;
+      }
+    }
     const before: ILooseRun | null = own?.run ??
       (leg !== null && start === seconds[begin] ? continueRuns(leg.loose, request, start) : null);
     const answer: ReturnType<typeof simulateLoose> = simulateLoose(
@@ -49,7 +55,7 @@ export function playRuns(
       request,
       seconds[to]!,
       before,
-      begin === 0 ? "" : momentKeys(staging)[begin]!,
+      begin === 0 ? "" : (behind ??= momentKeys(staging)[begin]!),
     );
     // A decision may replace this trial with a shorter run. Keep each finding
     // beside the curves it describes until the compiler selects the run.

@@ -20,8 +20,12 @@ export function openDrawing(scene: THREE.Scene): AutoMovieRenderDraw.IDrawing {
   if (active.length === 0) DRAWING.set(scene, active);
   active.push(findings);
   return {
-    report: (packet, scope, time) => findings.size === 0 ? packet :
-      appendInspectionMarkFindings(packet, scope, time, [drawFaultRows(findings)]),
+    report: (packet, scope, time) =>
+      findings.size === 0
+        ? packet
+        : appendInspectionMarkFindings(packet, scope, time, [
+            drawFaultRows(findings),
+          ]),
     dispose: () => {
       const index: number = active.lastIndexOf(findings);
       if (index < 0) return;

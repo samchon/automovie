@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { touching } from "../contact-surfaces/touching";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { STREET_COLORS } from "./STREET_COLORS";
 
 /**
@@ -35,7 +35,8 @@ export function declareCrowdBarrier(
     right: { operator: "*", left: 2, right: tube },
   } as const;
   const track = { operator: "-", left: length, right: tube } as const;
-  const color: string = params.colors?.frame ?? STREET_COLORS.crowdBarrier.frame;
+  const color: string = params.colors?.frame ??
+    STREET_COLORS.crowdBarrier.frame;
   return {
     type: "model",
     location: params.location,

@@ -12,7 +12,14 @@ export function layKeys(
         const [name, width] = key;
         const x: number = edge + width / 2;
         edge += width;
-        return { name, width, depth, x, row, site: key.length === 3 ? key[2] : key[0] };
+        return {
+          name,
+          width,
+          depth,
+          x,
+          row,
+          site: key.length === 3 ? key[2] : key[0],
+        };
       });
     }),
   );
@@ -34,7 +41,9 @@ export function layKeys(
  * The border of the keys of a block, level by level between the edges of its rows, from
  * its outermost key on each side. Levels of one width are one step of the border.
  */
-function borderOf(keys: readonly IKeyField.IRectangle[]): readonly IKeyField.IPoint[] {
+function borderOf(
+  keys: readonly IKeyField.IRectangle[],
+): readonly IKeyField.IPoint[] {
   const edges: readonly number[] = [
     ...new Set(keys.flatMap(({ row, depth }) => [row - depth / 2, row + depth / 2])),
   ].sort((a, b) => a - b);
@@ -66,9 +75,16 @@ function same(a: number, b: number): boolean {
 }
 
 function around(keys: readonly IKeyField.IRectangle[]): IKeyField.IRectangle {
-  const span = (middle: "x" | "row", size: "width" | "depth"): readonly [middle: number, size: number] => {
-    const low: number = Math.min(...keys.map((key) => key[middle] - key[size] / 2));
-    const high: number = Math.max(...keys.map((key) => key[middle] + key[size] / 2));
+  const span = (
+    middle: "x" | "row",
+    size: "width" | "depth",
+  ): readonly [middle: number, size: number] => {
+    const low: number = Math.min(
+      ...keys.map((key) => key[middle] - key[size] / 2),
+    );
+    const high: number = Math.max(
+      ...keys.map((key) => key[middle] + key[size] / 2),
+    );
     return [(low + high) / 2, high - low];
   };
   const [x, width] = span("x", "width");

@@ -1,36 +1,28 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide,
-  IAutoMovieCompilerReader,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
-  IAutoMovieStagedBody,
-  IAutoMovieStagedMotion,
-  IAutoMovieStagedSample,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
-import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { basedFrames } from "../frame-reading/basedFrames";
+import { delayClock } from "../frame-reading/delayClock";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
 import { readTracks } from "../frame-reading/readTracks";
-import type { IPlayback } from "../staged-motion/IPlayback";
-import type { IPlayedMoment } from "../staged-motion/IPlayedMoment";
 import { holdsAt } from "../staged-motion/holdsAt";
 import { liveParts } from "../staged-motion/liveParts";
-import { massBodies } from "../staged-motion/massBodies";
-import { playMoment } from "../staged-motion/playMoment";
-import { prepareStagedMotion } from "../staged-motion/prepareStagedMotion";
 import type { IFramePlayer } from "./IFramePlayer";
+import type { IFrameReader } from "./IFrameReader";
+import type { IFrameReading } from "./IFrameReading";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import { frameParts } from "./frameParts";
 import { isLaidFrame } from "./isLaidFrame";
 import { missingBody } from "./missingBody";
 import { openMeasure } from "./openMeasure";
+import { prepareFrameReaders } from "./prepareFrameReaders";
 
 /**
  * Prepare a motion for the placing of some frames.
@@ -44,6 +36,7 @@ export function prepareFramePlayer(
   context: IMeasureContext,
   frames: readonly IAutoMovieResolvedFrame[],
 ): IFramePlayer {
+  const clock = delayClock(context.motion);
   const parts: readonly IAutoMovieResolvedFrame[] = frames.flatMap(frameParts);
   const rules: readonly IAutoMovieResolvedFrameDerived[] = parts.filter(
     (part) => part.type === "derived",
@@ -54,50 +47,36 @@ export function prepareFramePlayer(
       (body) => body >= 0,
     ),
   );
-  const roots: Int32Array = Int32Array.from(rules.flatMap((part: IAutoMovieResolvedFrameDerived): number[] =>
-    part.rule.type === "mass" ? [...part.bodies] : [],
-  ));
-  function prepare(motion: IAutoMovieStagedMotion): Reader {
-    if (weighs) {
-      // Include every possible carrier, even for a held or delayed mass.
-      // A single sweep then sees each joint on the correct side of a split.
-      const weighed: ReadonlySet<number> = massBodies(motion, roots);
-      const wants: Map<number, AutoMovieKinematicsTreeSweep.IWant> = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
-      for (const body of weighed) wants.set(body, { mass: true });
-      const playback: IPlayback = prepareStagedMotion(
-        motion, motion.bodies.map((_: IAutoMovieStagedBody, i: number): boolean => named.has(i) || weighed.has(i)), wants,
-      );
-      return (second: number, side: AutoMovieCompilerSide): IReading => {
-        const played: IPlayedMoment = playMoment(playback, second, side, true);
-        return {
-          sweeps: motion.bodies.map((_: IAutoMovieStagedBody, i: number): Sweeps[number] => played.bodies.get(i)?.links ?? null),
-          relations: played.section.relations,
-        };
-      };
-    }
-    const reader: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = AutoMovieKinematicsMotionPlaying.prepare({
-      motion, bodies: Int32Array.from([...named].sort((a: number, b: number): number => a - b)),
-    }).value;
-    return (second: number, side: AutoMovieCompilerSide): IReading => {
-      const sample: IAutoMovieStagedSample = reader.read({ second, side, rates: true });
-      return {
-        sweeps: sample.bodies.map((body: IAutoMovieStagedSample["bodies"][number]): Sweeps[number] => body.type === "absent" ? null : {
-          frames: body.frames, velocities: body.velocities, derivatives: null, mass: null,
-        }),
-        relations: sample.relations,
-      };
-    };
-  }
-  const played: Reader = prepare(context.motion);
-  const needsLaid: boolean = rules.some(isLaidFrame);
-  const laid: Reader | null = needsLaid && context.laid ? prepare(context.laid) : null;
-  const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
+  const roots: Int32Array | null = weighs
+    ? Int32Array.from(
+        rules.flatMap((part) =>
+          part.rule.type === "mass" ? [...part.bodies] : [],
+        ),
+      )
+    : null;
+  const select: ReturnType<typeof prepareFrameReaders> = context.selectBodies ??
+    prepareFrameReaders(context.motion, context.laid);
+  const played: IFrameReader = select(context.motion, named, roots);
+  const heldReader: IFrameReader = (second, side) => played(second, side, true);
+  const laid: IFrameReader | null = context.laid && rules.some(isLaidFrame)
+    ? select(context.laid, named, roots)
+    : null;
+  const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(
+    context.motion.bodies,
+    parts,
+  );
   const firstOf = firstExistence(context.motion);
   const hasTracks: boolean = context.tracks.length > 0;
   // Player-owned tables precomputed once per distinct `asked` array (fast path for `asked === frames`).
-  const buildAskedTable = (asked: readonly IAutoMovieResolvedFrame[]): IPreparedAsked => {
-    const own: readonly IAutoMovieResolvedFrame[] = asked === frames ? parts : asked.flatMap(frameParts);
-    const present: readonly number[] = [...new Set(asked.flatMap(presentParts))];
+  const buildAskedTable = (
+    asked: readonly IAutoMovieResolvedFrame[],
+  ): IPreparedAsked => {
+    const own: readonly IAutoMovieResolvedFrame[] = asked === frames
+      ? parts
+      : asked.flatMap(frameParts);
+    const present: readonly number[] = [
+      ...new Set(asked.flatMap(presentParts)),
+    ];
     const based = basedFrames(asked);
     const delayed: readonly IAutoMovieResolvedFrameDerived[] = asked
       .flatMap(liveParts)
@@ -123,14 +102,19 @@ export function prepareFramePlayer(
   // Active recursion guards so malformed cyclic in-memory held/delayed graphs fail cleanly instead of overflowing.
   const activeHeld: Set<IAutoMovieResolvedFrameDerived> = new Set();
   const activeDelayed: Set<IAutoMovieResolvedFrameDerived> = new Set();
-  const place: IFramePlayer["place"] = (asked, second, side) => {
+  const placeIn = (
+    reader: IFrameReader,
+    ...[asked, second, side]: Parameters<IFramePlayer["place"]>
+  ): ReturnType<IFramePlayer["place"]> => {
     const { present, based, delayed, held } =
       asked === frames ? defaultTable : buildAskedTable(asked);
     for (let i: number = 0; i < present.length; ++i) {
       const absent: IMeasureOpen | null = missingBody(
         context.motion.bodies[present[i]!]!,
         second,
-        side,
+        reader === heldReader && firstOf(present[i]!) === second
+          ? "right"
+          : side,
       );
       if (absent) return absent;
     }
@@ -164,10 +148,15 @@ export function prepareFramePlayer(
         side,
         context.motion.interval.start,
         firstOf,
+        clock,
       );
       activeDelayed.add(part);
-      const placed = place(part.of, then.second, then.side);
-      activeDelayed.delete(part);
+      let placed: ReturnType<IFramePlayer["place"]>;
+      try {
+        placed = placeIn(played, part.of, then.second, then.side);
+      } finally {
+        activeDelayed.delete(part);
+      }
       if ("type" in placed) return placed;
       const { at, velocity } = placed[0]!;
       kept.push({
@@ -186,20 +175,27 @@ export function prepareFramePlayer(
         const then: number = context.schedule.seconds[part.moment]!;
         const { start, end } = context.motion.interval;
         if (!(then >= start && then <= end)) {
-          cached = { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
+          cached =
+            { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
         } else {
           activeHeld.add(part);
-          const placed = place(part.of, then, then === end ? "left" : "right");
-          activeHeld.delete(part);
-          cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
+          let placed: ReturnType<IFramePlayer["place"]>;
+          try {
+            placed =
+              placeIn(heldReader, part.of, then, then === start ? "right" : "left");
+          } finally {
+            activeHeld.delete(part);
+          }
+          cached =
+            "type" in placed ? placed : { frame: part, at: placed[0]!.at };
         }
         if (isCanonical) heldCache.set(part, cached);
       }
       if ("type" in cached) return cached;
       kept.push(cached);
     }
-    const sweptLinks: IReading = played(second, side);
-    const sweptBases: IReading | undefined = laid?.(second, side);
+    const sweptLinks: IFrameReading = reader(second, side);
+    const sweptBases: IFrameReading | undefined = laid?.(second, side);
     // Reuse section-precomputed active relation indices and evaluate each lead share curve.
     const activeRelations: AutoMovieKinematicsFrameReading.IRelation[] = [];
     for (let i: number = 0; i < sweptLinks.relations.length; ++i) {
@@ -231,7 +227,9 @@ export function prepareFramePlayer(
     });
     return answer.success ? answer.value : openMeasure(answer);
   };
-  return { place };
+  return {
+    place: (asked, second, side) => placeIn(played, asked, second, side),
+  };
 }
 interface IPreparedAsked {
   readonly present: readonly number[];
@@ -239,14 +237,6 @@ interface IPreparedAsked {
   readonly delayed: readonly IAutoMovieResolvedFrameDerived[];
   readonly held: readonly IAutoMovieResolvedFrameDerived[];
 }
-type Sweeps = readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
-
-interface IReading {
-  readonly sweeps: Sweeps;
-  readonly relations: Int32Array;
-}
-
-type Reader = (second: number, side: AutoMovieCompilerSide) => IReading;
 
 /** Bodies that a frame reads at its own second in this motion, so not those of another moment or of another movement. */
 function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {
@@ -265,8 +255,7 @@ function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {
     )
       return;
     active.add(node);
-    for (let i: number = 0; i < node.of.length; ++i)
-      visit(node.of[i]!);
+    for (let i: number = 0; i < node.of.length; ++i) visit(node.of[i]!);
     active.delete(node);
     for (let i: number = 0; i < node.bodies.length; ++i)
       out.push(node.bodies[i]!);

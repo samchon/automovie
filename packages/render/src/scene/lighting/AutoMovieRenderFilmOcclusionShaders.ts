@@ -28,6 +28,12 @@ import { FILM_OCCLUSION_SHADERS } from "../../internal/film-compositing/FILM_OCC
  * scale and slope, and edges stay sharp. Every fragment reads only its own
  * block of texels and the uniforms of this draw, never an earlier frame.
  *
+ * The raster has `uBlock` pixels per side of an output pixel. The search runs once
+ * in each such block, at its texel `uCell`, and the blur gives every pixel of the
+ * raster the mean of the searched texels around it that lie on its plane.
+ * Where no neighbour shares the plane the pixel stays lit. The stage keeps
+ * the full raster if the picture has too few samples to visit every cell.
+ *
  * The steps grow by one constant factor: step `i` of `n` lies `r^((i + 0.5) / n)`
  * pixels away, `r` being the projected radius in pixels, and is snapped to the
  * centre of a depth texel. The number of steps that meet a surface therefore

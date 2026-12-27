@@ -3,6 +3,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { IDeliverySoundFormat } from "./IDeliverySoundFormat";
+import type { PendingAudioBudget } from "./PendingAudioBudget";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
 /**
@@ -21,6 +22,7 @@ import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
  * @param thresholds The audio silence threshold and minimum duration.
  * @param run The established FFmpeg process owner with separate output
  *   consumers.
+ * @param pending The PCM allowance shared by the tracks in this audit.
  * @returns Source audio evidence as stream zero, or a reason it is uncovered.
  */
 export async function runDeliverySourceAudioDecode(
@@ -30,6 +32,7 @@ export async function runDeliverySourceAudioDecode(
   format: IDeliverySoundFormat | null,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
+  pending?: PendingAudioBudget,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const samples: number =
     format === null ? 1 : Math.round(seconds * format.sampleRate);
@@ -82,5 +85,7 @@ export async function runDeliverySourceAudioDecode(
     thresholds,
     run,
     undefined,
+    undefined,
+    pending,
   );
 }

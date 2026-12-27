@@ -35,7 +35,8 @@ export function witnessAt(
   )
     return { kind: "limit", reason: "motion-posed-vertex-limit" };
   if (state.settledOutcomes !== undefined) {
-    return state.settledOutcomes.get(collisionPairKey(a, b)) ?? { kind: "clear" };
+    return state.settledOutcomes.get(collisionPairKey(a, b)) ??
+      { kind: "clear" };
   }
   if (
     first.geometry?.kind === "envelope" &&

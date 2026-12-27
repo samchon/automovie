@@ -18,20 +18,16 @@ import { PAYMENT_COLORS } from "./PAYMENT_COLORS";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
-/** The keys by column and by row back from the front edge. */
-const KEYS = [
-  { id: "pin1", column: -1, back: 4 },
-  { id: "pin2", column: 0, back: 4 },
-  { id: "pin3", column: 1, back: 4 },
-  { id: "pin4", column: -1, back: 3 },
-  { id: "pin5", column: 0, back: 3 },
-  { id: "pin6", column: 1, back: 3 },
-  { id: "pin7", column: -1, back: 2 },
-  { id: "pin8", column: 0, back: 2 },
-  { id: "pin9", column: 1, back: 2 },
-  { id: "pinCancel", column: -1, back: 1 },
-  { id: "pin0", column: 0, back: 1 },
-  { id: "pinEnter", column: 1, back: 1 },
+/** The digits from 1 up and then 0, by column and by row back from the front edge. */
+const DIGITS = [
+  ...[4, 3, 2].flatMap((back) => [-1, 0, 1].map((column) => ({ column, back }))),
+  { column: 0, back: 1 },
+];
+
+/** The two keys beside the 0. */
+const COMMANDS = [
+  { id: "pinCancel", column: -1, color: "cancel" },
+  { id: "pinEnter", column: 1, color: "enter" },
 ] as const;
 
 /**
@@ -89,6 +85,31 @@ export function declareCardTerminal(
     out: { x: 0, y: 1, z: 0 },
     along: { x: 1, y: 0, z: 0 },
   } as const;
+  /** Where a key stands on the deck. */
+  const key = (column: number, back: number) => ({
+    part: null,
+    offset: {
+      x: sum<Dimension>(deckX, scaled(column, keyPitch)),
+      y: height,
+      z: difference<Dimension>(front, scaled(back, keyPitch)),
+    },
+  });
+  const cap = (id: string, color: string) =>
+    bevelledBlock<Dimension>(
+      id,
+      { x: keySize, y: keyHeight, z: keySize },
+      scaled(build.keyBevel, travel),
+      color,
+    );
+  const pressed = (part: string) => ({
+    kind: "slider",
+    axis: PRESSED,
+    label: "button",
+    at: { part, align: { y: "max" }, facing: up },
+    travel,
+    carries: [part],
+    rides: null,
+  } as const);
   return {
     type: "model",
     location: params.location,
@@ -158,18 +179,18 @@ export function declareCardTerminal(
         shape: { type: "box", width: plate(3), height: travel, depth: plate(4) },
         color: colors.keypad,
       },
-      ...KEYS.map(({ id }) =>
-        bevelledBlock<Dimension>(
-          `${id}Cap`,
-          { x: keySize, y: keyHeight, z: keySize },
-          scaled(build.keyBevel, travel),
-          id === "pinCancel"
-            ? colors.cancel
-            : id === "pinEnter"
-              ? colors.enter
-              : colors.keys,
-        ),
-      ),
+      cap("pin", colors.keys),
+      ...COMMANDS.map(({ id, color }) => cap(`${id}Cap`, colors[color])),
+    ],
+    repeats: [
+      {
+        parts: ["pin"],
+        course: { type: "places", places: DIGITS.map(({ column, back }) => key(column, back)) },
+        numbers: DIGITS.map((_, index) => (index + 1) % DIGITS.length),
+        separator: "",
+        tail: "Cap",
+        joints: [{ id: "pin", ...pressed("pin") }],
+      },
     ],
     connections: [
       placeAt("base", {}, { y: "min" }),
@@ -208,17 +229,11 @@ export function declareCardTerminal(
         { x: deckX, y: height, z: difference(front, scaled(2.5, keyPitch)) },
         { y: "min" },
       ),
-      ...KEYS.map(({ id, column, back }) =>
-        placeAt<Dimension>(
-          `${id}Cap`,
-          {
-            x: sum(deckX, scaled(column, keyPitch)),
-            y: height,
-            z: difference(front, scaled(back, keyPitch)),
-          },
-          { y: "min" },
-        ),
-      ),
+      placeAt("pin", {}, { y: "min" }),
+      ...COMMANDS.map(({ id, column }) => ({
+        parent: key(column, 1),
+        child: { part: `${id}Cap`, align: { y: "min" as const } },
+      })),
     ],
     fits: [
       // The screen is half sunk into the deck's top face.
@@ -234,20 +249,11 @@ export function declareCardTerminal(
         : []),
       // Each key cap rises through the solid keypad plate.
       {
-        parts: ["keypad", ...KEYS.map(({ id }) => `${id}Cap`)],
+        parts: ["keypad", "pin", ...COMMANDS.map(({ id }) => `${id}Cap`)],
         depth: scaled(0.5, travel),
       },
     ],
-    joints: KEYS.map(({ id }) => ({
-      id,
-      kind: "slider" as const,
-      axis: PRESSED,
-      label: "button",
-      at: { part: `${id}Cap`, align: { y: "max" as const }, facing: up },
-      travel,
-      carries: [`${id}Cap`],
-      rides: null,
-    })),
+    joints: COMMANDS.map(({ id }) => ({ id, ...pressed(`${id}Cap`) })),
     sites: touching([
       {
         id: "grip",

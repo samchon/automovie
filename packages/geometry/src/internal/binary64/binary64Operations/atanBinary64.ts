@@ -43,12 +43,10 @@ const TAIL: readonly number[] = [
  * @returns The angle in radians, from minus to plus half of pi.
  */
 export function atanBinary64(x: number): number {
-  if (Number.isNaN(x)) return x;
   const size: number = Math.abs(x);
   const high: number = highWord(size);
   // Past 2^66 the angle is half of pi to the last bit, below 2^-27 the number itself.
-  if (high >= 0x44100000)
-    return x > 0 ? WHOLE[3]! + TAIL[3]! : -WHOLE[3]! - TAIL[3]!;
+  if (high >= 0x44100000) return Math.sign(x) * (WHOLE[3]! + TAIL[3]!);
   if (high < 0x3e400000) return x;
   // The angle past the nearest of those whose tangents are 1/2, 1, 3/2 and infinity.
   let near: number = -1;

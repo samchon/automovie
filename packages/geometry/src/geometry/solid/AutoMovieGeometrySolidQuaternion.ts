@@ -27,7 +27,10 @@ export namespace AutoMovieGeometrySolidQuaternion {
     axis: Readonly<AutoMovieVector3Tuple>,
     degrees: number,
   ): AutoMovieQuaternionTuple {
-    const { x, y, z, w }: IAutoMovieQuaternion = axisAngle({ x: axis[0], y: axis[1], z: axis[2] }, degrees);
+    const { x, y, z, w }: IAutoMovieQuaternion = axisAngle(
+      { x: axis[0], y: axis[1], z: axis[2] },
+      degrees,
+    );
     return [x, y, z, w];
   }
 

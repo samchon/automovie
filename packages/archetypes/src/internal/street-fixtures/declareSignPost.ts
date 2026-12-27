@@ -6,14 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { STREET_COLORS } from "./STREET_COLORS";
-
-type Dimension = StreetFixtureDimension;
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 
 /**
  * A square post up to the top of a sign on its front. Where the author gives no
@@ -113,3 +111,5 @@ export function declareSignPost(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+
+type Dimension = StreetFixtureDimension;

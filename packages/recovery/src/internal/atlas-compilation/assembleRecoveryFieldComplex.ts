@@ -20,8 +20,8 @@ import {
 } from "../event-curves/readRecoveryFullParentControls";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
-import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
@@ -43,7 +43,15 @@ export function assembleRecoveryFieldComplex(
   const policy: IAutoMovieRecoveryFieldComplexPolicy = settleRecoverySettings(
     given,
     "$policy",
-    ["maxCharts", "maxNativeOwners", "maxTotalPatches", "maxPatches", "maxCells", "maxVertices", "toleranceMm"],
+    [
+      "maxCharts",
+      "maxNativeOwners",
+      "maxTotalPatches",
+      "maxPatches",
+      "maxCells",
+      "maxVertices",
+      "toleranceMm",
+    ],
     found,
     RECOVERY_METRE_TOLERANCE,
   );
@@ -410,20 +418,23 @@ export function assembleRecoveryFieldComplex(
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,
   };
-  return noteRecoverySettings({
-    recipe,
-    sourcePieces,
-    unsupported,
-    counts: {
-      requestedCharts: charts.length,
-      compiledCharts: compiled.length,
-      patches: patches.length,
-      sharedCubicAuthorities: boundaryAuthorities.length,
-      controls: finalControls.length,
+  return noteRecoverySettings(
+    {
+      recipe,
+      sourcePieces,
+      unsupported,
+      counts: {
+        requestedCharts: charts.length,
+        compiledCharts: compiled.length,
+        patches: patches.length,
+        sharedCubicAuthorities: boundaryAuthorities.length,
+        controls: finalControls.length,
+      },
+      coverageComplete: unsupported.length === 0 && input.observationComplete,
+      observationComplete: input.observationComplete,
     },
-    coverageComplete: unsupported.length === 0 && input.observationComplete,
-    observationComplete: input.observationComplete,
-  }, found);
+    found,
+  );
 }
 
 interface IAssembleRecoveryFieldComplexOwnerOccurrence {

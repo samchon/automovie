@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { ZIPPER_POUCH_COLORS } from "../../../internal/handheld-accessories/ZIPPER_POUCH_COLORS";
 import { createZipperPouchArchetype } from "../../../internal/handheld-accessories/createZipperPouchArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A stationary pouch whose straight zipper opens its mouth. */
 export namespace AutoMovieArchetypeZipperPouch {
@@ -28,7 +31,12 @@ export namespace AutoMovieArchetypeZipperPouch {
   export function create(
     params: AutoMovieArchetypeZipperPouch.IParams,
   ): IAutoMovieModelDeclaration<string, Dimension> {
-    return createZipperPouchArchetype(params);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createZipperPouchArchetype(physical),
+      detail,
+      FITTING_DETAILS.zipperPouch,
+    );
   }
 
   /**
@@ -99,7 +107,7 @@ export namespace AutoMovieArchetypeZipperPouch {
   export const COLORS: Readonly<Record<Exclude<Colored, "cloth">, string>> = ZIPPER_POUCH_COLORS;
 
   /** Authorable parameters for the zipper pouch producer. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

@@ -3,10 +3,10 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { coverTime } from "../curve-writing/coverTime";
+import { curveEnd } from "../staged-motion/curveEnd";
 import { addCurves } from "./addCurves";
 import { chainCurves } from "./chainCurves";
-import { curveKnots } from "./curveKnots";
-import { cutCurve } from "./cutCurve";
 
 /**
  * Add a correction to a curve inside one interval.
@@ -19,14 +19,17 @@ export function correctCurve(
   correction: IAutoMovieStagedCurve,
   { start, end }: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve {
-  const knots: readonly number[] = curveKnots(curve);
+  const { times } = curve;
   const [first, last]: readonly [number, number] = [
-    Math.min(start, knots[0]!),
-    Math.max(end, knots.at(-1)!),
+    Math.min(start, times[0]!),
+    Math.max(end, curveEnd(curve)),
   ];
   return chainCurves([
-    ...(first < start ? [cutCurve(curve, first, start)] : []),
-    addCurves(cutCurve(curve, start, end), cutCurve(correction, start, end)),
-    ...(end < last ? [cutCurve(curve, end, last)] : []),
+    ...(first < start ? [coverTime(curve, { start: first, end: start })] : []),
+    addCurves(
+      coverTime(curve, { start, end }),
+      coverTime(correction, { start, end }),
+    ),
+    ...(end < last ? [coverTime(curve, { start: end, end: last })] : []),
   ]);
 }

@@ -41,7 +41,11 @@ export function registeredPaths(
     for (const key of ["center", "toward", "transverse"] as const) {
       const vector: IAutoMovieVector3 | undefined = item[key];
       if (vector === undefined) continue;
-      const length: number = Math.hypot(vector.x, vector.y, vector.z);
+      const length: number = AutoMovieGeometryMath.hypot(
+        vector.x,
+        vector.y,
+        vector.z,
+      );
       // Detects arithmetic overflow or degenerate transverse datum.
       if (length === Infinity || (key === "transverse" && length === 0))
         errors.push(humanParameterError("measurement", path + "." + key, "a finite observation", "Invalid landmark or direction."));
@@ -109,10 +113,10 @@ export function registeredPaths(
           ? tip : stations[i + 1]!.position;
         const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, position);
         const translation: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(position, origin);
-        const length: number = Math.hypot(delta.x, delta.y, delta.z);
+        const length: number = AutoMovieGeometryMath.hypot(delta.x, delta.y, delta.z);
         // Detects arithmetic overflow in segment displacement.
         if (
-          length === Infinity || Math.hypot(translation.x, translation.y, translation.z) === Infinity
+          length === Infinity || AutoMovieGeometryMath.hypot(translation.x, translation.y, translation.z) === Infinity
         )
           errors.push(humanParameterError("measurement", landmarks.get(bone)!.path, "finite segment dimensions", "Joint displacement overflow."));
         bones.push({

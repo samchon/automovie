@@ -21,7 +21,9 @@ export function readHumanHairDesign(
   return copyHumanParameterForm(input, DESIGN, path, errors);
 }
 
-const POINT: HumanParameterForm = { fields: { bearing: "number", elevation: "number" } };
+const POINT: HumanParameterForm = {
+  fields: { bearing: "number", elevation: "number" },
+};
 
 const ROPE: HumanParameterForm = {
   nullable: {

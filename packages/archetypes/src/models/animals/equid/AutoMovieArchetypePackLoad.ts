@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePackLoadArchetype } from "../../../internal/equid-body/preparePackLoadArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
 
 /** Identical boxes mounted on opposite faces of the same pack saddle. */
@@ -20,7 +21,7 @@ export namespace AutoMovieArchetypePackLoad {
   export type Side = "leftLoad" | "rightLoad";
 
   /** A side load's box, metres, and its mass, kilograms. */
-  export interface ILoad {
+  export interface ILoad extends AutoMovieArchetypeDetail.IOptions {
     /** Shared asset id. */
     id: string;
     location?: IAutoMovieCompilerLocation;

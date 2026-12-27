@@ -89,6 +89,19 @@ describe("A tie between the joints of a rig that binds only while something is t
     assert.deepEqual(ask(first, 0, change.second / 2).changes, []);
   });
 
+  test("a body whose end never comes has its ties judged up to the end of the staging", (): void => {
+    const { staging, timed, motion } = played;
+    const never: number = staging.moments.length;
+    const answer = nextTies({
+      staging: { ...staging, bodies: staging.bodies.map((body) => ({ ...body, to: never })) },
+      timed: { ...timed, schedule: { ...timed.schedule, seconds: Float64Array.of(...timed.schedule.seconds.subarray(0, never), Infinity) } },
+      motion: () => motion,
+      leg: { second: 0, ties: first },
+      finished: Float64Array.from(staging.bodies, () => Infinity),
+    });
+    assert.deepEqual(answer.changes, ask(first).changes);
+  });
+
   test("in a leg every rig has plain couplings, and a staging without such ties stays the same", (): void => {
     const engaged = engageBodies(played.staging, { states: new Map([["arm", change!.states]]) });
     assert.ok(engaged.bodies[0]!.rig.couplings.every((one) => !("while" in one)));

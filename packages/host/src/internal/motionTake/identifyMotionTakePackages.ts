@@ -2,7 +2,6 @@ import { AutoMovieGeometryText } from "@automovie/geometry";
 import * as path from "node:path";
 
 import type { InstalledFileHash } from "../file/InstalledFileHash";
-import { createInstalledFileHash } from "../file/createInstalledFileHash";
 import { hashText } from "../file/hashText";
 import type { IProductionPackage } from "../production/imports/IProductionPackage";
 import { followProductionPackages } from "../production/imports/followProductionPackages";
@@ -15,6 +14,7 @@ import type { IMotionTakeGraph } from "./IMotionTakeGraph";
  * depend on, by name, version and the digest of its files. Two package managers
  * that install the same bytes give the same identity.
  *
+ * @param hash Digests the installed files. One that several takes share reads each file once.
  * @returns The provider id `npm:<name>` and its version, such as
  *   `1.2.0 sha256:<digest>`, sorted by name. Several installed copies of one
  *   name are listed together.
@@ -22,6 +22,7 @@ import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 export async function identifyMotionTakePackages(
   root: string,
   imports: IMotionTakeGraph["packages"],
+  hash: InstalledFileHash,
 ): Promise<Map<string, string>> {
   const starts: { from: string; names: string[] }[] = imports.map(
     ({ name, issuer }): { from: string; names: string[] } => ({
@@ -37,7 +38,6 @@ export async function identifyMotionTakePackages(
     starts,
     "production",
   );
-  const hash: InstalledFileHash = createInstalledFileHash();
   const copies: Map<string, string[]> = new Map();
   for (const { folder, manifest } of packages) {
     if (manifest.name === undefined)

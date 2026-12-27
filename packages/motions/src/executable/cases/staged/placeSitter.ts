@@ -4,8 +4,9 @@ import type { IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/inter
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { assure } from "../../../internal/test/staging/assure";
 import { placePerson } from "../../../internal/test/staging/placePerson";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 
 /**
@@ -52,8 +53,8 @@ export function placeSitter(props: Pick<Parameters<typeof placePerson>[0], "id" 
     // The feet turn back by the lean of the shanks, so the soles are level.
     { of: `${side}UpperLeg`, axis: "flexion", value: flexion }, { of: `${side}LowerLeg`, axis: "flexion", value: flexion - ahead }, { of: `${side}Foot`, axis: "flexion", value: -ahead },
   ]);
-  const place = AutoMovieGeometryRigidTransform.prepareCompose({ position: on, rotation: turnedBy("y", facing) })({
-    position: { x: -under.x, y: -under.y, z: -under.z }, rotation: turnedBy("y", 0),
+  const place = AutoMovieGeometryRigidTransform.prepareCompose({ position: on, rotation: rotatedBy("y", facing) })({
+    position: { x: -under.x, y: -under.y, z: -under.z }, rotation: LEVEL,
   });
   return { ...placed, height: on.y - under.y, body: { ...placed.body, start: { in: { type: "world" }, place, values: [...bent, ...values] } } };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieMedium, IAutoMovieSceneDisplay } from "@automovie/interface";
+import type {
+  IAutoMovieMedium,
+  IAutoMovieSceneDisplay,
+} from "@automovie/interface";
 
 import type { ExportFieldRules } from "./ExportFieldRules";
 

@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { shareWeights } from "../internal/moment-times/shareWeights";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
@@ -29,7 +30,13 @@ describe("Seconds of all moments", (): void => {
   ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> =>
     AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted, cuts: [] });
   const near = (actual: ArrayLike<number>, expected: readonly number[]): void =>
-    expected.forEach((second, index) => assert.ok(Math.abs((actual[index] ?? Number.NaN) - second) < 1e-3, `${index}`));
+    expected.forEach((second, index) => assert.ok(index < actual.length && Math.abs(actual[index]! - second) < 1e-3, `${index}`));
+  /** The moments that come, each with its second. */
+  const come = (seconds: Float64Array): readonly (readonly [moment: number, second: number])[] =>
+    [...seconds.entries()].filter(([, second]) => second < Infinity);
+  /** These moments never come, and every other one does. */
+  const gone = (seconds: Float64Array, which: readonly number[]): void =>
+    assert.deepEqual([...seconds.keys()].filter((at) => seconds[at] === Infinity), which);
 
   test("a preferred duration is met when the bounds allow it", (): void => {
     const { seconds, missed } = acceptStaged(solve(
@@ -113,7 +120,7 @@ describe("Seconds of all moments", (): void => {
     const { seconds } = acceptStaged(solve(
       [moment(0), moment(4), moment(), moment()], [bound(2, 3, 1, 1)], [{ moment: 2, second: null }],
     ));
-    assert.ok(Number.isNaN(seconds[2]) && Number.isNaN(seconds[3]));
+    gone(seconds, [2, 3]);
     assert.equal(seconds[1], 4);
   });
 
@@ -194,7 +201,7 @@ describe("Seconds of all moments", (): void => {
       free(4, 5), [bound(0, 2, 1, 1), bound(2, 3, 0, Infinity), bound(3, 4, 1, 1), bound(4, 5, 1, 1, 9)], [{ moment: 3, second: null }],
     ));
     near(seconds, [0, 5, 1]);
-    assert.ok([3, 4, 5].every((late) => Number.isNaN(seconds[late])));
+    gone(seconds, [3, 4, 5]);
   });
 
   describe("wanted seconds that follow a curve", (): void => {
@@ -293,8 +300,6 @@ describe("Seconds of all moments", (): void => {
     events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = [],
   ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> =>
     AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted: [], cuts });
-  const gone = (seconds: Float64Array, which: readonly number[]): void =>
-    which.forEach((at) => assert.ok(Number.isNaN(seconds[at]), `${at}`));
 
   /** Three parts of one group, 0 to 0.3, 0.35 to 0.7 and 0.7 to 0.9 s, and moment 2 beside them. */
   const parts = [
@@ -304,6 +309,22 @@ describe("Seconds of all moments", (): void => {
   const calls = (at: number): readonly AutoMovieKinematicsMomentTimes.ICut[] => [[3, 4], [5, 6], [7, 8]].map(([from, to]) => ({ moment: at, from, to }));
   const called = (end: number | null, second: number | null): readonly IAutoMovieResolvedMoment[] =>
     [moment(0), moment(end), moment(second), ...Array.from({ length: 6 }, () => moment())];
+
+  test("replaying two past calls cannot replace the first end with the second", () => {
+    const moments = [moment(0), moment(5), moment(1), moment(2), moment(), moment()];
+    const durations = [bound(0, 4, 0, 0), bound(4, 5, 4, 4)];
+    const cuts = [3, 2].map((at) => ({ moment: at, from: 4, to: 5 }));
+    const original = acceptStaged(plan(moments, durations, []));
+    const first = acceptStaged(plan(moments, durations, cuts));
+    assert.equal(original.seconds[5], 4);
+    assert.equal(first.seconds[5], 1);
+    for (const seconds of [original.seconds, first.seconds]) {
+      const replay = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments, durations, tolerance: 1e-3, events: [], wanted: [], cuts, past: { second: 3, seconds, curved: [] },
+      }));
+      assert.deepEqual(replay.seconds, first.seconds);
+    }
+  });
 
   test("a group that is called off ends what is in force and begins nothing after it", (): void => {
     for (const end of [2, 0.5, null]) {
@@ -331,10 +352,10 @@ describe("Seconds of all moments", (): void => {
     // Of two calls the first one counts. Once it has passed, the second one finds nothing in force.
     const moments = [...called(2, 0.24), moment(0.5)];
     const both = [...calls(9), ...calls(2)];
-    assert.equal(acceptStaged(plan(moments, parts, both)).before?.moment, 2);
-    const passed = Float64Array.of(0, Number.NaN, 0.24, 0, 0.24, Number.NaN, Number.NaN, Number.NaN, Number.NaN, Number.NaN);
+    const first = acceptStaged(plan(moments, parts, both));
+    assert.equal(first.before?.moment, 2);
     assert.equal(acceptStaged(AutoMovieKinematicsMomentTimes.solve({
-      moments, durations: parts, tolerance: 1e-3, events: [], wanted: [], cuts: both, past: { second: 0.24, seconds: passed, curved: [] },
+      moments, durations: parts, tolerance: 1e-3, events: [], wanted: [], cuts: both, past: { second: 0.24, seconds: first.seconds, curved: [] },
     })).before, null);
   });
 
@@ -369,13 +390,81 @@ describe("Seconds of all moments", (): void => {
     const both = [...calls(2), ...calls(9)];
     const first = acceptStaged(plan(moments, parts, both)).seconds;
     near(first, [0, 2, 0.24, 0, 0.24]);
-    assert.deepEqual([...acceptStaged(plan(moments, parts, [...both].reverse())).seconds], [...first]);
+    assert.deepEqual(come(acceptStaged(plan(moments, parts, [...both].reverse())).seconds), come(first));
   });
 
   test("a call at the end of a called part counts at its planned second", (): void => {
     const { seconds } = acceptStaged(plan(called(2, null), [bound(4, 2, 0, 0), ...parts], calls(2)));
     near(seconds, [0, 2, 0.3, 0, 0.3]);
     gone(seconds, [5, 6, 7, 8]);
+  });
+
+  describe("instants that a called statement names", (): void => {
+    const LASTS = [0.2, 0.3, 0.25, 0.36, 0.3, 0.5];
+    const FIRST = 3;
+    const OWN = FIRST + LASTS.length;
+    const own = (at: number): IAutoMovieResolvedMoment["statement"] => ({ path: [`part${at}`], passes: [] });
+    const instant = (at: number): IAutoMovieResolvedMoment["statement"] => ({ path: [`instant${at}`], passes: [] });
+    /** Six beats of 1.91 s. Each part lasts from one instant to the next and owns its two edges. */
+    const beats = (props: {
+      readonly end: number;
+      readonly cut: IAutoMovieResolvedMoment;
+      readonly more?: readonly IAutoMovieResolvedDuration[];
+      readonly others?: readonly AutoMovieKinematicsMomentTimes.IReader[];
+      readonly events?: readonly AutoMovieKinematicsMomentTimes.IEvent[];
+    }): AutoMovieKinematicsMomentTimes.ITimes => {
+      const { end, cut, more = [], others = [], events = [] } = props;
+      const before = (index: number): number => index === 0 ? 0 : FIRST + index - 1;
+      const edges = (index: number): readonly [number, number] => [OWN + 2 * index, OWN + 2 * index + 1];
+      return acceptStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: [
+          moment(0), moment(end), cut,
+          ...LASTS.map((_, index) => ({ ...moment(), statement: instant(index) })),
+          ...LASTS.flatMap((_, index) => [{ ...moment(), statement: own(index) }, { ...moment(), statement: own(index) }]),
+        ],
+        durations: [
+          ...LASTS.map((lasts, index) => ({ ...bound(before(index), FIRST + index, 0, Infinity, lasts), statement: instant(index) })),
+          ...LASTS.flatMap((_, index) => [
+            { ...bound(before(index), edges(index)[0], 0, 0), statement: own(index) },
+            { ...bound(FIRST + index, edges(index)[1], 0, 0), statement: own(index) },
+          ]),
+          ...more,
+          ...Array.from({ length: OWN - 2 + 2 * LASTS.length }, (_, index) => staged(index + 2, 1)),
+        ],
+        tolerance: 1e-3, events, wanted: [],
+        cuts: LASTS.map((_, index) => ({ moment: 2, from: edges(index)[0], to: edges(index)[1] })),
+        readers: [
+          ...LASTS.map((_, index) => ({ moments: [before(index), FIRST + index, ...edges(index)], cuts: [2] })),
+          ...others,
+        ],
+      }));
+    };
+    const instants = (seconds: Float64Array): Float64Array => seconds.slice(FIRST, OWN);
+    const NATURAL = [0.2, 0.5, 0.75, 1.11, 1.41, 1.91];
+    const PRESSED = NATURAL.map((second) => (second * 1.4) / 1.91);
+
+    test("an early end of the staging hurries none that only called parts name", (): void => {
+      const { seconds, before } = beats({ end: 1.4, cut: moment(0.6) });
+      near(instants(before!.seconds), NATURAL);
+      // The third part is under way at the call, and what would end after the staging does not come.
+      near(instants(seconds), NATURAL.slice(0, 4));
+      near(seconds.slice(OWN, OWN + 6), [0, 0.2, 0.2, 0.5, 0.5, 0.6]);
+      gone(seconds, [FIRST + 4, FIRST + 5, ...Array.from({ length: 6 }, (_, at) => OWN + 6 + at)]);
+    });
+
+    test("one that a remaining statement names still comes within the staging", (): void => {
+      near(instants(beats({ end: 1.4, cut: moment(0.6), others: [{ moments: [OWN - 1], cuts: [] }] }).seconds), PRESSED);
+    });
+
+    test("a call that never comes frees none", (): void => {
+      const open = [{ moment: 2, second: null }];
+      near(instants(beats({ end: 1.4, cut: moment(), events: open }).seconds), PRESSED);
+    });
+
+    test("a call that is itself such an instant comes within the staging", (): void => {
+      const { seconds } = beats({ end: 0.5, cut: moment(), more: [bound(OWN - 4, 2, 0, 0)] });
+      near([seconds[2], ...instants(seconds).slice(0, 3)], [0.5, ...NATURAL.slice(0, 3).map((second) => (second * 0.5) / 0.75)]);
+    });
   });
 
   test("another statement keeps the instant that it shares with one that is called off", (): void => {
@@ -402,7 +491,7 @@ describe("Seconds of all moments", (): void => {
     const moments = [moment(0), moment(5), moment(2), moment(), moment(), moment()];
     const rows = [bound(0, 3, 1, 1), staged(3, 4), bound(5, 4, 0, 0)];
     const waiting = [{ moment: 5, second: null }];
-    gone(acceptStaged(plan(moments, rows, [], waiting)).seconds, [4]);
+    gone(acceptStaged(plan(moments, rows, [], waiting)).seconds, [4, 5]);
     near(acceptStaged(plan(moments, rows, [{ moment: 2, from: 3, to: 4 }], waiting)).seconds, [0, 5, 2, 1, 2]);
   });
 
@@ -441,15 +530,15 @@ describe("Seconds of all moments", (): void => {
     assert.deepEqual([...unmet], [4]);
   });
 
-  test("a call that has passed stays one, whether its end is handed over or not", (): void => {
+  test("a call that has passed stays one, whether the plan before it or the one after it is handed over", (): void => {
     const moments = called(2, 0.24);
-    const whole = acceptStaged(plan(moments, parts, calls(2))).seconds;
-    for (const [second, end] of [[0.24, Number.NaN], [0.24, 0.3], [0.24, 0.24], [1, 0.24]] as const) {
-      const passed = Float64Array.of(0, Number.NaN, 0.24, 0, end, Number.NaN, Number.NaN, Number.NaN, Number.NaN);
+    const { seconds: whole, before } = acceptStaged(plan(moments, parts, calls(2)));
+    // Before the call the part in force would end at 0.3 s, and after it that part has ended with the call.
+    for (const [second, passed] of [[0.24, before!.seconds], [0.24, whole], [1, whole]] as const) {
       const { seconds, unmet } = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
         moments, durations: parts, tolerance: 1e-3, events: [], wanted: [], cuts: calls(2), past: { second, seconds: passed, curved: [] },
       }));
-      assert.deepEqual([...seconds], [...whole]);
+      assert.deepEqual(come(seconds), come(whole));
       // What was called off asks nothing any more.
       assert.deepEqual([...unmet], []);
     }
@@ -458,12 +547,12 @@ describe("Seconds of all moments", (): void => {
   test("a pass that has begun keeps what its curve wanted then", (): void => {
     const prefers: IAutoMovieResolvedDuration["prefers"] = { type: "curve", keys: [{ moment: 0, value: 1, rate: null }, { moment: 4, value: 0.4, rate: null }] };
     const rows = [[0, 2], [2, 3]].map(([from, to]): IAutoMovieResolvedDuration => ({ ...bound(from!, to!, 0.01, Infinity), prefers }));
-    const moments = [...free(2), moment()];
+    const moments = [...free(2, 3), moment()];
     const open = acceptStaged(solve(moments, rows, [{ moment: 4, second: null }]));
-    near(open.seconds, [0, 0, 1, 2]);
+    near(open.seconds, [0, 3, 1, 2]);
     assert.deepEqual(open.curved.map(({ duration }) => duration), [0, 1]);
     // The event comes within the second pass. That one ends as it was begun.
-    const seconds = Float64Array.of(0, Number.NaN, open.seconds[2]!, Number.NaN, 1.5);
+    const seconds = open.seconds.map((second, at) => (at === 4 ? 1.5 : second));
     const later = acceptStaged(AutoMovieKinematicsMomentTimes.solve({
       moments, durations: rows, tolerance: 1e-3, events: [{ moment: 4, second: 1.5 }], wanted: [], cuts: [], past: { second: 1.5, seconds, curved: open.curved },
     }));
@@ -718,5 +807,63 @@ describe("Seconds of all moments", (): void => {
       });
     }
     assert.ok(excluded > 0 && excluded < NETWORKS / 2);
+  });
+
+  test("a midpoint bound limits a shift without breaking either nested share", () => {
+    for (const sign of [-1, 1]) {
+      const moments = [moment(0), moment(4), moment(), moved(sign * 0.2), share(2, 3, 0.5), share(2, 4, 0.5)];
+      const limit = sign > 0 ? bound(0, 4, 0, 2) : bound(0, 4, 2, 4);
+      const { seconds } = acceptStaged(solve(moments, [bound(0, 2, 1, 1), bound(2, 3, 0, Infinity, 2), limit]));
+      near(seconds, [0, 4, 1, 3, 2, 1.5]);
+      for (const i of [4, 5]) assert.equal(seconds[i], (seconds[2]! + seconds[i - 1]!) / 2);
+    }
+  });
+
+  test("nested shares read each pair of parents once", () => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      const moments = [moment(0), moment(1)];
+      for (let i = 2; i < count; ++i) {
+        const next = share(i - 2, i - 1, 0.5);
+        moments.push({ ...next, get between() { ++reads; return next.between; } });
+      }
+      const weights = shareWeights(moments, moments.map(({ second }) => second));
+      for (let i = count - 1; i >= 2; --i) {
+        const row = weights(i);
+        assert.equal(row.size, 2);
+        assert.ok(Math.abs(row.get(0)! + row.get(1)! - 1) < 1e-15);
+      }
+      assert.ok(reads <= 2 * count);
+    }
+  });
+
+  test("a small share of a long interval still meets the stated duration", () => {
+    for (const end of [0.25, 281474976710656]) {
+      const moments = [moment(0), moment(end), share(0, 1, 0.125 / end)];
+      const result = acceptStaged(solve(moments, [bound(0, 2, 0.1, Infinity)]));
+      assert.equal(result.seconds[2], 0.125);
+      assert.deepEqual([...result.unmet], []);
+    }
+  });
+
+  test("a self bound gives way on its stated side and leaves the other moments intact", () => {
+    for (const row of [bound(2, 2, -Infinity, -1), bound(2, 2, 1, Infinity)]) {
+      const { value, errors } = missStaged(solve(free(1), [bound(0, 2, 1, 1), row]));
+      near(value.seconds, [0, 0, 1]);
+      assert.deepEqual([...value.unmet], [1]);
+      assert.deepEqual(errors.map(({ kind }) => kind), ["conflict"]);
+      assert.doesNotMatch(errors[0]!.reason, /Infinity/);
+    }
+    near(acceptStaged(solve(free(1), [bound(0, 2, 1, 1), bound(2, 2, 0, 0)])).seconds, [0, 0, 1]);
+  });
+
+  test("an underflowed slack advances to the rounding of the actual seconds", () => {
+    for (const tolerance of [Number.MIN_VALUE, 2.2250738585072014e-308]) {
+      const { value, errors } = missStaged(AutoMovieKinematicsMomentTimes.solve({
+        moments: free(0), durations: [bound(0, 1, 1, Infinity)], tolerance, events: [], wanted: [], cuts: [],
+      }));
+      assert.deepEqual(errors.map(({ kind }) => kind), ["range"]);
+      near(value.seconds, [0, 1]);
+    }
   });
 });

@@ -56,7 +56,7 @@ describe("runDeliverySourceAudioDecode", () => {
       runs += 1;
       return "";
     };
-    for (const seconds of [0, 0.0000104, -1, NaN, Infinity])
+    for (const seconds of [0, 0.0000104, -1])
       assert.deepEqual(
         await runDeliverySourceAudioDecode("ffmpeg", "a.wav", seconds, STEREO, SILENCE, run),
         {

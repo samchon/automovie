@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "./FRAME";
 import type { IFrameLoad } from "./IFrameLoad";
 import type { IFrameReader } from "./IFrameReader";
+import type { IFrameShares } from "./IFrameShares";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { readSize } from "./readSize";
@@ -22,7 +23,7 @@ export function prepareForceLaw(
     links: reached,
     doubts: reached.map(() => 0),
     even: false,
-    signs: [],
+    signs: null,
 
     inside: null,
     entry: null,
@@ -30,10 +31,10 @@ export function prepareForceLaw(
     seconds: [size, at, axes].flatMap(listFrameSeconds),
     act: (second, links, out): void => {
       const share: number = readSize(size, second);
-      readPlace(second, links, place);
+      const shares: IFrameShares | null = readPlace(second, links, place);
       readAxes(second, links, frame);
       add(
-        second,
+        shares,
         links,
         place,
         turnVector(frame, force, share),

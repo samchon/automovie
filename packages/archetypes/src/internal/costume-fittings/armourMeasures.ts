@@ -3,11 +3,6 @@ import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
 
-type Measure = Extract<
-  AutoMovieArchetypeArmour.Dimension,
-  keyof IAutoMovieBodyMeasure
->;
-
 /** The wearer's measures that a fitted piece of a form reads. */
 export function armourMeasures(
   form: AutoMovieArchetypeArmour.IForm,
@@ -26,3 +21,8 @@ export function armourMeasures(
     }
   }
 }
+
+type Measure = Extract<
+  AutoMovieArchetypeArmour.Dimension,
+  keyof IAutoMovieBodyMeasure
+>;

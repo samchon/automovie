@@ -1,0 +1,61 @@
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { ISeam } from "./ISeam";
+import { readSeams } from "./readSeams";
+
+const single: IAutoMovieStagedCurve = {
+  kind: "scalar", width: 1,
+  times: Float64Array.of(0, 0.5, 1),
+  coefficients: Float64Array.of(0, 2, 0, 0, 1, 0, 0, 0),
+};
+
+test.each([1, 32, 64])("only the last active pass of %i is read, including its left neighbour", (count) => {
+  let reads = 0;
+  const curve = readSeams({
+    ...single,
+    times: new Proxy(single.times, {
+      get(array, key) {
+        if (key !== "length") ++reads;
+        return Reflect.get(array, key, array);
+      },
+    }),
+    ...(count > 1 && { repeats: { count, rise: Float64Array.of(1) } }),
+  });
+  const seams: ISeam[] = [];
+  const from = count - 1;
+  curve.walk({ start: from - 0.125, end: count + 1 }, "hinge", (one) => seams.push(one));
+  assert.deepEqual(seams.map(({ second, sides, rate }) => [second, sides, rate]), [
+    [from, [from, from], 2], [from + 0.5, [count, count], 2],
+  ]);
+  assert.ok(reads < 60, String(reads));
+  assert.equal(curve.changesRate(from), count > 1);
+  assert.ok(curve.changesRate(from + 0.5));
+  assert.equal(curve.changesRate(count), false);
+  assert.equal(curve.insideMovement(from), false);
+  assert.ok(curve.insideMovement(from + 0.25));
+  assert.equal(curve.insideMovement(from + 0.75), false);
+});
+
+test("a jump at each new pass has the values of the two different passes", () => {
+  const curve = readSeams({ ...single, repeats: { count: 4, rise: Float64Array.of(2) } });
+  const list: ISeam[] = [];
+  curve.walk({ start: 0.5, end: 3 }, "hinge", (one) => list.push(one));
+  assert.deepEqual(list.map(({ second, sides }) => [second, ...sides]),
+    [[1, 1, 2], [1.5, 3, 3], [2, 3, 4], [2.5, 5, 5]]);
+  assert.equal(curve.insideMovement(2), false);
+  assert.equal(curve.changesRate(2.25), false);
+});
+
+test("a moving curve keeps its last value with zero rate beyond its final pass", () => {
+  const curve = readSeams({
+    ...single, times: Float64Array.of(1, 2), coefficients: Float64Array.of(1, 2, 0, 0),
+    repeats: { count: 3, rise: Float64Array.of(2) },
+  });
+  const list: ISeam[] = [];
+  curve.walk({ start: 0, end: 5 }, "hinge", (one) => list.push(one));
+  assert.deepEqual(list.map(({ second, rate, sides }) => [second, rate, ...sides]),
+    [[1, 2, 1, 1], [4, 2, 7, 7]]);
+  assert.equal(curve.changesRate(3), false);
+});

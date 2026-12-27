@@ -3,6 +3,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { coverTime } from "../curve-writing/coverTime";
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import { drawRig } from "../test/drawRig";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
@@ -14,6 +15,29 @@ import { unrollPieces } from "./unrollPieces";
 import { writeWave } from "./writeWave";
 
 describe("sumPieces with repeated curves", (): void => {
+  test("only the requested passes and their neighbours are expanded", () => {
+    for (const count of [8192, 16384]) {
+      const plain: IAutoMovieStagedCurve = {
+        kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(3, 2, 0, 0), repeats: { count, rise: Float64Array.of(2) },
+      };
+      const whole = unrollPieces(plain);
+      for (const start of [-1, 0, count / 2 - 0.5, count - 0.5, count + 1]) {
+        let visited = 0;
+        const repeated = { ...plain, repeats: { count, rise: new Proxy(Float64Array.of(2), {
+          get(target, key) { if (key === "0") ++visited; return Reflect.get(target, key, target); },
+        }) } };
+        const end = start + 1;
+        assert.deepEqual(spanPieces(repeated, start, end), spanPieces(whole, start, end));
+        assert.ok(visited <= 4);
+        visited = 0;
+        assert.deepEqual(coverTime(repeated, { start, end }), coverTime(whole, { start, end }));
+        assert.ok(visited <= 4);
+      }
+      assert.equal(spanPieces(plain, 0, count), plain);
+    }
+  });
+
   const readAt = (curve: IAutoMovieStagedCurve, second: number): number => {
     const out: Float64Array = new Float64Array(1);
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", out);

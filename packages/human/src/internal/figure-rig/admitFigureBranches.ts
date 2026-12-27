@@ -40,10 +40,15 @@ export function admitFigureBranches(
     for (const field of ["id", "pair"] as const) {
       const name: string | undefined = branch[field];
       if (name === undefined) continue;
-      if (!name.trim() || name.includes("/") || duplicates.has(name) || roots.has(name))
+      if (
+        !name.trim() || name.includes("/") || duplicates.has(name) || roots.has(name)
+      )
         issue(i, [field], "a unique nonblank name without a slash, distinct from the original links", name);
     }
-    function frame(input: IAutoMovieRigidTransform, field: string): IAutoMovieRigidTransform {
+    function frame(
+      input: IAutoMovieRigidTransform,
+      field: string,
+    ): IAutoMovieRigidTransform {
       const { position, rotation } = input;
       const { x, y, z, w } = rotation;
       if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w)) > 0)
@@ -52,8 +57,12 @@ export function admitFigureBranches(
       return input;
     }
     const axes: Set<string> = new Set();
-    const rotations = turns?.map(({ id, direction, range }, j): IAutoMovieHumanBranch.ITurn => {
-      if (!id.trim() || axes.has(id)) issue(i, ["turns", j, "id"], "a unique nonblank axis name", id);
+    const rotations = turns?.map((
+      { id, direction, range },
+      j,
+    ): IAutoMovieHumanBranch.ITurn => {
+      if (!id.trim() || axes.has(id))
+        issue(i, ["turns", j, "id"], "a unique nonblank axis name", id);
       axes.add(id);
       if (range.least > 0 || range.most < 0)
         issue(i, ["turns", j, "range"], "angle limits containing zero degrees");
@@ -64,14 +73,18 @@ export function admitFigureBranches(
       return { id, direction, range };
     });
     const count: number = sections[0]?.outline.length ?? 0;
-    if (sections.length < 2) issue(i, ["sections"], "two or more transverse outlines", sections.length);
+    if (sections.length < 2)
+      issue(i, ["sections"], "two or more transverse outlines", sections.length);
     if (membrane) {
-      if (!Number.isSafeInteger(membrane.corner) || membrane.corner < 0 || membrane.corner >= count)
+      if (
+        !Number.isSafeInteger(membrane.corner) || membrane.corner < 0 || membrane.corner >= count
+      )
         issue(i, ["membrane", "corner"], "an existing corner of the shell", membrane.corner);
       if (membrane.edge.length !== sections.length)
         issue(i, ["membrane", "edge"], "one point per shell section", membrane.edge.length);
     }
     let previous: readonly IAutoMovieVector2[] | undefined;
+    let span: readonly [IAutoMovieVector2, IAutoMovieVector2] | undefined;
     for (const [j, { at, outline }] of sections.entries()) {
       if (j === 0 ? at !== 0 : at <= sections[j - 1]!.at)
         issue(i, ["sections", j, "at"], "increasing axial distances in metres starting at zero", at);
@@ -89,13 +102,28 @@ export function admitFigureBranches(
         const dx: number = point.x - corner.x;
         const dy: number = point.y - corner.y;
         // Detect overflow when forming a membrane edge across the section.
-        if (M.overflowsBinary64(dx) || M.overflowsBinary64(dy) || (dx === 0 && dy === 0))
-          issue(i, ["membrane", "edge", j], "a representable nonzero span from the shell edge");
-      }
+        if (
+          M.overflowsBinary64(dx) || M.overflowsBinary64(dy) || (dx === 0 && dy === 0)
+        )
+          {
+            issue(i, ["membrane", "edge", j], "a representable nonzero span from the shell edge");
+            span = undefined;
+          } else {
+          // The rails coincide inside the strip iff their two spans
+          // are collinear and oppositely directed. Test the determinant
+          // on the original corners before comparing component signs.
+          if (span && cross(span[0], span[1], corner, point) === 0 &&
+              (dx !== 0 ? (dx > 0) !== (span[1].x > span[0].x) : (dy > 0) !== (span[1].y > span[0].y)))
+            issue(i, ["membrane", "edge", j], "a membrane whose free edge does not cross its attachment");
+          span = [corner, point];
+        }
+      } else span = undefined;
     }
     if (branch.decorative && (mass || branch.site))
       issue(i, ["decorative"], "a physical link for a mass or a contact site");
-    if (mass && (mass.mass < 0 || Math.min(mass.moments.x, mass.moments.y, mass.moments.z) < 0))
+    if (
+      mass && (mass.mass < 0 || Math.min(mass.moments.x, mass.moments.y, mass.moments.z) < 0)
+    )
       issue(i, ["mass"], "nonnegative kilograms and moments of inertia");
     return {
       ...branch,
@@ -106,7 +134,12 @@ export function admitFigureBranches(
   });
   const done: Set<number> = new Set();
   const order: number[] = branches.map((_, i) => i).sort((a, b) =>
-    branches[a]!.id < branches[b]!.id ? -1 : branches[a]!.id > branches[b]!.id ? 1 : 0);
+    branches[a]!.id < branches[b]!.id
+      ? -1
+      : branches[a]!.id > branches[b]!.id
+        ? 1
+        : 0,
+  );
   for (const start of order) {
     if (done.has(start)) continue;
     const path: number[] = [];
@@ -123,14 +156,21 @@ export function admitFigureBranches(
       const parent: string = branches[next]!.anchor;
       if (roots.has(parent)) break;
       if (!owners.has(parent) || duplicates.has(parent)) {
-        issue(next, ["anchor"], "one existing parent link or unambiguous segment", parent);
+        issue(
+          next,
+          ["anchor"],
+          "one existing parent link or unambiguous segment",
+          parent,
+        );
         break;
       }
       next = owners.get(parent);
     }
     for (const i of path.reverse()) {
       const branch: IAutoMovieHumanBranch = admitted[i]!;
-      const parent: number | undefined = roots.has(branch.anchor) ? undefined : owners.get(branch.anchor);
+      const parent: number | undefined = roots.has(branch.anchor)
+        ? undefined
+        : owners.get(branch.anchor);
       if (!errors[i]!.length && parent !== undefined && errors[parent]!.length)
         issue(i, ["anchor"], "a parent whose own declaration can be built", branch.anchor);
       if (!errors[i]!.length) value.push(branch);
@@ -139,7 +179,12 @@ export function admitFigureBranches(
   }
   return { value, warnings: errors.flat() };
 
-  function issue(i: number, fields: (string | number)[], expected: string, supplied: string | number | null = null): void {
+  function issue(
+    i: number,
+    fields: (string | number)[],
+    expected: string,
+    supplied: string | number | null = null,
+  ): void {
     errors[i]!.push({
       ...humanFinding(producer, fields[0] === "anchor" ? "reference" : "range",
         [...path, "branches", i, ...fields], expected,
@@ -206,7 +251,9 @@ function clearStrip(
         if (a === p || a === q) {
           // A shared corner is allowed, a coplanar fold back along PQ is not.
           if (side !== 0) return false;
-          const forward = p.x !== q.x ? (q.x > p.x) === (b.x > r.x) : (q.y > p.y) === (b.y > r.y);
+          const forward = p.x !== q.x
+            ? (q.x > p.x) === (b.x > r.x)
+            : (q.y > p.y) === (b.y > r.y);
           return forward === (a === p);
         }
         return side < 0 && cross(p, a, r, b) <= 0 && cross(q, a, r, b) >= 0;

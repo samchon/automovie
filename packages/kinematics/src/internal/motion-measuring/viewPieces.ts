@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { partedDuring } from "../staged-motion/partedDuring";
-import { sameAddress } from "./sameAddress";
+import { prepareStatementNumbers } from "./prepareStatementNumbers";
 
 /**
  * See the curves of a motion as the pieces of its bodies, one entry for each placement.
@@ -16,12 +16,11 @@ import { sameAddress } from "./sameAddress";
 export function viewPieces(
   staging: IAutoMovieResolvedStaging,
   motion: IAutoMovieStagedMotion,
+  statementAt = prepareStatementNumbers(staging),
 ): readonly IAutoMovieResolvedPieces[] {
-  const holders: readonly number[] = motion.relations.map((relation) =>
-    staging.statements.findIndex(
-      (one) => one.statement.type === "relation" && sameAddress(one.address, relation.statement),
-    ),
-  );
+  const holders: number[] = [];
+  const holder = (relation: number): number =>
+    (holders[relation] ??= statementAt(motion.relations[relation]!.statement));
   return motion.bodies.flatMap((body, number) => {
     const coordinates = Array.from(body.coordinates, (curve) => (curve < 0
       ? null
@@ -31,7 +30,7 @@ export function viewPieces(
       return {
         body: number,
         interval: placement.interval,
-        holder: placement.type === "held" ? holders[placement.relation]! : -1,
+        holder: placement.type === "held" ? holder(placement.relation) : -1,
         place: motion.curves[placement.place]!,
         attitude: motion.curves[placement.attitude]!,
         coordinates,

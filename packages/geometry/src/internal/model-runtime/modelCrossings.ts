@@ -59,15 +59,18 @@ export function modelCrossings(
     readonly scale: IAutoMovieVector3;
   }
 
-  const prepared: IPartTriangles[] = [];
+  // A part contributes once, even when selected twice. Distinct parts can
+  // have coincident faces, so their triangle hits must stay separate.
+  const prepared = new Map<string, IPartTriangles>();
   for (const part of parts) {
+    if (prepared.has(part.id)) continue;
     const partMesh: IAutoMovieMesh = mesh(part);
     const { translation, rotation, scale } = part.transform ?? identity();
     const size: number =
       partMesh.indices?.length ?? partMesh.positions.length / 3;
     if (!Number.isInteger(size / 3))
       throw new RangeError("Invalid triangle list");
-    prepared.push({
+    prepared.set(part.id, {
       mesh: partMesh,
       size,
       vertices: [],
@@ -147,7 +150,7 @@ export function modelCrossings(
     rejectCoplanar: boolean,
   ): number | null {
     let count: number = 0;
-    for (const entry of prepared) {
+    for (const entry of prepared.values()) {
       const { positions, indices } = entry.mesh;
       const { size, vertices, at, scale } = entry;
       const hits: Set<string> = new Set();

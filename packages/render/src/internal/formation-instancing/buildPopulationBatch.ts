@@ -9,8 +9,8 @@ import * as THREE from "three";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import type { IPopulationBatch } from "./IPopulationBatch";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
+import type { IPopulationBatch } from "./IPopulationBatch";
 import { bindFormationTierCycle } from "./bindFormationTierCycle";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
@@ -18,10 +18,11 @@ import { shareInstancedGeometry } from "./shareInstancedGeometry";
  * Build the meshes of one batch, one for each level of detail over the same
  * members, and hang them hidden in the group.
  *
- * The levels share the buffers of their prototype and no instance data, so an
- * edit of one level reaches no other. Mirrored members have a mesh that is itself
- * mirrored in x: the renderer turns the front face for it, and every reader that
- * composes its matrix with that of an instance finds the member's own place.
+ * The levels share the buffers of their prototype and those of the members, which
+ * stand alike in each of them, so one write moves a member in all. Mirrored
+ * members have a mesh that is itself mirrored in x: the renderer turns the front
+ * face for it, and every reader that composes its matrix with that of an instance
+ * finds the member's own place.
  */
 export function buildPopulationBatch(props: {
   readonly root: THREE.Group;
@@ -38,7 +39,9 @@ export function buildPopulationBatch(props: {
   readonly paint: (swatch: string) => THREE.Color;
   /** The matrix of a member at rest. */
   readonly matrix: (slot: IAutoMoviePopulationSlot) => THREE.Matrix4;
-  readonly own: <Resource extends IOwnedResource>(resource: Resource) => Resource;
+  readonly own: <Resource extends IOwnedResource>(
+    resource: Resource,
+  ) => Resource;
 }): IPopulationBatch["tiers"] {
   const { root, population, prototype, mirrored, slots, own } = props;
   const count: number = slots.length;
@@ -52,6 +55,15 @@ export function buildPopulationBatch(props: {
     layout.kind === "explicit" && (blocks?.length ?? 0) === 0
       ? members.map((slot): string => layout.transforms[slot]!.id)
       : undefined;
+  const instanced = (
+    read: (slot: IAutoMoviePopulationSlot) => number,
+  ): THREE.InstancedBufferAttribute =>
+    new THREE.InstancedBufferAttribute(Float32Array.from(slots, read), 1);
+  const shares: readonly THREE.InstancedBufferAttribute[] = traits.map(
+    (name): THREE.InstancedBufferAttribute =>
+      instanced(({ traits }): number => traits[name]!),
+  );
+  let phases: THREE.InstancedBufferAttribute | undefined;
   const tiers: IPopulationBatch["tiers"] = new Map();
   let first: THREE.InstancedMesh | undefined;
   for (const { tier, runtimeModel } of prototype.lod) {
@@ -60,26 +72,18 @@ export function buildPopulationBatch(props: {
     const geometry: THREE.BufferGeometry = own(
       shareInstancedGeometry(representation.geometry),
     );
-    for (const [index, name] of traits.entries())
-      geometry.setAttribute(
-        `automovieTrait${index}`,
-        new THREE.InstancedBufferAttribute(
-          Float32Array.from(slots, (slot): number => slot.traits[name]!),
-          1,
-        ),
-      );
+    for (const [index, share] of shares.entries())
+      geometry.setAttribute(`automovieTrait${index}`, share);
     if (representation.cycle !== null)
       geometry.setAttribute(
         "automoviePhase",
-        new THREE.InstancedBufferAttribute(
-          Float32Array.from(slots, (slot): number => slot.motionPhase),
-          1,
-        ),
+        (phases ??= instanced(({ motionPhase }): number => motionPhase)),
       );
     const mesh: THREE.InstancedMesh = own(
       new THREE.InstancedMesh(geometry, representation.materials, count),
     );
-    mesh.name = `${population.id}:${props.chunk}:${prototype.id}:${tier}${mirrored ? ":mirrored" : ""}`;
+    mesh.name =
+      `${population.id}:${props.chunk}:${prototype.id}:${tier}${mirrored ? ":mirrored" : ""}`;
     if (mirrored) mesh.scale.x = -1;
     // The mask paints each instance as the member that it shows.
     mesh.userData.automovieSlots = [...members];
@@ -103,16 +107,13 @@ export function buildPopulationBatch(props: {
         mesh.setMatrixAt(index, props.matrix(slot));
         mesh.setColorAt(index, props.paint(slot.palette));
       }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor!.needsUpdate = true;
       first = mesh;
     } else {
-      mesh.instanceMatrix.array.set(first.instanceMatrix.array);
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(
-        first.instanceColor!.array.slice(),
-        3,
-      );
+      mesh.instanceMatrix = first.instanceMatrix;
+      mesh.instanceColor = first.instanceColor;
     }
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor!.needsUpdate = true;
     // The chunk is culled as a whole.
     mesh.frustumCulled = false;
     mesh.visible = false;

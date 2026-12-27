@@ -1,5 +1,6 @@
 import type {
   IAutoMovieJudgement,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagedMotion,
@@ -17,7 +18,12 @@ import { nextLocks } from "./nextLocks";
 import { nextTies } from "./nextTies";
 
 /** The order in which moments of one second are taken. */
-const ORDER: readonly AutoMovieKinematicsStepPlaying.DecisionKind[] = ["event", "cut", "choice", "run"];
+const ORDER: readonly AutoMovieKinematicsStepPlaying.DecisionKind[] = [
+  "event",
+  "cut",
+  "choice",
+  "run",
+];
 
 /**
  * Find the next second at which something is decided, or `null` when nothing is up to the end.
@@ -48,7 +54,10 @@ export function nextDecision(props: {
   readonly motion: () => IAutoMovieStagedMotion | null;
   readonly leg: Pick<AutoMovieKinematicsStepPlaying.ILeg, "second" | "passed" | "locks" | "ties">;
   readonly finished: Float64Array;
+  readonly keys?: readonly string[];
   readonly horizon?: number;
+  /** The schedule-only events proved absent on this reading and clock. */
+  readonly missed?: Map<IAutoMovieResolvedStatement, IAutoMovieMotionInterval>;
 }): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IDecision | null, AutoMovieKinematicsStepPlaying.IDecision | null> {
   const { staging, timed, cut, leg, finished, horizon = Infinity } = props;
   const { seconds } = timed.schedule;
@@ -57,15 +66,26 @@ export function nextDecision(props: {
     ? (written = props.motion())
     : written);
   const tolerance: number = staging.staging.tolerance.time;
-  const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(staging);
+  const keys: readonly string[] = props.keys ??
+    AutoMovieKinematicsStagingNaming.nameMoments(staging);
+  const choices = new Map<number, number>();
+  const starts = new Map<number, number>();
+  for (const { from, to, least, most } of staging.durations) {
+    if (least === 0 && most === 0 && !choices.has(to)) choices.set(to, from);
+    if (least !== -Infinity)
+      starts.set(to, Math.max(starts.get(to) ?? -Infinity, seconds[from]! + least));
+  }
   const planned: readonly IComing[] = listPlanned();
-  const plannedSecond: number = Math.min(
-    horizon,
-    ...planned.map((one) => one.second),
+  const earliest: number = planned.reduce(
+    (at, one) => Math.min(at, one.second),
+    Infinity,
   );
+  const plannedSecond: number = Math.min(horizon, earliest);
   // Cap dynamic scanning to the earliest known planned decision plus time tolerance
   // (preserving event-to-planned snapping within `tolerance` at the boundary).
-  const limit: number = plannedSecond < Infinity ? plannedSecond + tolerance : Infinity;
+  const limit: number = plannedSecond < Infinity
+    ? plannedSecond + tolerance
+    : Infinity;
   const boundedFinished: Float64Array = limit < Infinity
     ? Float64Array.from(finished, (value) => Math.min(value, limit))
     : finished;
@@ -89,11 +109,14 @@ export function nextDecision(props: {
     leg,
     finished: boundedFinished,
   });
+  // Only an event earlier than the first plan can advance it. The nearest
+  // planned second to such an event is necessarily the first one.
   const second: number = Math.min(
-    ...planned.map((one) => one.second),
-    ...events.map(settledSecond),
-    ...locked.changes.map((one) => one.second),
-    ...tied.changes.map((one) => one.second),
+    events.reduce((at, event) =>
+      event.second <= earliest && Math.abs(earliest - event.second) <= tolerance
+        ? at : Math.min(at, event.second), earliest),
+    locked.changes.reduce((at, one) => Math.min(at, one.second), Infinity),
+    tied.changes.reduce((at, one) => Math.min(at, one.second), Infinity),
   );
   const moments: readonly AutoMovieKinematicsStepPlaying.IDecisionMoment[] = [
     ...events.filter((one) => one.second <= second + tolerance),
@@ -110,6 +133,9 @@ export function nextDecision(props: {
   const value: AutoMovieKinematicsStepPlaying.IDecision | null = second === Infinity
     ? null
     : { second, moments, locks, ...(ties.length === 0 ? {} : { ties }) };
+  const arrived = new Set(
+    moments.flatMap(({ type, moment }) => type === "event" ? [moment] : []),
+  );
   const errors: readonly AutoMovieKinematicsStepPlaying.IFinding[] = [
     ...judged.flatMap(tellOpen),
     ...[...locked.findings, ...tied.findings].filter((one) => one.second <= second).map((
@@ -120,29 +146,23 @@ export function nextDecision(props: {
     ? { success: true, value }
     : { success: false, value, errors };
 
-  /** The second of an event, or that of a moment of the plan which nobody can tell from it. */
-  function settledSecond(event: IComing): number {
-    const near: readonly number[] = planned.map((one) => one.second).filter(
-      (one) => Math.abs(one - event.second) <= tolerance,
-    );
-    return near.length === 0 ? event.second : Math.min(...near);
-  }
-
   function listPlanned(): readonly IComing[] {
     const all: AutoMovieKinematicsStepPlaying.IDecisionMoment[] = [];
     const at: number[] = [];
-    const add = (type: AutoMovieKinematicsStepPlaying.DecisionKind, moment: number, known: number): void => {
+    const add = (
+      type: AutoMovieKinematicsStepPlaying.DecisionKind,
+      moment: number,
+      known: number,
+    ): void => {
       // One that waits for something that has not come is decided in a later leg.
-      if (Number.isNaN(seconds[known]!)) return;
+      if (seconds[known] === Infinity) return;
       all.push({ type, moment });
       at.push(Math.max(leg.second, seconds[known]!));
     };
     if (cut !== null && !leg.passed.has(keys[cut]!)) add("cut", cut, cut);
     for (const { moment } of staging.choices) {
       // It never comes while it is open, but the moment that the author names does.
-      const named: number | undefined = staging.durations.find(
-        ({ to, least, most }) => to === moment && least === 0 && most === 0,
-      )?.from;
+      const named: number | undefined = choices.get(moment);
       if (named !== undefined) add("choice", moment, named);
     }
     for (const { address, until } of staging.cycles) {
@@ -168,16 +188,19 @@ export function nextDecision(props: {
     const start: number = Math.max(
       leg.second,
       seconds[0]!,
-      ...staging.durations.filter(({ to, least }) => to === from && least !== -Infinity).map((
-        one,
-      ) => seconds[one.from]! + one.least),
+      starts.get(from) ?? -Infinity,
     );
     const end: number = Math.min(
+      limit,
       seconds[1]!,
-      ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, event).map((body) => boundedFinished[body]!),
+      ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, event).map((
+        body,
+      ) => boundedFinished[body]!),
     );
-    // The second of what it waits for is no number while that has not come, and then this is false too.
-    if (!(start <= end)) return [];
+    // This holds as well while what it waits for has not come.
+    if (start > end) return [];
+    const previous = props.missed?.get(event);
+    if (previous && previous.start === start && previous.end === end) return [];
     const measured: IAutoMovieStagedMotion | null = motion();
     if (measured === null) return [];
     const answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> = AutoMovieKinematicsConditionJudging.judge(
@@ -192,6 +215,19 @@ export function nextDecision(props: {
         first: true,
       },
     );
+    if (props.missed && answer.success && answer.value.first === null &&
+      onSchedule(statement.at.that) && answer.value.windows.length > 0) {
+      let until: number = start;
+      const complete = answer.value.windows.every(({ interval, outcome }) => {
+        if (
+          outcome.type !== "nearest" || interval.start !== until || interval.end < until
+        )
+          return false;
+        until = interval.end;
+        return true;
+      });
+      if (complete && until === end) props.missed.set(event, { start, end });
+    }
     return [
       {
         event,
@@ -205,16 +241,18 @@ export function nextDecision(props: {
   function tellOpen(
     { event, judgement, errors: found }: IJudged,
   ): readonly AutoMovieKinematicsStepPlaying.IFinding[] {
-    const segments: readonly (string | number)[] = AutoMovieKinematicsFindingPlacing.locateStatement(
+    const locate = () => AutoMovieKinematicsFindingPlacing.locateStatement(
       staging.staging.statements,
       event.address,
     );
     if (
-      moments.some(({ type, moment }) => type === "event" && moment === event.from)
+      arrived.has(event.from)
     )
-      return found.map((
-      one,
-    ) => ({ ...one, segments }));
+    {
+      if (found.length === 0) return [];
+      const segments = locate();
+      return found.map((one) => ({ ...one, segments }));
+    }
     const open: IAutoMovieJudgement.IWindow | undefined = judgement.windows.find(
       ({ interval, outcome }) => interval.start < second && (outcome.type === "undecided" || outcome.type === "untested"),
     );
@@ -223,7 +261,7 @@ export function nextDecision(props: {
     return [
       AutoMovieKinematicsFindingPlacing.write({
         kind: "undecided",
-        segments,
+        segments: locate(),
         value: [start, end],
         expected: "An event of which it can be told whether it comes",
         reason: `From ${start} to ${end} s nobody can tell whether "${event.address.path.join("/")}" comes true. It is played as if it does not.`,
@@ -243,4 +281,23 @@ interface IJudged {
   readonly event: IAutoMovieResolvedStatement;
   readonly judgement: IAutoMovieJudgement;
   readonly errors: readonly AutoMovieKinematicsStepPlaying.IFinding[];
+}
+
+/** A proof on these leaves survives every further change to the movement. */
+function onSchedule(
+  predicate: { readonly type: string; readonly of?: unknown },
+): boolean {
+  switch (predicate.type) {
+    case "active":
+    case "after":
+      return true;
+    case "not":
+      return !!predicate.of && typeof predicate.of === "object" && "type" in predicate.of &&
+        typeof predicate.of.type === "string" && onSchedule({ ...predicate.of, type: predicate.of.type });
+    case "any":
+    case "all":
+      return Array.isArray(predicate.of) && predicate.of.every(onSchedule);
+    default:
+      return false;
+  }
 }

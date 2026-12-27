@@ -117,9 +117,14 @@ describe("installInstructions", () => {
   test("refuses a damaged record before changing a file", () => {
     withRoot((root: string): void => {
       installInstructions(root, EARLIER);
-      for (const damaged of ["<<<<<<< ours", "[]", "null", '{"AGENTS.md":1}']) {
+      for (const damaged of ["<<<<<<< ours", "[]", "null", '{"AGENTS.md":1}',
+        ...["oops", "a".repeat(63), "g".repeat(64), "B".repeat(64)].map(
+          (digest) => JSON.stringify({ "AGENTS.md": digest }),
+        ),
+      ]) {
         write(root, INSTRUCTION_RECORD, damaged);
         assert.throws(() => installInstructions(root, LATER), /is not a record AutoMovie wrote/u);
+        assert.equal(read(root, INSTRUCTION_RECORD), damaged);
         for (const [relative, text] of Object.entries(EARLIER))
           assert.equal(read(root, relative), text);
       }

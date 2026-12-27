@@ -22,7 +22,13 @@ export function blendQuaternionRows(
   for (let k: number = 0; k < weights.length; ++k) {
     const i: number = 4 * k;
     const cos: number =
-      rows[0]! * rows[i]! + rows[1]! * rows[i + 1]! + rows[2]! * rows[i + 2]! + rows[3]! * rows[i + 3]!;
+      rows[0]! * rows[i]! +
+        rows[1]! * rows[i +
+        1]! +
+        rows[2]! * rows[i +
+        2]! +
+        rows[3]! * rows[i +
+        3]!;
     const share: number = cos < 0 ? -weights[k]! : weights[k]!;
     x += share * rows[i]!;
     y += share * rows[i + 1]!;

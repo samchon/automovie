@@ -69,9 +69,7 @@ export function surfaceGraphics(
     { time, graphic: { emission, layers } }: ITrack["keys"][number],
     previous: number,
   ): string | null {
-    if (!(time >= 0 &&
-      time > previous &&
-      time < duration))
+    if (time < 0 || time <= previous || time >= duration)
       return "Invalid shot-local key time.";
     if (emission.kind === "emissive" && emission.luminance < 0)
       return "Invalid emissive luminance.";

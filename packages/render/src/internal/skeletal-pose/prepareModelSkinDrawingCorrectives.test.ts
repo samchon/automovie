@@ -412,7 +412,7 @@ describe("a drawn skin with a fold", (): void => {
     }
   });
 
-  test("draws either of the two latest poses again without solving it", (): void => {
+  test("draws the pose that is laid again without solving it, and no earlier one", (): void => {
     const model: IAutoMovieModel = createModel();
     const { folds }: IAutoMovieMeshSkinCorrectives = meshOf(model).skin!.correctives!;
     const { from, ...fold }: IAutoMovieMeshSkinCorrectives.IFold = folds[0]!;
@@ -425,11 +425,11 @@ describe("a drawn skin with a fold", (): void => {
         return from;
       },
     };
-    const [drawn, measured, later]: IAutoMovieRigPose[] = [70, -50, 30].map(
+    const [drawn, measured]: IAutoMovieRigPose[] = [70, -50].map(
       (flexion: number): IAutoMovieRigPose => poseOf(flexion),
     );
     const surfaces: Map<IAutoMovieRigPose, Float64Array> = new Map(
-      [drawn!, measured!, later!].map(
+      [drawn!, measured!].map(
         (pose: IAutoMovieRigPose): [IAutoMovieRigPose, Float64Array] => [
           pose,
           evaluate(model, pose),
@@ -446,12 +446,12 @@ describe("a drawn skin with a fold", (): void => {
     }
     try {
       assert.deepEqual(
-        [drawn, measured, drawn, measured, later, measured, drawn].map(
+        [drawn, drawn, measured, measured, drawn].map(
           (pose: IAutoMovieRigPose | undefined): boolean => solves(pose!),
         ),
-        [true, true, false, false, true, false, true],
+        [true, false, true, false, true],
       );
-      // A new shape takes the poses solved on the old one with it.
+      // A new shape is solved again in the same pose.
       instance.applyShape({
         positions: new Map([["tube", meshOf(model).positions]]),
         normals: new Map([["tube", meshOf(model).normals!]]),

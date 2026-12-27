@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePreparationHost,
+  IAutoMovieResolvedPieces,
   IAutoMovieRig,
   IAutoMovieStaging,
 } from "@automovie/interface";
@@ -126,6 +127,7 @@ describe("AutoMovieKinematicsStepPlaying", (): void => {
       // finish cuts only the chosen body at second 1 while keeping others through second 2.
       const cut = AutoMovieKinematicsStepPlaying.finish(moved, new Set<number>([0]), 1);
       const body0 = cut.pieces.filter((p) => p.body === 0);
+      assert.ok(body0.length > 0);
       assert.ok(body0.every((p) => p.interval.end <= 1 + 1e-12));
 
       // untested builds a report marking statements untested against the written motion.
@@ -134,5 +136,43 @@ describe("AutoMovieKinematicsStepPlaying", (): void => {
       assert.equal(report.staging, staging.staging.id);
       assert.ok(report.statements.every((s) => s.answers.every((a) => a.outcome.type === "untested")));
     }
+  });
+});
+
+describe("The movement that is finished at a second", (): void => {
+  /** One coordinate that rises by a metre each second. */
+  const pieces = (body: number, start: number, end: number): IAutoMovieResolvedPieces => ({
+    body, interval: { start, end }, holder: -1, place: null, attitude: null, still: Float64Array.of(start),
+    coordinates: [{ kind: "scalar", width: 1, times: Float64Array.of(start, end), coefficients: Float64Array.of(start, 1, 0, 0) }],
+  });
+  const all: readonly IAutoMovieResolvedPieces[] = [pieces(0, 0, 1), pieces(0, 1, 3), pieces(0, 3, 4), pieces(1, 0, 4)];
+  const mass = { phase: 0, mass: 1, centre: { kind: "place", width: 3, times: Float64Array.of(0, 4), coefficients: new Float64Array(12) }, load: null } as const;
+  const movement: AutoMovieKinematicsStepPlaying.IMovement = {
+    stated: all, corrections: all, raised: all, moved: [], pieces: all, led: [{ body: 0, interval: { start: 0, end: 4 } }, { body: 1, interval: { start: 0, end: 4 } }],
+    masses: [{ ...mass, bodies: Int32Array.of(0, 1), interval: { start: 1, end: 4 } }, { ...mass, bodies: Int32Array.of(1), interval: { start: 0, end: 4 } }],
+    added: { statements: [], seconds: new Float64Array(0), below: [], follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] },
+    taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [], runs: [], outside: AutoMovieKinematicsMovementJoining.EMPTY_OUTSIDE,
+  };
+
+  test("each layer of the bodies ends there without another value, and the others go on", (): void => {
+    const finished = AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 2);
+    for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces]) {
+      assert.deepEqual(layer.map(({ body, interval }) => [body, interval.start, interval.end]), [[0, 0, 1], [0, 1, 2], [1, 0, 4]]);
+      assert.deepEqual([layer[0], layer[2]], [all[0], all[3]]);
+      assert.deepEqual(layer[1]!.coordinates[0]!.coefficients, Float64Array.of(1, 1, 0, 0));
+    }
+    assert.deepEqual(finished.led.map(({ interval }) => interval.end), [2, 4]);
+    assert.deepEqual(finished.masses.map(({ interval }) => interval.end), [2, 4]);
+    assert.deepEqual(finished.taken, [movement.taken[0], movement.taken[2]]);
+    assert.equal(finished.added, movement.added);
+  });
+
+  test("a leg without length keeps nothing of them", (): void => {
+    const finished = AutoMovieKinematicsStepPlaying.finish(movement, new Set([0]), 0);
+    for (const layer of [finished.stated, finished.corrections, finished.raised, finished.pieces])
+      assert.deepEqual(layer, [all[3]]);
+    assert.deepEqual(finished.led, [movement.led[1]]);
+    assert.deepEqual(finished.masses, [movement.masses[1]]);
+    assert.deepEqual(finished.taken, [movement.taken[2]]);
   });
 });

@@ -10,6 +10,9 @@ export interface ISurfaceGraphicSheet {
   /** Where each vertex lies on the surface, in the order of the vertices. */
   anchors: readonly ISurfaceGraphicAnchor[];
 
+  /** What shows the sheet by its visibility. A sheet without it always shows. */
+  key?: THREE.Object3D;
+
   /**
    * Carrier skinned mesh when this sheet is GPU-skinned in `carrier`'s local
    * frame and also needs rest-space morph updates on the CPU.

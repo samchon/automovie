@@ -68,7 +68,12 @@ export function nearestSolid(
       const [i, reading] of
       AutoMoviePhysicsClearanceReading.read({ bodies, places, pairs }).value.entries()
     ) {
-      if (reading === null || reading.distance >= (nearest?.distance ?? Infinity)) continue;
+      if (
+        reading === null ||
+        reading.distance >= (nearest?.distance ??
+        Infinity)
+      )
+        continue;
       nearest = { ...solids[i]!, distance: reading.distance };
     }
     return nearest;

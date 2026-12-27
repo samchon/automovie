@@ -19,8 +19,20 @@ export function courseOfLag(
   const third: number = start + length / 3;
   const twoThirds: number = start + (2 * length) / 3;
   const { places: y0 } = hangPoints(one, lag, base(start), start, "right");
-  const { places: y1, rates } = hangPoints(one, lag, base(third), third, "left");
-  const { places: y2 } = hangPoints(one, lag, base(twoThirds), twoThirds, "left");
+  const { places: y1, rates } = hangPoints(
+    one,
+    lag,
+    base(third),
+    third,
+    "left",
+  );
+  const { places: y2 } = hangPoints(
+    one,
+    lag,
+    base(twoThirds),
+    twoThirds,
+    "left",
+  );
   const { places: y3 } = hangPoints(one, lag, base(end), end, "left");
   const count: number = y0.length;
   const speeds: Float64Array = new Float64Array(count);

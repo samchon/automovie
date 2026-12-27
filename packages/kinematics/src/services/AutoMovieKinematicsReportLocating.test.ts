@@ -67,7 +67,7 @@ describe("The place of a statement in the source", (): void => {
     assert.equal(reads, 0);
   });
 
-  test("a generated hold keeps its address and takes the location of its sticking meeting", (): void => {
+  test("a generated hold keeps its address and takes the location of its sticking or solid meeting", (): void => {
     const location = { file: "current.ts", line: 21, column: 7 };
     const meeting = {
       type: "meeting", id: "join", location, during: spanOf(atMoment("begin")),
@@ -76,11 +76,11 @@ describe("The place of a statement in the source", (): void => {
     const staging: IAutoMovieStaging = {
       ...staged, statements: [{
         type: "group", id: "stage",
-        statements: [meeting, { ...meeting, id: "pass", law: { type: "pass" } }],
+        statements: [meeting, { ...meeting, id: "pass", law: { type: "pass" } }, { ...meeting, id: "stop", law: { type: "solid" } }],
       }],
     };
     const rows = [
-      ["join", "touch-0"], ["join", "touch-12"],
+      ["join", "touch-0"], ["join", "touch-12"], ["stop", "touch-3"],
       ["pass", "touch-0"], ["join", "touch-01"], ["join", "touch-1", "lost"], ["lost", "touch-0"],
     ];
     const before: IAutoMovieStagingReport = {
@@ -90,9 +90,9 @@ describe("The place of a statement in the source", (): void => {
     };
     const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
     const errors = refuseStaged(result);
-    assert.deepEqual(errors.map(({ segments }) => segments[2]), [2, 3, 4, 5]);
+    assert.deepEqual(errors.map(({ segments }) => segments[2]), [3, 4, 5, 6]);
     assert.deepEqual(result.value.statements, before.statements.map((row, index) =>
-      index < 2 ? { ...row, location } : row));
+      index < 3 ? { ...row, location } : row));
     assert.equal(before.statements[0]!.location?.file, "old.ts");
   });
 

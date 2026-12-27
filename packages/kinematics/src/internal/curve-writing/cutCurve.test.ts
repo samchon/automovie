@@ -3,7 +3,6 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { cutCurve as cutStagedCurve } from "../staged-motion/cutCurve";
 import { trackCurve } from "../staged-motion/trackCurve";
 import { cutCurve } from "./cutCurve";
 import { overwriteCurve } from "./overwriteCurve";
@@ -58,7 +57,24 @@ describe("Cutting repeated and bounded curves", (): void => {
     assert.equal(before.coefficients[0], 2);
   });
 
-  test("cutCurve on an interior point cut [0.4, 0.4] matches staged-motion/cutCurve and handles repeated rise", (): void => {
+  test("an infinite second cuts nothing on its side, and a curve wholly outside stands at its nearer end", (): void => {
+    const base: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(2, 5, 0, 0),
+    };
+    const partOf = (start: number, end: number) => {
+      const { times, coefficients } = cutCurve(base, start, end);
+      return { times: [...times], begins: coefficients[0], rate: coefficients[1] };
+    };
+    assert.deepEqual(partOf(-Infinity, 0.5), { times: [0, 0.5], begins: 2, rate: 5 });
+    assert.deepEqual(partOf(0.5, Infinity), { times: [0.5, 1], begins: 4.5, rate: 5 });
+    assert.deepEqual(partOf(-Infinity, -3), { times: [-4, -3], begins: 2, rate: 0 });
+    assert.deepEqual(partOf(4, Infinity), { times: [4, 5], begins: 7, rate: 0 });
+  });
+
+  test("cutCurve on an interior point keeps the value there, also in a later pass", (): void => {
     const linear: IAutoMovieStagedCurve = {
       kind: "scalar",
       width: 1,
@@ -66,13 +82,9 @@ describe("Cutting repeated and bounded curves", (): void => {
       coefficients: Float64Array.of(2, 5, 0, 0),
     };
     const pointCut: IAutoMovieStagedCurve = cutCurve(linear, 0.4, 0.4);
-    const stagedPoint: IAutoMovieStagedCurve = cutStagedCurve(linear, { start: 0.4, end: 0.4 });
-    const outA: Float64Array = new Float64Array(1);
-    const outB: Float64Array = new Float64Array(1);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(pointCut, 0.4, "right", outA);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(stagedPoint, 0.4, "right", outB);
-    assert.ok(Math.abs(outA[0]! - 4) <= 1e-12, `expected 4 at 0.4, got ${outA[0]}`);
-    assert.ok(Math.abs(outA[0]! - outB[0]!) <= 1e-12);
+    const out: Float64Array = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(pointCut, 0.4, "right", out);
+    assert.ok(Math.abs(out[0]! - 4) <= 1e-12, `expected 4 at 0.4, got ${out[0]}`);
 
     const rising: IAutoMovieStagedCurve = {
       kind: "scalar",
@@ -82,8 +94,8 @@ describe("Cutting repeated and bounded curves", (): void => {
       repeats: { count: 5, rise: Float64Array.of(3) },
     };
     const repPoint: IAutoMovieStagedCurve = cutCurve(rising, 0.45, 0.45);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(repPoint, 0.45, "right", outA);
-    assert.ok(Math.abs(outA[0]! - 7) <= 1e-12, `expected 1 + 2*3 = 7 at 0.45, got ${outA[0]}`);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(repPoint, 0.45, "right", out);
+    assert.ok(Math.abs(out[0]! - 7) <= 1e-12, `expected 1 + 2*3 = 7 at 0.45, got ${out[0]}`);
   });
 
   test("overwriteCurve pads trimmed before-curve gaps so chained pieces never stretch across empty time", (): void => {

@@ -7,6 +7,7 @@ import type { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKine
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import { layBody } from "./layBody";
 import { rootBodies } from "./rootBodies";
 
@@ -18,21 +19,29 @@ import { rootBodies } from "./rootBodies";
  */
 export function layBases(
   { staging, schedule, carried, tracks = [] }: AutoMovieKinematicsBaseLaying.IProps,
+  curves?: IKeyedCurves,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
-  const laid: Map<number, IAutoMovieResolvedPieces> = new Map();
   const findings: StagedFinding[] = [];
+  const bases: number[][] = staging.bodies.map((): number[] => []);
+  for (const [number, { statement, bodies }] of staging.statements.entries())
+    if (statement.type === "base") bases[bodies[0]!]!.push(number);
+  const ways: IAutoMovieResolvedPieces[][] = staging.bodies.map(
+    (): IAutoMovieResolvedPieces[] => [],
+  );
+  for (const way of carried) ways[way.body]!.push(way);
+
+  // Every body reads what was laid before it, so the list grows while they go on.
+  const pieces: IAutoMovieResolvedPieces[] = [];
   const left: Map<number, ReadonlySet<number>> = new Map(
     staging.bodies.map((_, body: number): [number, ReadonlySet<number>] => [
       body,
-      rootBodies(staging, carried, body),
+      rootBodies(staging, bases[body]!, ways, body),
     ]),
   );
   while (left.size > 0) {
-    let next = [...left].find(
-      ([, waits]): boolean => ![...waits].some((one: number): boolean => left.has(one)),
-    );
-    if (next === undefined) {
-      const names: string = [...left.keys()].map((body: number): string => staging.bodies[body]!.id).join(
+    let body: number | undefined = firstReady(left);
+    if (body === undefined) {
+      const names: string = [...left.keys()].map((one: number): string => staging.bodies[one]!.id).join(
         ", ",
       );
       findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
@@ -42,21 +51,33 @@ export function layBases(
         reason: `Bases state the roots of these bodies in frames that move with each other or with the body itself: ${names}.`,
         fix: "State one of the roots in the world, or in a frame of a body that follows none of them.",
       }));
-      next = [...left].at(-1)!;
+      body = [...left.keys()].at(-1)!;
     }
-    const [body] = next;
     left.delete(body);
-    laid.set(body, layBody(
-      { staging, schedule, pieces: [...laid.values()], tracks },
-      body,
-      carried.find((one: IAutoMovieResolvedPieces): boolean => one.body === body) ?? null,
-      findings,
-    ));
+    pieces.push(
+      layBody(
+        { staging, schedule, pieces, tracks },
+        body,
+        bases[body]!,
+        ways[body]![0] ?? null,
+        findings,
+        curves,
+      ),
+    );
   }
   return answerWith(
-    staging.bodies.map(
-      (_, body: number): IAutoMovieResolvedPieces => laid.get(body)!,
-    ),
+    pieces.sort((a, b): number => a.body - b.body),
     findings,
   );
+}
+
+/** Find the first body that waits for none of those that are left. */
+function firstReady(
+  left: ReadonlyMap<number, ReadonlySet<number>>,
+): number | undefined {
+  search: for (const [body, waits] of left) {
+    for (const one of waits) if (left.has(one)) continue search;
+    return body;
+  }
+  return undefined;
 }

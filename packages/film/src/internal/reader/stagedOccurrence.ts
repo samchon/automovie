@@ -52,6 +52,7 @@ import { stagedFacts } from "./stagedFacts";
  * Only the moment of a touch sounds here. What slides on something else afterwards has a
  * sound of its own, `slideOccurrence`.
  *
+ * @param search How the nearest solid is found. The occurrences of a film share one.
  * @returns The sample with the film second at which it sounds. Null for an
  *   undeclared touch that is silent: one without a speed, one of a body that comes
  *   into being with it, and one at a place without matter, which a warning names.
@@ -59,6 +60,7 @@ import { stagedFacts } from "./stagedFacts";
 export function stagedOccurrence(
   { binding, stage, staged, contacts, camera }: IShotReader,
   event: IAutoMovieCompilerFilm.IEvent, path: string,
+  search: typeof nearestSolid = nearestSolid,
 ): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
   IAutoMovieConstraintError, null> {
   function fail(
@@ -115,6 +117,7 @@ export function stagedOccurrence(
       motion,
       sample,
       touch,
+      search,
     );
     if (!place && !own) return fail("The contact has no place on both bodies.");
     if (!place) return { success: true, value: null, ...(own!.bodies.some((
@@ -127,7 +130,10 @@ export function stagedOccurrence(
     if (own && place.speed === 0) return { success: true, value: null };
     const sides: readonly IAutoMovieResolvedFrame[] = touch.relation === -1
       ? []
-      : [motion.relations[touch.relation]!.a, motion.relations[touch.relation]!.b];
+      : [
+          motion.relations[touch.relation]!.a,
+          motion.relations[touch.relation]!.b,
+        ];
     for (const id of subjects) {
       const body: number = stagedBody(staged, id)!;
       const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
@@ -137,8 +143,11 @@ export function stagedOccurrence(
       const { rig } = motion.bodies[body]!;
       const solid: IAutoMovieRigSolid | undefined = contacts.get(id)?.edges
         ? undefined
-        : nearestSolid(rig)(state, place.point)?.solid;
-      touched.set(id, { material: matterAt(rig, state, site, place.point)?.acoustic, edges: solid && solidEdges(solid) });
+        : search(rig)(state, place.point)?.solid;
+      touched.set(id, {
+        material: matterAt(rig, state, site, place.point, search)?.acoustic,
+        edges: solid && solidEdges(solid),
+      });
     }
     sources.push({ centroid: place.point, count: 1, variance: 0 });
     impactSpeed = place.speed;

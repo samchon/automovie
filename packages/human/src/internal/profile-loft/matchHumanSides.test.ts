@@ -18,3 +18,12 @@ test("a measure that one side alone states tells the sides apart", (): void => {
   assert.ok(!matchHumanSides({ length: 60 }, { length: 60, conchaDepth: 14 }));
   assert.ok(matchHumanSides({ length: 60, conchaDepth: undefined }, { length: 60 }));
 });
+
+
+test("authored sizes and stored joints keep adjacent floats apart", (): void => {
+  const next: number = 32 + 1 / 0x40000;
+  for (const mode of ["authored", "joint"] as const) assert.equal(matchHumanSides([32], [next], mode), false);
+  assert.equal(matchHumanSides(32, 32 + 1e-12, "authored"), false);
+  assert.equal(matchHumanSides(32, 32 + 1e-12, "joint"), true);
+  assert.equal(matchHumanSides(0, 1e-14, "joint"), true);
+});

@@ -19,9 +19,6 @@ import { prepareCartoonEyeReader } from "./prepareCartoonEyeReader";
 import { pressHumanPolygonPart } from "./pressHumanPolygonPart";
 import { readCartoonChannels } from "./readCartoonChannels";
 
-/** The number of a pose that the pressed part of a figure is compressed by. */
-const COMPRESSION: string = "compression" satisfies keyof IAutoMovieRenderFigureSkeleton.IOutput;
-
 /**
  * Build the drawing once from the evaluator's neutral pose or the measured
  * bind. Anatomical modules open in model axes. Each extra surface opens
@@ -47,7 +44,9 @@ export function createRenderPolygonFigure(
   input: AutoMovieRenderHumanPolygon.ICreateFigureProps | AutoMovieRenderHumanPolygon.IBindFigureProps,
 ): AutoMovieRenderHumanPolygon.IFigure {
   const { partColors, profile } = input;
-  const attachments = "humanoid" in input ? input.humanoid.attachments : undefined;
+  const attachments = "humanoid" in input
+    ? input.humanoid.attachments
+    : undefined;
   const rest: Pick<IAutoMovieRenderFigureSkeleton.IOutput, "bones" | "posed"> =
     "evaluate" in input ? input.evaluate({}) : {
       bones: [...input.bones],
@@ -60,10 +59,17 @@ export function createRenderPolygonFigure(
         ...attachments?.map(({ bone, frame }) => ({ bone, ...frame })) ?? [],
       ],
     };
-  const bind = "humanoid" in input ? attachments?.length ? {
-    bones: input.humanoid.bones,
-    joints: [...input.humanoid.joints, ...attachments.map(({ bone }) => ({ bone, carrier: bone }))],
-  } : input.humanoid : undefined;
+  const bind = "humanoid" in input
+    ? attachments?.length
+      ? {
+          bones: input.humanoid.bones,
+          joints: [
+            ...input.humanoid.joints,
+            ...attachments.map(({ bone }) => ({ bone, carrier: bone })),
+          ],
+        }
+      : input.humanoid
+    : undefined;
   const drawing: IHumanPolygonDrawing = buildHumanPolygon(rest, {
     ...(attachments && { attachments }),
     ...(partColors === undefined ? {} : { partColors }),
@@ -133,7 +139,8 @@ export function createRenderPolygonFigure(
           for (const node of front)
             pressHumanPolygonPart(node, depth, compression);
         }
-        for (const node of front) if (!node.matrixAutoUpdate) node.updateMatrix();
+        for (const node of front)
+          if (!node.matrixAutoUpdate) node.updateMatrix();
         show(undefined, readCartoonChannels(weights).expression);
       }
       return {
@@ -199,3 +206,6 @@ export function createRenderPolygonFigure(
     figure.unsupported = face.unsupported;
   }
 }
+
+/** The number of a pose that the pressed part of a figure is compressed by. */
+const COMPRESSION: string = "compression" satisfies keyof IAutoMovieRenderFigureSkeleton.IOutput;

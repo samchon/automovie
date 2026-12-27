@@ -27,7 +27,9 @@ export function prepareLoads(
   second: number,
   side: AutoMovieCompilerSide,
   measure?: ReturnType<typeof prepareBearingMeasure>,
-): (statement: number) => AutoMovieKinematicsMassSupport.ILoad | IMeasureOpen | null {
+): (
+  statement: number,
+) => AutoMovieKinematicsMassSupport.ILoad | IMeasureOpen | null {
   const { distance } = context.staging.staging.tolerance;
   // The relations of one body share the answer of its contacts.
   const known: Map<string, IBearing | IMeasureOpen> = new Map();
@@ -42,7 +44,6 @@ export function prepareLoads(
       second,
       side,
       distance,
-      true,
     );
     known.set(key, found);
     return found;
@@ -51,10 +52,15 @@ export function prepareLoads(
     const { address, frames }: IAutoMovieResolvedStatement = context.staging.statements[statement]!;
     const [a, b]: readonly (readonly number[])[] = frames.slice(0, 2).map(
       (frame) =>
-        frameBodies(frame).filter((body) => !context.staging.bodies[body]!.fixed),
+        frameBodies(frame).filter(
+          (body) => !context.staging.bodies[body]!.fixed,
+        ),
     );
     let missing: IMeasureOpen | null = null;
-    for (const [own, other, sign] of [[b!, a!, 1], [a!, b!, -1]] as const) {
+    for (const [own, other, sign] of [
+      [b!, a!, 1],
+      [a!, b!, -1],
+    ] as const) {
       if (!own.length) continue;
       const found: IBearing | IMeasureOpen = bear(own);
       if ("type" in found) {
@@ -69,13 +75,13 @@ export function prepareLoads(
         if (!other.some((body) => found.bodies.includes(body))) return null;
         continue;
       }
-      if (!found.support.loads)
+      if (!found.loads)
         return {
           type: "open",
           missing: `contacts that can bear what relation ${nameStatement(address)} holds`,
           halve: false,
         };
-      const { force, moment, point } = found.support.loads[number]!;
+      const { force, moment, point } = found.loads[number]!;
       return {
         force: AutoMovieGeometryVector3.scale(force, sign),
         moment: AutoMovieGeometryVector3.scale(moment, sign),

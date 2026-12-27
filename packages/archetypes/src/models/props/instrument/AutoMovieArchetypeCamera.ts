@@ -5,11 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
-import { CAMERA_UNITS } from "../../../internal/handheld-electronics/CAMERA_UNITS";
-import { CAMERA_MODELS } from "../../../internal/handheld-electronics/CAMERA_MODELS";
-import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
 import { CAMERA_COLORS } from "../../../internal/handheld-electronics/CAMERA_COLORS";
+import { CAMERA_MODELS } from "../../../internal/handheld-electronics/CAMERA_MODELS";
+import { CAMERA_UNITS } from "../../../internal/handheld-electronics/CAMERA_UNITS";
+import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a compact camera with a shutter key that presses, a glass lens in
@@ -35,7 +38,12 @@ export namespace AutoMovieArchetypeCamera {
     AutoMovieArchetypeCamera.Affordance,
     AutoMovieArchetypeCamera.Dimension
   > {
-    return createCameraArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createCameraArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.camera,
+    );
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeCamera}. */
@@ -78,7 +86,7 @@ export namespace AutoMovieArchetypeCamera {
     | "viewfinder";
 
   /** A maker's camera or one of the author's own sizes. */
-  export type IParams = IPublishedParams | ISpecimenParams;
+  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Optional scene ID and a whole compact-camera catalogue entry. */
   export interface IPublishedParams extends ICommonParams {

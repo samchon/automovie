@@ -13,7 +13,9 @@ import { walkPngChunks } from "../raster-processing/walkPngChunks";
 export function namePngProfile(bytes: Uint8Array): string | null {
   const chunks: readonly IPngChunk[] = walkPngChunks(bytes).chunks;
   function find(type: string): Uint8Array | undefined {
-    return chunks.find((chunk: IPngChunk): boolean => chunk.type === type)?.data;
+    return chunks.find(
+      (chunk: IPngChunk): boolean => chunk.type === type,
+    )?.data;
   }
   const code: Uint8Array | undefined = find("cICP");
   if (code !== undefined)

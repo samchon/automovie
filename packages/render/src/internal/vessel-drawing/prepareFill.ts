@@ -36,13 +36,22 @@ export function prepareFill(
       positions[3 * point + axis] = position!.getComponent(point, axis);
   const room: AutoMovieGeometryVesselContents.IPrepared = AutoMovieGeometryVesselContents.prepare({
     positions,
-    indices: rest.index?.array ?? Uint32Array.from({ length: count }, (_, point): number => point),
+    indices: rest.index?.array ?? Uint32Array.from({ length: count }, (
+      _,
+      point,
+    ): number => point),
   });
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   let cornersBuffer: Float32Array = new Float32Array(0);
   let normalsBuffer: Float32Array = new Float32Array(0);
-  let posAttr: THREE.BufferAttribute = new THREE.BufferAttribute(cornersBuffer, 3);
-  let normAttr: THREE.BufferAttribute = new THREE.BufferAttribute(normalsBuffer, 3);
+  let posAttr: THREE.BufferAttribute = new THREE.BufferAttribute(
+    cornersBuffer,
+    3,
+  );
+  let normAttr: THREE.BufferAttribute = new THREE.BufferAttribute(
+    normalsBuffer,
+    3,
+  );
   posAttr.setUsage(THREE.DynamicDrawUsage);
   normAttr.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute("position", posAttr);
@@ -63,9 +72,9 @@ export function prepareFill(
         drawnUp !== null && Object.is(drawnUp.x, up.x) &&
         Object.is(drawnUp.y, up.y) && Object.is(drawnUp.z, up.z)
       ))) return;
-      const { walls, lid }: AutoMovieGeometryVesselContents.ICut = up === null
-        ? EMPTY_CUT
-        : room.cut(room.surface({ up, share: full, repose }));
+      const surface = up === null ? null : room.surface({ up, share: full, repose });
+      const { walls, lid }: AutoMovieGeometryVesselContents.ICut =
+        surface === null ? EMPTY_CUT : room.cut(surface);
       const total: number = walls.length + lid.length;
       drawnShare = undefined;
       if (cornersBuffer.length < total) {
@@ -79,7 +88,13 @@ export function prepareFill(
       }
       if (lid.length > 0) {
         cornersBuffer.set(lid, walls.length);
-        normalsBuffer.set(creasedNormals(lid), walls.length);
+        // Every triangle closing the cut lies on the same plane.
+        const { x, y, z } = surface!.normal;
+        for (let at: number = walls.length; at < total; at += 3) {
+          normalsBuffer[at] = x;
+          normalsBuffer[at + 1] = y;
+          normalsBuffer[at + 2] = z;
+        }
       }
       if (total !== activeFloats) {
         // Release GPU VBOs owned by the prior attribute instances before replacing them.

@@ -11,8 +11,13 @@ export const CART_TROLLEY_CONSTRAINTS: readonly IAutoMovieModelConstraint<AutoMo
   },
   {
     terms: {
-      handleHeight: 1, gripDiameter: -0.5, rimDrop: -1, basketDepth: -1,
-      wheelDiameter: -1, castorRise: -1, frameTube: -1,
+      handleHeight: 1,
+      gripDiameter: -0.5,
+      rimDrop: -1,
+      basketDepth: -1,
+      wheelDiameter: -1,
+      castorRise: -1,
+      frameTube: -1,
     },
     minimum: 0,
     reason: "The basket hangs between the push bar and the chassis.",

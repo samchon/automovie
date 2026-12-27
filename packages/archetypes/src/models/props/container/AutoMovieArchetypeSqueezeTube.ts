@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_TUBE_LENGTHS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
@@ -14,6 +15,8 @@ import type { GroomingPropDrawDimension } from "../../../internal/handheld-acces
 import type { GroomingPropDrawFigures } from "../../../internal/handheld-accessories/GroomingPropDrawFigures";
 import { SQUEEZE_TUBE_COLORS } from "../../../internal/handheld-accessories/SQUEEZE_TUBE_COLORS";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an Alltub squeeze tube with a body grip and rotating cap. */
 export namespace AutoMovieArchetypeSqueezeTube {
@@ -35,7 +38,12 @@ export namespace AutoMovieArchetypeSqueezeTube {
     AutoMovieArchetypeSqueezeTube.Affordance,
     GroomingPropDrawDimension
   > {
-    return createSqueezeTubeArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createSqueezeTubeArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.squeezeTube,
+    );
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeSqueezeTube}. */
@@ -57,7 +65,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
   export const COLORS: Readonly<Record<Colored, string>> = SQUEEZE_TUBE_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;

@@ -45,13 +45,14 @@ import type { INestedRig } from "./INestedRig";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { applyModelDrawings } from "./applyModelDrawings";
-import { assemblyKey } from "./assemblyKey";
 import { bendIndex } from "./bendIndex";
 import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
 import { checkPartContacts } from "./checkPartContacts";
 import { invertFrame } from "./invertFrame";
 import { isCordMatter } from "./isCordMatter";
+import { mirrorDrawings } from "./mirrorDrawings";
+import { mirrorPlace } from "./mirrorPlace";
 import { modelAssetNames } from "./modelAssetNames";
 import { modelEntity } from "./modelEntity";
 import { modelFragments } from "./modelFragments";
@@ -63,8 +64,8 @@ import { modelPartName } from "./modelPartName";
 import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
 import { placeLight } from "./placeLight";
-import { resolveFillOutput } from "./resolveFillOutput";
 import { placeModel } from "./placeModel";
+import { resolveFillOutput } from "./resolveFillOutput";
 import { siteAperture } from "./siteAperture";
 import { unweighedParts } from "./unweighedParts";
 
@@ -79,8 +80,8 @@ export function assembleModel(
     physical: boolean,
     index: number,
   ) => readonly IModelForm[],
-  digest: (value: unknown) => string,
   issues: ModelIssues,
+  surface?: Parameters<typeof applyModelDrawings>[5]["surface"],
 ): IModelRecord {
   const layout: ReturnType<typeof placeModel> = placeModel(
     source,
@@ -131,7 +132,9 @@ export function assembleModel(
   const outputs: IAutoMovieModelOutput[] = [];
   const fits: IAutoMovieModelFit[] = [];
   /** The first light of each name. */
-  const lamps: readonly IAutoMovieModelLight[] = (input.lights ?? []).filter((light) => {
+  const lamps: readonly IAutoMovieModelLight[] = (input.lights ?? []).filter((
+    light,
+  ) => {
     const first: boolean = !lightIds.has(light.id);
     lightIds.add(light.id);
     if (!first)
@@ -145,7 +148,7 @@ export function assembleModel(
   );
   const mounts: ReturnType<typeof placeAssembly>[] = [];
   for (const [name, placement] of layout.placed) {
-    const { element, frame, nested, bend } = placement;
+    const { element, wall, frame, nested, bend } = placement;
     const rawForms = bend?.forms ?? placement.forms;
     const forms =
       fillTargets.has(name) && element.drawn && rawForms.length > 1
@@ -208,7 +211,13 @@ export function assembleModel(
         material,
         attachedBone: null,
       };
-      pieces.push({ element, part, frame: transform, form });
+      pieces.push({
+        element,
+        ...(wall !== undefined && { wall }),
+        part,
+        frame: transform,
+        form,
+      });
       if (physics && !element.drawn && form.solid) {
         if (form.cell) cells.set(id, form.cell);
         solids.set(id, [
@@ -246,7 +255,12 @@ export function assembleModel(
   /** The pieces of one source path, all of them and by feature. */
   type Source = { group: IModelPiece[]; features: Map<string | number, IModelPiece> };
   const byPath: IPathTree<string, Source> = { next: new Map() };
-  if (input.sites.length || input.lines.length || input.lights?.length || input.drawings?.length) {
+  if (
+    input.sites.length ||
+    input.lines.length ||
+    input.lights?.length ||
+    input.drawings?.length
+  ) {
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
@@ -261,7 +275,9 @@ export function assembleModel(
   for (const joint of assembly.joints) names.add(joint.id);
   const { joints, affordances, owners, riders, frames, left } = assembly;
   const contacts: IAutoMovieModelProducts.IContact[] = [];
-  const nested: INestedRig[] = mounts.flatMap((mount) => mount(assembly, contacts) ?? []);
+  const nested: INestedRig[] = mounts.flatMap(
+    (mount) => mount(assembly, contacts) ?? [],
+  );
   for (const lamp of lamps) issues.attempt("model.light", [...layout.path(lamp), "at"], () => {
     const at: IAutoMovieTransform = layout.anchor(lamp.at);
     const carrier = support(lamp.at.part, at.translation);
@@ -299,20 +315,44 @@ export function assembleModel(
   const emissions: Map<string, number> = new Map();
   for (const output of input.outputs ?? []) {
     const { to, rest } = output;
-    if ((to.type === "light" || to.type === "material") && to.property === "emission") {
-      const key: string = JSON.stringify([to.type, to.type === "light" ? to.light : to.material]);
+    if (
+      (to.type === "light" ||
+      to.type === "material") &&
+      to.property === "emission"
+    ) {
+      const key: string = JSON.stringify([
+        to.type,
+        to.type === "light" ? to.light : to.material,
+      ]);
       const known: number | undefined = emissions.get(key);
       if (rest !== undefined && known === undefined) emissions.set(key, rest);
-      if (rest !== undefined && (rest < 0 || (known !== undefined && known !== rest)))
+      if (
+        rest !== undefined &&
+        (rest < 0 ||
+        (known !== undefined &&
+        known !== rest))
+      )
         issues.tell("model.output", "range", [...layout.path(output), "rest"],
           "An emission rests at one factor of at least 0 for all of its channels.", rest);
     } else if (rest !== undefined)
       issues.tell("model.output", "unsupported", [...layout.path(output), "rest"],
         "Only an emission rests at what its output states.", rest);
     const missing = (field: string, name: string): void =>
-      issues.tell("model.output", "reference", [...layout.path(output), "to", field], `The model has no ${field} of this name.`, name);
-    if (to.type === "light" && !lightIds.has(to.light)) missing("light", to.light);
-    else if (to.type === "material" && !(materialIds ??= new Set(materials.map(({ id }) => id))).has(to.material))
+      issues.tell(
+        "model.output",
+        "reference",
+        [...layout.path(output), "to", field],
+        `The model has no ${field} of this name.`,
+        name,
+      );
+    if (to.type === "light" && !lightIds.has(to.light))
+      missing("light", to.light);
+    else if (
+      to.type === "material" &&
+      !(materialIds ??= new Set(materials.map((
+      { id },
+    ) => id))).has(to.material)
+    )
       missing("material", to.material);
     else if ("part" in to) {
       const moved: readonly IModelPiece[] = namedPieces(to.part);
@@ -334,16 +374,24 @@ export function assembleModel(
     for (const [index, name] of fit.parts.entries()) {
       const named: readonly IModelPiece[] = namedPieces(name);
       // A part that this input makes no copy of lies in nothing.
-      if (!named.length && !(declaredParts ??= new Set(input.parts.map(({ id }) => id))).has(name))
+      if (
+        !named.length &&
+        !(declaredParts ??= new Set(input.parts.map((
+        { id },
+      ) => id))).has(name)
+      )
         issues.tell("model.fit", "reference", [...layout.path(fit), "parts", index], "The model has no part of this name.", name);
       for (const { part } of named) parts.push(part.id);
     }
-    if (fit.depth < 0)
+    if (fit.depth !== undefined && fit.depth < 0)
       issues.tell("model.fit", "range", [...layout.path(fit), "depth"], "Expected a depth of at least 0.", fit.depth);
-    else if (parts.length > 1) fits.push({ parts, depth: fit.depth });
+    else if (parts.length > 1) fits.push({ ...fit, parts });
   }
   /** Names of joints and sites already read. Placement has told a second one. */
   const seen: Set<string> = new Set(input.joints.map(({ id }) => id));
+  const originals = layout.images.contacts.size
+    ? new Map<string, IAutoMovieModelPlace>()
+    : undefined;
   for (const site of input.sites) {
     if (!site.id || seen.has(site.id)) continue;
     seen.add(site.id);
@@ -351,7 +399,12 @@ export function assembleModel(
     let value: IAutoMovieModelPlace;
     let part: string | null;
     try {
-      value = modelSite(site, layout, owners);
+      const image = layout.images.contacts.get(site.id);
+      if (image) {
+        const source = originals!.get(image.of);
+        if (!source) throw new RangeError(`Missing source site ${image.of}`);
+        value = mirrorPlace(source, site.id, image);
+      } else value = modelSite(site, layout, owners);
       if (site.passes === "circle" && site.radius === undefined) {
         value.radius = siteAperture(value.frame, solids.values());
         if (!site.surface) value.surface = siteSurface(value).surface;
@@ -388,6 +441,7 @@ export function assembleModel(
       delete value.rides;
     }
     affordances.push(value);
+    originals?.set(site.id, value);
     if (part) contacts.push({ id: site.id, part, point: value.frame.translation,
       normal: rotateVector(value.frame.rotation, { x: 0, y: 1, z: 0 }) });
   }
@@ -409,7 +463,8 @@ export function assembleModel(
     }
     // A part of several pieces is carried by each of them.
     const carries: string[] | undefined = give.carries?.flatMap((name) =>
-      namedPieces(name).map(({ part }) => part.id));
+      namedPieces(name).map(({ part }) => part.id),
+    );
     yields.set(id, { ...give, held, ...(carries && { carries }) });
   }
   const parts: IAutoMovieModelPart[] = pieces.map(
@@ -511,12 +566,22 @@ export function assembleModel(
           tell("reference", "to", "A line overhang requires a named contact"),
         ),
       };
-      const checked: boolean = spec.through?.some((pass) => pass.round?.clearance !== undefined) ?? false;
-      const resolved = resolveLine(spec, parts, affordances, checked ? path : undefined);
+      const checked: boolean = spec.through?.some((pass) => pass.round?.clearance !== undefined) ??
+        false;
+      const resolved = resolveLine(
+        spec,
+        parts,
+        affordances,
+        checked ? path : undefined,
+      );
       const { span, bars: points = resolved.points, frames: turned } = resolved;
       // A mechanism may miss the length by what the line measures across, and an elastic line is stretched.
       const reach = section ? section.thickness / 2 : radius!;
-      if (length !== undefined && !matter?.stretch && span.length > length + reach)
+      if (
+        length !== undefined &&
+        !matter?.stretch &&
+        span.length > length + reach
+      )
         issues.warnings.push(familyFinding("model.line", "range", [...path, "length"], length,
           `Line ${id} is ${length} m long, and its way at rest ${span.length} m.`,
           "State its true length, bring its ends together, or state how its matter stretches."));
@@ -590,7 +655,9 @@ export function assembleModel(
     masses,
   );
   const drag = physics?.drag;
-  const dragRadius: number = drag && typeof drag.area !== "number" ? drag.area.diameter / 2 : 0;
+  const dragRadius: number = drag && typeof drag.area !== "number"
+    ? drag.area.diameter / 2
+    : 0;
   const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
   // An unknown material is told where the model names it. A common one goes on by its
@@ -670,7 +737,10 @@ export function assembleModel(
       ? { ...input.dimensions, mass: properties.mass }
       : input.dimensions,
     provenance: properties
-      ? { ...input.provenance, units: { mass: "kg", ...input.provenance.units } }
+      ? {
+          ...input.provenance,
+          units: { mass: "kg", ...input.provenance.units },
+        }
       : input.provenance,
   };
   const body: IAutoMovieBody | null = !properties
@@ -683,8 +753,19 @@ export function assembleModel(
         ...(model.drag ? { drag: model.drag } : {}),
         ...(model.contact ? { contact: model.contact } : {}),
       };
+  let clear: string | undefined;
   if (input.drawings?.length)
-    applyModelDrawings(input.drawings, parts, byPath, layout.path, issues);
+    applyModelDrawings(input.drawings, parts, byPath, layout.path, issues, {
+      ...(surface && { surface }),
+      link: (id) => links.get(id),
+      undrawn: () => {
+        clear ??= modelMaterial(
+          { id: "undrawn", shape: { type: "sphere", radius: 1 }, opacity: 0 }, materials, assets, issues, []);
+        return clear;
+      },
+    });
+  if (input.drawings?.length && layout.images.parts.size)
+    mirrorDrawings(layout.images, pieces, parts);
   const scene: IAutoMovieModel = {
     id: model.id,
     name: model.name,
@@ -700,34 +781,11 @@ export function assembleModel(
     ...(fits.length && { fits }),
     ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
-  // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
-  const rig = entity ? { root: entity.root } : null;
-  const mechanism = {
+  return {
     ...(linePaths.size && { linePaths: Object.fromEntries(linePaths) }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),
     ...(assembly.laws.length && { laws: assembly.laws }),
-  };
-  return {
-    key: assemblyKey(
-      {
-        model,
-        pieces,
-        rig,
-        joints,
-        features,
-        solids,
-        moments,
-        unweighed,
-        lights,
-        outputs,
-        fits,
-        mechanism,
-        contact,
-      },
-      digest,
-    ),
-    ...mechanism,
     ...contact,
     model,
     scene,
@@ -795,12 +853,26 @@ export function assembleModel(
   function passed(
     { at, round }: IAutoMovieModelLine.IPass, path: readonly (string | number)[], index: number,
   ): IAutoMovieCompiledModel.ILinePass {
-    if (round && (round.radius <= 0 || [round.axis, round.side].some((way) => way && norm(way) <= 0)))
+    if (
+      round &&
+      (round.radius <= 0 ||
+      [round.axis, round.side].some((way) => way && norm(way) <= 0))
+    )
       throw new RangeError("A round body needs a radius above 0 and directions of a length");
     let clearance: number | undefined = round?.clearance;
-    if (clearance !== undefined && round && (clearance < 0 || round.radius + clearance === Infinity)) {
-      issues.tell("model.line", "range", [...path, "through", index, "round", "clearance"],
-        "Expected a nonnegative clearance with a representable total radius.", clearance);
+    if (
+      clearance !== undefined &&
+      round &&
+      (clearance < 0 ||
+      round.radius + clearance === Infinity)
+    ) {
+      issues.tell(
+        "model.line",
+        "range",
+        [...path, "through", index, "round", "clearance"],
+        "Expected a nonnegative clearance with a representable total radius.",
+        clearance,
+      );
       clearance = undefined;
     }
     return {

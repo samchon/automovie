@@ -21,7 +21,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  * @param reach Distance from the rim that is searched, metres.
  */
 export function prepareHumanLashAnchor(
-  surface: Pick<IHumanLashSurface, "indices" | "positions">,
+  surface: Pick<IHumanLashSurface, "indices" | "positions" | "ranges">,
   rim: readonly number[],
   reach: number,
 ): (point: AutoMovieVector3Tuple) => IHumanLashAnchor {
@@ -34,18 +34,21 @@ export function prepareHumanLashAnchor(
       high[k] = Math.max(high[k]!, positions[3 * vertex + k]! + reach);
     }
   const near: number[] = [];
-  for (let offset: number = 0; offset < indices.length; offset += 3) {
-    const [a, b, c]: number[] = [
-      indices[offset]!,
-      indices[offset + 1]!,
-      indices[offset + 2]!,
-    ];
-    if ([0, 1, 2].every((k: number): boolean => {
-      const [x, y, z]: number[] = [positions[3 * a! + k]!, positions[3 * b! + k]!, positions[3 * c! + k]!];
-      return Math.max(x!, y!, z!) >= low[k]! && Math.min(x!, y!, z!) <= high[k]!;
-    }))
-      near.push(a!, b!, c!);
-  }
+  const ranges = surface.ranges?.(low[1], high[1]) ??
+    [[0, indices.length] as const];
+  for (const [start, stop] of ranges)
+    for (let offset: number = start; offset < stop; offset += 3) {
+      const [a, b, c]: number[] = [
+        indices[offset]!,
+        indices[offset + 1]!,
+        indices[offset + 2]!,
+      ];
+      if ([0, 1, 2].every((k: number): boolean => {
+        const [x, y, z]: number[] = [positions[3 * a! + k]!, positions[3 * b! + k]!, positions[3 * c! + k]!];
+        return Math.max(x!, y!, z!) >= low[k]! && Math.min(x!, y!, z!) <= high[k]!;
+      }))
+        near.push(a!, b!, c!);
+    }
   const weights: Float64Array = new Float64Array(3);
   return ([x, y, z]: AutoMovieVector3Tuple): IHumanLashAnchor => {
     let nearest: number = Infinity;

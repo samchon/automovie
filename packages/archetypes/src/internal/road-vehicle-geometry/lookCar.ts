@@ -18,7 +18,11 @@ export function lookCar(
     metal: { color: colors.metal, density: build.density.metal },
     dark: { color: colors.trim },
     grey: { color: colors.column },
-    tyre: { color: colors.tyres, density: build.density.tyre, surface: "rubber" },
+    tyre: {
+      color: colors.tyres,
+      density: build.density.tyre,
+      surface: "rubber",
+    },
     engine: { color: colors.engine, density: build.density.engine },
     buckle: { color: colors.buckleButtons },
   };

@@ -9,14 +9,14 @@ import { weighClipNeighbours } from "./weighClipNeighbours";
  * It is read from the samples before the span alone, because a blow ends its approach
  * between two of them.
  *
- * @param seen The point seen from its support at each sample.
+ * @param height Height of the point above its support at a sample.
+ * @param index Sample at the start of the contact.
  */
 export function measureClipArrival(
   frames: readonly IClipFrame[],
-  seen: readonly Float64Array[],
-  start: number,
+  height: (frame: number) => number,
+  index: number,
 ): number {
-  const index: number = frames.findIndex(({ time }) => time >= start);
   const before: IClipNeighbour[] = [];
   for (
     let at: number = index -
@@ -25,9 +25,11 @@ export function measureClipArrival(
     --at
   )
     before.push({ index: at, from: index, seconds: frames[at]!.time - frames[index]!.time });
+  if (before.length === 0) return 0;
+  const here = height(index);
   const weights: readonly number[] = weighClipNeighbours(before);
   const rise: number = before.reduce(
-    (sum, one, order) => sum + weights[order]! * (seen[one.index]![1]! - seen[index]![1]!),
+    (sum, one, order) => sum + weights[order]! * (height(one.index) - here),
     0,
   );
   return Math.max(0, -rise);

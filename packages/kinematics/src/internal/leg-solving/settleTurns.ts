@@ -13,7 +13,7 @@ import { readPose } from "../frame-moving/readPose";
 import { turnSite } from "../frame-moving/turnSite";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { followDelays } from "../frame-owners/followDelays";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { waysAt } from "../way-playing/waysAt";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
@@ -48,7 +48,11 @@ export function settleTurns(
     )
   ) {
     const resolved: IAutoMovieResolvedStatement = statements[number]!;
-    if (listPlaces(staging, resolved).length === 1) continue;
+    if (
+      placesOfSite(staging, resolved.frames[0]!) === 1 &&
+      placesOfSite(staging, resolved.frames[1]!) === 1
+    )
+      continue;
     const before: Turned | undefined = [...settled].find(([one]) => {
       const { from, to } = statements[one]!;
       return schedule.seconds[to] === begins(number) && schedule.seconds[from]! < begins(number)
@@ -139,9 +143,12 @@ function findNearest(
     ],
   };
   const surfaced: ITimed["staging"] = passes.prepareSurfaces(staging);
-  const misses: readonly IMiss[] = listPlaces(staging, resolved).map((
-    turned,
-  ): IMiss => {
+  const { statement } = resolved;
+  const { angle, distance } = {
+    ...staging.staging.tolerance,
+    ...(statement.type === "relation" ? statement.tolerance : {}),
+  };
+  const missOfPlace = (turned: Turned): IMiss => {
     const statements: readonly IAutoMovieResolvedStatement[] = staging.statements.map((
       one,
       index,
@@ -150,44 +157,53 @@ function findNearest(
     );
     // What it cannot read is told by whoever solves the relation.
     const { rows } = AutoMovieKinematicsStatementMeasuring.measure({
-      staging: { ...surfaced, statements }, statement: number, pose, second, side: "right", seconds: schedule.seconds,
-      kept: [], ways: waysAt(timed.ways, second, "right"), moved: [], solids: null, tracks, bases: null, unknowns: [],
+      staging: { ...surfaced, statements },
+      statement: number,
+      pose,
+      second,
+      side: "right",
+      seconds: schedule.seconds,
+      kept: [],
+      ways: waysAt(timed.ways, second, "right"),
+      moved: [],
+      solids: null,
+      tracks,
+      bases: null,
+      unknowns: [],
     }).value;
     const missOf = (unit: "deg" | "m"): number =>
-      Math.sqrt(rows.reduce((sum, { value, unit: own, least, most }) => (own === unit ? sum + Math.max(0, least - value, value - most) ** 2 : sum), 0));
+      Math.sqrt(
+        rows.reduce((sum, { value, unit: own, least, most }) => {
+          if (own !== unit) return sum;
+          const miss = Math.max(0, least - value, value - most);
+          return sum + miss * miss;
+        }, 0),
+      );
     return { turned, angle: missOf("deg"), distance: missOf("m") };
-  });
-  const { statement } = resolved;
-  const { angle, distance } = {
-    ...staging.staging.tolerance,
-    ...(statement.type === "relation" ? statement.tolerance : {}),
   };
-  const leastAngle: number = Math.min(...misses.map((one) => one.angle));
-  const turnedLeast: readonly IMiss[] = misses.filter(
-    (one) => one.angle <= leastAngle + angle,
-  );
-  const leastDistance: number = Math.min(
-    ...turnedLeast.map((one) => one.distance),
-  );
+  const drawn: IMiss = missOfPlace([0, 0]);
+  // No miss is below 0, so the lowest place wins at once when it lies within both tolerances.
+  if (drawn.angle <= angle && drawn.distance <= distance)
+    return { success: true, value: drawn.turned };
+  const a = placesOfSite(staging, resolved.frames[0]!);
+  const b = placesOfSite(staging, resolved.frames[1]!);
+  let leastAngle = drawn.angle;
+  const misses: IMiss[] = [drawn];
+  for (let first = 0; first < a; ++first)
+    for (let other = first === 0 ? 1 : 0; other < b; ++other) {
+      const miss = missOfPlace([first, other]);
+      if (miss.angle > leastAngle + angle) continue;
+      leastAngle = Math.min(leastAngle, miss.angle);
+      misses.push(miss);
+    }
+  let leastDistance = Infinity;
+  for (const miss of misses)
+    if (miss.angle <= leastAngle + angle)
+      leastDistance = Math.min(leastDistance, miss.distance);
   return {
     success: true,
-    value: turnedLeast.find((one) => one.distance <= leastDistance + distance)!.turned,
+    value: misses.find((one) => one.angle <= leastAngle + angle && one.distance <= leastDistance + distance)!.turned,
   };
-}
-
-/** Every choice for both frames, the lower numbers first. */
-function listPlaces(
-  staging: IAutoMovieResolvedStaging,
-  { frames }: IAutoMovieResolvedStatement,
-): readonly Turned[] {
-  const [a, b] = [
-    placesOfSite(staging, frames[0]!),
-    placesOfSite(staging, frames[1]!),
-  ];
-  return Array.from(
-    { length: a * b },
-    (_, index): Turned => [Math.floor(index / b), index % b],
-  );
 }
 
 function turnFrames(

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type * as THREE from "three";
 
 /**
@@ -15,7 +16,7 @@ export function readRigidTurn(
   scratch: THREE.Matrix4,
 ): THREE.Quaternion {
   const e: number[] = matrix.elements;
-  const length: number = Math.hypot(e[0]!, e[1]!, e[2]!);
+  const length: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
   scratch.copy(matrix);
   if (length > 0)
     scratch.multiplyScalar((matrix.determinant() < 0 ? -1 : 1) / length);

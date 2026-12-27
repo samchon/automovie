@@ -294,7 +294,9 @@ export function castRayHierarchy(
                 );
             if (top + 2 > nodeStack.length) {
               const grownN: Int32Array = new Int32Array(nodeStack.length * 2);
-              const grownT: Float64Array = new Float64Array(nearStack.length * 2);
+              const grownT: Float64Array = new Float64Array(
+                nearStack.length * 2,
+              );
               grownN.set(nodeStack);
               grownT.set(nearStack);
               nodeStack = grownN;
@@ -344,7 +346,12 @@ export function castRayHierarchy(
             const b: number = ca - ac;
             const d: number = ab - ba;
             assertRayTrial(a, b, d, ordinal);
-            if ((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)) continue;
+            if ((a < 0 ||
+              b < 0 ||
+              d < 0) && (a > 0 ||
+              b > 0 ||
+              d > 0))
+              continue;
             const det: number = a + b + d;
             assertRayTrial(det, 0, 0, ordinal);
             if (det === 0) continue;
@@ -354,10 +361,15 @@ export function castRayHierarchy(
             const depth: number = az === bz && az === cz
               ? az
               : (a / det) * az + u * bz + v * cz;
-            const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
+            const hit: number = depth === 0
+              ? front
+                ? 0
+                : -0
+              : depth / normalZ;
             assertRayTrial(hit, 0, 0, ordinal);
             if (hit < minimumTravel || hit > maximum) continue;
-            if (accept !== undefined && accept(ordinal, front) === false) continue;
+            if (accept !== undefined && accept(ordinal, front) === false)
+              continue;
             return { distance: hit, triangle: ordinal };
           }
         }
@@ -533,7 +545,8 @@ export function castRayHierarchy(
           const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
           assertRayTrial(hit, 0, 0, ordinal);
           if (hit < minimumTravel || hit > best) continue;
-          if (accept !== undefined && accept(ordinal, front) === false) continue;
+          if (accept !== undefined && accept(ordinal, front) === false)
+            continue;
           if (hits !== undefined) {
             hits.push({
               distance: hit,
@@ -734,7 +747,6 @@ function slabBoxEntry(
 }
 
 function floorLog2Positive(value: number): number {
-  if (!Number.isFinite(value)) return value > 0 ? Infinity : NaN;
   const { significand, exponent } = decomposeFiniteBinary64(value);
   return exponent + significand.toString(2).length - 1;
 }

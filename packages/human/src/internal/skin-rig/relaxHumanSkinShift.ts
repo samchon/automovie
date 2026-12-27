@@ -16,15 +16,19 @@ import { prepareHumanSkinEdges } from "./prepareHumanSkinEdges";
 export function relaxHumanSkinShift(
   springs: IHumanSkinSprings,
   shift: Float64Array,
-  { pairs, slots }: ReturnType<typeof prepareHumanSkinEdges> = prepareHumanSkinEdges(springs, shift.length),
+  edges: ReturnType<typeof prepareHumanSkinEdges> = prepareHumanSkinEdges(
+    springs,
+    shift.length,
+  ),
 ): void {
   const { from, to, weight, want }: IHumanSkinSprings = springs;
   const length: number = shift.length;
-  const diagonal: Float64Array = new Float64Array(length);
-  const residual: Float64Array = new Float64Array(length);
-  const step: Float64Array = new Float64Array(length);
-  const image: Float64Array = new Float64Array(length);
-  const strengths: Float64Array = new Float64Array(pairs.length / 2);
+  const { pairs, slots, diagonal, residual, step, image, strengths } = edges;
+  diagonal.fill(0);
+  residual.fill(0);
+  step.fill(0);
+  strengths.fill(0);
+  // apply overwrites every component of image before reading it.
   /** What the springs make of a shift. */
   function apply(x: Float64Array, out: Float64Array): void {
     for (let i: number = 0; i < length; ++i) out[i] = diagonal[i]! * x[i]!;

@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoveryObservationTransport,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 
 /**
@@ -52,7 +53,7 @@ export function transportRecoveryChart(
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   }
   function norm(a: Readonly<AutoMovieVector3Tuple>): number {
-    return Math.hypot(...a);
+    return recoveryNorm(a);
   }
   function unit(
     a: Readonly<AutoMovieVector3Tuple>,
@@ -150,7 +151,10 @@ export function transportRecoveryChart(
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+    const x = a[0] - b[0];
+    const y = a[1] - b[1];
+    const z = a[2] - b[2];
+    return x * x + y * y + z * z;
   }
   if (
     current.pointsMm.some(
@@ -217,8 +221,8 @@ export function transportRecoveryChart(
     }
     unwrapped.push(phases.at(-1)!);
     return unwrapped.some(
-        (u: number, i: number): boolean => i > 0 && !(u > unwrapped[i - 1]!),
-      )
+      (u: number, i: number): boolean => i > 0 && !(u > unwrapped[i - 1]!),
+    )
       ? undefined
       : { direction, indices, unwrapped };
   }

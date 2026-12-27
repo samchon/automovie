@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -55,6 +56,9 @@ export function declareToolHandle(
         to: { part: null, offset: { y: length } },
       },
       color,
+      roughness: options.steel === true
+        ? SURFACE_ROUGHNESS.polishedSteel
+        : SURFACE_ROUGHNESS.wornGrip,
       surface: options.steel === true ? "steel" : undefined,
       density: options.density,
     },

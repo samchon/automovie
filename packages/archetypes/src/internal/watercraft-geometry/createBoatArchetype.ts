@@ -46,7 +46,9 @@ export function createBoatArchetype(
   { detail, ...params }: AutoMovieArchetypeBoat.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoat.Affordance, Dimension> {
-  const form: IBoatForm = params.kind === "own" ? params.form : BOAT_FORMS[params.kind];
+  const form: IBoatForm = params.kind === "own"
+    ? params.form
+    : BOAT_FORMS[params.kind];
   const thwarts: number = params.thwarts ?? BOAT_RECIPE_LAUNCH.thwarts;
   return declareBoat({
     detail,
@@ -165,11 +167,16 @@ function hulls(
 }
 
 /** The read rowboats; their standard blades are already supplied by `BOAT_BANDS.rowboat`. */
-function rowboats(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice<Dimension> {
+function rowboats(
+  params: AutoMovieArchetypeBoat.IParams,
+): IAutoMovieModelChoice<Dimension> {
   return hulls(
     Object.fromEntries(
       Object.entries(BOAT_MODELS.rowboat).map(
-        ([hull, { bladeLength: _l, bladeWidth: _w, ...figures }]) => [hull, figures],
+        ([hull, { bladeLength: _l, bladeWidth: _w, ...figures }]) => [
+          hull,
+          figures,
+        ],
       ),
     ),
     params,
@@ -177,10 +184,14 @@ function rowboats(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice
 }
 
 /** The read canoes, each with the layups that give its mass. */
-function canoes(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice<Dimension> {
+function canoes(
+  params: AutoMovieArchetypeBoat.IParams,
+): IAutoMovieModelChoice<Dimension> {
   const rows = Object.entries(BOAT_MODELS.canoe);
   return hulls(
-    Object.fromEntries(rows.map(([hull, { layups: _, ...figures }]) => [hull, figures])),
+    Object.fromEntries(
+      rows.map(([hull, { layups: _, ...figures }]) => [hull, figures]),
+    ),
     params,
     Object.fromEntries(
       rows.map(([hull, { layups }]): [string, Choices] => [
@@ -189,7 +200,10 @@ function canoes(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice<D
           layup: {
             value: params.layup,
             options: Object.fromEntries(
-              Object.entries(layups).map(([layup, mass]) => [layup, { figures: { mass } }]),
+              Object.entries(layups).map(([layup, mass]) => [
+                layup,
+                { figures: { mass } },
+              ]),
             ),
           },
         },

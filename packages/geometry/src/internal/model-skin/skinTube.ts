@@ -4,9 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { radialDirections } from "../model-form/radialDirections";
 import { roundSegments } from "../model-form/roundSegments";
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { perpendicularFrame } from "../rigid-transforms/perpendicularFrame";
 import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import {
@@ -22,7 +23,6 @@ import {
 } from "../vectors/vector3";
 import type { ISkinSection } from "./ISkinSection";
 import type { ISkinSurface } from "./ISkinSurface";
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay the surface of a tube through its sections. The section of a joint lies in the plane that

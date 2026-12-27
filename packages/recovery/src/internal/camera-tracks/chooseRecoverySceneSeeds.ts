@@ -122,8 +122,9 @@ function listPairs(
 
 /** Information of a pair on the distances of its points; below zero if refused. */
 function weigh(estimate: IAutoMovieRecoveryCameraPairEstimate): number {
-  return estimate.success
-    ? estimate.consensus.inliers *
-      AutoMovieGeometryMath.sin(estimate.consensus.medianParallaxRadians!) ** 2
-    : -1;
+  if (!estimate.success) return -1;
+  const sine = AutoMovieGeometryMath.sin(
+    estimate.consensus.medianParallaxRadians!,
+  );
+  return estimate.consensus.inliers * (sine * sine);
 }

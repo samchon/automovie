@@ -40,8 +40,10 @@ export function findTouchPlane(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
+  prepare: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> = AutoMoviePhysicsClearancePreparing.prepare,
 ): ITouchPlane | string {
-  if (bearer.solid || borne.solid) return readSolids(bearer, borne, tolerance);
+  if (bearer.solid || borne.solid)
+    return readSolids(bearer, borne, tolerance, prepare);
 
   const up: Vector = Rigid.prepareDirection(bearer.at)(UP);
   let [least, below, above, normal]: [number, Vector, Vector, Vector] = [
@@ -88,6 +90,7 @@ function readSolids(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
+  prepare: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>,
 ): ITouchPlane | string {
   const sides = [bearer, borne].map(
     (
@@ -133,9 +136,19 @@ function readSolids(
     },
   );
   // Of a broken solid what is left bears here. The preparation of all solids tells what is wrong with it.
-  const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
-    links: sides.map(({ solids }) => ({ parent: -1, line: null, solids })),
-  });
+  // A substitute line is made in the world at this pose. Only the original
+  // rig solids can share a tree or a convex form with the next pose.
+  const temporary = !bearer.solid
+    ? sides[0]
+    : !borne.solid
+      ? sides[1]
+      : undefined;
+  const { value: bodies } = prepare(
+    {
+      links: sides.map(({ solids }) => ({ parent: -1, line: null, solids })),
+    },
+    temporary ? new Set(temporary.solids) : undefined,
+  );
   const read = AutoMoviePhysicsClearanceReading.read({
     bodies,
     pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],

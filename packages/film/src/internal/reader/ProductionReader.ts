@@ -49,7 +49,14 @@ type IRead<View> = (
   span: ISpan,
 ) => View | null;
 
-const clock: IRead<IAutoMovieProductionReader.IClock> = (reader, second, side, shotSecond, found, span) => {
+const clock: IRead<IAutoMovieProductionReader.IClock> = (
+  reader,
+  second,
+  side,
+  shotSecond,
+  found,
+  span,
+) => {
   const location = spanSegments(span);
   if (reader.probe)
     return gather(found, reader.probe(second, side), location)
@@ -59,7 +66,14 @@ const clock: IRead<IAutoMovieProductionReader.IClock> = (reader, second, side, s
   return view && { shotId: view.shotId, shotSecond };
 };
 
-const display: IRead<IAutoMovieFilmView> = (reader, second, side, local, found, span) => {
+const display: IRead<IAutoMovieFilmView> = (
+  reader,
+  second,
+  side,
+  local,
+  found,
+  span,
+) => {
   const view = gather(found, reader.read(second, side), spanSegments(span));
   return view && publishView(view, local);
 };
@@ -139,11 +153,24 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const project = (
       cause: IAutoMovieCompilerFinding,
     ): IAutoMovieCompilerFinding<AutoMovieFilmFindingKind> =>
-      causedFinding("film.stagingLoads", cause.kind === "stale" ? "stale" : "service", ["entryId"], staging, cause);
-    const warnings = loads.warnings === undefined ? {} : { warnings: loads.warnings.map(project) };
+      causedFinding(
+        "film.stagingLoads",
+        cause.kind === "stale" ? "stale" : "service",
+        ["entryId"],
+        staging,
+        cause,
+      );
+    const warnings = loads.warnings === undefined
+      ? {}
+      : { warnings: loads.warnings.map(project) };
     return loads.success
       ? { success: true, value: loads.value, ...warnings }
-      : { success: false, value: loads.value, errors: loads.errors.map(project), ...warnings };
+      : {
+          success: false,
+          value: loads.value,
+          errors: loads.errors.map(project),
+          ...warnings,
+        };
   }
 
   public project(
@@ -244,6 +271,23 @@ export class ProductionReader implements IAutoMovieProductionReader {
       : placed;
   }
 
+  public layerStaged(
+    entryId: string,
+    second: number,
+  ): ReturnType<IAutoMovieProductionReader["layerStaged"]> {
+    const at: IFilmResult<IShutter> = this.shutter(entryId, second);
+    if (!at.success) return at;
+    const { play: { staged }, filmSecond, side } = at.value;
+    const { motion } = staged;
+    if (filmSecond < motion.interval.start || filmSecond > motion.interval.end)
+      return refuse("film.layerStaged", "presentation", ["productionSecond"], second, "A time that the staging of the play reaches",
+        "The staging of this play has no pose there.", "Select a time inside the staging.");
+    return {
+      success: true,
+      value: { motion, sample: staged.read(filmSecond, side) },
+    };
+  }
+
   /** Where a shutter time falls in a play, held at the ends of its active span. */
   private shutter(entryId: string, second: number): IFilmResult<IShutter> {
     const index: number | undefined = this.entryIndex(entryId);
@@ -339,7 +383,12 @@ export class ProductionReader implements IAutoMovieProductionReader {
       const reader: IShotReader | undefined = this.plays.get(entryId);
       if (!reader) continue;
       const view: View | null = show(
-        reader, displayTime(addTime(span.origin, local)), side, displayTime(local), found, span,
+        reader,
+        displayTime(addTime(span.origin, local)),
+        side,
+        displayTime(local),
+        found,
+        span,
       );
       if (view)
         shares.push({

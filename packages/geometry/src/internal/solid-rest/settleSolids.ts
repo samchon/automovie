@@ -9,7 +9,13 @@ import type { AutoMovieGeometryRest } from "../../space/AutoMovieGeometryRest";
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
-import { identity, multiply, normalize, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
+import {
+  identity,
+  multiply,
+  normalize,
+  prepareAxisAngle,
+  rotateVector,
+} from "../rotation/quaternion";
 import { length, subtract } from "../vectors/vector3";
 import type { IRestCorner } from "./IRestCorner";
 import type { IRestTip } from "./IRestTip";
@@ -47,7 +53,9 @@ export function settleSolids({
       finding("error", "missing", "$input.solids", solids, "At least one solid.",
         "Nothing of the thing can touch the ground.", "Give its solids."),
     );
-  if (![reach, rotation.x, rotation.y, rotation.z, rotation.w].every(Number.isFinite))
+  if (
+    ![reach, rotation.x, rotation.y, rotation.z, rotation.w].every(Number.isFinite)
+  )
     errors.push(
       finding("error", "range", "$input", { centerOfMass, rotation: start }, "Finite numbers.",
         "A place that is no number touches nothing.", "State finite solids, centre and rotation."),
@@ -72,7 +80,10 @@ export function settleSolids({
     );
     const tip: IRestTip | null = findRestTip(support, tolerance);
     // Below the rounding of its height, or at the deterministic step budget, stop cleanly.
-    const stalled: boolean = tip !== null && (!(height < last) || step === maxSteps - 1);
+    const stalled: boolean = tip !== null &&
+      (!(height <
+      last) ||
+      step === maxSteps - 1);
     if (stalled)
       warnings.push(
         finding("warning", "physics", "$input.solids", height, "A support under the centre of mass.",
@@ -100,15 +111,25 @@ export function settleSolids({
     height: number,
     support: readonly IRestCorner[],
   ): IAutoMovieResult<AutoMovieGeometryRest.IRest, IAutoMovieConstraintError, null> {
-    const { x, z }: IAutoMovieVector3 = rotateVector(normalize(start), centerOfMass);
+    const { x, z }: IAutoMovieVector3 = rotateVector(
+      normalize(start),
+      centerOfMass,
+    );
     return {
       success: true,
       value: {
         pose: {
-          position: subtract({ x, y: height, z }, rotateVector(rotation, centerOfMass)),
+          position: subtract(
+            { x, y: height, z },
+            rotateVector(rotation, centerOfMass),
+          ),
           rotation,
         },
-        contacts: support.map((corner) => ({ x: x + corner.x, y: 0, z: z + corner.z })),
+        contacts: support.map((corner) => ({
+          x: x + corner.x,
+          y: 0,
+          z: z + corner.z,
+        })),
       },
       ...(warnings.length > 0 ? { warnings } : {}),
     };
@@ -133,5 +154,14 @@ function finding(
   reason: string,
   fix: string,
 ): IAutoMovieConstraintError {
-  return { domain: "constraint", kind, severity, path, value, expected, reason, fix };
+  return {
+    domain: "constraint",
+    kind,
+    severity,
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

@@ -17,6 +17,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { bounded } from "../../../internal/statement/bounded";
+import { circled } from "./circled";
 import { fingerBends } from "./fingerBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
@@ -46,7 +47,7 @@ export namespace propAct {
     readonly loads?: number;
 
     /** The hand and the digits that close. The first three digits of the right hand when absent. */
-    readonly closes?: Pick<graspOf.IHand, "side" | "digits" | "open">;
+    readonly closes?: Pick<graspOf.IHand, "side" | "digits" | "open" | "radius">;
 
     /** Until when it is held. `null`, to the end. */
     readonly holds?: AutoMovieMotionWhen | null;
@@ -167,11 +168,15 @@ export namespace propAct {
     return AutoMovieMotionReach.repeat({ id, location: here(), from, touches: [], period: { least: seconds, most: seconds }, count, places: [first!, ...others] });
   }
 
-  /** Places of a round on a circle about the middle of a frame, metres in its `x` and `z`, from its `+X` side on. */
-  export function circle(place: (x: number, z: number) => IAutoMovieFrameReference, radius: number, parts: number = 8): readonly [IRound, ...IRound[]] {
+  /**
+   * Places of a round on a circle in the level of a frame, metres from its middle, from its `+X` side on toward `+Z`.
+   *
+   * @param lies The target at a place of the circle, which has the axes of the frame.
+   */
+  export function circle(about: IAutoMovieFrameReference, radius: number, lies: (place: IAutoMovieFrameReference) => IAutoMovieFrameReference, parts: number = 8): readonly [IRound, ...IRound[]] {
     const [first, ...others] = Array.from({ length: parts }, (_, index): IRound => {
-      const turned: number = (2 * Math.PI * (index + 1)) / parts;
-      return [place(radius * Math.cos(turned), radius * Math.sin(turned)), (index + 1) / parts];
+      const share: number = (index + 1) / parts;
+      return [lies(circled(about, { x: radius }, "y", -360 * share)), share];
     });
     return [first!, ...others];
   }
@@ -291,7 +296,7 @@ export namespace propAct {
   export function slides({ id, from, on, end, arrives, points, tilt = 25, attitude = { type: "free" } }: ISlides): IAutoMovieStagingGroup {
     const total: number = points.reduce((sum, [, , when = 0]) => sum + when, 0);
     const [first, second, ...others] = points.map(([x, z], index) => ({
-      place: { x, y: 0, z }, at: at("contact", points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
+      place: { x, y: 0, z }, at: at(`${id}/contact`, points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
       ...(index === 0 || index === points.length - 1 ? { velocity: ORIGIN } : {}),
     }));
     return AutoMovieMotionContact.slide({

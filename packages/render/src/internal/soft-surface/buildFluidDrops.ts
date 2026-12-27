@@ -3,6 +3,7 @@ import type {
   IAutoMovieFluidDrops,
 } from "@automovie/interface";
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import type { IAutoMovieRenderFluidDropsObject } from "../../scene/geometry/IAutoMovieRenderFluidDropsObject";
 import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
@@ -25,9 +26,9 @@ import type { IBuildFluidDropsObjectProps } from "./IBuildFluidDropsObjectProps"
 export function buildFluidDrops(
   props: IBuildFluidDropsObjectProps,
 ): IAutoMovieRenderFluidDropsObject {
-  const geometry: THREE.IcosahedronGeometry = new THREE.IcosahedronGeometry(
-    0.5,
-    2,
+  // Three gives each triangle three corners of its own; the triangles share them here.
+  const geometry: THREE.BufferGeometry = mergeVertices(
+    new THREE.IcosahedronGeometry(0.5, 2),
   );
   const owned: boolean = props.material === undefined;
   const material: THREE.Material =

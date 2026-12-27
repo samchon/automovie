@@ -335,7 +335,10 @@ export function refineRecoveryCameraMap(
     IAutoMovieRecoveryMapJointStep,
     Interruption
   >;
-  function within(ceilingPx: number, holds?: (state: IAutoMovieRecoveryMapState) => boolean): Problem {
+  function within(
+    ceilingPx: number,
+    holds?: (state: IAutoMovieRecoveryMapState) => boolean,
+  ): Problem {
     return {
       limits: ceilingPx < Infinity ? observationCount : 0,
       evaluate: (
@@ -400,7 +403,7 @@ export function refineRecoveryCameraMap(
       from,
       within(ceilingPx, holds),
       // A cost of a hundred-millionth of one error at the limit moves no point.
-      RECOVERY_LEAST_SQUARES_RULES.cost * policy.maximumReprojectionErrorPx ** 2,
+      RECOVERY_LEAST_SQUARES_RULES.cost * (policy.maximumReprojectionErrorPx * policy.maximumReprojectionErrorPx),
       maxIterations,
       RECOVERY_LEAST_SQUARES_RULES,
     );
@@ -450,15 +453,26 @@ export function refineRecoveryCameraMap(
   ): boolean {
     const { accepted, acuteParallaxRadians }: IAutoMovieRecoveryScenePointEvaluation =
       evaluateRecoveryScenePoint(point, observations, poses, charts, policy);
-    return accepted && acuteParallaxRadians! >= policy.minimumPointParallaxRadians;
+    return accepted &&
+      acuteParallaxRadians! >= policy.minimumPointParallaxRadians;
   }
   /** Tell whether every landmark that a state admits is admitted still, so a map of accepted points stays one. */
-  function holdPoints(from: IAutoMovieRecoveryMapState): (state: IAutoMovieRecoveryMapState) => boolean {
-    const held: readonly boolean[] = from.landmarks.map((landmark): boolean => admits(landmark, from));
+  function holdPoints(
+    from: IAutoMovieRecoveryMapState,
+  ): (
+    state: IAutoMovieRecoveryMapState,
+  ) => boolean {
+    const held: readonly boolean[] = from.landmarks.map((landmark): boolean =>
+      admits(landmark, from),
+    );
     return (state): boolean =>
-      state.landmarks.every((landmark, at): boolean => !held[at] || admits(landmark, state));
+      state.landmarks.every(
+        (landmark, at): boolean => !held[at] || admits(landmark, state),
+      );
   }
-  const charts: Parameters<typeof evaluateRecoveryScenePoint>[3] = intrinsics.map((matrix) => ({ matrix: [...matrix] }));
+  const charts: Parameters<typeof evaluateRecoveryScenePoint>[3] = intrinsics.map(
+    (matrix) => ({ matrix: [...matrix] }),
+  );
   const limitPx: number = policy.maximumReprojectionErrorPx;
   // Whether no map was found that keeps every observation within the limit.
   let outside: boolean = false;
@@ -477,7 +491,8 @@ export function refineRecoveryCameraMap(
     const soft: Outcome = fit;
     qualify(soft.state, evaluate(soft.state, Infinity, 0, 0)!);
     const inside: Outcome = enter(soft);
-    outside = inside.interruption === null && inside.evaluation.worst >= limitPx;
+    outside =
+      inside.interruption === null && inside.evaluation.worst >= limitPx;
     fit = inside.interruption === null && !outside
       ? join(inside, refine(inside.state, limitPx, budget.maxRefinementIterations - inside.iterations, holdPoints(inside.state))!)
       : inside;
@@ -489,8 +504,11 @@ export function refineRecoveryCameraMap(
   const ended: Exclude<Outcome["termination"], "interrupted"> =
     fit.termination === "interrupted" ? "stalled" : fit.termination;
   const termination: IAutoMovieRecoveryMapJointResult["report"]["termination"] =
-    outside && fit.iterations < budget.maxRefinementIterations ? "pixel-limit"
-      : outside ? "iteration-budget" : ended;
+    outside && fit.iterations < budget.maxRefinementIterations
+      ? "pixel-limit"
+      : outside
+        ? "iteration-budget"
+        : ended;
   const converged: boolean = termination === "gradient" || termination === "step" ||
     termination === "cost";
   const value: IAutoMovieRecoveryMapJointResult = {

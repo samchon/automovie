@@ -13,6 +13,9 @@ import { COMPACT_MIRROR_UNITS } from "../../../internal/compact-mirror/COMPACT_M
 import { HAND_MIRROR_BUILD } from "../../../internal/compact-mirror/HAND_MIRROR_BUILD";
 import { createClamshellCompact } from "../../../internal/compact-mirror/createClamshellCompact";
 import { createHandMirror } from "../../../internal/compact-mirror/createHandMirror";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pocket compact mirror and a handled vanity mirror. */
 export namespace AutoMovieArchetypeCompactMirror {
@@ -35,9 +38,14 @@ export namespace AutoMovieArchetypeCompactMirror {
     AutoMovieArchetypeCompactMirror.Affordance,
     AutoMovieArchetypeCompactMirror.Dimension
   > {
-    return params.kind === "clamshellCompact"
-      ? createClamshellCompact(params, seed)
-      : createHandMirror(params, seed);
+    const { detail, ...own } = params;
+    return dressModel<Affordance, Dimension>(
+      own.kind === "clamshellCompact"
+        ? createClamshellCompact(own, seed)
+        : createHandMirror(own, seed),
+      detail,
+      PROP_DETAILS.mirror,
+    );
   }
 
   /**
@@ -202,7 +210,8 @@ export namespace AutoMovieArchetypeCompactMirror {
   export const COLORS: Readonly<IColors> = COMPACT_MIRROR_COLORS;
 
   /** Either kind's parameters. */
-  export type IParams = ICompactParams | IHandMirrorParams;
+  export type IParams = (ICompactParams | IHandMirrorParams) &
+    AutoMovieArchetypeDetail.IOptions;
 
   /** The pocket compact's parameters. */
   export interface ICompactParams extends Record<CompactDimension, number> {

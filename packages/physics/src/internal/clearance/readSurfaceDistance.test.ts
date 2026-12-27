@@ -567,6 +567,9 @@ describe("readSurfaceDistance closed-surface face and edge cuts", (): void => {
     assert.equal(Object.is(outFast.pointA.x, outFull.pointA.x), true);
     assert.equal(Object.is(outFast.pointB.x, outFull.pointB.x), true);
     assert.equal(Object.is(outFast.normal.x, outFull.normal.x), true);
+    assert.deepEqual(outFast.pointA, outFull.pointA);
+    assert.deepEqual(outFast.pointB, outFull.pointB);
+    assert.deepEqual(outFast.normal, outFull.normal);
 
     // 2. Cutting triangle bridging across the cylinder: refineNear=false skips moveOut while keeping bit-exact witness.
     fullHoldsCalls = 0;

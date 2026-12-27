@@ -7,14 +7,6 @@ import { rootsOf } from "./rootsOf";
 import { rowSpace } from "./rowSpace";
 import { slopesOf } from "./slopesOf";
 
-type Unknown = Required<IAutoMovieModelUnknown>;
-
-/** What one equation misses at some values, and the unknown measures it read. */
-interface IReading {
-  readonly rows: readonly number[] | null;
-  readonly reads: ReadonlySet<string>;
-}
-
 /**
  * Find the values that hold every equation.
  *
@@ -90,7 +82,8 @@ export function solveUnknowns(
     }
     const rowsAt: ReadRows = (at) => {
       const trial: Map<string, number> = new Map(values);
-      for (const [k, unknown] of members.entries()) trial.set(unknown.id, valueOf(unknown, at[k]!));
+      for (const [k, unknown] of members.entries())
+        trial.set(unknown.id, valueOf(unknown, at[k]!));
       const rows: number[] = [];
       for (const i of equationsOf) {
         const found = read(i, trial).rows;
@@ -99,13 +92,21 @@ export function solveUnknowns(
       }
       return rows;
     };
-    if (members.length === 1 && rowsAt(start)?.length === 1) {
-      const [nearest, ...rest] = rootsOf((at) => rowsAt([at])?.[0] ?? null, start[0]!);
+    const own: readonly number[] | null = members.length === 1
+      ? rowsAt(start)
+      : null;
+    if (own?.length === 1) {
+      const [nearest, ...rest] = rootsOf(
+        (at) => rowsAt([at])?.[0] ?? null,
+        start[0]!,
+        own[0]!,
+      );
       if (nearest !== undefined) {
-        const [slopes] = slopesOf(rowsAt, [nearest], [0]);
-        if (rest.length && !slopes![0]) open.push(members[0]!.id);
-        else if (rest.length)
-          others.push({ id: members[0]!.id, values: rest.map((at) => valueOf(members[0]!, at)) });
+        if (rest.length) {
+          const [slopes] = slopesOf(rowsAt, [nearest], [0]);
+          if (!slopes![0]) open.push(members[0]!.id);
+          else others.push({ id: members[0]!.id, values: rest.map((at) => valueOf(members[0]!, at)) });
+        }
         return [nearest];
       }
     }
@@ -113,13 +114,19 @@ export function solveUnknowns(
     let at: readonly number[] = leastRows(rowsAt, start, rowTolerance);
     let rows = rowsAt(at);
     if (!rows) return at;
-    let space: ReturnType<typeof rowSpace> = rowSpace(slopesOf(rowsAt, at, rows));
+    let space: ReturnType<typeof rowSpace> = rowSpace(
+      slopesOf(rowsAt, at, rows),
+    );
     if (rows.some(missing) && space.kept.length < rows.length) {
       const { kept } = space;
-      const first = leastRows((trial) => {
-        const all = rowsAt(trial);
-        return all && kept.map((i) => all[i]!);
-      }, at, rowTolerance);
+      const first = leastRows(
+        (trial) => {
+          const all = rowsAt(trial);
+          return all && kept.map((i) => all[i]!);
+        },
+        at,
+        rowTolerance,
+      );
       const found = rowsAt(first);
       if (found && !kept.some((i) => missing(found[i]!))) {
         at = first;
@@ -127,9 +134,18 @@ export function solveUnknowns(
         space = rowSpace(slopesOf(rowsAt, at, rows));
       }
     }
-    for (const [k, { id }] of members.entries()) if (!space.decides(k)) open.push(id);
+    for (const [k, { id }] of members.entries())
+      if (!space.decides(k)) open.push(id);
     return at;
   }
+}
+
+type Unknown = Required<IAutoMovieModelUnknown>;
+
+/** What one equation misses at some values, and the unknown measures it read. */
+interface IReading {
+  readonly rows: readonly number[] | null;
+  readonly reads: ReadonlySet<string>;
 }
 
 function missing(row: number): boolean {

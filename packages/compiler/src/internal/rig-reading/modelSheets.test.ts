@@ -98,14 +98,15 @@ describe("A limp part of a model", (): void => {
   test("carries the parts that lie on it with their weight, and says how much of it is open", (): void => {
     const { cloth } = banner.yields;
     assert.ok(cloth?.type === "sheet");
-    const { rig, warnings } = rigOf({
+    const loaded: IModelSource = {
       ...banner,
       fixedParts: ["rod", "cloth", "badge"],
       masses: { ...banner.masses, badge: 0.012 },
       moments: { ...banner.moments, badge: moment(0.012, 0.8) },
       solids: { ...banner.solids, badge: [box("badge", 0.8, 0.02, 0.002)] },
       yields: { cloth: { ...cloth, carries: ["badge"], open: 0.4 } },
-    });
+    };
+    const { rig, warnings } = rigOf(loaded);
     assert.deepEqual(warnings, ["cloth"]);
     assert.deepEqual(rig.links[0]!.solids.map((solid) => solid.id), ["rod"]);
     assert.ok(nclose(rig.links[0]!.mass!.mass, 0.3, 0.001));
@@ -118,6 +119,13 @@ describe("A limp part of a model", (): void => {
     assert.ok(nclose(badge.reach!, 0.001, 1e-9));
     for (const [axis, value] of [0.1, 0.8].entries())
       assert.ok(nclose(badge.points.reduce((sum, { index, weight }) => sum + weight * sheet.rest[3 * index + axis]!, 0), value, 0.001));
+    // Ink has the same bending load as the badge, but all of its mass is spread over the cloth.
+    const printed = sheetOf(rigOf({ ...loaded, solids: banner.solids }).rig);
+    assert.deepEqual(printed.rest, sheet.rest);
+    assert.deepEqual(printed.triangles, sheet.triangles);
+    assert.ok(nclose(areaOf(printed) * printed.density, 0.048, 0.00004));
+    const [ink] = printed.carries!;
+    assert.deepEqual([ink?.part, ink?.mass, ink?.bends], ["badge", undefined, true]);
   });
 
   test("is free and carries all sites when it is the whole model", (): void => {

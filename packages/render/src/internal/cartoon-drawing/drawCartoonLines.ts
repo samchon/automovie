@@ -46,7 +46,12 @@ export function drawCartoonLines(
   let slots: number = 0;
   if (units.some((unit) => unit.hasInk))
     for (const unit of units) slots += unit.slots;
-  const stage: ICartoonStage = prepareCartoonStage(renderer, size.x, size.y, slots);
+  const stage: ICartoonStage = prepareCartoonStage(
+    renderer,
+    size.x,
+    size.y,
+    slots,
+  );
   const background: THREE.Scene["background"] = scene.background;
   const autoClear: boolean = renderer.autoClear;
   const shadows: boolean = renderer.shadowMap.autoUpdate;
@@ -64,22 +69,35 @@ export function drawCartoonLines(
           const { material }: THREE.Mesh = mesh;
           const ink: THREE.DataTexture | null = stage.ink;
           numbers.set(mesh, ink === null ? id : Math.sign(id) * slot);
-          restore.push(applyAuxiliaryMaterial(
-            mesh, Array.isArray(material) ? material.map(body) : body(material),
-          ));
+          restore.push(
+            applyAuxiliaryMaterial(
+              mesh,
+              Array.isArray(material) ? material.map(body) : body(material),
+            ),
+          );
 
           function body(source: THREE.Material): THREE.Material {
-            if (ink !== null) {
-              const width: number = writeInk(
-                ink, slot++, id, source.userData.automovieCartoonInk, style, line.x,
-              );
-              widest = Math.max(widest, width);
-            }
-            if (source.transparent || !source.visible) return stage.hidden;
-            return prepareCartoonBodyMaterial(
-              mesh, source, form.form === "mass", numbers, line, ink !== null,
-            );
-          }
+        if (ink !== null) {
+          const width: number = writeInk(
+            ink,
+            slot++,
+            id,
+            source.userData.automovieCartoonInk,
+            style,
+            line.x,
+          );
+          widest = Math.max(widest, width);
+        }
+        if (source.transparent || !source.visible) return stage.hidden;
+        return prepareCartoonBodyMaterial(
+          mesh,
+          source,
+          form.form === "mass",
+          numbers,
+          line,
+          ink !== null,
+        );
+      }
         }
     scene.traverseVisible((object: THREE.Object3D): void => {
       if (!isDrawn(object) || numbers.has(object)) return;
@@ -96,7 +114,11 @@ export function drawCartoonLines(
     renderer.autoClear = true;
     renderer.setClearColor(0x000000, 0);
     const tile = planCartoonTile(
-      camera, view, widest, renderer.capabilities?.maxTextureSize ?? Infinity, report,
+      camera,
+      view,
+      widest,
+      renderer.capabilities?.maxTextureSize ?? Infinity,
+      report,
     );
     const area: THREE.Vector4 = tile?.viewport ?? view;
     if (tile !== null) size.set(area.z, area.w);
@@ -122,8 +144,10 @@ export function drawCartoonLines(
     const { materials, marks, quad, frame, camera: still }: ICartoonStage = stage;
     const { uniforms }: THREE.RawShaderMaterial = materials[0]!;
     uniforms.uBounds!.value.set(
-      Math.max(0, area.x), Math.max(0, area.y),
-      Math.min(size.x, area.x + area.z) - 1, Math.min(size.y, area.y + area.w) - 1,
+      Math.max(0, area.x),
+      Math.max(0, area.y),
+      Math.min(size.x, area.x + area.z) - 1,
+      Math.min(size.y, area.y + area.w) - 1,
     );
     if (tile === null) uniforms.uTile!.value.set(0, 0);
     else uniforms.uTile!.value.copy(tile.offset);
@@ -172,7 +196,8 @@ function writeInk(
   style: IAutoMovieRenderStyleLine,
   width: number,
 ): number {
-  const scaled: number = width * Math.min(ink?.widthScale ?? 1, 0.02 / style.width);
+  const scaled: number = width *
+    Math.min(ink?.widthScale ?? 1, 0.02 / style.width);
   const { r, g, b } = ink?.color ?? style.color;
   const data: Float32Array = target.image.data as Float32Array;
   const offset: number = 8 * (slot - 1);

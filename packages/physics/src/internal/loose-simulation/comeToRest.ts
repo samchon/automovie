@@ -6,6 +6,7 @@ import type { ILooseKnown } from "./ILooseKnown";
 import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
+import { joinsPoints } from "./joinsPoints";
 import { measureApart } from "./measureApart";
 import { measurePair } from "./measurePair";
 import { readEnd } from "./readEnd";
@@ -69,8 +70,11 @@ export function comeToRest(
     const markDelta: number = measureApart(one, state, mark);
     // Only the accelerator needs the previous frame. After a reset the mark
     // already is that frame, unless an extrapolation supplied the next start.
-    const stepDelta: number = !accelerates ? 0 :
-      mark === beforeStep ? markDelta : measureApart(one, state, beforeStep);
+    const stepDelta: number = !accelerates
+      ? 0
+      : mark === beforeStep
+        ? markDelta
+        : measureApart(one, state, beforeStep);
     if (markDelta > way) {
       [mark, since] = [state, stop];
     } else if (
@@ -100,7 +104,12 @@ export function comeToRest(
         histG.shift();
       }
       if (histX.length >= 3) {
-        const candidate: Float64Array | null = andersonExtrapolate(histX, histG, one.strung, state.places);
+        const candidate: Float64Array | null = andersonExtrapolate(
+          histX,
+          histG,
+          one.strung,
+          state.places,
+        );
         if (candidate !== null) {
           // Only accept extrapolation when displacement stays within one frame's safe bound.
           let jump: number = 0;
@@ -134,17 +143,25 @@ function closingHoldsShut(
 ): boolean {
   for (let holdIndex: number = 0; holdIndex < one.holds.length; ++holdIndex) {
     const hold = one.holds[holdIndex]!;
-    if ((hold.gap === undefined && !(hold.closes && hold.closes > 0)) || state.parted[holdIndex]! > 0) continue;
+    if (
+      (hold.gap === undefined &&
+      !(hold.closes &&
+      hold.closes > 0)) ||
+      state.parted[holdIndex]! > 0
+    )
+      continue;
     if (second < hold.during.start || second >= hold.during.end) continue;
     if (readOpen(hold, second) > 0) return false;
     if (hold.over !== undefined || hold.directions.length === 0) continue;
-    if (hold.gap !== undefined) {
-      // Check the full thickness even where the initial overlap temporarily
-      // reduced the contact radii. Drift of the whole sheet cannot excuse a gap.
+    if (hold.gap !== undefined || joinsPoints(hold, one.props.interval)) {
+      // Drift of the whole sheet cannot excuse a gap between two of its points.
       const a: number = hold.a.points[0]!;
       const b: number = hold.b.points[0]!;
-      const reach: number = hold.gap === "contact" ? one.radii[a]! + one.radii[b]! : hold.gap;
-      if (Math.abs(measurePair(state.places, a, b) - reach) <= one.distance) continue;
+      if (
+        Math.abs(measurePair(state.places, a, b) - (hold.gap ?? 0)) <=
+        one.distance
+      )
+        continue;
       return false;
     }
     const near = readEnd(one, hold.a, state.places, state.rigids, second);
@@ -232,11 +249,17 @@ function andersonExtrapolate(
   for (let i: number = 0; i < m; ++i) {
     for (let j: number = 0; j < i; ++j) {
       let sum: number = ata[i * m + j]!;
-      for (let k: number = 0; k < j; ++k) sum -= lower[i * m + k]! * lower[j * m + k]!;
+      for (let k: number = 0; k < j; ++k)
+        sum -= lower[i * m +
+        k]! * lower[j * m +
+        k]!;
       lower[i * m + j] = sum / lower[j * m + j]!;
     }
     let diag: number = ata[i * m + i]!;
-    for (let k: number = 0; k < i; ++k) diag -= lower[i * m + k]! * lower[i * m + k]!;
+    for (let k: number = 0; k < i; ++k)
+      diag -= lower[i * m +
+      k]! * lower[i * m +
+      k]!;
     if (!(diag > 0)) return null;
     lower[i * m + i] = Math.sqrt(diag);
   }
@@ -248,7 +271,10 @@ function andersonExtrapolate(
   }
   for (let i: number = m - 1; i >= 0; --i) {
     let sum: number = gamma[i]!;
-    for (let j: number = i + 1; j < m; ++j) sum -= lower[j * m + i]! * gamma[j]!;
+    for (let j: number = i +
+      1; j < m; ++j)
+      sum -= lower[j * m +
+      i]! * gamma[j]!;
     gamma[i] = sum / lower[i * m + i]!;
   }
   const out: Float64Array = current.slice();

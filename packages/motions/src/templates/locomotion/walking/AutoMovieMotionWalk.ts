@@ -3,6 +3,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
@@ -12,6 +13,7 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
+import { sum } from "../../../internal/statement/sum";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { WALK_TRUNK } from "../../../internal/whole-body/WALK_TRUNK";
 import { beat } from "../../../internal/whole-body/beat";
@@ -19,9 +21,9 @@ import { foothold as treads } from "../../../internal/whole-body/foothold";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
-import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -105,8 +107,14 @@ export namespace AutoMovieMotionWalk {
   export const TRUNK: ITrunk = WALK_TRUNK;
 
   /** How a foot rolls heel-to-toes, and toes-to-heel on a way back. */
-  export const ROLLS: readonly [ITread, ...ITread[]] = [{ part: "Heel", bears: "first" }, { part: "ToePads", bears: "last" }];
-  export const BACK: readonly [ITread, ...ITread[]] = [{ part: "ToePads", bears: "first" }, { part: "Heel", bears: "last" }];
+  export const ROLLS: readonly [ITread, ...ITread[]] = [
+    { part: "Heel", bears: "first" },
+    { part: "ToePads", bears: "last" },
+  ];
+  export const BACK: readonly [ITread, ...ITread[]] = [
+    { part: "ToePads", bears: "first" },
+    { part: "Heel", bears: "last" },
+  ];
 
   /** What the footfalls are counted in: legs of whoever walks, or metres of the scene where a tread or a thing says where they are. */
   export type IBy = "leg" | "scene";
@@ -196,9 +204,102 @@ export namespace AutoMovieMotionWalk {
    *
    * @returns The act with the moments of the steps, `begin` and `end`.
    */
-  export function walk({ id, location, from, until, stood = from, ...way }: IWalk & IAutoMovieMotionStart & Partial<IStood>): IAutoMovieStagingGroup {
-    const { beats: [first, ...others], contacts, balanced } = walkHelpers.parts({ ...way, stood });
-    return AutoMovieMotionPassage.course({ id, location, from, ...(until === undefined ? {} : { until }), beats: [first!, ...others], contacts: contacts(null), balanced });
+  export function walk(
+    { id, location, from, until, stood = from, ...way }: IWalk & IAutoMovieMotionStart & Partial<IStood>,
+  ): IAutoMovieStagingGroup {
+    const { beats: [first, ...others], contacts, balanced } = walkHelpers.parts(
+      { ...way, stood },
+    );
+    return AutoMovieMotionPassage.course({
+      id,
+      location,
+      from,
+      ...(until === undefined ? {} : { until }),
+      beats: [first!, ...others],
+      contacts: contacts(null),
+      balanced,
+    });
+  }
+
+  /**
+   * Steps that are all alike, straight ahead or back. When absent, both feet bear for 0.22 of a step,
+   * the weight takes 0.35 seconds to leave the first foot and the soles bear as {@link ROLLS} says.
+   */
+  export interface IEven
+    extends
+      Pick<IWalk, "body" | "by" | "seconds" | "hold">,
+      Partial<Pick<IWalk, "shared" | "on" | "loads">> {
+    /** How far ahead of the other foot each one lands, negative for a way back. */
+    readonly step: number;
+
+    /**
+     * Number of passes, in each of which both feet take a step.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly passes: number;
+
+    /** The foot that goes first. The right one when absent. */
+    readonly first?: AutoMovieBodySide;
+
+    /** Legs by which the hips are higher on the way, negative when lower. -0.035 when absent. */
+    readonly lowers?: number;
+
+    /** Metres by which a foot goes straight up before it swings and comes straight down. */
+    readonly lifts: number;
+
+    /** Degrees of each knee over a pass from which its leg is solved. The feet alone decide when absent or `null`. */
+    readonly limb?: IKnee | null;
+  }
+
+  /** Degrees by which a knee is bent over a pass of even steps. */
+  export interface IKnee {
+    /** Half way through the swing. */
+    readonly swing: number;
+
+    /** At the landing and until the foot leaves. */
+    readonly stance: number;
+
+    /** Seconds over which it takes over from the pose before. Half a step when absent. */
+    readonly ramp?: number;
+  }
+
+  /** Even steps for an act that takes the steps of whoever carries, pushes or leads something. */
+  export interface IEvenSteps extends IEven, IStood {
+    /** Id of the moment at which the steps begin, as it is named beside the act that takes them, such as `walks/begin`. */
+    readonly begins: string;
+
+    /** Id of the moment at which they end, such as `walks/end`. */
+    readonly stops: string;
+  }
+
+  /**
+   * Walk with steps that are all alike, however many they are. Both feet stay where they came to until
+   * the staging ends, one step apart.
+   *
+   * @returns The act with the moments `begin` and `end`, at which the last foot has landed.
+   */
+  export function evenly(
+    { id, location, from, until, stood = from, ...gait }: IEven & IAutoMovieMotionStart & Partial<IStood>,
+  ): IAutoMovieStagingGroup {
+    return AutoMovieMotionPassage.steps({
+      ...evenSteps({ ...gait, stood, begins: `${id}/begin`, stops: `${id}/end` }),
+      id,
+      location,
+      from,
+      ...(until === undefined ? {} : { until }),
+    });
+  }
+
+  /**
+   * The same steps for `AutoMovieMotionPassage.steps`, or for an act that takes such steps beside what the
+   * hands do.
+   */
+  export function evenSteps(
+    props: IEvenSteps,
+  ): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
+    return walkHelpers.cycle(props);
   }
 
   /** A way over places that a scene states: up a step, over a gap, round a corner or behind something that moves. */
@@ -255,24 +356,58 @@ export namespace AutoMovieMotionWalk {
    *
    * @returns The act with the moments `begin`, `off1`, `mid1` and `land1` and so on for each step, and `end`.
    */
-  export function onMarks({ id, location, from, until, body, stood = from, marks, seconds, shared, loads, ground, rests }: IMarks): IAutoMovieStagingGroup {
+  export function onMarks(
+    { id, location, from, until, body, stood = from, marks, seconds, shared, loads, ground, rests }: IMarks,
+  ): IAutoMovieStagingGroup {
     const spreads = spreadsOf(body);
-    const soleOf = (side: AutoMovieBodySide): IAutoMovieFrameReference => onPart(body, `${side}Sole`);
+    const soleOf = (side: AutoMovieBodySide): IAutoMovieFrameReference => onPart(
+      body,
+      `${side}Sole`,
+    );
     /** Where a foot stands before a step. */
-    const before = (side: AutoMovieBodySide, index: number): IAutoMovieFrameReference => marks.slice(0, index).filter((step) => step.side === side).at(-1)?.to ?? rests?.[side] ?? facing(held(soleOf(side), stood));
+    const before = (
+      side: AutoMovieBodySide,
+      index: number,
+    ): IAutoMovieFrameReference => marks.slice(0, index).filter((
+      step,
+    ) => step.side === side).at(-1)?.to ??
+      rests?.[side] ??
+      facing(held(soleOf(side), stood));
     const next = (side: AutoMovieBodySide, index: number): string | null => {
-      const later: number = marks.findIndex((step, at) => at >= index && step.side === side);
+      const later: number = marks.findIndex(
+        (step, at) => at >= index && step.side === side,
+      );
       return later < 0 ? null : `off${later + 1}`;
     };
-    const mixed = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, share: number = 0.5): IAutoMovieFrameReference => ({ type: "between", members: [{ frame: a, weight: 1 - share }, { frame: b, weight: share }] });
-    const swing: number = ((1 - shared) * seconds) / 2;
+    const mixed = (
+      a: IAutoMovieFrameReference,
+      b: IAutoMovieFrameReference,
+      share: number = 0.5,
+    ): IAutoMovieFrameReference => ({
+      type: "between",
+      members: [
+        {
+          frame: a,
+          weight: share === 0.5 ? 0.5 : sum(1, { value: share, factor: -1 }),
+        },
+        { frame: b, weight: share },
+      ],
+    });
+    const swing: IAutoMovieNumberSum = {
+      ...sum(1, { value: shared, factor: -1 }),
+      factor: [seconds, 0.5],
+    };
+    const overlap: IAutoMovieNumberSum = sum({
+      value: seconds,
+      factor: shared,
+    });
     return AutoMovieMotionPassage.course({
       id, location, from, ...(until === undefined ? {} : { until }),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "off1" }, { bodies: [bodyOf.id(body)], from: `land${marks.length}`, to: null }],
       beats: [
         beat("off1", marks[0].waits ?? loads),
-        ...marks.flatMap(({ side, to, waits = shared * seconds, lift, leans }, index) => [
-          ...(index === 0 ? [] : [beat(`off${index + 1}`, waits)]),
+        ...marks.flatMap(({ side, to, waits, lift, leans }, index) => [
+          ...(index === 0 ? [] : [beat(`off${index + 1}`, waits ?? overlap)]),
           beat(`mid${index + 1}`, swing, { sets: `off${index + 1}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
           beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: spreads.over } }),
         ]),
@@ -280,7 +415,8 @@ export namespace AutoMovieMotionWalk {
       contacts: [
         ...SIDES.map((side): IContact => {
           const span = { from: "begin", to: next(side, 0), sets: null };
-          return ground === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: ground, b: soleOf(side), hold: keptFrom(stood), ...span };
+          const support = ground ?? rests?.[side];
+          return support === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
         }),
         ...marks.map(({ side, to }, index): IContact => ({ a: to, b: soleOf(side), hold: treads.WALKED, from: `land${index + 1}`, to: next(side, index + 1), sets: null })),
       ],

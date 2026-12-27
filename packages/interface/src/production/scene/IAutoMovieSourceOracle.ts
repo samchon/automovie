@@ -24,7 +24,11 @@ export interface IAutoMovieSourceOracle {
    * without expanding it. A missing id throws RangeError at the preparation and
    * an index out of range at the read.
    */
-  populationSlot(population: string): (slot: number) => IAutoMoviePopulationSlot;
+  populationSlot(
+    population: string,
+  ): (
+    slot: number,
+  ) => IAutoMoviePopulationSlot;
 }
 
 /** Named shapes of `IAutoMovieSourceOracle`. */

@@ -12,8 +12,8 @@ import { displayTime } from "./displayTime";
 import { editMetadata } from "./editMetadata";
 import { frameTime } from "./frameTime";
 import { localTime } from "./localTime";
+import { orderTime } from "./orderTime";
 import { pictureIdentity } from "./pictureIdentity";
-import { subtractTime } from "./subtractTime";
 
 export function scheduleEdit(
   edit: IEdit,
@@ -39,7 +39,7 @@ export function scheduleEdit(
       frameTime(index, edit.display.rate);
     while (
       deliveredCut.length < edit.spans.length &&
-      subtractTime(t, edit.spans[deliveredCut.length]!.end).n >= 0n
+      orderTime(t, edit.spans[deliveredCut.length]!.end) >= 0n
     )
       close(index);
     const plays: ISpan[] = activeSpans(edit, t, false);

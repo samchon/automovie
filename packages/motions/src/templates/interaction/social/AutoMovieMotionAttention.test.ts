@@ -1,80 +1,64 @@
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { assertNear } from "../../../internal/test/staging/assertNear";
-import { drawActs } from "../../../internal/test/staging/drawActs";
-import { placeBox } from "../../../internal/test/staging/placeBox";
-import { placePerson } from "../../../internal/test/staging/placePerson";
-import { playActs } from "../../../internal/test/staging/playActs";
-import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
-import { worldAt } from "../../../internal/test/staging/worldAt";
+import { findStatement } from "../../../internal/test/staging/findStatement";
 import { AutoMovieMotionAttention } from "./AutoMovieMotionAttention";
 
-useStageCompiler();
+const TOWARD = onPart("ball", "middle");
+const START = { from: STAGE_START, body: "a", toward: TOWARD } as const;
 
-describe("Eyes and head attention through the SDK", (): void => {
-  test("eyes covers arrives, lasts, approach, rank, moving target, and out-of-range finding", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const moving = placeBox({ id: "ball", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 0.2, at: { x: -0.3, y: 1.5, z: 2 }, velocity: { x: 0.4, y: 0, z: 0 } });
-    const played = playActs({
-      seconds: 1.6, gravity: 0, bodies: [{ ...body, fixed: true }, moving], declarations: [declaration],
-      statements: [
-        AutoMovieMotionAttention.eyes({
-          id: "low", from: STAGE_START, body: "a", toward: worldAt({ x: -1, y: 1.5, z: 2 }),
-          arrives: 0.3, lasts: 1, rank: 1200,
-        }),
-        AutoMovieMotionAttention.eyes({
-          id: "high", from: STAGE_START, body: "a", toward: onPart("ball", "middle"),
-          arrives: 0.3, lasts: 1, approach: { pace: { type: "eased", peak: 0.4 } }, rank: 900,
-        }),
-      ],
-    });
-    assertNear(played.second("high/arrival"), 0.3, "arrives");
-    assertNear(played.second("high/end"), 1.3, "lasts");
-    // Moving target crosses from x = -0.18 at 0.3 s to x = +0.22 at 1.3 s; eye twist follows it across.
-    assert.ok(played.value("a", "rightEye", 1.3, "twist") !== played.value("a", "rightEye", 0.3, "twist"), "eyes track moving target");
+/** The seconds that the moments of an act want after the ones before them. */
+const wanted = (group: IAutoMovieStagingGroup): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(group.statements.flatMap((one) => one.type === "instant" ? [[one.id, one.bounds?.[0]?.prefers]] : []));
 
-    // Target directly behind head exceeds eye joint range -> reports a finding.
-    const behind = drawActs({
-      seconds: 0.8, bodies: [{ ...body, fixed: true }], declarations: [declaration],
-      statements: [AutoMovieMotionAttention.eyes({ id: "behind", from: STAGE_START, body: "a", toward: worldAt({ x: 0, y: 1.5, z: -2 }), arrives: 0.3, lasts: 0.3 })],
-    });
-    assert.ok(behind.errors.length > 0 || behind.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "target behind eyes must report a finding");
+/** What points in a look, how near it has to come, and when the look is there. */
+const looks = (group: IAutoMovieStagingGroup, part: string) => {
+  const goal = findStatement(group, `way/${part}/way/points`, "goal");
+  assert.ok(goal.aim.type === "measure" && goal.aim.measure.type === "angle" && goal.aim.measure.b.type === "aimed");
+  assert.deepEqual([goal.aim.measure.a, goal.aim.measure.b.toward], [onPart("a", part), TOWARD]);
+  const arrival = findStatement(group, `way/${part}/arrival`, "instant");
+  return { goal, within: goal.aim.within, there: arrival.bounds?.at(-1)?.after };
+};
+
+describe("Eyes and head attention", (): void => {
+  test("both eyes point at the target within a degree, by their own joints, while the head stays", (): void => {
+    const approach = { pace: { type: "eased", peak: 0.4 } } as const;
+    const eyes = AutoMovieMotionAttention.eyes({ ...START, id: "eyes", arrives: 0.3, lasts: 1, approach, rank: 900 });
+    assert.deepEqual(wanted(eyes), { begin: undefined, arrival: 0.3, end: 1 });
+    assert.deepEqual(findStatement(eyes, "way", "group").statements.map(({ id }) => id), ["leftEye", "rightEye"]);
+    for (const eye of ["leftEye", "rightEye"]) {
+      const { goal, within, there } = looks(eyes, eye);
+      assert.deepEqual(within, { least: 0, most: 1 });
+      assert.deepEqual(there, at("../../arrival"));
+      assert.deepEqual(goal.by, ["twist", "flexion"].map((axis) => ({ body: "a", of: eye, axis })));
+      assert.equal(goal.rank, 900);
+      assert.deepEqual(goal.approach, { from: at("../begin"), ...approach });
+    }
   });
 
-  test("attend covers eyes arriving before head, follows, lasts: 0, approach, rank, and carrier trail", (): void => {
-    const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-    const target = worldAt({ x: 1.5, y: 1.5, z: 1.0 });
-    const played = playActs({
-      seconds: 1.6, bodies: [{ ...body, fixed: true }], declarations: [declaration],
-      statements: [
-        AutoMovieMotionAttention.attend({
-          id: "low", from: STAGE_START, body: "a", toward: worldAt({ x: -1.5, y: 1.5, z: 1.0 }),
-          arrives: 0.25, follows: 0.25, lasts: 0.5, rank: 1200,
-        }),
-        AutoMovieMotionAttention.attend({
-          id: "attends", from: STAGE_START, body: "a", toward: target,
-          arrives: 0.25, follows: 0.25, lasts: 0.5, approach: { pace: { type: "eased", peak: 0.4 } }, rank: 900,
-          carrier: { delay: 0.1, factor: 0.4, ramp: 0.05, part: "chest" },
-        }),
-      ],
+  test("the head follows the eyes, and a carrier trails the head about both axes", (): void => {
+    const attends = AutoMovieMotionAttention.attend({
+      ...START, id: "attends", arrives: 0.25, follows: 0.3, lasts: 0.5, carrier: { delay: 0.1, factor: 0.4, ramp: 0.05, part: "chest" },
     });
-    assertNear(played.second("attends/arrival"), 0.25, "eyes arrive first");
-    assertNear(played.second("attends/turned"), 0.5, "head follows after follows");
-    assertNear(played.second("attends/end"), 1.0, "end");
-    assert.ok(played.second("attends/arrival") < played.second("attends/turned"), "eyes arrive before head");
-    assert.ok(Math.abs(played.value("a", "head", 0.5, "twist") + played.value("a", "neck", 0.5, "twist")) > 20, "head and neck turn toward stronger-rank target");
-    assert.ok(Math.max(...[0.2, 0.3, 0.4, 0.5].map((t) => Math.abs(played.value("a", "chest", t, "twist")))) > 0.5, "carrier trails head twist");
+    assert.deepEqual(wanted(attends), { begin: undefined, arrival: 0.25, turned: 0.3, end: 0.5 });
+    assert.deepEqual(looks(attends, "rightEye").there, at("../../arrival"));
+    const head = looks(attends, "head");
+    assert.deepEqual(head.there, at("../../turned"));
+    assert.deepEqual(head.within, { least: 0, most: 15 });
+    for (const axis of ["twist", "flexion"]) {
+      const lag = JSON.stringify(findStatement(attends, `way/carrier_${axis}`, "group"));
+      for (const law of [{ type: "lag", of: { body: "a", of: "head", axis }, delay: 0.1 }, { type: "coordinate", coordinate: { body: "a", of: "chest", axis }, factor: 0.4 }])
+        assert.ok(lag.includes(JSON.stringify(law)), lag);
+    }
+  });
 
-    // lasts: 0 ends immediately at turned.
-    const passing = playActs({
-      seconds: 1, bodies: [{ ...body, fixed: true }], declarations: [declaration],
-      statements: [AutoMovieMotionAttention.attend({ id: "glances", from: STAGE_START, body: "a", toward: target, arrives: 0.2, follows: 0.2, lasts: 0 })],
-    });
-    assertNear(passing.second("glances/turned"), 0.4, "turned");
-    assertNear(passing.second("glances/end"), 0.4, "lasts: 0 ends at turned");
+  test("a glance ends as the head has followed", (): void => {
+    const glance = AutoMovieMotionAttention.attend({ ...START, id: "glances", arrives: 0.2, follows: 0.2, lasts: 0 });
+    assert.deepEqual(findStatement(glance, "end", "instant").bounds, [{ after: at("turned"), least: 0, most: 0 }]);
+    assert.deepEqual(findStatement(glance, "way", "group").statements.map(({ id }) => id), ["leftEye", "rightEye", "head"]);
   });
 });

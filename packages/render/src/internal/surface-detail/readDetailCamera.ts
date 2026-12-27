@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDeliveryCrop,
   IAutoMovieFilmView,
@@ -26,7 +27,7 @@ export function readDetailCamera(
   const halfY: number = Math.max(Math.abs(top), Math.abs(bottom));
   return {
     camera,
-    fovY: (Math.atan(halfY / near) * 360) / Math.PI,
+    fovY: (AutoMovieGeometryMath.atan2(halfY / near, 1) * 360) / Math.PI,
     aspect: halfX / halfY,
     near,
     far,

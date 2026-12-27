@@ -6,11 +6,14 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
-import { MEDAL_COLORS } from "../../../internal/wearable-geometry/MEDAL_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { MEDAL_BANDS } from "../../../internal/wearable-geometry/MEDAL_BANDS";
+import { MEDAL_COLORS } from "../../../internal/wearable-geometry/MEDAL_COLORS";
 import { MEDAL_REFERENCE } from "../../../internal/wearable-geometry/MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "../../../internal/wearable-geometry/MEDAL_UNITS";
 import { createMedalArchetype } from "../../../internal/wearable-geometry/createMedalArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a medal hanging on a closed loop of ribbon. */
 export namespace AutoMovieArchetypeMedal {
@@ -41,7 +44,12 @@ export namespace AutoMovieArchetypeMedal {
     AutoMovieArchetypeMedal.Affordance,
     AutoMovieArchetypeMedal.Dimension
   > {
-    return createMedalArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createMedalArchetype(own, seed),
+      detail,
+      PROP_DETAILS.medal,
+    );
   }
 
   /**
@@ -94,7 +102,10 @@ export namespace AutoMovieArchetypeMedal {
   export const COLORS: Readonly<Record<Colored, string>> = MEDAL_COLORS;
 
   /** Source location, optional scene ID and any positive size or mass. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

@@ -11,13 +11,21 @@ import { environmentOutline } from "./environmentOutline";
 export function layMass(
   builder: IEnvironmentBuilder, id: string, body: IAutoMovieEnvironmentMass, { frame }: IEnvironmentKind.IPlaced,
 ): () => void {
-  builder.footprints.set(id, [environmentOutline(body.outline, frame).boundary]);
+  builder.footprints.set(id, [
+    environmentOutline(body.outline, frame).boundary,
+  ]);
   return () => {
     if (body.height <= 0)
       throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
     const owner: string = builder.qualify([id]);
-    const { scene, shapes } = environmentMass(builder.qualify([id, "facade"]), body, (reason) =>
-      builder.report(new EnvironmentFault(["entries", id, "content", "outline"], reason)));
+    const { scene, shapes } = environmentMass(
+      builder.qualify([id, "facade"]),
+      body,
+      (reason) =>
+        builder.report(
+          new EnvironmentFault(["entries", id, "content", "outline"], reason),
+        ),
+    );
     builder.built([id, "facade"], frame, scene, shapes, body.finish.material);
     const layer = buildingLayer(owner);
     layer.elements.push({ id: "facade", kind: "facade", space: owner });

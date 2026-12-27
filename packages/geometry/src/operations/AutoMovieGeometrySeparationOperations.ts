@@ -12,5 +12,6 @@ export { assembleSeparationCore } from "../internal/shape-separation/assembleSep
 export { createSeparation } from "../internal/shape-separation/createSeparation";
 export { createSeparationWorkspace } from "../internal/shape-separation/createSeparationWorkspace";
 export { prepareSeparationCore } from "../internal/shape-separation/prepareSeparationCore";
+export { prepareSeparationHull } from "../internal/shape-separation/prepareSeparationHull";
 export { prepareSeparationSet } from "../internal/shape-separation/prepareSeparationSet";
 export { separateCores } from "../internal/shape-separation/separateCores";

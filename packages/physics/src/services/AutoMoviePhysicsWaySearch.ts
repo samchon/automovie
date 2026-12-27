@@ -43,8 +43,11 @@ export namespace AutoMoviePhysicsWaySearch {
      */
     readonly lean: Lean;
 
-    /** Give the least and the greatest departure of each freedom at a second. */
-    readonly room: Room;
+    /**
+     * Bring departures back into what the joints admit together at a second, in place. It only takes
+     * them nearer to the way, and a pose on the way itself stays where it is.
+     */
+    readonly hold: Hold;
 
     /**
      * Metres beyond each gap to which the way is led, and by which a gap may be missed.
@@ -70,8 +73,8 @@ export namespace AutoMoviePhysicsWaySearch {
     out: Float64Array,
   ) => void;
 
-  /** Write the least and the greatest departure of each freedom. */
-  export type Room = (second: number, out: Float64Array) => void;
+  /** Take departures back to what the joints admit. */
+  export type Hold = (second: number, departures: Float64Array) => void;
 
   /** Pairs that count until a second. */
   export interface IStage {

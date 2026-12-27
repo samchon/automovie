@@ -9,7 +9,7 @@ import type {
 
 import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
-import { countPieces } from "./countPieces";
+import { countCubics } from "./countCubics";
 import { scalarPieces } from "./scalarPieces";
 
 /**
@@ -60,10 +60,13 @@ export function writeWave(
         );
     // The product may need every knot, even where the wave alone can repeat.
     const count: number = Math.max(
-      countPieces(seconds, fourth, tolerance),
+      countCubics(seconds, fourth, tolerance),
       Math.ceil((seconds * first) / least.least),
     );
-    if (writtenPieces + 1 + count > MOST_PIECES) return writtenPieces + 1 + count;
+    if (writtenPieces + 1 + count > MOST_PIECES)
+      return writtenPieces +
+      1 +
+      count;
     // Repeat periodic constant-period waves once their unrolled count is large enough to benefit from compression.
     if (periods.times.length === 2 && first === 0 && count >= COMPRESS_PIECES) {
       const period: number = periods.coefficients[0]!;
@@ -116,7 +119,8 @@ export function writeWave(
     for (let step: number = 1; step <= count; ++step) {
       const u: number = (seconds * step) / count;
       const before: number = (seconds * (step - 1)) / count;
-      phase = first === 0 ? from + u / basePeriod : phase + passes(piece, before, u);
+      phase =
+        first === 0 ? from + u / basePeriod : phase + passes(piece, before, u);
       readInto(phase, cubicValue(periods.coefficients, 4 * piece, u));
       const nextValue: number = sample[0]!;
       const nextRate: number = sample[1]!;
@@ -175,7 +179,8 @@ export function writeWave(
     let sum: number = 0;
     for (let i: number = 0; i < GAUSS_LEGENDRE_10.length; ++i) {
       const point = GAUSS_LEGENDRE_10[i]!;
-      sum += point[1] / cubicValue(periods.coefficients, 4 * piece, from + half + half * point[0]);
+      sum +=
+        point[1] / cubicValue(periods.coefficients, 4 * piece, from + half + half * point[0]);
     }
     return half * sum;
   }
@@ -189,7 +194,11 @@ export function writeWave(
       const share: number = harmonic * at + ahead;
       const angle: number = whole * (share - Math.floor(share));
       value += amplitude * AutoMovieGeometryMath.sin(angle);
-      rate += ((amplitude * whole * harmonic) / period) * AutoMovieGeometryMath.cos(angle);
+      rate +=
+        ((amplitude *
+        whole *
+        harmonic) /
+        period) * AutoMovieGeometryMath.cos(angle);
     }
     sample[0] = value;
     sample[1] = rate;

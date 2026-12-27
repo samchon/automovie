@@ -5,14 +5,12 @@ import { SLIDING_COMPILATION } from "./SLIDING_COMPILATION";
 /**
  * The sliding body with a cord of three points that is cut in its middle at 1 s, and with
  * a way of half a metre that comes twice. No compiler made it.
- *
- * @param origin The point of the whole cord from which the last point behind the cut comes.
  */
-export function createCutCordCompilation(origin: number = 2): IAutoMovieStagingCompilation {
+export function createCutCordCompilation(): IAutoMovieStagingCompilation {
   const { motion, report } = SLIDING_COMPILATION;
   const body: IAutoMovieStagedBody = motion.bodies[0]!;
   // The cut makes two points of the middle one.
-  const from: readonly number[] = [0, 1, 1, origin];
+  const from: readonly number[] = [0, 1, 1, 2];
   return {
     report,
     motion: {

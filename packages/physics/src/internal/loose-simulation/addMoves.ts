@@ -1,5 +1,5 @@
 import type { ILooseSystem } from "./ILooseSystem";
-import { addBlock } from "./addBlock";
+import { addDiagonal } from "./addDiagonal";
 
 /**
  * Let a pull act against the growth of one number that several nodes move.
@@ -21,44 +21,41 @@ export function addMoves(
   condition: { readonly node: number; readonly row: number; readonly miss: number; readonly give: number } | null,
   pushed: readonly IMoved[] = moves,
 ): void {
-  const { right, forces, elimination: { starts, sizes } } = system;
+  const { right, forces, values, elimination: { starts, sizes, offsets } } = system;
   for (const { node, point, numbers } of pushed)
     for (const [k, value] of numbers.entries())
       if (point >= 0) forces[3 * point + k] -= pull * value;
       else right[starts[node] + k] -= pull * value;
   if (stiffness !== 0)
-    for (const one of pushed)
-      for (const other of moves)
-        addBlock(system, one.node, other.node, one.numbers.flatMap((value) => other.numbers.map((
-          more,
-        ) => value * more)), stiffness);
+    for (const { node: one, numbers: rows } of pushed) {
+      if (one < 0) continue;
+      for (const { node: other, numbers: columns } of moves) {
+        if (other < 0) continue;
+        let at: number = offsets.get(one * sizes.length + other)!;
+        for (const value of rows)
+          for (const more of columns)
+            values[at++] +=
+            stiffness * (value *
+            more);
+      }
+    }
   if (!condition) return;
   const { node, row, miss, give } = condition;
   const size: number = sizes[node];
-  const unit: readonly number[] = Array.from(
-    { length: size },
-    (_, at) => (at === row ? 1 : 0),
-  );
   right[starts[node] + row] -= miss - give * pull;
-  addBlock(
-    system,
-    node,
-    node,
-    unit.flatMap((value) => unit.map((more) => value * more)),
-    -give,
-  );
-  for (const { node: one, numbers } of moves)
-    addBlock(system, node, one, unit.flatMap((
-    value,
-  ) => numbers.map((
-    more,
-  ) => value * more)), 1);
-  for (const { node: one, numbers } of pushed)
-    addBlock(system, one, node, numbers.flatMap((
-    value,
-  ) => unit.map((
-    more,
-  ) => value * more)), 1);
+  addDiagonal(system, node, row, -give);
+  // The pull is one unknown of its node, so it fills one row and one column alone.
+  for (const { node: one, numbers } of moves) {
+    if (one < 0) continue;
+    const at: number = offsets.get(node * sizes.length + one)! +
+      row * numbers.length;
+    for (const [k, value] of numbers.entries()) values[at + k] += value;
+  }
+  for (const { node: one, numbers } of pushed) {
+    if (one < 0) continue;
+    const at: number = offsets.get(one * sizes.length + node)! + row;
+    for (const [k, value] of numbers.entries()) values[at + size * k] += value;
+  }
 }
 
 /** How a number that a pull works on grows with one node of the system. */

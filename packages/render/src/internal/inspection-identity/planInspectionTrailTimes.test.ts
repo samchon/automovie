@@ -7,8 +7,19 @@ test("samples whole ticks within the reach on both sides of the second", () => {
 });
 
 test("clips the reach at the start and the end of the subject", () => {
-  assert.deepEqual(planInspectionTrailTimes({ request: { reach: 2, ticks: 1 }, seconds: 0.5, durationSeconds: 1 }), [0.5]);
+  assert.deepEqual(planInspectionTrailTimes({ request: { reach: 2, ticks: 1 }, seconds: 0.5, durationSeconds: 1 }), [0, 0.5, 1]);
   assert.deepEqual(planInspectionTrailTimes({ request: { reach: 2, ticks: 2 }, seconds: 0.5, durationSeconds: 1 }), [0, 0.5, 1]);
+});
+
+test("shares its ticks with the next drawn second", () => {
+  const at = (seconds: number): number[] =>
+    planInspectionTrailTimes({ request: { reach: 0.5, ticks: 4 }, seconds, durationSeconds: 10 });
+  assert.deepEqual(at(2.125), [1.75, 2, 2.125, 2.25, 2.5]);
+  assert.deepEqual(at(2.1875), [1.75, 2, 2.1875, 2.25, 2.5]);
+  assert.deepEqual(at(0), [0, 0.25, 0.5]);
+  assert.deepEqual(at(10), [9.5, 9.75, 10]);
+  // No tick lies within the reach.
+  assert.deepEqual(planInspectionTrailTimes({ request: { reach: 0.125, ticks: 1 }, seconds: 2.5, durationSeconds: 10 }), [2.5]);
 });
 
 test("refuses a non-positive running time, a second outside it, a non-positive reach or rate and more samples than an array holds", () => {

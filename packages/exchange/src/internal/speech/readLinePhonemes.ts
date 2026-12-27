@@ -49,7 +49,7 @@ export function readLinePhonemes(
     }
     const start: number = Math.max(previousEnd, Math.round(startSample));
     const end: number = Math.min(samples, Math.round(endSample));
-    const empty: boolean = !(start < end);
+    const empty: boolean = start >= end;
     if (empty || start !== startSample || end !== endSample)
       findings.push({
         path,

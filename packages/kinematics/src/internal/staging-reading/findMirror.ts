@@ -22,7 +22,9 @@ export function findMirror(
     [...segments, "body"],
     id,
   );
-  const layout: Reading.IRigLayout | null = body < 0 ? null : bodyLayout(reading, body);
+  const layout: Reading.IRigLayout | null = body < 0
+    ? null
+    : bodyLayout(reading, body);
   if (layout === null) return null;
   const { symmetries = [] } = layout.rig;
   const index: number = symmetries.findIndex(

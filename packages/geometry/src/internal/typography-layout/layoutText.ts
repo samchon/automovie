@@ -54,7 +54,7 @@ export function layoutText(
     ["box.height", "box height", box.height],
     ["lineHeight", "line height", lineHeight],
   ] as const)
-    if (!Number.isFinite(value) || value <= 0)
+    if (value <= 0)
       errors.push(finding("range", field, value, `A positive ${label}`,
         `Text ${label} must be positive, not ${value}`,
         `Use a positive ${label}.`));

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigSound } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSound,
+} from "@automovie/interface";
 
 /**
  * How far a body stands in one of its sounds, from 0 at rest to 1 in the whole sound: the
@@ -14,18 +17,31 @@ export function soundOpening(
   values: ArrayLike<number>,
   sound: string,
 ): number | null {
-  const made: IAutoMovieRigSound | undefined = rig.sounds?.find(({ id }): boolean => id === sound);
+  const made: IAutoMovieRigSound | undefined = rig.sounds?.find(
+    ({ id }): boolean => id === sound,
+  );
   const parts: number[] = [];
   for (const { of, axis, value } of made?.values ?? []) {
     if (value === 0) continue;
     const at: number = coordinates.findIndex(
       (coordinate): boolean => coordinate.of === of && (axis === undefined || coordinate.axis === axis),
     );
-    const share: number = rig.shares?.findIndex(({ id }): boolean => id === of) ?? -1;
-    const moved: readonly number[] = at < 0 ? Array.from(shares[share]?.coordinates ?? []) : [at];
-    parts.push(moved.reduce((sum, i): number => sum + values[i]! - coordinates[i]!.rest, 0) / value);
+    const share: number = rig.shares?.findIndex(({ id }): boolean => id === of) ??
+      -1;
+    const moved: readonly number[] = at < 0
+      ? Array.from(shares[share]?.coordinates ?? [])
+      : [at];
+    parts.push(
+      moved.reduce((sum, i): number => sum + values[i]! - coordinates[i]!.rest, 0) / value,
+    );
   }
   return parts.length === 0
     ? null
-    : Math.min(1, Math.max(0, parts.reduce((sum, part): number => sum + part, 0) / parts.length));
+    : Math.min(
+        1,
+        Math.max(
+          0,
+          parts.reduce((sum, part): number => sum + part, 0) / parts.length,
+        ),
+      );
 }

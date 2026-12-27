@@ -3,6 +3,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { GarmentPoint } from "./GarmentPoint";
 import type { IGarmentDistance } from "./IGarmentDistance";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { garmentProbe } from "./garmentProbe";
 
 /**
@@ -15,12 +16,8 @@ import { garmentProbe } from "./garmentProbe";
  * @param open Whether the surface has edges, as a cloth does and the body does not.
  */
 export function prepareGarmentDistance(
-  { positions, indices }: { positions: ArrayLike<number>; indices: ArrayLike<number> },
+  { positions, indices, incidence }: Pick<IGarmentObstacle, "positions" | "indices" | "incidence">,
   open: boolean,
-  ops: Pick<
-    typeof AutoMovieGeometryMeshInspectionOperations,
-    "createMeshWindingQuery" | "createSignedMeshQuery"
-  > = AutoMovieGeometryMeshInspectionOperations,
 ): IGarmentDistance {
   const mesh: IAutoMovieMesh = {
     positions:
@@ -39,14 +36,18 @@ export function prepareGarmentDistance(
     uvs: null,
     skin: null,
   };
-  const { createMeshWindingQuery, createSignedMeshQuery } = ops;
+  const { createMeshWindingQuery, createSignedMeshQuery } = AutoMovieGeometryMeshInspectionOperations;
   const nearest = createSignedMeshQuery(mesh, {
     boundary: open ? "open" : "closed",
+    ...(incidence && { incidence }),
   });
-  const winding = createMeshWindingQuery(mesh);
+  // Both readers refer to the same stationary obstacle for the life of this request.
+  let winding: ReturnType<typeof createMeshWindingQuery> | undefined;
+  const encloses = (point: GarmentPoint): boolean =>
+    (winding ??= createMeshWindingQuery(mesh))(point).inside;
   const read = ((point: GarmentPoint): IGarmentDistance.INearest => {
     const { point: at, normal, distance, signedDistance } = nearest(point);
-    const inside: boolean = signedDistance < 0 && winding(point).inside;
+    const inside: boolean = signedDistance < 0 && encloses(point);
     const gap: number = inside ? -distance : distance;
     return {
       gap,
@@ -54,7 +55,10 @@ export function prepareGarmentDistance(
       normal: normal as unknown as GarmentPoint,
       out: (distance > TOUCH ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
     };
-  }) as IGarmentDistance & { [garmentProbe]: (point: GarmentPoint) => IGarmentDistance.IProbe };
+  }) as IGarmentDistance & { [garmentProbe]: (
+    point: GarmentPoint,
+  ) => IGarmentDistance.IProbe
+  };
   read[garmentProbe] = (point: GarmentPoint): IGarmentDistance.IProbe => {
     const { point: at, normal, distance, signedDistance } = nearest(point);
     let resolved: boolean = signedDistance >= 0;
@@ -63,7 +67,7 @@ export function prepareGarmentDistance(
     const resolveGap = (): number => {
       if (!resolved) {
         resolved = true;
-        resolvedGap = winding(point).inside ? -distance : distance;
+        resolvedGap = encloses(point) ? -distance : distance;
       }
       return resolvedGap;
     };

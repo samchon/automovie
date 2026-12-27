@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelJointTravel,
   IAutoMovieModelPlace,
   IAutoMovieModelPlaceJoint,
+  IAutoMovieModelPlaceSurface,
   IAutoMovieModelProducts,
   IAutoMovieRigCoupling,
   IAutoMovieRigRange,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { jointTraits } from "../affordance-admission/jointTraits";
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
@@ -33,12 +35,16 @@ import { jointMoves } from "./jointMoves";
 import { makeBends } from "./makeBends";
 import { makeFormedSites } from "./makeFormedSites";
 import { makeTravels } from "./makeTravels";
+import { mirrorAxis } from "./mirrorAxis";
+import { mirrorFrame } from "./mirrorFrame";
+import { mirrorPlace } from "./mirrorPlace";
 import { modelCouplings } from "./modelCouplings";
 import { modelFormings } from "./modelFormings";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
 import { rangeFromRest } from "./rangeFromRest";
 import { slideToPlane } from "./slideToPlane";
+import { statedSurface } from "./statedSurface";
 import { turnToPlane } from "./turnToPlane";
 
 /**
@@ -71,6 +77,12 @@ export function modelJoints(
   const active: Set<string> = new Set();
   const joints: IAutoMovieModelProducts.IJoint[] = [];
   const affordances: IAutoMovieModelPlaceJoint[] = [];
+  const resolved = layout.images.contacts.size
+    ? new Map<string, IAutoMovieModelProducts.IJoint>()
+    : undefined;
+  const handles = layout.images.contacts.size
+    ? new Map<string, IAutoMovieModelPlaceJoint>()
+    : undefined;
   for (const joint of input.joints) {
     // Placement has told a second joint of one name.
     if (inputs.has(joint.id)) continue;
@@ -87,9 +99,15 @@ export function modelJoints(
   }
   /** Coordinates that are no joint declared here. */
   const rigged: ReadonlySet<string> = new Set([
-    ...[...(input.rig?.channels ?? []), ...(input.rig?.shares ?? [])].map(({ id }) => id),
-    ...(input.formings?.length ? modelFormings(input.formings).channels.map(({ id }) => id) : []),
-    ...[...layout.placed].flatMap(([name, { nested }]) => (nested?.joints ?? []).map(({ id }) => JSON.stringify([name, id]))),
+    ...[...(input.rig?.channels ?? []), ...(input.rig?.shares ?? [])].map((
+      { id },
+    ) => id),
+    ...(input.formings?.length ? modelFormings(input.formings).channels.map((
+      { id },
+    ) => id) : []),
+    ...[...layout.placed].flatMap(([name, { nested }]) => (nested?.joints ?? []).map((
+      { id },
+    ) => JSON.stringify([name, id]))),
   ]);
   const led: ReadonlySet<string> = followedJoints(input, rigged);
   /** The pieces that each joint carries, once every owner is known. */
@@ -99,7 +117,15 @@ export function modelJoints(
   const made: Map<string, IMadeJoint> = new Map();
   const ties: IAutoMovieRigCoupling[] = [];
   const sited: ReadonlySet<string> = new Set(input.sites.map(({ id }) => id));
-  const making: IJointMaking = { input, layout, issues, owners, riders, add, carrier: carrying };
+  const making: IJointMaking = {
+    input,
+    layout,
+    issues,
+    owners,
+    riders,
+    add,
+    carrier: carrying,
+  };
   makeBends(making, pieces);
   makeTravels(making);
   makeFormedSites(making);
@@ -113,15 +139,41 @@ export function modelJoints(
   }
   for (const [part, id] of owners) if (left.has(id)) owners.delete(part);
   const drives: Map<string, ILineDrive> = new Map();
-  const { laws, couplings } = modelCouplings(layout, owners, joints, affordances, drives, left, rigged, issues);
-  return { joints, affordances, owners, riders, frames, drives, ties, couplings, laws, left };
+  const { laws, couplings } = modelCouplings(
+    layout,
+    owners,
+    joints,
+    affordances,
+    drives,
+    left,
+    rigged,
+    issues,
+  );
+  return {
+    joints,
+    affordances,
+    owners,
+    riders,
+    frames,
+    drives,
+    ties,
+    couplings,
+    laws,
+    left,
+  };
 
   function add(rows: readonly IMadeJoint[], path: IMadeJoint["path"]): boolean {
     const taken: string | undefined = rows.map(({ id }) => id).find((id) =>
       inputs.has(id) || made.has(id) || sited.has(id),
     );
     if (taken !== undefined) {
-      issues.tell("model.assembly", "duplicate", [...path, "id"], `Another joint or site has the name ${taken}.`, taken);
+      issues.tell(
+        "model.assembly",
+        "duplicate",
+        [...path, "id"],
+        `Another joint or site has the name ${taken}.`,
+        taken,
+      );
       return false;
     }
     for (const row of rows) made.set(row.id, row);
@@ -156,7 +208,9 @@ export function modelJoints(
   }
 
   /** Place a joint that follows from a declaration, and tie it to what it follows. */
-  function hang({ id, kind, parent: rides, frame, direction, range, follows }: IMadeJoint): IAutoMovieTransform {
+  function hang(
+    { id, kind, parent: rides, frame, direction, range, follows }: IMadeJoint,
+  ): IAutoMovieTransform {
     const parent: string | null = rides();
     const mount: IAutoMovieTransform | undefined = parent === null
       ? undefined
@@ -168,7 +222,14 @@ export function modelJoints(
       parent,
       rest: mount ? compose(invertFrame(mount), frame) : frame,
       parts,
-      axes: [{ channel: "travel", direction, unit: kind === "hinge" ? "deg" : "m", range }],
+      axes: [
+        {
+          channel: "travel",
+          direction,
+          unit: kind === "hinge" ? "deg" : "m",
+          range,
+        },
+      ],
     });
     if (kind === "hinge" && range)
       affordances.push({
@@ -212,10 +273,18 @@ export function modelJoints(
       throw new RangeError(`Missing or cyclic joint ${id}`);
     active.add(id);
     try {
-      return own ? hang(own) : resolve(id, joint!);
+      const frame = own ? hang(own) : resolve(id, joint!);
+      resolved?.set(id, joints[joints.length - 1]!);
+      if (handles && affordances.at(-1)?.id === id)
+        handles.set(id, affordances.at(-1)!);
+      return frame;
     } catch (error) {
       const from: number = issues.errors.length;
-      issues.collect(error, "model.assembly", own ? own.path : layout.path(joint!));
+      issues.collect(
+        error,
+        "model.assembly",
+        own ? own.path : layout.path(joint!),
+      );
       const cause = issues.errors[from] ?? issues.errors.at(-1);
       left.set(id, cause);
       throw new LeftOut("joint", id, cause);
@@ -228,6 +297,39 @@ export function modelJoints(
     id: string,
     joint: IAutoMovieModelJoint,
   ): IAutoMovieTransform {
+    const image = layout.images.contacts.get(id);
+    if (image) {
+      const { of, mirror } = image;
+      const original = visit(of);
+      const source = resolved!.get(of)!;
+      const parent = source.parent === null
+        ? null
+        : (mirror.contacts.get(source.parent) ?? source.parent);
+      const mount = parent === null ? undefined : visit(parent);
+      const across = mirrorAxis(original, mirror.normal);
+      const frame = mirrorFrame(original, mirror, across);
+      const parts = piecesOf(id);
+      const axes = source.axes.map((one) => {
+        const v = { ...one.direction, [across]: 0 - one.direction[across] };
+        const direction = one.unit === "deg"
+          ? { x: 0 - v.x, y: 0 - v.y, z: 0 - v.z }
+          : v;
+        return { ...one, direction };
+      });
+      const place = handles!.get(of);
+      if (place)
+        affordances.push({ ...mirrorPlace(place, id, image), parts, axis: axes[0]!.direction });
+      joints.push({
+        ...source,
+        id,
+        parts,
+        parent,
+        axes,
+        rest: mount ? compose(invertFrame(mount), frame) : frame,
+      });
+      frames.set(id, frame);
+      return frame;
+    }
     const path: readonly (string | number)[] = layout.path(joint);
     const base = modelPartName(joint.at.part);
     if (base !== null && layout.placed.get(base)?.element.shape.type === "skin")
@@ -236,7 +338,7 @@ export function modelJoints(
     const frame: IAutoMovieTransform = layout.anchor(joint.at);
     const parent: string | null = joint.rides ?? (joint.rides === null
       ? null
-      : riders.get(id) ?? carrying(joint.at));
+      : (riders.get(id) ?? carrying(joint.at)));
     if (parent === id)
       throw new RangeError(`Joint ${id} is placed on ${part}, which it carries, so it must state what it rides`);
     const mount: IAutoMovieTransform | undefined = parent === null
@@ -260,7 +362,9 @@ export function modelJoints(
         const { from, ...limit } = joint.flexion;
         // A bend that cannot be read leaves the joint free about this axis.
         const range = issues.attempt("model.assembly", [...path, "flexion"], (): IAutoMovieRigRange => {
-          if (from === "above" && (!parent || inputs.get(parent)?.kind !== "ball"))
+          if (
+            from === "above" && (!parent || inputs.get(parent)?.kind !== "ball")
+          )
             throw new RangeError(`The bend of joint ${id} from the bone above needs a ball joint there`);
           try {
             return rangeFromRest(
@@ -275,8 +379,10 @@ export function modelJoints(
       ball("abduction", side, joint.abduction);
       ball("twist", y, joint.twist);
     } else {
-      const { at, carries, rides, travel: stop, reverse: back, beam, ...spec } = joint;
-      const { turns, way: direction } = jointTraits(joint);
+      const {
+        at, carries, rides, travel: stop, reverse: back, beam, rollingRadius, surface, ...spec
+      }: IAutoMovieModelJointTravel = joint;
+      const { turns, way: direction }: IJointTraits = jointTraits(joint);
       const linear: boolean = !turns;
       if (joint.axis && !length(joint.axis))
         issues.tell("model.assembly", "range", [...path, "axis"],
@@ -288,9 +394,20 @@ export function modelJoints(
         travel,
         reverse: declared,
       });
+      if (rollingRadius !== undefined) {
+        if (linear)
+          issues.tell("model.assembly", "unsupported", [...path, "rollingRadius"],
+            `Joint ${id} slides, so it cannot roll.`, rollingRadius);
+        if (rollingRadius <= 0)
+          issues.tell("model.assembly", "range", [...path, "rollingRadius"],
+            `The rolling radius of joint ${id} must be positive.`, rollingRadius);
+      }
+      const rolls: boolean = turns &&
+        rollingRadius !== undefined &&
+        rollingRadius > 0;
       // What rolls on goes round without end, so a whole turn is no stop.
-      const rolling: boolean = joint.rollingRadius !== undefined && !linear && travel === 360;
-      const range: [number, number] | null = rolling || (travel === undefined && (joint.endless || led.has(id)))
+      const range: [number, number] | null = (rolls && travel === 360) ||
+        (travel === undefined && (joint.endless || led.has(id)))
         ? null
         : [minimum ?? 0, maximum ?? 0];
       axes.push({
@@ -301,8 +418,12 @@ export function modelJoints(
       });
       const branch = beam &&
         issues.attempt("model.assembly", [...path, "beam"], () => jointBeam(layout.placed, joint, frame, beam));
+      const touches: IAutoMovieModelPlaceSurface | undefined = surface &&
+        issues.attempt("model.assembly", [...path, "surface"], () => statedSurface(surface, at, frame, layout));
       affordances.push({
         ...spec,
+        ...(touches ? { surface: touches } : {}),
+        ...(rolls ? { rollingRadius } : {}),
         frame,
         extent: null,
         parts,
@@ -383,7 +504,9 @@ export function modelJoints(
         channel,
         direction,
         unit: "deg",
-        range: angle ? [Math.min(angle.least, 0), Math.max(angle.most, 0)] : null,
+        range: angle
+          ? [Math.min(angle.least, 0), Math.max(angle.most, 0)]
+          : null,
       });
     }
   }

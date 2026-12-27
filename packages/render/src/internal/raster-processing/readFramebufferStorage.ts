@@ -56,11 +56,7 @@ export function readFramebufferStorage(
     ? gl.BACK
     : gl.COLOR_ATTACHMENT0;
   const read = (parameter: number): number =>
-    gl.getFramebufferAttachmentParameter(
-      gl.FRAMEBUFFER,
-      attachment,
-      parameter,
-    );
+    gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, attachment, parameter);
   const bits: readonly [number, number, number, number] = [
     read(gl.FRAMEBUFFER_ATTACHMENT_RED_SIZE),
     read(gl.FRAMEBUFFER_ATTACHMENT_GREEN_SIZE),

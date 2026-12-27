@@ -45,7 +45,7 @@ export function strikeCases(): readonly IStagedCase[] {
 const KINDS = Object.keys(BLOWS) as readonly AutoMovieMotionFight.Kind[];
 const STRAIGHT = v(0, 0.05, 1);
 const FIGHT_STANCE: AutoMovieMotionFight.IStance = {
-  still: 0.3, loads: 0.3, passes: 0.12, guard: 0.18, length: 0.342, passLift: 0.053, hipsDrop: 0.064, handArrives: 0.4,
+  ...fightWay.STANCE, handArrives: 0.4,
   fist: { arrives: 0.35, out: 0.05, ahead: 0.28 },
 };
 const FIGHT_TIMING: AutoMovieMotionFight.ITiming = {
@@ -66,7 +66,7 @@ interface IStruck {
 }
 
 /** One blow of `a` out of the guard on `b`. */
-function struck(name: string, { kind, lead = "left", on, distance = BLOWS[kind].distance / limbs.inLegs(1) }: IStruck): IStagedCase {
+function struck(name: string, { kind, lead = "left", on, distance = (BLOWS[kind].ends.z + 0.2) / limbs.inLegs(1) }: IStruck): IStagedCase {
   const { kicks = false, faces: [, turned] = [0, 0], elbow, ...row }: IBlow = BLOWS[kind];
   const { side, end, along } = ownOf(kind, lead);
   const met: string = on ?? (lead === "left" ? row.on : row.on.replace(/^(left|right)/, (one) => otherOf(one as AutoMovieBodySide)));
@@ -114,7 +114,7 @@ function liftedAt(side: AutoMovieBodySide, when: string): IAutoMovieStagingState
 /** The partner is five metres away, so the fist stops where the arm ends and the report says so. */
 function beyondReach(): IStagedCase {
   return companyCase("strike-punch-beyond-reach", {
-    seconds: 2.6, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 5 }, facing: 180 }], misses: ["blow/hits/way/back", "blow/hits/way/arrives"],
+    seconds: 2.6, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 5 }, facing: 180 }],
     does: () => [
       fightWay({ lead: "left", drives: 0.14, faces: [-5, -14] }), ...fightAct.guards({ arrives: at("goes/guard"), lasts: { left: at("blow/begin") } }),
       ...fightAct.blows({ from: at("goes/guard"), end: fightAct.knuckles("left"), on: onPart("b", "sternum"), back: v(0.08, -0.06, -0.45), along: STRAIGHT, speed: null, preparation: at("goes/winds"), delivery: at("goes/drives"), returns: [fightAct.raised("left")], comes: null }),

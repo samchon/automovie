@@ -1,5 +1,4 @@
 import type {
-  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
@@ -10,9 +9,7 @@ import type { IRootCurves } from "../curve-writing/IRootCurves";
 import { fineTolerance } from "../curve-writing/fineTolerance";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { joinKnots } from "../curve-writing/joinKnots";
-import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
-import { lateBends } from "../frame-owners/lateBends";
+import { frameBends } from "../frame-owners/frameBends";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
@@ -50,53 +47,45 @@ export function trackFrames(props: {
   const asked: readonly IAutoMovieResolvedFrame[] = within === null
     ? frames
     : [...frames, within];
-  // A frame that is made of others may read what its bodies carry, and that changes at moments.
-  const bends: readonly number[] = lateBends([
-    ...(asked.some(({ type }) => type === "derived")
-      ? [...seconds, ...bendsOf(staging, pieces, staging.bodies.keys())]
-      : bendsOf(staging, pieces, asked.flatMap(bodiesOfFrame))),
-    ...(loose?.bends ?? []),
-  ], asked);
-  const known: Map<string, IAutoMovieStagingResult<readonly IMoving[]>> = new Map();
-  const readAll = (
-    second: number,
-    side: AutoMovieCompilerSide,
-  ): IAutoMovieStagingResult<readonly IMoving[]> => {
-    const key: string = `${side}/${second}`;
-    const before: IAutoMovieStagingResult<readonly IMoving[]> | undefined = known.get(
-      key,
-    );
-    if (before !== undefined) return before;
-    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed,
-      pieces,
-      asked,
-      second,
-      side,
-      loose?.placeAt,
-    );
-    known.set(key, read);
-    return read;
-  };
-
+  const bends = frameBends(
+    staging,
+    seconds,
+    pieces,
+    asked,
+    interval,
+    [],
+    loose?.bends,
+  );
+  // fitMotion shares each reading between place and attitude. Keep only the
+  // other frames that can still use it, for this call and this side alone.
+  const pending = new Map<string, {
+    readonly origin: IMoving;
+    readonly first: number;
+    readonly rest: (IMoving | undefined)[];
+  }>();
   const tracks: IRootCurves[] = [];
   for (const index of frames.keys()) {
     const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
       bends,
       read: (second, side) => {
-        const read: IAutoMovieStagingResult<readonly IMoving[]> = readAll(
-          second,
-          side,
-        );
+        const key = pending.size || index + 1 < frames.length
+          ? `${side}/${Object.is(second, -0) ? "-0" : second}` : "";
+        const prior = pending.get(key);
+        if (prior !== undefined) {
+          const slot = index - prior.first;
+          const moving = prior.rest[slot]!;
+          prior.rest[slot] = undefined;
+          if (index + 1 === frames.length) pending.delete(key);
+          return { success: true, value: relativeMotion(prior.origin, moving) };
+        }
+        const read = frameMotion(timed, pieces, asked, second, side, loose?.placeAt);
         if (!read.success) return read;
-        return {
-          success: true,
-          value: relativeMotion(
-            within === null ? WORLD : read.value.at(-1)!,
-            read.value[index]!,
-          ),
-        };
+        for (const warning of read.warnings ?? []) tell(warning, second);
+        const origin = within === null ? WORLD : read.value.at(-1)!;
+        if (index + 1 < frames.length)
+          pending.set(key, { origin, first: index + 1, rest: read.value.slice(index + 1, frames.length) });
+        return { success: true, value: relativeMotion(origin, read.value[index]!) };
       },
       tolerance: fineTolerance(staging.staging.tolerance),
       name,

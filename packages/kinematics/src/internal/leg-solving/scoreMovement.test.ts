@@ -20,7 +20,7 @@ const STATEMENTS = [
   { rank: null, statement: { type: "addition" } },
 ] as unknown as readonly IAutoMovieResolvedStatement[];
 
-const answerWith = (...violations: readonly IMiss[]): IAnswer => ({ violations, holds: [], untested: [] });
+const answerWith = (...violations: readonly IMiss[]): IAnswer => ({ violations, untested: [] });
 const score = (...misses: readonly IMiss[]): IMovementScore =>
   scoreMovement({ statements: STATEMENTS }, { answers: { requirements: [answerWith(...misses)], supports: [], clearances: [] } });
 
@@ -48,6 +48,27 @@ describe("What a movement misses, as whole numbers", (): void => {
     assert.deepEqual(score(miss(0, 1.5, 1.5, 1.5)), [{ rank: 100, misses: [2, 2, 2] }]);
     // A long miss that is great in one place alone is no great one everywhere.
     assert.deepEqual(score(miss(0, 1.2, 9, 1, 2)), [{ rank: 100, misses: [9, 2, 2] }]);
+  });
+
+  test("the score reads each counted row once, skipping additions and excluded misses", (): void => {
+    for (const count of [32, 64]) {
+      const visits = new Int32Array(count);
+      const rows = Array.from({ length: count }, (_, index) => {
+        const row = miss(index % 4 === 0 ? 2 : 0, 1, 1.01, 2, -0);
+        return {
+          ...row,
+          get cells() {
+            visits[index]!++;
+            return row.cells;
+          },
+        };
+      });
+      const found = scoreMovement({ statements: STATEMENTS }, {
+        answers: { requirements: [{ violations: rows, untested: [] }], supports: [], clearances: [] },
+      }, (row) => row !== rows[1]);
+      assert.deepEqual(found, [{ rank: 100, misses: Array<number>(2 * (3 * count / 4 - 1)).fill(2) }]);
+      assert.deepEqual([...visits], rows.map((_, i) => i % 4 === 0 || i === 1 ? 0 : 1));
+    }
   });
 
   test("ranges come first, then the ranks, and limits of speed last", (): void => {
@@ -79,6 +100,38 @@ describe("Which of two movements is better", (): void => {
     assert.ok(compareScores(one, other) < 0);
     assert.ok(compareScores(other, one) > 0);
   };
+
+  test("the score reads each matching rank once and stops at the first difference", (): void => {
+    for (const count of [32, 64]) {
+      const statements = Array.from({ length: count }, (_, rank) => ({ ...STATEMENTS[0]!, rank: count - rank }));
+      const visits = new Int32Array(count);
+      const observed = (strongest: number): IMovementScore => {
+        const rows = statements.map(({ rank }, index) => miss(index, rank === 1 ? strongest : 2));
+        const result = scoreMovement({ statements }, {
+          answers: { requirements: [answerWith(...rows)], supports: [], clearances: [] },
+        });
+        assert.equal(result.length, count);
+        return result.map(({ rank, misses }, index) => ({
+          get rank() { ++visits[index]!; return rank; },
+          misses,
+        }));
+      };
+      const same = observed(2);
+      assert.equal(compareScores(same, observed(2)), 0);
+      assert.deepEqual(visits, new Int32Array(count).fill(2));
+      visits.fill(0);
+      assert.equal(compareScores(same, observed(3)), -1);
+      assert.deepEqual([...visits], [2, ...Array<number>(count - 1).fill(0)]);
+    }
+  });
+
+  test("the score reads jumps ahead of contact and puts speed behind support", (): void => {
+    isBetter(score(miss(0, 100)), score(limit("jump", 3.9)));
+    isBetter(score(limit("speed", 3.9)), score(miss(0, 100)));
+    isBetter(score(miss(0, 1.2), limit("support", 500)), score(miss(0, 4.8)));
+    isBetter(score(limit("acceleration", 12)), score(limit("support", 2)));
+    isBetter(score(limit("most", Infinity)), score(limit("most", Infinity), limit("speed", Infinity)));
+  });
 
   test("a stronger rank decides against any gain in a weaker one", (): void => {
     isBetter(score(miss(1, 900, 900, 900)), score(miss(0, 2)));

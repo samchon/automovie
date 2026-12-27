@@ -110,7 +110,10 @@ export async function decodeFontSources(
     }
 
     try {
-      const font: IAutoMovieFont = AutoMovieIngestFont.decode(bytes);
+      const font: IAutoMovieFont = AutoMovieIngestFont.decode(
+        bytes,
+        props.characters === undefined ? {} : { characters: props.characters },
+      );
       fonts.set(source.id, font);
       files?.set(source.id, bytes);
       for (const finding of font.findings ?? [])

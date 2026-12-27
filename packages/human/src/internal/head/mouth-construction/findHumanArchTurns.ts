@@ -11,6 +11,11 @@ export function findHumanArchTurns(
   row: readonly IAutoMovieHumanToothPlacement[],
 ): { corner: number; molar: number } {
   const molar: number = row.findIndex(({ crown }) => crown.kind === "molar");
-  const front: number = row.filter(({ crown }) => crown.kind === "incisor" || crown.kind === "canine").length;
-  return { corner: Math.max(0, front - 1), molar: molar < 0 ? row.length - 1 : molar };
+  const front: number = row.filter(
+    ({ crown }) => crown.kind === "incisor" || crown.kind === "canine",
+  ).length;
+  return {
+    corner: Math.max(0, front - 1),
+    molar: molar < 0 ? row.length - 1 : molar,
+  };
 }

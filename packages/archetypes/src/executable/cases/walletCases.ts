@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -56,14 +57,14 @@ const openedTo = (degrees: number): IArchetypePromise[] => {
     x:
       LEATHER -
       W.width / 2 -
-      spine * Math.sin(angle / 2) +
-      reach * Math.cos(angle) -
-      above * Math.sin(angle),
+      spine * AutoMovieGeometryMath.sin(angle / 2) +
+      reach * AutoMovieGeometryMath.cos(angle) -
+      above * AutoMovieGeometryMath.sin(angle),
     y:
       LEATHER +
-      spine * Math.cos(angle / 2) +
-      reach * Math.sin(angle) +
-      above * Math.cos(angle),
+      spine * AutoMovieGeometryMath.cos(angle / 2) +
+      reach * AutoMovieGeometryMath.sin(angle) +
+      above * AutoMovieGeometryMath.cos(angle),
   });
 };
 

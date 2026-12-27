@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotionPhysics,
   IAutoMovieCompilerReader,
   IAutoMovieEffectSample,
   IAutoMovieResult,
@@ -57,7 +58,10 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
     "motion.fluid",
     () => AutoMoviePhysicsFluid.prepare({ feature, domain }),
     (time, { state }) => {
-      if (feature.mode === "static" || state.step >= AutoMoviePhysicsFluid.stepAt(domain, time)) return null;
+      if (
+        feature.mode === "static" || state.step >= AutoMoviePhysicsFluid.stepAt(domain, time)
+      )
+        return null;
       const { maxSteps } = domain.solver;
       const spent: boolean = state.step >= maxSteps;
       return {
@@ -65,7 +69,7 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
           "motion.fluid",
           "uncalculated",
           ["time"],
-          Number.isFinite(time) ? time : null,
+          time,
           `a second that step ${state.step} of fluid "${domain.id}" reaches`,
           spent
             ? `Fluid "${domain.id}" is solved for ${maxSteps} steps, up to second ${state.time}. It stands from there on.`
@@ -80,13 +84,13 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
   effect: (input) => {
     const effect = structuredClone(input);
     const findings: IAutoMovieCompilerFinding[] = [];
-    if (!(effect.fixedStepDuration > 0 && effect.fixedStepDuration < Infinity)) {
+    if (effect.fixedStepDuration <= 0) {
       findings.push(
         motionFinding(
           "motion.effect",
           "parameter",
           ["fixedStepDuration"],
-          Number.isFinite(effect.fixedStepDuration) ? effect.fixedStepDuration : null,
+          effect.fixedStepDuration,
           "a finite step above zero",
           `Effect "${effect.id}" states fixedStepDuration ${effect.fixedStepDuration}; using ${ASSUMED_TOLERANCE.time} s.`,
           "Provide a finite step above zero.",
@@ -118,7 +122,7 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
               "motion.effect",
               "range",
               ["time"],
-              Number.isFinite(time) ? time : null,
+              time,
               "a particle count within safe integer range",
               `Effect "${effect.id}" reaches particle count ${overflow}, above the safe integer bound; returning representable particles.`,
               "Reduce the emission rate, burst, or active duration.",
@@ -128,7 +132,9 @@ export const presentation: Pick<Motion["physics"], "fluid" | "effects" | "effect
       }
       return { success: true, value };
     }
-    const reader: IAutoMovieCompilerReader<Motion.IEffectTime, SampleResult> = {
+    const reader: IAutoMovieCompilerMotionPhysics.IEffectReader = {
+      maxParticles: effect.recipe.budget.maxParticles,
+      capacity: sample.capacity,
       read,
       batch: (requests: readonly Motion.IEffectTime[]) => requests.map(read),
     };

@@ -238,6 +238,7 @@ export function declarePadelCourt(
         ({ name, to }): Node<IAutoMovieModelElement> => ({
           id: name,
           color: colors.net,
+          drawn: true,
           shape: squareNet<Dimension>({
             corners: [
               // The lowest string lies on the court.
@@ -320,6 +321,7 @@ export function declarePadelCourt(
           {
             id: `${name}Mesh`,
             color: colors.steel,
+            drawn: true,
             shape: squareNet<Dimension>({
               corners: [
                 // The outermost wires end with the fence, clear of the court and the walls.

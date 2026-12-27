@@ -9,10 +9,14 @@ import type {
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { dressModel } from "../detail-forms/dressModel";
+import { HANDGUN_DRESSES } from "../firearm-geometry/HANDGUN_DRESSES";
 import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
 import { declareFlintlockPistol } from "../firearm-geometry/declareFlintlockPistol";
 import { declarePistol } from "../firearm-geometry/declarePistol";
 import { declareRevolver } from "../firearm-geometry/declareRevolver";
+import { drawPistolSlide } from "../firearm-geometry/drawPistolSlide";
+import { drawRevolver } from "../firearm-geometry/drawRevolver";
 import { HANDGUN_ACTIONS_SIZES } from "./HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "./HANDGUN_AMMUNITION";
 import { HANDGUN_COLORS } from "./HANDGUN_COLORS";
@@ -27,6 +31,7 @@ export function createHandgunArchetype(
   params: AutoMovieArchetypeHandgun.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
+  const { detail, ...fixed } = params;
   const { fullSize, compact, revolver, flintlock } = HANDGUN_MODELS;
   const g17 = HANDGUN_SIGHTS.g17!;
   const g19 = HANDGUN_SIGHTS.g19!;
@@ -111,7 +116,7 @@ export function createHandgunArchetype(
     family: "handgun",
     units: HANDGUN_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       frame: {
         value: params.frame,
@@ -250,7 +255,7 @@ export function createHandgunArchetype(
       : 0;
   const build = { ...HANDGUN_ACTIONS_SIZES, ...params.build };
   const colors = { ...HANDGUN_COLORS, ...params.colors };
-  return params.frame === "revolver"
+  const model = params.frame === "revolver"
     ? declareRevolver(params.location, rounds, build, colors, params.id, draw)
     : params.frame === "flintlock"
       ? declareFlintlockPistol(
@@ -270,6 +275,13 @@ export function createHandgunArchetype(
           params.id,
           draw,
         );
+  return dressModel(model, detail, HANDGUN_DRESSES[params.frame], () =>
+    params.frame === "revolver"
+      ? drawRevolver(build)
+      : params.frame === "flintlock"
+        ? []
+        : drawPistolSlide(build),
+  );
 }
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;

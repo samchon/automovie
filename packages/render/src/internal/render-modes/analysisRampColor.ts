@@ -5,9 +5,8 @@ import type { IAutoMovieColor } from "@automovie/interface";
  *
  * A three-stop blue-green-red ramp, interpolated linearly in each channel. It
  * returns RGB channel values without allocating a texture. The caller owns the
- * renderer's subsequent color-space conversion. Finite values outside the unit
- * interval clamp to the nearest endpoint; NaN propagates rather than becoming a
- * valid color.
+ * renderer's subsequent color-space conversion. Values outside the unit
+ * interval clamp to the nearest endpoint.
  */
 export function analysisRampColor(
   position: number,

@@ -3,6 +3,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IPlainRange } from "./IPlainRange";
 import type { ITimingTrack } from "./ITimingTrack";
 import type { ITrackRanges } from "./ITrackRanges";
+import { squaredSlopeAt } from "./squaredSlopeAt";
 
 /**
  * The ranges of a track's derivatives from one parameter to another in one piece.
@@ -16,12 +17,13 @@ import type { ITrackRanges } from "./ITrackRanges";
  * @param from Parameter since the begin of the piece, as is `to`.
  */
 export function trackRanges(
-  { along, cubics, squares }: ITimingTrack,
+  track: ITimingTrack,
   piece: number,
   from: number,
   to: number,
 ): ITrackRanges {
   const { cubicRange }: typeof AutoMovieGeometryCubicPieceOperations = AutoMovieGeometryCubicPieceOperations;
+  const { along, cubics } = track;
   const at: number = 4 * piece;
   if (!along) {
     const third: number = 6 * cubics[at + 3];
@@ -39,15 +41,7 @@ export function trackRanges(
     4 * cubics[at + 3],
   );
   const change: IPlainRange = cubicRange(half, 0, from, to);
-  const middle: number = (from + to) / 2;
-  const square: number = squares[piece] + 2 * middle *
-    (cubics[at] +
-      middle * (cubics[at +
-      1] +
-      middle * (cubics[at +
-      2] +
-      middle * cubics[at +
-      3])));
+  const square: number = squaredSlopeAt(track, piece, (from + to) / 2);
   const room: number = (to -
     from) *
     Math.max(Math.abs(change.least), Math.abs(change.greatest));
@@ -64,12 +58,16 @@ export function trackRanges(
   const nearest: number = second.least <= 0 && second.greatest >= 0
     ? 0
     : Math.min(Math.abs(second.least), Math.abs(second.greatest));
+  const farthest: number = Math.max(
+    Math.abs(second.least),
+    Math.abs(second.greatest),
+  );
   return {
     first,
     second,
     third: divided({
-      least: bend.least - Math.max(Math.abs(second.least), Math.abs(second.greatest)) ** 2,
-      greatest: bend.greatest - nearest ** 2,
+      least: bend.least - farthest * farthest,
+      greatest: bend.greatest - nearest * nearest,
     }),
   };
 }

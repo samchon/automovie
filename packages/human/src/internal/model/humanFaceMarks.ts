@@ -30,13 +30,17 @@ export function humanFaceMarks(
     );
     const joints: IHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
     const { pronasale, tragion } = humanHeadLandmarksOf(measures, head, joints);
-    // Both eyes stand at one depth and one height.
-    const [forward, up] = joints.eyes.left.centre;
+    // Globe size sets depth and the aperture can set the lateral distance
+    // independently on each side. The figure places marks from their midpoint.
+    const { left, right } = joints.eyes;
+    const forward: number = (left.centre[0] + right.centre[0]) / 2;
+    const up: number = (left.centre[1] + right.centre[1]) / 2;
+    const lateral: number = (left.centre[2] + right.centre[2]) / 2;
     const place = (
       aside: number,
       [ahead, height]: readonly [number, number],
     ): IHumanFaceMarks["nose"] => ({
-      x: aside / 1000,
+      x: (aside - lateral) / 1000,
       y: (height - up) / 1000,
       z: (ahead - forward) / 1000,
     });

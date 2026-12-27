@@ -30,6 +30,7 @@ import { refineRecoveryEpipolarModel } from "../camera-pose-estimation/refineRec
 import { scoreRecoveryEpipolarMatrix } from "../camera-pose-estimation/scoreRecoveryEpipolarMatrix";
 import { solveRecoveryPlanarMotions } from "../camera-pose-estimation/solveRecoveryPlanarMotions";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { IRecoveryCameraMotionMeasurement } from "./IRecoveryCameraMotionMeasurement";
 import { measureRecoveryCameraMotion } from "./measureRecoveryCameraMotion";
@@ -476,10 +477,10 @@ function sharesMotion(one: IReading, other: IReading): boolean {
     b: IRecoveryCameraMotionMeasurement["pose"] = other.measured?.pose ?? null;
   if (a === null || b === null) return false;
   return (
-    Math.hypot(
+    recoveryNorm([
       ...a.rotation.map((value: number, at: number): number => value - b.rotation[at]!),
       ...a.translation.map((value: number, at: number): number => value - b.translation[at]!),
-    ) <= Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step)
+    ]) <= Math.sqrt(RECOVERY_LEAST_SQUARES_RULES.step)
   );
 }
 

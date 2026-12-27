@@ -1,22 +1,20 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { placeAt } from "../device-parts/placeAt";
 import { HAND_FAN_BUILDS } from "./HAND_FAN_BUILDS";
 import { HAND_FAN_COLORS } from "./HAND_FAN_COLORS";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
-import { difference } from "../authored-measures/difference";
-import { sum } from "../authored-measures/sum";
-import { geared } from "../rig-ties/geared";
 
 /**
  * A brisé fan: rigid blades stacked on a rivet, each turning about its foot and
@@ -39,7 +37,46 @@ export function createFoldingFan(
   const tip = scaled(0.5, quantity("leafWidth"));
   const last = ribs - 1;
   const middle = Math.floor(last / 2);
-  const layers: readonly number[] = Array.from({ length: ribs }, (_, i) => i);
+  const guard = `rib${last}`;
+  const between = ribs > 2;
+  const blade = (id: string, color: string): Node<IAutoMovieModelElement> => ({
+    id,
+    shape: {
+      type: "extrusion",
+      outer: [
+        {
+          center: { x: 0, y: 0 },
+          radii: { x: foot, y: foot },
+          from: 180,
+          to: 360,
+        },
+        { x: foot, y: stickLength },
+        { x: tip, y: scaled(shoulder, radius) },
+        {
+          center: { x: 0, y: scaled(shoulder, radius) },
+          radii: { x: tip, y: scaled(1 - shoulder, radius) },
+          from: corner,
+          to: 180 - corner,
+        },
+        { x: scaled(-1, tip), y: scaled(shoulder, radius) },
+        { x: scaled(-1, foot), y: stickLength },
+      ],
+      depth: thickness,
+    },
+    color,
+    surface: "wood",
+  });
+  /** The hinge of a blade about the rivet. */
+  const turning = (part: string) => ({
+    kind: "hinge",
+    at: {
+      part,
+      axes: "model",
+      facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+    },
+    carries: [part],
+    rides: null,
+  } as const);
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "rivet",
@@ -52,56 +89,10 @@ export function createFoldingFan(
       color: painted.rivet,
       surface: "steel",
     },
-    ...layers.map(
-      (i): Node<IAutoMovieModelElement> => ({
-        id: `rib${i}`,
-        shape: {
-          type: "extrusion",
-          outer: [
-            {
-              center: { x: 0, y: 0 },
-              radii: { x: foot, y: foot },
-              from: 180,
-              to: 360,
-            },
-            { x: foot, y: stickLength },
-            { x: tip, y: scaled(shoulder, radius) },
-            {
-              center: { x: 0, y: scaled(shoulder, radius) },
-              radii: { x: tip, y: scaled(1 - shoulder, radius) },
-              from: corner,
-              to: 180 - corner,
-            },
-            { x: scaled(-1, tip), y: scaled(shoulder, radius) },
-            { x: scaled(-1, foot), y: stickLength },
-          ],
-          depth: thickness,
-        },
-        color: i === 0 || i === last ? painted.guard : painted.blade,
-        surface: "wood",
-      }),
-    ),
+    blade("rib0", painted.guard),
+    ...(between ? [blade("rib", painted.blade)] : []),
+    blade(guard, painted.guard),
   ];
-  const connections = layers.map(
-    (i): Node<IAutoMovieModelConnection> => ({
-      parent: { part: null, offset: { z: scaled(i, thickness) } },
-      child: { part: `rib${i}` },
-    }),
-  );
-  const joints = layers.slice(1).map(
-    (i): Node<IAutoMovieModelJoint<Affordance>> => ({
-      id: i === last ? "spread" : `rib${i}`,
-      kind: "hinge",
-      at: {
-        part: `rib${i}`,
-        axes: "model",
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-      },
-      ...(i === last ? { travel: quantity("openAngle") } : {}),
-      carries: [`rib${i}`],
-      rides: null,
-    }),
-  );
   return {
     type: "model",
     location: params.location,
@@ -126,9 +117,39 @@ export function createFoldingFan(
       ],
     },
     parts,
-    connections,
-    joints,
-    rig: { couplings: layers.slice(1, -1).map((i) => geared<Dimension>(`rib${i}`, "spread", i / last)) },
+    connections: [
+      placeAt("rib0", {}),
+      placeAt(guard, { z: scaled(last, thickness) }),
+    ],
+    joints: [{ id: "spread", ...turning(guard), travel: quantity("openAngle") }],
+    // The blades between the two guards, each a share wider open than the one below.
+    ...(between && {
+      repeats: [
+        {
+          parts: ["rib"],
+          at: { part: null, offset: { z: thickness } },
+          course: { type: "line", along: "z", align: "min" },
+          count: ribs - 2,
+          spacing: thickness,
+          first: 1,
+          separator: "",
+          joints: [{ id: "rib", ...turning("rib") }],
+          couplings: [
+            {
+              type: "formula",
+              id: "opening",
+              leader: { of: "spread" },
+              follower: { of: "rib" },
+              value: {
+                type: "*",
+                left: "leader",
+                right: { type: "/", left: { type: "+", left: "copy", right: 1 }, right: last },
+              },
+            },
+          ],
+        },
+      ],
+    }),
     stands: true,
     sites: touching([
       {

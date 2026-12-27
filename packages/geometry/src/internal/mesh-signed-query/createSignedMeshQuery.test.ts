@@ -17,6 +17,23 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
   assert.ok(actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]!) <= 1e-15), actual + " vs " + expected);
 
 describe("createSignedMeshQuery", () => {
+  test("keeps indexed surface fans distinct at contact and still rejects a shared nonmanifold vertex", () => {
+    const options = { incidence: "indices", boundary: "closed" } as const;
+    for (const rightFirst of [true, false]) {
+      const touching = pairOfOctahedra(2, rightFirst);
+      assert.throws(() => createSignedMeshQuery(touching), /disconnected surface fans/);
+      const read = createSignedMeshQuery(touching, options);
+      for (const x of [0, 2, 0]) close(read([x, 0, 0]).signedDistance, -1 / Math.sqrt(3));
+      const hit = read([1, 0, 0]);
+      assert.equal(hit.feature, "vertex");
+      near(hit.normal, [rightFirst ? -1 : 1, 0, 0]);
+      const [first, second] = Array.from({ length: 12 }, (_, i) => i)
+        .filter((i) => touching.positions[3 * i] === 1);
+      const joined = Array.from(touching.indices!, (i) => i === second ? first! : i);
+      assert.throws(() => createSignedMeshQuery({ ...touching, indices: joined }, options), /disconnected surface fans/);
+    }
+  });
+
   test("keeps edge differences in binary64 for prepared float32 surfaces", () => {
     // Both endpoints are exact in binary32. Their difference 1 - 2^-26 is not.
     const x: number = 2 ** -26;

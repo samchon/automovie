@@ -1,7 +1,7 @@
 /** What is known beside the points of a photo. */
 export interface IPhotoPartOptions {
-  /** Millimetres per pixel at the part. Omit to use a known length instead. */
-  readonly mmPerPixel?: number;
+  /** Millimetres per pixel at the part. Omit to use a known length instead, or pass null to refuse an invalid ruler. */
+  readonly mmPerPixel?: number | null;
 
   /** Known lengths by measure, in millimetres. The part's scale measure is read. */
   readonly known?: Readonly<Record<string, number>>;

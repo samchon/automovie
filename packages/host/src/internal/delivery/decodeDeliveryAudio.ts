@@ -1,11 +1,11 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
+import { PendingAudioBudget } from "./PendingAudioBudget";
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 import { createDeliveryAudioScan } from "./createDeliveryAudioScan";
 
@@ -25,7 +25,7 @@ import { createDeliveryAudioScan } from "./createDeliveryAudioScan";
  *   decoded sample is presented.
  * @param meter Creates the render's loudness meter, when the presented PCM's
  *   loudness and true peak are measured.
- * @param memoryBytes The most PCM kept while the frame log, which arrives on
+ * @param budget The shared PCM allowance while the frame log, which arrives on
  *   another pipe, has not yet named the sample format.
  * @returns Audio evidence or a reason decoded content is uncovered.
  */
@@ -37,7 +37,7 @@ export async function decodeDeliveryAudio(
   run: typeof runFfmpeg,
   presented: IDeliveryAudioTiming | undefined,
   meter?: DeliveryLoudnessMeter,
-  memoryBytes: number = MEMORY_BUDGET_BYTES,
+  budget: PendingAudioBudget = new PendingAudioBudget(),
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const audioLog: IDeliveryAudioLog =
     createDeliveryAudioLog();
@@ -57,7 +57,13 @@ export async function decodeDeliveryAudio(
       meter,
     );
     for (const chunk of pending) state.scan.push(chunk);
+    release();
+  }
+
+  function release(): void {
     pending.length = 0;
+    budget.release(pendingBytes);
+    pendingBytes = 0;
   }
 
   try {
@@ -67,11 +73,8 @@ export async function decodeDeliveryAudio(
           state.scan.push(chunk);
           return;
         }
+        budget.reserve(chunk.length);
         pendingBytes += chunk.length;
-        if (pendingBytes > memoryBytes)
-          throw new Error(
-            `FFmpeg wrote ${pendingBytes} bytes of sound without naming its sample format; at most ${memoryBytes} bytes are kept in memory`,
-          );
         pending.push(chunk);
       },
       stderr(chunk): void {
@@ -94,6 +97,8 @@ export async function decodeDeliveryAudio(
       type: "uncovered",
       reason: error instanceof Error ? error.message : String(error),
     };
+  } finally {
+    release();
   }
 }
 

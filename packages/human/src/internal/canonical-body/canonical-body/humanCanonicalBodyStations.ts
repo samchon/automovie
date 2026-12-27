@@ -125,7 +125,7 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
       ),
     );
     const angle: number =
-      (Math.atan2(
+      (AutoMovieGeometryMath.atan2(
         AutoMovieGeometryVector3.dot(
           AutoMovieGeometryVector3.cross(volar, down),
           lateral,
@@ -140,26 +140,19 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
       position.get(`${side}LowerArm`)!,
     );
 
-    // Straight digits: the bind holds a relaxed hand, and a clinical zero is
-    // the extended one (Neutral-0), so each finger lies in the palm's plane
-    // along its own knuckle line and the thumb's two hinges continue its
-    // metacarpal.
-    for (const finger of ["Index", "Middle", "Ring", "Little"] as const) {
-      const line: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-        position.get(`${side}${finger}Intermediate`)!,
-        position.get(`${side}${finger}Proximal`)!,
-      );
+    // Straight digits: the bind holds an open hand, and a clinical zero is
+    // the extended one with closed fingers (Neutral-0), so each finger points
+    // along the arm (`HUMANOID_REST_FRAMES`) and the thumb's two hinges
+    // continue its metacarpal.
+    for (const finger of ["Index", "Middle", "Ring", "Little"] as const)
       straighten(
         [
           `${side}${finger}Proximal`,
           `${side}${finger}Intermediate`,
           `${side}${finger}Distal`,
         ],
-        AutoMovieGeometryVector3.normalize(
-          AutoMovieGeometryVector3.create(line.x, 0, line.z),
-        ),
+        lateral,
       );
-    }
     straighten(
       [`${side}ThumbProximal`, `${side}ThumbDistal`],
       AutoMovieGeometryVector3.normalize(

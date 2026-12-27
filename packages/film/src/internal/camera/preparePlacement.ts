@@ -35,17 +35,6 @@ import { regionCentre } from "./regionCentre";
 import { regionPoints } from "./regionPoints";
 
 /**
- * Dimensionless shortest-arc dot-product threshold (`cos(1.81 deg) = 0.9995`,
- * full rotation <= 3.62 deg) above which {@link slerpQuaternion} switches from
- * spherical linear interpolation to normalized linear interpolation (nlerp) to
- * avoid dividing by a near-zero `sin(theta)` across all unit quaternions.
- *
- * @reference [Shoemake, "Animating Rotation with Quaternion Curves"](https://doi.org/10.1145/325334.325242):
- *   shortest-arc spherical linear interpolation of unit quaternions with small-angle linear fallback
- */
-const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
-
-/**
  * Bind the placement of a shot, so that each frame only evaluates it.
  *
  * Keys that make no way hold the camera at the first of them, and a key without a
@@ -99,7 +88,9 @@ export function preparePlacement(
       return pair ? { type: "pair", regions: goal.regions, gate: pair } : null;
     }
     const single: ISingleGate | null = prepareSingle(gateProjection, goal);
-    return single ? { type: "single", region: goal.region, gate: single } : null;
+    return single
+      ? { type: "single", region: goal.region, gate: single }
+      : null;
   }
 
   function composition(
@@ -115,9 +106,15 @@ export function preparePlacement(
         "Two distinct picture points and an angle on the arc between the regions",
         "No camera shows the regions at these points from this angle.",
         "Separate the points inside the picture, and keep theta above 0 and below twice (pi minus the angle between their rays).");
-    return refuse("film.frame", "framing", path, goal.region, "A bearing and ordered vertical edges",
+    return refuse(
+      "film.frame",
+      "framing",
+      path,
+      goal.region,
+      "A bearing and ordered vertical edges",
       "The bearing or screen target cannot define a camera frame.",
-      "Choose a bearing off the up guide, a target inside the picture and a top edge above the bottom edge.");
+      "Choose a bearing off the up guide, a target inside the picture and a top edge above the bottom edge.",
+    );
   }
 
   function regionsAt(sample: ICameraSample): IRegions {
@@ -246,7 +243,9 @@ export function preparePlacement(
   const needed: readonly boolean[] = keys.map((_, i): boolean =>
     (i === keys.length - 1 || interval[0] < keys[i + 1]!.seconds) && (i === 0 || interval[1] > keys[i - 1]!.seconds));
   const regionValid: boolean[] = new Array<boolean>(keys.length).fill(false);
-  const nonGateReads: (IRead | null)[] = new Array<IRead | null>(keys.length).fill(null);
+  const nonGateReads: (IRead | null)[] = new Array<IRead | null>(keys.length).fill(
+    null,
+  );
   let hasGateStation: boolean = false;
   const own: (IRead | null)[] = keys.map(({ goal, path }, i) => {
     if (!needed[i]) return null;
@@ -282,9 +281,12 @@ export function preparePlacement(
   if (own.every((entry): boolean => entry === null))
     return conclude<IPlacementReader | null>(null, found);
   const initialReads: readonly (IRead | null)[] = resolveFallbacks(own);
-  const arounds: readonly (string | null)[] = keys.map(({ around, aroundPath }, i): string | null => {
+  const arounds: readonly (string | null)[] = keys.map((
+    { around, aroundPath },
+    i,
+  ): string | null => {
     if (around === undefined || i === keys.length - 1) return null;
-    if (!(interval[0] < keys[i + 1]!.seconds && interval[1] > keys[i]!.seconds))
+    if (interval[0] >= keys[i + 1]!.seconds || interval[1] <= keys[i]!.seconds)
       return null;
     if (!inputs.regions.has(around)) {
       found.errors.push(filmFinding(
@@ -382,6 +384,17 @@ export function preparePlacement(
     found,
   );
 }
+
+/**
+ * Dimensionless shortest-arc dot-product threshold (`cos(1.81 deg) = 0.9995`,
+ * full rotation <= 3.62 deg) above which {@link slerpQuaternion} switches from
+ * spherical linear interpolation to normalized linear interpolation (nlerp) to
+ * avoid dividing by a near-zero `sin(theta)` across all unit quaternions.
+ *
+ * @reference [Shoemake, "Animating Rotation with Quaternion Curves"](https://doi.org/10.1145/325334.325242):
+ *   shortest-arc spherical linear interpolation of unit quaternions with small-angle linear fallback
+ */
+const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
 
 /** Direct shortest-arc quaternion slerp without per-call closure allocation. */
 function slerpQuaternion(

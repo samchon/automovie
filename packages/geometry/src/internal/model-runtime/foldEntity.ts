@@ -58,28 +58,55 @@ export function foldEntity(
 
   const bodies: IAutoMovieLinkBody[] = [];
   for (const [index, body] of entity.bodies.entries()) {
-    const carrier: ICarrier | undefined = carrierOf(["bodies", index], body.link);
+    const carrier: ICarrier | undefined = carrierOf(
+      ["bodies", index],
+      body.link,
+    );
     if (carrier) bodies.push(carried(body, carrier));
   }
   const sites: IAutoMovieEntity["sites"] = [];
   for (const [index, site] of entity.sites.entries()) {
-    const carrier: ICarrier | undefined = carrierOf(["sites", index], site.link);
+    const carrier: ICarrier | undefined = carrierOf(
+      ["sites", index],
+      site.link,
+    );
     if (!carrier) continue;
     const { link, within } = carrier;
     const { affordance } = site;
-    sites.push(within === null ? site : {
-      ...site, link,
-      affordance: { ...affordance, frame: compose(of(within.position, within.rotation), affordance.frame) },
-    });
+    sites.push(
+      within === null
+        ? site
+        : {
+            ...site,
+            link,
+            affordance: {
+              ...affordance,
+              frame: compose(
+                of(within.position, within.rotation),
+                affordance.frame,
+              ),
+            },
+          },
+    );
   }
   const ends: IAutoMovieModelProducts.IStatedEnd[] = [];
   for (const [index, end] of (entity.ends ?? []).entries()) {
-    const carrier: ICarrier | undefined = carrierOf(["ends", index], end.from, "from");
+    const carrier: ICarrier | undefined = carrierOf(
+      ["ends", index],
+      end.from,
+      "from",
+    );
     if (!carrier) continue;
     const { link, within } = carrier;
     ends.push(within === null ? end : { ...carryEnd(end, within), from: link });
   }
-  return { entity: { id, root, bodies, sites }, joints, ends, frames, carrier: (link) => carriers.get(link)?.link };
+  return {
+    entity: { id, root, bodies, sites },
+    joints,
+    ends,
+    frames,
+    carrier: (link) => carriers.get(link)?.link,
+  };
 
   function hang(
     index: number,
@@ -105,7 +132,9 @@ export function foldEntity(
       ...(link === root.id ? { parent: null, rest: placed } : { parent: link, rest }),
       ...suppliedJoint(motion, (reason) => tell(["joints", index, "motion"], reason, child)),
       motion,
-      parts: entity.bodies.filter((body) => body.link === child).flatMap(({ parts }) => parts),
+      parts: entity.bodies.filter((body) => body.link === child).flatMap(
+        ({ parts }) => parts,
+      ),
     });
   }
 
@@ -133,9 +162,16 @@ function carried(
   if (body.body === null) return { ...body, link, shapes };
   const { centerOfMass } = body.body;
   return {
-    ...body, link, shapes,
-    body: { ...body.body, centerOfMass: centerOfMass && preparePoint(within)(centerOfMass) },
-    principal: body.principal ? multiply(within.rotation, body.principal) : within.rotation,
+    ...body,
+    link,
+    shapes,
+    body: {
+      ...body.body,
+      centerOfMass: centerOfMass && preparePoint(within)(centerOfMass),
+    },
+    principal: body.principal
+      ? multiply(within.rotation, body.principal)
+      : within.rotation,
   };
 }
 

@@ -30,165 +30,10 @@ const INV_FOUR_PI: number = 1 / (4 * Math.PI);
 /** Certified Stage-A filter factor (4u = 2 * Number.EPSILON) for 2D orientation. */
 const ORIENT2D_FAST_ERR: number = 2 * Number.EPSILON;
 
-function inSafeRange(value: number, lo: number, hi: number): boolean {
-  const abs: number = value < 0 ? -value : value;
-  return abs === 0 || (abs >= lo && abs <= hi);
-}
-
-/** Exact sign of `(ax - px) * (by - py) - (ay - py) * (bx - px)` across all finite binary64 inputs. */
-function exactOrient2dSign(
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  px: number,
-  py: number,
-): -1 | 0 | 1 {
-  const adx: number = ax - px;
-  const ady: number = ay - py;
-  const bdx: number = bx - px;
-  const bdy: number = by - py;
-  const left: number = adx * bdy;
-  const right: number = ady * bdx;
-  const det: number = left - right;
-  const absLeft: number = left < 0 ? -left : left;
-  const absRight: number = right < 0 ? -right : right;
-  const sum: number = absLeft + absRight;
-  if (
-    Number.isFinite(sum) &&
-    (adx === 0 || bdy === 0 || absLeft >= MINIMUM_NORMAL_BINARY64) &&
-    (ady === 0 || bdx === 0 || absRight >= MINIMUM_NORMAL_BINARY64) &&
-    (det < 0 ? -det : det) > ORIENT2D_FAST_ERR * sum
-  ) {
-    return det > 0 ? 1 : -1;
-  }
-  if (
-    inSafeRange(ax, 1e-100, 1e100) &&
-    inSafeRange(ay, 1e-100, 1e100) &&
-    inSafeRange(bx, 1e-100, 1e100) &&
-    inSafeRange(by, 1e-100, 1e100) &&
-    inSafeRange(px, 1e-100, 1e100) &&
-    inSafeRange(py, 1e-100, 1e100)
-  ) {
-    const exact: number = orient2d(ax, ay, bx, by, px, py);
-    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
-  }
-  return (
-    binary64SumProductsSign([
-      [ax, by],
-      [-ax, py],
-      [-px, by],
-      [-ay, bx],
-      [ay, px],
-      [py, bx],
-    ]) ?? 0
-  );
-}
-
-/** Exact sign of `orient2d((uy, uz), (vy, vz), (py + eps, pz + eps^2))`. */
-function perturbedEdgeSign(
-  uy: number,
-  uz: number,
-  vy: number,
-  vz: number,
-  py: number,
-  pz: number,
-): -1 | 0 | 1 {
-  const detSign: -1 | 0 | 1 = exactOrient2dSign(uy, uz, vy, vz, py, pz);
-  if (detSign !== 0) return detSign;
-  if (uz !== vz) return uz > vz ? 1 : -1;
-  if (vy !== uy) return vy > uy ? 1 : -1;
-  return 0;
-}
-
-/** Exact sign of `det([a - p, b - p, c - p])` across all finite binary64 inputs. */
-function exactOrient3dSign(
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-  px: number,
-  py: number,
-  pz: number,
-): -1 | 0 | 1 {
-  if (
-    inSafeRange(ax, 1e-60, 1e60) &&
-    inSafeRange(ay, 1e-60, 1e60) &&
-    inSafeRange(az, 1e-60, 1e60) &&
-    inSafeRange(bx, 1e-60, 1e60) &&
-    inSafeRange(by, 1e-60, 1e60) &&
-    inSafeRange(bz, 1e-60, 1e60) &&
-    inSafeRange(cx, 1e-60, 1e60) &&
-    inSafeRange(cy, 1e-60, 1e60) &&
-    inSafeRange(cz, 1e-60, 1e60) &&
-    inSafeRange(px, 1e-60, 1e60) &&
-    inSafeRange(py, 1e-60, 1e60) &&
-    inSafeRange(pz, 1e-60, 1e60)
-  ) {
-    const exact: number = orient3d(
-      ax,
-      ay,
-      az,
-      bx,
-      by,
-      bz,
-      cx,
-      cy,
-      cz,
-      px,
-      py,
-      pz,
-    );
-    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
-  }
-  return (
-    binary64SumProductsSign([
-      [-bx, cy, pz],
-      [bx, cz, py],
-      [-by, cz, px],
-      [by, cx, pz],
-      [-bz, cx, py],
-      [bz, cy, px],
-      [ax, cy, pz],
-      [-ax, cz, py],
-      [ay, cz, px],
-      [-ay, cx, pz],
-      [az, cx, py],
-      [-az, cy, px],
-      [-ax, by, pz],
-      [ax, bz, py],
-      [-ay, bz, px],
-      [ay, bx, pz],
-      [-az, bx, py],
-      [az, by, px],
-      [ax, by, cz],
-      [-ax, bz, cy],
-      [ay, bz, cx],
-      [-ay, bx, cz],
-      [az, bx, cy],
-      [-az, by, cx],
-    ]) ?? 0
-  );
-}
-
-/** Exact power-of-two factor mapping `maxAbs` into `[1, 2]` (or `1` when already safe). */
-function powerScaleFor(maxAbs: number): number {
-  if (!(maxAbs > 0) || !Number.isFinite(maxAbs)) return 1;
-  if (maxAbs > 1e-80 && maxAbs < 1e80) return 1;
-  const exp: number = decomposeFiniteBinary64(maxAbs).exponent + 52;
-  const shift: number = Math.max(-1022, Math.min(1023, -exp));
-  return powerOfTwo(shift);
-}
-
-function hashEdgePair(u: number, v: number): number {
-  return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
-}
-
+/** Classify the point without computing a winding number on the surface. */
+export function createMeshWindingQuery(
+  mesh: IAutoMovieMesh, classify: true,
+): (point: readonly number[]) => Classification;
 /**
  * Prepare a reusable generalized winding-number and surface-containment query
  * over a triangle mesh.
@@ -201,7 +46,10 @@ function hashEdgePair(u: number, v: number): number {
  */
 export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,
-): (point: readonly number[]) => IAutoMovieMeshWinding {
+): (point: readonly number[]) => IAutoMovieMeshWinding;
+export function createMeshWindingQuery(
+  mesh: IAutoMovieMesh, classify = false,
+): (point: readonly number[]) => Classification | IAutoMovieMeshWinding {
   const indices: ArrayLike<number> = triangleIndicesOf(
     mesh,
     "Mesh winding queries",
@@ -427,7 +275,9 @@ export function createMeshWindingQuery(
   const boxMaxZ: number = maxZ + rounding;
 
   if (keptTris <= EXACT_TRIANGLE_LIMIT) {
-    return (point: readonly number[]): IAutoMovieMeshWinding => {
+    return (
+      point: readonly number[],
+    ): Classification | IAutoMovieMeshWinding => {
       if (point.length !== 3)
         throw new Error("Mesh winding queries require XYZ coordinates.");
       const px: number = point[0]!;
@@ -496,7 +346,10 @@ export function createMeshWindingQuery(
               scaledSlack,
             )
           )
+          {
+            if (classify) return { surface: true, inside: false };
             surface = true;
+          }
         }
 
         // Van Oosterom and Strackee: tan(omega / 2) = [u v w] / (|u||v||w| +
@@ -545,7 +398,8 @@ export function createMeshWindingQuery(
   }
 
   // Pack unique referenced vertices into a dense local buffer for the BVH.
-  const localSlots: Int32Array = new Int32Array(3 * keptTris);
+  const angles = !classify || !isClosed;
+  const localSlots: Int32Array = new Int32Array(angles ? 3 * keptTris : 0);
   const slotOf: Map<number, number> = new Map();
   for (let i: number = 0; i < localSlots.length; ++i) {
     const v: number = keptIndices[i]!;
@@ -587,9 +441,41 @@ export function createMeshWindingQuery(
 
   const bvh = buildFastWindingBvh(keptTris, triBounds);
   const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
-  const fwn: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
-  const leafTri: Float64Array = new Float64Array(bvh.maxLeafCount * 12);
-  refitFastWindingNodes(bvh, localSlots, localPositions, nodeBounds, fwn, leafTri);
+  const fwn = new Float64Array(angles ? FWN_STRIDE * bvh.nodeCount : 0);
+  if (angles) {
+    const leafTri = new Float64Array(bvh.maxLeafCount * 12);
+    refitFastWindingNodes(
+      bvh,
+      localSlots,
+      localPositions,
+      nodeBounds,
+      fwn,
+      leafTri,
+    );
+  } else {
+    // For a closed shell, the ray and surface queries need boxes alone.
+    // Children follow their parent, and the leaves already have triangle bounds.
+    for (let i = bvh.nodeCount - 1; i >= 0; --i) {
+      const count = bvh.count[i]!;
+      const start = bvh.start[i]!;
+      const source = count ? triBounds : nodeBounds;
+      for (let a = 0; a < 3; ++a) {
+        let low = Infinity;
+        let high = -Infinity;
+        for (let j = 0; j < (count || 2); ++j) {
+          const id = count
+            ? bvh.order[start + j]!
+            : j
+              ? bvh.right[i]!
+              : bvh.left[i]!;
+          low = Math.min(low, source[6 * id + a]!);
+          high = Math.max(high, source[6 * id + a + 3]!);
+        }
+        nodeBounds[6 * i + a] = low;
+        nodeBounds[6 * i + a + 3] = high;
+      }
+    }
+  }
 
   let stack: Int32Array = new Int32Array(64);
   const directions: Float64Array = new Float64Array(3 * localCount);
@@ -793,7 +679,7 @@ export function createMeshWindingQuery(
     return sum;
   }
 
-  return (point: readonly number[]): IAutoMovieMeshWinding => {
+  return (point: readonly number[]): Classification | IAutoMovieMeshWinding => {
     if (point.length !== 3)
       throw new Error("Mesh winding queries require XYZ coordinates.");
     const px: number = point[0]!;
@@ -810,6 +696,7 @@ export function createMeshWindingQuery(
       return { winding: 0, surface: false, inside: false };
     }
     const surface: boolean = mayTouch ? onSurface(px, py, pz) : false;
+    if (classify && surface) return { surface, inside: false };
     if (isClosed && !surface) {
       const winding: number = closedWinding(px, py, pz);
       return {
@@ -872,3 +759,165 @@ export function createMeshWindingQuery(
     };
   };
 }
+
+function inSafeRange(value: number, lo: number, hi: number): boolean {
+  const abs: number = value < 0 ? -value : value;
+  return abs === 0 || (abs >= lo && abs <= hi);
+}
+
+/** Exact sign of `(ax - px) * (by - py) - (ay - py) * (bx - px)` across all finite binary64 inputs. */
+function exactOrient2dSign(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  px: number,
+  py: number,
+): -1 | 0 | 1 {
+  const adx: number = ax - px;
+  const ady: number = ay - py;
+  const bdx: number = bx - px;
+  const bdy: number = by - py;
+  const left: number = adx * bdy;
+  const right: number = ady * bdx;
+  const det: number = left - right;
+  const absLeft: number = left < 0 ? -left : left;
+  const absRight: number = right < 0 ? -right : right;
+  const sum: number = absLeft + absRight;
+  if (
+    // Overflow of the product sum requires exact orientation.
+    sum !== Infinity &&
+    (adx === 0 || bdy === 0 || absLeft >= MINIMUM_NORMAL_BINARY64) &&
+    (ady === 0 || bdx === 0 || absRight >= MINIMUM_NORMAL_BINARY64) &&
+    (det < 0 ? -det : det) > ORIENT2D_FAST_ERR * sum
+  ) {
+    return det > 0 ? 1 : -1;
+  }
+  if (
+    inSafeRange(ax, 1e-100, 1e100) &&
+    inSafeRange(ay, 1e-100, 1e100) &&
+    inSafeRange(bx, 1e-100, 1e100) &&
+    inSafeRange(by, 1e-100, 1e100) &&
+    inSafeRange(px, 1e-100, 1e100) &&
+    inSafeRange(py, 1e-100, 1e100)
+  ) {
+    const exact: number = orient2d(ax, ay, bx, by, px, py);
+    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
+  }
+  return (
+    binary64SumProductsSign([
+      [ax, by],
+      [-ax, py],
+      [-px, by],
+      [-ay, bx],
+      [ay, px],
+      [py, bx],
+    ]) ?? 0
+  );
+}
+
+/** Exact sign of `orient2d((uy, uz), (vy, vz), (py + eps, pz + eps^2))`. */
+function perturbedEdgeSign(
+  uy: number,
+  uz: number,
+  vy: number,
+  vz: number,
+  py: number,
+  pz: number,
+): -1 | 0 | 1 {
+  const detSign: -1 | 0 | 1 = exactOrient2dSign(uy, uz, vy, vz, py, pz);
+  if (detSign !== 0) return detSign;
+  if (uz !== vz) return uz > vz ? 1 : -1;
+  if (vy !== uy) return vy > uy ? 1 : -1;
+  return 0;
+}
+
+/** Exact sign of `det([a - p, b - p, c - p])` across all finite binary64 inputs. */
+function exactOrient3dSign(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  px: number,
+  py: number,
+  pz: number,
+): -1 | 0 | 1 {
+  if (
+    inSafeRange(ax, 1e-60, 1e60) &&
+    inSafeRange(ay, 1e-60, 1e60) &&
+    inSafeRange(az, 1e-60, 1e60) &&
+    inSafeRange(bx, 1e-60, 1e60) &&
+    inSafeRange(by, 1e-60, 1e60) &&
+    inSafeRange(bz, 1e-60, 1e60) &&
+    inSafeRange(cx, 1e-60, 1e60) &&
+    inSafeRange(cy, 1e-60, 1e60) &&
+    inSafeRange(cz, 1e-60, 1e60) &&
+    inSafeRange(px, 1e-60, 1e60) &&
+    inSafeRange(py, 1e-60, 1e60) &&
+    inSafeRange(pz, 1e-60, 1e60)
+  ) {
+    const exact: number = orient3d(
+      ax,
+      ay,
+      az,
+      bx,
+      by,
+      bz,
+      cx,
+      cy,
+      cz,
+      px,
+      py,
+      pz,
+    );
+    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
+  }
+  return (
+    binary64SumProductsSign([
+      [-bx, cy, pz],
+      [bx, cz, py],
+      [-by, cz, px],
+      [by, cx, pz],
+      [-bz, cx, py],
+      [bz, cy, px],
+      [ax, cy, pz],
+      [-ax, cz, py],
+      [ay, cz, px],
+      [-ay, cx, pz],
+      [az, cx, py],
+      [-az, cy, px],
+      [-ax, by, pz],
+      [ax, bz, py],
+      [-ay, bz, px],
+      [ay, bx, pz],
+      [-az, bx, py],
+      [az, by, px],
+      [ax, by, cz],
+      [-ax, bz, cy],
+      [ay, bz, cx],
+      [-ay, bx, cz],
+      [az, bx, cy],
+      [-az, by, cx],
+    ]) ?? 0
+  );
+}
+
+/** Exact power-of-two factor mapping `maxAbs` into `[1, 2]` (or `1` when already safe). */
+function powerScaleFor(maxAbs: number): number {
+  if (maxAbs === 0 || maxAbs === Infinity) return 1;
+  if (maxAbs > 1e-80 && maxAbs < 1e80) return 1;
+  const exp: number = decomposeFiniteBinary64(maxAbs).exponent + 52;
+  const shift: number = Math.max(-1022, Math.min(1023, -exp));
+  return powerOfTwo(shift);
+}
+
+function hashEdgePair(u: number, v: number): number {
+  return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
+}
+
+type Classification = Pick<IAutoMovieMeshWinding, "surface" | "inside">;

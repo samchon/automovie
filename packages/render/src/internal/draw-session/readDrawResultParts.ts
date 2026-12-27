@@ -53,7 +53,11 @@ export async function readDrawResultParts(
       props.factor >= 1 &&
       width % props.factor === 0 &&
       height % props.factor === 0;
-    if (canDownsampleDeep && downsampler !== undefined && downsampler.deepTarget !== undefined) {
+    if (
+      canDownsampleDeep &&
+      downsampler !== undefined &&
+      downsampler.deepTarget !== undefined
+    ) {
       const outWidth: number = width / props.factor;
       const outHeight: number = height / props.factor;
       const halves: Uint16Array = acquireDeepReadBuffer(
@@ -86,6 +90,7 @@ export async function readDrawResultParts(
               false,
               props.packedBuffer,
               false,
+              (downsampler.pqCodes ??= new Int32Array(65_536).fill(-1)),
             ),
           )
           .finally((): void => {

@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeHairClip } from "./AutoMovieArchetypeHairClip";
 
@@ -89,14 +89,14 @@ describe("AutoMovieArchetypeHairClip", () => {
       ),
     );
     assert.ok(publishedParts({ compiler, publication: pin }, "wire").length > 0);
-    const shortCrimps = compiler.model.compile(
+    assertArchetypeFault(
       AutoMovieArchetypeHairClip.create({
         kind: "bobbyPin",
         ...REFERENCE.bobbyPin,
         build: { crimps: [{ along: 0.04, inward: 0 }] },
       }),
+      "The prongs run on past the bend.",
     );
-    requireDrawnFaults(shortCrimps, "bobbyPin build crimps");
 
     const rise = (closing?: number): number => {
       const built = requireArchetypeFixture(

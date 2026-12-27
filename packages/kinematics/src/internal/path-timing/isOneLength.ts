@@ -26,7 +26,9 @@ export function isOneLength(
   if (track.along) return tracks.length === 1;
   // Separate copies of a curve describe the same motion after storage.
   const same = (a: Float64Array, b: Float64Array): boolean =>
-    a === b || (a.length === b.length && a.every((value, i) => Object.is(value, b[i])));
+    a === b ||
+      (a.length === b.length &&
+      a.every((value, i) => Object.is(value, b[i])));
   if (tracks.some((other) =>
     other.along || !same(track.knots, other.knots) || !same(track.cubics, other.cubics),
   )) return false;

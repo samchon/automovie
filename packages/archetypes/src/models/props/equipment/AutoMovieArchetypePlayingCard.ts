@@ -5,9 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { PLAYING_CARD_COLORS } from "../../../internal/handheld-accessories/PLAYING_CARD_COLORS";
+import { PLAYING_CARD_DRESS } from "../../../internal/handheld-accessories/PLAYING_CARD_DRESS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createPlayingCardArchetype } from "../../../internal/handheld-accessories/createPlayingCardArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a flat playing card with a printed back and centered stacking sockets. */
 export namespace AutoMovieArchetypePlayingCard {
@@ -18,6 +21,8 @@ export namespace AutoMovieArchetypePlayingCard {
    * another. Its red back faces up and the ace of its `suit` down. Its upper
    * precision pinch uses the card's thickness.
    *
+   * Use `detail: "high"` to show a stiff card's round corners. One that bends stays as it is.
+   *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
    */
@@ -27,7 +32,12 @@ export namespace AutoMovieArchetypePlayingCard {
     AutoMovieArchetypePlayingCard.Affordance,
     AutoMovieArchetypePlayingCard.Dimension
   > {
-    return createPlayingCardArchetype(params);
+    const { detail, ...card } = params;
+    return dressModel(
+      createPlayingCardArchetype(card),
+      detail,
+      PLAYING_CARD_DRESS,
+    );
   }
 
   /**
@@ -69,7 +79,8 @@ export namespace AutoMovieArchetypePlayingCard {
   export interface IParams
     extends
       Pick<ICard, "mass" | "thickness">,
-      Partial<Pick<ICard, "width" | "length" | "border" | "pip">> {
+      Partial<Pick<ICard, "width" | "length" | "border" | "pip">>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `playingCard`. */
     id?: string;

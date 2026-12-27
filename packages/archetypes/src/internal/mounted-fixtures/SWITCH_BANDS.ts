@@ -26,14 +26,14 @@ export const SWITCH_BANDS: Readonly<
       ADA_RANGES.reach.low,
       ADA_RANGES.reach.high,
       together(
-  {
-  type: "web",
-  title: "2010 ADA Standards 407.2.1.1",
-  address: "https://www.access-board.gov/ada/chapter/ch04/",
-  reads: "call buttons within the reach ranges of 308",
-},
-  ADA_RANGES.reach.source,
-),
+        {
+          type: "web",
+          title: "2010 ADA Standards 407.2.1.1",
+          address: "https://www.access-board.gov/ada/chapter/ch04/",
+          reads: "call buttons within the reach ranges of 308",
+        },
+        ADA_RANGES.reach.source,
+      ),
     ),
   },
 };

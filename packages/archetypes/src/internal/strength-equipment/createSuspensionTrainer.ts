@@ -14,9 +14,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 import { SUSPENSION_TRAINER_UNITS } from "./SUSPENSION_TRAINER_UNITS";
 import { declareSwivel } from "./declareSwivel";
-import { STRENGTH_COLORS } from "./STRENGTH_COLORS";
 
 /**
  * Two straps from one hung loop, each ending in a handle with a foot cradle under
@@ -202,7 +202,7 @@ export function createSuspensionTrainer(
           aperture: handleDiameter, length: handleLength,
         },
         {
-          id: foot, 
+          id: foot,
           at: {
             part: `cradle-${name}`, axes: "model", offset: { y: thin },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

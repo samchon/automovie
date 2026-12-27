@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import { PANEL_CASTERS } from "./PANEL_CASTERS";
@@ -18,19 +19,22 @@ import { SHADOW_SOURCES } from "./SHADOW_SOURCES";
  * count. A frame of one sample keeps the centre and the disc of the whole panel.
  *
  * A panel ignores its scale, and so do its points.
+ *
+ * @param shown The visible objects of the scene, where the caller lists them.
  */
 export function withPanelSample(
   scene: THREE.Object3D,
   index: number,
   count: number,
   draw: () => void,
+  shown: readonly THREE.Object3D[] = listShownObjects(scene),
 ): void {
   const restores: (() => void)[] = [];
   try {
-    scene.traverseVisible((light: THREE.Object3D): void => {
-      if (!isRectAreaLight(light)) return;
+    for (const light of shown) {
+      if (!isRectAreaLight(light)) continue;
       const caster: THREE.PointLight | undefined = PANEL_CASTERS.get(light);
-      if (caster === undefined || !caster.castShadow) return;
+      if (caster === undefined || !caster.castShadow) continue;
       const place: THREE.Vector3 = caster.position.clone();
       const source: { size: number } | undefined = SHADOW_SOURCES.get(
         caster.shadow,
@@ -55,7 +59,7 @@ export function withPanelSample(
         .applyMatrix4(light.matrixWorld.clone().invert());
       updateWorldPlacement(caster);
       if (source !== undefined) source.size = size / Math.sqrt(count);
-    });
+    }
     draw();
   } finally {
     for (const restore of restores) restore();

@@ -26,12 +26,17 @@ export function limitSkinMiss(
     if (lever) limits[vertex] = Math.min(limits[vertex]!, tolerance(lever));
   };
   if (contact)
-    for (let vertex: number = 0; vertex < contact.vertexRegions.length; ++vertex)
+    for (
+      let vertex: number = 0;
+      vertex < contact.vertexRegions.length;
+      ++vertex
+    )
       limit(vertex, regions[contact.vertexRegions[vertex]!]);
   if (skin && joints.length > 0) {
     const { influences = 4, boneIndices, weights } = skin;
     for (let slot: number = 0; slot < weights.length; ++slot)
-      if (weights[slot]! > 0) limit(Math.floor(slot / influences), joints[boneIndices[slot]!]);
+      if (weights[slot]! > 0)
+        limit(Math.floor(slot / influences), joints[boneIndices[slot]!]);
   }
   return limits;
 }

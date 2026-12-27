@@ -17,6 +17,7 @@ import type { IAutoMovieRenderDrawGlobal } from "../../draw/IAutoMovieRenderDraw
 import type { IAutoMovieRenderDrawProps } from "../../draw/IAutoMovieRenderDrawProps";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
+import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
 import { prepareInspectionCameraViewResolver } from "../camera-inspection/prepareInspectionCameraViewResolver";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
@@ -28,7 +29,6 @@ import { drawBeautyPlate } from "../film-compositing/drawBeautyPlate";
 import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { disposeFlowState } from "../optical-flow/disposeFlowState";
-import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
 import { recordGraphicsAllocations } from "../render-budget/recordGraphicsAllocations";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
@@ -38,6 +38,7 @@ import type { ILoaded } from "./ILoaded";
 import { chooseDrawMovement } from "./chooseDrawMovement";
 import { createDrawDownsampler } from "./createDrawDownsampler";
 import { createDrawInspection } from "./createDrawInspection";
+import { createDrawPage } from "./createDrawPage";
 import { createDrawPlacement } from "./createDrawPlacement";
 import { describeDrawScene } from "./describeDrawScene";
 import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
@@ -137,9 +138,7 @@ export function installDraw<Props = unknown>(
     props: null,
   };
   // Publish one preparation promise when the first call needs a scene.
-  let loading: Promise<ILoaded> | undefined;
-  function load(): Promise<ILoaded> {
-    return (loading ??= Promise.resolve().then(async (): Promise<ILoaded> => {
+  const page = createDrawPage<ILoaded>(async (check) => {
       const offered: Readonly<Record<string, IAutoMovieRenderDrawSubject>> =
         subjects(injected.props);
       const name: string = selectDrawSubject(
@@ -150,67 +149,93 @@ export function installDraw<Props = unknown>(
         target.__automovieMotionProgress;
       notify?.({ type: "stage", subject: name, stage: "create" });
       const scene: IAutoMovieRenderDrawScene = await offered[name]!.create();
+      // What the page holds so far, released when a later step fails.
+      const releases: (() => void)[] = [(): void => scene.dispose()];
       try {
+        check();
         notify?.({ type: "stage", subject: name, stage: "inspection" });
         scene.prepareInspection?.("draw");
         notify?.({ type: "stage", subject: name, stage: "renderer" });
-      } catch (error) {
-        scene.dispose();
-        throw error;
-      }
-      const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
-        antialias: false,
-        // The drawing buffer carries alpha for transparent output.
-        alpha: true,
-        preserveDrawingBuffer: false,
-      });
-      renderer.setPixelRatio(1);
-      // The renderer has made only its empty textures of one texel until here.
-      const allocations: IAutoMovieRenderAllocations | undefined =
-        scene.costLimits === undefined
-          ? undefined
-          : recordGraphicsAllocations(
-              renderer.getContext() as WebGL2RenderingContext,
-            );
-      if (allocations !== undefined)
-        renderer.domElement.addEventListener("webglcontextlost", (): void =>
-          allocations.clear(),
+        check();
+        const canvas: HTMLCanvasElement = document.createElement("canvas");
+        const attributes = { antialias: false, alpha: true, preserveDrawingBuffer: false };
+        let allocations: IAutoMovieRenderAllocations | undefined;
+        if (scene.costLimits !== undefined) {
+          const context = canvas.getContext("webgl2", attributes) as WebGL2RenderingContext | null;
+          if (!context) throw new Error("Unable to create the WebGL2 context");
+          allocations = recordGraphicsAllocations(context);
+          canvas.addEventListener("webglcontextlost", allocations.clear);
+        }
+        const renderer = new THREE.WebGLRenderer({ canvas, ...attributes });
+        releases.push((): void => renderer.dispose());
+        renderer.setPixelRatio(1);
+        sortTransparentByDepth(renderer);
+        const beauty: IDrawBeauty = createDrawBeauty(renderer);
+        releases.push((): void => disposeDrawBeauty(beauty));
+        // Every reader places through the placement's counting subject, so a
+        // later pass at a standing second and shot can keep that placement.
+        const placement: IDrawPlacement = createDrawPlacement(
+          name,
+          scene,
+          renderer,
+          true,
         );
-      sortTransparentByDepth(renderer);
-      const beauty: IDrawBeauty = createDrawBeauty(renderer);
-      // Every reader places through the placement's counting subject, so a
-      // later pass at a standing second and shot can keep that placement.
-      const placement: IDrawPlacement = createDrawPlacement(
-        name,
-        scene,
-        renderer,
-        true,
-      );
-      return {
-        name,
-        scene: placement.scene,
-        renderer,
-        ...(allocations === undefined ? {} : { allocations }),
-        rasterSize: new THREE.Vector2(),
-        placement,
-        inspection: createDrawInspection(),
-        beauty,
-        port: {
-          sample: (layer) => sampleDrawBeauty(beauty, layer),
-          draw: (props): void => drawBeautyLayer(beauty, props),
-          plate: (props): void => drawBeautyPlate(beauty, props),
-          hold: (slot: number): void => holdBeautyLayer(beauty, slot),
-          composite: (layers, transparent: boolean): void =>
-            compositeBeautyLayers(beauty, layers, transparent),
-        },
-        resolveView: prepareInspectionCameraViewResolver(),
-        resolvePreparedView: prepareInspectionCameraViewResolver(),
-        downsampler: createDrawDownsampler(renderer),
-        packedBuffers: [],
-        queue: Promise.resolve(undefined),
-      };
-    }));
-  }
+        return {
+          name,
+          scene: placement.scene,
+          renderer,
+          ...(allocations === undefined ? {} : { allocations }),
+          rasterSize: new THREE.Vector2(),
+          placement,
+          inspection: createDrawInspection(),
+          beauty,
+          port: {
+            sample: (layer) => sampleDrawBeauty(beauty, layer),
+            draw: (props): void => drawBeautyLayer(beauty, props),
+            plate: (props): void => drawBeautyPlate(beauty, props),
+            hold: (slot: number): void => holdBeautyLayer(beauty, slot),
+            composite: (layers, transparent: boolean): void =>
+              compositeBeautyLayers(beauty, layers, transparent),
+          },
+          resolveView: prepareInspectionCameraViewResolver(),
+          resolvePreparedView: prepareInspectionCameraViewResolver(),
+          downsampler: createDrawDownsampler(renderer),
+          packedBuffers: [],
+          queue: Promise.resolve(undefined),
+        };
+      } catch (error) {
+        return restoreRenderModeState(releases, { error });
+      }
+  }, (loaded) => {
+    loaded.resolveView = resolveInspectionCameraView;
+    loaded.resolvePreparedView = resolveInspectionCameraView;
+    restoreRenderModeState([
+      (): void => restoreDrawPlacement(loaded.placement),
+      (): void => loaded.scene.dispose(),
+      (): void => disposeDrawBeauty(loaded.beauty),
+      (): void => {
+        if (loaded.downsampler !== undefined)
+          disposeDrawDownsampler(loaded.downsampler);
+      },
+      (): void => {
+        loaded.shadeDraw?.dispose();
+      },
+      (): void => {
+        if (loaded.flow !== undefined) disposeFlowState(loaded.flow.state);
+      },
+      (): void => {
+        loaded.readBuffer = undefined;
+        loaded.deepReadBuffer = undefined;
+        if (loaded.depth !== undefined) {
+          loaded.depth.target?.dispose();
+          loaded.depth.target = undefined;
+          loaded.depth.pixels = undefined;
+        }
+      },
+      // The renderer owns the scene's transmission targets.
+      (): void => loaded.renderer.dispose(),
+    ]);
+  });
 
   function withSampling(call: IAutoMovieDrawCall): IAutoMovieDrawCall {
     return injected.supersample === undefined
@@ -218,8 +243,9 @@ export function installDraw<Props = unknown>(
       : { ...call, supersample: injected.supersample };
   }
   const draw: IAutoMovieRenderDrawFunction = {
-    describe: async (): Promise<IAutoMovieDrawDescription> => {
-      const loaded: ILoaded = await load();
+    describe: (): Promise<IAutoMovieDrawDescription> => page.use(async (
+      loaded,
+    ) => {
       const context: WebGLRenderingContext | WebGL2RenderingContext =
         loaded.renderer.getContext();
       const debug: WEBGL_debug_renderer_info | null = context.getExtension(
@@ -233,74 +259,32 @@ export function installDraw<Props = unknown>(
           ),
         ),
       };
-    },
+    }),
     draw: async (
       call: IAutoMovieDrawCall,
       deep?: "srgb" | "pq" | "hlg",
     ): Promise<IAutoMovieDrawResult> =>
-      drawCall(await load(), withSampling(call), deep),
+      page.use((loaded) => drawCall(loaded, withSampling(call), deep)),
     drawToEndpoint: async (
       call: IAutoMovieDrawCall,
       endpoint: string,
       deep?: "srgb" | "pq" | "hlg",
     ): Promise<IAutoMovieDrawResult> =>
-      drawCallToEndpoint(await load(), withSampling(call), endpoint, deep),
+      page.use((loaded) => drawCallToEndpoint(loaded, withSampling(call), endpoint, deep)),
     flow: async (
       call: IAutoMovieDrawFlowCall,
       endpoint?: string,
     ): Promise<IAutoMovieDrawFlowResult> =>
-      sendDrawFlow(await load(), call, endpoint),
+      page.use((loaded) => sendDrawFlow(loaded, call, endpoint)),
     depth: async (
       call: IAutoMovieDrawDepthCall,
     ): Promise<IAutoMovieDrawDepthResult> =>
-      measureDrawDepth(await load(), call),
+      page.use((loaded) => measureDrawDepth(loaded, call)),
     movement: async (
       call: IAutoMovieDrawMovementCall,
     ): Promise<IAutoMovieDrawMovementResult> =>
-      chooseDrawMovement(await load(), call),
+      page.use((loaded) => chooseDrawMovement(loaded, call)),
   };
   target[DRAW_GLOBALS.draw] = draw;
-
-  // Leaving the page releases what it holds.
-  target.addEventListener?.(
-    "pagehide",
-    (): void => {
-      void loading
-        ?.catch((): undefined => undefined)
-        .then((loaded: ILoaded | undefined): void => {
-          if (loaded === undefined) return;
-
-          loaded.resolveView = resolveInspectionCameraView;
-          loaded.resolvePreparedView = resolveInspectionCameraView;
-          restoreRenderModeState([
-            (): void => restoreDrawPlacement(loaded.placement),
-            (): void => loaded.scene.dispose(),
-            (): void => disposeDrawBeauty(loaded.beauty),
-            (): void => {
-              if (loaded.downsampler !== undefined)
-                disposeDrawDownsampler(loaded.downsampler);
-            },
-            (): void => {
-              loaded.shadeDraw?.dispose();
-            },
-            (): void => {
-              if (loaded.flow !== undefined)
-                disposeFlowState(loaded.flow.state);
-            },
-            (): void => {
-              loaded.readBuffer = undefined;
-              loaded.deepReadBuffer = undefined;
-              if (loaded.depth !== undefined) {
-                loaded.depth.target?.dispose();
-                loaded.depth.target = undefined;
-                loaded.depth.pixels = undefined;
-              }
-            },
-            // The renderer owns the scene's transmission targets.
-            (): void => loaded.renderer.dispose(),
-          ]);
-        });
-    },
-    { once: true },
-  );
+  target.addEventListener?.("pagehide", page.close, { once: true });
 }

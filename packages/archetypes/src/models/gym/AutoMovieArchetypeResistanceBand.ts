@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { RESISTANCE_BAND_UNITS } from "../../internal/strength-equipment/RESISTANCE_BAND_UNITS";
-import { createResistanceBand } from "../../internal/strength-equipment/createResistanceBand";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
+import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
+import { createResistanceBand } from "../../internal/strength-equipment/createResistanceBand";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** An elastic band that a body draws out: a flat loop, or a tube with handles. */
 export namespace AutoMovieArchetypeResistanceBand {
@@ -19,6 +22,9 @@ export namespace AutoMovieArchetypeResistanceBand {
    * in the hands follow any pull. A tube with handles lies along `X` with its middle at the origin,
    * and each half has these four joints of its own.
    *
+   * Use `detail: "high"` for the grooved grips of a tube band or rolled edges on the
+   * two rounded ends of a flat loop. Its straight runs still stretch between them.
+   *
    * @param params The band's own measures.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -30,7 +36,12 @@ export namespace AutoMovieArchetypeResistanceBand {
     AutoMovieArchetypeResistanceBand.Affordance,
     AutoMovieArchetypeResistanceBand.Dimension
   > {
-    return createResistanceBand(params, seed);
+    const { detail, ...band } = params;
+    return dressModel(
+      createResistanceBand(band, seed),
+      detail,
+      STRENGTH_DRESSES.resistanceBand,
+    );
   }
 
   /**
@@ -112,7 +123,8 @@ export namespace AutoMovieArchetypeResistanceBand {
   }
 
   /** A closed flat band. */
-  export interface ILoopParams extends ICommonParams {
+  export interface ILoopParams
+    extends ICommonParams, AutoMovieArchetypeDetail.IOptions {
     /** Between the middles of the two ends at rest. */
     length: number;
 
@@ -130,7 +142,8 @@ export namespace AutoMovieArchetypeResistanceBand {
   }
 
   /** A round tube with two handles. */
-  export interface ITubeParams extends ICommonParams {
+  export interface ITubeParams
+    extends ICommonParams, AutoMovieArchetypeDetail.IOptions {
     /** The tube at rest, from end to end without its handles. */
     length: number;
 

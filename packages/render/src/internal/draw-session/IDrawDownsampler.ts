@@ -72,6 +72,9 @@ export interface IDrawDownsampler {
   /** Element length of every pooled half-float readback buffer, `0` before first use. */
   deepReadLength?: number;
 
+  /** The PQ code of each half that a picture of this renderer has held, -1 for the others. */
+  pqCodes?: Int32Array;
+
   /** Full-screen quad geometry, allocated lazily. */
   geometry: THREE.PlaneGeometry | undefined;
 

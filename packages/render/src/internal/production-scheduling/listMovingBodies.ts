@@ -14,7 +14,15 @@ import type {
 export function listMovingBodies(
   { bodies, curves }: Pick<IAutoMovieStagedMotion, "bodies" | "curves">,
 ): readonly IAutoMovieStagedBody[] {
+  const moving: Map<number, boolean> = new Map();
   function moves(at: number): boolean {
+    const known: boolean | undefined = moving.get(at);
+    if (known !== undefined) return known;
+    const result: boolean = varies(at);
+    moving.set(at, result);
+    return result;
+  }
+  function varies(at: number): boolean {
     const curve: IAutoMovieStagedCurve | undefined = curves[at];
     if (!curve) return false;
     const { coefficients, width, repeats }: IAutoMovieStagedCurve = curve;

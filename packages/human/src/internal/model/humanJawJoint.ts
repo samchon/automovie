@@ -3,24 +3,34 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanParts,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelProducts,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { placeHumanMouthTeeth } from "../head/mouth/placeHumanMouthTeeth";
 import type { IHumanHead } from "../profile-loft/face/IHumanHead";
-import { closeHumanLips } from "../profile-loft/face/closeHumanLips";
+import { floorHumanChin } from "../profile-loft/face/floorHumanChin";
 import { layHumanHead } from "../profile-loft/face/layHumanHead";
-import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
-import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
+import { prepareHumanFeatures } from "../profile-loft/face/prepareHumanFeatures";
+import { prepareHumanHeadForm } from "../profile-loft/face/prepareHumanHeadForm";
+import { prepareHumanLipProfile } from "../profile-loft/face/prepareHumanLipProfile";
+import { HUMAN_SECTION_PARTS } from "../profile-loft/limb/HUMAN_SECTION_PARTS";
+import type { IHumanLimbForm } from "../profile-loft/limb/IHumanLimbForm";
+import { layHumanTrunk } from "../profile-loft/limb/layHumanTrunk";
+import { prepareHumanSections } from "../profile-loft/limb/prepareHumanSections";
+import { readHumanJoint } from "../profile-loft/readHumanJoint";
 import { HUMAN_SKIN_FACE_AXES } from "../skin-rig/HUMAN_SKIN_FACE_AXES";
+import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
+import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanFinding } from "./humanFinding";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
@@ -41,6 +51,7 @@ export function humanJawJoint(
     readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   },
   producer: string,
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieResult<IHumanJawJoint, ReturnType<typeof humanFinding>, null> {
   const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(
     bind,
@@ -59,9 +70,40 @@ export function humanJawJoint(
       parameters,
       measures,
     );
-    // Use the skin's own cervical anchors, without drawing the eyes or mouth.
+    // The head stands on the skin's own neck, without drawing the eyes or mouth.
     const notes: IAutoMovieConstructionDiagnostic[] = [];
-    const laid: IHumanHead = layHumanHead(joints, measures, head, notes);
+    const profiles: IAutoMovieConstructionDiagnostic[] = [];
+    const selections: NonNullable<Parameters<typeof prepareHumanFeatures>[0]> = parameters.design?.parts?.features ??
+      [];
+    const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(
+      selections,
+      factories,
+      joints,
+      measures,
+      head,
+      1000 * construction.accuracy,
+      profiles,
+    );
+    const sections: readonly IAutoMovieHumanParts.ISection[] = parameters.design?.parts?.sections?.filter(
+      ({ region }) => HUMAN_SECTION_PARTS[region] === "trunk",
+    ) ?? [];
+    const sectionNotes: IAutoMovieConstructionDiagnostic[] = [];
+    const trunk: IHumanLimbForm | undefined = sections.length
+      ? prepareHumanSections(joints, measures, undefined, sections, factories, 1000 * construction.accuracy, sectionNotes).left.trunk
+      : undefined;
+    const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(
+      readHumanJoint(joints, "leftEye"),
+      measures,
+      head,
+    );
+    const laid: IHumanHead = layHumanHead(
+      joints,
+      measures,
+      head,
+      layHumanTrunk(joints, measures, [], trunk, floor).neck,
+      notes,
+      prepareHumanHeadForm(features),
+    );
     const { stomion, landmarks: { labraleSuperius } } = laid;
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;
@@ -85,7 +127,7 @@ export function humanJawJoint(
         // Only a missing incisal edge calls for the actual lip contact.
         // Both jaws meet at the same point when neither has an edge.
         get front(): number {
-          contact ??= closeHumanLips(laid, head).contact(0)[1];
+          contact ??= prepareHumanLipProfile(laid, head, features).contact(0)[1];
           return contact;
         },
       },
@@ -94,15 +136,40 @@ export function humanJawJoint(
       jawNotes,
     );
     const { flexion, abduction, twist } = HUMAN_SKIN_FACE_AXES.jaw;
+    const warnings: ReturnType<typeof humanFinding>[] = [
+      ...sectionNotes.map(({ node, contract, detail }) => {
+        const index: number = parameters.design!.parts!.sections!.findIndex((
+          { region },
+        ) => region === node);
+        return humanFinding(producer, "reference", ["parameters", "design", "parts", "sections", index], contract, detail);
+      }),
+      ...profiles.map((
+        { node, contract, detail }: IAutoMovieConstructionDiagnostic,
+      ): ReturnType<typeof humanFinding> => {
+        const index: number = selections.findIndex((
+          { region }: typeof selections[number],
+        ): boolean => region === node);
+        return humanFinding(producer, "reference", ["parameters", "design", "parts", "features", index], contract, detail);
+      }),
+      ...notes.map(({ node, contract, detail }) => humanFinding(producer, "reference", [node], contract, detail)),
+      ...jawNotes.map((
+        { contract, detail }: IAutoMovieConstructionDiagnostic,
+      ): ReturnType<typeof humanFinding> => humanFinding(producer, "reference", ["jaw"], contract, detail)),
+    ];
     return {
       success: true,
       value: {
         pivot: { x, y, z },
-        axes: { flexion: turn(flexion), abduction: turn(abduction), twist: turn(twist) },
+        axes: {
+          flexion: turn(flexion),
+          abduction: turn(abduction),
+          twist: turn(twist),
+        },
         range: humanJawConstraint(jaw),
       },
-      ...(jawNotes.length ? { warnings: jawNotes.map(({ contract, detail }) =>
-        ({ ...humanFinding(producer, "reference", ["jaw"], contract, detail), severity: "warning" as const })) } : {}),
+      ...(warnings.length ? { warnings: warnings.map((
+        note: ReturnType<typeof humanFinding>,
+      ): ReturnType<typeof humanFinding> => ({ ...note, severity: "warning" as const })) } : {}),
     };
   } catch (error) {
     if (error instanceof TypeError || !(error instanceof Error)) throw error;

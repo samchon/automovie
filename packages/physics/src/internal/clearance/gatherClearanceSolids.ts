@@ -3,7 +3,9 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { CYLINDER_SIDES } from "./CYLINDER_SIDES";
 import type { IClearanceSolid } from "./IClearanceSolid";
+import { cylinderSides } from "./cylinderSides";
 import { encloseCylinder } from "./encloseCylinder";
+import { packGround } from "./packGround";
 import { packSurface } from "./packSurface";
 
 /**
@@ -21,23 +23,22 @@ export function gatherClearanceSolids(
   return links[link]!.solids.map((solid, number): IClearanceSolid => {
     if (solid.kind === "terrain" && solid.ground.depth === undefined) {
       const { rule } = solid.ground;
-      if (rule.kind === "constant")
-        return { type: "ground", solid, height: rule.value, slopeX: 0, slopeZ: 0 };
+      if (rule.kind === "constant") return packGround(solid, rule.value, 0, 0);
       if (rule.kind === "plane")
-        return { type: "ground", solid, height: rule.originHeight, slopeX: rule.slopeX, slopeZ: rule.slopeZ };
+        return packGround(solid, rule.originHeight, rule.slopeX, rule.slopeZ);
     }
     if (solid.kind === "terrain" || solid.kind === "mesh")
       return packSurface(solid, trees[link]![number]!);
     if (solid.kind !== "cylinder")
       return { type: "convex", solid, corners: cores[link]![number]!, spread: 0 };
-    let sides: number = CYLINDER_SIDES;
-    // The least even number of sides that stand out by no more.
-    if (spread !== undefined) for (sides = 4; out(sides) > spread; sides += 2);
+    const { sides, excess } = spread === undefined
+      ? { sides: CYLINDER_SIDES, excess: out(CYLINDER_SIDES) }
+      : cylinderSides(out, spread);
     return {
       type: "convex",
       solid,
       corners: sides === CYLINDER_SIDES ? cores[link]![number]! : encloseCylinder(solid, sides),
-      spread: out(sides),
+      spread: excess,
     };
 
     function out(count: number): number {

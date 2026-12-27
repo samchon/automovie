@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
@@ -10,12 +9,10 @@ import type {
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
 import { AutoMoviePhysicsLinkInertia } from "@automovie/physics";
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
-import { linkParts } from "./linkParts";
 
 /**
  * Give each link of a model its mass and its solids.
@@ -29,15 +26,17 @@ import { linkParts } from "./linkParts";
  *
  * What lies in a room goes with the link of the room, and the mass of that link holds it as
  * full as it is while its channels rest.
+ *
+ * @param parts The parts that ride each link.
  */
 export function modelLinks(
   source: IModelSource,
   tree: IModelTree,
+  parts: ReadonlyMap<string, readonly string[]>,
 ): readonly IAutoMovieRigLink[] {
   const lines: ReadonlySet<string> = new Set(
     source.lines.map((line) => line.id),
   );
-  const parts: ReadonlyMap<string, readonly string[]> = linkParts(source, tree);
   const masses: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart[]> = new Map();
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const unweighed: ReadonlySet<string> = new Set(source.unweighed);
@@ -58,18 +57,17 @@ export function modelLinks(
 
   function readParts(): void {
     for (const [link, own] of parts) {
-      const toLink: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
-        tree.frames.get(link)!,
-      );
+      const from: ISeen = seenFrom(link);
+      const placed: IAutoMoviePhysicalShape[] = listOf(solids, link);
       for (const part of own) {
         if (Object.hasOwn(source.moments, part))
-          weigh(link, toLink, source.moments[part]!);
+          listOf(masses, link).push(from.weigh(source.moments[part]!));
         else if (unweighed.has(part) || (source.masses[part] ??
           0) > 0)
           unknown.add(link);
         for (const shape of source.solids[part] ??
           [])
-          place(link, toLink, shape);
+          placed.push({ ...shape, transform: from.compose(shape.transform) });
       }
     }
   }
@@ -79,7 +77,8 @@ export function modelLinks(
     for (const body of entity.bodies) {
       const { link } = body;
       for (const part of body.parts) riding.add(part);
-      solids.set(link, [...(solids.get(link) ?? []), ...body.shapes]);
+      const placed: IAutoMoviePhysicalShape[] = listOf(solids, link);
+      for (const shape of body.shapes) placed.push(shape);
       const centre = body.body?.centerOfMass;
       const summed: boolean = body.body === null ||
         body.parts.some((part) => Object.hasOwn(source.moments, part));
@@ -88,12 +87,12 @@ export function modelLinks(
       if (body.body === null) continue;
       if (!centre || body.inertia === undefined) unknown.add(link);
       else
-        masses.set(link, [...(masses.get(link) ?? []), {
+        listOf(masses, link).push({
           mass: body.body.mass,
           centerOfMass: centre,
           inertia: body.inertia,
           inertiaRotation: body.principal ?? AutoMovieGeometryQuaternion.identity(),
-        }]);
+        });
     }
     for (const [link, own] of parts)
       if (
@@ -110,86 +109,68 @@ export function modelLinks(
     const rests: ReadonlyMap<string, number> = new Map(
       source.statedRig?.channels?.map(({ id, rest }) => [id, rest]),
     );
-    for (const { part, share, channels, rows } of source.fills) {
-      const link: string = [...parts].find(([, those]) => those.includes(part))?.[0] ??
-        tree.root;
-      const toLink: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
-        tree.frames.get(link)!,
-      );
-      const full: number = channels.reduce(
-        (sum, { id, factor }) => sum + factor * (rests.get(id) ?? 0),
+    // The first link that a part rides carries what lies in it.
+    const carriers: ReadonlyMap<string, string> = new Map(
+      source.fills.length === 0
+        ? []
+        : [...parts].reverse().flatMap(([link, those]) =>
+            those.map((part): [string, string] => [part, link]),
+          ),
+    );
+    for (const fill of source.fills) {
+      const { part, share, channels, rows } = fill;
+      const link: string = carriers.get(part) ?? tree.root;
+      const from: ISeen = seenFrom(link);
+      for (const mass of AutoMoviePhysicsLinkInertia.atRest({ fill, rests }))
+        listOf(masses, link).push(from.weigh(mass));
+      listOf(own, link).push({
         share,
-      );
-      // Between two shares the contents are a mixture of both, as in every pose.
-      const next: number = rows.findIndex((row) => row.share > full);
-      const above: number = next < 0 ? rows.length - 1 : next;
-      const below: number = next < 0 ? above : Math.max(0, next - 1);
-      const way: number = above === below
-        ? 1
-        : (full - rows[below]!.share) / (rows[above]!.share - rows[below]!.share);
-      for (const [row, amount] of [[below, 1 - way], [above, way]] as const) {
-        const { mass } = rows[row]!;
-        if (amount > 0)
-          weigh(link, toLink, {
-            ...mass,
-            mass: amount * mass.mass,
-            inertia: AutoMovieGeometryVector3.scale(mass.inertia, amount),
-          });
-      }
-      own.set(link, [
-        ...(own.get(link) ?? []),
-        {
-          share,
-          channels,
-          rows: rows.map((row) => ({
-            share: row.share,
-            mass: AutoMoviePhysicsLinkInertia.combine({
-              parts: [seenFrom(toLink, row.mass)],
-            }),
-          })),
-        },
-      ]);
+        channels,
+        rows: rows.map((row) => ({
+          share: row.share,
+          mass: AutoMoviePhysicsLinkInertia.combine({
+            parts: [from.weigh(row.mass)],
+          }),
+        })),
+      });
     }
     return own;
   }
 
-  function weigh(
-    link: string,
-    toLink: IAutoMovieRigidTransform,
-    part: IAutoMovieCombinePhysicalMassProperties.IPart,
-  ): void {
-    masses.set(link, [...(masses.get(link) ?? []), seenFrom(toLink, part)]);
-  }
-
-  function seenFrom(
-    toLink: IAutoMovieRigidTransform,
-    part: IAutoMovieCombinePhysicalMassProperties.IPart,
-  ): IAutoMovieCombinePhysicalMassProperties.IPart {
+  /** What is stated in the model at rest, seen from a link. */
+  function seenFrom(link: string): ISeen {
+    const toLink: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
+      tree.frames.get(link)!,
+    );
+    const toPoint = AutoMovieGeometryRigidTransform.preparePoint(toLink);
     return {
-      mass: part.mass,
-      centerOfMass: AutoMovieGeometryRigidTransform.preparePoint(toLink)(
-        part.centerOfMass,
-      ),
-      inertia: part.inertia,
-      inertiaRotation: AutoMovieGeometryQuaternion.multiply(
-        toLink.rotation,
-        part.inertiaRotation,
-      ),
+      compose: AutoMovieGeometryRigidTransform.prepareCompose(toLink),
+      weigh: (part) => ({
+        mass: part.mass,
+        centerOfMass: toPoint(part.centerOfMass),
+        inertia: part.inertia,
+        inertiaRotation: AutoMovieGeometryQuaternion.multiply(
+          toLink.rotation,
+          part.inertiaRotation,
+        ),
+      }),
     };
   }
+}
 
-  function place(
-    link: string,
-    toLink: IAutoMovieRigidTransform,
-    shape: IAutoMoviePhysicalShape,
-  ): void {
-    const own: IAutoMoviePhysicalShape[] = solids.get(link) ?? [];
-    own.push({
-      ...shape,
-      transform: AutoMovieGeometryRigidTransform.prepareCompose(toLink)(
-        shape.transform,
-      ),
-    });
-    solids.set(link, own);
-  }
+/** The change of frame from the model to a link, for all that rides it. */
+interface ISeen {
+  readonly compose: (
+    transform: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform;
+  readonly weigh: (
+    part: IAutoMovieCombinePhysicalMassProperties.IPart,
+  ) => IAutoMovieCombinePhysicalMassProperties.IPart;
+}
+
+/** The list that a link has so far. */
+function listOf<Value>(lists: Map<string, Value[]>, link: string): Value[] {
+  let own: Value[] | undefined = lists.get(link);
+  if (own === undefined) lists.set(link, (own = []));
+  return own;
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanScalpPoint,
@@ -15,10 +16,10 @@ export function aimHumanScalpPoint(
 ): AutoMovieVector3Tuple {
   const bearing: number = point.bearing * Math.PI / 180;
   const elevation: number = point.elevation * Math.PI / 180;
-  const level: number = Math.cos(elevation);
+  const level: number = AutoMovieGeometryMath.cos(elevation);
   return [
-    level * Math.cos(bearing),
-    Math.sin(elevation),
-    mirror * level * Math.sin(bearing),
+    level * AutoMovieGeometryMath.cos(bearing),
+    AutoMovieGeometryMath.sin(elevation),
+    mirror * level * AutoMovieGeometryMath.sin(bearing),
   ];
 }

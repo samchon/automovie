@@ -14,8 +14,8 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { buildRaisedLettering as buildRaisedLetteringInternal } from "../internal/typography-layout/buildRaisedLettering";
 import { breakTextLines as breakTextLinesInternal } from "../internal/typography-layout/breakTextLines";
+import { buildRaisedLettering as buildRaisedLetteringInternal } from "../internal/typography-layout/buildRaisedLettering";
 import { buildTextGeometry as buildTextGeometryInternal } from "../internal/typography-layout/buildTextGeometry";
 import { flattenQuadratic as flattenQuadraticInternal } from "../internal/typography-layout/flattenQuadratic";
 import { layoutText as layoutTextInternal } from "../internal/typography-layout/layoutText";

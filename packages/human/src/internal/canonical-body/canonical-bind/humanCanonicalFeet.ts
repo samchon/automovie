@@ -24,7 +24,11 @@ export function humanCanonicalFeet(
       original.limbs.feet[side],
     );
     const [x, , z]: AutoMovieVector3Tuple = frame.at(a, u, 0);
-    return [leg.shift[0] + x, leg.shift[1], leg.shift[2] + (side === "left" ? z : -z)];
+    return [
+      leg.shift[0] + x,
+      leg.shift[1],
+      leg.shift[2] + (side === "left" ? z : -z),
+    ];
   }
   /** A point on the heel's rear plane at `u` across the foot. */
   function heel(side: "left" | "right", u: number): AutoMovieVector3Tuple {
@@ -53,8 +57,8 @@ export function humanCanonicalFeet(
     // ANSUR II's foot breadth is across the metatarsal heads: the plan's
     // whole breadth at the first head.
     ballMiddles: {
-      left: floorAt("left", HUMAN_FOOT_PRIOR_PRIOR.first, 0.5),
-      right: floorAt("right", HUMAN_FOOT_PRIOR_PRIOR.first, 0.5),
+      left: floorAt("left", humanFootFrameOf(original.limbs.feet.left).first, 0.5),
+      right: floorAt("right", humanFootFrameOf(original.limbs.feet.right).first, 0.5),
     },
     ballBreadths: {
       left: original.limbs.feet.left.breadth,

@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { ILoftSolid } from "./ILoftSolid";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { sortTriangleHierarchy } from "../test/sortTriangleHierarchy";
 import { crossLoftSolid } from "./crossLoftSolid";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
@@ -39,7 +39,7 @@ function twoTriangleSquare(
     minX, maxY, 0,
   );
   const triangles: number[] = [0, 1, 2, 0, 2, 3];
-  const { nodes, bounds, triangles: ordered } = buildTriangleHierarchy(positions, triangles);
+  const { nodes, bounds, triangles: ordered } = sortTriangleHierarchy(positions, triangles);
   return {
     positions,
     normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1),

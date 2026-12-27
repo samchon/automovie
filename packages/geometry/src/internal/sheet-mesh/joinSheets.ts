@@ -122,7 +122,10 @@ export function joinSheets(
     );
   }
 
-  function fan(outline: readonly number[], piece: number): readonly ITriangle[] {
+  function fan(
+    outline: readonly number[],
+    piece: number,
+  ): readonly ITriangle[] {
     if (outline.length < 3) return [];
     if (outline.length === 3)
       return [{ piece, corners: [outline[0]!, outline[1]!, outline[2]!] }];

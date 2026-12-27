@@ -1,6 +1,7 @@
 import type { IAutoMovieModelPlaceDrive } from "../IAutoMovieModelPlaceDrive";
 import type { IAutoMovieModelPlaceFace } from "../IAutoMovieModelPlaceFace";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
 
 /**
  * A joint that moves about or along one axis.
@@ -12,9 +13,12 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  */
 export interface IAutoMovieModelJointTravel<
   Id extends string = string,
-> extends IAutoMovieModelPlaceFace<Id>, IAutoMovieModelPlaceDrive {
+> extends Omit<IAutoMovieModelPlaceFace<Id>, "surface">, IAutoMovieModelPlaceDrive {
   /** The joint's frame at rest. */
   at: IAutoMovieModelAnchor;
+
+  /** The surface at which the joint is taken itself, in its frame, as a site states it. */
+  surface?: IAutoMovieModelSite.Surface;
 
   /**
    * The greatest travel, as `IAutoMovieModelPlaceJoint.travel`, or the place where it

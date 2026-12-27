@@ -2,32 +2,21 @@ import type * as THREE from "three";
 
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
-import type { ILightPatternSpec } from "./ILightPatternSpec";
 import type { ILightPatternStore } from "./ILightPatternStore";
-import { readLightPatternSpec } from "./readLightPatternSpec";
+import type { IPatternedLight } from "./IPatternedLight";
 
 /**
- * Synchronize every patterned point and spot light under `root` (both scene
- * lights and model-mounted lights) into one shared `ILightPatternStore`,
- * releasing any slots whose holders are no longer under `root` or no longer
- * carry a pattern.
+ * Synchronize the patterned lights of a scene into one shared
+ * `ILightPatternStore`, releasing any slots whose holders are no longer among
+ * them.
  */
 export function syncSceneLightPatterns(
-  root: THREE.Object3D,
+  lights: readonly IPatternedLight[],
   store: ILightPatternStore,
 ): void {
-  const active: Set<THREE.PointLight | THREE.SpotLight> = new Set();
-  const entries: {
-    readonly light: THREE.PointLight | THREE.SpotLight;
-    readonly spec: ILightPatternSpec;
-  }[] = [];
-  root.traverse((object: THREE.Object3D): void => {
-    if (!isPointLight(object) && !isSpotLight(object)) return;
-    const spec: ILightPatternSpec | undefined = readLightPatternSpec(object);
-    if (spec === undefined) return;
-    active.add(object);
-    entries.push({ light: object, spec });
-  });
+  const active: ReadonlySet<THREE.Light> = new Set(
+    lights.map(({ light }: IPatternedLight): THREE.Light => light),
+  );
   for (let i: number = 0; i < store.holders.length; ++i) {
     const holder: THREE.Light | null = store.holders[i]!;
     if (
@@ -37,8 +26,8 @@ export function syncSceneLightPatterns(
     )
       store.bind(holder, {}, Math.PI);
   }
-  for (let i: number = 0; i < entries.length; ++i) {
-    const { light, spec } = entries[i]!;
+  for (let i: number = 0; i < lights.length; ++i) {
+    const { light, spec } = lights[i]!;
     store.bind(light, spec.pattern, spec.reach);
   }
 }

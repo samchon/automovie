@@ -67,13 +67,17 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       frozen: true,
       execute: (_context, { input }) => ({ success: true, value: { nested: [input, input + 1] } }),
     });
-    const frozenWithTypedArray = db.register<number, { readonly data: Float64Array }, never>({
+    const frozenWithTypedArray = db.register<number, {
+      readonly data: Float64Array;
+      readonly again: readonly Float64Array[];
+      readonly names: { readonly list: readonly string[] };
+    }, never>({
       name: "frozen.typed",
       frozen: true,
-      execute: (_context, { input }) => ({
-        success: true,
-        value: { data: Float64Array.of(input, input + 1) },
-      }),
+      execute: (_context, { input }) => {
+        const data: Float64Array = Float64Array.of(input, input + 1);
+        return { success: true, value: { data, again: [data], names: { list: ["a", "b"] } } };
+      },
     });
     const mutableQuery = db.register<number, { value: number }, never>({
       name: "mutable.out",
@@ -94,6 +98,11 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
       const t2 = read(db, (context) => frozenWithTypedArray(context, { input: 4 }));
       assert.ok(t2.success);
       assert.equal(t2.value.data[0], 4);
+      // Only the array and what leads to it are copied, and an array at two places stays one.
+      assert.equal(t2.value.again[0], t2.value.data);
+      assert.notEqual(t2.value.data, t1.value.data);
+      assert.equal(t2.value.names, t1.value.names);
+      assert.ok(Object.isFrozen(t2.value.names.list));
 
       const m1 = read(db, (context) => mutableQuery(context, { input: 5 }));
       assert.ok(m1.success);

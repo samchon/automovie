@@ -95,7 +95,12 @@ export function chooseModelOptions(
         reasons.length = 0;
         conflicts.clear();
         for (const candidate of names) {
-          const reason = check(axis, candidate, choice.options[candidate]!, rest);
+          const reason = check(
+            axis,
+            candidate,
+            choice.options[candidate]!,
+            rest,
+          );
           if (reason) reasons.push(`${candidate}: ${reason}`);
           else {
             eligible.push(candidate);
@@ -256,10 +261,21 @@ export function chooseModelOptions(
           return reject(`conflicting wearer source for ${key}`);
         supplied = true;
       }
-      if (!loose && fixed !== undefined && figure !== undefined && fixed !== figure)
+      if (
+        !loose &&
+        fixed !== undefined &&
+        figure !== undefined &&
+        fixed !== figure
+      )
         return reject(`${key} differs from the published figure`, key);
       if (limit) {
-        if (fixed === undefined && limit.required && !spec && !law && figure === undefined)
+        if (
+          fixed === undefined &&
+          limit.required &&
+          !spec &&
+          !law &&
+          figure === undefined
+        )
           return reject(`missing ${key} from ${sourceText(limit.source)}`);
       }
       if (limit && fixed !== undefined) {
@@ -282,11 +298,22 @@ export function chooseModelOptions(
           high = Math.min(high, narrow.maximum);
           whole ||= !!narrow.whole;
         }
-        if (low > high || (fixed !== undefined && ((whole && !Number.isSafeInteger(fixed)) ||
-          ((fixed < low || fixed > high) && (!loose || wrongSide(fixed, low)))))) {
+        if (low > high || (fixed !== undefined && ((whole &&
+          !Number.isSafeInteger(fixed)) ||
+          ((fixed < low ||
+            fixed > high) &&
+            (!loose ||
+            wrongSide(fixed, low)))))) {
           return reject(`${key} outside ${sourceText(band.source)}`, key);
         }
-      } else if (fixed !== undefined && !supplied && !law && !limit && figure === undefined && local.has(key))
+      } else if (
+        fixed !== undefined &&
+        !supplied &&
+        !law &&
+        !limit &&
+        figure === undefined &&
+        local.has(key)
+      )
         return reject(`inactive ${key}`);
     }
     return null;

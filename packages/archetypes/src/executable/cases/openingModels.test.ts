@@ -1,4 +1,3 @@
-import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
 import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
@@ -13,7 +12,6 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
@@ -176,66 +174,31 @@ describe("a door", (): void => {
 });
 
 describe("a gate", (): void => {
-  const gateInput = (kind: AutoMovieArchetypeGate.Kind) =>
-    kind === "turnstile" ? BUILDING_INPUTS.turnstile : BUILDING_INPUTS.speedGate;
+  test("builds a turnstile's published lane on its 0.965 m cabinet with the arm at 0.838 m", (): void => {
+    const gate = build(AutoMovieArchetypeGate.create({ ...BUILDING_INPUTS.turnstile, lane: "508" }));
+    near(site(gate.model.affordances, "passage").width!, 0.508, "lane");
+    near(site(gate.model.affordances, "passage").height!, 0.965, "passage height");
+    near(span(gate.reader, "y")[1], 0.965, "cabinet top");
+    const [low, high] = span(gate.reader, "y", ["arm"]);
+    near((low + high) / 2, 0.838, "arm height");
+    near(high - low, 0.032, "arm diameter");
+    near(span(gate.reader, "x", ["arm"])[1] - span(gate.reader, "x", ["cabinet-right"])[1], 0.416, "arm length");
+  });
 
-  for (const [kind, cabinet] of [
-    ["turnstile", 0.965],
-    ["speedGate", 1.035],
-  ] as const)
-    test(`draws a ${kind}'s published lane widths on its ${cabinet} m cabinets`, (): void => {
-      const widths = new Set<string>();
-      for (let seed: number = 0; seed < 100; ++seed) {
-        const gate = build(
-          AutoMovieArchetypeGate.create({ ...gateInput(kind) }, seed),
-        );
-        const lane =
-          kind === "turnstile"
-            ? site(gate.model.affordances, "passage").width!
-            : span(gate.reader, "x", ["cabinet-left"])[0] -
-              span(gate.reader, "x", ["cabinet-right"])[1];
-        widths.add(lane.toFixed(3));
-      }
-      assert.deepEqual(
-        [...widths].sort(),
-        kind === "turnstile"
-          ? ["0.457", "0.508", "0.559"]
-          : ["0.615", "0.915"],
-      );
-      const gate = build(
-        AutoMovieArchetypeGate.create({ ...gateInput(kind) }, 11),
-      );
-      near(span(gate.reader, "y")[1], cabinet, "cabinet top");
-      near(site(gate.model.affordances, "passage").height!, cabinet, "passage height");
-      if (kind === "turnstile") {
-        const [low, high] = span(gate.reader, "y", ["arm"]);
-        near((low + high) / 2, GATE_BANDS.turnstile.barrier!.value, "arm height");
-        near(high - low, GATE_BANDS.turnstile.arm!.value, "arm diameter");
-        near(
-          span(gate.reader, "x", ["arm"])[1] - span(gate.reader, "x", ["cabinet-right"])[1],
-          GATE_BANDS.turnstile.reach!.value,
-          "arm length",
-        );
-      } else {
-        const [low, high] = span(gate.reader, "y", ["wing-left", "wing-right"]);
-        near(low, GATE_BUILD.wing.foot, "wing foot");
-        near(high, GATE_BANDS.speedGate.barrier!.value, "wing top");
-      }
-    });
+  test("builds a speed gate's published lane between its 1.035 m cabinets with wings up to 0.94 m", (): void => {
+    const gate = build(AutoMovieArchetypeGate.create({ ...BUILDING_INPUTS.speedGate, lane: "915" }));
+    near(span(gate.reader, "x", ["cabinet-left"])[0] - span(gate.reader, "x", ["cabinet-right"])[1], 0.915, "lane");
+    near(site(gate.model.affordances, "passage").height!, 1.035, "passage height");
+    near(span(gate.reader, "y")[1], 1.035, "cabinet top");
+    const [low, high] = span(gate.reader, "y", ["wing-left", "wing-right"]);
+    near(low, GATE_BUILD.wing.foot, "wing foot");
+    near(high, 0.94, "wing top");
+  });
 
-  test("sets each gate's top over the middle of its -X cabinet", (): void => {
-    for (const seed of [0, 11])
-      for (const kind of ["turnstile", "speedGate"] as const) {
-        const gate = build(
-          AutoMovieArchetypeGate.create({ ...gateInput(kind) }, seed),
-        );
-        const [low, high] = span(gate.reader, "x", ["cabinet-right"]);
-        near(
-          site(gate.model.affordances, "top").frame.translation.x,
-          (low + high) / 2,
-          `${kind} seed ${seed}`,
-        );
-      }
+  test.each(["turnstile", "speedGate"] as const)("sets the top of a %s over the middle of its -X cabinet", (kind): void => {
+    const gate = build(AutoMovieArchetypeGate.create({ ...BUILDING_INPUTS[kind] }, 0));
+    const [low, high] = span(gate.reader, "x", ["cabinet-right"]);
+    near(site(gate.model.affordances, "top").frame.translation.x, (low + high) / 2, kind);
   });
 
   test("requires wing thickness on a speed gate and reports it on a turnstile", (): void => {
@@ -281,41 +244,12 @@ describe("a saloon door", (): void => {
     }
   });
 
-  test("draws every maker's opening of 30, 32 and 36 in and honours authored floor gaps", (): void => {
-    const openings = new Set<string>();
-    for (let seed: number = 0; seed < archetypeBandSweep.SEEDS; ++seed) {
-      const opening: number = requireArchetypeFixture(
-        compiler.model.product(
-          AutoMovieArchetypeSaloonDoor.create(
-            { ...BUILDING_INPUTS.saloonDoor },
-            seed,
-          ),
-          { type: "dimensions" },
-        ),
-      ).opening!;
-      const label: string = (opening / IN).toFixed(3);
-      if (!openings.has(label)) {
-        const doors = build(
-          AutoMovieArchetypeSaloonDoor.create(
-            { ...BUILDING_INPUTS.saloonDoor },
-            seed,
-          ),
-        );
-        exact(site(doors.model.affordances, "passage").width!, opening, `seed ${seed} opening`);
-        openings.add(label);
-      }
-    }
-    // Swinging Cafe Doors sells these three openings.
-    assert.deepEqual([...openings].sort(), ["30.000", "32.000", "36.000"]);
-    for (const gap of [18 * IN, 24 * IN]) {
-      const doors = build(
-        AutoMovieArchetypeSaloonDoor.create(
-          { ...BUILDING_INPUTS.saloonDoor, gap },
-          4,
-        ),
-      );
-      exact(span(doors.reader, "y")[0], gap, `gap ${gap}`);
-    }
+  test("fills its maker's opening, honours an authored floor gap and reports a negative one", (): void => {
+    const doors = build(
+      AutoMovieArchetypeSaloonDoor.create({ ...BUILDING_INPUTS.saloonDoor, size: "32in", gap: 24 * IN }, 4),
+    );
+    exact(site(doors.model.affordances, "passage").width!, 32 * IN, "opening");
+    exact(span(doors.reader, "y")[0], 24 * IN, "gap");
     const negative = compiler.model.compile(
       AutoMovieArchetypeSaloonDoor.create(
         { ...BUILDING_INPUTS.saloonDoor, gap: -0.01 },

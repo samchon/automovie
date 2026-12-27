@@ -37,7 +37,10 @@ export function blend(
   let dw: number = 0;
   for (let i: number = 0; i < frames.length; ++i) {
     const { rotation: q, position: t }: IAutoMovieRigidTransform = frames[i]!;
-    const dot: number = q.x * side.x + q.y * side.y + q.z * side.z + q.w * side.w;
+    const dot: number = q.x * side.x +
+      q.y * side.y +
+      q.z * side.z +
+      q.w * side.w;
     const w: number = dot < 0 ? -weights[i]! : weights[i]!;
     rx += w * q.x;
     ry += w * q.y;

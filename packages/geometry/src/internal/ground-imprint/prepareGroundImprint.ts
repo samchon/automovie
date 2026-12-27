@@ -99,6 +99,7 @@ export function prepareGroundImprint(
 
   const changed: Set<IImprintColumn> = new Set();
   const prints: AutoMovieGeometryGroundImprint.IPrint[] = [];
+  const bounds: AutoMovieGeometryGroundImprint.IExtent[] = [];
   const sinks: [time: number, sink: number][][] = contacts.map(() => []);
   // Columns on which each body presses now, and how many press on a column.
   const under: Map<number, readonly IImprintColumn[]> = new Map();
@@ -121,7 +122,8 @@ export function prepareGroundImprint(
     if (surface !== null) {
       const spots: IImprintSpot[] = [];
       for (const [x, row] of readLowerSide(surface, spacing))
-        for (const [z, lower] of row) spots.push({ column: columns(x, z), lower });
+        for (const [z, lower] of row)
+          spots.push({ column: columns(x, z), lower });
       if (spots.length === 0)
         warn(
           contact,
@@ -162,7 +164,10 @@ export function prepareGroundImprint(
         const height: number =
           touch === lift
             ? column.height
-            : Math.min(column.height, Math.max(lower + lift, column.ground - depth));
+            : Math.min(
+                column.height,
+                Math.max(lower + lift, column.ground - depth),
+              );
         if (height < column.height) moved.add(column);
         pressed.set(column, (column.height - height) * (1 - compression));
         column.height = height;
@@ -184,12 +189,19 @@ export function prepareGroundImprint(
       moved.add(column);
     if (moved.size === 0) continue;
     let deepest: number = 0;
+    let minX: number = Infinity, maxX: number = -Infinity;
+    let minZ: number = Infinity, maxZ: number = -Infinity;
     for (const column of moved) {
+      minX = Math.min(minX, column.x);
+      maxX = Math.max(maxX, column.x);
+      minZ = Math.min(minZ, column.z);
+      maxZ = Math.max(maxZ, column.z);
       const displacement: number = column.height - column.ground;
       deepest = Math.max(deepest, -displacement);
       column.history.push([time, displacement]);
       changed.add(column);
     }
+    bounds.push({ minX, maxX, minZ, maxZ });
     prints.push({ contact, time, depth: deepest });
   }
 
@@ -198,6 +210,7 @@ export function prepareGroundImprint(
     value: {
       at: readImprintedGround(ground, spacing, changed),
       prints,
+      affected: { spacing, bounds },
       sunk: (contact: number): ((t: number) => number) =>
         readImprintSink(sinks[contact] ?? [], contacts[contact]?.end ?? 0),
     },

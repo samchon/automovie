@@ -81,7 +81,7 @@ function takes(): readonly IStagedCase[] {
         { ...after("way", BEGIN, 0.2), location: here() },
         AutoMovieMotionHandling.pickUp({
           id: "picks", location: here(), from: BEGIN, until: at("way"), support: null, grip: round("right"), arrives: 0.4, loads: 0.2,
-          closes: graspOf({ on: "load" }), holds: null, carry: null, stays: null, stance: UNSTATED,
+          closes: graspOf({ on: "load", radius: 0.018 }), holds: null, carry: null, stays: null, stance: UNSTATED,
         }),
         stays,
       ],
@@ -242,7 +242,7 @@ function round(side: AutoMovieBodySide) {
 
 function picks({ side, holds, carried }: { readonly side: AutoMovieBodySide; readonly holds: IAutoMovieInstantReference | null; readonly carried: IAutoMovieVector3 | null }): IAutoMovieStagingGroup {
   return propAct.takes({
-    id: "picks", from: BEGIN, thing: "load", lies: tableAt.spot(), clear: 0.08, grip: round(side), arrives: 0.4, loads: 0.2, closes: { ...propAct.WHOLE_HAND, side }, holds,
+    id: "picks", from: BEGIN, thing: "load", lies: tableAt.spot(), clear: 0.08, grip: round(side), arrives: 0.4, loads: 0.2, closes: { ...propAct.WHOLE_HAND, side, radius: 0.018 }, holds,
     carry: carried === null ? null : comesTo(onPart("load"), worldAt(carried), 0.55), stays: holds === null ? null : 0,
   });
 }

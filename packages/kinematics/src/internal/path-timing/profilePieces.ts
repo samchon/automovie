@@ -10,7 +10,9 @@ export function profilePieces(
   for (let cell: number = 0; cell < places.length - 1; ++cell) {
     const width: number = places[cell + 1] - places[cell];
     const rate: number = Math.sqrt(squares[cell]);
-    times.push(times[cell] + (2 * width) / (rate + Math.sqrt(squares[cell + 1])));
+    times.push(
+      times[cell] + (2 * width) / (rate + Math.sqrt(squares[cell + 1])),
+    );
     coefficients.push(
       places[cell],
       rate,

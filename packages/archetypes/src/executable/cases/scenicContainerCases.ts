@@ -140,7 +140,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["lid"], align: { z: "max" } },
-          to: { parts: ["plank-2-rear"], align: { z: "min" } },
+          to: { parts: ["plank-rear-2"], align: { z: "min" } },
           along: "z",
         },
         least: 0,

@@ -1,12 +1,7 @@
-import {
-  AutoMovieCompiler,
-  type IAutoMovieCompilerBundle,
-  type IAutoMovieCompilerStorage,
-} from "@automovie/compiler";
+import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
 import { readFile, realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createRequire } from "node:module";
 import * as path from "node:path";
 import type { Plugin } from "vite";
 
@@ -18,11 +13,15 @@ import type { ISourcePositions } from "../source-position/ISourcePositions";
 import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
 import { createSourcePositions } from "../source-position/createSourcePositions";
 import type { IMotionArchive } from "./IMotionArchive";
+import type { IMotionCompiler } from "./IMotionCompiler";
+import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
 import { asksPreparation } from "./asksPreparation";
 import { createCompilerStorage } from "./createCompilerStorage";
-import { loadCompilerBundle } from "./loadCompilerBundle";
+import { createMotionCompiler } from "./createMotionCompiler";
+import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
+import { readPageArchiveLimit } from "./readPageArchiveLimit";
 import { writeMotionPageModule } from "./writeMotionPageModule";
 
 /**
@@ -37,17 +36,31 @@ import { writeMotionPageModule } from "./writeMotionPageModule";
 export function createMotionTrackPlugin(
   root: string,
   port: number,
-  sdkIdentity: () => Promise<string> = createProductionSdkReader(root, "process"),
+  sdkIdentity: () => Promise<string> = createProductionSdkReader(
+    root,
+    "process",
+  ),
 ): Plugin {
   const folder: string = path.resolve(root);
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
-  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
+  const trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
+    root,
+    readPageArchiveLimit(root),
+  );
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(
+    root,
+    trimmer,
+  );
   const sources: Map<string, string> = new Map();
+  const staged: Map<string, string> = new Map();
   const positions: ISourcePositions = createSourcePositions(root);
-  let compiler: AutoMovieCompiler | undefined;
-  let active: IAutoMovieCompilerBundle | undefined;
-  let inputs: string[] = [];
+  const compiler: IMotionCompiler = createMotionCompiler({
+    root,
+    sdkIdentity,
+    storage,
+    production: (entry: string): string => sources.get(entry)!,
+  });
   let closed: boolean = false;
   let revision: number = 0;
   let pending: Promise<undefined> = Promise.resolve(undefined);
@@ -82,12 +95,12 @@ export function createMotionTrackPlugin(
     async closeBundle(): Promise<void> {
       closed = true;
       await pending;
-      compiler?.close();
-      compiler = undefined;
-      active = undefined;
+      compiler.close();
       sources.clear();
+      staged.clear();
       archives.clear();
       addresses.clear();
+      await trimmer.close();
     },
     async load(id: string): Promise<string | null> {
       if (
@@ -120,44 +133,9 @@ export function createMotionTrackPlugin(
           root,
           "esbuild",
         );
-        const filename: string = createRequire(path.join(root, "package.json")).resolve("@automovie/compiler");
-        let watched: string[] = inputs;
-        const refreshed: Awaited<ReturnType<typeof AutoMovieCompiler.refresh>> =
-          await AutoMovieCompiler.refresh(
-            await sdkIdentity(),
-            async (): Promise<Uint8Array> => {
-              const output: Esbuild.BuildResult<{ write: false; metafile: true }> = await esbuild.build({
-                absWorkingDir: root, entryPoints: [filename], bundle: true, write: false,
-                platform: "node", format: "cjs", metafile: true, logLevel: "silent",
-              });
-              watched = Object.keys(output.metafile.inputs).map((
-                file: string,
-              ): string => path.resolve(root, file));
-              return output.outputFiles[0]!.contents;
-            },
-            active,
-          );
-        if (!refreshed.success)
-          throw new Error(JSON.stringify(refreshed.errors), { cause: refreshed.errors });
-        const { bytes, compilerDigest }: IAutoMovieCompilerBundle = refreshed.value;
-        if (bytes !== null) {
-          const SDK: typeof AutoMovieCompiler = loadCompilerBundle(filename, bytes);
-          const next: AutoMovieCompiler = new SDK({
-            identity: (name: string): IAutoMovieCompilerStorage.IIdentity => ({
-              productionDigest: sources.get(name)!,
-              compilerDigest,
-              runtime: process.version,
-              platform: process.platform,
-              architecture: process.arch,
-            }),
-          });
-          compiler?.close();
-          compiler = next;
-        }
-        if (compiler === undefined)
-          throw new Error("The initial compiler bundle was not supplied");
-        active = { ...refreshed.value, bytes: null };
-        inputs = watched;
+        const { program, inputs }: Awaited<ReturnType<IMotionCompiler["identify"]>> =
+          await compiler.identify();
+        if (closed) throw new Error("The motion server has closed");
         for (const input of inputs) this.addWatchFile(input);
         const built: Esbuild.BuildResult<{ write: false; metafile: true }> =
           await esbuild.build({
@@ -175,16 +153,22 @@ export function createMotionTrackPlugin(
               "unsupported-require-call": "error",
             },
           });
+        if (closed) throw new Error("The motion server has closed");
         for (const input of Object.keys(built.metafile.inputs))
           this.addWatchFile(path.resolve(root, input));
         const bundle: string = built.outputFiles[0]!.text;
-        sources.set(entry, hashText(JSON.stringify([entry, bundle])));
         const archive: IMotionArchive = await loadMotionArchive({
-          compiler,
-          program: JSON.stringify([active.compilerDigest, process.version, process.platform, process.arch]),
+          staged,
+          load: async () => {
+            if (closed) throw new Error("The motion server has closed");
+            sources.set(entry, hashText(JSON.stringify([entry, bundle])));
+            return compiler.load();
+          },
+          program,
           storage,
           entry,
           bundle,
+          held: archives,
         });
         const key: string = publishMotionArchive(
           archives,

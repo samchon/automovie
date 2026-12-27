@@ -9,7 +9,10 @@ import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovi
 import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../measure-estimate/estimateHumanMeasures";
+import { humanMassFromBmi } from "../measure-estimate/humanMassFromBmi";
+import { prepareHumanMeasureSystem } from "../measure-estimate/prepareHumanMeasureSystem";
 import { readHumanMeasures } from "../measure-estimate/readHumanMeasures";
+import { readHumanStature } from "../measure-estimate/readHumanStature";
 import { HUMAN_INFERENCE_POLICY_VERSION } from "./HUMAN_INFERENCE_POLICY_VERSION";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
@@ -31,16 +34,19 @@ export function inferHumanBody(
     HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
   const { sex }: IAutoMovieHumanBodyAnatomy = observed;
   const shoulderNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const system = prepareHumanMeasureSystem();
   let known: Partial<Record<HumanMeasureName, number>>;
   if (covariates !== null && sex !== undefined) {
-    const initial: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed } });
-    const stature: number = estimateHumanMeasures(initial, sex).stature.value;
+    const { ageYears }: IAutoMovieHumanSurveyPrior = covariates;
+    const params = { body: { anatomy: observed, ageYears } };
     const mass: number = covariates.type === "mass"
       ? covariates.massKg
-      : (covariates.bmi * stature * stature) / 1e6;
-    known = readHumanMeasures({ body: { anatomy: observed } }, { extra: { mass }, notes: shoulderNotes });
+      : humanMassFromBmi(covariates.bmi, readHumanStature(params, sex));
+    known =
+      readHumanMeasures(params, { extra: { mass }, notes: shoulderNotes, system });
   } else {
-    known = readHumanMeasures({ body: { anatomy: observed } }, { notes: shoulderNotes });
+    known =
+      readHumanMeasures({ body: { anatomy: observed } }, { notes: shoulderNotes });
   }
   if (notes !== undefined) {
     for (const diagnostic of shoulderNotes) {
@@ -57,7 +63,9 @@ export function inferHumanBody(
     }
   }
   const estimates: ReturnType<typeof estimateHumanMeasures> | null =
-    covariates === null || sex === undefined ? null : estimateHumanMeasures(known, sex);
+    covariates === null || sex === undefined
+      ? null
+      : estimateHumanMeasures(known, sex, covariates.ageYears, system);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];
@@ -86,7 +94,9 @@ export function inferHumanBody(
       continue;
     }
     anatomy[key as Site] = value;
-    inferred.push(Object.freeze({ key: key as Site, value, deviationMm: deviation }));
+    inferred.push(
+      Object.freeze({ key: key as Site, value, deviationMm: deviation }),
+    );
   }
 
   // Only independent observations can disprove a trial estimate. Never move

@@ -52,5 +52,10 @@ function rowSlope(
   if (row < 0 || row > count - 2) return 0;
   const from: number = row * stride;
   const to: number = from + stride;
-  return (rows[to + column]! - rows[from + column]!) / (rows[to]! - rows[from]!);
+  return (rows[to +
+    column]! -
+    rows[from +
+    column]!) /
+    (rows[to]! -
+    rows[from]!);
 }

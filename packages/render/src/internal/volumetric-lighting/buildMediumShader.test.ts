@@ -68,8 +68,6 @@ describe("buildMediumShader", (): void => {
     assert.equal(types.get("uShadow2"), "sampler2D");
     assert.equal(types.get("uShadow3"), "samplerCubeShadow");
     assert.equal(types.get("uShadow4"), "samplerCube");
-    assert.match(shader, /float shadow0\(vec3 x\)/u);
-    assert.match(shader, /float shadow3\(vec3 x\)/u);
   });
 
   test("unrolls one term per light, with a cone test only for a spot and a shadow call only for a shadowed light", (): void => {
@@ -82,12 +80,10 @@ describe("buildMediumShader", (): void => {
     assert.doesNotMatch(point, /uCone1/u);
     assert.equal(shader.split("float window(").length, 2);
     assert.doesNotMatch(shader, /float panel\(/u);
-    assert.match(spot, /float visible = 1\.0;/u);
-    assert.match(point, /float visible = shadow1\(x\);/u);
-    assert.match(sun, /vec3 toward = -uDirection2;/u);
-    // A shadow's edge can hide between few samples.
-    assert.match(spot, /int count = 4;/u);
-    assert.match(point, /int count = 64;/u);
+    assert.doesNotMatch(spot, /shadow\d\(/u);
+    assert.match(point, /shadow1\(x\)/u);
+    // A shadow's edge can hide between few samples, so only a shadowed light takes one for each picture sample.
+    assert.deepEqual([spot, point, sun].map((term) => term.includes("uSteps")), [false, true, false]);
   });
 
   test("never indexes a sampler array, which GLSL ES 3.00 allows only with constant expressions", (): void => {

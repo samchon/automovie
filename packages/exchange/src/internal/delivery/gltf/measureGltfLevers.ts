@@ -26,10 +26,16 @@ export function measureGltfLevers(
     readonly path: IAutoMovieNodeChannel["path"];
   }[],
 ): IGltfLevers {
-  const levers: IGltfLevers = { translation: 0, rotation: 0, scale: 0, weights: 0 };
+  const levers: IGltfLevers = {
+    translation: 0,
+    rotation: 0,
+    scale: 0,
+    weights: 0,
+  };
   const moved: Map<number, Set<IAutoMovieNodeChannel["path"]>> = new Map();
   for (const { node, path } of moving) {
-    const paths: Set<IAutoMovieNodeChannel["path"]> = moved.get(node) ?? new Set();
+    const paths: Set<IAutoMovieNodeChannel["path"]> = moved.get(node) ??
+      new Set();
     paths.add(path);
     moved.set(node, paths);
   }
@@ -51,7 +57,11 @@ export function measureGltfLevers(
     let scale: number = frames[node]!.scale;
     if (skin === undefined) carry(frames[node]!, farthest(geometry.positions));
     else {
-      const radii: Float64Array = palette(geometry, skin.inverse, skin.joints.length);
+      const radii: Float64Array = palette(
+        geometry,
+        skin.inverse,
+        skin.joints.length,
+      );
       for (const [slot, joint] of skin.joints.entries()) {
         if (radii[slot]! < 0) continue;
         scale = Math.max(scale, frames[joint]!.scale);
@@ -67,7 +77,8 @@ export function measureGltfLevers(
   function carry(frame: IFrame, radius: number): void {
     const end: number = frame.depth + radius * frame.scale;
     levers.translation = Math.max(levers.translation, frame.shifts);
-    levers.rotation = Math.max(levers.rotation, frame.turns * end - frame.turned);
+    levers.rotation =
+      Math.max(levers.rotation, frame.turns * end - frame.turned);
     levers.scale = Math.max(levers.scale, frame.sizes * end - frame.sized);
   }
 }
@@ -90,7 +101,15 @@ interface IFrame {
   readonly sized: number;
 }
 
-const ORIGIN: IFrame = { depth: 0, scale: 1, shifts: 0, turns: 0, turned: 0, sizes: 0, sized: 0 };
+const ORIGIN: IFrame = {
+  depth: 0,
+  scale: 1,
+  shifts: 0,
+  turns: 0,
+  turned: 0,
+  sizes: 0,
+  sized: 0,
+};
 
 function place(
   { matrix: m, translation: t, scale: s }: IGltfNode,
@@ -130,7 +149,8 @@ function place(
 function farthest(positions: Float32Array): number {
   let radius: number = 0;
   for (let i: number = 0; i < positions.length; i += 3)
-    radius = Math.max(radius, measureLength3(positions[i]!, positions[i + 1]!, positions[i + 2]!));
+    radius =
+      Math.max(radius, measureLength3(positions[i]!, positions[i + 1]!, positions[i + 2]!));
   return radius;
 }
 
@@ -144,11 +164,15 @@ function palette(
   const { indices, weights } = influences!;
   for (const [bank, slots] of indices.entries())
     for (let i: number = 0; i < slots.length; ++i) {
-      if (!(weights[bank]![i]! > 0)) continue;
+      if (weights[bank]![i]! <= 0) continue;
       const slot: number = slots[i]!;
       const v: number = 3 * Math.floor(i / 4);
       const m: number = 16 * slot;
-      const [x, y, z]: [number, number, number] = [positions[v]!, positions[v + 1]!, positions[v + 2]!];
+      const [x, y, z]: [number, number, number] = [
+        positions[v]!,
+        positions[v + 1]!,
+        positions[v + 2]!,
+      ];
       const distance: number = measureLength3(
         inverse[m]! * x + inverse[m + 4]! * y + inverse[m + 8]! * z + inverse[m + 12]!,
         inverse[m + 1]! * x + inverse[m + 5]! * y + inverse[m + 9]! * z + inverse[m + 13]!,
@@ -163,7 +187,10 @@ function palette(
 function morphed({ source, positions, morphs }: IGltfGeometry): number {
   const sums: Float64Array = new Float64Array(positions.length / 3);
   let largest: number = 0;
-  for (const [slot, { indices, positions: delta }] of (source.targets ?? []).entries()) {
+  for (
+    const [slot, { indices, positions: delta }] of
+    (source.targets ?? []).entries()
+  ) {
     if (morphs?.lost.has(slot)) continue;
     for (let i: number = 0; 3 * i < delta.length; ++i) {
       const vertex: number = indices?.[i] ?? i;

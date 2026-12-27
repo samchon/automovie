@@ -57,6 +57,13 @@ export namespace AutoMovieKinematicsPoseSolve {
      */
     readonly guess: IAutoMovieResolvedPose | null;
 
+    /**
+     * The answer that the same statements had here from another `near` or under another mass. Every freedom
+     * begins there instead of at `near` or the guess, which saves rounds. The answer still departs from `near`
+     * as little as it can. Absent, the question was not asked before.
+     */
+    readonly former?: IAutoMovieResolvedPose;
+
     /** Poses at other moments that the statements read, by number of moment. */
     readonly kept: readonly IKept[];
 
@@ -205,6 +212,12 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Seconds between it and this moment. */
     readonly over: number;
+
+    /** The solved pose on the opposite side and the seconds to it, when both bound the joints. */
+    readonly other?: Pick<IReach, "from" | "over">;
+
+    /** Limit joint travel alone when the root follows a separate movement. */
+    readonly jointsOnly?: boolean;
   }
 
   /** Bounds of rates, in the order of the unknowns of the part. */
@@ -237,10 +250,11 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly rounds: number;
 
     /**
-     * Why it stopped. `settled`: no further step improves any wish. `rounds`: the
-     * rounds were used up, so no miss in it is proven and none is a success.
+     * Why it stopped. `settled`: no further step improves any wish. `stalled`: the slopes
+     * still promise to improve a wish, but no step did it. `rounds`: the rounds were used
+     * up. After the last two no miss in it is proven and none is a success.
      */
-    readonly stopped: "settled" | "rounds";
+    readonly stopped: "settled" | "stalled" | "rounds";
 
     /**
      * Whether it is also the easiest near where the solve started, among those that serve
@@ -249,6 +263,22 @@ export namespace AutoMovieKinematicsPoseSolve {
      * the statements true.
      */
     readonly eased: boolean;
+
+    /**
+     * Statements whose place the rates let go, because a stretched chain has no slope towards it.
+     * How fast such a chain bends is seen only at another moment. Absent for none.
+     */
+    readonly yields?: Int32Array;
+
+    /** Joint rates that may change independently without disturbing a rate row, in cost order. Absent for none. */
+    readonly freeRates?: Int32Array;
+
+    /**
+     * Simultaneous changes of joint rates must leave each of these sums unchanged.
+     * Terms give the unknown and its coefficient per degree or metre per second.
+     * Only listed columns can move together. Absent where no joint pair can move.
+     */
+    readonly rateTies?: readonly (readonly (readonly [number, number])[])[];
   }
 
   /** What one statement got. */
@@ -264,6 +294,9 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** The direction or value, as the report names it, or `null` for the whole. */
     readonly part: string | null;
+
+    /** True when the lower bound applies to several directions together, never to this one alone. */
+    readonly together?: true;
 
     /** The outcome, measured again on the returned pose. */
     readonly outcome: IAutoMovieStagingOutcome;
@@ -308,5 +341,14 @@ export namespace AutoMovieKinematicsPoseSolve {
     props: IProps,
   ): IAutoMovieStagingResult<ISolved, ISolved> {
     return solvePose(props);
+  }
+
+  /**
+   * Serve one play. Only a caller that keeps both questions and answers immutable
+   * for the play can share the last pose with a rate question at the same scene.
+   * A direct caller may change even a typed array in place between questions.
+   */
+  export function bind(options?: { readonly kept: boolean }): typeof solve {
+    return options?.kept ? solvePose.prepare() : solve;
   }
 }

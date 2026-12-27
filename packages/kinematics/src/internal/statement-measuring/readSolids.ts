@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieResolvedFrameFixed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedFrameFixed } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
@@ -13,6 +10,9 @@ import type { IMovedFrame } from "./IMovedFrame";
 import type { ISolidGap } from "./ISolidGap";
 import { bodyOfSolid } from "./bodyOfSolid";
 import { moveFrameColumns } from "./moveFrameColumns";
+import { prepareSolidReader } from "./prepareSolidReader";
+import { projectGap } from "./projectGap";
+import { relativeColumns } from "./relativeColumns";
 
 /**
  * Read some pairs of solids at one pose with the change of each distance.
@@ -25,21 +25,18 @@ import { moveFrameColumns } from "./moveFrameColumns";
  * @param near Metres beside its gap beyond which a pair is only bounded, or `null` when every
  *   distance is wanted.
  * @param skipped The number of already answered valid pairs before each request in the full list.
+ * @param readMoves The same link columns that bound the step of this pose.
  */
 export function readSolids(
   scene: IMeasuringScene,
-  { bodies, first, pairs }: AutoMovieKinematicsStatementMeasuring.ISolids,
+  solids: AutoMovieKinematicsStatementMeasuring.ISolids,
   numbers: readonly number[],
   near: number | null,
   findings: StagedFinding[],
   skipped?: readonly number[],
+  readMoves?: Parameters<typeof moveFrameColumns>[2],
 ): readonly ISolidGap[] {
-  const places: Float64Array = new Float64Array(7 * bodies.links.length);
-  for (let body: number = 0; body < first.length; ++body) {
-    const start: number = first[body]!;
-    const swept = scene.placing.links[body];
-    if (start >= 0 && swept) places.set(swept.frames, 7 * start);
-  }
+  const { bodies, first, pairs } = solids;
   // A partial sweep has no pose beyond its last complete link. The unused
   // zeros in the placement buffer must never reach a distance calculation.
   const missing = new Map<number, readonly StagedFinding[]>();
@@ -104,29 +101,51 @@ export function readSolids(
   }
   if (valid.length === 0) return [];
 
-  // Deduplicate identical directed `(type, a, b, gap)` clearance reads and scatter results and findings in original order.
-  const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = [];
-  const keyToUnique: Map<string, number> = new Map();
-  const placedToUnique: Int32Array = new Int32Array(valid.length);
-  const firstIndexOfUnique: number[] = [];
-  for (let i: number = 0; i < valid.length; ++i) {
-    const p = pairs[valid[i]!]!.pair;
-    const key: string = `${p.type}:${p.a}:${p.b}:${Object.is(p.gap, -0) ? "-0" : p.gap}`;
-    let u: number | undefined = keyToUnique.get(key);
-    if (u === undefined) {
-      u = uniquePairs.length;
-      keyToUnique.set(key, u);
-      uniquePairs.push(p);
-      firstIndexOfUnique.push(i);
-    }
-    placedToUnique[i] = u;
+  const shared = scene.clearance?.solids === solids
+    ? scene.clearance.reader()
+    : undefined;
+  const reader = shared ?? prepareSolidReader(solids, valid);
+  // Reserve the selected slots here so a reader copies only those poses.
+  const places = new Float64Array(reader.width);
+  for (let body = 0; body < first.length; ++body) {
+    const start = first[body]!;
+    const swept = scene.placing.links[body];
+    if (start >= 0 && swept) places.set(swept.frames, 7 * start);
   }
-  const clearanceResult = AutoMoviePhysicsClearanceReading.read({
-    bodies,
-    places,
-    pairs: uniquePairs,
-    ...(near === null ? {} : { near }),
-  });
+  // Compact only the requested pairs. Physics numbers diagnostics in selection order.
+  const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = shared
+    ? []
+    : reader.distinct;
+  const placedToUnique = new Int32Array(valid.length);
+  const firstIndexOfUnique: number[] = [];
+  const selection: number[] = [];
+  const selected = shared ? new Map<number, number>() : null;
+  for (const [i, number] of valid.entries()) {
+    if (!selected) {
+      const index = reader.numbers[i]!;
+      placedToUnique[i] = index;
+      if (index === firstIndexOfUnique.length) firstIndexOfUnique.push(i);
+      continue;
+    }
+    const key = reader.numbers[number]!;
+    let index = selected.get(key);
+    if (index === undefined) {
+      index = selection.length;
+      selected.set(key, index);
+      selection.push(key);
+      firstIndexOfUnique.push(i);
+      uniquePairs.push(pairs[number]!.pair);
+    }
+    placedToUnique[i] = index;
+  }
+  const clearanceResult = reader.read
+    ? reader.read(places, near ?? undefined, shared ? selection : undefined)
+    : AutoMoviePhysicsClearanceReading.read({
+        bodies,
+        places,
+        pairs: uniquePairs,
+        ...(near === null ? {} : { near }),
+      });
   const start: number = findings.length;
   let readUnique: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[];
   if (uniquePairs.length === valid.length) {
@@ -136,7 +155,7 @@ export function readSolids(
     replayClearanceFindings(
       clearanceResult,
       bodies.links,
-      places.length,
+      7 * bodies.links.length,
       uniquePairs,
       placedToUnique,
       firstIndexOfUnique,
@@ -147,7 +166,7 @@ export function readSolids(
   // too, so they count in the original indices even though Physics skipped them.
   if (original !== undefined)
     for (let i = start; i < findings.length; ++i) {
-        const finding: StagedFinding = findings[i]!;
+      const finding: StagedFinding = findings[i]!;
       const [name, index] = finding.segments;
       if (name === "pairs" && typeof index === "number")
         findings[i] = remapPairFinding(finding, index, original[index]!);
@@ -174,6 +193,7 @@ export function readSolids(
       const statement: number | null = pairs[valid[index]!]!.statement;
       if (
         statement === null ||
+        uniquePairs[u]!.type === "inside" ||
         !upperOnly.has(statement) ||
         !(reading.distance >= -Infinity)
       ) {
@@ -218,7 +238,7 @@ export function readSolids(
     };
     const ownFindings: StagedFinding[] = [];
     const there: IMovedFrame | null = takeStaged(
-      moveFrameColumns(scene, frame),
+      moveFrameColumns(scene, frame, readMoves),
       ownFindings,
     );
     const entry = {
@@ -229,45 +249,11 @@ export function readSolids(
     return entry;
   };
   const count: number = scene.width + 1;
-  const r1: number = count;
-  const r2: number = 2 * count;
-  const r3: number = 3 * count;
-  const r4: number = 4 * count;
-  const r5: number = 5 * count;
   let sharedZeroChange: Float64Array | null = null;
   const uniqueGaps: {
     readonly gap: Omit<ISolidGap, "pair"> | null;
     readonly findings: readonly StagedFinding[];
   }[] = new Array(uniquePairs.length);
-  const add = (
-    change: Float64Array,
-    { at, columns }: IMovedFrame,
-    point: IAutoMovieVector3,
-    nx: number,
-    ny: number,
-    nz: number,
-    sign: 1 | -1,
-  ): void => {
-    const x: number = point.x - at.position.x;
-    const y: number = point.y - at.position.y;
-    const z: number = point.z - at.position.z;
-    const p0: number = sign * nx;
-    const p1: number = sign * ny;
-    const p2: number = sign * nz;
-    const p3: number = sign * (y * nz - z * ny);
-    const p4: number = sign * (z * nx - x * nz);
-    const p5: number = sign * (x * ny - y * nx);
-    for (let column: number = 0; column < count; ++column) {
-      let acc: number = change[column]!;
-      acc += p0 * columns[column]!;
-      acc += p1 * columns[r1 + column]!;
-      acc += p2 * columns[r2 + column]!;
-      acc += p3 * columns[r3 + column]!;
-      acc += p4 * columns[r4 + column]!;
-      acc += p5 * columns[r5 + column]!;
-      change[column] = acc;
-    }
-  };
   for (let u: number = 0; u < uniquePairs.length; ++u) {
     const reading = readUnique[u];
     if (reading === null || reading === undefined) {
@@ -307,8 +293,28 @@ export function readSolids(
       continue;
     }
     const change: Float64Array = new Float64Array(count);
-    add(change, bEntry.value, pointB, normal.x, normal.y, normal.z, 1);
-    add(change, aEntry.value, pointA, normal.x, normal.y, normal.z, -1);
+    const a: IMovedFrame = aEntry.value;
+    const b: IMovedFrame = bEntry.value;
+    const relative = relativeColumns(a, b);
+    const indices: readonly number[] | null = relative?.indices ?? null;
+    projectGap(
+      change,
+      relative?.b ?? b.columns,
+      indices,
+      b.at.position,
+      pointB,
+      normal,
+      1,
+    );
+    projectGap(
+      change,
+      relative?.a ?? a.columns,
+      indices,
+      a.at.position,
+      pointA,
+      normal,
+      -1,
+    );
     uniqueGaps[u] = {
       gap: {
         distance,
@@ -324,7 +330,13 @@ export function readSolids(
     const entry = uniqueGaps[placedToUnique[index]!]!;
     if (entry.findings.length > 0) findings.push(...entry.findings);
     if (entry.gap === null) continue;
-    out.push({ pair: valid[index]!, ...entry.gap });
+    const pair = valid[index]!;
+    const request = pairs[pair]!.pair;
+    out.push(
+      request.type === "inside"
+        ? { pair, ...entry.gap, inner: request.a }
+        : { pair, ...entry.gap },
+    );
   }
   return out;
 }
@@ -372,7 +384,11 @@ function replayClearanceFindings(
     for (let i: number = 0; i < result.errors.length; ++i) {
       const finding = result.errors[i]!;
       const head = finding.segments[0];
-      if (head === "near" || (head === "places" && finding.segments.length === 1)) {
+      if (
+        head === "near" ||
+        (head === "places" &&
+        finding.segments.length === 1)
+      ) {
         findings.push(finding);
         continue;
       }

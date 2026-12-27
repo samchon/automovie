@@ -71,8 +71,9 @@ export namespace goesAlong {
   }
 
   /** Seconds that a walk takes. */
-  export function lasts(walk: Pick<IWalk, "steps" | "seconds" | "paces">): number {
-    return walkHelpers.lasts({ steps: stepsOf({ ...walk, step: 0 }), seconds: walk.seconds, still: 0 });
+  export function lasts({ steps, seconds, paces = [] }: Pick<IWalk, "steps" | "seconds" | "paces">): number {
+    const { LOAD, SHARED } = walkHelpers;
+    return Array.from({ length: steps }, (_, index) => (paces[index] ?? seconds) * (index === 0 ? 1 - SHARED : 1)).reduce((sum, own) => sum + own, LOAD);
   }
 }
 

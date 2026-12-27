@@ -29,6 +29,24 @@ describe("freezeViewerTransport", (): void => {
     assert.equal(driven.state.snapshot.seconds, 1.5);
   });
 
+  test("holds nothing when the sound cannot be silenced for it", async (): Promise<void> => {
+    let refuses: boolean = false;
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      audio: {
+        play: async (): Promise<void> => {},
+        pause: (): void => { if (refuses) throw new Error("no silence"); },
+      },
+    });
+    await playViewerTransport(driven.state);
+    refuses = true;
+    assert.throws((): unknown => freezeViewerTransport(driven.state), /no silence/u);
+    assert.equal(driven.state.snapshot.playing, false);
+    refuses = false;
+    // Nobody got a release, so a later start must not wait for one.
+    await playViewerTransport(driven.state);
+    assert.equal(driven.state.snapshot.playing, true);
+  });
+
   test("resumes only what played, and only when every release asks for it", async (): Promise<void> => {
     const stopped: IDrivenViewerTransport = driveViewerTransport();
     freezeViewerTransport(stopped.state)(true);

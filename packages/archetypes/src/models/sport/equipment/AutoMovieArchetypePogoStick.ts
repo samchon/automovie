@@ -4,10 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { POGO_STICK_COLORS } from "../../../internal/pogo-stick/POGO_STICK_COLORS";
+import { POGO_STICK_DRESS } from "../../../internal/pogo-stick/POGO_STICK_DRESS";
+import{ POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
 import { POGO_STICK_UNITS } from "../../../internal/pogo-stick/POGO_STICK_UNITS";
 import { createPogoStickArchetype } from "../../../internal/pogo-stick/createPogoStickArchetype";
-import { POGO_STICK_COLORS } from "../../../internal/pogo-stick/POGO_STICK_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pogo stick whose tip slides against its spring. */
 export namespace AutoMovieArchetypePogoStick {
@@ -20,6 +23,8 @@ export namespace AutoMovieArchetypePogoStick {
    * on the ground. The rider faces `+Z`. The barrel hides its spring at every
    * place of the slide, so the spring is no part.
    *
+   * Use `detail: "high"` for rubber grips, ribbed footrests and a rubber foot with a tread.
+   *
    * @param params Source location, optional scene ID and the measurements.
    * @param seed Compiler seed recorded with the draw.
    * @returns A model declaration for the compiler.
@@ -31,7 +36,12 @@ export namespace AutoMovieArchetypePogoStick {
     AutoMovieArchetypePogoStick.Affordance,
     AutoMovieArchetypePogoStick.Dimension
   > {
-    return createPogoStickArchetype(params, seed);
+    const { detail, ...stick } = params;
+    return dressModel(
+      createPogoStickArchetype(stick, seed),
+      detail,
+      POGO_STICK_DRESS,
+    );
   }
 
   /**
@@ -99,7 +109,8 @@ export namespace AutoMovieArchetypePogoStick {
   export interface IParams
     extends
       Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
-      Partial<Record<"boreDiameter" | "gripLength", number>> {
+      Partial<Record<"boreDiameter" | "gripLength", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

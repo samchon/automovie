@@ -54,7 +54,8 @@ export function declareJointedBuild<D extends string, Id extends string>(
     y: share(y),
     z: share(z),
   });
-  const colorOf = ({ color }: IJointedBuild.IPart): string => colors[color] ?? color;
+  const colorOf = ({ color }: IJointedBuild.IPart): string => colors[color] ??
+    color;
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
   const fits: Node<IAutoMovieModelFit, D>[] = [];
@@ -66,37 +67,45 @@ export function declareJointedBuild<D extends string, Id extends string>(
     readonly side: 1 | -1 | 0;
     readonly depth: number;
   }[] = [];
-  const consecutive = new Set<string>();
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   const contacts: ILeggedContact<D>[] = [];
   const carrier = jointedCarrier(build);
-  /** The bodies fixed to what a joint carries. */
-  const ridersOf = (joint: string): string[] =>
-    build.bodies.flatMap((body) =>
-      body.joint === undefined
-        ? jointedCopies(body)
-            .filter(({ prefix }) => carrier(body, prefix) === joint)
-            .map(({ prefix }) => `${prefix}${body.id}`)
-        : [],
-    );
+  const riders = new Map<string, string[]>();
+  for (const body of build.bodies)
+    if (body.joint === undefined && body.rides !== undefined)
+      for (const { prefix } of jointedCopies(body)) {
+        const joint = carrier(body, prefix);
+        if (joint === null || joint === undefined) continue;
+        const names = riders.get(joint);
+        const id = `${prefix}${body.id}`;
+        if (names === undefined) riders.set(joint, [id]);
+        else names.push(id);
+      }
+  const ridersOf = (joint: string): readonly string[] => riders.get(joint) ??
+    [];
 
   for (const body of build.bodies)
     for (const { sign, prefix } of jointedCopies(body)) {
       const id = `${prefix}${body.id}`;
       const { shape, joint } = body;
       const rides = carrier(body, prefix) ?? null;
-      const link: string | null = joint === undefined ? rides : `${prefix}${joint.id}`;
+      const link: string | null = joint === undefined
+        ? rides
+        : `${prefix}${joint.id}`;
       const side: 1 | -1 | 0 = body.paired ? (sign > 0 ? 1 : -1) : 0;
       if (shape.type === "rod") {
         parts.push(
-          rodPart<D>(
-            id,
-            share(shape.radius),
-            offset(shape.from, sign),
-            offset(shape.to, sign),
-            colorOf(body),
-            true,
-          ),
+          {
+            ...rodPart<D>(
+              id,
+              share(shape.radius),
+              offset(shape.from, sign),
+              offset(shape.to, sign),
+              colorOf(body),
+              true,
+            ),
+            roughness: 0.8,
+          },
         );
         members.push({
           id,
@@ -109,6 +118,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
       } else if (shape.type === "turned") {
         parts.push({
           id,
+          roughness: 0.8,
           color: colorOf(body),
           shape: {
             type: "ring",
@@ -136,6 +146,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
         const [x, y, z] = shape.radii;
         parts.push({
           id,
+          roughness: 0.8,
           color: colorOf(body),
           shape: {
             type: "ellipsoid",
@@ -214,9 +225,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
       const limbSide: 1 | -1 | 0 = limb.paired ? (sign > 0 ? 1 : -1) : 0;
       bones.forEach(({ part, joint, from, to, limits }, index) => {
         const boneRides: string | null =
-          index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null;
+          index > 0 ? bones[index - 1]!.joint : (carrier(limb, prefix) ?? null);
         parts.push({
           id: part,
+          roughness: 0.8,
           color: colorOf(limb),
           shape: {
             type: "strut",
@@ -240,8 +252,6 @@ export function declareJointedBuild<D extends string, Id extends string>(
         if (index > 0) {
           const previous: string = bones[index - 1]!.part;
           fits.push({ parts: [previous, part], depth: share(2 * limb.radius) });
-          consecutive.add(`${previous}|${part}`);
-          consecutive.add(`${part}|${previous}`);
         }
         joints.push({
           ...limitsOf(limits, sign),
@@ -273,9 +283,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
   // on a bone's joint, or bodies sharing a link / parent-child body joint).
   for (let i = 0; i < members.length; i++) {
     const a = members[i]!;
+    // Bodies precede every limb. Only neighbouring bones fit limb to limb.
+    if (a.kind !== "body") break;
     for (let j = i + 1; j < members.length; j++) {
       const b = members[j]!;
-      if (consecutive.has(`${a.id}|${b.id}`)) continue;
       if (!isStructuralAttachment(a, b)) continue;
       fits.push({ parts: [a.id, b.id], depth: share(a.depth + b.depth) });
     }
@@ -288,7 +299,9 @@ export function declareJointedBuild<D extends string, Id extends string>(
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
     // Such an animal also walks up walls, so its feet follow its body and not its weight.
     rig: stateLeggedRig<D>({
-      root: build.root, contacts, joints, sites: [], feet: contacts.map(({ id }) => id), hangs: false,
+      root: build.root, contacts, joints, sites: [], feet: contacts.map((
+        { id },
+      ) => id), hangs: false,
       paired: pairsOf(build),
       turned: build.bodies.flatMap(({ joint, paired }) =>
         joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),
@@ -297,7 +310,9 @@ export function declareJointedBuild<D extends string, Id extends string>(
 }
 
 /** Each joint and foot of a left copy with that of the right copy. */
-function pairsOf(build: IJointedBuild): (readonly [left: string, right: string])[] {
+function pairsOf(
+  build: IJointedBuild,
+): (readonly [left: string, right: string])[] {
   return [
     ...build.bodies.flatMap(({ paired, joint }) =>
       paired && joint !== undefined ? [joint.id] : []),

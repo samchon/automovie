@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -68,6 +69,7 @@ export function createMatchbox(
       depth: wall,
     },
     color: painted.tray,
+    roughness: SURFACE_ROUGHNESS.bareCard,
   });
   const strip = (name: string): Node<IAutoMovieModelElement> => ({
     id: name,
@@ -78,6 +80,7 @@ export function createMatchbox(
       depth: strike,
     },
     color: painted.strike,
+    roughness: SURFACE_ROUGHNESS.strikingSurface,
   });
   const seat = (name: string, z: Value): Node<IAutoMovieModelConnection> => ({
     parent: { part: null, offset: { z } },
@@ -176,6 +179,7 @@ export function createMatchbox(
           depth: length,
         },
         color: painted.sleeve,
+        roughness: SURFACE_ROUGHNESS.printedCard,
       },
       {
         id: "trayBody",
@@ -194,6 +198,7 @@ export function createMatchbox(
           depth: innerLength,
         },
         color: painted.tray,
+        roughness: SURFACE_ROUGHNESS.bareCard,
       },
       end("trayFront"),
       end("trayBack"),

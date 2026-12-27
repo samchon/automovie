@@ -13,10 +13,23 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareSpokedWheel } from "../vehicle-structures/declareSpokedWheel";
 import type { ShipFittings } from "./ShipFittings";
 
+/**
+ * What turns a ship: a wheel on a pedestal whose turn the rudder astern follows,
+ * or a steering oar over the starboard quarter, turned by its
+ * tiller.
+ */
+export function declareShipHelm(
+  oared: boolean,
+  colors: Colors,
+  build: Build,
+): ShipFittings {
+  return oared ? steeringOar(colors, build) : wheelAndRudder(colors, build);
+}
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Build = AutoMovieArchetypeScenicShip.IBuild;
+
 type Colors = Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>;
 
 /** The finishes of the helm's wood and iron. */
@@ -26,19 +39,13 @@ const finishesOf = ({ helm, metal }: Colors) =>
     iron: { color: metal, surface: "steel" },
   }) as const;
 
-/**
- * What turns a ship: a wheel on a pedestal whose turn the rudder astern follows,
- * or a steering oar over the starboard quarter, turned by its
- * tiller.
- */
-export function declareShipHelm(oared: boolean, colors: Colors, build: Build): ShipFittings {
-  return oared ? steeringOar(colors, build) : wheelAndRudder(colors, build);
-}
-
 const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
 
 /** The helm's standing area, facing ahead. */
-function stand(x: Expr, area: Build["stand"]): NonNullable<ShipFittings["sites"]>[number] {
+function stand(
+  x: Expr,
+  area: Build["stand"],
+): NonNullable<ShipFittings["sites"]>[number] {
   return {
     id: "helm",
     at: { part: null, offset: { x, y: own("freeboard"), z: own("helmAt") } },
@@ -54,7 +61,10 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
   const hub: Expr = sum<Dimension>(deck, own("helmHeight"));
   const stock: Expr = own("rudderStock");
   const behind: Expr = scaled<Dimension>(-0.5, own("length"));
-  const axis: Expr = difference<Dimension>(behind, sum<Dimension>(stock, rudder.gap));
+  const axis: Expr = difference<Dimension>(
+    behind,
+    sum<Dimension>(stock, rudder.gap),
+  );
   const below: Expr = scaled<Dimension>(-1, own("draft"));
   const face: Expr = difference<Dimension>(
     sum<Dimension>(own("helmAt"), own("helmAhead")),
@@ -180,7 +190,10 @@ function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
   };
 }
 
-function steeringOar(colors: Colors, { steeringOar: oar, rudder, stand: area }: Build): ShipFittings {
+function steeringOar(
+  colors: Colors,
+  { steeringOar: oar, rudder, stand: area }: Build,
+): ShipFittings {
   const { wood, iron } = finishesOf(colors);
   const deck: Expr = own("freeboard");
   const side: Expr = scaled<Dimension>(0.5, own("beam"));

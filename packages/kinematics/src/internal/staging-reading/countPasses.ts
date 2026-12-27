@@ -5,8 +5,7 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
-import { isUnsurePass } from "./isUnsurePass";
-import { leastDistances } from "./leastDistances";
+import { prepareBounds } from "./prepareBounds";
 import { readNumber } from "./readNumber";
 
 /**
@@ -19,8 +18,9 @@ export function countPasses(
   reading: IReading,
   entry: IReadingEntry,
   { from, period: { least } }: IAutoMovieStagingCycle,
+  distances = prepareBounds(reading),
 ): number | null {
-  const { report, moments, entries } = reading;
+  const { report } = reading;
   const { segments, node } = entry;
   if (least === undefined) {
     Reading.addFinding(report, {
@@ -37,11 +37,7 @@ export function countPasses(
   const until: number = findStop(reading, entry);
   const begin: number = findMoment(reading, entry, from, [...segments, "from"]);
   // What only a later pass asks for says nothing about the time, because that pass may never run.
-  const durations = reading.durations.filter((
-    { from: first, to: last, statement },
-  ): boolean =>
-    isUnsurePass(entries, statement) === false && isUnsurePass(entries, moments[first]!.statement) === false && isUnsurePass(entries, moments[last]!.statement) === false);
-  const greatest: number = -leastDistances(moments, durations, until)[begin]!;
+  const greatest: number = -distances(until)[begin]!;
   if (greatest === Infinity) {
     Reading.addFinding(report, {
       kind: "missing",

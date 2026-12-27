@@ -5,10 +5,6 @@ import { projected } from "../authored-measures/projected";
 import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
 import { MAIL_THICKNESS } from "./MAIL_THICKNESS";
 
-type Laws = NonNullable<
-  IAutoMovieModelDraw<AutoMovieArchetypeArmour.Dimension>["laws"]
->;
-
 /** How the sizes of a form follow from its record, or from the wearer it is fitted to. */
 export function armourLaws(
   form: AutoMovieArchetypeArmour.IForm,
@@ -73,6 +69,10 @@ export function armourLaws(
     }
   }
 }
+
+type Laws = NonNullable<
+  IAutoMovieModelDraw<AutoMovieArchetypeArmour.Dimension>["laws"]
+>;
 
 const WALL = { dimension: "thickness" } as const;
 

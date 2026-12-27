@@ -1,20 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-/** A value that a way may miss by some distance. */
-interface IRounded {
-  /** Its parameter. */
-  readonly at: number;
-
-  /** One number for each component. */
-  readonly value: readonly number[];
-
-  /** The first derivative there, or `null` when it is free. */
-  readonly slope: readonly number[] | null;
-
-  /** Greatest distance from the value. With 0 it is met. */
-  readonly round: number;
-}
-
 /**
  * Move points within their rounds so that the smooth curve through them bends less.
  *
@@ -35,19 +20,30 @@ export function roundPoints(
   if (points.length < 3 || points.every(({ round }) => round === 0))
     return points.map(({ value }) => value);
   const distance = (a: readonly number[], b: readonly number[]): number =>
-    Math.sqrt(a.reduce((sum, one, c) => sum + (one - b[c]!) ** 2, 0));
-  const weights: readonly number[] = points.map(({ at, value, round }, index) => {
-    const [former, next] = [points[index - 1], points[index + 1]];
-    if (round === 0 || !former || !next) return 0;
-    const [before, after]: readonly [number, number] = [at - former.at, next.at - at];
-    const share: number = before / (before + after);
-    const pulled: number = distance(
-      value,
-      former.value.map((one, c) => one + share * (next.value[c]! - one)),
+    Math.sqrt(
+      a.reduce((sum, one, c) => {
+        const delta = one - b[c]!;
+        return sum + delta * delta;
+      }, 0),
     );
-    const stiffness: number = (3 * (before + after)) / (before * after) ** 2;
-    return stiffness * Math.max(0, pulled / round - 1);
-  });
+  const weights: readonly number[] = points.map(
+    ({ at, value, round }, index) => {
+      const [former, next] = [points[index - 1], points[index + 1]];
+      if (round === 0 || !former || !next) return 0;
+      const [before, after]: readonly [number, number] = [
+        at - former.at,
+        next.at - at,
+      ];
+      const share: number = before / (before + after);
+      const pulled: number = distance(
+        value,
+        former.value.map((one, c) => one + share * (next.value[c]! - one)),
+      );
+      const product = before * after;
+      const stiffness: number = (3 * (before + after)) / (product * product);
+      return stiffness * Math.max(0, pulled / round - 1);
+    },
+  );
   return solveBending(points, weights).map((moved, index) => {
     const { value, round } = points[index]!;
     const off: number = distance(moved, value);
@@ -55,6 +51,21 @@ export function roundPoints(
       ? moved
       : value.map((one, c) => one + ((moved[c]! - one) * round) / off);
   });
+}
+
+/** A value that a way may miss by some distance. */
+interface IRounded {
+  /** Its parameter. */
+  readonly at: number;
+
+  /** One number for each component. */
+  readonly value: readonly number[];
+
+  /** The first derivative there, or `null` when it is free. */
+  readonly slope: readonly number[] | null;
+
+  /** Greatest distance from the value. With 0 it is met. */
+  readonly round: number;
 }
 
 /**
@@ -78,7 +89,7 @@ function solveBending(
       ? 0
       : 1 / (points[index + 1]!.at - at);
     const weight: number = weights[index]!;
-    const cross: number = 6 * (after ** 2 - before ** 2);
+    const cross: number = 6 * ((after * after) - (before * before));
     const [fixed, held]: readonly [boolean, boolean] = [
       round === 0,
       slope !== null,
@@ -93,14 +104,14 @@ function solveBending(
     ];
     const back: readonly number[] = [
       fixed ? 0 : -12 * AutoMovieGeometryMath.pow(before, 3),
-      fixed ? 0 : -6 * before ** 2,
-      held ? 0 : 6 * before ** 2,
+      fixed ? 0 : -6 * (before * before),
+      held ? 0 : 6 * (before * before),
       held ? 0 : 2 * before,
     ];
     const ahead: readonly number[] = [
       fixed ? 0 : -12 * AutoMovieGeometryMath.pow(after, 3),
-      fixed ? 0 : 6 * after ** 2,
-      held ? 0 : -6 * after ** 2,
+      fixed ? 0 : 6 * (after * after),
+      held ? 0 : -6 * (after * after),
       held ? 0 : 2 * after,
     ];
     const former: number = 4 * (index - 1);

@@ -23,13 +23,18 @@ export function bendIndex(
   if (feature !== undefined)
     return typeof feature === "number" ? feature : placed.element.features![feature]!;
   const { translation, rotation } = invertFrame(placed.frame);
-  const own: IAutoMovieVector3 = preparePoint({ position: translation, rotation })(point);
+  const own: IAutoMovieVector3 = preparePoint({ position: translation, rotation })(
+    point,
+  );
   let best: number = 0;
   let least: number = Infinity;
   for (const [i, { from, to }] of bend.spans.entries()) {
     const way: IAutoMovieVector3 = subtract(to, from);
     const whole: number = dot(way, way);
-    const share: number = Math.max(0, Math.min(1, dot(subtract(own, from), way) / whole));
+    const share: number = Math.max(
+      0,
+      Math.min(1, dot(subtract(own, from), way) / whole),
+    );
     const off: IAutoMovieVector3 = subtract(own, addScaled(from, way, share));
     const gap: number = length(off);
     // Both sides of a boundary are equally near but for rounding.

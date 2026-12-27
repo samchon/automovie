@@ -31,13 +31,22 @@ export function drawRigSolid(
     return { type: "primitive", shape: { type: solid.kind, radius: solid.radius, height: 2 * solid.halfLength } };
   if (solid.kind === "box") {
     const { x, y, z }: IAutoMovieVector3 = solid.halfExtents;
-    return { type: "primitive", shape: { type: "box", width: 2 * x, height: 2 * y, depth: 2 * z } };
+    return {
+      type: "primitive",
+      shape: { type: "box", width: 2 * x, height: 2 * y, depth: 2 * z },
+    };
   }
   if (solid.kind === "terrain") {
     const { rule, boundary, holes } = solid.ground;
-    const drawn = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
-      id: solid.id, kind: "ground", polygon: lay(boundary), holes: holes.map(lay), height: rule,
-    });
+    const drawn = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface(
+      {
+        id: solid.id,
+        kind: "ground",
+        polygon: lay(boundary),
+        holes: holes.map(lay),
+        height: rule,
+      },
+    );
     if (!drawn.success) drawn.errors.forEach(tell);
     return drawn.value === null
       ? null
@@ -49,14 +58,21 @@ export function drawRigSolid(
     for (const corner of solid.indices)
       positions.push(...solid.positions.subarray(3 * corner, 3 * corner + 3));
   else
-    for (const { loop } of (solid.hull ?? AutoMovieGeometryPhysicalHullFaces.build(solid.points, false)).faces)
+    for (
+      const { loop } of
+      (solid.hull ??
+      AutoMovieGeometryPhysicalHullFaces.build(solid.points, false)).faces
+    )
       for (let i: number = 1; i + 1 < loop.length; ++i)
         for (const { x, y, z } of [loop[0]!, loop[i]!, loop[i + 1]!])
           positions.push(x, y, z);
   if (positions.length === 0) {
     tell({
-      domain: "geometry", kind: "mesh", severity: "error",
-      path: `$input.rig.links[].solids["${solid.id}"]`, value: solid.id,
+      domain: "geometry",
+      kind: "mesh",
+      severity: "error",
+      path: `$input.rig.links[].solids["${solid.id}"]`,
+      value: solid.id,
       expected: "A solid with a surface",
       reason: `The solid "${solid.id}" has no face, so it is left out of the picture.`,
       fix: "Give points that do not all lie in one plane, or a mesh with triangles.",
@@ -64,7 +80,10 @@ export function drawRigSolid(
     return null;
   }
   // Without shared corners, the normals that are derived from them are those of the faces.
-  return { type: "mesh", mesh: { positions, normals: null, uvs: null, indices: null, skin: null } };
+  return {
+    type: "mesh",
+    mesh: { positions, normals: null, uvs: null, indices: null, skin: null },
+  };
 }
 
 function lay(

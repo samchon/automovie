@@ -61,7 +61,8 @@ export function ownSurface(source: IModelSource): IModelSource {
       (substances[id]!.friction ?? []).map((row) => [row.against, row]),
     );
     for (const [of, row] of stated)
-      if (row.against === matter && !known.has(of)) known.set(of, { ...row, against: of });
+      if (row.against === matter && !known.has(of))
+        known.set(of, { ...row, against: of });
     substances[id] = { ...substances[id]!, friction: [...known.values()] };
   }
   const { entity } = source;

@@ -6,10 +6,13 @@ import type {
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { dressModel } from "../detail-forms/dressModel";
+import { CANNON_PIECES_DRESS } from "../firearm-geometry/CANNON_PIECES_DRESS";
 import { declareFieldGun } from "../firearm-geometry/declareFieldGun";
 import { declareMortar } from "../firearm-geometry/declareMortar";
 import { declareNavalGun } from "../firearm-geometry/declareNavalGun";
 import { declareSwivelGun } from "../firearm-geometry/declareSwivelGun";
+import { drawCannonPieces } from "../firearm-geometry/drawCannonPieces";
 import { CANNON_BANDS } from "./CANNON_BANDS";
 import { CANNON_COLORS } from "./CANNON_COLORS";
 import { CANNON_MODELS } from "./CANNON_MODELS";
@@ -20,7 +23,7 @@ import { CANNON_UNITS } from "./CANNON_UNITS";
  * of the manual's two, piece and bed.
  */
 export function createCannonArchetype(
-  params: AutoMovieArchetypeCannon.IParams,
+  { detail, ...params }: AutoMovieArchetypeCannon.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const { siege10, coehorn24 } = CANNON_MODELS.mortar;
@@ -112,12 +115,15 @@ export function createCannonArchetype(
   const { location, id } = params;
   const colors = { ...CANNON_COLORS[params.kind], ...params.colors };
   if (params.kind === "fieldGun")
-    return declareFieldGun(params, draw, colors);
-  if (params.kind === "navalGun")
-    return declareNavalGun(location, id, draw, colors, params.build);
-  return params.kind === "mortar"
-    ? declareMortar(location, id, draw, colors, params.build)
-    : declareSwivelGun(location, id, draw, colors, params.build);
+    return declareFieldGun({ ...params, detail }, draw, colors);
+  const model = params.kind === "navalGun"
+    ? declareNavalGun(location, id, draw, colors, params.build)
+    : params.kind === "mortar"
+      ? declareMortar(location, id, draw, colors, params.build)
+      : declareSwivelGun(location, id, draw, colors, params.build);
+  return dressModel(model, detail, CANNON_PIECES_DRESS, () =>
+    drawCannonPieces(params),
+  );
 }
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;

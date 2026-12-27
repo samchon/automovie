@@ -117,7 +117,7 @@ function keepsBow(until: IAutoMovieInstantReference | null): readonly IAutoMovie
   const grip: IAutoMovieMotionJoin = barGrip.join("left", { on: shifted(GRIP, undefined, turnedBy("x", -70)), radius: 0.0176, turn: 180, hold: "firm" });
   const low = propAct.comes(GRIP, bodyWish.aimed("a", { x: 0.34, y: 1.12, z: 0.34 }, TO_ARCHER, OUT), 0.5, propAct.within(8));
   return [
-    inHand.holds("bow", grip), propAct.shapes("left holds", STAGE_START, "left", FINGERS.gripped, 0.2, null),
+    inHand.holds("bow", grip), propAct.shapes("left holds", STAGE_START, "left", FINGERS.grippedWide, 0.2, null),
     until === null ? propAct.keeps("readies", STAGE_START, low) : AutoMovieMotionReach.bring({ ...low, id: "readies", location: here(), from: STAGE_START, stays: until, stance: UNSTATED }),
   ];
 }

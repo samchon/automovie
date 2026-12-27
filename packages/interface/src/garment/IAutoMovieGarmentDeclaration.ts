@@ -143,14 +143,14 @@ export namespace IAutoMovieGarmentDeclaration {
 
   /**
    * A figure, or a figure plus shares of the named unknowns and figures and of
-   * distances between points of the same piece.
+   * distances and directions of points of the same piece.
    */
   export type Coordinate =
     | number
     | {
         readonly at: number;
         readonly plus?: Readonly<Record<string, number>>;
-        readonly of?: readonly IMeasure[];
+        readonly of?: readonly (IMeasure | IHeading)[];
       };
 
   /** A multiple of how far or which way one point lies from another. */
@@ -168,7 +168,20 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly times: number;
   }
 
-  /** A point of a piece's chart, stated or named among the piece's `points`. */
+  /**
+   * A multiple of the direction in which a curve goes on at one of its points, from its start
+   * to its end and in degrees as an `angle` of `IMeasure`.
+   */
+  export interface IHeading {
+    readonly measure: "heading";
+
+    /** Name of a `cross` or `along` point of the piece. */
+    readonly at: string;
+
+    readonly times: number;
+  }
+
+  /** A point of a piece's chart,stated or named among the piece's `points`. */
   export type Point = IPoint | string;
 
   export interface IPoint {
@@ -420,7 +433,11 @@ export namespace IAutoMovieGarmentDeclaration {
 
     readonly from: Point;
 
-    /** Corners of a straight run between its ends. */
+    /**
+     * Places that the run passes between its ends. It has a corner at each and is
+     * straight between them. With `segments` it has none, and runs along neither
+     * axis beyond the two places that it is between.
+     */
     readonly through?: readonly Point[];
 
     /** What bends the run between its ends. */
@@ -433,8 +450,9 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly along?: ICurve;
 
     /**
-     * Equal steps of a run without corners, in the curve's own parameter.
-     * Defaults to one for a straight run. Required for a curve.
+     * Equal steps of a run without corners, in the curve's own parameter, and
+     * between each two places of `through`. Defaults to one for a straight run.
+     * Required for a curve.
      *
      * @type uint32
      * @minimum 1
@@ -464,14 +482,14 @@ export namespace IAutoMovieGarmentDeclaration {
    * and `bend`, which exclude each other.
    */
   export interface ILeg {
-    /** Corners of the leg between its ends. */
+    /** Places that the leg passes between its ends, as those of a run. */
     readonly through?: readonly Point[];
 
     /** What bends the leg between its ends. */
     readonly bend?: Bend;
 
     /**
-     * Equal steps of a bent leg, in the curve's own parameter. Required with
+     * Equal steps of a leg without corners, as those of a run. Required with
      * `bend`.
      *
      * @type uint32
@@ -639,6 +657,14 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly around?: string;
 
     /**
+     * Read `translation` and `turn` in the frame of the part named by `around`, however the part
+     * lies: from the beginning of its line, `+Y` along the line, `+Z` to where the part looks and `+X`
+     * to the side that completes them. So the stall of a glove, a gaiter or a boot of a horse
+     * states no direction of the limb. Defaults to the garment's frame.
+     */
+    readonly within?: true;
+
+    /**
      * Cloths of this garment that lie between the wrapped piece and the body.
      * Where two pieces of one layer cover the same place, the one stated first lies outside.
      * Defaults to zero.
@@ -739,9 +765,18 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly opening: string;
 
     /**
+     * The part of the wearer along whose line the opening is held, by its name in
+     * `IAutoMovieGarmentWearer.rings`, such as the cuff of a glove on a hand that lies level.
+     * Its level is then counted from the beginning of that line. Absent: the opening is held at a height.
+     *
+     * @minLength 1
+     */
+    readonly around?: string;
+
+    /**
      * Height of the opening above the support's point in metres, such as a
-     * waistband worn below the waist, below zero. It may read the figures and
-     * the unknowns. Absent: at the support's point.
+     * waistband worn below the waist, below zero. With `around` the distance along that part's
+     * line from its beginning. It may read the figures and the unknowns. Absent: zero.
      */
     readonly level?: Coordinate;
 

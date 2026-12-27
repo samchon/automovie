@@ -48,7 +48,8 @@ export function modelSolve(
     const next: IStation | undefined = stations[k + 1];
     if (next === undefined || here.miss > 0 === next.miss > 0) continue;
     const found: IStation | undefined = close(here, next);
-    if (found !== undefined && Math.abs(found.miss) <= accuracy) return result(found);
+    if (found !== undefined && Math.abs(found.miss) <= accuracy)
+      return result(found);
   }
   const nearest: IStation = known.reduce(closer);
   if (step <= 0) return result(nearest);
@@ -65,7 +66,11 @@ export function modelSolve(
   function station(at: number): IStation | undefined {
     try {
       const { value, unit }: IModelMeasure = taken(at);
-      if (unit !== undefined && target.unit !== undefined && unit !== target.unit)
+      if (
+        unit !== undefined &&
+        target.unit !== undefined &&
+        unit !== target.unit
+      )
         throw new RangeError(
           `The measure is in ${unit || "no unit"}, its value in ${target.unit || "no unit"}`,
         );
@@ -91,22 +96,26 @@ export function modelSolve(
         throw new RangeError(`An outline reads ${unit}, not ${size.unit || "a ratio"}`);
       return size.value;
     };
-    const point = ({ x, y }: { readonly x: Expression; readonly y: Expression }): IAutoMovieVector2 => ({
+    const point = (
+      { x, y }: { readonly x: Expression; readonly y: Expression },
+    ): IAutoMovieVector2 => ({
       x: number(x, "m"),
       y: number(y, "m"),
     });
     return {
       unit: "m",
       value: outlineLength(
-        measure.outline.map((entry): IAutoMovieVector2 | IAutoMovieModelSolve.IArc =>
-          "center" in entry
-            ? {
-                center: point(entry.center),
-                radii: point(entry.radii),
-                from: number(entry.from, "degrees"),
-                to: number(entry.to, "degrees"),
-              }
-            : point(entry)),
+        measure.outline.map(
+          (entry): IAutoMovieVector2 | IAutoMovieModelSolve.IArc =>
+            "center" in entry
+              ? {
+                  center: point(entry.center),
+                  radii: point(entry.radii),
+                  from: number(entry.from, "degrees"),
+                  to: number(entry.to, "degrees"),
+                }
+              : point(entry),
+        ),
       ),
     };
   }
@@ -119,7 +128,9 @@ export function modelSolve(
       throw new RangeError(`State the ${side} of ${open.name}, where the search for it ends`);
     const { value, unit }: IModelMeasure = stated !== undefined
       ? modelArithmetic(stated, read)
-      : typeof own === "string" ? read({ dimension: own }) : { value: own! };
+      : typeof own === "string"
+        ? read({ dimension: own })
+        : { value: own! };
     if (unit !== undefined && unit !== open.unit)
       throw new RangeError(`The ${side} of ${open.name} is in ${unit || "no unit"}, not in ${open.unit || "no unit"}`);
     return value;
@@ -183,10 +194,16 @@ const MAX_MINIMUM_ITERATIONS: number = 100;
 
 /** Argument tolerance for root closing derived from `ACCURACY` instead of machine epsilon. */
 function rootWidth(a: number, b: number): number {
-  return Math.max(ROOT_WIDTH_SHARE * Math.max(1, Math.abs(a), Math.abs(b)), Number.MIN_VALUE);
+  return Math.max(
+    ROOT_WIDTH_SHARE * Math.max(1, Math.abs(a), Math.abs(b)),
+    Number.MIN_VALUE,
+  );
 }
 
 /** Argument tolerance for minimum search derived from `ACCURACY`. */
 function minimumWidth(a: number, b: number): number {
-  return Math.max(ACCURACY * Math.max(1, Math.abs(a), Math.abs(b)), Number.MIN_VALUE);
+  return Math.max(
+    ACCURACY * Math.max(1, Math.abs(a), Math.abs(b)),
+    Number.MIN_VALUE,
+  );
 }

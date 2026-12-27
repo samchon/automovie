@@ -16,8 +16,6 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { overlapInTime } from "../schedule-setting/overlapInTime";
-import { findLed } from "./findLed";
 import { readMass } from "./readMass";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -32,10 +30,13 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * Its place then counts after every wish, so a wish may use all of the ground that bears the
  * body, and a joint that nothing asks for keeps the mass on its way.
  *
- * Where one phase follows another both are read, because one pose serves both.
+ * Where one phase follows another both are read, because one pose serves both. Only where the one has
+ * all contacts of the other and more, these bear it alone: a body that sits down comes to its seat with a speed
+ * that its soles need not hold, and one that rises leaves it so.
  *
  * A mass that leans on another group is borne by that hold too, so it may be outside of what its
- * own contacts bear. Their borders are left out there.
+ * own contacts bear. Their borders are left out there. So are those that cannot be told, as of a
+ * contact without a friction. The movement of the mass reads the same contacts and tells it.
  *
  * @param isRootOpen Whether the solve still finds the roots that their mass carries. Then it is told
  *   their places too, because no root has taken the way of its mass yet.
@@ -53,12 +54,13 @@ export function placeMasses(
 
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
-  const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
+  const balance: AutoMovieStagingRank = AutoMovieKinematicsStagingReading.defaultRank(
+    { of: "balance" },
+  );
   const weakest: AutoMovieStagingRank = 1 +
     Math.max(balance, ...staging.statements.map((
     { rank },
   ) => rank ?? 0));
-  const led: readonly IMovement.ILed[] | null = isRootOpen ? null : findLed(timed);
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
   for (const record of now) {
     const { bodies, phase, mass, load } = record;
@@ -66,9 +68,7 @@ export function placeMasses(
       ? "right"
       : "left";
     const { value: centre, rate: velocity } = readMass(record, second, side);
-    const isCarried: boolean = led !== null && led.some(
-      ({ body, interval }) => bodies.includes(body) && overlapInTime(interval, record.interval),
-    );
+    const isCarried: boolean = !isRootOpen && record.leads === true;
     // Of two records that meet, the later one tells the place.
     if (
       !isCarried &&
@@ -79,6 +79,10 @@ export function placeMasses(
       placed.push({ bodies, centre: [centre.x, centre.y, centre.z], velocity, edges: [], rank: weakest });
 
     if (load === null) continue;
+    // Where contacts only come or only go, those on the side that has them all bear the pose.
+    if (now.some((one) => one.load !== null && one.bearing.length > record.bearing.length &&
+      one.bodies.length === bodies.length && bodies.every((body) => one.bodies.includes(body)) &&
+      record.bearing.every((relation) => one.bearing.includes(relation)))) continue;
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts(
       { staging, schedule, pieces, bodies, phase, second, slips: false },
     );
@@ -117,7 +121,7 @@ export function placeMasses(
         loads: false,
       },
     );
-    if (!support.success) return support;
+    if (!support.success) continue;
     if (
       support.value.edges.length > 0 &&
       support.value.reserve >= -tolerance.distance

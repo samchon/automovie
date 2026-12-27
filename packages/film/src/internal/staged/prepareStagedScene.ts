@@ -2,18 +2,12 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
-  IAutoMovieCompilerStaging,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
-  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
-import {
-  AutoMovieKinematicsFramePlaying,
-  AutoMovieKinematicsMotionNaming,
-  AutoMovieKinematicsMotionPlaying,
-} from "@automovie/kinematics";
+import { AutoMovieKinematicsFramePlaying } from "@automovie/kinematics";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -21,7 +15,6 @@ import type { ICameraSample } from "../camera/ICameraSample";
 import { focusMarks } from "../camera/focusMarks";
 import type { frameInputs } from "../camera/frameInputs";
 import type { IFindings } from "../diagnostics/IFindings";
-import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
@@ -29,38 +22,39 @@ import { placementMatches } from "../reader/placementMatches";
 import { restObstacles } from "../reader/restObstacles";
 import type { ICameraLinks } from "./ICameraLinks";
 import type { IStagedScene } from "./IStagedScene";
+import type { IStages } from "./IStages";
 import { prepareCameraLinks } from "./prepareCameraLinks";
 
 /**
- * Compile the staging of a scene and follow every frame that a shot names in it.
+ * Play the compiled staging of a scene and follow every frame that a shot names in it.
  *
  * All names are looked up here, so that no instant searches for one. Every name
  * that does not exist is reported at once, where the author wrote it, and the
  * scene goes on without it. A motion that is not all as declared is played: the
- * binding of the shot has told what differs. Null remains where there is no motion.
+ * binding of the shot has told what differs. Null remains where the motion cannot
+ * be played.
  *
+ * @param stages What this scene shares with the other shots that play it.
  * @param placements What stands in the environment of the scene.
- * @param room Metres that the camera keeps free around itself, and what stands still
- *   in the environment, if it has one. Null when nobody asks for a distance.
+ * @param room Metres that the camera keeps free around itself, and how to read what
+ *   stands still in the environment. Null when nobody asks for a distance.
  */
 export function prepareStagedScene(
   request: Pick<IAutoMovieCompilerRequest, "staging">,
-  { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IStaging },
+  stages: Pick<IStages, "motion">,
+  { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IPlayed },
   inputs: Pick<ReturnType<typeof frameInputs>, "frames" | "regions">,
   placements: readonly IAutoMovieEnvironment.IPlacement[],
-  room: { readonly radius: number; readonly world: IAutoMovieEnvironmentCollisionWorld | null } | null,
+  room: {
+    readonly radius: number;
+    readonly world: () => IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null>;
+  } | null,
 ): IFilmResult<IStagedScene, IStagedScene | null> {
-  const { selection, tolerance, replaces, grounds, continues } = staging;
-  const played: IAutoMovieCompilerStaging.IRequest = { staging: selection, ...(continues && { continues }) };
-  const compiled: ReturnType<typeof request.staging.compile> =
-    request.staging.compile(played);
-  if (!compiled.value) return { success: false, value: null, errors: (compiled.success ? [] : compiled.errors).map((
-    cause,
-  ) =>
-    causedFinding("film.prepare", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], selection.id, cause)) };
-  const { report } = compiled.value;
-  // A shot can name and show links that the solve did without, because they only follow.
-  const motion: IAutoMovieStagedMotion = AutoMovieKinematicsMotionPlaying.whole({ motion: compiled.value.motion });
+  const { tolerance, replaces, grounds, asked: played, compiled } = staging;
+  const { report } = compiled;
+  const { whole: motion, names: named, player: prepared }: IStages.IMotion = stages.motion(
+    compiled.motion,
+  );
 
   // The place of each asked frame in the shot, by the object that states it.
   const places: Map<object, readonly (string | number)[]> = new Map();
@@ -83,12 +77,6 @@ export function prepareStagedScene(
         }
   const keys: readonly object[] = [...asked.keys()];
 
-  const named: ReturnType<typeof AutoMovieKinematicsMotionNaming.index> = AutoMovieKinematicsMotionNaming.index(
-    { motion },
-  );
-  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
-    { motion },
-  );
   const followed: ReturnType<typeof AutoMovieKinematicsFramePlaying.prepare> = AutoMovieKinematicsFramePlaying.prepare(
     { motion, frames: [...asked.values()], tolerance: tolerance.distance },
   );
@@ -132,14 +120,22 @@ export function prepareStagedScene(
       `The body "${body}" stands for a placement that the environment does not have.`,
       "Name an existing placement with its passes, or leave the body to stand for itself."));
   }
-  // The environment stands among the obstacles by the id of each thing, so the body that is the same is not met twice.
-  const links: ICameraLinks | null = room &&
-    gather(told, prepareCameraLinks(motion, {
+  // Most shots only look, so the first question for a distance prepares what is in the way.
+  let known: ReturnType<IStagedScene["links"]> | undefined;
+  function links(): ReturnType<IStagedScene["links"]> {
+    if (known) return known;
+    const said: IFindings = { errors: [], warnings: [] };
+    const world: IAutoMovieEnvironmentCollisionWorld | null = room &&
+      gather(said, room.world());
+    // The environment stands among the obstacles by the id of each thing, so the body that is the same is not met twice.
+    known = conclude<ICameraLinks | null>(room && gather(said, prepareCameraLinks(motion, {
       radius: room.radius,
       tolerance,
-      obstacles: room.world ? restObstacles(room.world, placed) : [],
-      left: room.world ? grounds : new Set(),
-    }));
+      obstacles: world ? restObstacles(world, placed) : [],
+      left: world ? grounds : new Set(),
+    })), said);
+    return known;
+  }
 
   const numbers: ReadonlyMap<object, number> = new Map(
     keys.map((key, i) => [key, i]),
@@ -157,6 +153,8 @@ export function prepareStagedScene(
       },
     };
   }
+  // Few films ask for loads, so the first question prepares them.
+  let borne: ReturnType<typeof request.staging.prepareLoads> | undefined;
   return conclude<IStagedScene | null>(
     {
       motion,
@@ -172,8 +170,15 @@ export function prepareStagedScene(
           ...(side ? { side } : {}),
           ...(rates ? { rates } : {}),
         }),
-      loads: (second, side): ReturnType<IStagedScene["loads"]> =>
-        request.staging.loads({ ...played, second, side }),
+      loads: (second, side): ReturnType<IStagedScene["loads"]> => {
+        borne ??= request.staging.prepareLoads(played);
+        return borne.success
+          ? { ...borne, value: borne.value.read({ second, side }) }
+          : {
+              ...borne,
+              value: borne.value && borne.value.read({ second, side }),
+            };
+      },
     },
     told,
   );

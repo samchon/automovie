@@ -4,8 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CHOPSTICKS_COLORS } from "../../../internal/handheld-accessories/CHOPSTICKS_COLORS";
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a pair of chopsticks as a hand holds them, or a single one. */
 export namespace AutoMovieArchetypeChopsticks {
@@ -30,7 +33,12 @@ export namespace AutoMovieArchetypeChopsticks {
     AutoMovieArchetypeChopsticks.Affordance,
     AutoMovieArchetypeChopsticks.Dimension
   > {
-    return createChopsticksArchetype(params);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createChopsticksArchetype(physical),
+      detail,
+      FITTING_DETAILS.chopsticks,
+    );
   }
 
   /**
@@ -52,7 +60,7 @@ export namespace AutoMovieArchetypeChopsticks {
   export const COLORS: Readonly<Record<Colored, string>> = CHOPSTICKS_COLORS;
 
   /** Source location, scene ID, kind and sizes. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

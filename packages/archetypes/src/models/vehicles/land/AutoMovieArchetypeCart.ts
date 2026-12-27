@@ -12,14 +12,14 @@ import type {
 
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
 import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
-import { CART_PART_REFERENCE } from "../../../internal/wheeled-carriages/CART_PART_REFERENCE";
 import { CART_CARRIAGE } from "../../../internal/wheeled-carriages/CART_CARRIAGE";
 import { CART_COLORS } from "../../../internal/wheeled-carriages/CART_COLORS";
-import { CART_READINGS } from "../../../internal/wheeled-carriages/CART_READINGS";
 import { CART_KINDS } from "../../../internal/wheeled-carriages/CART_KINDS";
 import { CART_LIMBER } from "../../../internal/wheeled-carriages/CART_LIMBER";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
 import { CART_NAMES } from "../../../internal/wheeled-carriages/CART_NAMES";
+import { CART_PART_REFERENCE } from "../../../internal/wheeled-carriages/CART_PART_REFERENCE";
+import { CART_READINGS } from "../../../internal/wheeled-carriages/CART_READINGS";
 import { CART_RESTS } from "../../../internal/wheeled-carriages/CART_RESTS";
 import { CART_SOURCES } from "../../../internal/wheeled-carriages/CART_SOURCES";
 import { CART_UNITS } from "../../../internal/wheeled-carriages/CART_UNITS";
@@ -30,6 +30,7 @@ import type { ICartLimber } from "../../../internal/wheeled-carriages/ICartLimbe
 import type { ICartModels } from "../../../internal/wheeled-carriages/ICartModels";
 import type { ICartWagon } from "../../../internal/wheeled-carriages/ICartWagon";
 import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -291,7 +292,8 @@ export namespace AutoMovieArchetypeCart {
    */
   export const RICKSHAW_FOOTBOARD: number = CART_READINGS.rickshawFootboard;
   /** Estimated radius of a shaft, metres. */
-  export const SHAFT_RADIUS: number = CART_PART_REFERENCE.shafts.shaftDiameter! / 2;
+  export const SHAFT_RADIUS: number = CART_PART_REFERENCE.shafts.shaftDiameter! /
+    2;
   /** Estimated thickness of a wagon body's boards, metres. */
   export const BOARD: number = CART_PART_REFERENCE.bodies.bed.board!;
 
@@ -771,7 +773,9 @@ export namespace AutoMovieArchetypeCart {
    * read model keeps its own figures, so a value for one of them is reported.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, AnimalDimension>, number>> {
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<Record<Exclude<Dimension, AnimalDimension>, number>> {
     readonly location?: IAutoMovieCompilerLocation;
 
     /**

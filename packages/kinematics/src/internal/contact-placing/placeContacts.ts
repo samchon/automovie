@@ -63,7 +63,7 @@ export function placeContacts(
       props,
       row.spans[0]!,
     );
-    if (place) settle(row, { place, heading: Number.NaN });
+    if (place) settle(row, { place, heading: null });
     return place === null;
   });
   for (const row of open) {
@@ -116,7 +116,11 @@ export function placeContacts(
     );
     return [0, 1].every((side) => sameFrame(a.frames[side]!, b.frames[side]!))
       && (a.statement as RelationStatement).meet === (b.statement as RelationStatement).meet
-      && directionsOf(one.statement).every(({ type }, index) => (type === "rested") === (directions[index]!.type === "rested"));
+      && directionsOf(one.statement).every((direction, index) => {
+        const following = directions[index]!;
+        if (direction.type !== "rested") return following.type !== "rested";
+        return following.type === "rested" && direction.at === undefined && following.at === undefined;
+      });
   }
 }
 

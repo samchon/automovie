@@ -2,7 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ILengthTable } from "./ILengthTable";
 import type { ITimingTrack } from "./ITimingTrack";
-import { slopeAt } from "./slopeAt";
+import { firstSlope } from "./firstSlope";
 import { trackPiece } from "./trackPiece";
 import { wayLength } from "./wayLength";
 
@@ -21,7 +21,8 @@ export function placeAtLength(
       (length -
       lengths[part]);
   const [low, high]: readonly number[] = [places[part], places[part + 1]];
-  if (missing(low) >= 0) return [low, pieces[part]];
+  // An integral from the beginning of a part to itself is zero.
+  if (length <= lengths[part]) return [low, pieces[part]];
   if (missing(high) <= 0) return [high, pieces[part]];
   const near: number = AutoMovieGeometryMath.bracketedRoot(
     missing,
@@ -29,7 +30,7 @@ export function placeAtLength(
     high,
     (high - low) * PLACE_TOLERANCE,
   );
-  const slope: number = slopeAt(track, pieces[part], near)[0];
+  const slope: number = firstSlope(track, pieces[part], near);
   // One step along the slope takes what is left, up to rounding.
   const place: number = slope > 0 ? near - missing(near) / slope : near;
   return [Math.min(high, Math.max(low, place)), pieces[part]];

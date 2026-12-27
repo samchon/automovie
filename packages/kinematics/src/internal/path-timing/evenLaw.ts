@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagingPaceEven,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -19,7 +20,7 @@ import { refusePath } from "./refusePath";
  * get as long as there is room.
  */
 export function evenLaw(
-  { ramp }: IAutoMovieStagingPaceEven,
+  { ramp }: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven>,
   stretch: ITimingStretch,
   tolerance: number,
 ): IAutoMovieStagingResult<ITimingLaw> {
@@ -49,13 +50,16 @@ export function evenLaw(
     value: {
       least: fixed ?? 2 * ramp,
       most: fixed,
+      ...(ramp > 0 && agrees && length / start >= 2 * ramp ? { steady: length / start } : {}),
       scales: false,
       draw: (
         duration: number,
       ): ITimingPieces => {
         // Use the stated seconds for the constant speed whenever the two
         // times agree under the same test that admits the way.
-        if (fixed !== null && duration >= fixed - tolerance && duration <= fixed + tolerance)
+        if (
+          fixed !== null && duration >= fixed - tolerance && duration <= fixed + tolerance
+        )
           return { times: [0, duration], coefficients: [from, length / duration, 0, 0] };
         return ramp === 0 || duration < 2 * ramp
           ? forwardPieces(stretch, duration)

@@ -27,7 +27,6 @@ export type * from "./IAutoMovieIngestResult";
 export type * from "./IAutoMovieMarkAffordances";
 export type * from "./IAutoMovieMesh";
 export type * from "./IAutoMovieMeshContact";
-export type * from "./IAutoMovieMeshDeformationField";
 export type * from "./IAutoMovieMeshGeometry";
 export type * from "./IAutoMovieMeshMorphTarget";
 export type * from "./IAutoMovieMeshPhysicalSource";

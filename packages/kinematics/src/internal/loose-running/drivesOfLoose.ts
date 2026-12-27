@@ -16,6 +16,7 @@ import { releasesAt } from "../joint-keeping/releasesAt";
 import type { ITimed } from "../leg-solving/ITimed";
 import { joinCoordinates } from "../piece-joining/joinCoordinates";
 import type { ILooseRequest } from "./ILooseRequest";
+import { releaseWindows } from "./releaseWindows";
 
 /**
  * Write how released joints work toward the values that the statements give them.
@@ -37,14 +38,12 @@ export function drivesOfLoose(
     staging,
     schedule: { seconds },
   } = timed;
-  return members.flatMap(({ part: { body }, from, joints }) => {
+  return members.flatMap((member) => {
+    const { part: { body }, from, joints } = member;
     if (joints === undefined) return [];
     const { rig } = staging.bodies[body]!;
-    const releases: ReturnType<typeof releasesAt> = releasesAt(
-      timed,
-      body,
-      interval,
-    );
+    const windows = releaseWindows(timed, [member], interval)
+      .map((during) => ({ during, releases: releasesAt(timed, body, during) }));
     const { coordinates, still } = joinCoordinates(
       timed,
       pieces,
@@ -52,12 +51,16 @@ export function drivesOfLoose(
       interval,
     );
     return rig.coordinates.flatMap(
-      ({ of }, coordinate): readonly AutoMoviePhysicsLooseSimulation.IDrive[] => {
-        const toward = joints.includes(of)
-          ? releases.filter((one) => one.joints?.includes(of) ?? true).at(-1)
-              ?.toward
-          : undefined;
-        if (toward === undefined) return [];
+      (
+        { of },
+        coordinate,
+      ): readonly AutoMoviePhysicsLooseSimulation.IDrive[] => {
+        if (!joints.includes(of)) return [];
+        const targets = windows.flatMap(({ during, releases }) => {
+          const toward = releases.filter((one) => one.joints?.includes(of) ?? true).at(-1)?.toward;
+          return toward === undefined ? [] : [{ during, toward }];
+        });
+        if (!targets.length) return [];
         const wanted: IAutoMovieStagedCurve =
           coordinates[coordinate] ??
           standCurve("scalar", [still[coordinate]!], interval);
@@ -65,9 +68,15 @@ export function drivesOfLoose(
           new Float64Array(1),
           new Float64Array(1),
         ];
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-          wanted,
-          Math.max(seconds[from]!, wanted.times[0]!),
+        const release = seconds[from]!;
+        const source = pieces.find((one) => one.body === body &&
+          one.interval.start <= release && release < one.interval.end);
+        const initial = source === undefined ? wanted : source.coordinates[coordinate];
+        if (initial === null || initial === undefined)
+          value[0] = source!.still[coordinate]!;
+        else AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+          initial,
+          Math.max(release, initial.times[0]!),
           "right",
           value,
           rate,
@@ -86,18 +95,15 @@ export function drivesOfLoose(
                 raises,
               ),
         ) as [number, number];
-        const { stiffness, damping = 0 } = toward;
-        return [
-          {
-            body,
-            coordinate,
-            during: interval,
-            wanted,
-            raising,
-            lowering,
-            yields: stiffness === undefined ? null : { stiffness, damping },
-          },
-        ];
+        return targets.map(({ during, toward: { stiffness, damping = 0 } }) => ({
+          body,
+          coordinate,
+          during,
+          wanted,
+          raising,
+          lowering,
+          yields: stiffness === undefined ? null : { stiffness, damping },
+        }));
       },
     );
   });

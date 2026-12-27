@@ -10,7 +10,7 @@ const zero = { x: 0, y: 0, z: 0 };
 function part(id: string, x: number): Scene.IPart {
   const pose = { position: zero, rotation: { ...zero, w: 1 } };
   return { id, geometry: { kind: "shape", basis: "displayed", collider: {
-    body: id, bone: "root", pose: { ...pose, position: { ...zero, x } },
+    body: id, link: "root", pose: { ...pose, position: { ...zero, x } },
     shape: { kind: "sphere", radius: 1, transform: pose, material: "rigid", id },
   } } };
 }

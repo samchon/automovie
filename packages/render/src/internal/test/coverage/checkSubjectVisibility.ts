@@ -57,7 +57,7 @@ export function checkSubjectVisibility(
     const share: number = 1 - pixels.visible / pixels.isolated;
     report?.(`visibility ${label} ${pixels.visible}/${pixels.isolated} ${hiders.map(({ path }): string => path).join(",")}`);
     if (pixels.isolated < 9_000) errors.push(`the card behind ${label} has only ${pixels.isolated} samples`);
-    if (!(Math.abs(share - hidden) <= tolerance))
+    if (Math.abs(share - hidden) > tolerance)
       errors.push(`${label} hides ${share} of the card, not ${hidden}`);
     if (hidden > 0 ? !hiders[0]?.path.includes("wall") : hiders.length !== 0)
       errors.push(`${label} is told to be ${hiders.map(({ path }): string => path).join(",")}`);

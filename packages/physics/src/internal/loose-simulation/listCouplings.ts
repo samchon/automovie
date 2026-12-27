@@ -1,7 +1,7 @@
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCoupling } from "./ILooseCoupling";
+import type { ILooseGap } from "./ILooseGap";
 import type { ILooseLapPair } from "./ILooseLapPair";
-import type { ILooseNear } from "./ILooseNear";
 import type { ILoosePair } from "./ILoosePair";
 
 /**
@@ -11,7 +11,7 @@ import type { ILoosePair } from "./ILoosePair";
 export function listCouplings(
   { solids, masses, pieces }: ILooseCase,
   pairs: readonly ILoosePair[],
-  meets: readonly ILooseNear[],
+  meets: readonly Pick<ILooseGap, "meet">[],
   laps: readonly ILooseLapPair[] = [],
 ): readonly ILooseCoupling[] {
   return [

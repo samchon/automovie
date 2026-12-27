@@ -61,7 +61,12 @@ export function prepareGroundLine(
     if (rule.kind === "graded") {
       const { extent } = rule;
       const own = prepareGroundAxes(extent, extent.along).own(x, z);
-      if (own.x < 0 || own.x > extent.width || own.z < 0 || own.z > extent.depth)
+      if (
+        own.x < 0 ||
+        own.x > extent.width ||
+        own.z < 0 ||
+        own.z > extent.depth
+      )
         return false;
     }
     return within({ x, z }) && !without.some((hole) => hole({ x, z }));

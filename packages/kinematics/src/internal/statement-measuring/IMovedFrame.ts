@@ -13,4 +13,17 @@ export interface IMovedFrame {
 
   /** Whether that velocity is known. */
   readonly drifts: boolean;
+
+  /** Scene columns on the chain, in increasing order, without the drift. */
+  readonly active?: readonly number[];
+
+  /** A fixed attachment on a single unbroken tree, when known. */
+  readonly chain?: {
+    /** Only frames of the very same sweep may cancel a common motion. */
+    readonly sweep: object;
+    /** Moving prescribed freedoms of the chain, including the root, in increasing order. */
+    readonly moving: readonly number[];
+    /** Replace the drift with that of the unshared prescribed freedoms. */
+    readonly without: (shared: readonly number[]) => Float64Array;
+  };
 }

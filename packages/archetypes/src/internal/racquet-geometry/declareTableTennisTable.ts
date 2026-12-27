@@ -84,6 +84,7 @@ export function declareTableTennisTable(
       {
         id: "netMesh",
         color: colors.net,
+        drawn: true,
         shape: squareNet<Dimension>({
           corners: [
             { x: scaled(-1, reach), y: 0 },

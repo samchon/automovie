@@ -17,8 +17,6 @@ import { deriveCartNose } from "./deriveCartNose";
 import { measureCartTerms } from "./measureCartTerms";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * A body on two axles. The front one turns under a bolster until a wheel comes
  * beside the body, and carries a pole that rises until it comes under the body.
@@ -135,3 +133,5 @@ export function rollCartOnTwoAxles(
     laws: deriveCartNose(body),
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

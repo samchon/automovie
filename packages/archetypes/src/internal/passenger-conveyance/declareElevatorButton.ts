@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
+import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 
 /**
  * One square button in a hole through a flat plate on a wall.
@@ -57,11 +58,13 @@ export function declareElevatorButton(props: {
           depth,
         },
         color: colors.plates,
+        roughness: ELEVATOR_ROUGHNESS.plates,
       },
       {
         id: key,
         shape: { type: "box", width: button, height: button, depth },
         color: colors.buttons,
+        roughness: ELEVATOR_ROUGHNESS.buttons,
       },
     ],
     connections: [

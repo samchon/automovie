@@ -18,33 +18,36 @@ describe("createPageArchiveMemory", () => {
     assert.equal(store.read("v1/exact"), exact);
   });
 
-  test("evicts the least recently used entries first", () => {
+  test("kept archives stay, and only one that does not fit beside them is read from the disk again", () => {
     const store = createPageArchiveMemory(100);
-    const a: Uint8Array = bytes(40, 1);
-    const b: Uint8Array = bytes(40, 2);
-    const c: Uint8Array = bytes(40, 3);
-    store.write("v1/a", a);
-    store.write("v1/b", b);
-    // Reading `a` makes `b` the least recently used.
-    assert.equal(store.read("v1/a"), a);
-    store.write("v1/c", c);
-    assert.equal(store.read("v1/b"), undefined);
-    assert.equal(store.read("v1/a"), a);
-    assert.equal(store.read("v1/c"), c);
+    const disk: string[] = [];
+    const serve = (key: string): void => {
+      if (store.read(key) !== undefined) return;
+      const fill = store.beginFill(key);
+      disk.push(key);
+      fill(bytes(40, 1));
+    };
+    // Every page of a run asks for the same archives in the same order.
+    for (let page: number = 0; page < 3; ++page) ["a", "b", "c"].forEach(serve);
+    assert.deepEqual(disk, ["a", "b", "c", "c", "c"]);
+    // A replaced archive gives its room to the next one that is read.
+    store.delete("a");
+    ["c", "a", "b", "c", "a"].forEach(serve);
+    assert.deepEqual(disk.slice(5), ["c", "a", "a"]);
   });
 
   test("rewriting one key replaces its bytes instead of doubling them", () => {
     const store = createPageArchiveMemory(100);
     store.write("v1/a", bytes(60, 1));
     store.write("v1/b", bytes(40, 2));
-    // 60 + 40 fill the budget; rewriting `a` smaller must fit, not evict `b`.
+    // 60 + 40 fill the budget, and `a` gives its own room free before it is written again.
     const smaller: Uint8Array = bytes(50, 3);
     store.write("v1/a", smaller);
     assert.equal(store.read("v1/a"), smaller);
     assert.equal(store.read("v1/b")!.byteLength, 40);
   });
 
-  test("an oversize rewrite evicts any smaller prior entry for the same key", () => {
+  test("an oversize rewrite removes the smaller prior bytes of the same key", () => {
     const store = createPageArchiveMemory(50);
     store.write("v1/a", bytes(30, 1));
     assert.equal(store.read("v1/a")!.byteLength, 30);

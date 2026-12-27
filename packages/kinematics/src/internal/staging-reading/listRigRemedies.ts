@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
+
 import { clampNumber } from "./clampNumber";
 
 /** Fields that a rig may leave out, by the list of the rig in which they stand. */
@@ -125,8 +126,8 @@ export function listRigRemedies(
     else if (part === "sites" && segment === "surface")
       found.push({ at, to: { type: "point" }, note: "The site is read as a point." });
   });
-  const nearest: Reading.IReadingRemedy | null = segments.some((segment): boolean =>
-    NOT_NEAREST.has(segment),
+  const nearest: Reading.IReadingRemedy | null = segments.some(
+    (segment): boolean => NOT_NEAREST.has(segment),
   )
     ? null
     : clampNumber(rig, finding);

@@ -104,6 +104,13 @@ export namespace IAutoMovieGarmentTopology {
      * outer side. A straight line from the last to the first closes it.
      */
     readonly particles: readonly number[];
+
+    /**
+     * For each of `particles`, the third corner of the face along the piece from it to the
+     * next one, or `null` where no face lies along that piece. It tells on which side of a
+     * shut opening the cloth lies. Absent: unknown, and a shut opening has no frame.
+     */
+    readonly beside?: readonly (number | null)[];
   }
 
   /** The two places that meet when a closure is shut, as draw vertices. */

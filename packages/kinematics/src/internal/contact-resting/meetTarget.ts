@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
@@ -18,19 +18,27 @@ import type {
 import { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { placeFinding } from "../finding-placing/placeFinding";
 import type { IMoving } from "../frame-moving/IMoving";
+import { carryMotion } from "../frame-moving/carryMotion";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
 import { frameMotion } from "../frame-moving/frameMotion";
+import { invertMotion } from "../frame-moving/invertMotion";
+import { motionFromDirections } from "../frame-moving/motionFromDirections";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
+import { standsOver } from "../frame-owners/standsOver";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
+import { StatementWalk } from "../motion-measuring/StatementWalk";
+import { walkBounds } from "../motion-measuring/walkBounds";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
 import { earliestContact } from "../schedule-setting/earliestContact";
 import { wantedReach } from "../schedule-setting/wantedReach";
+import { askRange } from "../statement-measuring/askRange";
 import { limitGoer } from "../way-playing/limitGoer";
 
 /**
@@ -85,11 +93,29 @@ export function meetTarget(
   const [first, second] = left.value as readonly [IMoving, IMoving];
   // Where the second frame shall be in the first one, with what is open as it is now.
   const six: Float64Array = directionsBetween(first.at, second.at);
+  const walk = new StatementWalk(resolved);
+  walk.window();
+  const keyed: { index: number; bound: IMeasureBound }[] = [];
   for (const [index, name] of Reading.DIRECTION_NAMES.entries()) {
     const direction = hold[name];
     if (direction === undefined) six[index] = 0;
-    else if (direction.type === "held" && typeof direction.value === "number")
-      six[index] = direction.value;
+    else if (direction.type === "held") {
+      if (typeof direction.value === "number") six[index] = direction.value;
+      else {
+        const bound = walkBounds(walk, seconds, {
+          least: direction.value,
+        }).least!;
+        keyed.push({ index, bound });
+        six[index] = bound.from(leaves)[0]!;
+      }
+    } else if (direction.type === "bounded")
+      walkBounds(walk, seconds, direction);
+    else if (
+      direction.type === "kept" ||
+      (direction.type === "rested" &&
+      direction.at !== undefined)
+    )
+      walk.moment();
   }
   const within: IAutoMovieRigidTransform = frameFromDirections(six);
   const back: IAutoMovieRigidTransform = relativeTo(
@@ -113,6 +139,28 @@ export function meetTarget(
     : [sides[0], sides[1]];
   if (one.goer === -1) return { success: true, value: null };
   const isMutual: boolean = other.goer !== -1 && other.goer !== one.goer;
+  // A fixed bearer can still carry a moving target. Sample the stated
+  // offset in its own axes, reversing the whole motion if the first end goes.
+  const targetPoint = (bearer: IMoving, at: number): IPoint => {
+    if (keyed.length === 0) return pointOf(bearer, other.point);
+    const values = six.slice();
+    const rates = new Float64Array(6);
+    for (const { index, bound } of keyed) {
+      const read = askRange(
+        { least: bound, most: null },
+        at,
+        at === 0 ? "right" : "left",
+      );
+      values[index] = read.least;
+      rates[index] = read.leastRate;
+    }
+    const offset = motionFromDirections(values, rates);
+    const point = carryMotion(
+      bearer,
+      other === sides[0] ? offset : invertMotion(offset),
+    );
+    return { at: point.at.position, velocity: point.velocity.linear };
+  };
 
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const own: IPoint = pointOf(one === sides[0] ? first : second, origin);
@@ -147,22 +195,34 @@ export function meetTarget(
           Math.max(0, AutoMovieGeometryVector3.dot(velocity, along) / length),
         );
   };
+  // A target that stands is read once behind the begin, where it may still have come to a stop.
+  const isStanding: boolean = !isMutual && other.frame.type === "fixed" &&
+    standsOver(staging, pieces, other.frame.body === -1 ? [] : [other.frame.body], interval);
+  let standing: IAutoMovieStagingResult<readonly IMoving[]> | undefined;
   const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
     interval,
     step: AutoMovieGeometryMotionSampling.FRAME_STEP,
     tolerance: tolerance.time,
     target: (at) => {
       // Two that go to each other cover the way between them as it is when they leave.
-      if (isMutual) return { success: true, value: { at: way, recedes: 0 } };
-      const there: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      if (isMutual) {
+        if (keyed.length === 0)
+          return { success: true, value: { at: way, recedes: 0 } };
+        const point = targetPoint(other === sides[0] ? first : second, at);
+        return { success: true, value: { at: AutoMovieGeometryVector3.subtract(point.at, own.at), recedes: 0 } };
+      }
+      const read = (): IAutoMovieStagingResult<readonly IMoving[]> => frameMotion(
         timed,
         pieces,
         [other.frame],
         at,
         at === 0 ? "right" : "left",
       );
+      const there: IAutoMovieStagingResult<readonly IMoving[]> = isStanding && at > interval.start
+        ? (standing ??= read())
+        : read();
       if (!there.success) return there;
-      const point: IPoint = pointOf(there.value[0]!, other.point);
+      const point: IPoint = targetPoint(there.value[0]!, at);
       const ahead: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         point.at,
         own.at,

@@ -19,6 +19,7 @@ import { finishedSeconds } from "./finishedSeconds";
 import { joinFinished } from "./joinFinished";
 import { numbersBetween } from "./numbersBetween";
 import { placeTold } from "./placeTold";
+import { preparePlaces } from "./preparePlaces";
 import { renumberFinished } from "./renumberFinished";
 
 /** The box goes to places at half of the time. */
@@ -67,6 +68,16 @@ describe("Finished movement in front of a new leg", (): void => {
     assert.equal(joined[0], whole.movement.pieces[0]);
   });
 
+  test("one entry behind many leaves all others as they are, in the order of the bodies and of time", (): void => {
+    const many: readonly IAutoMovieResolvedPieces[] = [0, 1, 2, 3].flatMap((second) => [pieces(0, second, second + 1, 0, 1), pieces(1, second, second + 1, 0, 1)]);
+    const next: IAutoMovieResolvedPieces = pieces(0, 5, 6, 7, 1);
+    const { movement } = joinFinished({ front: finishedOf(many), behind: finishedOf([next]), timed: plan, bodies: new Set([0]), second: 5 });
+    const ofBody = (body: number) => many.filter((one) => one.body === body);
+    const wanted: readonly IAutoMovieResolvedPieces[] = [...ofBody(0), next, ...ofBody(1)];
+    assert.equal(movement.pieces.length, wanted.length);
+    movement.pieces.forEach((one, index) => assert.equal(one, wanted[index]));
+  });
+
   test("something that stands before or behind keeps its number", (): void => {
     const still: IAutoMovieResolvedPieces = { ...pieces(BOX, 0, 4, 5, 0), coordinates: [null] };
     const cut = cutFinished(finishedOf([still]), plan, new Set([BOX]), 1);
@@ -84,7 +95,7 @@ describe("Finished movement in front of a new leg", (): void => {
 
   test("a cut after renumbering takes each finding from the run actually used", (): void => {
     const course = (body: number) => ({
-      bodies: Int32Array.of(body), members: String(body), before: null,
+      bodies: Int32Array.of(body), leaders: new Int32Array(0), members: String(body), before: null,
       runs: [{ ...runOf(body, 0, 4), findings: [told(`whole ${body}`)] }],
       stopped: [{ ...runOf(body, 0, 1), findings: [told(`cut ${body}`)] }],
     });
@@ -139,14 +150,29 @@ describe("Finished movement in the numbers of another reading", (): void => {
     assert.deepEqual(moved.movement.pieces, [pieces(BOX, 0, 4, 5, 1)]);
   });
 
+  test("where every number stays, the finished parts are the same objects", (): void => {
+    const run = runOf(0, 0, 4);
+    const course = { bodies: Int32Array.of(0), leaders: new Int32Array(0), members: "", before: null, runs: [run], stopped: [] };
+    const finished: IFinished = finishedOf([pieces(BOX, 0, 4, 5, 1)], { loose: [course] });
+    const moved = renumberFinished(finished, numbersBetween(before.staging, before.staging), before.schedule.phases);
+    assert.equal(moved.movement.pieces, finished.movement.pieces);
+    assert.equal(moved.loose[0]!.runs[0], run);
+  });
+
   test("an impact follows the numbers of its bodies, and goes with one that is gone", (): void => {
     const part = (body: number) => ({ body, link: null, loose: null });
     const event = { second: 1, statement: -1, kind: "impact" as const, a: part(0), b: part(1), point: ORIGIN, impulse: ORIGIN, normal: ORIGIN, speed: 1 };
-    const run: AutoMovieKinematicsLooseStopping.ILooseRun = { ...runOf(0, 0, 4), events: [event, { ...event, b: part(BOX) }, { ...event, b: null }] };
-    const course = { bodies: Int32Array.of(0, 1, BOX), members: "", before: null, runs: [run], stopped: [] };
+    const run: AutoMovieKinematicsLooseStopping.ILooseRun = {
+      ...runOf(0, 0, 4),
+      simulated: [0, 1, BOX].map((body) => ({ body, part: "line", interval: { start: 0, end: 4 } })),
+      events: [event, { ...event, b: part(BOX) }, { ...event, b: null }],
+    };
+    const course = { bodies: Int32Array.of(0, 1, BOX), leaders: Int32Array.of(BOX, 1), members: "", before: null, runs: [run], stopped: [] };
     const statements: Int32Array = new Int32Array(before.staging.statements.length).fill(-1);
     const moved = renumberFinished(finishedOf([], { loose: [course] }), { bodies: Int32Array.of(1, 0, -1), statements }, after.schedule.phases);
+    assert.deepEqual(moved.loose[0]!.runs[0]!.simulated?.map(({ body }) => body), [1, 0]);
     assert.deepEqual(moved.loose[0]!.runs[0]!.events.map(({ a, b }) => [a.body, b?.body ?? null]), [[1, 0], [1, null]]);
+    assert.deepEqual([moved.loose[0]!.bodies, moved.loose[0]!.leaders], [Int32Array.of(0, 1), Int32Array.of(0)]);
   });
 
   test("a finding is placed in the declaration, from the begin of its statement on", (): void => {
@@ -154,6 +180,18 @@ describe("Finished movement in the numbers of another reading", (): void => {
     const [placed, named] = placeTold(before.staging, before, [{ finding, second: null }, { finding, second: 1.5 }]);
     assert.deepEqual([placed!.second, placed!.bodies, named!.second], [2, ["box"], 1.5]);
     assert.deepEqual(placeTold(before.staging, before, [{ finding: told("times"), second: null }]).map(({ second, bodies }) => [second, bodies]), [[null, []]]);
+  });
+
+  test("the statements are located once, by the first finding that asks", (): void => {
+    let located: number = 0;
+    const { staging } = before;
+    const placesOf = preparePlaces({ staging: staging.staging, get statements() { ++located; return staging.statements; } });
+    assert.deepEqual(placeTold(staging, before, [], placesOf), []);
+    assert.equal(located, 0);
+    const finding = { ...told("missed"), segments: ["statements", numberOf(before, "stays")] };
+    for (let time: number = 0; time < 2; ++time)
+      assert.deepEqual(placeTold(staging, before, [{ finding, second: null }], placesOf)[0]!.bodies, ["box"]);
+    assert.equal(located, 1);
   });
 });
 

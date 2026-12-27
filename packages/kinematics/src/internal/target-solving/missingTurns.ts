@@ -19,8 +19,6 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMissingTurns } from "./IMissingTurns";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
 /**
  * Count the whole turns that a goal states and a pose does not have.
  *
@@ -82,28 +80,38 @@ export function missingTurns(
       (all) => all.filter((frame) => frame.body === body),
     );
     const isWanted: boolean = borne.some((frame) => frame.body === body);
+    const links: Int32Array = Int32Array.from(frames, ({ link }) => link);
+    const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
+      rig,
+      pose: own,
+      want: { links, derivatives: links },
+    });
+    if (!swept.success) return swept;
+    const [turns, other] = swept.value.derivatives!;
+    /** The axis in the world about which a coordinate turns a link, or 0 for one that does not. */
+    const turnOf = (
+      derivative: Float64Array,
+      coordinate: number,
+    ): IAutoMovieVector3 => {
+      const columns: number = 6 + rig.coordinates.length;
+      const [x, y, z] = [3, 4, 5].map(
+        (row) => derivative[row * columns + 6 + coordinate]!,
+      ) as [number, number, number];
+      return { x, y, z };
+    };
     for (const [coordinate, { motion }] of rig.coordinates.entries()) {
       if (motion !== "turn" && motion !== "twist") continue;
-      const rates: Float64Array = new Float64Array(rig.coordinates.length);
-      rates[coordinate] = 1;
-      const moved: ReturnType<typeof placeFramesIn> = placeFramesIn({
-        passes,
-        staging,
-        frames,
-        relations: [],
-        pose: {
-          bodies: [{ ...own, velocity: { linear: ZERO, angular: ZERO }, rates }],
-        },
-      });
-      if (!moved.success) return moved;
-      const [turns, other] = moved.value.map(
-        ({ velocity }) => velocity!.angular,
-      );
       const turning: IAutoMovieVector3 = other === undefined
-        ? AutoMovieGeometryVector3.scale(turns!, isWanted ? 1 : -1)
-        : AutoMovieGeometryVector3.subtract(turns!, other);
+        ? AutoMovieGeometryVector3.scale(
+            turnOf(turns!, coordinate),
+            isWanted ? 1 : -1,
+          )
+        : AutoMovieGeometryVector3.subtract(
+            turnOf(turns!, coordinate),
+            turnOf(other, coordinate),
+          );
       const along: number = AutoMovieGeometryVector3.dot(turning, axis);
-      if (Math.abs(along) >= least)
+      if (along !== 0 && Math.abs(along) >= least)
         givers.push({ body, coordinate, sign: along > 0 ? 1 : -1 });
     }
   }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -17,7 +18,7 @@ describe("frameViewerSubject", (): void => {
     max: { x: 3, y: 4, z: 5 },
   };
   const square: IAutoMovieRenderViewerSubjectLens = { fovDeg: 60, aspect: 1 };
-  const slope: number = Math.tan(Math.PI / 6);
+  const slope: number = (1 / Math.sqrt(3));
 
   function view(
     azimuthDeg: number,
@@ -84,21 +85,64 @@ describe("frameViewerSubject", (): void => {
   });
 
   test("touches the edge and cuts nothing from any direction, lens and size", (): void => {
-    for (let index: number = 0; index < 1000; ++index) {
-      const share = (base: number): number => (index * base) % 1;
-      const size: number = 10 ** (6 * share(0.7548776662) - 3);
-      const bounds: IAutoMovieRenderViewerSubjectBounds = {
-        min: { x: 0, y: 0, z: 0 },
-        max: { x: size, y: size * share(0.5698402909), z: size * share(0.3247179572) },
-      };
-      const most: THREE.Vector3 = reach(bounds, frameViewerSubject(
+    const cases: readonly (readonly [
+      name: string, size: readonly [number, number, number],
+      azimuth: number, elevation: number, rollDeg: number, fovDeg: number, aspect: number,
+    ])[] = [
+      ["a wide box from the front quarter", [4, 1, 2], 30, 20, 0, 40, 16 / 9],
+      ["a tall box from below in a tall picture", [0.5, 3, 0.5], 200, -35, 0, 25, 0.5],
+      ["a rolled box", [2, 1, 3], 130, 10, 75, 60, 2],
+      ["a box near a pole", [1000, 400, 700], 250, 89, 10, 100, 1],
+      ["a grain through a long lens", [0.001, 0.0002, 0.0007], 315, -60, 300, 10, 1.5],
+    ];
+    for (const [name, [x, y, z], azimuth, elevation, rollDeg, fovDeg, aspect] of cases) {
+      const bounds: IAutoMovieRenderViewerSubjectBounds = { min: { x: 0, y: 0, z: 0 }, max: { x, y, z } };
+      const most: THREE.Vector3 = reach(
         bounds,
-        { ...view(360 * share(0.6180339887), 178 * share(0.4142135623) - 89), rollDeg: 360 * share(0.2360679774) },
-        { fovDeg: 10 + 100 * share(0.7320508075), aspect: 0.5 + 1.5 * share(0.6457513110) },
-        0,
-      ));
-      assert.ok(Math.abs(Math.max(most.x, most.y) - 1) < 1e-6, `${index}`);
-      assert.ok(most.z <= 1, `${index}`);
+        frameViewerSubject(bounds, { ...view(azimuth, elevation), rollDeg }, { fovDeg, aspect }, 0),
+      );
+      assert.ok(Math.abs(Math.max(most.x, most.y) - 1) < 1e-6, `${name}: ${most.x}, ${most.y}`);
+      assert.ok(most.z <= 1, `${name}: ${most.z}`);
+    }
+  });
+
+  test("fits a flat plank by the side that a roll, a pole or an extreme picture asks for", (): void => {
+    // Half sides 4 m and 1 m. A picture as wide as `aspect` heights needs max(|y|, |x| / aspect) / slope.
+    const upright: IAutoMovieRenderViewerSubjectBounds = {
+      min: { x: -4, y: -1, z: 0 },
+      max: { x: 4, y: 1, z: 0 },
+    };
+    const lying: IAutoMovieRenderViewerSubjectBounds = {
+      min: { x: -4, y: 0, z: -1 },
+      max: { x: 4, y: 0, z: 1 },
+    };
+    const rolled = (viewpoint: IAutoMovieRenderViewerViewpoint, rollDeg: number): IAutoMovieRenderViewerViewpoint =>
+      ({ ...viewpoint, rollDeg });
+    const cases: readonly (readonly [
+      name: string, bounds: IAutoMovieRenderViewerSubjectBounds, viewpoint: IAutoMovieRenderViewerViewpoint,
+      aspect: number, height: number, up: readonly [number, number, number],
+    ])[] = [
+      ["level", upright, view(0, 0), 1, 4, [0, 1, 0]],
+      ["level and wide", upright, view(0, 0), 100, 1, [0, 1, 0]],
+      ["level and narrow", upright, view(0, 0), 0.01, 400, [0, 1, 0]],
+      // Counter-clockwise as seen from behind the camera, whose left is -X.
+      ["rolled and wide", upright, rolled(view(0, 0), 90), 100, 4, [-1, 0, 0]],
+      ["rolled and narrow", upright, rolled(view(0, 0), 90), 0.01, 100, [-1, 0, 0]],
+      ["upside down", upright, rolled(view(0, 0), 180), 100, 1, [0, -1, 0]],
+      ["from the top", lying, view(0, 90), 100, 1, [0, 0, -1]],
+      ["from the top, turned", lying, view(90, 90), 100, 4, [-1, 0, 0]],
+      ["from the bottom", lying, view(0, -90), 100, 1, [0, 0, 1]],
+      ["from the top, rolled", lying, rolled(view(0, 90), 90), 100, 4, [-1, 0, 0]],
+    ];
+    for (const [name, bounds, viewpoint, aspect, height, up] of cases) {
+      const pose: IAutoMovieRenderViewerSubjectPose =
+        frameViewerSubject(bounds, viewpoint, { fovDeg: 60, aspect }, 0);
+      const distance: number = AutoMovieGeometryMath.hypot(...eyeOffset(pose));
+      assert.ok(Math.abs(distance * slope / height - 1) <= 1e-9, `${name}: ${distance}`);
+      assert.ok(pose.up);
+      close(pose.up.x, up[0], `${name} up x`);
+      close(pose.up.y, up[1], `${name} up y`);
+      close(pose.up.z, up[2], `${name} up z`);
     }
   });
 

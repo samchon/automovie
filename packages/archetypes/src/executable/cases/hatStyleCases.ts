@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -128,8 +129,8 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("visor", "y", "max", 0.002),
       partReaches("visor", "z", "max", 0.13),
       // Half the visor's length before the crown, 30 degrees round from its front.
-      ...placedAt("leftBrim", { x: 0.0525, y: 0.001, z: 0.105 * Math.cos(Math.PI / 6) }),
-      ...placedAt("grip", { x: -0.0525, y: 0.001, z: 0.105 * Math.cos(Math.PI / 6) }),
+      ...placedAt("leftBrim", { x: 0.0525, y: 0.001, z: 0.105 * AutoMovieGeometryMath.cos(Math.PI / 6) }),
+      ...placedAt("grip", { x: -0.0525, y: 0.001, z: 0.105 * AutoMovieGeometryMath.cos(Math.PI / 6) }),
       facingPromise("leftBrim", "x", 60),
       facingPromise("grip", "x", 120),
       facingPromise("frontBrim", "z", 0),

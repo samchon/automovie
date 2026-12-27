@@ -445,8 +445,7 @@ export function prepareMeshContact(
           extraCount = missing.length;
           if (matrices.length < 9 * extraCount)
             matrices = new Float64Array(9 * extraCount);
-          if (extraCount)
-            (evaluate ?? placeOf()(posed))(missing, matrices);
+          if (extraCount) (evaluate ?? placeOf()(posed))(missing, matrices);
         }
         const displacements: Float64Array = new Float64Array(shifts.length);
         // Source indices increase. Read the canonical normal of every

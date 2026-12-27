@@ -3,7 +3,78 @@ import type { IAutoMovieModelConstraint } from "@automovie/interface";
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { seatLift } from "./seatLift";
 
+/**
+ * How the parts of one seat fit in each other.
+ *
+ * @param form The parts the seat has.
+ * @param places How many sit side by side.
+ * @param raised Whether a plinth stands on feet.
+ */
+export function seatFits(
+  form: AutoMovieArchetypeSeat.IForm,
+  places: number,
+  raised: boolean,
+): readonly Constraint[] {
+  const round = form.pan === "round";
+  const lift = seatLift(form, raised);
+  return [
+    ...based(form.base, places, round, raised),
+    ...(form.arms === "none"
+      ? []
+      : [
+          fits("The arms end before the seat's front edge.", {
+            [round ? "seatWidth" : "seatDepth"]: 1,
+            armLength: -1,
+          }),
+        ]),
+    ...(form.arms === "posts"
+      ? [
+          fits("The arms stand over the seat.", { armHeight: 1, panel: -1 }),
+          tubed("post"),
+        ]
+      : []),
+    ...(form.arms === "panels" && form.back !== "none"
+      ? [
+          fits("A sitter fits in the corner between arm and back.", {
+            cornerSide: 1,
+            cornerGap: -1,
+          }),
+        ]
+      : []),
+    ...(form.footrest
+      ? [
+        fits("The footrest hangs over the floor.", {
+          seatHeight: 1,
+          footrestDrop: -1,
+          footrest: -0.5,
+        }),
+        fits("The footrest hangs under the seat.", {
+          footrestDrop: 1,
+          slab: -1,
+          footrest: -0.5,
+        }),
+        tubed("footrest"),
+      ]
+      : []),
+    ...(lift === "sides"
+      ? [
+          fits("The front and the rear grips of a side lie apart.", {
+            [round ? "seatWidth" : "seatDepth"]: 1,
+            gripOffset: -2,
+          }),
+        ]
+      : lift === undefined
+        ? []
+        : [
+            fits("The left and the right grips lie apart.", {
+              seatWidth: places,
+              gripOffset: -2,
+            }),
+          ]),
+  ];
+}
 type Dimension = AutoMovieArchetypeSeat.Dimension;
+
 type Constraint = IAutoMovieModelConstraint<Dimension>;
 
 const fits = (
@@ -80,74 +151,3 @@ const based = (
           ];
   }
 };
-
-/**
- * How the parts of one seat fit in each other.
- *
- * @param form The parts the seat has.
- * @param places How many sit side by side.
- * @param raised Whether a plinth stands on feet.
- */
-export function seatFits(
-  form: AutoMovieArchetypeSeat.IForm,
-  places: number,
-  raised: boolean,
-): readonly Constraint[] {
-  const round = form.pan === "round";
-  const lift = seatLift(form, raised);
-  return [
-    ...based(form.base, places, round, raised),
-    ...(form.arms === "none"
-      ? []
-      : [
-          fits("The arms end before the seat's front edge.", {
-            [round ? "seatWidth" : "seatDepth"]: 1,
-            armLength: -1,
-          }),
-        ]),
-    ...(form.arms === "posts"
-      ? [
-          fits("The arms stand over the seat.", { armHeight: 1, panel: -1 }),
-          tubed("post"),
-        ]
-      : []),
-    ...(form.arms === "panels" && form.back !== "none"
-      ? [
-          fits("A sitter fits in the corner between arm and back.", {
-            cornerSide: 1,
-            cornerGap: -1,
-          }),
-        ]
-      : []),
-    ...(form.footrest
-      ? [
-        fits("The footrest hangs over the floor.", {
-          seatHeight: 1,
-          footrestDrop: -1,
-          footrest: -0.5,
-        }),
-        fits("The footrest hangs under the seat.", {
-          footrestDrop: 1,
-          slab: -1,
-          footrest: -0.5,
-        }),
-        tubed("footrest"),
-      ]
-      : []),
-    ...(lift === "sides"
-      ? [
-          fits("The front and the rear grips of a side lie apart.", {
-            [round ? "seatWidth" : "seatDepth"]: 1,
-            gripOffset: -2,
-          }),
-        ]
-      : lift === undefined
-        ? []
-        : [
-            fits("The left and the right grips lie apart.", {
-              seatWidth: places,
-              gripOffset: -2,
-            }),
-          ]),
-  ];
-}

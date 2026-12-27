@@ -13,8 +13,6 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IKeyField } from "./IKeyField";
 import { declareKeyboard } from "./declareKeyboard";
 
-type Dimension = AutoMovieArchetypeLaptop.Dimension;
-
 /**
  * A keyboard deck with a lid of the same plan, which lies shut on the deck and
  * turns up about the deck's rear top edge as far as the opening. The keys and
@@ -59,10 +57,14 @@ export function declareLaptop(
     field,
     palmRest?.depth,
     [
-      rectangleOutline(scaled(build.power.opening, powerSide), scaled(build.power.opening, powerSide), {
-        x: power.x,
-        y: power.z,
-      }),
+      rectangleOutline(
+        scaled(build.power.opening, powerSide),
+        scaled(build.power.opening, powerSide),
+        {
+          x: power.x,
+          y: power.z,
+        },
+      ),
     ],
   );
   const rear = { y: height, z: scaled(-0.5, depth) } as const;
@@ -71,7 +73,9 @@ export function declareLaptop(
       // A cap stands half a gap behind the strip, and the trackpad keeps to it.
       declarePalmRest(
         palmRest,
-        field.keys.filter(({ row }) => row === (field.depth - 1) / 2).map(({ name }) => `${name}Cap`),
+        field.keys.filter(({ row }) => row === (field.depth - 1) / 2).map((
+          { name },
+        ) => `${name}Cap`),
         (build.gap / 2) * build.pitch,
         colors.trackpad,
       );
@@ -183,6 +187,8 @@ export function declareLaptop(
     ]),
   };
 }
+
+type Dimension = AutoMovieArchetypeLaptop.Dimension;
 
 /**
  * The left palm rest and the centred trackpad on the strip before the keys.

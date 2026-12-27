@@ -10,21 +10,20 @@ import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IJointStretch } from "./IJointStretch";
-import type { IRequirement } from "./IRequirement";
+import type { IRigRequirement } from "./IRigRequirement";
 import { boundFaults } from "./boundFaults";
 import { coordinateAllowance } from "./coordinateAllowance";
 import { coordinateTolerance } from "./coordinateTolerance";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { cubicFaults } from "./cubicFaults";
-import { joinFaults } from "./joinFaults";
-import { jointStretches } from "./jointStretches";
 import { latchFaults } from "./latchFaults";
 import { ledFaults } from "./ledFaults";
 import { limitOf } from "./limitOf";
-import { ringFaults } from "./ringFaults";
+import { prepareRing } from "./prepareRing";
 import { sumCubics } from "./sumCubics";
 import { sumTolerance } from "./sumTolerance";
 import { tableFaults } from "./tableFaults";
+import { testJoints } from "./testJoints";
 
 /**
  * List the couplings of a body's rig, which always hold.
@@ -40,11 +39,10 @@ import { tableFaults } from "./tableFaults";
  * @param props The rigs have plain couplings alone, as `engageTies` gives them.
  */
 export function couplingRequirements(
-  props: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "reads">,
   body: number,
   interval: IAutoMovieMotionInterval,
-): IRequirement[] {
-  const { staging, pieces } = props;
+): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
   const near = (coordinate: number): number => coordinateTolerance(
     rig,
@@ -59,7 +57,7 @@ export function couplingRequirements(
   return rig.couplings.flatMap((
     coupling: IAutoMovieResolvedRig.ICoupling,
     number: number,
-  ): IRequirement[] => {
+  ): IRigRequirement[] => {
     const coordinates: readonly number[] = couplingCoordinates(rig, coupling);
     const name: string = rig.rig.couplings![number]!.id;
     const unit: AutoMovieStagingUnit = coordinates.length === 0 ? "1" : rig.coordinates[coordinates[0]!]!.unit;
@@ -68,17 +66,14 @@ export function couplingRequirements(
       limit: number,
       test: (stretch: IJointStretch) => readonly IFault[],
       order: readonly number[],
-    ): IRequirement => ({
+    ): IRigRequirement => ({
       of: limitOf(id, name, field, limit, unit),
       statement: -1,
       bodies: [body],
       reads: [{ body, root: false, coordinates: Int32Array.from(coordinates) }],
       interval,
       anchors: [],
-      test: (asked: IAutoMovieMotionInterval): IFaults => ({
-        missing: null,
-        faults: joinFaults(jointStretches(pieces, body, order, asked).flatMap(test)),
-      }),
+      test: ({ joints }, asked, kept): IFaults => testJoints(joints(order, asked), kept, test),
     });
     if (coupling.type === "sum") {
       const { least, most, factors, tables, times } = coupling;
@@ -93,12 +88,12 @@ export function couplingRequirements(
         least === most ? [[most, least, most]] : [[least, least, Infinity], [most, -Infinity, most]];
       return sides
         .filter(([limit]): boolean => Math.abs(limit) < Infinity)
-        .map(([limit, low, high]): IRequirement => {
+        .map(([limit, low, high]): IRigRequirement => {
           if (tables !== undefined || times !== undefined)
-            return sampled(
-              add("range", limit, (stretch: IJointStretch): readonly IFault[] =>
-                boundFaults(stretch, { least: low, most: high, tolerance: own, unit }, valueOf), coordinates),
-            );
+            return add("range", limit, (
+              stretch: IJointStretch,
+            ): readonly IFault[] =>
+              boundFaults(stretch, { least: low, most: high, tolerance: own, unit }, valueOf), coordinates);
           return add("range", limit, (
             { start, seconds, curves }: IJointStretch,
           ): IFault[] =>
@@ -118,10 +113,8 @@ export function couplingRequirements(
       const led: ILedCoordinate = { coupling, follower, leaders: Room.leadersOf(coupling, follower) };
       const field: string = coupling.type === "rod" ? "rod" : "rows";
       return [{
-        ...sampled(
-          add(field, 0, (stretch: IJointStretch): readonly IFault[] =>
-            ledFaults(rig, led, stretch, near(follower)), [follower, ...led.leaders]),
-        ),
+        ...add(field, 0, (stretch: IJointStretch): readonly IFault[] =>
+          ledFaults(rig, led, stretch, near(follower)), [follower, ...led.leaders]),
         of: limitOf(id, name, field, 0, rig.coordinates[follower]!.unit),
       }];
     }
@@ -133,21 +126,11 @@ export function couplingRequirements(
         latchFaults(stretch, { least: coupling.least, most: coupling.most, tolerance, scale: tolerance > 0 ? tolerance : 1, unit: rig.coordinates[coupling.by]!.unit }),
       [coupling.locked, coupling.by])];
     }
+    const ringFaults: ReturnType<typeof prepareRing> = prepareRing({ staging, reads }, body, coupling);
     return [{
       ...add("hold", 0, (): IFault[] => [], []),
       of: limitOf(id, name, "hold", 0, "m"),
-      test: (asked: IAutoMovieMotionInterval): IFaults => ringFaults(props, body, coupling, asked),
+      test: ({ props }, asked, kept): IFaults => ringFaults(props, asked, kept),
     }];
   });
-}
-
-/** The same requirement, told as one that is read at single seconds. */
-function sampled(one: IRequirement): IRequirement {
-  return {
-    ...one,
-    test: (asked: IAutoMovieMotionInterval): IFaults => ({
-      ...one.test(asked),
-      sampled: true,
-    }),
-  };
 }

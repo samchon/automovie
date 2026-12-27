@@ -45,7 +45,10 @@ export function readLeads(
     for (const side of [a, b]) {
       if (side.length !== 1) continue;
       const body: number = side[0]!;
-      if (!staging.bodies[body]!.fixed && holdsRootWhole(staging, resolved, body))
+      if (
+        !staging.bodies[body]!.fixed &&
+        holdsRootWhole(staging, resolved, body)
+      )
         hasWholeFrame.add(body);
     }
   }
@@ -68,7 +71,10 @@ export function readLeads(
       changed = false;
       for (const { relation, a, b } of sides) {
         const resolved = staging.statements[relation]!;
-        for (const [near, far] of [[a, b], [b, a]] as const) {
+        for (const [near, far] of [
+          [a, b],
+          [b, a],
+        ] as const) {
           const next: number = reach(near) + 1;
           if (next === NOWHERE) continue;
           for (const body of far) {

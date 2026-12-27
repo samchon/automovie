@@ -15,6 +15,7 @@ import { stroked } from "../rig-ties/stroked";
 import type { IStorageCase } from "./IStorageCase";
 import type { IStorageParts } from "./IStorageParts";
 import { STORAGE_PULL } from "./STORAGE_PULL";
+import { STORAGE_ROUGHNESS } from "./STORAGE_ROUGHNESS";
 import { declareBarPull } from "./declareBarPull";
 
 type Dimension = AutoMovieArchetypeStorage.Dimension;
@@ -76,6 +77,7 @@ export function declareStorageDrawers(
       colors.slides,
     ),
     surface: "steel",
+    roughness: STORAGE_ROUGHNESS.slides,
   });
   const pull = declareBarPull<Dimension>(
     "pull",

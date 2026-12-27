@@ -8,7 +8,6 @@ import { leanAlong } from "./leanAlong";
 import { listSides } from "./listSides";
 import { missAt } from "./missAt";
 import { readLeans } from "./readLeans";
-import { readRoom } from "./readRoom";
 import { readWayPair } from "./readWayPair";
 
 /**
@@ -30,7 +29,8 @@ export function findSide(
   const { pair } = pairs[index]!;
   const second: number = seconds[at]!;
   const none: Float64Array = new Float64Array(ease.length);
-  const room: Float64Array = readRoom(search, run);
+  // The way may keep its key over all of these seconds.
+  const held: readonly number[] = seconds.slice(run.from, run.to + 1);
 
   props.pose(second, none, places);
   const normal: Float64Array = readWayPair(search, index, 0).normal;
@@ -59,8 +59,7 @@ export function findSide(
     if (found !== null && (best === null || isBetter(found, best)))
       best = found;
   }
-  if (best === null || best.missing === 0)
-    return best?.departures ?? null;
+  if (best === null || best.missing === 0) return best?.departures ?? null;
 
   props.pose(second, best.departures, places);
   const { near, normal: way } = readWayPair(search, index, 0);
@@ -69,7 +68,10 @@ export function findSide(
     : trySide(
         push(
           best.departures,
-          readLeans(search, index, second, best.departures, [{ ...work.best.pointA }, { ...work.best.pointB }]),
+          readLeans(search, index, second, best.departures, [
+            { ...work.best.pointA },
+            { ...work.best.pointB },
+          ]),
           way,
           slack - near,
         ),
@@ -85,16 +87,29 @@ export function findSide(
     shift: number,
   ): Float64Array | null {
     const slope: Float64Array = leanAlong(moves, direction);
-    const whole: number = slope.reduce((sum, value, k) => sum + value * value * ease[k]!, 0);
-    if (whole === 0) return null;
-    const change: Float64Array = slope.map((value, k) => (ease[k]! * value * shift) / whole);
-    // A turn follows its tangent no further than about the shift that is asked.
-    const carried: number = change.reduce((most, value, k) =>
-      Math.max(most, Math.abs(value) * AutoMovieGeometryMath.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!)), 0);
-    const share: number = Math.min(1, (ASIDE * shift) / carried);
-    return from.map((value, k) =>
-      Math.min(Math.max(value + share * change[k]!, room[2 * k]!), room[2 * k + 1]!),
+    const whole: number = slope.reduce(
+      (sum, value, k) => sum + value * value * ease[k]!,
+      0,
     );
+    if (whole === 0) return null;
+    const change: Float64Array = slope.map(
+      (value, k) => (ease[k]! * value * shift) / whole,
+    );
+    // A turn follows its tangent no further than about the shift that is asked.
+    const carried: number = change.reduce(
+      (most, value, k) =>
+        Math.max(
+          most,
+          Math.abs(value) * AutoMovieGeometryMath.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!),
+        ),
+      0,
+    );
+    const share: number = Math.min(1, (ASIDE * shift) / carried);
+    const departures: Float64Array = from.map(
+      (value, k) => value + share * change[k]!,
+    );
+    for (const one of held) props.hold(one, departures);
+    return departures;
   }
 
   /** Read one pose, `null` where there is none. */
@@ -103,8 +118,14 @@ export function findSide(
       return null;
     return {
       departures,
-      missing: missAt(search, second).reduce((most, one) => Math.max(most, one.missing), 0),
-      cost: departures.reduce((sum, value, k) => sum + (value * value) / ease[k]!, 0),
+      missing: missAt(search, second).reduce(
+        (most, one) => Math.max(most, one.missing),
+        0,
+      ),
+      cost: departures.reduce(
+        (sum, value, k) => sum + (value * value) / ease[k]!,
+        0,
+      ),
     };
   }
 }

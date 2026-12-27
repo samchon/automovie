@@ -183,7 +183,8 @@ describe("AutoMovieRenderLeaves.prepare", () => {
     const sphere: THREE.Sphere = mesh.geometry.boundingSphere!.clone();
     const position = mesh.geometry.getAttribute("position");
     let moved: number = 0;
-    for (let t: number = 0; t < 60; t += 0.1) {
+    // The gusts of 2 m pass at 15 m/s, so looks 2.5 s apart meet different ones.
+    for (let t: number = 0; t < 60; t += 2.5) {
       leaves.apply(t);
       for (const blade of [0, 1]) {
         const { base, tip } = ends(mesh, blade);
@@ -243,7 +244,7 @@ const BEAM: AutoMoviePhysicsWind.IBeam = {
   tip: 0.0008,
   stiffness: 2e8,
   density: 900,
-  leaves: 0.003,
+  area: 0.003,
   damping: 0.3,
 };
 

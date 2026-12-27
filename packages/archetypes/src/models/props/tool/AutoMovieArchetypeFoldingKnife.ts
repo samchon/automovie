@@ -3,9 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FOLDING_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_COLORS";
+import { FOLDING_KNIFE_DRESS } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_DRESS";
 import { FOLDING_KNIFE_SHAPE } from "../../../internal/hand-tool-geometry/FOLDING_KNIFE_SHAPE";
 import { createFoldingKnifeArchetype } from "../../../internal/hand-tool-geometry/createFoldingKnifeArchetype";
+import { detailFoldingKnife } from "../../../internal/hand-tool-geometry/detailFoldingKnife";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a folding knife whose blade locks open. */
 export namespace AutoMovieArchetypeFoldingKnife {
@@ -26,12 +30,15 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * @returns The admitted knife, or findings about it.
    */
   export function create(
-    params: AutoMovieArchetypeFoldingKnife.IParams,
+    { detail, ...params }: AutoMovieArchetypeFoldingKnife.IParams,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFoldingKnife.Affordance,
     AutoMovieArchetypeFoldingKnife.Dimension
   > {
-    return createFoldingKnifeArchetype(params);
+    const model = createFoldingKnifeArchetype(params);
+    return dressModel(model, detail, FOLDING_KNIFE_DRESS, () =>
+      detailFoldingKnife(params.shape),
+    );
   }
 
   /**
@@ -70,7 +77,11 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * Source location, optional scene id and the author's own sizes; an estimated
    * three-inch pocket knife's where a size is left out.
    */
-  export interface IParams extends Partial<ISize>, Partial<IDetail> {
+  export interface IParams
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Partial<ISize>,
+      Partial<IDetail> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

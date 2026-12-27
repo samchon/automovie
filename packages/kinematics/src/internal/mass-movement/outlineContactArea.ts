@@ -34,12 +34,16 @@ const hull: (points: readonly Vector[]) => Vector[] = AutoMovieGeometryMath.prep
  * hollow is cut into triangles before. The hull of all shares is the area, because the whole
  * force can lie anywhere between two places that press.
  *
+ * A frame without a site and a solid states a plane without a border. A flat side presses on it with its
+ * whole outline wherever that side lies, as one frame bears both feet.
+ *
  * @param tolerance Metres up to which two heights count as one.
  */
 export function outlineContactArea(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
+  prepare?: Parameters<typeof findTouchPlane>[3],
 ): IArea | string {
   const lost: ISitePlace | undefined = [bearer, borne].find(
     ({ site, solid }) => site?.surface.type === "solid" && !solid,
@@ -54,7 +58,7 @@ export function outlineContactArea(
       ({ site }) => !site || site.surface.type === "point",
     );
     if (!point || bearer.solid || borne.solid)
-      return outlineTouch(bearer, borne, tolerance);
+      return outlineTouch(bearer, borne, tolerance, prepare);
     const across: Vector | null = bearer.site
       ? Rigid.prepareDirection(bearer.at)(UP)
       : borne.site
@@ -65,6 +69,9 @@ export function outlineContactArea(
 
   const other: ISitePlace = flat === bearer ? borne : bearer;
   const surface = flat.site!.surface;
+  const normal: Vector = Rigid.prepareDirection(flat.at)(UP);
+  if (surface.type === "patch" && !bearer.site && !bearer.solid)
+    return giveArea(surface.outline.map(({ x, z }) => ({ x, y: 0, z })), flat.at, V.scale(normal, -1), bearer, borne);
   const parts: readonly (readonly Vector[])[] = surface.type === "patch"
     ? cutConvex(surface.outline)
     : [];
@@ -83,7 +90,6 @@ export function outlineContactArea(
     (least, { y }) => Math.min(least, y),
     Infinity,
   );
-  const normal: Vector = Rigid.prepareDirection(flat.at)(UP);
   return giveArea(
     cut.filter(({ y }) => y <= lowest + tolerance),
     flat.at,
@@ -110,8 +116,14 @@ function outlineTouch(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
+  prepare?: Parameters<typeof findTouchPlane>[3],
 ): IArea | string {
-  const touch: ITouchPlane | string = findTouchPlane(bearer, borne, tolerance);
+  const touch: ITouchPlane | string = findTouchPlane(
+    bearer,
+    borne,
+    tolerance,
+    prepare,
+  );
   if (typeof touch === "string") return touch;
   const { normal, below, above, slack } = touch;
   const middle: Vector = V.mean([below, above]);

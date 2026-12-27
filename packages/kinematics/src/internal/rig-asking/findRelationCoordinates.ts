@@ -168,7 +168,9 @@ export function findRelationCoordinates(
   ): boolean {
     if (coupling.type === "loop")
       return ofLinks(walkBetweenLinks(rig, coupling.a.link, coupling.b.link)).includes(coordinate);
-    return coupling.type !== "latch" && !coupling.engaged && tiedBy(coupling).includes(coordinate);
+    return coupling.type !== "latch" &&
+      !coupling.engaged &&
+      tiedBy(coupling).includes(coordinate);
   }
 
   /** The coordinates that a law ties, whether or not it always binds. */
@@ -195,7 +197,9 @@ export function findRelationCoordinates(
         coupling.type !== "latch" &&
         !coupling.engaged &&
         // The bounds of a sum hold as well while it goes one way.
-        (coupling.while !== undefined || (coupling.oneWay && coupling.type !== "sum")) &&
+        (coupling.while !== undefined ||
+          (coupling.oneWay &&
+          coupling.type !== "sum")) &&
         tiedBy(coupling).some((coordinate) => counted.has(coordinate))
       )
         return `what "${rig.rig.couplings![index]!.id}" binds for a while or one way`;

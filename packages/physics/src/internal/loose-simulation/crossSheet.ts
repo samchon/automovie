@@ -1,6 +1,7 @@
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseCut } from "./ILooseCut";
 import type { ILooseMesh } from "./ILooseMesh";
+import { squared } from "./squared";
 import { weighCell } from "./weighCell";
 
 /** Share of a stretch or of a corner that is rounding and no way. */
@@ -36,7 +37,7 @@ export function crossSheet(
   }
   function distance(from: readonly number[], to: readonly number[]): number {
     return Math.sqrt(
-      from.reduce((sum, value, axis) => sum + (value - to[axis]) ** 2, 0),
+      from.reduce((sum, value, axis) => sum + squared(value - to[axis]), 0),
     );
   }
   function lay(

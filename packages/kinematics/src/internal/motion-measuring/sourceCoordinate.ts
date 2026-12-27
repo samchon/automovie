@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieStagedBody,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
@@ -33,12 +34,14 @@ export function sourceCoordinate(
     return cubic;
   };
   const left = (second: number): number => {
-    // From the left a coordinate is read off the piece that ends there.
-    const knots: readonly number[] = [
-      motion.interval.start,
-      ...coordinateKnots(motion, body, numbers, { start: motion.interval.start, end: second }),
-    ];
-    const from: number = Math.max(...knots);
+    // Restart all summands at the same last cut, so the sum rounds
+    // just as it does in the enclosure of the piece ending here.
+    let from: number = motion.interval.start;
+    for (const number of numbers) {
+      const curve: number = body.coordinates[number]!;
+      if (curve >= 0)
+        from = Math.max(from, precedingKnot(motion.curves[curve]!, second));
+    }
     const { cubicAcceleration, cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
     return [cubicValue, cubicRate, cubicAcceleration][order]!(
       sum(from),
@@ -56,4 +59,20 @@ export function sourceCoordinate(
     (second) => missingBody(body, second, "right") ?? sum(second),
     (second) => missingBody(body, second, "left") ?? left(second),
   );
+}
+
+/** The beginning of the piece actually played just before this second. */
+function precedingKnot(
+  { times, repeats }: IAutoMovieStagedCurve,
+  second: number,
+): number {
+  if (times[0]! >= second) return -Infinity;
+  const { curveKnotSecond, locateCurvePiece } = AutoMovieGeometryCubicPieceOperations;
+  const { pass, piece, outside } = locateCurvePiece(
+    times,
+    second,
+    "left",
+    repeats?.count ?? 1,
+  );
+  return curveKnotSecond(times, outside ? times.length - 1 : piece, pass);
 }

@@ -1,11 +1,10 @@
-import type { IAutoMovieRigRangeBy } from "@automovie/interface";
-
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { HUMAN_JOINT_TURNS } from "../humanoid-rom/HUMAN_JOINT_TURNS";
 import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IHumanJointTurn } from "../humanoid-rom/IHumanJointTurn";
 import type { IFigureTurn } from "./IFigureTurn";
+import { flexedRow } from "./flexedRow";
 import { readSwingRows } from "./readSwingRows";
 
 /**
@@ -43,7 +42,10 @@ export function figureTurn(
     ]),
   ].sort((a, b) => a - b);
   const turnAt = (at: number): number =>
-    readSwingRows(rows.map((row) => ({ angle: row.at, follower: row.turn })), at);
+    readSwingRows(
+      rows.map((row) => ({ angle: row.at, follower: row.turn })),
+      at,
+    );
   const turns: readonly number[] = places.map(turnAt);
   const id: string = `${axis}Follows`;
   return {
@@ -51,22 +53,18 @@ export function figureTurn(
     by,
     at: turnAt,
     range: { least: Math.min(...turns), most: Math.max(...turns) },
-    coupling: {
-      type: "table",
-      id: `${bone}.${id}`,
-      leader: { of: bone, axis: by },
-      follower: { of: bone, axis: id },
-      rows: places.map((leader, index) => ({ leader, follower: turns[index]! })),
-    },
-    rows: places.map((at, index): IAutoMovieRigRangeBy.IRow => {
-      const share: number = flexed
-        ? Math.min(1, Math.max(0, at / flexed.flexion))
-        : 0;
-      const [least, most]: readonly [number, number] = [
-        range.min + share * ((flexed?.min ?? range.min) - range.min),
-        range.max + share * ((flexed?.max ?? range.max) - range.max),
-      ];
-      return { at, least: least - turns[index]!, most: most - turns[index]! };
-    }),
+    coupling: places.length === 1
+      ? null
+      : {
+          type: "table",
+          id: `${bone}.${id}`,
+          leader: { of: bone, axis: by },
+          follower: { of: bone, axis: id },
+          rows: places.map((leader, index) => ({
+            leader,
+            follower: turns[index]!,
+          })),
+        },
+    rows: places.map((at, index) => flexedRow(range, flexed, at, turns[index]!)),
   };
 }

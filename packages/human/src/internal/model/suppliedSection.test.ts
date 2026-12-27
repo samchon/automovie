@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieDressingSurface } from "@automovie/interface";
 import { test } from "vitest";
 
+import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
 
@@ -59,7 +60,7 @@ test("a supplied surface preserves declared joint pairs, frames and rings, and r
     ...surface,
     pairs: [["", "rightHip"], ["hips", "hips"]],
     frames: {
-      badPos: { position: { x: Number.NaN, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      badPos: { position: { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       badRot: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 2 } },
     },
     orientation: {
@@ -98,4 +99,51 @@ test("a supplied surface preserves declared joint pairs, frames and rings, and r
     rings: { trunk: rings.trunk, omitted: undefined as unknown as (typeof rings)["trunk"] },
   });
   assert.ok(sparse.success);
+});
+
+
+test("seam sources retain their order and report bad runs even when no row names them", (): void => {
+  const last = Number.MAX_SAFE_INTEGER;
+  const vertices = [null, null, null, null, null, null, null, null];
+  const row = { domain: "torso", id: last - 1, count: 2 };
+  for (const entries of [4, 8]) {
+    let reads = 0;
+    const sources = Array.from({ length: entries }, () => ({
+      ...row, get count() { ++reads; return 2; },
+    }));
+    const supplied = suppliedWearer({ ...surface, physicalVertices: { sources, vertices } });
+    assert.ok(supplied.success);
+    // One read to count and one to copy each run into the owned result.
+    assert.equal(reads, 2 * entries);
+    assert.deepEqual(supplied.value.physicalVertices!.vertices, vertices);
+    assert.equal(garmentWearerRows(supplied.value), undefined);
+    reads = 0;
+    assert.equal(garmentWearerRows({ positions: surface.positions, physicalVertices: { sources, vertices } }), undefined);
+    assert.equal(reads, entries);
+  }
+  for (const [sources, ref, expected] of [
+    [[{ ...row, domain: " " }, { ...row, id: last }], 4, [0, 1, 7]],
+    [[{ ...row, count: 0 }, row], -1, [0, 7]],
+    [[{ domain: "first", id: 0, count: last }, row], 1, [1]],
+  ] as const) {
+    const physicalVertices = { sources: [...sources], vertices: [...vertices.slice(0, 7), ref] };
+    const supplied = suppliedWearer({ ...surface, physicalVertices });
+    assert.ok(!supplied.success);
+    assert.deepEqual(supplied.errors.map(({ segments }) => segments),
+      expected.map((i) => ["wearer", "physicalVertices", i]));
+    assert.throws(() => garmentWearerRows({ positions: surface.positions, physicalVertices }),
+      /Invalid wearer seam source/);
+  }
+  assert.throws(() => garmentWearerRows({
+    positions: surface.positions,
+    physicalVertices: { sources: [row], vertices: [...vertices.slice(0, 7), 2] },
+  }), /Invalid wearer seam reference/);
+  const seam = {
+    positions: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    physicalVertices: {
+      sources: [{ domain: "unused", id: 0 }, row, { domain: "torso", id: last }],
+      vertices: [2, 3, 1, null],
+    },
+  };
+  assert.deepEqual(garmentWearerRows(seam, (i) => i === 1), Uint32Array.of(1, 1, 2, 3));
 });

@@ -55,7 +55,9 @@ export function cordWay(
     bend = Math.max(bend, (4 * half) / (side.length + next.length));
   }
   const on = (way: number): number => {
-    const next: number = starts.findIndex((start: number): boolean => start > way);
+    const next: number = starts.findIndex(
+      (start: number): boolean => start > way,
+    );
     return next === -1 ? sides.length - 1 : Math.max(0, next - 1);
   };
   return {

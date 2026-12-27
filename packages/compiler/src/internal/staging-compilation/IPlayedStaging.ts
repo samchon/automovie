@@ -2,12 +2,17 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
+  IAutoMovieStagingDemand,
 } from "@automovie/interface";
 import type {
   AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsStagingReporting,
   AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
+
+import type { IEditionLeg } from "./IEditionLeg";
 
 /**
  * The compiled motion of a staging together with everything needed to lazily
@@ -25,6 +30,12 @@ export interface IPlayedStaging {
 
   /** Deferred payload used only when the full staging report is requested. */
   readonly reportBasis: IPlayedStaging.ReportBasis;
+
+  /** Its legs for another edition of the staging. Absent, that takes nothing over. */
+  readonly legs?: readonly IEditionLeg[];
+
+  /** What was asked beside the staging. Only an equal question takes the legs over. */
+  readonly asked?: IPlayedStaging.IAsked;
 }
 export namespace IPlayedStaging {
   /** Data retained to compute `reportStaging` lazily on demand. */
@@ -32,11 +43,18 @@ export namespace IPlayedStaging {
     | IPlayedBasis
     | IStandingBasis;
 
+  /** What is asked of a staging beside itself. */
+  export interface IAsked {
+    readonly continues: IAutoMovieStagedState | null;
+    readonly demand: IAutoMovieStagingDemand | null;
+  }
+
   /** Report inputs for a staging whose movement was played. */
   export interface IPlayedBasis {
     readonly type: "played";
     readonly timed: AutoMovieKinematicsStepPlaying.ITimed;
     readonly played: AutoMovieKinematicsStepPlaying.IPlayed;
+    readonly missedEvents?: AutoMovieKinematicsStagingReporting.IProps["missedEvents"];
     readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
     readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[];
   }

@@ -6,6 +6,7 @@ import { boundPoints } from "./boundPoints";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 import { liesOver } from "./liesOver";
+import { measurePair } from "./measurePair";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -26,9 +27,11 @@ export function layOver(
 ): void {
   const { length: count } = matters;
   const over: ReadonlySet<number> = liesOver(matters);
-  const lowers: readonly (readonly number[])[] = matters.map((_, upper) =>
-    [...matters.keys()].filter((lower) => over.has(upper * count + lower)),
-  );
+  if (over.size === 0) return;
+  const lowers: number[][] = Array.from({ length: count }, () => []);
+  for (const pair of over) lowers[Math.floor(pair / count)]!.push(pair % count);
+  // Every lower sheet has already been lifted by the time anything rests on it.
+  const supports = new Map<number, ReturnType<typeof support>>();
   // What lies on more sheets lies higher.
   const order: readonly number[] = [...matters.keys()].sort(
     (a, b) => lowers[a].length - lowers[b].length || a - b,
@@ -36,13 +39,13 @@ export function layOver(
   for (const upper of order)
     for (
       const lower of
-      [...lowers[upper]].sort(
+      lowers[upper].sort(
         (a, b) => lowers[a].length - lowers[b].length || a - b,
       )
     )
       lift(upper, lower);
 
-  function lift(upper: number, lower: number): void {
+  function support(lower: number) {
     const { first: base, mesh: { cells } } = matters[lower];
     const triangles: readonly (readonly [number, number, number])[] = Array.from(
       { length: cells.length / 3 },
@@ -61,6 +64,16 @@ export function layOver(
       triangles.map(() => 0),
     );
     const tree: IBoxTree = buildBoxTree(around);
+    return { triangles, tree, around, spacing, borders };
+  }
+
+  function lift(upper: number, lower: number): void {
+    let shape = supports.get(lower);
+    if (!shape) {
+      shape = support(lower);
+      supports.set(lower, shape);
+    }
+    const { triangles, tree, around, spacing, borders } = shape;
     const { first, count: own } = matters[upper];
     const points: readonly number[] = Array.from(
       { length: own },
@@ -106,10 +119,24 @@ export function layOver(
       point: number,
     ): ISpot | null {
       const [p, q, r, s]: readonly (readonly number[])[] = [a, b, c, point].map(
-        (one) => [...places.subarray(3 * one, 3 * one + 3)],
+        (one) => [places[3 * one], places[3 * one + 1], places[3 * one + 2]],
       );
       const weights: Float64Array = new Float64Array(3);
-      closestPointOnTriangle(s[0], s[1], s[2], p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], weights);
+      closestPointOnTriangle(
+        s[0],
+        s[1],
+        s[2],
+        p[0],
+        p[1],
+        p[2],
+        q[0],
+        q[1],
+        q[2],
+        r[0],
+        r[1],
+        r[2],
+        weights,
+      );
       const [u, v]: readonly (readonly number[])[] = [q, r].map((one) =>
         one.map((value, axis) => value - p[axis]),
       );
@@ -118,8 +145,10 @@ export function layOver(
         u[2] * v[0] - u[0] * v[2],
         u[0] * v[1] - u[1] * v[0],
       ];
-      const size: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2);
-      if (!(size > 0)) return null;
+      const size: number = Math.sqrt(
+        out[0] * out[0] + out[1] * out[1] + out[2] * out[2],
+      );
+      if (size === 0) return null;
       const corners: readonly number[] = [a, b, c];
       // A place on an edge has no weight at the corner across from it.
       if (
@@ -132,9 +161,13 @@ export function layOver(
         (axis) => weights[0] * p[axis] + weights[1] * q[axis] + weights[2] * r[axis],
       );
       const arm: readonly number[] = foot.map((value, axis) => s[axis] - value);
-      const far: number = Math.sqrt(arm[0] ** 2 + arm[1] ** 2 + arm[2] ** 2);
+      const far: number = Math.sqrt(
+        arm[0] * arm[0] + arm[1] * arm[1] + arm[2] * arm[2],
+      );
       const normal: readonly number[] = out.map((value) => value / size);
-      const up: number = arm[0] * normal[0] + arm[1] * normal[1] + arm[2] * normal[2];
+      const up: number = arm[0] * normal[0] +
+        arm[1] * normal[1] +
+        arm[2] * normal[2];
       return {
         foot,
         normal,
@@ -188,8 +221,6 @@ function measureSides(
   let sum: number = 0;
   for (const [a, b, c] of triangles)
     for (const [from, to] of [[a, b], [b, c], [c, a]] as const)
-      sum += Math.sqrt(
-        (places[3 * to] - places[3 * from]) ** 2 + (places[3 * to + 1] - places[3 * from + 1]) ** 2 + (places[3 * to + 2] - places[3 * from + 2]) ** 2,
-      );
+      sum += measurePair(places, to, from);
   return sum;
 }

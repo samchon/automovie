@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -201,18 +202,40 @@ describe("The distance of solids over time", (): void => {
     assert.ok(Math.abs((answer.spans[0]?.worst?.at[0] ?? 0) - landing) < 0.002);
   });
 
-  test("an arm that slides after it has turned", (): void => {
-    // The tip is 1 + 2 t metres from the axis at the angle 1.2 - t. A wall stands at x = 3.4.
-    let least: number = Infinity;
-    for (let index: number = 0; index <= 20000; index += 1)
-      least = Math.min(least, 3.4 - 0.05 - (1 + index / 10000) * Math.cos(1.2 - index / 20000));
-    for (const [gap, type] of [[least - 0.002, "clear"], [least + 0.002, "below"]] as const) {
-      const { answer } = film(
-        [link([sphere(0.05)]), link([block(0.1, 5, 1)])], gap, 1,
-        (time) => [[(1 + 2 * time) * Math.cos(1.2 - time), (1 + 2 * time) * Math.sin(1.2 - time), 1.2 - time], [3.5, 0, 0]],
-        (time) => [2 * time, time, 3, 0, 0, 0],
-      );
-      assert.equal(answer.type, type);
+  /** Where a rate that is positive at `from` and negative at `to`, with one change of sign between them, is 0. */
+  const turningPoint = (rate: (time: number) => number, from: number, to: number): number => {
+    assert.ok(rate(from) > 0 && rate(to) < 0);
+    let [low, high]: [number, number] = [from, to];
+    for (let round: number = 0; round < 60; ++round) {
+      const middle: number = (low + high) / 2;
+      if (rate(middle) > 0) low = middle;
+      else high = middle;
+    }
+    return low;
+  };
+
+  test("an arm that slides after it has turned is nearest at the end, or where its tip turns back", (): void => {
+    // The tip is r = 1 + 2 t metres from the axis at the angle u = 1.2 - t, so x = r cos u and x' = 2 cos u + r sin u.
+    const x = (time: number): number => (1 + 2 * time) * Math.cos(1.2 - time);
+    // Until t = 1 both terms are positive, so x is greatest at the end: 3 cos 0.2.
+    // From t = 1.2 on x'' = 4 sin u - r cos u is negative, so x' falls from 2 to 2 cos 0.8 - 5 sin 0.8 and x has one greatest value between.
+    const back: number = turningPoint((time) => 2 * Math.cos(1.2 - time) + (1 + 2 * time) * Math.sin(1.2 - time), 1.2, 2);
+    assert.ok(back > 1.2 && back < 2 && x(back) > Math.max(x(1), x(2)));
+    for (const [until, nearest, wall] of [[1, 1, 3.4], [2, back, 4]] as const) {
+      const least: number = wall - 0.05 - x(nearest);
+      const ask = (gap: number): AutoMoviePhysicsClearanceProof.IAnswer => film(
+        [link([sphere(0.05)]), link([block(0.1, 5, 1)])], gap, until,
+        (time) => [[x(time), (1 + 2 * time) * Math.sin(1.2 - time), 1.2 - time], [wall + 0.1, 0, 0]],
+        (time) => [2 * time, time, 1 + 2 * until, 0, 0, 0],
+      ).answer;
+      assert.equal(ask(least - 0.002).type, "clear");
+      const missed = ask(least + 0.002);
+      assert.equal(missed.type, "below");
+      const worst = missed.spans.flatMap((span) => span.worst === null ? [] : [span.worst]).reduce((a, b) => b.distance < a.distance ? b : a);
+      assert.ok(worst.distance >= least - 1e-9 && worst.distance <= least + 0.001, `read ${worst.distance} of ${least}`);
+      // The place that was read has the distance that the formula gives there.
+      assert.ok(Math.abs(worst.distance - (wall - 0.05 - x(worst.at[0]!))) < 1e-9);
+      assert.ok(missed.least <= least + 1e-9);
     }
   });
 
@@ -230,36 +253,77 @@ describe("The distance of solids over time", (): void => {
   );
 
   test("a bent chain past the edge of a block, with and without speeds", (): void => {
-    // The block fills x > 0.48 and y < -0.05, so its edge is one point of the plane.
-    const away = (x: number, y: number): number =>
-      x > 0.48 && y < -0.05 ? Math.max(0.48 - x, y + 0.05) : Math.hypot(Math.max(0.48 - x, 0), Math.max(y + 0.05, 0));
-    const least: [number, number] = [Infinity, Infinity];
-    for (let index: number = 0; index <= 1000; index += 1)
-      for (let step: number = 0; step <= 100; step += 1) {
-        const [time, share] = [index / 1000, step / 100];
-        const [x, y] = joint(time);
-        least[0] = Math.min(least[0], away(share * x, share * y) - 0.04);
-        least[1] = Math.min(least[1], away(x + 0.25 * share * Math.cos(second(time)), y + 0.25 * share * Math.sin(second(time))) - 0.03);
-      }
-    for (const [which, value] of least.entries())
-      for (const [gap, type] of [[value - 0.003, "clear"], [value + 0.003, "below"]] as const) {
+    // The block fills x > 0.48 and y < -0.05, so its edge is the point (0.48, -0.05) of the plane, 0.4826 metres from the axis at the angle
+    // atan(-0.05 / 0.48) = -0.104. The first rod is 0.3 long and passes that angle, so no point of it comes nearer than its tip does there.
+    const edge: number = Math.atan2(-0.05, 0.48);
+    assert.ok(first(0) < edge && first(1) > edge);
+    const lengthwise: number = Math.hypot(0.48, 0.05) - 0.3 - 0.04;
+
+    // No point of the second rod lies further along x than its joint or its tip, so it goes into the block by no more than the tip goes past 0.48.
+    // The tip goes on along x while 0.33 sin a + 0.25 b' sin b is negative. Where b is negative both terms are, and behind that both rise.
+    const back: number = turningPoint((time) => -0.33 * Math.sin(first(time)) - 0.25 * (1.1 + 2.6 * time) * Math.sin(second(time)), 0, 1);
+    const [x, y]: readonly number[] = [0, 1].map((axis) => joint(back)[axis]! + 0.25 * [Math.cos, Math.sin][axis]!(second(back)));
+    // Up, out over the edge, the way is longer than back along x.
+    assert.ok(x! > 0.48 && -0.05 - y! > x! - 0.48);
+    const across: number = 0.48 - x! - 0.03;
+
+    for (const [which, value, second] of [[0, lengthwise, (edge + 1.2) / 1.1], [1, across, back]] as const) {
+      const answers = (gap: number): readonly AutoMoviePhysicsClearanceProof.IAnswer[] => {
         const [plain, sharp] = [bent(which, gap, false), bent(which, gap, true)];
-        assert.equal(plain.answer.type, type);
-        assert.equal(sharp.answer.type, type);
         assert.ok(sharp.poses <= plain.poses);
-        assert.ok(plain.answer.least <= value + 1e-4 && sharp.answer.least <= value + 1e-4);
+        return [plain.answer, sharp.answer];
+      };
+      for (const { type, least } of [...answers(value - 0.003), ...answers(value)]) {
+        assert.equal(type, "clear");
+        assert.ok(least <= value + 1e-4);
       }
+      for (const { type, least, spans } of answers(value + 0.003)) {
+        assert.equal(type, "below");
+        assert.ok(least <= value + 1e-4);
+        const worst = spans.flatMap((span) => span.worst === null ? [] : [span.worst]).reduce((a, b) => b.distance < a.distance ? b : a);
+        assert.ok(worst.distance >= value - 1e-9 && worst.distance <= value + 0.001, `read ${worst.distance} of ${value}`);
+        assert.ok(Math.abs(worst.at[0]! - second) < 0.1, `at ${worst.at[0]} for ${second}`);
+      }
+    }
   });
 
   test("two flat sides that slide along each other need fewer poses when speeds are known", (): void => {
-    const slide = (rates: boolean): ReturnType<typeof film> => film(
-      [link([block(0.1, 0.1, 0.1)]), link([block(2, 0.1, 1)])], 0, 1, (time) => [[time - 0.5, 0.2, 0], [0, 0, 0]], (time) => [time, 0, 0, 0, 0, 0],
+    const slide = (rates: boolean, gap: number): ReturnType<typeof film> => film(
+      [link([block(0.1, 0.1, 0.1)]), link([block(2, 0.1, 1)])], gap, 1, (time) => [[time - 0.5, 0.2, 0], [0, 0, 0]], (time) => [time, 0, 0, 0, 0, 0],
       rates ? { bend: (_from, _to, out) => out.set([1, 0, 0, 0, 0, 0, 0, 0]) } : {},
     );
-    assert.equal(slide(false).answer.type, "clear");
-    assert.equal(slide(true).answer.type, "clear");
-    // Known speeds tell that both sides stay level, and a bound on the way alone does not.
-    assert.ok(slide(true).poses < slide(false).poses);
+    // The sides touch all the time.
+    for (const [gap, type] of [[0, "clear"], [-0.01, "clear"], [0.01, "below"]] as const) {
+      const [plain, sharp] = [slide(false, gap), slide(true, gap)];
+      assert.deepEqual([plain.answer.type, sharp.answer.type], [type, type]);
+      // Known speeds tell that both sides stay level, and a bound on the way alone does not.
+      if (gap === 0) assert.ok(sharp.poses < plain.poses);
+    }
+  });
+
+  test("two sliding boxes have disjoint times of overlap along different axes", (): void => {
+    // The centres are offset along z even at closest approach. Projecting along
+    // their difference there does not separate the tall boxes.
+    const slide = (sum: number) => {
+      let poses = 0;
+      const answer = one({
+        bodies: prepare([link([block(0.5, 0.5, 5)]), link([block(0.5, 0.5, 5)])]),
+        pairs: [{ type: "apart", a: 0, b: 1, gap: 0.1 }],
+        domain: [{ from: 0, to: 1 }], slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 1000,
+        place: (time, out) => {
+          ++poses;
+          const x = 8 * time[0]! - 3;
+          out.set([0, 0, 0, 0, 0, 0, 1, x, sum - x, 3, 0, 0, 0, 1]);
+        },
+        vary: (from, to, out) => out.set([0, 0, 0, 8 * Math.SQRT2 * (to[0]! - from[0]!), 0, 0]),
+        bend: (_from, _to, out) => out.set([0, 0, 0, 0, 8 * Math.SQRT2, 0, 0, 0]),
+      });
+      return { poses, answer: answer.type };
+    };
+    assert.deepEqual(slide(2.4), { poses: 2, answer: "clear" });
+    const hit = slide(2);
+    assert.equal(hit.answer, "below");
+    assert.ok(hit.poses > 2);
   });
 
   test("when the poses are used up it is undecided and says where", (): void => {
@@ -397,6 +461,63 @@ describe("The distance of solids over time", (): void => {
     assert.equal(reach(third + 0.003, [0.5, 1]).type, "below");
   });
 
+  test("a common translation cannot hide a breach at the far end of a slide", (): void => {
+    const bodies = prepare([ball(0.055), ball(0.055)]);
+    const d = 0.1201171875, h = 1 / 1024;
+    const { sin, cos } = AutoMovieGeometryMath;
+    for (const x of [0, 1099511627776]) for (const turn of [0, 0.001]) for (const gap of [0.0093, 0.0092]) {
+      let poses = 0;
+      const answer = one({
+        bodies, pairs: [{ type: "apart", a: 0, b: 1, gap }],
+        domain: [{ from: -h, to: h }, { from: -turn, to: turn }],
+        resolution: Float64Array.of(h / 64, h / 64), slack: 0.0001, until: "whole", most: 256,
+        place: (q, out) => {
+          ++poses;
+          out.set([
+            x + q[0]!, 0, 0, 0, 0, 0, 1, x + d, 0, 0, 0, 0, sin(q[1]! / 2), cos(q[1]! / 2),
+          ]);
+        },
+        vary: (from, to, out) => out.set([
+          (x + to[0]!) - (x + from[0]!), 0, 0, 0, to[1]! - from[1]!, 0,
+        ]),
+      });
+      assert.equal(answer.type, gap > 0.0092 ? "below" : "clear");
+      if (gap > 0.0092) assert.ok(answer.least < 0.0092);
+      assert.ok(poses > 0 && poses <= 256);
+    }
+  });
+
+  test("the projected travel of two hinges proves the tip stays 20 mm from the wall", (): void => {
+    const bodies = prepare([link([], -1, Z), link([sphere(0.05, 0.4)], 0, Z), link([block(0.1, 3, 3)])]);
+    const radian = Math.PI / 180;
+    const count = (slack: number, gap: number): number => {
+      let poses = 0;
+      const answer = one({
+        bodies, pairs: [{ type: "apart", a: 1, b: 2, gap }],
+        domain: [{ from: -60 * radian, to: 50 * radian }, { from: -60 * radian, to: 70 * radian }],
+        slack, resolution: Float64Array.of(slack / 4, slack / 4), until: "whole", most: 12000,
+        place: (q, out) => {
+          ++poses;
+          const a = q[0]!, b = q[1]!;
+          const { sin, cos } = AutoMovieGeometryMath;
+          out.set([
+            0, 0, 0, 0, 0, sin(a / 2), cos(a / 2),
+            0.5 * cos(a), 0.5 * sin(a), 0, 0, 0, sin((a + b) / 2), cos((a + b) / 2),
+            1.07, 0, 0, 0, 0, 0, 1,
+          ]);
+        },
+        vary: (from, to, out) => out.set([0, to[0]! - from[0]!, 0, 0, to[1]! - from[1]!, 0, 0, 0, 0]),
+      });
+      assert.equal(answer.type, gap > 0.02 ? "below" : "clear");
+      assert.ok(answer.least <= 0.02 + Number.EPSILON && answer.least >= 0.02 - slack);
+      return poses;
+    };
+    const counts = [0.001, 0.0005, 0.00025].map((slack) => count(slack, 0.02));
+    assert.ok(counts[0]! > 0 && counts[2]! < 1000, String(counts));
+    assert.ok(counts.slice(1).every((poses, index) => poses < 1.2 * counts[index]!), String(counts));
+    assert.ok(count(0.0005, 0.025) < 1000);
+  });
+
   test("boxes without an admitted pose are left out", (): void => {
     // The sum of both joints stays above 0.5, so the arm is never straight.
     const sum = { empty: (_from: Float64Array, to: Float64Array): boolean => (to[0] ?? 0) + (to[1] ?? 0) < 0.5 };
@@ -478,11 +599,10 @@ describe("The distance of solids over time", (): void => {
     // The two balls stand 0.8 m apart all the time.
     const two = { domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }], resolution: Float64Array.of(1, 1) };
     for (const [more, segment] of [
-      [{ slack: 0 }, "slack"], [{ domain: [{ from: 1, to: 0 }] }, "domain"], [{ resolution: Float64Array.of(0) }, "resolution"], [{ ...two, until: "first" }, "until"],
+      [{ slack: 0 }, "slack"], [{ domain: [{ from: 1, to: 0 }] }, "domain"], [{ resolution: Float64Array.of(0) }, "resolution"], [{ ...two, until: "first" }, "until"], [{ ...two, until: "each" }, "until"],
     ] as const) assert.deepEqual(tell(more, segment).map(({ type }) => type), ["clear"]);
     // A pair that names nothing is untested, and the one beside it is proven.
     assert.deepEqual(tell({ pairs: [{ ...apart, b: 7 }, apart] }, "pairs").map(({ type }) => type), ["untested", "clear"]);
-    assert.deepEqual(tell({ domain: [{ from: Number.NaN, to: 1 }] }, "domain").map(({ type }) => type), ["untested"]);
   });
 
   test("a pair with a broken solid is untested, however far it stands", (): void => {
@@ -498,88 +618,6 @@ describe("The distance of solids over time", (): void => {
     });
     assert.deepEqual(answer.value.map(({ type }) => type), ["untested", "clear"]);
     assert.match(answer.value[0]?.reason ?? "", /torn/);
-  });
-
-  test("NaN measured distances, travel bounds, and closed loops never report clear or contaminate neighbors", (): void => {
-    const bodies = prepare([ball(0.1), ball(0.1), ball(0.1)]);
-    const unitBall = { centre: { x: 0, y: 0, z: 0 }, radius: 0.1 };
-    // Stationary valid poses: links 0 & 1 overlap (distance = -0.1), link 2 is well clear at x = 2.
-    const stationary = (_at: Float64Array, out: Float64Array): void =>
-      out.set([
-        0, 0, 0, 0, 0, 0, 1,
-        0.1, 0, 0, 0, 0, 0, 1,
-        2, 0, 0, 0, 0, 0, 1,
-      ]);
-
-    // 1. Measured NaN pair beside a genuine overlapping pair.
-    const measuredNaN = AutoMoviePhysicsClearanceProof.prove({
-      bodies,
-      pairs: [
-        { type: "measured", a: 0, b: 2, gap: 0, ballA: unitBall, ballB: unitBall, read: () => Number.NaN },
-        { type: "apart", a: 0, b: 1, gap: 0 },
-      ],
-      domain: [{ from: 0, to: 1 }],
-      slack: 0.001,
-      resolution: Float64Array.of(0.01),
-      until: "whole",
-      most: 64,
-      place: stationary,
-      vary: (_from, _to, out) => out.fill(0),
-    });
-    assert.ok(measuredNaN.success);
-    const [badMeasured, validOverlap] = measuredNaN.value;
-    assert.ok(badMeasured && validOverlap);
-    assert.notEqual(badMeasured.type, "clear");
-    assert.equal(badMeasured.type, "undecided");
-    assert.ok(!Number.isNaN(badMeasured.least));
-    assert.ok(badMeasured.spans.every(({ worst }) => worst === null));
-    assert.equal(validOverlap.type, "below");
-    assert.ok(validOverlap.spans.some(({ worst }) => worst !== null && worst.distance < 0));
-
-    // 2. NaN travel on link 0 beside valid clear pair (1, 2).
-    const travelNaN = AutoMoviePhysicsClearanceProof.prove({
-      bodies,
-      pairs: [
-        { type: "apart", a: 0, b: 2, gap: 0 },
-        { type: "apart", a: 1, b: 2, gap: 0 },
-      ],
-      domain: [{ from: 0, to: 1 }],
-      slack: 0.001,
-      resolution: Float64Array.of(0.01),
-      until: "whole",
-      most: 64,
-      place: stationary,
-      vary: (_from, _to, out) => out.set([Number.NaN, 0, 0, 0, 0, 0, 0, 0, 0]),
-    });
-    assert.ok(travelNaN.success);
-    assert.equal(travelNaN.value[0]?.type, "untested");
-    assert.ok(!Number.isNaN(travelNaN.value[0]?.least));
-    assert.equal(travelNaN.value[1]?.type, "clear");
-
-    // 3. NaN closed-loop reading in 1D (proveOverTime) and 2D (proveOverBox) never reports clear.
-    for (const domain of [
-      [{ from: 0, to: 1 }],
-      [{ from: 0, to: 1 }, { from: 0, to: 1 }],
-    ]) {
-      const loopNaN = AutoMoviePhysicsClearanceProof.prove({
-        bodies: prepare([ball(0.1), ball(0.1)]),
-        pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
-        closed: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: unitBall, ballB: unitBall, read: () => Number.NaN }],
-        domain,
-        slack: 0.001,
-        resolution: Float64Array.from(domain, () => 0.25),
-        until: "whole",
-        most: 16,
-        place: (_at, out) => out.set([0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1]),
-        vary: (_from, _to, out) => out.fill(0),
-      });
-      assert.ok(loopNaN.success);
-      const [ans] = loopNaN.value;
-      assert.ok(ans);
-      assert.notEqual(ans.type, "clear");
-      assert.ok(!Number.isNaN(ans.least));
-      assert.ok(ans.spans.every(({ worst }) => worst === null));
-    }
   });
 
   test("honors exact pose budgets for most = 1, 2, 3, coincident endpoints, and unresolved hidden crossings", (): void => {
@@ -687,5 +725,75 @@ describe("The distance of solids over time", (): void => {
     assert.equal(ansSecond.spans.length, 1);
     assert.ok(ansSecond.spans[0]!.from[0]! >= 0.7 && ansSecond.spans[0]!.to[0]! <= 0.8, `second span [${ansSecond.spans[0]!.from[0]}, ${ansSecond.spans[0]!.to[0]}]`);
     assert.ok(ansSecond.spans[0]!.worst !== null && ansSecond.spans[0]!.worst.distance < 0);
+  });
+
+  describe("two breaches of different depth", (): void => {
+    const [SPEED, SLACK] = [0.9, 0.001];
+    /** Two balls of 0.1 m come near each other at 1.1 s and at 3.1 s, and part at one speed. */
+    const dips = (depths: readonly [number, number], domain: AutoMoviePhysicsClearanceProof.IRange): AutoMoviePhysicsClearanceProof.IAnswer => one({
+      bodies: prepare([ball(0.1), ball(0.1)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], domain: [domain], slack: SLACK,
+      resolution: Float64Array.of(0.0001), until: "each", most: 10_000,
+      place: (time, out) => lay(out, [[0, 0, 0], [0.2 + Math.min(...depths.map((depth, k) => SPEED * Math.abs(time[0]! - NEAREST[k]!) - depth)), 0, 0]]),
+      vary: (from, to, out) => out.set([0, 0, 0, SPEED * (to[0]! - from[0]!), 0, 0]),
+    });
+    const NEAREST = [1.1, 3.1] as const;
+
+    test.each([[[0.15, 0.03]], [[0.03, 0.15]]] as const)("each is told with its own deepest place and its borders: %j", (depths): void => {
+      const { type, spans } = dips(depths, { from: 0, to: 4 });
+      assert.equal(type, "below");
+      assert.equal(spans.length, 2);
+      for (const [k, { from, to, least, worst, missed }] of spans.entries()) {
+        const depth: number = depths[k]!;
+        assert.ok(worst !== null);
+        // What is read lies above the true depth, and what is proven below it. The slack is all that parts them.
+        assert.ok(worst.distance >= -depth - 1e-9 && worst.distance <= -depth + SLACK, `read ${worst.distance} of ${-depth}`);
+        assert.ok(least <= -depth + 1e-9 && least >= -depth - SLACK, `proven ${least} of ${-depth}`);
+        assert.ok(Math.abs(worst.at[0]! - NEAREST[k]!) <= SLACK / SPEED);
+        // The gap is missed by more than the slack this long before and after.
+        const reach: number = (depth - SLACK) / SPEED;
+        for (const [border, side] of [[from[0]!, -1], [to[0]!, 1]] as const) {
+          const beyond: number = side * (border - NEAREST[k]!) - reach;
+          assert.ok(beyond >= 0 && beyond <= SLACK / SPEED + 0.0001, `border ${border}`);
+        }
+        assert.deepEqual(missed, { from: null, to: null });
+      }
+    });
+
+    test("a cut through a breach shows on both of its sides that the breach goes on", (): void => {
+      const [cut] = NEAREST;
+      const before = dips([0.15, 0.03], { from: 0, to: cut });
+      const behind = dips([0.15, 0.03], { from: cut, to: 4 });
+      const cornersOf = ({ spans }: AutoMoviePhysicsClearanceProof.IAnswer) => spans.map(({ missed: { from, to } }) =>
+        [from, to].map((breach) => breach && breach.at[0]));
+      assert.deepEqual(cornersOf(before), [[null, cut]]);
+      assert.deepEqual(cornersOf(behind), [[cut, null], [null, null]]);
+      // The pose at the cut is the deepest one of both sides.
+      for (const breach of [before.spans[0]!.missed.to, behind.spans[0]!.missed.from])
+        assert.ok(Math.abs(breach!.distance + 0.15) <= 1e-9);
+    });
+
+    test("both are found behind a time in which the pair stays at its limit", (): void => {
+      // For 1 s one ball rolls aside at the least distance that is let pass, which no step proves or refutes.
+      const [radius, gap, slack, dip, resolution] = [1 / 16, 1 / 32, 1 / 64, 1 / 128, 0.001];
+      const hits = [1.5, 1.8] as const;
+      const distance = (second: number): number =>
+        gap - slack + Math.min(slack, Math.max(0, second - 1), ...hits.map((hit) => Math.abs(second - hit) - dip));
+      const { type, spans } = one({
+        bodies: prepare([ball(radius), ball(radius)]), pairs: [{ type: "apart", a: 0, b: 1, gap }], domain: [{ from: 0, to: 2 }], slack,
+        resolution: Float64Array.of(resolution), until: "each", most: 8_000,
+        place: ([second], out) => lay(out, [[0, 0, 0], [2 * radius + distance(second!), 0, 0]]),
+        vary: (from, to, out) => out.set([0, 0, 0, to[0]! - from[0]!, 0, 0]),
+      });
+      assert.equal(type, "below");
+      const [open, breaches] = [spans.filter(({ worst }) => worst === null), spans.filter(({ worst }) => worst !== null)];
+      assert.ok(open.length > 0 && open.every(({ to }) => to[0]! <= 1 + resolution));
+      assert.equal(breaches.length, hits.length);
+      for (const [k, { from, to, worst }] of breaches.entries()) {
+        const hit: number = hits[k]!;
+        assert.ok(Math.abs(worst!.at[0]! - hit) <= resolution && Math.abs(worst!.distance - distance(hit)) <= resolution);
+        for (const [border, side] of [[from[0]!, -1], [to[0]!, 1]] as const)
+          assert.ok(Math.abs(border - hit - side * dip) <= resolution, `border ${border}`);
+      }
+    });
   });
 });

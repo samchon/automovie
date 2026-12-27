@@ -20,10 +20,18 @@ export interface ILooseSurface {
   /** Paint that can differ across the corners carried by a single point. */
   readonly attributes?: readonly ISheetAttribute[];
 
-  /** Write the place and the normal of each vertex for the places of the points. */
+  /** The normal of the matter at each point, x, y, z in turn. Absent, it has none. */
+  readonly across?: (points: Float32Array) => Float32Array;
+
+  /**
+   * Write the place and the normal of each vertex for the places of the points.
+   *
+   * @param across What {@link across} gave for these points, where it was asked before.
+   */
   readonly place: (
     points: Float32Array,
     positions: Float32Array,
     normals: Float32Array,
+    across?: Float32Array,
   ) => void;
 }

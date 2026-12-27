@@ -1,10 +1,31 @@
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
+
+import type { IAutoMovieHumanError, IAutoMovieHumanParameters } from "@automovie/interface";
 import { test } from "vitest";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { completeHumanMeasures } from "./completeHumanMeasures";
+import { humanResult } from "./humanResult";
+
+test("the two observed widths constrain a missing jaw only once, while stated outliers retain their locations", () => {
+  const body = { anatomy: { sex: "female" as const, stature: 1690 }, ageYears: 25 };
+  const head = { length: 186.1, cephalicIndex: 100 * 150.6 / 186.1, faceWidth: 133 };
+  const findings: IAutoMovieHumanError[] = [];
+  const completed = completeHumanMeasures({ body, head }, findings);
+  assert.equal(completed.head.faceWidth, head.faceWidth);
+  assert.ok(Math.abs(completed.head.mandibularWidth - (106 + 0.4 * 5.7)) < 1e-10);
+  assert.deepEqual(findings, []);
+  const stated = { ...head, mandibularWidth: 86, minimumFrontalWidth: 85 };
+  const { head: fixed } = completeHumanMeasures({ body, head: stated }, findings);
+  assert.equal(fixed.mandibularWidth, 86);
+  assert.equal(fixed.minimumFrontalWidth, 85);
+  const result = humanResult("human.skinPreparation", { success: true, value: fixed, warnings: findings });
+  assert.deepEqual(result.warnings?.map(({ segments, severity, value }) => [segments, severity, value]), [
+    [["parameters", "head", "mandibularWidth"], "warning", 86],
+    [["parameters", "head", "minimumFrontalWidth"], "warning", 85],
+  ]);
+});
 
 test("completes a person of whom only a few measures are known, so that admission reads everything", (): void => {
   for (const sex of ["female", "male"] as const) {
@@ -60,7 +81,7 @@ test("returns a complete person unchanged and leaves a faulty measure for admiss
   const complete: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures(person);
   assert.deepEqual(complete.head, person.head);
   const faulty: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures({
-    body: person.body, head: { ...person.head, circumference: Number.NaN },
+    body: person.body, head: { ...person.head, circumference: -560 },
   });
-  assert.ok(Number.isNaN(faulty.head.circumference));
+  assert.equal(faulty.head.circumference, -560);
 });

@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieMesh,
-} from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanBrowDraw } from "../brow-appearance/IHumanBrowDraw";
 import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
-import { listHumanLidKeys } from "../eye-rig/listHumanLidKeys";
 import type { IHumanAttachment } from "./IHumanAttachment";
+import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPart } from "./IHumanAttachmentPart";
 import { bindHumanAttachment } from "./bindHumanAttachment";
 
@@ -19,13 +16,13 @@ import { bindHumanAttachment } from "./bindHumanAttachment";
  *
  * @param body Prepared skinned body the set is bound to.
  * @param set Brow of one side, whose cards are bound.
- * @param skin Skin the body belongs to.
+ * @param keys Key poses of the lids of that side.
  * @throws {Error} If the body has no skin.
  */
 export function bindHumanBrows(
   body: IAutoMovieMesh,
-  { side, cards }: IHumanBrowSet,
-  skin: IAutoMovieHumanPreparedSkin,
+  { cards }: IHumanBrowSet,
+  keys: IHumanAttachmentKeys,
 ): IHumanAttachmentPart {
   const draw: IHumanBrowDraw = {
     positions: new Float32Array(3 * cards.count),
@@ -43,5 +40,5 @@ export function bindHumanBrows(
     write(positions: ArrayLike<number>): void {
       cards.sample(positions, draw);
     },
-  }, { skin, poses: listHumanLidKeys(side, skin) });
+  }, keys);
 }

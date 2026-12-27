@@ -36,9 +36,10 @@ export function countDrawSeeks(
             shot: string,
             time: number,
             seconds: number,
+            entryId?: string,
           ): Promise<void> => {
             onSeek();
-            return seekShot(shot, time, seconds);
+            return seekShot(shot, time, seconds, entryId);
           },
         }),
   };

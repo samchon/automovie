@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryResectionConsensus,
 } from "@automovie/interface";
 
+import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
@@ -54,6 +55,17 @@ describe("fitRecoveryResectionConsensus", (): void => {
     const result: IAutoMovieRecoveryResectionConsensus = fit(pixels);
     assert.ok(near(result.pose), JSON.stringify(result.pose));
     assert.deepEqual(result.indices, fixture.points.slice(5).map((_: unknown, at: number): number => at + 5));
+    const precise = requireRecoveryValue(fitRecoveryResectionConsensus(
+      fixture.points, pixels, chart.matrix, chart.inverse, fixture.input.policy, fixture.input.budget,
+      (): undefined => undefined, undefined, undefined,
+      () => RECOVERY_LEAST_SQUARES_RULES,
+    ));
+    assert.equal(result.trials, precise.trials);
+    assert.equal(result.numericalRefusals, precise.numericalRefusals);
+    assert.deepEqual(result.indices, precise.indices);
+    assert.deepEqual(result.pose, precise.pose);
+    assert.deepEqual(result.alternatives, precise.alternatives);
+    assert.deepEqual(result.refusalReasons, precise.refusalReasons);
   });
 
   test("registers a flat facade although half of its matches are wrong", (): void => {

@@ -5,18 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { geared } from "../rig-ties/geared";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
-import { createWheelServiceHub } from "./createWheelServiceHub";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
 /**
- * A rack in a square guide, raised by a crank on its pinion. The hub it lifts
- * stands on the same floor only to be measured from.
+ * A rack in a square guide, raised by a crank on its pinion. At rest its saddle bears
+ * on the carrier of the hub that it lifts.
  */
 export function createWheelServiceJack(
   params: AutoMovieArchetypeWheelService.IParams,
@@ -81,13 +81,14 @@ export function createWheelServiceJack(
       ],
     ],
   );
-  const { location, mass, sizes } = params;
   return declareWheelServicePart<Affordance>(params, {
     family: "serviceJack",
     name: "rack jack",
     material: "steel",
     rests: "steel",
     dimensions: [
+      "radius",
+      "carrierDrop",
       "jackRise",
       "jackLift",
       "baseWidth",
@@ -119,20 +120,13 @@ export function createWheelServiceJack(
     relations: [
       { type: "on", things: guides.map(([part]) => part.id), of: "base" },
       // The rack slides in its guide and stands over the base when it is down.
-      { type: "apart", things: ["rack"], from: ["base", ...guides.map(([part]) => part.id)] },
+      { type: "apart", things: ["rack"], from: ["base", ...guides.map((
+        [part],
+      ) => part.id)] },
       { type: "on", things: ["rack"], of: "saddle" },
       { type: "on", things: ["pinion-shaft"], of: "guide-z-1" },
     ],
     parts: [
-      {
-        id: "hub",
-        envelope: true,
-        shape: {
-          type: "assembly",
-          // Only its lift point is read, so the mass handed to it weighs nothing.
-          model: createWheelServiceHub({ location, mass, sizes }),
-        },
-      },
       box(
         "base",
         quantity("baseWidth"),
@@ -231,19 +225,13 @@ export function createWheelServiceJack(
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       ...guides.map(([, connection]) => connection),
       {
-        // Its top bears on the hub's lift point, straight up from the floor.
+        // Its top bears on the underside of the carrier behind a wheel on the same floor.
         parent: {
           part: null,
-          cast: {
-            from: { part: null },
-            stop: { plane: { part: "hub", contact: "liftMount" } },
-          },
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          offset: { y: difference(quantity("radius"), quantity("carrierDrop")) },
         },
         child: { part: "saddle", align: { y: "max" } },
       },
-      { parent: { part: null }, child: { part: "hub" } },
     ],
     joints: [
       {

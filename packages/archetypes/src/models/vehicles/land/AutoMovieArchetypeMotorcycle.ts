@@ -5,14 +5,16 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
-import { MOTORCYCLE_REFERENCE } from "../../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
-import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
+import { dressMotorcycle } from "../../../internal/vehicle-detail/dressMotorcycle";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
 import type { IVehicleLenses } from "../../../internal/vehicle-structures/IVehicleLenses";
 import { MOTORCYCLE_BUILD } from "../../../internal/vehicle-structures/MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "../../../internal/vehicle-structures/MOTORCYCLE_COLORS";
+import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
+import { MOTORCYCLE_REFERENCE } from "../../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
+import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a motorcycle or a scooter. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -32,13 +34,13 @@ export namespace AutoMovieArchetypeMotorcycle {
    * @returns The declaration with its joints and contact sites.
    */
   export function create(
-    params: AutoMovieArchetypeMotorcycle.IParams,
+    { detail, ...params }: AutoMovieArchetypeMotorcycle.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMotorcycle.Affordance,
     AutoMovieArchetypeMotorcycle.Dimension
   > {
-    return createMotorcycleArchetype(params, seed);
+    return dressMotorcycle(createMotorcycleArchetype(params, seed), detail);
   }
 
   /**
@@ -369,7 +371,10 @@ export namespace AutoMovieArchetypeMotorcycle {
   export const BUILD: Readonly<IBuild> = MOTORCYCLE_BUILD;
 
   /** Installation measurements in metres alongside the maker's catalogue. */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

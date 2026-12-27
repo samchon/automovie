@@ -6,6 +6,8 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { acceptStaged } from "../test/acceptStaged";
 import { cutStaged } from "../test/cutStaged";
+import { playStated } from "../test/playStated";
+import { viewPieces } from "../motion-measuring/viewPieces";
 import { stateBodies } from "../test/stateBodies";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -15,6 +17,53 @@ import { spanOf } from "../test/trial/spanOf";
 import { sampleStatement } from "./sampleStatement";
 import { searchFaults } from "./searchFaults";
 import { statementFaults } from "./statementFaults";
+
+test("one pose and the cubic extrema settle a translation inside a fixed window", () => {
+  const interval = { start: 0, end: 2 };
+  const ask = (speed: number, turn: number, free: boolean = false) => {
+    const { staging, motion, schedule, numberOf } = playStated({
+      end: 2,
+      bodies: [{
+        id: "cart", rig: createBlockRig({ id: "cart", mass: 1, half: { x: 0.2, y: 0.1, z: 0.3 }, sites: [] }),
+        place: [[0, speed, -speed / 2, 0], 0, 0], attitude: [0, [0, turn, 0, 0], 0, 1],
+      }],
+      statements: [{
+        type: "goal", id: "travel", when: spanOf(atMoment("start"), atMoment("last")),
+        aim: {
+          type: "frame", frame: onBody("cart"), in: TRIAL_WORLD,
+          hold: { x: { type: "bounded", most: 1 }, ...(free && { turnY: { type: "open" as const } }) },
+        },
+      }],
+    });
+    let poses = 0;
+    const pieces = viewPieces(staging, motion).map((one) => ({
+      ...one, get still() { ++poses; return one.still; },
+    }));
+    const result = statementFaults({
+      staging, schedule, pieces, interval, last: null, masses: [], clearances: [], wanted: [],
+      reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+    }, numberOf("travel"), null, interval);
+    assert.equal(result.missing, null);
+    return { poses, faults: result.faults };
+  };
+  assert.deepEqual(ask(1.5, 0), { poses: 1, faults: [] });
+  const peak = ask(3, 0);
+  assert.equal(peak.faults[0]?.worst, 1);
+  assert.equal(peak.faults[0]?.remains.value, 0.5);
+  assert.ok(peak.poses > 1);
+  // With the default hold the same turn exceeds 0.1 degrees and peaks
+  // at twice the angle whose tangent is 0.02.
+  const fixed = ask(1.5, 0.01);
+  assert.ok(fixed.poses > 1);
+  assert.equal(fixed.faults.length, 1);
+  assert.equal(fixed.faults[0]!.worst, 2);
+  assert.equal(fixed.faults[0]!.remains.unit, "deg");
+  assert.ok(Math.abs(fixed.faults[0]!.remains.value) > 2.29);
+  const turning = ask(1.5, 0.01, true);
+  assert.equal(turning.faults.length, 0);
+  assert.ok(turning.poses > 1);
+  assert.deepEqual(ask(1.5, 0, true), { poses: 1, faults: [] });
+});
 
 test("statement sampling prepares a kept pose once across cuts and verdict changes", (): void => {
   const interval = { start: 0.5, end: 1 };

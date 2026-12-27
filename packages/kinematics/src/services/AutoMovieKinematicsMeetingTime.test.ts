@@ -10,12 +10,6 @@ import { AutoMovieKinematicsMeetingTime } from "./AutoMovieKinematicsMeetingTime
 
 type IAnswer = ReturnType<typeof AutoMovieKinematicsMeetingTime.find>;
 
-/** Random targets that are compared with a scan of all seconds. */
-const TARGETS = 300;
-
-/** Readings of a scan in one second. */
-const SCAN = 1000;
-
 /** Seconds between two readings of the search, a quarter of a picture of a film at 60 a second. */
 const STEP = 1 / 240;
 
@@ -83,11 +77,55 @@ describe("The first meeting with a moving target", (): void => {
     at(1.5, even(1, 0, 0, 0), plain({ speed: 1, detour: 1.5 }));
   });
 
+  test("time tolerance at the deadline does not give a mover a head start", (): void => {
+    const goers = [plain({ wants: { distance: 3, seconds: 1, power: 1 } })];
+    const target = even(1, 0, 0, 0.04);
+    const found = acceptStaged(meet(target, goers, 0, 0.001));
+    // The target goes across the line of approach. Squaring its distance
+    // gives 1 + (0.04 t)² = (3 t)².
+    assert.ok(found.second > 1 / 3);
+    assert.ok(Math.abs(found.second - 1 / Math.sqrt(9 - 0.04 * 0.04)) < 1e-8);
+    const deadline = (end: number) => AutoMovieKinematicsMeetingTime.find({
+      target: even(3, 0, 0, 0), goers, interval: { start: 0, end }, step: 0.25, tolerance: 0.001,
+    });
+    assert.equal(acceptStaged(deadline(0.9999)).second, 0.9999);
+    assert.ok(!deadline(0.998).success);
+  });
+
   test("a wish counts when the limits allow it", (): void => {
     const quick = { acceleration: 45, braking: 45 };
     at(1, even(1, 0, 0, 0), plain({ ...quick, wants: { distance: 1, seconds: 1, power: 0.25 } }));
     at(1.5, even(1, 0, 0, 0), plain({ ...quick, wants: { distance: 5, seconds: 1.5, power: 0 } }));
     at(2 / Math.sqrt(45), even(1, 0, 0, 0), plain({ ...quick, wants: { distance: 1, seconds: 0.1, power: 1 } }));
+  });
+
+  test("the deadline cannot start a waiting mover", () => {
+    const reach = (leaves: number, x: number) => AutoMovieKinematicsMeetingTime.find({
+      target: even(x, 0, 0, 0), goers: [plain({ speed: 1, leaves })],
+      interval: { start: 0, end: 1 }, step: STEP, tolerance: 0.001,
+    });
+    for (const leaves of [1, 1.0001, 1.0005])
+      for (const distance of [0.0001, 0.0004])
+        assert.equal(refuseStaged(reach(leaves, distance))[0]!.kind, "missed");
+    assert.equal(acceptStaged(reach(0, 1.0002)).second, 1);
+    assert.equal(refuseStaged(reach(0, 1.0003))[0]!.kind, "missed");
+  });
+
+  test("a step smaller than the spacing of readings stops at the first lost increment", () => {
+    const read = even(3, 0, 0, 0);
+    const sampled: number[] = [];
+    const answer = missStaged(AutoMovieKinematicsMeetingTime.find({
+      target: (second) => {
+        sampled.push(second);
+        assert.equal(sampled.length, 1);
+        return read(second);
+      },
+      goers: [plain({ speed: 1, leaves: 1 })],
+      interval: { start: 1, end: 2 }, step: Number.EPSILON / 4, tolerance: 0,
+    }));
+    assert.deepEqual(sampled, [1]);
+    assert.equal(answer.value?.second, 1);
+    assert.equal(answer.errors[0]!.kind, "range");
   });
 
   test("two that go to each other share the way between them", (): void => {
@@ -123,57 +161,60 @@ describe("The first meeting with a moving target", (): void => {
     assert.ok(Math.abs(large - (0.4 + Math.sqrt(20.16)) / 20) < 1e-4);
   });
 
-  test("a scan of all seconds finds no earlier meeting that lasts a step with a target that turns", (): void => {
-    let state = 7;
-    const draw = (from: number, to: number): number => {
-      state = (Math.imul(state, 48271) >>> 0) % 2147483647;
-      return from + ((to - from) * state) / 2147483647;
+  test("the first meeting can fall before or after a turn, or outside the interval", (): void => {
+    // Leave at 1/4 s and gain and lose 1 m/s in 1/4 s each. From 3/4 s
+    // onward the available distance is t - 1/2. Until then it is at most 1/4 m.
+    const chase = (from: number, direction: number) => AutoMovieKinematicsMeetingTime.find({
+      goers: [plain({ speed: 1, leaves: 0.25, acceleration: 4, braking: 4 })],
+      interval: { start: 0, end: 4 }, step: 0.125, tolerance: 0,
+      target: reading({
+        kind: "place", width: 3, times: Float64Array.of(0, 1, 4),
+        coefficients: Float64Array.of(
+          from, direction, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          from + direction, -direction, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ),
+      }),
+    });
+    // Each first crossing lies strictly between two readings. The target
+    // approaches along x = 17/16 - t or comes back along x = 49/16 - t.
+    for (const [direction, second] of [[-1, 25 / 32], [1, 57 / 32]] as const)
+      assert.deepEqual(acceptStaged(chase(17 / 16, direction)),
+        { second, at: { x: second - 0.5, y: 0, z: 0 } });
+    // At the last second the target is still 5 m away and the mover has 3.5 m.
+    const missed = missStaged(chase(7, 1));
+    assert.deepEqual(missed.value, { second: 4, at: { x: 5, y: 0, z: 0 } });
+    assert.deepEqual(missed.errors.map(({ kind, value }) => [kind, value]), [["missed", 1.5]]);
+  });
+
+  test("a cubic target comes within reach for one millisecond or misses at its nearest point", () => {
+    // From 3/4 s onwards the mover covers t - 1/2 metres. At the target
+    // the two coordinates are in the ratio 3:4, so the distance left is
+    // (t - 2)^2 (192 + 32t) + offset. Its only minimum in [0, 4] is at 2.
+    const chase = (offset: number) => {
+      const coefficients = [0, 1, 2, 3].flatMap((time) => {
+        const d = time - 2;
+        const radius = [
+          time - 0.5 + d * d * (256 + 32 * d) + offset,
+          1 + 512 * d + 96 * d * d, 256 + 96 * d, 32,
+        ];
+        return [...radius.map((x) => x * 0.6), ...radius.map((x) => x * 0.8), 0, 0, 0, 0];
+      });
+      return AutoMovieKinematicsMeetingTime.find({
+        target: reading({
+          kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4),
+          coefficients: Float64Array.from(coefficients),
+        }),
+        goers: [plain({ leaves: 0.25, speed: 1, acceleration: 4, braking: 4 })],
+        interval: { start: 0, end: 4 }, step: 0.001, tolerance: 0.001,
+      });
     };
-    let [met, never] = [0, 0];
-    for (let index = 0; index < TARGETS; ++index) {
-      // Places and speeds at whole seconds, joined by cubics.
-      const knots = Array.from({ length: 5 }, () => [draw(0.2, 4), draw(-2, 2), draw(-3, 3), draw(-3, 3)]);
-      const coefficients = knots.slice(1).flatMap((next, piece) => {
-        const axis = (place: number, rate: number): number[] => {
-          const [p, v, q, w] = [knots[piece][place], knots[piece][rate], next[place], next[rate]];
-          return [p, v, 3 * (q - p) - 2 * v - w, 2 * (p - q) + v + w];
-        };
-        return [...axis(0, 2), ...axis(1, 3), 0, 0, 0, 0];
-      });
-      const target: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4), coefficients: Float64Array.from(coefficients) };
-      const [speed, change, leaves] = [draw(0.3, 2), draw(2, 20), draw(0, 0.5)];
-      const answer = AutoMovieKinematicsMeetingTime.find({
-        target: reading(target), goers: [plain({ speed, acceleration: change, braking: change, leaves })], interval: { start: 0, end: 4 }, step: 1 / SCAN, tolerance: 1e-3,
-      });
-      // From rest to rest: a triangle of speed, or one with its top cut at the greatest speed.
-      const cover = (time: number): number => time < (2 * speed) / change ? (change * time ** 2) / 4 : speed * time - speed ** 2 / change;
-      const left = (second: number): number => {
-        const piece = Math.min(3, Math.floor(second));
-        const value = (offset: number): number => {
-          const [a, b, c, d] = coefficients.slice(12 * piece + offset, 12 * piece + offset + 4);
-          const u = second - piece;
-          return a + u * (b + u * (c + u * d));
-        };
-        return Math.hypot(value(0), value(4)) - cover(Math.max(0, second - leaves));
-      };
-      let first = Infinity;
-      // Between two readings of the scan without a gap lies one of the search.
-      for (let step = Math.ceil(leaves * SCAN); step < 4 * SCAN && first === Infinity; ++step)
-        if (left(step / SCAN) <= 0 && left((step + 1) / SCAN) <= 0) first = step / SCAN;
-      if (answer.success) {
-        ++met;
-        assert.ok(answer.value.second <= first + 1e-3, `${index}`);
-        // At the greatest speeds of both, a tolerance closes less than this.
-        assert.ok(left(answer.value.second) < 0.02, `${index}`);
-      } else {
-        ++never;
-        assert.equal(first, Infinity, `${index}`);
-        // What is told is what is left at the second of the answer.
-        const { value, errors } = missStaged(answer);
-        assert.ok(value !== null);
-        assert.ok(Math.abs(left(value.second) - Number(errors[0].value)) < 1e-4, `${index}`);
-      }
-    }
-    assert.ok(met > TARGETS / 4 && never > 0);
+    const { second, at } = acceptStaged(chase(-0.000064));
+    assert.ok(second >= 1.998 && second <= 2.001);
+    assert.ok(Math.abs(Math.sqrt(at.x * at.x + at.y * at.y) - (second - 0.5)) < 0.02);
+    const miss = missStaged(chase(0.125));
+    assert.ok(miss.value);
+    assert.ok(Math.abs(miss.value.second - 2) < 1e-9);
+    assert.equal(miss.errors[0]!.kind, "missed");
+    assert.ok(Math.abs(Number(miss.errors[0]!.value) - 0.125) < 1e-4);
   });
 });

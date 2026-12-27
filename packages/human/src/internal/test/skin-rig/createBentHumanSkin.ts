@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as R,
 } from "@automovie/geometry";
@@ -45,11 +46,21 @@ export function createBentHumanSkin(
     [...placesOf(anglesOf(bound))].map(([bone, place]) => [bone, facing(place)]));
 
   function turnOf(bone: string, i: number): IAutoMovieQuaternion {
-    const free: IAutoMovieQuaternion = Q.normalize({ x: Math.sin(i), y: Math.cos(3 * i), z: Math.sin(2 * i), w: 1 });
+    const free: IAutoMovieQuaternion = Q.normalize({
+      x: AutoMovieGeometryMath.sin(i),
+      y: AutoMovieGeometryMath.cos(3 * i),
+      z: AutoMovieGeometryMath.sin(2 * i),
+      w: 1,
+    });
     if (!reflected) return free;
     const side: number = bone.startsWith("left") ? 1 : bone.startsWith("right") ? -1 : 0;
     const of: number = side < 0 ? humanoid.bones.findIndex((other) => other.bone === `left${bone.slice(5)}`) : i;
-    return Q.normalize({ x: side * Math.sin(of), y: side * Math.cos(3 * of), z: Math.sin(2 * of), w: 1 });
+    return Q.normalize({
+      x: side * AutoMovieGeometryMath.sin(of),
+      y: side * AutoMovieGeometryMath.cos(3 * of),
+      z: AutoMovieGeometryMath.sin(2 * of),
+      w: 1,
+    });
   }
   const worlds: Map<string, IAutoMovieRigidTransform> = new Map(
     humanoid.bones.map(({ bone }, i): [string, IAutoMovieRigidTransform] => [bone, {

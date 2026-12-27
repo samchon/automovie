@@ -30,9 +30,10 @@ export function garmentLeftAxis(
     const right: IAutoMovieVector3 | undefined = joints[b];
     if (!left || !right) continue;
     const far: number = center ? apart(center, left, right) : 0;
-    if (found && !(far < least)) continue;
-    found = [left, right];
-    least = far;
+    if (!found || far < least) {
+      found = [left, right];
+      least = far;
+    }
   }
   if (found) {
     const [left, right] = found;
@@ -53,12 +54,16 @@ export function garmentLeftAxis(
       };
     }
   }
-  return refuseGeometry("measurement", "Cannot orient the section from the supplied landmarks.", {
-    path: "pairs",
-    value: found ?? pairs,
-    expected: "Two finite joint centres with distinct horizontal projections.",
-    fix: "Supply both joints of a pair in the surface frame.",
-  });
+  return refuseGeometry(
+    "measurement",
+    "Cannot orient the section from the supplied landmarks.",
+    {
+      path: "pairs",
+      value: found ?? pairs,
+      expected: "Two finite joint centres with distinct horizontal projections.",
+      fix: "Supply both joints of a pair in the surface frame.",
+    },
+  );
 }
 
 /** Distance from a point to the middle of two others. */

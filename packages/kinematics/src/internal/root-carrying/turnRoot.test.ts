@@ -1,0 +1,175 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieQuaternion, IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { standCurve } from "../curve-writing/standCurve";
+import type { ITimed } from "../leg-solving/ITimed";
+import type { IMassGroup } from "../mass-leading/IMassGroup";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
+import { createBarLink } from "../test/trial/createBarLink";
+import { meetAt } from "../test/trial/meetAt";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
+import { spanOf } from "../test/trial/spanOf";
+import { turnBy } from "../test/trial/turnBy";
+import { withTimed } from "../test/trial/withTimed";
+import type { ITurn } from "./ITurn";
+import { turnRoot } from "./turnRoot";
+
+/** A trunk of one metre over a foot, on a hinge or as one stiff thing, times a size. */
+const createTop = (size: number, axis: "x" | "y", isJointed: boolean): IAutoMovieRig => {
+  const bar = (id: string, from: number, to: number) => createBarLink({
+    id, from: { x: 0, y: from * size, z: 0 }, to: { x: 0, y: to * size, z: 0 }, radius: 0.1 * size, material: "surface", mass: 40 * size ** 3, centre: 0.5, gyration: 0.3,
+  });
+  return {
+    type: "rig", id: "top",
+    materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+    links: isJointed ? [bar("trunk", 0, 1), bar("foot", -0.3, 0)] : [bar("trunk", -0.3, 1)],
+    joints: isJointed
+      ? [{
+          id: "hip", parent: "trunk", child: "foot", frame: TRIAL_ORIGIN,
+          motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: axis === "x" ? 1 : 0, y: axis === "y" ? 1 : 0, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] },
+        }]
+      : [],
+    sites: [{
+      id: "sole", material: "surface", surface: { type: "patch", outline: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x: 0.1 * size * x!, z: 0.1 * size * z! })) },
+      on: { type: "link", id: isJointed ? "foot" : "trunk", frame: { position: { x: 0, y: -0.3 * size, z: 0 }, rotation: turnBy("x", 180) } },
+    }],
+  };
+};
+
+/**
+ * Read how a top turns that stands, flies for some seconds and stands again, where the movement so far knows no more than
+ * both attitudes, beside how the root is turned in that movement.
+ *
+ * @param stated A second before the leave at which a goal states how the root is turned.
+ * @param isCut Whether what comes behind the leave belongs to a later step.
+ * @param bearsFrom The second from which the contacts can turn it, or `null` for never.
+ */
+function spin(props: {
+  readonly size: number; readonly axis: "x" | "y"; readonly angle: number; readonly flight: number;
+  readonly isJointed?: boolean; readonly stated?: number; readonly isCut?: boolean; readonly bearsFrom?: number | null;
+}, work: (read: (second: number, side: AutoMovieCompilerSide) => ITurn) => void): void {
+  const { size, axis, angle, flight, isJointed = true, stated, isCut = false, bearsFrom = 0 } = props;
+  const [leave, land, end]: readonly number[] = [1, 1 + flight, 2 + flight];
+  const open = { type: "open" } as const;
+  withTimed({
+    ...TRIAL_SETTING, id: "spin", end: atMoment("end"),
+    bodies: [placeGround(), placeBody("top", createTop(size, axis, isJointed), { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.3 * size, z: 0 } } })],
+    statements: [
+      momentAt("begin", 0), ...(stated === undefined ? [] : [momentAt("stated", stated)]), momentAt("leave", leave!), momentAt("land", land!), momentAt("end", end!),
+      meetAt("stands", spanOf(atMoment("begin"), atMoment("leave")), onBody("ground", "floor"), onBody("top", "sole")),
+      meetAt("lands", spanOf(atMoment("land"), atMoment("end")), onBody("ground", "floor"), onBody("top", "sole")),
+      ...(stated === undefined
+        ? []
+        : [{ type: "goal" as const, id: "faces", when: { type: "moment" as const, at: atMoment("stated") }, aim: { type: "frame" as const, in: TRIAL_WORLD, frame: onBody("top"), hold: { x: open, y: open, z: open } } }]),
+    ],
+  }, (timed: ITimed): void => {
+    const { x, y, z, w }: IAutoMovieQuaternion = turnBy(axis, angle);
+    const coefficients = new Float64Array(3 * 16);
+    [[0, 0, 0, 1], [0, 0, 0, 1], [x, y, z, w]].forEach((from, piece) => from.forEach((value, part) => {
+      coefficients[16 * piece + 4 * part] = value;
+    }));
+    [x, y, z, w - 1].forEach((way, part) => { coefficients[16 + 4 * part + 1] = way / flight; });
+    const interval = { start: 0, end: end! };
+    const own: IAutoMovieResolvedPieces = {
+      body: 1, interval, holder: -1, place: standCurve("place", [0, 0.3 * size, 0], interval),
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, leave!, land!, end!), coefficients },
+      coordinates: isJointed ? [null] : [], still: new Float64Array(isJointed ? 1 : 0),
+    };
+    const contactOf = (id: string): IMassGroup.IPhase["contacts"][number] => ({
+      moves: null,
+      at: {
+        relation: timed.staging.statements.findIndex(({ statement }) => statement.id === id), normal: { x: 0, y: 1, z: 0 }, friction: 0.6, most: null, share: null, force: null, habit: null, pull: null,
+        corners: [{ x: 0, y: 0, z: 0 }],
+      },
+    });
+    const phaseAt = (from: number, to: number, contact: string | null): IMassGroup.IPhase => ({
+      phase: timed.schedule.phases.findIndex((one) => one.interval.start <= from && to <= one.interval.end), interval: { start: from, end: to },
+      bodies: [1], burdens: [], contacts: contact === null ? [] : [contactOf(contact)],
+    });
+    const turned = turnRoot(timed, [own], {
+      body: 1, isLed: true, isAhead: false, until: isCut ? leave! : end!,
+      phases: [
+        ...(stated === undefined ? [phaseAt(0, leave!, "stands")] : [phaseAt(0, stated, "stands"), phaseAt(stated, leave!, "stands")]),
+        phaseAt(leave!, land!, null), phaseAt(land!, end!, "lands"),
+      ],
+    }, () => false, (_, second) => bearsFrom !== null && second >= bearsFrom);
+    assert.ok(turned.success, turned.success ? "" : JSON.stringify(turned.errors));
+    const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    work((second, side) => turned.value.read(second, side, {
+      rotation: second <= leave! ? TRIAL_ORIGIN.rotation : { x, y, z, w }, angular: NONE,
+    }));
+  });
+}
+
+/** Degrees between two attitudes. */
+const apart = (one: IAutoMovieQuaternion, other: IAutoMovieQuaternion): number => {
+  const { x, y, z, w } = AutoMovieGeometryQuaternion.multiply(one, AutoMovieGeometryQuaternion.inverse(other));
+  return (2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w)) * 180) / Math.PI;
+};
+
+test.each([
+  { name: "a person that turns about", size: 1, axis: "y" as const, angle: 90, flight: 0.4 },
+  { name: "a small machine that tips over", size: 0.1, axis: "x" as const, angle: -40, flight: 0.1 },
+  { name: "a large one that turns slowly", size: 6, axis: "y" as const, angle: -60, flight: 1.2 },
+])("$name has the turning speed of its flight before it leaves and still when it lands", ({ size, axis, angle, flight }): void => {
+  spin({ size, axis, angle, flight }, (read) => {
+    const speed: number = angle / flight;
+    const land: number = 1 + flight;
+    for (const [edge, attitude] of [[1, TRIAL_ORIGIN.rotation], [land, turnBy(axis, angle)]] as const) {
+      const [left, right] = (["left", "right"] as const).map((side) => read(edge, side));
+      near(left!.angular[axis], speed, 0.01 * Math.abs(speed), `speed before ${edge} s`);
+      near(right!.angular[axis], left!.angular[axis], 0.001 * Math.abs(speed), `speed behind ${edge} s`);
+      near(apart(left!.rotation, attitude), 0, 0.01, `attitude at ${edge} s`);
+      near(apart(right!.rotation, attitude), 0, 0.01, `attitude at ${edge} s`);
+    }
+    // It is wound up in half the time of the flight: far from the edge it stands as before, and it goes back a little.
+    const [before, wound] = [read(1 - flight / 2, "left"), read(1 - flight / 6, "left")];
+    near(apart(before.rotation, TRIAL_ORIGIN.rotation), 0, 1e-9, "attitude before the windup");
+    near(AutoMovieGeometryVector3.length(before.angular), 0, 1e-9, "speed before the windup");
+    near(apart(wound.rotation, TRIAL_ORIGIN.rotation), (Math.abs(angle) / 2) * (16 / 81), 0.01, "windup");
+    assert.ok(2 * Math.sign(angle) * wound.rotation[axis] < 0, "it winds up against its turn");
+    // Its speed is the rate of its attitude.
+    for (const second of [1 - flight / 3, 1 - flight / 12, land + flight / 5]) {
+      const step: number = flight / 1000;
+      const turn = AutoMovieGeometryQuaternion.multiply(read(second + step, "left").rotation, AutoMovieGeometryQuaternion.inverse(read(second - step, "left").rotation));
+      near((2 * turn[axis] * Math.sign(turn.w) * 180) / Math.PI / (2 * step), read(second, "left").angular[axis], 0.001 * Math.abs(speed), `rate at ${second} s`);
+    }
+  });
+});
+
+test("a step that ends at the leave winds the turn of the flight up that the next one finishes", (): void => {
+  spin({ size: 1, axis: "y", angle: 90, flight: 0.4, isCut: true }, (read) => near(read(1, "left").angular.y, 225, 2, "speed before the leave"));
+});
+
+test("a goal that states how a root is turned before a leave leaves the windup the time behind it", (): void => {
+  spin({ size: 1, axis: "y", angle: 90, flight: 0.4, stated: 0.9 }, (read) => {
+    for (const second of [0.82, 0.86, 0.9]) near(apart(read(second, "left").rotation, TRIAL_ORIGIN.rotation), 0, 1e-9, `attitude at ${second} s`);
+    near(read(1, "left").angular.y, 225, 2, "speed before the leave");
+  });
+});
+
+test("a windup waits until its contacts can turn the body, and keeps its time where they never can", (): void => {
+  // It would begin at 0.8 s. The push has come up at 0.85 s.
+  spin({ size: 1, axis: "y", angle: 90, flight: 0.4, bearsFrom: 0.85 }, (read) => {
+    near(AutoMovieGeometryVector3.length(read(0.84, "left").angular), 0, 1e-9, "speed before the push");
+    assert.ok(Math.abs(read(0.88, "left").angular.y) > 1, "it winds up as soon as it can");
+    near(read(1, "left").angular.y, 225, 2, "speed before the leave");
+  });
+  spin({ size: 1, axis: "y", angle: 90, flight: 0.4, bearsFrom: null }, (read) =>
+    assert.ok(Math.abs(read(0.83, "left").angular.y) > 1, "it winds up over all its time"));
+});
+
+test("a thing without joints does not turn over its contacts", (): void => {
+  spin({ size: 1, axis: "y", angle: 90, flight: 0.4, isJointed: false }, (read) => {
+    for (const second of [0.85, 0.95, 1]) near(AutoMovieGeometryVector3.length(read(second, "left").angular), 0, 1e-9, `speed at ${second} s`);
+  });
+});

@@ -6,17 +6,21 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CANE_BANDS } from "../../../internal/mobility-aid-geometry/CANE_BANDS";
 import { CANE_COLORS } from "../../../internal/mobility-aid-geometry/CANE_COLORS";
 import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
+import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { MOBILITY_AID_UNITS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_UNITS";
 import { createCaneArchetype } from "../../../internal/mobility-aid-geometry/createCaneArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a walking cane with an offset handle. */
 export namespace AutoMovieArchetypeCane {
   /**
    * An offset walking cane with a handle over its shaft and a downward floor
-   * tip.
+   * tip. Use `detail: "high"` to show its ferrule, the lock of its height and the
+   * moulded grip.
    *
    * @param params Source, model selection and measurements in metres and kilograms.
    * @param seed Stream for open choices and adjustable heights.
@@ -29,7 +33,12 @@ export namespace AutoMovieArchetypeCane {
     AutoMovieArchetypeCane.Affordance,
     AutoMovieArchetypeCane.Dimension
   > {
-    return createCaneArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createCaneArchetype(own, seed),
+      detail,
+      MOBILITY_AID_DRESSES.cane,
+    );
   }
 
   /**
@@ -61,7 +70,7 @@ export namespace AutoMovieArchetypeCane {
   export type IParams = IPublishedParams | ISpecimenParams;
 
   /** What both canes take from the author. */
-  export interface IHandleParams {
+  export interface IHandleParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     handleLength: number;

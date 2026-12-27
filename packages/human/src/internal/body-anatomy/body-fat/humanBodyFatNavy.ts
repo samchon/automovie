@@ -8,10 +8,6 @@ import { HUMAN_BODY_FAT_MEN_NATURAL_WAIST } from "./HUMAN_BODY_FAT_MEN_NATURAL_W
 
 const LN10: number = AutoMovieGeometryMath.log(10);
 
-function log10(value: number): number {
-  return AutoMovieGeometryMath.log(value) / LN10;
-}
-
 /**
  * The US Navy circumference estimate of body fat percentage, in its
  * centimetre form with Siri's density equation: women from the natural
@@ -47,10 +43,12 @@ export function humanBodyFatNavy(
             HUMAN_BODY_FAT_MEN_NATURAL_WAIST.buttock * hip) /
             HUMAN_BODY_FAT_MEN_NATURAL_WAIST.omphalion,
         ) - neck;
-  const percent: number =
-    !(0 < spread && spread < Infinity) || !(0 < stature && stature < Infinity)
-      ? 3
-      : sex === "female"
+  // The sum of the tapes or the conversion to omphalion may overflow before the logarithm.
+  const measured: boolean = spread > 0 &&
+    !AutoMovieGeometryMath.overflowsBinary64(spread) &&
+    stature > 0;
+  const percent: number = measured
+      ? sex === "female"
         ? 495 /
             (1.29579 -
               0.35004 * log10(spread) +
@@ -60,21 +58,21 @@ export function humanBodyFatNavy(
             (1.0324 -
               0.19077 * log10(spread) +
               0.15456 * log10(cm(stature))) -
-          450;
+          450
+      : 3;
 
   // The typed field's bounds hold the estimate: a tape set no adult shows
   // would otherwise leave them.
   const clamped: number = Math.min(70, Math.max(3, percent));
-  if (
-    !(0 < spread && spread < Infinity)
-    || !(0 < stature && stature < Infinity)
-    || !(3 <= percent && percent <= 70)
-  ) {
-    notes?.push({
-      node: "body",
-      contract: "bodyFatPercentage",
-      detail: `US Navy body-fat estimate (${Number.isFinite(percent) ? percent.toFixed(1) : String(percent)}%) fell outside the admitted [3, 70]% range and was clamped to ${clamped.toFixed(1)}%.`,
-    });
-  }
+  if (measured && 3 <= percent && percent <= 70) return percent;
+  notes?.push({
+    node: "body",
+    contract: "bodyFatPercentage",
+    detail: `US Navy body-fat estimate (${percent.toFixed(1)}%) fell outside the admitted [3, 70]% range and was clamped to ${clamped.toFixed(1)}%.`,
+  });
   return clamped;
+}
+
+function log10(value: number): number {
+  return AutoMovieGeometryMath.log(value) / LN10;
 }

@@ -8,6 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /** Create the registry for one selected boundary network. */
@@ -239,8 +240,8 @@ export function createRecoveryChartBoundaryNetworkRegistry(
         if (old)
           maximumPointChange = Math.max(
             maximumPointChange,
-            Math.hypot(
-              ...old.map((v: number, k: number): number => v - point[k]!),
+            recoveryNorm(
+              old.map((v: number, k: number): number => v - point[k]!),
             ),
           );
       }
@@ -276,8 +277,8 @@ export function createRecoveryChartBoundaryNetworkRegistry(
         );
       maximumPointChange = Math.max(
         maximumPointChange,
-        Math.hypot(
-          ...cut.pointMm.map(
+        recoveryNorm(
+          cut.pointMm.map(
             (v: number, k: number): number => v - canonical[k]!,
           ),
         ),

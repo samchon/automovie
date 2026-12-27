@@ -9,6 +9,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
+import { ELEVATOR_ROUGHNESS } from "./ELEVATOR_ROUGHNESS";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorCall } from "./declareElevatorCall";
 import { declareElevatorPanel } from "./declareElevatorPanel";
@@ -28,11 +29,14 @@ export function createElevatorArchetype(
     ...declareLanding(params, colors.landing),
   ]);
   // Midway across the wall beside the door.
-  const call = declareElevatorCall({
-    part: "landing-left",
-    align: { y: "min", z: "max" },
-    offset: { y: quantity("callHeight") },
-  }, colors);
+  const call = declareElevatorCall(
+    {
+      part: "landing-left",
+      align: { y: "min", z: "max" },
+      offset: { y: quantity("callHeight") },
+    },
+    colors,
+  );
   const panel = params.panel === undefined
     ? undefined
     : declareElevatorPanel(params.panel, colors);
@@ -88,7 +92,10 @@ function declareLanding(
   const door = quantity<Dimension>("door");
   const height = quantity<Dimension>("height");
   const doorHeight = quantity<Dimension>("doorHeight");
-  const layers: number = 1 + Math.max(...elevatorLeaves(leaves).map(({ layer }) => layer));
+  const layers: number = 1 +
+    Math.max(...elevatorLeaves(leaves).map((
+    { layer },
+  ) => layer));
   const face = scaled(layers, sum(leaf, quantity<Dimension>("leafGap")));
   return [
     {
@@ -97,6 +104,7 @@ function declareLanding(
       on: { part: null, offset: { x: aside, y: doorHeight, z: face } },
       by: { y: "min", z: "min" },
       color,
+      roughness: ELEVATOR_ROUGHNESS.landing,
     },
     ...(
       [
@@ -111,6 +119,7 @@ function declareLanding(
       on: { part: null, offset: { x: sum(scaled<Dimension>(sign / 2, door), aside), z: face } },
       by: { x: inner, y: "min", z: "min" },
       color,
+      roughness: ELEVATOR_ROUGHNESS.landing,
     })),
   ];
 }

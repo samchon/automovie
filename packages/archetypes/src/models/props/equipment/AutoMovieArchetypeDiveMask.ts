@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { DIVE_MASK_COLORS } from "../../../internal/wearable-geometry/DIVE_MASK_COLORS";
 import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a diving mask over the eyes and the nose. */
 export namespace AutoMovieArchetypeDiveMask {
@@ -31,7 +34,12 @@ export namespace AutoMovieArchetypeDiveMask {
     AutoMovieArchetypeDiveMask.Affordance,
     AutoMovieArchetypeDiveMask.Dimension
   > {
-    return createDiveMaskArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createDiveMaskArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.diveMask,
+    );
   }
 
   /* The dive mask's dimensions and socket. */
@@ -103,7 +111,8 @@ export namespace AutoMovieArchetypeDiveMask {
   export interface IParams
     extends
       Record<LensDimension, number>,
-      Partial<Record<ShapeDimension, number>> {
+      Partial<Record<ShapeDimension, number>>,
+      Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

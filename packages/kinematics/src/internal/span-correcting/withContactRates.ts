@@ -8,10 +8,19 @@ import type { ISolvedKnot } from "./ISolvedKnot";
  * the original order can take its speed answer there when both solves
  * agree on whether the answer is proven.
  */
-export function withContactRates(target: ISolvedKnot, rated: ISolvedKnot): ISolvedKnot {
-  const knot: ISolvedKnot = { ...target, pose: rated.pose };
+export function withContactRates(
+  target: ISolvedKnot,
+  rated: ISolvedKnot,
+): ISolvedKnot {
+  const knot: ISolvedKnot = {
+    ...target,
+    pose: rated.pose,
+    ...(rated.yields && { yields: rated.yields }),
+  };
   const isSpeed = ({ outcome }: Solve.IAnswer): boolean =>
-    "remains" in outcome && (outcome.remains.unit === "m/s" || outcome.remains.unit === "deg/s");
+    "remains" in outcome &&
+      (outcome.remains.unit === "m/s" ||
+      outcome.remains.unit === "deg/s");
   if (!rated.parts.some(({ answers }) => answers.some(isSpeed))) return knot;
 
   const owners: Map<number, number> = new Map();
@@ -39,7 +48,9 @@ export function withContactRates(target: ISolvedKnot, rated: ISolvedKnot): ISolv
       const part: Solve.ISolved = parts[owner]!;
       const answers: Solve.IAnswer[] = part.answers.slice();
       for (const speed of added) {
-        const index: number = answers.findIndex((old) => isSpeed(old) && sameWish(old, speed));
+        const index: number = answers.findIndex(
+          (old) => isSpeed(old) && sameWish(old, speed),
+        );
         if (index === -1) answers.push(speed);
         else answers[index] = speed;
       }
@@ -49,10 +60,15 @@ export function withContactRates(target: ISolvedKnot, rated: ISolvedKnot): ISolv
   }
 
   // A new statement or a different stop needs its own dependency order.
-  const rates: Solve.ISolved[] = rated.parts.map((part) => ({ ...part, answers: part.answers.filter(isSpeed) }));
+  const rates: Solve.ISolved[] = rated.parts.map((part) => ({
+    ...part,
+    answers: part.answers.filter(isSpeed),
+  }));
   const prior: Solve.ISolved[] = target.parts.map((part) => ({
     ...part,
-    answers: part.answers.filter((old) => !isSpeed(old) || !rates.some(({ answers }) =>
+    answers: part.answers.filter((old) => !isSpeed(old) || !rates.some((
+      { answers },
+    ) =>
       answers.some((one) => sameWish(old, one)))),
   }));
   return {

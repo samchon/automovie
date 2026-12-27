@@ -12,9 +12,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { RACQUET_COLORS } from "./RACQUET_COLORS";
 
-/** BWF Law 2.2.1's count of feathers fixed in the shuttlecock's base. */
-const SHUTTLECOCK_FEATHERS: number = 16;
-
 /**
  * A cork with its round nose at the origin and a skirt of feathers that opens
  * from its flat top, each a quill that carries a vane over its outer length.
@@ -193,3 +190,6 @@ export function declareShuttlecock(
     },
   };
 }
+
+/** BWF Law 2.2.1's count of feathers fixed in the shuttlecock's base. */
+const SHUTTLECOCK_FEATHERS: number = 16;

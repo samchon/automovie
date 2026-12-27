@@ -3,6 +3,8 @@ import type {
   IAutoMovieRigFreedom,
 } from "@automovie/interface";
 
+import { channelOf } from "../joint-keeping/channelOf";
+import type { IMovementPlan } from "../movement-plan/IMovementPlan";
 import type { IOpenSet } from "./IOpenSet";
 import { coordinateFreedom } from "./coordinateFreedom";
 
@@ -16,32 +18,29 @@ import { coordinateFreedom } from "./coordinateFreedom";
  * No correction is longer than a range, so nobody begins to correct long before it is
  * needed, and no solve has to tell how large the correction will be.
  *
- * @param roots Number of the root of each body.
+ * @param plan Numbering and owners of each root and coordinate.
  */
 export function crossingSeconds(
   { bodies }: IAutoMovieResolvedStaging,
-  roots: Int32Array,
+  { roots, owners }: IMovementPlan,
   { unknowns }: IOpenSet,
 ): number {
   let longest: number = 0;
-  for (const [body, { rig }] of bodies.entries())
-    for (const [number, { least, most, of, link }] of rig.coordinates.entries()) {
-      const range: number = most - least;
-      if (range === Infinity || !unknowns.has(roots[body]! + 1 + number))
-        continue;
-      const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(
-        rig,
-        number,
-      );
-      const speed: number | undefined = freedom?.speed ??
-        (link < 0 ? rig.rig.channels?.find((
-        { id },
-      ): boolean => id === of)?.speed : undefined);
-      if (speed !== undefined)
-        longest = Math.max(longest, (1.5 * range) / speed);
-      if (freedom?.acceleration !== undefined)
-        longest =
-          Math.max(longest, Math.sqrt((6 * range) / freedom.acceleration));
-    }
+  for (const unknown of unknowns) {
+    const body = owners[unknown]!;
+    const number: number = unknown - roots[body]! - 1;
+    if (number < 0) continue;
+    const { rig } = bodies[body]!;
+    const { least, most } = rig.coordinates[number]!;
+    const range: number = most - least;
+    if (range === Infinity) continue;
+    const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, number);
+    const speed: number | undefined = freedom?.speed ??
+      channelOf(rig, number)?.speed;
+    if (speed !== undefined) longest = Math.max(longest, (1.5 * range) / speed);
+    if (freedom?.acceleration !== undefined)
+      longest =
+        Math.max(longest, Math.sqrt((6 * range) / freedom.acceleration));
+  }
   return longest > 0 ? longest : Infinity;
 }

@@ -15,11 +15,10 @@ export function sideHumanFaceStations(
   side: 1 | -1,
 ): IHumanFaceSideStations {
   const { leftEye, ...right }: IHumanFaceStations = stations;
-  const metres = ([x, y, z]: AutoMovieVector3Tuple, sign: 1 | -1 = 1): AutoMovieVector3Tuple => [
-    x / 1000,
-    y / 1000,
-    sign * z / 1000,
-  ];
+  const metres = (
+    [x, y, z]: AutoMovieVector3Tuple,
+    sign: 1 | -1 = 1,
+  ): AutoMovieVector3Tuple => [x / 1000, y / 1000, sign * z / 1000];
   const own: IHumanFaceSideStations = {
     nasion: metres(right.nasion),
     pronasale: metres(right.pronasale),

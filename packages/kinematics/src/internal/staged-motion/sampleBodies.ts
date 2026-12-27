@@ -11,6 +11,45 @@ import type { IPlayedMoment } from "./IPlayedMoment";
 import { holdsAt } from "./holdsAt";
 import { placeLoose } from "./placeLoose";
 
+/**
+ * Give every body of the motion as it is played at one second, with its loose parts and with what has come
+ * apart on it by then.
+ */
+export function sampleBodies(
+  playback: IPlayback,
+  played: IPlayedMoment,
+): readonly IAutoMovieStagedSampleBody[] {
+  return playback.motion.bodies.map((_, number): IAutoMovieStagedSampleBody => {
+    const body: IPlacedBody | undefined = playback.asked[number] ? played.bodies.get(number) : undefined;
+    if (!body) return { type: "absent" };
+    const side: AutoMovieCompilerSide = body.entered ? "right" : played.side;
+    const section = body.entered ?? played.section;
+    const { links: { frames, velocities }, values, rates } = body;
+    const spans: readonly (ILooseSpan | null)[] = playback.loose[number]!.map(
+      (blocks) => findLooseSpan(blocks, played.second, side),
+    );
+    const loose = spans.map((span) => (span
+      ? placeLoose(span.block, played.second, side, frames, velocities)
+      : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
+    // A block keeps both for its end alone, so between two steps nobody can go on with them.
+    const ends: readonly (IAutoMovieStagedLoose | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? span.block : null));
+    const memory: readonly (Float64Array | null)[] = ends.map((block) => block?.memory?.slice() ?? null);
+    const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest?.slice() ?? null);
+    const parted: readonly number[] = section.partedLinks[number]!;
+    const opened: readonly number[] = section.opened[number]!;
+    return {
+      ...(memory.some((one) => one !== null) ? { memory } : {}),
+      ...(rest.some((one) => one !== null) ? { rest } : {}),
+      ...(parted.length > 0 ? { parted: parted.slice() } : {}),
+      ...(opened.length > 0 ? { opened: opened.slice() } : {}),
+      type: "present", frames, velocities, values, rates,
+      loose: loose.map(({ places }) => places),
+      looseSpeeds: velocities && loose.flatMap(({ speeds }) => (speeds ? [speeds] : [])),
+      cells: spans.map((span) => span?.cells?.slice() ?? null),
+    };
+  });
+}
+
 /** Binary search sorted loose blocks for the one holding at `(second, side)`. */
 function findLooseSpan(
   blocks: readonly ILooseSpan[],
@@ -29,41 +68,4 @@ function findLooseSpan(
     else break;
   }
   return null;
-}
-
-/**
- * Give every body of the motion as it is played at one second, with its loose parts and with what has come
- * apart on it by then.
- */
-export function sampleBodies(
-  playback: IPlayback,
-  played: IPlayedMoment,
-): readonly IAutoMovieStagedSampleBody[] {
-  return playback.motion.bodies.map((_, number): IAutoMovieStagedSampleBody => {
-    const body: IPlacedBody | undefined = playback.asked[number] ? played.bodies.get(number) : undefined;
-    if (!body) return { type: "absent" };
-    const { links: { frames, velocities }, values, rates } = body;
-    const spans: readonly (ILooseSpan | null)[] = playback.loose[number]!.map(
-      (blocks) => findLooseSpan(blocks, played.second, played.side),
-    );
-    const loose = spans.map((span) => (span
-      ? placeLoose(span.block, played.second, played.side, frames, velocities)
-      : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
-    // A block keeps both for its end alone, so between two steps nobody can go on with them.
-    const ends: readonly (IAutoMovieStagedLoose | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? span.block : null));
-    const memory: readonly (Float64Array | null)[] = ends.map((block) => block?.memory ?? null);
-    const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest ?? null);
-    const parted: readonly number[] = played.section.partedLinks[number]!;
-    const opened: readonly number[] = played.section.opened[number]!;
-    return {
-      ...(memory.some((one) => one !== null) ? { memory } : {}),
-      ...(rest.some((one) => one !== null) ? { rest } : {}),
-      ...(parted.length > 0 ? { parted } : {}),
-      ...(opened.length > 0 ? { opened } : {}),
-      type: "present", frames, velocities, values, rates,
-      loose: loose.map(({ places }) => places),
-      looseSpeeds: velocities && loose.flatMap(({ speeds }) => (speeds ? [speeds] : [])),
-      cells: spans.map((span) => span && span.cells),
-    };
-  });
 }

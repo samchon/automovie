@@ -46,7 +46,11 @@ function joined(
   [skipA, skipB]: readonly [boolean, boolean],
 ): IAutoMovieMesh {
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
-  const face = (p: IAutoMovieVector3, q: IAutoMovieVector3, r: IAutoMovieVector3): void =>
+  const face = (
+    p: IAutoMovieVector3,
+    q: IAutoMovieVector3,
+    r: IAutoMovieVector3,
+  ): void =>
     pushFlatTriangle(target, [[p, 0, 0], ...(out
       ? [[q, 0, 0], [r, 0, 0]] as const
       : [[r, 0, 0], [q, 0, 0]] as const)]);

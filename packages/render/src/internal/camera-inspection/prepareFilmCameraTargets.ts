@@ -41,14 +41,22 @@ export function prepareFilmCameraTargets(
   function subjectsOf(
     entryId: string,
   ): readonly (readonly [string, Object3D | undefined])[] | null {
-    let subjects: readonly (readonly [string, Object3D | undefined])[] | null | undefined = plays.get(entryId);
+    let subjects: readonly (readonly [string, Object3D | undefined])[] | null | undefined = plays.get(
+      entryId,
+    );
     if (subjects === undefined) {
-      const motion: IAutoMovieStagedMotion | undefined = production.playback?.production.staging(entryId).value?.motion;
+      const motion: IAutoMovieStagedMotion | undefined = production.playback?.production.staging(
+        entryId,
+      ).value?.motion;
       const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> =
         (motion && production.playback?.bodies?.(entryId)) ?? {};
-      const moving: readonly IAutoMovieStagedBody[] = motion ? listMovingBodies(motion) : [];
+      const moving: readonly IAutoMovieStagedBody[] = motion
+        ? listMovingBodies(motion)
+        : [];
       subjects = motion
-        ? (moving.length ? moving : motion.bodies).map(({ id }): readonly [string, Object3D | undefined] =>
+        ? (moving.length ? moving : motion.bodies).map((
+          { id },
+        ): readonly [string, Object3D | undefined] =>
           [id, Object.hasOwn(models, id) ? models[id]!.object : undefined])
         : null;
       plays.set(entryId, subjects);
@@ -66,7 +74,9 @@ export function prepareFilmCameraTargets(
     if (subjects)
       return subjects
         .filter(([, target]): boolean => !target || isDisplayed(scene, target))
-        .map(([id, target]): AutoMovieRenderInspectionCamera.IObservePlacedRequirement =>
+        .map((
+          [id, target],
+        ): AutoMovieRenderInspectionCamera.IObservePlacedRequirement =>
           ({ path: target ? readRenderInspectionEntityPath({ root: scene, object: target }) : id, target }));
     const targets: AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] = [];
     const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();

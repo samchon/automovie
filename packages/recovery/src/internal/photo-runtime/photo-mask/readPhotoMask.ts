@@ -34,7 +34,10 @@ export function readPhotoMask(
   let marked: Uint8Array = mask;
   if (mask.length !== size) {
     const [columns, rows] = layoutPhotoMask(mask.length, width / height);
-    marked = Uint8Array.from({ length: size }, (_: unknown, i: number): number =>
+    marked = Uint8Array.from({ length: size }, (
+      _: unknown,
+      i: number,
+    ): number =>
       mask[Math.floor(((Math.floor(i / width) + 0.5) * rows) / height) * columns +
         Math.floor(((i % width + 0.5) * columns) / width)] ?? 0);
     errors.push(recoveryAdmissionFinding(
@@ -55,7 +58,9 @@ export function readPhotoMask(
       "Supply every pixel of the photo.",
     ));
   const value: IPhotoMaskReading | null = read(width, height, data, marked);
-  return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
+  return errors.length > 0
+    ? { success: false, value, errors }
+    : { success: true, value };
 }
 
 function read(

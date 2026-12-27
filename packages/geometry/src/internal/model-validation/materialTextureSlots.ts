@@ -4,9 +4,8 @@ import type {
   IAutoMovieMaterialOverlay,
 } from "@automovie/interface";
 
-import type { IMaterialTextureSlot } from "./IMaterialTextureSlot";
-
 import { AutoMovieGeometryRenderTexture } from "../../render/AutoMovieGeometryRenderTexture";
+import type { IMaterialTextureSlot } from "./IMaterialTextureSlot";
 import { OWN_SLOTS } from "./OWN_SLOTS";
 
 /**

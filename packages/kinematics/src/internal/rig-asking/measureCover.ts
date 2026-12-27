@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ICoverMeasure } from "./ICoverMeasure";
 import type { ICoverSide } from "./ICoverSide";
 import type { ICoverSurface } from "./ICoverSurface";
-import type { IRelationMeasure } from "./IRelationMeasure";
 import { ballAround } from "./ballAround";
 import { carryIntoLink } from "./carryIntoLink";
 import { farthestMiss } from "./farthestMiss";
@@ -41,7 +41,7 @@ const FINE: number = 1 / 64;
 export function measureCover(
   rig: IAutoMovieResolvedRig,
   { of, on, tolerance }: IAutoMovieRigRelationCovered,
-): IRelationMeasure | string {
+): ICoverMeasure | string {
   const [upper, lower] = [siteOf(of), siteOf(on)];
   if (typeof upper === "string") return upper;
   if (typeof lower === "string") return lower;
@@ -57,7 +57,20 @@ export function measureCover(
   if (typeof bearing === "string")
     return `A flat patch or a line at site "${on}", whose surface ${bearing}.`;
   const { corners, closed, cells, thick } = laid;
+  const distance = (
+    carry: (corner: IAutoMovieVector3) => IAutoMovieVector3,
+  ): number => {
+    const around = corners.map(carry);
+    const inside = cells.map((cell) => cell.map(carry));
+    let least = Infinity;
+    for (const side of bearing.sides) {
+      least = Math.min(least, missOf(side, around, inside));
+      if (least === 0) break;
+    }
+    return least;
+  };
   return {
+    miss: (relative) => distance((corner) => placeInLink(relative, corner)),
     a: upper.link,
     b: lower.link,
     ballA: ballAround(corners, thick),
@@ -73,11 +86,7 @@ export function measureCover(
         );
         return { x: place[0]!, y: place[1]!, z: place[2]! };
       };
-      const around: readonly IAutoMovieVector3[] = corners.map(carry);
-      const inside: readonly (readonly IAutoMovieVector3[])[] = cells.map(
-        (cell) => cell.map(carry),
-      );
-      return -bearing.sides.reduce((least, side) => Math.min(least, missOf(side, around, inside)), Infinity);
+      return -distance(carry);
     },
   };
 
@@ -97,9 +106,8 @@ export function measureCover(
   function siteOf(
     id: string,
   ): { readonly link: number; readonly frame: IAutoMovieRigidTransform; readonly surface: IAutoMovieRigSurface; readonly solids: readonly IAutoMovieRigSolid[] } | string {
-    const site: IAutoMovieRigSite = rig.rig.sites!.find(
-      (one) => one.id === id,
-    )!;
+    const site = rig.rig.sites?.find((one) => one.id === id);
+    if (!site) return `A site named "${id}".`;
     const carrier: IAutoMovieRigSite["on"] = site.on;
     if (carrier.type !== "link")
       return `The shape of the loose part that carries site "${id}".`;

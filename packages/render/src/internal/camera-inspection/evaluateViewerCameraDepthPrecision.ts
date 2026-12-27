@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieRenderViewerCameraDepthPrecision } from "../../scene/camera/AutoMovieRenderViewerCameraDepthPrecision";
 import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/camera/IAutoMovieRenderViewerCameraDepthPrecisionReport";
 import type { IEvaluateViewerCameraDepthPrecisionBase } from "./IEvaluateViewerCameraDepthPrecisionBase";
@@ -43,7 +45,7 @@ export function evaluateViewerCameraDepthPrecision(
     props.source.far <= props.source.near ||
     props.source.depthPrecision.minimumDepthBits <= 0 ||
     // The quantized depth levels, 2^bits - 1, must stay an exact integer count.
-    2 ** props.source.depthPrecision.minimumDepthBits - 1 >
+    AutoMovieGeometryMath.pow(2, props.source.depthPrecision.minimumDepthBits) - 1 >
       Number.MAX_SAFE_INTEGER ||
     props.source.depthPrecision.maximumStepMeters <= 0
   )

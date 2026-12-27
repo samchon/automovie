@@ -101,7 +101,7 @@ export function declareWheelchairFrame(
         {
           id: `handle-${side}`,
           radius: grip,
-          from: { part: `frame-${side}`, align: { y: "max" } },
+          from: { part: `frame-${side}`, align: { y: "max" }, axes: "model" },
           to: {
             part: `frame-${side}`,
             align: { y: "max" },

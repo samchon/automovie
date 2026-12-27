@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { fitTurning } from "../curve-writing/fitTurning";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { bendsOf } from "../frame-owners/bendsOf";
 import type { IStop } from "../joint-keeping/IStop";
 import { holdLocks } from "../joint-keeping/holdLocks";
@@ -23,8 +24,11 @@ import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { forceOfBurden } from "./forceOfBurden";
 import { joinsBetween } from "./joinsBetween";
+import { leadsOfContacts } from "./leadsOfContacts";
 import { massOver } from "./massOver";
-import { reachHeights } from "./reachHeights";
+import { prepareMassReaders } from "./prepareMassReaders";
+import { reachMass } from "./reachMass";
+import { riseMass } from "./riseMass";
 
 /**
  * Write everything that acts on the common mass of a group in one of its phases.
@@ -45,6 +49,10 @@ export function weighPhase(
   group: IMassGroup,
   index: number,
   outside: IOutside = EMPTY_OUTSIDE,
+  massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
+    timed,
+    pieces,
+  ),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> {
   const { staging } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -54,10 +62,13 @@ export function weighPhase(
   const up: IAutoMovieVector3 = fall === 0
     ? { x: 0, y: 1, z: 0 }
     : AutoMovieGeometryVector3.scale(gravity, -1 / fall);
-  const read = massOver(timed, pieces, bodies);
-  const secondsOf = (ones: readonly number[]): readonly number[] => secondsWithin(
+  const read = massOver(timed, pieces, bodies, massOf);
+  const secondsOf = (
+    ones: readonly number[],
+    led: number | null = null,
+  ): readonly number[] => secondsWithin(
     interval,
-    bendsOf(staging, pieces, ones),
+    bendsOf(staging, pieces, ones, led, interval),
   );
 
   const first: IAutoMovieStagingResult<IMassState> = read(
@@ -65,9 +76,22 @@ export function weighPhase(
     "right",
   );
   if (!first.success) return first;
+  let changed = false;
   const inner: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(
-    secondsOf(bodies),
-    read,
+    secondsOf(bodies, group.isLed ? group.body : null),
+    (second, side) => {
+      const state = read(second, side);
+      if (!changed && state.success && state.value.mass !== first.value.mass) {
+        changed = true;
+        timed.passes.tell(stagingFinding({
+          kind: "undecided", segments: ["bodies", group.body], value: second,
+          expected: "One mass for a phase of the moving group",
+          reason: `Phase ${phase} changes from ${first.value.mass} to ${state.value.mass} kg. Its scalar mass can represent only the initial value.`,
+          fix: "Separate changes of the carried mass at phase boundaries.",
+        }));
+      }
+      return state;
+    },
     fall,
     tolerance.distance,
     timed.passes.tell,
@@ -83,12 +107,14 @@ export function weighPhase(
       timed,
       pieces,
       burden.bodies,
+      massOf,
     );
     const force: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> = forceOfBurden(
       {
         relation: burden.relation,
         seconds: secondsOf(burden.bodies),
         read: readBurden,
+        contacts,
         gravity,
         fall,
         tolerance: tolerance.distance,
@@ -105,18 +131,27 @@ export function weighPhase(
     ...burdens.flatMap((burden) => burden.bodies),
   ];
   applied.push(...forcesDuring(outside, all, interval));
-  const heights: IAutoMovieStagingResult<readonly [number, number] | null> = reachHeights(
+  const reaches: ReturnType<typeof reachMass> = reachMass(
     timed,
     pieces,
     group,
     own,
     up,
+    massOf,
   );
-  if (!heights.success) return heights;
+  if (!reaches.success) return reaches;
+  const rise: ReturnType<typeof riseMass> | null = group.isLed
+    ? riseMass(timed, pieces, group, own, massOf)
+    : null;
+  if (rise && !rise.success) return rise;
+  const leads: ReturnType<typeof leadsOfContacts> = group.isLed
+    ? leadsOfContacts(timed, pieces, group, own, massOf)
+    : { success: true, value: [] };
+  if (!leads.success) return leads;
   const joins: ReturnType<typeof joinsBetween> =
     index === 0
       ? { success: true, value: [] }
-      : joinsBetween(timed, pieces, group.phases[index - 1]!, own);
+      : joinsBetween(timed, pieces, group.phases[index - 1]!, own, massOf);
   if (!joins.success) return joins;
   // The state at the begin of a group is that behind a stop.
   const stops: IAutoMovieStagingResult<readonly IStop[]> =
@@ -145,7 +180,9 @@ export function weighPhase(
       contacts,
       applied,
       inner: inner.value,
-      ...(heights.value === null ? {} : { heights: heights.value }),
+      ...(rise ? { rise: rise.value } : {}),
+      ...(reaches.value.length === 0 ? {} : { reaches: reaches.value }),
+      ...(leads.value.length === 0 ? {} : { leads: leads.value }),
       ...(joins.value.length === 0 ? {} : { joins: joins.value }),
       ...(pushes.length === 0 ? {} : { pushes }),
     },

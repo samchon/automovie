@@ -6,5 +6,8 @@ import { AutoMovieGeometryRandom } from "@automovie/geometry";
  * @param names What the pattern belongs to, from the person inward.
  */
 export function deriveHumanSeed(person: string, ...names: string[]): number {
-  return Number.parseInt(AutoMovieGeometryRandom.deriveSeed(person, ...names).slice(0, 8), 16);
+  return Number.parseInt(
+    AutoMovieGeometryRandom.deriveSeed(person, ...names).slice(0, 8),
+    16,
+  );
 }

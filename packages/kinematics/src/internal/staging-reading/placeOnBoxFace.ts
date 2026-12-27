@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /** Find a place on the face of a box that a site stands on, in the site's frame. */
 export function placeOnBoxFace(
   report: Reading.IReadingReport,

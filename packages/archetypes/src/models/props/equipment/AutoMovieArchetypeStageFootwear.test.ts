@@ -7,6 +7,7 @@ import { inspectArchetypeModel } from "../../../executable/cases/internal/inspec
 import { WEARABLE_INPUTS } from "../../../executable/cases/internal/WEARABLE_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeStageFootwear } from "./AutoMovieArchetypeStageFootwear";
 
 describe("AutoMovieArchetypeStageFootwear", (): void => {
@@ -108,15 +109,16 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
       assert.ok(
         Math.abs(hold.frame.translation.z - (pull.low + pull.high) / 2) <= 1e-9,
       );
-      assert.equal(
-        compiler.model.compile(
-          AutoMovieArchetypeStageFootwear.create({
-            kind,
-            ...WEARABLE_INPUTS.stageFootwear,
-            width: 0,
-          }),
-        ).success,
-        false,
-      );
     });
+
+  test("names a pull wider than the heel", (): void => {
+    assertArchetypeFault(
+      AutoMovieArchetypeStageFootwear.create({
+        kind: "shoe",
+        ...WEARABLE_INPUTS.stageFootwear,
+        pullSpan: 0.2,
+      }),
+      "The pull stands within the heel's width.",
+    );
+  });
 });

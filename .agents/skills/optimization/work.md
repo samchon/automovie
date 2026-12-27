@@ -4,11 +4,13 @@
 
 Calculate as little as the picture needs. AutoMovie is no simulator of the real world. Take the first way that gives the picture:
 
-1. Skip a result that no output, effect or check uses, or that makes no visible difference.
+1. Skip work that changes no picture, sound, required output, effect or check.
 2. Declare a path, a cycle, a constraint, or a base motion with the target laid on it.
 3. Evaluate a closed form whose conditions hold.
 4. Solve only for the unknowns that no closed form gives, such as the joints of a rig that reaches a target.
 5. Simulate only a response that none of these can show, for the affected parts and interval. If only the final rest is read, solve for that rest.
+
+For the work that remains, compare [simpler arithmetic](solving.md#simplify) and [piecewise approximation](accuracy.md#approximate).
 
 ## Start from the base
 
@@ -24,7 +26,20 @@ Calculate as little as the picture needs. AutoMovie is no simulator of the real 
 ## Demand
 
 - Describe costly work as data before running it, so that a planner can skip or share it. Never call a callback to discover what it needs.
+- Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered. Never propose, test or use JavaScript workers to parallelize a calculation.
+- Answer each distinct question once per request, including in recursive calls. Pass the answer and its findings directly to every consumer you can reach.
+- Give reports the proofs that hold for the published result. Never replay a motion to check what a solve already proved.
 - When uses share a value, keep the events, random draws and findings of each use. When you skip a value, only its own findings may disappear.
+
+## Pending work
+
+- Start only as much work as the consumer can accept. Reuse a buffer only after its last reader finishes. Release owned resources on success, failure and cancellation.
+- When a request is superseded, stop its exclusive work at the first safe point. Discard late results without delaying the replacement. Preserve work another consumer needs, required frames and committed effects.
+
+## Representation
+
+- Build a symmetric part once and transform it for each occurrence. Express repetition by a count and preserve each occurrence's identity.
+- Share one topology across a family of shapes with the same connectivity. Add detail only where a view resolves it or a contact or query requires it.
 
 ## Data and traversal
 

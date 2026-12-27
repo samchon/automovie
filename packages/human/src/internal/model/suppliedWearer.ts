@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -34,9 +37,6 @@ export function suppliedWearer(
   if (!Number.isSafeInteger(indices.length / 3) || indices.length < 3)
     invalid("indices", "triangle triples");
   if (errors.length) return { success: false, value: null, errors };
-  for (let i: number = 0; i < positions.length; ++i)
-    if (!Number.isFinite(positions[i]))
-      invalid("positions", "a finite coordinate", i);
   for (let i: number = 0; i < indices.length; ++i) {
     const row: number = indices[i]!;
     if (!Number.isInteger(row) || row < 0 || row >= count)
@@ -62,24 +62,30 @@ export function suppliedWearer(
   if (physicalVertices) {
     if (physicalVertices.vertices.length !== count)
       invalid("physicalVertices", "one reference per vertex");
-    for (const [i, source] of physicalVertices.sources.entries())
-      if (
-        !source.domain.trim() ||
-        !Number.isSafeInteger(source.id) ||
-        source.id < 0
-      )
-        invalid("physicalVertices", "a named source with a nonnegative integer id", i);
+    const points = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(
+      physicalVertices.sources, (i, issue) => invalid("physicalVertices", {
+        source: "a named source with a nonnegative integer id",
+        count: "a positive safe integer source count",
+        range: "safe integer ids throughout the source run",
+        total: "a safe integer number of source points",
+      }[issue], i),
+    );
     for (const [i, ref] of physicalVertices.vertices.entries())
       if (
         ref !== null &&
-        (!Number.isInteger(ref) ||
-        ref < 0 ||
-        ref >= physicalVertices.sources.length)
+        (!Number.isSafeInteger(ref) ||
+          ref < 0 ||
+          (points !== null &&
+          ref >= points))
       )
         invalid("physicalVertices", "an in-range seam reference", i);
   }
+  // Guard overflow in lengths used to place joints, frames and cutting planes.
   for (const point of Object.values(joints))
-    if (point && !Number.isFinite(AutoMovieGeometryMath.hypot(point.x, point.y, point.z)))
+    if (
+      point &&
+      AutoMovieGeometryMath.hypot(point.x, point.y, point.z) === Infinity
+    )
       invalid("joints", "finite joint centres");
   if (pairs) {
     for (const [i, pair] of pairs.entries()) {
@@ -95,16 +101,24 @@ export function suppliedWearer(
         invalid("pairs", "two distinct non-empty joint names", i);
     }
   }
-  const validVec = (v: { readonly x: number; readonly y: number; readonly z: number }): boolean =>
-    Number.isFinite(AutoMovieGeometryMath.hypot(v.x, v.y, v.z));
-  const validUnitQuat = (q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number }): boolean => {
+  const validVec = (
+    v: { readonly x: number; readonly y: number; readonly z: number },
+  ): boolean =>
+    AutoMovieGeometryMath.hypot(v.x, v.y, v.z) !== Infinity;
+  const validUnitQuat = (
+    q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
+  ): boolean => {
     const norm: number = AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w);
-    return Number.isFinite(norm) && Math.abs(norm - 1) <= 1e-6;
+    return Math.abs(norm - 1) <= 1e-6;
   };
   if (frames) {
     for (const [name, frame] of Object.entries(frames)) {
       if (frame === undefined) continue;
-      if (!name.trim() || !validVec(frame.position) || !validUnitQuat(frame.rotation))
+      if (
+        !name.trim() ||
+        !validVec(frame.position) ||
+        !validUnitQuat(frame.rotation)
+      )
         errors.push(
           humanFinding(
             "human.wearer",
@@ -134,14 +148,18 @@ export function suppliedWearer(
   if (rings) {
     for (const [name, ring] of Object.entries(rings)) {
       if (ring === undefined) continue;
-      const frontLen: number = AutoMovieGeometryMath.hypot(ring.front.x, ring.front.y, ring.front.z);
+      const frontLen: number = AutoMovieGeometryMath.hypot(
+        ring.front.x,
+        ring.front.y,
+        ring.front.z,
+      );
       if (
         !name.trim() ||
         ring.points.length < 3 ||
         ring.line.length < 2 ||
         !ring.points.every(validVec) ||
         !ring.line.every(validVec) ||
-        !Number.isFinite(frontLen) ||
+        frontLen === Infinity ||
         frontLen <= 0
       )
         errors.push(
@@ -162,7 +180,9 @@ export function suppliedWearer(
       positions: Float64Array.from(positions),
       indices: Uint32Array.from(indices),
       joints: structuredClone(joints),
-      ...(obstacles?.length && { obstacles: obstacles.map(({ id, closed, mesh }) => ({
+      ...(obstacles?.length && { obstacles: obstacles.map((
+        { id, closed, mesh },
+      ) => ({
         id, closed, mesh: {
           positions: mesh.positions.slice(), indices: mesh.indices?.slice() ?? null,
           normals: null, uvs: null, skin: null,

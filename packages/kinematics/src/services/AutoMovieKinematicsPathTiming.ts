@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
   IAutoMovieStagingOpponentLimit,
@@ -20,8 +21,8 @@ export namespace AutoMovieKinematicsPathTiming {
      */
     readonly along: readonly ITrack[];
 
-    /** How time runs. */
-    readonly pace: IAutoMovieStagingPace;
+    /** How time runs, with its numbers read. */
+    readonly pace: AutoMovieResolvedNumbers<IAutoMovieStagingPace>;
 
     /** Change of the parameter per second at the begin, from the state there. */
     readonly start: number;
@@ -120,6 +121,12 @@ export namespace AutoMovieKinematicsPathTiming {
      * takes them as a bound too.
      */
     readonly most: number | null;
+
+    /**
+     * Whether this is the least timing and every longer one is the same course played slower, so
+     * that none of them has to be asked for. Absent, that is not known.
+     */
+    readonly scales?: boolean;
 
     /** The parameter over the seconds since the begin. It never falls. */
     readonly progress: IAutoMovieStagedCurve;

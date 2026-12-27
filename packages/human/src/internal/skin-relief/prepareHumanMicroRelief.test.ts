@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
@@ -20,7 +21,7 @@ function slope(relief: IRelief): number {
   const heights: number[] = line(relief, 0.00005);
   let sum: number = 0;
   for (let i: number = 1; i < heights.length; ++i)
-    sum += ((heights[i]! - heights[i - 1]!) / 0.00005) ** 2;
+    sum += (((heights[i]! - heights[i - 1]!) / 0.00005) * ((heights[i]! - heights[i - 1]!) / 0.00005));
   return Math.sqrt(sum / (heights.length - 1));
 }
 
@@ -134,7 +135,7 @@ test("hollows lie where the skin is low and take nothing on the mean", (): void 
 test("turning the surface blends the projections without a jump", (): void => {
   let last: number | undefined;
   for (let angle: number = 0; angle <= Math.PI / 2; angle += Math.PI / 720) {
-    const height: number = fine([0.1, 1.5, 0.02], [Math.cos(angle), 0, Math.sin(angle)]);
+    const height: number = fine([0.1, 1.5, 0.02], [AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle)]);
     if (last !== undefined) assert.ok(Math.abs(height - last) < 0.000002);
     last = height;
   }

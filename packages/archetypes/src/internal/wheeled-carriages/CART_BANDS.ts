@@ -8,8 +8,8 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { noted } from "../authored-measures/noted";
-import { CART_READINGS } from "./CART_READINGS";
 import { CART_MODELS } from "./CART_MODELS";
+import { CART_READINGS } from "./CART_READINGS";
 import { CART_SOURCES } from "./CART_SOURCES";
 import type { ICartFigures } from "./ICartFigures";
 
@@ -96,30 +96,31 @@ export const CART_BANDS: Readonly<
     railHeight: AutoMovieArchetypeBand.across(
       CHARIOTS,
       "railHeight",
-      noted(CART_SOURCES.chariot, "Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none"),
+      noted(
+        CART_SOURCES.chariot,
+        "Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none",
+      ),
     ),
     poleLength: AutoMovieArchetypeBand.across(
       CHARIOTS,
       "poleLength",
       CART_SOURCES.chariot,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      24,
-      30,
-      {
-        type: "web",
-        title: "H. Koepp-Junk in Chasing Chariots (Sidestone 2013)",
-        address: "https://www.sidestone.com/openaccess/9789088902093.pdf",
-        reads: "the Florence chariot's 24 kg (Decker 1986) and its Hildesheim replica's under 30 kg",
-      },
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 24, 30, {
+      type: "web",
+      title: "H. Koepp-Junk in Chasing Chariots (Sidestone 2013)",
+      address: "https://www.sidestone.com/openaccess/9789088902093.pdf",
+      reads: "the Florence chariot's 24 kg (Decker 1986) and its Hildesheim replica's under 30 kg",
+    }),
   },
   limber: {
     wheelDiameter: AutoMovieArchetypeBand.value(
       "m",
       57 * AutoMovieArchetypeUnits.INCH,
-      noted(CART_SOURCES.limber, "height of wheel 57 in, every field carriage's"),
+      noted(
+        CART_SOURCES.limber,
+        "height of wheel 57 in, every field carriage's",
+      ),
     ),
     track: AutoMovieArchetypeBand.value(
       "m",
@@ -129,17 +130,26 @@ export const CART_BANDS: Readonly<
     length: AutoMovieArchetypeBand.value(
       "m",
       52.85 * AutoMovieArchetypeUnits.INCH,
-      noted(CART_SOURCES.limber, "the limber's length without wheels or pole, 52.85 in"),
+      noted(
+        CART_SOURCES.limber,
+        "the limber's length without wheels or pole, 52.85 in",
+      ),
     ),
     poleLength: AutoMovieArchetypeBand.value(
       "m",
       (161.2 - 52.85) * AutoMovieArchetypeUnits.INCH,
-      noted(CART_SOURCES.limber, "the pole beyond the frame, the limber's 161.2 in without wheels less its 52.85 in without wheels or pole"),
+      noted(
+        CART_SOURCES.limber,
+        "the pole beyond the frame, the limber's 161.2 in without wheels less its 52.85 in without wheels or pole",
+      ),
     ),
     mass: AutoMovieArchetypeBand.value(
       "kg",
       860 * AutoMovieArchetypeUnits.POUND,
-      noted(CART_SOURCES.limber, "the limber complete without implements, 860 lb"),
+      noted(
+        CART_SOURCES.limber,
+        "the limber complete without implements, 860 lb",
+      ),
     ),
   },
   wagon: {
@@ -156,12 +166,18 @@ export const CART_BANDS: Readonly<
     track: AutoMovieArchetypeBand.value(
       "m",
       60 * AutoMovieArchetypeUnits.INCH,
-      noted(CART_SOURCES.wagon, "to track 5 ft from centre to centre of the wheels"),
+      noted(
+        CART_SOURCES.wagon,
+        "to track 5 ft from centre to centre of the wheels",
+      ),
     ),
     wheelbase: AutoMovieArchetypeBand.value(
       "m",
       73 * AutoMovieArchetypeUnits.INCH,
-      noted(CART_SOURCES.wagon, "the centre of the king-bolt hole to the centre of the back axle-tree, 6 ft 1 in, the king-bolt standing over the front axle"),
+      noted(
+        CART_SOURCES.wagon,
+        "the centre of the king-bolt hole to the centre of the back axle-tree, 6 ft 1 in, the king-bolt standing over the front axle",
+      ),
     ),
     poleLength: AutoMovieArchetypeBand.value(
       "m",

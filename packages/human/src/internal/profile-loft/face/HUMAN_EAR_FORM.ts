@@ -19,8 +19,17 @@
 export const HUMAN_EAR_FORM = {
   /** The long axis leans back from the vertical by this angle in degrees. */
   lean: 11,
-  /** Lowest place of the ear and its farthest one back, from the tragion. */
-  from: -0.397,
+  /**
+   * How far the top of the ear stands off the head as a share of the protrusion at the tragion: 7.6 and 10.3 mm of 17.3 and 19.6,
+   * women and men of 20 to 29 (Cho et al. 2025), and 8.4 and 9.8 of 17.2 and 19.5 (PMC12148551). ESTIMATE: the plate turns back to
+   * the head as much at the lobe as at the top.
+   */
+  top: 0.49,
+  /**
+   * Lowest place of the ear and its farthest one back, from the tragion, which is the upper end of the tragus. The ear reaches 31.1 of
+   * 59.8 mm under it on women and 32.8 of 64.7 on men (Gordon et al. 1989).
+   */
+  from: -0.515,
   breadth: 0.9103,
   /** Middle of the concha back from the tragion, and the depth of its floor there. */
   middle: 0.3468,
@@ -29,18 +38,24 @@ export const HUMAN_EAR_FORM = {
   thickness: 0.157,
   helix: 0.0895,
   narrow: 0.3941,
-  /** Outline, against an ellipse as long and as broad as the ear, and the crest of the helix. The skin of the head before the ear has the line in front. */
+  /**
+   * Outline, against an ellipse as long and as broad as the ear, and the crest of the helix. The skin of the head before the ear has the line in front.
+   * The edge lies 33.8 mm from the tragion straight behind it, 39.1 obliquely over that and 33.5 obliquely under it. ESTIMATE: the lobe meets the
+   * cheek 1 to 3 mm before the tragion, 24 to 28 under it.
+   */
   edge: {
-    reach: { places: [0.954, 0.818, 0.792, 0.895, 1.151, 1.244, 1.135, 0.983, 0.731, 0.975, 1.462, 1.309] },
-    height: { places: [0.015, 0.037, 0.044, 0.067, 0.138, 0.247, 0.324, 0.295, 0.169, 0.036, -0.026, -0.018] },
+    reach: { places: [1.04, 0.955, 0.98, 1.095, 1.22, 1.24, 1.225, 1.15, 0.83, 0.85, 0.95, 1.02] },
+    // The front of the lobe sinks towards the cheek that it leaves. ESTIMATE: by 2 mm, or it would stand beside it as a plate.
+    height: { places: [-0.03, 0.022, 0.044, 0.067, 0.138, 0.247, 0.324, 0.295, 0.169, 0.036, -0.06, -0.085] },
   },
   /** Upper end of the wall round the concha: the antihelix behind, the antitragus below, the tragus in front and the lower crus above. The intertragic notch parts the two tragi. */
   rim: {
-    reach: { places: [0.296, 0.281, 0.397, 0.469, 0.46, 0.413, 0.334, 0.422, 0.285, 0.443, 0.467, 0.364],
-      swellings: { notch: { at: 0.8729, height: 0.2878, wide: 0.055 }, tragus: { at: 0.78, height: -0.25, wide: 0.05 } },
+    reach: { places: [0.205, 0.2, 0.36, 0.469, 0.5, 0.49, 0.425, 0.5, 0.33, 0.443, 0.43, 0.28],
+      swellings: { notch: { at: 0.83, height: 0.17, wide: 0.05 }, tragus: { at: 0.75, height: -0.18, wide: 0.05 } },
     },
     height: { places: [0.007, -0.022, 0.104, 0.163, 0.173, 0.159, 0.022, -0.004, -0.071, -0.039, 0.09, 0.067],
-      swellings: { notch: { at: 0.889, height: -0.1517, wide: 0.055 } },
+      // The tragus is a flap that stands back over the opening, 9 to 11 mm long from the tragion to the notch and 3 higher than the skin before it.
+      swellings: { notch: { at: 0.845, height: -0.1517, wide: 0.05 }, tragus: { at: 0.75, height: 0.09, wide: 0.05 } },
     },
   },
   /** Foot of that wall as a share of the way to its rim, and its height. The crus of the helix comes over it, and where it reaches the rim there is no wall. */
@@ -49,7 +64,7 @@ export const HUMAN_EAR_FORM = {
     height: { places: [-0.336, -0.278, -0.202, -0.278, -0.361, -0.343, -0.242, -0.142, -0.178, -0.245, -0.212, -0.244] },
   },
   /** Crus of the helix: a ridge over the floor of the concha, from this turn of the rim to a place from the middle, where it has run out, with its height at the rim and half its breadth. */
-  crus: { turn: 0.69, back: 0.1705, up: 0.1456, height: 0.1356, breadth: 0.16 },
+  crus: { turn: 0.67, back: 0.1705, up: 0.1456, height: 0.1356, breadth: 0.16 },
   /** Scapha and triangular fossa as a share of the way from the rim to the edge, and their height. */
   furrow: {
     reach: { places: [0.623, 0.394, 0.547, 0.808, 0.837, 0.807, 0.862, 0.725, 0.351, 0.235, 0.573, 0.824] },
@@ -62,6 +77,9 @@ export const HUMAN_EAR_FORM = {
   },
   /** The tail of the helix starts over the lobule at this turn. */
   tail: { turn: 0.087, ease: 0.2489 },
-  /** The edge is free from a turn at the lobule to one at the front of the helix. */
-  root: { helix: 0.5861, lobule: 0.83, ease: 0.1027 },
+  /**
+   * The edge is free from a turn at the front of the lobule to one at the front of the helix. Between both 0.82 of the ear's length is attached (Cho et al. 2025).
+   * The front edge of a lobe lies on the cheek down to there, however free the lobe hangs below. ESTIMATE: it leaves the cheek slowly, over 20 mm of the edge. Over 8 it would end in a hook.
+   */
+  root: { helix: 0.5861, lobule: 0.9, ease: 0.1027, free: 0.12 },
 } as const;

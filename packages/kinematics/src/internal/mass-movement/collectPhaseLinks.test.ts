@@ -8,9 +8,8 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
-import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IRelationSide } from "./IRelationSide";
 import { collectPhaseLinks } from "./collectPhaseLinks";
 import { preparePhasePlacing } from "./preparePhasePlacing";
@@ -256,63 +255,55 @@ describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing 
       assert.deepEqual([...phaseLinks.get(0)!], [chainDepth]);
 
       const observedWantLinks: (readonly number[] | undefined)[] = [];
-      const origSweep = AutoMovieKinematicsTreeSweep.sweep.bind(
-        AutoMovieKinematicsTreeSweep,
+      // One selection per actual placement. Finite frame rows below tell which links it evaluated.
+      class Requests extends Map<number, Int32Array | null> {
+        public override get(body: number): Int32Array | null | undefined {
+          const wanted = super.get(body);
+          observedWantLinks.push(wanted ? [...wanted] : undefined);
+          return wanted;
+        }
+      }
+      const placingAt = preparePhasePlacing(
+        "test",
+        staging,
+        pieces,
+        true,
+        new Requests(phaseLinks),
       );
-      const spy = vi
-        .spyOn(AutoMovieKinematicsTreeSweep, "sweep")
-        .mockImplementation((req) => {
-          observedWantLinks.push(
-            req.want.links ? [...req.want.links] : undefined,
+      const res = placingAt(interval, 0.5, true).now(0);
+      assert.equal(res.success, true);
+      assert.deepEqual(observedWantLinks, [[chainDepth]]);
+
+      // Count evaluated (finite) links: must be strictly the 1 + chainDepth = 4 ancestor links,
+      // invariant between N = 16 and 2N = 32 irrelevant branches!
+      let evaluatedLinks: number = 0;
+      for (let l: number = 0; l < rig.links.length; ++l) {
+        const x: number = res.value.frames[7 * l]!;
+        if (x > -Infinity && x < Infinity) ++evaluatedLinks;
+      }
+      assert.equal(
+        evaluatedLinks,
+        1 + chainDepth,
+        `branchCount=${branchCount}: expected only ${1 + chainDepth} ancestor links evaluated, got ${evaluatedLinks}`,
+      );
+      // Verify pruned chain-tip frame & velocity match full sweep bit-for-bit.
+      const fullRes = preparePhasePlacing("test", staging, pieces, true)(
+        interval,
+        0.5,
+        true,
+      ).now(0);
+      assert.equal(fullRes.success, true);
+      for (let l: number = 0; l <= chainDepth; ++l) {
+        for (let k: number = 0; k < 7; ++k)
+          assert.equal(
+            res.value.frames[7 * l + k],
+            fullRes.value.frames[7 * l + k],
           );
-          return origSweep(req);
-        });
-
-      try {
-        const placingAt = preparePhasePlacing(
-          "test",
-          staging,
-          pieces,
-          true,
-          phaseLinks,
-        );
-        const res = placingAt(interval, 0.5, true).now(0);
-        assert.equal(res.success, true);
-        assert.deepEqual(observedWantLinks, [[chainDepth]]);
-
-        // Count evaluated (finite) links: must be strictly the 1 + chainDepth = 4 ancestor links,
-        // invariant between N = 16 and 2N = 32 irrelevant branches!
-        let evaluatedLinks: number = 0;
-        for (let l: number = 0; l < rig.links.length; ++l) {
-          const x: number = res.value.frames[7 * l]!;
-          if (x > -Infinity && x < Infinity) ++evaluatedLinks;
-        }
-        assert.equal(
-          evaluatedLinks,
-          1 + chainDepth,
-          `branchCount=${branchCount}: expected only ${1 + chainDepth} ancestor links evaluated, got ${evaluatedLinks}`,
-        );
-        // Verify pruned chain-tip frame & velocity match full sweep bit-for-bit.
-        const fullRes = preparePhasePlacing("test", staging, pieces, true)(
-          interval,
-          0.5,
-          true,
-        ).now(0);
-        assert.equal(fullRes.success, true);
-        for (let l: number = 0; l <= chainDepth; ++l) {
-          for (let k: number = 0; k < 7; ++k)
-            assert.equal(
-              res.value.frames[7 * l + k],
-              fullRes.value.frames[7 * l + k],
-            );
-          for (let k: number = 0; k < 6; ++k)
-            assert.equal(
-              res.value.velocities![6 * l + k],
-              fullRes.value.velocities![6 * l + k],
-            );
-        }
-      } finally {
-        spy.mockRestore();
+        for (let k: number = 0; k < 6; ++k)
+          assert.equal(
+            res.value.velocities![6 * l + k],
+            fullRes.value.velocities![6 * l + k],
+          );
       }
     }
   });

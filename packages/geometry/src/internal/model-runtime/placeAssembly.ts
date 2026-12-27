@@ -104,8 +104,7 @@ export function placeAssembly(
     const give = Object.hasOwn(child.model.yields, source.id)
       ? child.model.yields[source.id]
       : undefined;
-    if (give)
-      limp.set(id, give);
+    if (give) limp.set(id, give);
     output.features.push({
       source: { path: [parent], feature: index },
       partId: id,
@@ -123,14 +122,16 @@ export function placeAssembly(
     partId: id, source: { ...feature.source, path: [parent, ...feature.source.path] },
     frame: compose(frame, feature.frame), cells: physical ? feature.cells : [],
   });
-  for (const { parts, depth } of child.scene.fits ?? [])
-    output.fits.push({ parts: parts.flatMap(partId), depth });
+  for (const fit of child.scene.fits ?? [])
+    output.fits.push({ ...fit, parts: fit.parts.flatMap(partId) });
   // Names that only the rig has. A loose part may have that of the part it is drawn as.
   const members: Map<string, string> = new Map([...ids, ...names]);
   const stated = child.statedRig;
   for (const { id } of stated
     ? [stated.couplings, stated.shares, stated.channels, stated.symmetries, stated.habits,
-      stated.loose, stated.relations, stated.sites, stated.ends].flatMap((list): readonly { readonly id: string }[] => list ?? [])
+      stated.loose, stated.relations, stated.sites, stated.ends].flatMap((
+        list,
+      ): readonly { readonly id: string }[] => list ?? [])
     : [])
     if (!members.has(id)) members.set(id, allocate(output.names, id));
   const base = child.model.entity?.root;
@@ -139,7 +140,10 @@ export function placeAssembly(
     ? compose(frame, of(base.frame.position, base.frame.rotation))
     : frame;
   const lamps: Map<string, string> = new Map(
-    (child.scene.lights ?? []).map(({ light }) => [light.id, allocate(output.lightIds, light.id)]),
+    (child.scene.lights ?? []).map(({ light }) => [
+      light.id,
+      allocate(output.lightIds, light.id),
+    ]),
   );
   for (const { channel, to, ...value } of child.scene.outputs ?? [])
     issues.attempt("model.output", path, () => {
@@ -230,11 +234,25 @@ export function placeAssembly(
         ? undefined
         : contactId(link);
       const at: IAutoMovieTransform = link === root ? stands : frame;
-      output.lights.push(joint === undefined
-        ? { link: owner ?? null, light: { ...light, id, transform: compose(local ? compose(local, at) : at, light.transform) } }
-        : { link: joint, light: { ...light, id } });
+      output.lights.push(
+        joint === undefined
+          ? {
+              link: owner ?? null,
+              light: {
+                ...light,
+                id,
+                transform: compose(
+                  local ? compose(local, at) : at,
+                  light.transform,
+                ),
+              },
+            }
+          : { link: joint, light: { ...light, id } },
+      );
     }
-    return stated ? { stated, names: members, root, frame: stands, owner } : null;
+    return stated
+      ? { stated, names: members, root, frame: stands, owner }
+      : null;
   };
 
   function allocate(used: Set<string>, name: string): string {

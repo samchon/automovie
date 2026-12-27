@@ -33,7 +33,10 @@ export function createMeasuringTape(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, leaves, colors, build: made, ...fixed } = params;
-  const { back, button } = { ...WOODWORKING_TOOLS_BUILDS.measuringTape, ...made };
+  const { back, button } = {
+    ...WOODWORKING_TOOLS_BUILDS.measuringTape,
+    ...made,
+  };
   const painted = { ...WOODWORKING_TOOLS_COLORS, ...colors };
   const caseLength = { dimension: "caseLength" } as const;
   const caseWidth = { dimension: "caseWidth" } as const;
@@ -66,7 +69,10 @@ export function createMeasuringTape(
     sum(hookDrop, bladeCurve),
     scaled(leaves + 1, bladeThickness),
   );
-  const slotBack = difference(lockCenter, scaled(0.5 * button.slot, lockLength));
+  const slotBack = difference(
+    lockCenter,
+    scaled(0.5 * button.slot, lockLength),
+  );
   const slotFront = sum(lockCenter, scaled(0.5 * button.slot, lockLength));
   const buttonHalf = scaled(0.5 * button.width, innerWidth);
   /** The round back of the case, from its flat bottom to its flat top. */

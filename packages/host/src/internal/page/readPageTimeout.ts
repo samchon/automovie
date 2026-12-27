@@ -1,4 +1,5 @@
 import { PAGE_TIMEOUT_DEFAULT } from "./PAGE_TIMEOUT_DEFAULT";
+import { TIMER_LIMIT } from "./TIMER_LIMIT";
 
 /**
  * Read the longest silence of a page in one call, in milliseconds: a number as
@@ -25,6 +26,3 @@ export function readPageTimeout(
     );
   return Number(value);
 }
-
-/** The longest delay Node's setTimeout waits for, in milliseconds. */
-const TIMER_LIMIT: number = 2_147_483_647;

@@ -30,7 +30,10 @@ export function listHumanLidKeyRows(
       rows.push({
         channel: farthest,
         lid,
-        levels: Array.from({ length: count }, (_: unknown, n: number): number => (n + 1) / count),
+        levels: Array.from(
+          { length: count },
+          (_: unknown, n: number): number => (n + 1) / count,
+        ),
       });
     }
   return rows;

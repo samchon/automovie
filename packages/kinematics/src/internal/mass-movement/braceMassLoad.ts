@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieQuadraticRow,
   IAutoMovieVector3 as Vector,
@@ -9,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactWrench } from "./IContactWrench";
+import { leastUnderRows } from "./leastUnderRows";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 
 /**
@@ -16,10 +14,12 @@ import { prepareLevelFrame } from "./prepareLevelFrame";
  * contacts push against each other.
  *
  * The goal is the sum over the contacts of `n sum(|f|^2)`, `n` the number of corners.
- * Each round friction cone begins with planes that touch it. Where an answer lies
- * outside a cone, the plane that touches it there joins the program. So does one for the
- * corners that together pull more than their contact can. A contact that slides has no cone but
- * the one direction of its friction in motion.
+ * Where an answer lies outside a round friction cone, the plane that touches the cone there joins
+ * the rows. So does one for the corners that together pull more than their contact can. A
+ * contact that slides has no cone but the one direction of its friction in motion.
+ *
+ * Few planes of each cone hold an answer, so only those join that an answer passes. Where they contradict each
+ * other already, no forces do.
  *
  * @param centre The point that the moment is about.
  * @param scale A length that measures the contacts, metres.
@@ -138,34 +138,20 @@ export function braceMassLoad(
       if (pull) bind([[corner, slides.against]], 0, null);
       continue;
     }
-    if (friction === Infinity) continue;
+    if (friction) continue;
     const { leave } = prepareLevelFrame(normal);
-    if (!friction) {
-      bind([[corner, leave({ x: 1, y: 0, z: 0 })]], 0, 0);
-      bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
-    } else
-      for (let plane: number = 0; plane < PLANES; ++plane) {
-        const angle: number = (2 * Math.PI * plane) / PLANES;
-        bind(
-          [
-            [
-              corner,
-              leave({ x: Math3.cos(angle), y: -friction, z: Math3.sin(angle) }),
-            ],
-          ],
-          null,
-          friction * (pull ?? 0) / size,
-        );
-      }
+    bind([[corner, leave({ x: 1, y: 0, z: 0 })]], 0, 0);
+    bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
   }
 
   for (let round: number = 0; round < ROUNDS; ++round) {
-    const { status, primal } = Math3.solveQuadraticProgram({
+    const primal: ReturnType<typeof leastUnderRows> = leastUnderRows(
       diagonal,
-      linear: diagonal.map(() => 0),
       rows,
-    });
-    if (status !== 1) return status === 2 ? undefined : "undecided";
+    );
+    // Every plane holds the whole cone, so what contradicts some of them contradicts the cones.
+    if (primal === "none") return undefined;
+    if (primal === "undecided") return primal;
     const forces: readonly Vector[] = corners.map((_, corner) => ({
       x: primal[3 * corner]!,
       y: primal[3 * corner + 1]!,
@@ -224,14 +210,11 @@ export function braceMassLoad(
   return "undecided";
 }
 
-/** Planes around each friction cone at the begin. More are laid where they are passed. */
-const PLANES: number = 32;
-
 /**
  * Share, without a unit, of the whole force by which a side force may pass its friction, and a contact its
  * pull. The region has decided with the round cones before whether the bodies stand.
  */
 const SLIDE: number = 1e-3;
 
-/** Programs after which the search ends. Two were the most that 150 sets of contacts took. */
+/** Rounds of planes after which the search ends. */
 const ROUNDS: number = 40;

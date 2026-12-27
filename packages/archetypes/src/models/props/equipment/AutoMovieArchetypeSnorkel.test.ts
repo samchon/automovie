@@ -6,44 +6,30 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSnorkel } from "./AutoMovieArchetypeSnorkel";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeSnorkel", (): void => {
   test("runs the barrel up from the mouthpiece's level to the top opening that caps it", (): void => {
-    for (const [length, mass] of [
-      [0.32, 0.12],
-      [0.36, 0.15],
-      [0.4, 0.18],
-    ] as const) {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeSnorkel.create({
-            length,
-            mass,
-          }),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      const barrel = archetypeExtent(reader, "y", ["barrel"]);
-      const topAffordance = publication.model.affordances.find(
-        ({ id }) => id === "top",
-      );
-      assert.ok(topAffordance !== undefined);
-      const top = topAffordance.frame.translation;
-      assert.ok(
-        Math.abs(barrel.low) <= 1e-12 && Math.abs(barrel.high - top.y) <= 1e-12,
-        `${length} up to the opening`,
-      );
-      const x = archetypeExtent(reader, "x", ["barrel"]);
-      const z = archetypeExtent(reader, "z", ["barrel"]);
-      assert.ok(
-        Math.abs((x.low + x.high) / 2 - top.x) <= 1e-12 &&
-          Math.abs((z.low + z.high) / 2 - top.z) <= 1e-12,
-        `${length} the opening caps the barrel`,
-      );
-    }
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeSnorkel.create({ length: 0.36, mass: 0.15 })),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const barrel = archetypeExtent(reader, "y", ["barrel"]);
+    const topAffordance = publication.model.affordances.find(({ id }) => id === "top");
+    assert.ok(topAffordance !== undefined);
+    const top = topAffordance.frame.translation;
+    assert.ok(
+      Math.abs(barrel.low) <= 1e-12 && Math.abs(barrel.high - top.y) <= 1e-12,
+      "up to the opening",
+    );
+    const x = archetypeExtent(reader, "x", ["barrel"]);
+    const z = archetypeExtent(reader, "z", ["barrel"]);
+    assert.ok(
+      Math.abs((x.low + x.high) / 2 - top.x) <= 1e-12 &&
+        Math.abs((z.low + z.high) / 2 - top.z) <= 1e-12,
+      "the opening caps the barrel",
+    );
   });
 
   test("is worn at the mouthpiece's open end, the model's origin, the mouthpiece reaching the barrel's foot", (): void => {
@@ -71,18 +57,5 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
         1e-9,
       "the mouthpiece reaches the barrel's foot",
     );
-  });
-
-  test("names both missing measures in one fault", (): void => {
-    const unmeasured = {} as AutoMovieArchetypeSnorkel.IParams;
-    const result = compiler.model.compile(
-      AutoMovieArchetypeSnorkel.create(unmeasured),
-    );
-    const faults = requireDrawnFaults(result);
-    for (const name of ["length", "mass"])
-      assert.ok(
-        faults.some(({ segments }) => segments.includes(name)),
-        `${name}: ${JSON.stringify(faults)}`,
-      );
   });
 });

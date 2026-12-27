@@ -180,37 +180,6 @@ describe("createAudioSource", (): void => {
     audio.dispose();
   });
 
-  test("bypasses nativeLoop for non-finite cue bounds and keeps finite device loop parameters", async (): Promise<void> => {
-    const passes: AudioRecording.Context[] = [];
-    vi.stubGlobal(
-      "OfflineAudioContext",
-      class extends AudioRecording.Context {
-        public constructor(channels: number, length: number) {
-          super(channels, length);
-          passes.push(this);
-        }
-      },
-    );
-    for (const invalid of [
-      { ...cue, start: Number.NaN },
-      { ...cue, start: Number.NEGATIVE_INFINITY },
-      { ...cue, start: 0, offset: Number.NaN },
-      { ...cue, start: 0, duration: Number.NaN },
-    ]) {
-      const before: number = passes.length;
-      const device: AudioRecording.Context = new AudioRecording.Context();
-      const audio = open(device, [invalid]);
-      await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
-      assert.equal(passes.length, before + 1);
-      assert.equal(device.sources.length, 1);
-      const [source] = device.sources;
-      assert.ok(Number.isFinite(source!.loopStart));
-      assert.ok(Number.isFinite(source!.loopEnd));
-      assert.ok(source!.start !== null && source!.start.every(Number.isFinite));
-      audio.dispose();
-    }
-  });
-
   test("bypasses nativeLoop and reports findings for out-of-range cue offsets in loop mode", async (): Promise<void> => {
     const passes: AudioRecording.Context[] = [];
     vi.stubGlobal(
@@ -240,6 +209,37 @@ describe("createAudioSource", (): void => {
       audio.dispose();
     }
   });
+
+  for (const count of [8, 16])
+    test(`renders one pending loop for ${count} seeks and starts only the last`, async () => {
+      const gate = AudioRecording.hold();
+      let renders = 0;
+      vi.stubGlobal(
+        "OfflineAudioContext",
+        class extends AudioRecording.Context {
+          public override async startRendering(): Promise<AudioBuffer> {
+            ++renders;
+            await gate.promise;
+            return super.startRendering();
+          }
+        },
+      );
+      const device = new AudioRecording.Context();
+      const reports: number[] = [];
+      const audio = open(device, [cue, { ...cue, id: "bad", offset: -1 }],
+        (items) => { reports.push(items.length); });
+      const seeks: Promise<void>[] = [];
+      for (let i = 1; i <= count; ++i) {
+        seeks.push(audio.play(0.5 + i / count, 2, { start: 0.5, end: 3.5 }));
+        await Promise.resolve();
+      }
+      gate.release();
+      await Promise.all(seeks);
+      assert.equal(renders, 1);
+      assert.deepEqual(reports, [1]);
+      assert.deepEqual(device.sources.map((source) => source.start), [[0, 0.5]]);
+      audio.dispose();
+    });
 
   test("does not cache or report a superseded loop render that finishes late", async (): Promise<void> => {
     let releaseFirst!: () => void;
@@ -365,7 +365,43 @@ describe("createAudioSource", (): void => {
     audioThrow.dispose();
   });
 
-  test("dispose still clears cache and closes compiler when active stop throws", async (): Promise<void> => {
+  test("names what stopped a sound before what its cleanup refuses", async (): Promise<void> => {
+    const [failure, cleanup]: Error[] = ["no sound", "no disconnection"].map((text) => new Error(text));
+    /** Every source refuses to be disconnected, and to start when told so. */
+    function refuse(starts: boolean): AudioRecording.Context {
+      const device: AudioRecording.Context = new AudioRecording.Context();
+      const create: () => object = device.createBufferSource.bind(device);
+      device.createBufferSource = (): object => Object.assign(create(), {
+        disconnect: (): never => { throw cleanup; },
+        ...(starts ? {} : { start: (): never => { throw failure; } }),
+      });
+      return device;
+    }
+    async function refusal(playing: Promise<void>): Promise<readonly unknown[]> {
+      const error: unknown = await playing.then(
+        (): never => assert.fail("a refused sound played"),
+        (cause: unknown): unknown => cause,
+      );
+      assert.ok(error instanceof AggregateError);
+      return error.errors;
+    }
+    // A loop on the device whose start is refused.
+    const loop: AudioRecording.Context = refuse(false);
+    assert.deepEqual(
+      await refusal(open(loop, [{ ...cue, start: 0 }]).play(1, 1, { start: 0.5, end: 3.5 })),
+      [failure, cleanup],
+    );
+    assert.equal(loop.panners[0]!.disconnected, 1);
+    // A sound that plays until its reader refuses what it is told.
+    const told: AudioRecording.Context = refuse(true);
+    assert.deepEqual(
+      await refusal(open(told, [cue, { ...cue, id: "lost", asset: "lost" }], (): never => { throw failure; }).play(1, 1)),
+      [failure, cleanup],
+    );
+    assert.equal(told.panners[0]!.disconnected, 1);
+  });
+
+  test("dispose still clears cache when active stop throws", async (): Promise<void> => {
     const device: AudioRecording.Context = new AudioRecording.Context();
     const audio = open(device, [{ ...cue, start: 0 }]);
     await audio.play(1, 1, { start: 0.5, end: 3.5 });

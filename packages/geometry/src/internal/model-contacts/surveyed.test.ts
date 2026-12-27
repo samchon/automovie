@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import { windingShell } from "../test/model/windingShell";
 import type { IPlacedContactPart } from "./IPlacedContactPart";
 import { surveyed } from "./surveyed";
 
@@ -23,6 +24,24 @@ describe("surveyed", () => {
     assert.deepEqual(part.areas, [0.5, 2]);
     assert.equal(part.area, 2.5);
     assert.equal(part.winding([5, 5, 5]).inside, false);
+  });
+
+  test("prepares a closed shell once without copying its coordinates for winding moments", () => {
+    const first = (unbalanced: boolean): number => {
+      const { mesh, reads } = windingShell(unbalanced);
+      const part = surveyed("p", "boxes", mesh);
+      const before = reads();
+      assert.deepEqual(part.winding([0.25, 0.625, 0]), { surface: true, inside: false });
+      const prepared = reads();
+      assert.ok(prepared > before);
+      if (!unbalanced) {
+        assert.ok(part.winding([0.5, 0.5, 0.5]).inside);
+        assert.ok(!part.winding([2, 0.5, 0.5]).inside);
+      }
+      assert.equal(reads(), prepared);
+      return prepared - before;
+    };
+    assert.equal(first(true) - first(false), 3 * 8 * 3);
   });
 
   test("refuses a mesh without triangles by its label", () => {

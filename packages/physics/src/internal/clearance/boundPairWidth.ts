@@ -5,6 +5,7 @@ import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { placePoint } from "./placePoint";
+import { projectCorner } from "./projectCorner";
 import { turnDirection } from "./turnDirection";
 
 /**
@@ -18,6 +19,7 @@ import { turnDirection } from "./turnDirection";
  * @param normal World unit direction from A to B at the end `from`.
  * @param from All places at that end.
  * @param to All places at the other end.
+ * @param widths Receives the separate widths for a straight sweep, when requested.
  * @returns Negative infinity where a side has no known points.
  */
 export function boundPairWidth(
@@ -26,6 +28,7 @@ export function boundPairWidth(
   from: Float64Array,
   to: Float64Array,
   scratch: Float64Array,
+  widths?: Float64Array,
 ): number {
   const ground: IClearanceGround | undefined = [...a.solids, ...b.solids].find(
     isGround,
@@ -50,7 +53,12 @@ export function boundPairWidth(
     );
     [x, y, z] = [scratch[0]!, scratch[1]!, scratch[2]!];
   }
-  return Math.min(first, between(to));
+  const last: number = between(to);
+  if (widths) {
+    widths[0] = first;
+    widths[1] = last;
+  }
+  return Math.min(first, last);
 
   function between(places: Float64Array): number {
     return -reach(a, places, 1) - reach(b, places, -1);
@@ -74,10 +82,24 @@ export function boundPairWidth(
       }
       return most;
     }
+    if (!hull.length) return Infinity;
     for (let at: number = 0; at < hull.length; at += 4) {
-      placePoint(places, 7 * link, hull, at, scratch);
+      let error: number = 0;
+      if (ground) placePoint(places, 7 * link, hull, at, scratch);
+      else {
+        const scale: number = projectCorner(
+          places,
+          7 * link,
+          7 * a.link,
+          hull,
+          at,
+          scratch,
+        );
+        // The normal can pass through two more quaternion rotations in the carrier.
+        error = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
+      }
       most =
-        Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]!);
+        Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]! + error);
     }
     return most;
   }

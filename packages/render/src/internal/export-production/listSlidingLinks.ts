@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigPoseOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedRig,
@@ -20,24 +23,38 @@ export function listSlidingLinks(
   staged: IAutoMovieResolvedRig,
 ): ReadonlySet<string> {
   // The links that were left out of the staged rig because they only follow slide as well.
-  const { rig: whole } = AutoMovieGeometryRigPoseOperations.prepareWholeRig(staged);
+  const { rig: whole } = AutoMovieGeometryRigPoseOperations.prepareWholeRig(
+    staged,
+  );
   const slides: Set<string> = new Set(slidersOf(whole));
   if (!drawn) return slides;
-  for (const id of slidersOf(AutoMovieGeometryRigPoseOperations.numberRig(drawn.rig))) slides.add(id);
+  for (
+    const id of
+    slidersOf(AutoMovieGeometryRigPoseOperations.numberRig(drawn.rig))
+  )
+    slides.add(id);
   const joints: readonly IAutoMovieRigJoint[] = drawn.rig.joints ?? [];
   const chained: ReadonlySet<string> = new Set(
-    (drawn.floors ?? []).flatMap(({ chain }) => chain.map(({ coordinate }): string => coordinate.of)),
+    (drawn.floors ?? []).flatMap(({ chain }) =>
+      chain.map(({ coordinate }): string => coordinate.of),
+    ),
   );
   const own: ReadonlyMap<string, IAutoMovieRigJoint> = jointsByLink(joints);
-  const led: ReadonlyMap<string, IAutoMovieRigJoint> = jointsByLink(whole.rig.joints ?? []);
+  const led: ReadonlyMap<string, IAutoMovieRigJoint> = jointsByLink(
+    whole.rig.joints ?? [],
+  );
   for (const { id, child } of joints)
-    if (chained.has(id) || (led.has(child) && !hangsAlike(child))) slides.add(child);
+    if (chained.has(id) || (led.has(child) &&
+      !hangsAlike(child)))
+      slides.add(child);
   return slides;
 
   /** Whether both rigs hold a link at the same point of the same frame. */
   function hangsAlike(link: string): boolean {
     const [a, b] = [own.get(link)!, led.get(link)!];
-    return a.parent === b.parent && samePlace(a.frame.position, b.frame.position) && standsAlike(a.parent);
+    return a.parent === b.parent &&
+      samePlace(a.frame.position, b.frame.position) &&
+      standsAlike(a.parent);
   }
   /** Whether the frames of a link in both rigs are one. The root of both is where the body stands. */
   function standsAlike(link: string): boolean {
@@ -55,7 +72,9 @@ function slidersOf(
   );
 }
 
-function jointsByLink(joints: readonly IAutoMovieRigJoint[]): ReadonlyMap<string, IAutoMovieRigJoint> {
+function jointsByLink(
+  joints: readonly IAutoMovieRigJoint[],
+): ReadonlyMap<string, IAutoMovieRigJoint> {
   return new Map(joints.map((joint) => [joint.child, joint]));
 }
 
@@ -70,11 +89,11 @@ function jointsByLink(joints: readonly IAutoMovieRigJoint[]): ReadonlyMap<string
 const SAME: number = 1e-9;
 
 function samePlace(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= SAME;
+  return AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= SAME;
 }
 
 /** A quaternion and its opposite are one turn. */
 function sameTurn(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
   return [1, -1].some((sign): boolean =>
-    Math.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w) <= SAME);
+    AutoMovieGeometryMath.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w) <= SAME);
 }

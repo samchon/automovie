@@ -58,7 +58,10 @@ export function formedForms(
         ? way(name, meshes[i]!, form.frame, other, form, collapsedEnds[i])
         : null;
       if (target === null) {
-        tell(name, "This shape has other points than the part's own, so it is left out.");
+        tell(
+          name,
+          "This shape has other points than the part's own, so it is left out.",
+        );
         break;
       }
       made.push(target);
@@ -66,13 +69,10 @@ export function formedForms(
     if (made.length === forms.length)
       for (const [i, target] of made.entries()) targets[i]!.push(target);
   }
-  return forms.map((form, i) => {
-    const { digests: _digests, ...rest } = form;
-    return {
-      ...rest,
-      geometry: { type: "mesh", mesh: { ...meshes[i]!, targets: targets[i]! } },
-    };
-  });
+  return forms.map((form, i) => ({
+    ...form,
+    geometry: { type: "mesh", mesh: { ...meshes[i]!, targets: targets[i]! } },
+  }));
 }
 
 function way(
@@ -93,7 +93,12 @@ function way(
   if (
     moved.positions.length !== mesh.positions.length ||
     a?.length !== b?.length ||
-    (a && b && Array.prototype.some.call(a, (index: number, i: number): boolean => index !== b[i]))
+    (a &&
+      b &&
+      Array.prototype.some.call(a, (
+      index: number,
+      i: number,
+    ): boolean => index !== b[i]))
   )
     return null;
   return {

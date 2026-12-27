@@ -56,4 +56,9 @@ export function drawWheeledBin(
  * Estimated construction where the author states none, metres and degrees. No
  * maker's sheet read gives it.
  */
-const BUILD = { wall: 0.005, bar: 0.03, wheelWidth: 0.04, lidTravel: 180 } as const;
+const BUILD = {
+  wall: 0.005,
+  bar: 0.03,
+  wheelWidth: 0.04,
+  lidTravel: 180,
+} as const;

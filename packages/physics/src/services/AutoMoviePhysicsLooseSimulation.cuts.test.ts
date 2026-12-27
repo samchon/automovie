@@ -47,6 +47,11 @@ describe("Cords that are cut", (): void => {
     const all: number[] = [...places.slice(-3 * points)];
     return Array.from({ length: points }, (_, point) => all.slice(3 * point, 3 * point + 3));
   }
+  function hand(state: AutoMoviePhysicsLooseSimulation.IState, continues: boolean): AutoMoviePhysicsLooseSimulation.IState {
+    const handed = AutoMoviePhysicsLooseHanding.hand({ state, continues });
+    assert.ok(handed.success);
+    return handed.value;
+  }
   function near(found: number, wanted: number, most: number, what: string): void {
     assert.ok(Math.abs(found - wanted) <= most, `${what}: ${found} instead of ${wanted}`);
   }
@@ -103,7 +108,7 @@ describe("Cords that are cut", (): void => {
         b: { type: "link", body: 5, link: 0, at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       }],
     };
-    const second = simulate({ ...other, start: end.map((state) => AutoMoviePhysicsLooseHanding.hand({ state, continues: true })) });
+    const second = simulate({ ...other, start: end.map((state) => hand(state, true)) });
     assert.deepEqual([second.loose[0][0].points, second.events.length], [13, 0]);
     const wanted = last(whole);
     for (const [point, place] of last(second).entries()) for (const [axis, value] of place.entries()) near(value, wanted[point][axis], 0.003, `point ${point}`);
@@ -111,7 +116,7 @@ describe("Cords that are cut", (): void => {
 
   test("a cut that was not reached ends with the clock and the statements that it belongs to", (): void => {
     const { end } = simulate({ changes: [line], interval: { start: 0, end: 0.25 } });
-    const start = end.map((state) => AutoMoviePhysicsLooseHanding.hand({ state, continues: false }));
+    const start = end.map((state) => hand(state, false));
     const kept = simulate({ start });
     assert.deepEqual([last(kept).length, kept.events.length], [12, 0]);
     near(last(kept)[10][1], -1, 0.002, "lower end");
@@ -122,10 +127,25 @@ describe("Cords that are cut", (): void => {
 
   test("a cord that was never cut hands on no memory", (): void => {
     const { end: [state] } = simulate({ interval: { start: 0, end: 0.1 } });
-    const { memory, ...rest } = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
+    const { memory, ...rest } = hand(state, true);
     const { memory: _memory, ...before } = state;
     assert.equal(memory.length, 0);
     assert.deepEqual(rest, before);
+  });
+
+  test("a mesh that its rig does not declare is dropped and told, and one that it declares goes on in silence", (): void => {
+    const [state] = simulate({ changes: [line], interval: { start: 0, end: 1 } }).end;
+    const kept = hand(state, false);
+    // The first point of its first cell comes from a point that the cord of eleven does not have.
+    const [size, count, corners, cells] = kept.memory;
+    assert.deepEqual([size + 1, count], [kept.memory.length, 13]);
+    const strange = kept.memory.slice();
+    strange[7 + corners + cells] = 11;
+    const asked = { interval: { start: 1, end: 1.05 } };
+    assert.equal(last(simulate({ ...asked, start: [kept] })).length, 13);
+    const read = ask({ ...asked, start: [{ ...kept, memory: strange }] });
+    assert.ok(!read.success);
+    assert.deepEqual(read.errors.map(({ kind, value }) => [kind, value])[0], ["conflict", [0, 0]]);
   });
 
   test("a hold keeps the part on which it is", (): void => {

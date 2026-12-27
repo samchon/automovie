@@ -31,7 +31,8 @@ export function passSpeeds(
   pace: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStagingPaceFastest | IAutoMovieStagingPaceDamped>,
   from: readonly number[],
 ): readonly number[] {
-  if (pace.type === "damped" || keys.length < 3) return keys.map((): number => 0);
+  if (pace.type === "damped" || keys.length < 3)
+    return keys.map((): number => 0);
   const last: number = keys.length - 1;
   const ways = keys.slice(1).map((key: IBaseKey, way: number) => {
     const { size, read } = keyWay(kind, keys[way]!.value, key.value);
@@ -44,7 +45,9 @@ export function passSpeeds(
     const share: number = alongOf(before, after);
     const [reached, aside]: readonly [number, number] = [
       lengthOf(before),
-      lengthOf(before.map((one: number, c: number): number => one - share * after[c]!)),
+      lengthOf(
+        before.map((one: number, c: number): number => one - share * after[c]!),
+      ),
     ];
     return reached === 0
       ? [0, 0]
@@ -62,7 +65,9 @@ export function passSpeeds(
     });
 
   const { acceleration, braking = acceleration, jerk, speed }: typeof pace = pace;
-  const least = (...bounds: readonly (number | null | undefined)[]): number | null => {
+  const least = (
+    ...bounds: readonly (number | null | undefined)[]
+  ): number | null => {
     const known: readonly number[] = bounds.filter(
       (bound): bound is number => bound !== null && bound !== undefined,
     );

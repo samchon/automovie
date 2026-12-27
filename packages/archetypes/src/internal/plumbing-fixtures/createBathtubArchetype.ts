@@ -3,11 +3,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
-import type { SanitaryDimension } from "./SanitaryDimension";
+import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { drawSanitary } from "./drawSanitary";
-import { sitting } from "../contact-surfaces/sitting";
 
 /** A wall-backed bathtub with a front rim and a well floor. */
 export function createBathtubArchetype(

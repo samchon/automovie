@@ -183,7 +183,78 @@ function makeKnot(second: number, armADeg: number, armBDeg: number, boxY: number
   return { second, pose, asked: [], parts: [] };
 }
 
+/** The curves that the box is moved by. */
+function rootOf({ corrections }: ReturnType<typeof joinSpan>): readonly unknown[] {
+  const found = corrections.filter(({ body, place }) => body === 1 && place !== null);
+  assert.ok(found.length > 0);
+  return found.map(({ interval, holder, place, attitude }) => ({ interval, holder, place, attitude }));
+}
+
+/** Join the span with and without its joints, and compare what the root gets. */
+function assertRootAlone(
+  timed: ITimed,
+  span: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns">,
+  knots: readonly ISolvedKnot[],
+  movement: IMovement,
+): void {
+  const alone = { ...span, unknowns: span.unknowns.filter(({ root }) => root) };
+  assert.deepEqual(
+    rootOf(joinSpan(timed, span, movement.pieces, knots, movement)),
+    rootOf(joinSpan(timed, alone, movement.pieces, knots, movement)),
+  );
+}
+
 describe("joinSpan carried-root replay gating and correctSpans closure replay", (): void => {
+
+  test.each([1, 32, 64])("each of %i handovers reads its incoming piece once and respects a rewritten root", (count): void => {
+    const { timed, movement, holdIndex } = makeCarryScene("end", "late");
+    const made = movement.made!;
+    const old = made.kept;
+    const section = old.sections.find((one) => one?.body === 1 && typeof one.by === "number");
+    assert.ok(section);
+    const source = movement.pieces.find((part) => part.body === 1 && part.holder === holdIndex)!;
+    const other = movement.pieces.find((part) => part.body === 2)!;
+    // The attachment is at the tip, half a metre above the last link's
+    // origin. The joint positions in makeKnot put that tip at world y = 1.
+    const tip = 0.5;
+    const pieces = Array.from({ length: count }, (_, i) => {
+      const interval = { start: 2 + i / count, end: 2 + (i + 1) / count };
+      return { ...source, interval, place: standCurve("place", [0, tip + 0.25, 0], interval) };
+    });
+    const given = pieces.map((part) => ({ ...part, place: standCurve("place", [0, tip, 0], part.interval) }));
+    const knots = Array.from({ length: count + 1 }, (_, i) => makeKnot(2 + i / count, 0, 0, 1));
+    const span = {
+      interval: { start: 0, end: 3 }, violated: { start: 2, end: 3 },
+      unknowns: [{ body: 1, root: true, coordinates: new Int32Array(0) }],
+    };
+    for (const rewritten of [false, true]) {
+      let reads: number = 0;
+      const countReads = (list: IAutoMovieResolvedPieces[]) => new Proxy(list, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      // The second occurrence of a kept object must not win. A new object, even with the same
+      // curves, has already been rewritten and must never be put back to its old base.
+      const kept = {
+        pieces: countReads([...pieces, ...pieces]),
+        given: [...given, ...pieces],
+        sections: [...pieces, ...pieces].map((piece) => ({ ...section, interval: piece.interval })),
+      };
+      const present = pieces.map((part, i) => rewritten && i % 2 === 0 ? { ...part } : part);
+      const below = countReads(present.flatMap((part) => [{ ...other, interval: part.interval }, part]));
+      const joined = joinSpan(timed, span, below, knots, { ...movement, made: { ...made, kept } });
+      assert.ok(reads <= 4 * count, `${reads} base and incoming reads`);
+      const expected = present.map((part, i) => part === pieces[i] ? given[i]! : part);
+      const alone = joinSpan(timed, span, expected, knots);
+      assert.deepEqual(joined, alone);
+      assert.equal(joined.corrections.length, count);
+      assert.deepEqual(joined.findings, []);
+      for (const [i, part] of joined.corrections.entries())
+        near(part.place!.coefficients[4]!, rewritten && i % 2 === 0 ? -0.25 : 0, 1e-10, "incoming root");
+    }
+  });
 
   for (const bringing of [false, true])
     test(`a solved handover keeps the new holder's frame with a ${bringing ? "turning" : "stationary"} bearer`, (): void => {
@@ -291,9 +362,47 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
     }
   });
 
+  test("a correction keeps what is solved at the begin and the end of a life beside a shorter miss", (): void => {
+    const { timed, movement } = makeCarryScene("mid");
+    const turn: number = 0.0568;
+    const knot = (second: number, value: number, rate: number): ISolvedKnot => {
+      const one = makeKnot(second, value, 0, 1);
+      return { ...one, pose: { bodies: one.pose.bodies.map((body) => (body.body === 0 ? { ...body, rates: Float64Array.of(rate, 0) } : body)) } };
+    };
+    const read = (violated: { readonly start: number; readonly end: number }, knots: readonly ISolvedKnot[], second: number) => {
+      const { corrections } = joinSpan(timed, {
+        interval: { start: 0, end: 3 }, violated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      }, movement.pieces, knots, movement);
+      const { pieces } = acceptStaged(playMovement(timed, { ...movement, corrections }));
+      return acceptStaged(readPose({ passes: timed.passes, staging: timed.staging, pieces, bodies: [0], second, side: second === 3 ? "left" : "right" })).bodies[0]!;
+    };
+    // The miss ends 3 ms before the life, and the solved turn goes on to its end.
+    const ending = [knot(0.6, turn, 0), knot(2.997, turn, 0), knot(3, turn, 0)];
+    for (const second of [2.997, 2.9985, 3]) {
+      const { rates, values } = read({ start: 0.6, end: 2.997 }, ending, second);
+      near(values[0]!, turn, 1e-9, `turn at ${second} s`);
+      near(rates![0]!, 0, 1e-6, `rate at ${second} s`);
+    }
+    // A joint that is solved in motion at the begin of its life goes on from that rate.
+    near(read({ start: 1, end: 2 }, [knot(0, 0, 24), knot(1, 24, 24), knot(2, 48, 24)], 0).rates![0]!, 24, 1e-9, "rate at the begin");
+  });
+
+  test("a correction of a root ends where a mass begins to lead it, and goes on where that mass only shares the weight", (): void => {
+    const { timed, movement } = makeCarryScene("mid");
+    const endOf = (leads: boolean): number => {
+      const masses = [{ bodies: Int32Array.of(1), interval: { start: 2, end: 3 }, leads }] as unknown as IMovement["masses"];
+      const { corrections } = joinSpan(timed, {
+        interval: { start: 1, end: 3 }, violated: { start: 1.5, end: 2 }, unknowns: [{ body: 1, root: true, coordinates: new Int32Array(0) }],
+      }, movement.pieces, [makeKnot(1.5, 0, 0, 1.1), makeKnot(2, 0, 0, 1.1)], { ...movement, masses });
+      return Math.max(...corrections.map(({ interval }) => interval.end));
+    };
+    assert.deepEqual([endOf(true), endOf(false)], [2, 3]);
+  });
+
   test("a free base key between two holds keeps its value and rate without moving another axis", (): void => {
     const observed = [];
-    for (const mode of ["free", "held", "fade", "within"] as const) {
+    for (const mode of ["free", "held", "fade", "within", "rising", "falling"] as const) {
+      const crossing = mode === "rising" ? 1 : mode === "falling" ? -1 : 0;
       const from = atMoment("begin");
       const end = atMoment("end");
       const base = baseOf("given", "armA", spanOf(from, end), [0, 1.5, 3].map((t) => ({
@@ -312,10 +421,13 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       }));
       const scale = mode === "within" ? TRIAL_SETTING.tolerance.angle / 16 : 1;
       const knots = [1, 2].map((second) => {
-        const knot = makeKnot(second, 8 * second + 2 * scale, 0, 1);
+        // Opposite offsets with flat ends cross zero at 1.5 seconds
+        // with a slope of ±6 degrees/s, even though the angle agrees.
+        const delta = crossing === 0 ? 2 * scale : crossing * (second === 1 ? -2 : 2);
+        const knot = makeKnot(second, 8 * second + delta, 0, 1);
         return { ...knot, pose: { bodies: knot.pose.bodies.map((body) => body.body === 0
           ? { ...body, values: Float64Array.of(body.values[0]!, 9),
-              rates: Float64Array.of(8 + (second === 1 ? 24 : -24) * scale, 0) }
+              rates: Float64Array.of(crossing === 0 ? 8 + (second === 1 ? 24 : -24) * scale : 8, 0) }
           : body) } };
       });
       const joined = joinSpan(timed, {
@@ -340,13 +452,14 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
         assert.ok(!axes[1]!.times.includes(1.5));
         // Equal offsets of two degrees and opposite rates of 24 degrees
         // per second give eight degrees at the middle of a one-second cubic.
-        const expected = mode === "free" ? 12 : 12 + 8 * scale;
-        observed.push({ mode, side, expected, value: middle.values[0]!, rate: middle.rates![0]!,
+        const free = mode === "free" || crossing !== 0;
+        const expected = free ? 12 : 12 + 8 * scale;
+        observed.push({ mode, side, free, expected, value: middle.values[0]!, rate: middle.rates![0]!,
           split: axes[0]!.times.includes(1.5) });
       }
     }
-    assert.ok(observed.every(({ mode, value, expected, rate, split }) =>
-      Math.abs(value - expected) < 1e-9 && Math.abs(rate - 8) < 1e-9 && split === (mode === "free")),
+    assert.ok(observed.every(({ free, value, expected, rate, split }) =>
+      Math.abs(value - expected) < 1e-9 && Math.abs(rate - 8) < 1e-9 && split === free),
     JSON.stringify(observed));
   });
 
@@ -413,7 +526,7 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
     }
   });
 
-  test("skips playMovement replay when coordinate corrections belong only to bodies unrelated to held roots", (): void => {
+  test("a body unrelated to a held root leaves the difference of the root as it is", (): void => {
     const { timed, movement } = makeCarryScene("end");
     const span: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns"> = {
       interval: { start: 0, end: 3 },
@@ -427,19 +540,10 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       makeKnot(0, 0, 15, 1.0),
       makeKnot(3, 0, 15, 1.0),
     ];
-    let replays: number = 0;
-    const joined = joinSpan(timed, span, movement.pieces, knots, movement, (t, m) => {
-      ++replays;
-      return playMovement(t, m);
-    });
-    assert.equal(replays, 0, "unrelated armB coordinate correction must not trigger carryRoots replay for armA-held box");
-    assert.ok(joined.corrections.some((one) => one.body === 1 && one.place !== null));
+    assertRootAlone(timed, span, knots, movement);
   });
 
-  test("skips playMovement replay when bearer coordinate correction does not causally overlap the held window", (): void => {
-    // armA exists over [0, 1] while box is held by armB ONLY over [2, 3] — wait: even for the SAME
-    // bearer armA holding box on [2, 3] when armA's coordinate correction lies strictly on [0, 1]
-    // (with no lock, loose run, rolling, or earlier carry bridging [0, 1] to [2, 3]), replay is skipped!
+  test("a bearer that moves only before the held window leaves the root difference as it is", (): void => {
     const { timed, movement } = makeCarryScene("end", "late");
     // Give armA a short life [0, 1] in schedule indices so its coordCorrection spans [0, 1] while
     // box's held root in the same span spans [2, 3] (holder >= 0).
@@ -468,18 +572,11 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       makeKnot(2, 0, 0, 1.0),
       makeKnot(3, 0, 0, 1.0),
     ];
-    // Confirm the span actually contains a held root section (holder >= 0) so the old unconditional
-    // `holdersOf(...).some(holder >= 0)` check WOULD have triggered a replay here.
     assert.ok(movement.pieces.some((p) => p.body === 1 && p.holder >= 0));
-    let replays: number = 0;
-    joinSpan(shortBearerTimed, span, movement.pieces, knots, movement, (t, m) => {
-      ++replays;
-      return playMovement(t, m);
-    });
-    assert.equal(replays, 0, "armA coordinate correction on [0, 1] cannot affect box held only on [2, 3]");
+    assertRootAlone(shortBearerTimed, span, knots, movement);
   });
 
-  test("replays only dependent bearer coordinate corrections when bearer overlaps held root and matches full replay", (): void => {
+  test("a root is joined to what the moved bearer carries, as over a movement with all of its corrections", (): void => {
     const { timed, movement } = makeCarryScene("end");
     const span: Pick<IAutoMovieResolvedSpan, "interval" | "violated" | "unknowns"> = {
       interval: { start: 0, end: 3 },
@@ -494,31 +591,12 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       makeKnot(0, 20, 30, 0.94),
       makeKnot(3, 20, 30, 0.94),
     ];
-    const replayedBodies: number[][] = [];
-    const gated = joinSpan(timed, span, movement.pieces, knots, movement, (t, m) => {
-      replayedBodies.push(m.corrections.map((c) => c.body));
-      return playMovement(t, m);
-    });
-    assert.equal(replayedBodies.length, 1, "overlapping bearer armA must trigger exactly one carryRoots replay");
-    assert.deepEqual(
-      replayedBodies[0],
-      [0],
-      "replay must include only dependent bearer armA (body 0), excluding unrelated armB (body 2)",
-    );
-    // Verify the rebased root correction on box (body 1) is bit-for-bit identical to replaying all coordCorrections.
-    const full = joinSpan(timed, span, movement.pieces, knots, movement, (t) =>
-      playMovement(t, {
-        ...movement,
-        corrections: [
-          ...movement.corrections,
-          ...gated.corrections.filter((c) => c.place === null),
-        ],
-      }),
-    );
-    const boxGated = gated.corrections.find((c) => c.body === 1 && c.place !== null);
-    const boxFull = full.corrections.find((c) => c.body === 1 && c.place !== null);
-    assert.ok(boxGated?.place && boxFull?.place);
-    assert.deepEqual([...boxGated.place.coefficients], [...boxFull.place.coefficients]);
+    const joined = joinSpan(timed, span, movement.pieces, knots, movement);
+    const moved: IMovement = acceptStaged(playMovement(timed, {
+      ...movement, corrections: [...movement.corrections, ...joined.corrections.filter((one) => one.place === null)],
+    }));
+    const over = joinSpan(timed, { ...span, unknowns: span.unknowns.filter(({ root }) => root) }, moved.pieces, knots, moved);
+    assert.deepEqual(rootOf(joined), rootOf(over));
   });
 
   test("correctSpans replays only the relevant dependency closure of other spans and omits unrelated bodies", (): void => {
@@ -678,36 +756,22 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
         },
       ],
     };
-    const replayCorrections: (readonly number[])[] = [];
-    const res = correctSpans(
-      singleStepTimed,
-      startPlayed.value,
-      0,
-      [],
-      { growths: 2, known: [] },
-      (t, m) => {
-        replayCorrections.push(m.corrections.map((c) => c.body));
-        return playMovement(t, m);
+    // Each solve of a pose tells which bodies the movement below it has corrected already.
+    const belowSolves: (readonly number[])[] = [];
+    const isMoved = ({ body, values }: { readonly body: number; readonly values: Float64Array }): boolean =>
+      values.some((value, index) => value !== stated[body]!.still[index]);
+    const passes: ITimed["passes"] = {
+      ...singleStepTimed.passes,
+      solvePose: (unit, props) => {
+        belowSolves.push(props.near.bodies.filter(isMoved).map(({ body }) => body));
+        return singleStepTimed.passes.solvePose(unit, props);
       },
-    );
+    };
+    const res = correctSpans({ ...singleStepTimed, passes }, startPlayed.value, 0, [], { growths: 2, known: [] });
     assert.equal(res.success, true);
     assert.equal(res.value.works.length, 3, `expected 3 spans (armA, armB, armC), got ${res.value.works.length}`);
-    const belowReplays = replayCorrections.slice(0, -1);
-    assert.ok(
-      belowReplays.length >= 1,
-      `expected at least one relevant cross-span below replay (armA -> armC), got ${JSON.stringify(replayCorrections)}`,
-    );
-    for (const bodies of belowReplays) {
-      assert.ok(
-        !(bodies.includes(0) && bodies.includes(2)),
-        `below replay must exclude unrelated armB (body 2) when replaying armA/armC closure, got ${JSON.stringify(bodies)}`,
-      );
-      assert.ok(
-        !(bodies.includes(1) && bodies.includes(2)),
-        `below replay must exclude unrelated armB (body 2) when replaying armC closure, got ${JSON.stringify(bodies)}`,
-      );
-    }
-    const finalBodies = replayCorrections.at(-1)!;
-    assert.ok(finalBodies.includes(0) && finalBodies.includes(1) && finalBodies.includes(2));
+    // The aim of armC is stated on armA, so it is solved over the corrected armA. Nothing is solved over armB.
+    assert.ok(belowSolves.some((bodies) => bodies.includes(0)), JSON.stringify(belowSolves));
+    assert.ok(belowSolves.every((bodies) => !bodies.includes(2)), JSON.stringify(belowSolves));
   });
 });

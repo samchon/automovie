@@ -41,4 +41,4 @@ export function aimTrackRay(
 }
 
 /** The spacing of single-precision coordinates relative to their size. */
-const SINGLE_PRECISION: number = 2 ** -23;
+const SINGLE_PRECISION: number = (1 / 8388608);

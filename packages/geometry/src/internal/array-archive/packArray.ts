@@ -77,11 +77,15 @@ function formOf(
           stride: 2,
           stated: { directions: true },
         }
-      : steps !== undefined && Number.isFinite(steps) && steps > 0
+      : steps !== undefined && steps > 0 && steps < Infinity
         ? { words: countSteps(values, steps), stride, stated: { steps } }
         : null;
   if (formed === null) return null;
-  const restored = restoreForm(type, formed.words, formed.stated) as ArrayLike<number>;
+  const restored = restoreForm(
+    type,
+    formed.words,
+    formed.stated,
+  ) as ArrayLike<number>;
   for (let i: number = 0; i < values.length; ++i)
     if (!Object.is(restored[i], values[i])) return null;
   return formed;

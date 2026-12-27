@@ -18,7 +18,10 @@ export function prepareLightNumbers(
   let range: number = "range" in stated ? stated.range : 0;
   function draw(): void {
     if (!("range" in stated)) {
-      applySceneLightState(light, { ...stated, intensity: stated.intensity * emission });
+      applySceneLightState(light, {
+        ...stated,
+        intensity: stated.intensity * emission,
+      });
       return;
     }
     const dark: boolean = range <= 0 && stated.range > 0;

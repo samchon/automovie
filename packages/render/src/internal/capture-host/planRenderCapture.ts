@@ -13,10 +13,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { findNamedViewpoint } from "../camera-inspection/findNamedViewpoint";
 import { planCaptureFrames } from "../capture-layout/planCaptureFrames";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
 import { portableFileNames } from "../capture-layout/portableFileNames";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
 import { listMissingLabelLetters } from "../raster-processing/listMissingLabelLetters";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
@@ -115,11 +116,16 @@ export function planRenderCapture(
       return { ...read, errors: read.errors.map((error) => ({ ...error, path: `request.views[${index}]` })) };
     warnings.push(...(read.warnings ?? []));
     const parsed = read.value;
-    if (parsed.type === "named" && !subject.views.includes(parsed.name))
+    // A viewpoint by its angles is fitted to any subject, so no subject lists it.
+    if (
+      parsed.type === "named" &&
+      !subject.views.includes(parsed.name) &&
+      (parsed.from === "scene" || findNamedViewpoint(parsed.name) === undefined)
+    )
       return refuseCaptureAdmission(
         "selection", `request.views[${index}]`, view,
-        "A subject view, the film camera, or a camera by coordinates.",
-        `Subject ${subject.name} has no view "${parsed.name}"; it offers ${subject.views.join(", ")}, film, or a camera by coordinates`,
+        "A subject view, the film camera, a view by its angles, or a camera by coordinates.",
+        `Subject ${subject.name} has no view "${parsed.name}"; it offers ${subject.views.join(", ")}, film, az<degrees>-el<degrees>, or a camera by coordinates`,
         "Choose an offered view or specify a camera.",
       );
   }
@@ -141,18 +147,17 @@ export function planRenderCapture(
   );
 
   // Marks: every kind pattern matches a kind the subject supplies.
-  for (const [index, pattern] of request.inspection.marks.entries())
-    if (
-      !subject.marks.some((kind: string): boolean =>
-        matchInspectionPath(kind, pattern),
-      )
-    )
+  for (const [index, pattern] of request.inspection.marks.entries()) {
+    const matches: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns([pattern]);
+    if (!subject.marks.some((kind: string): boolean => matches(kind)))
       return refuseCaptureAdmission(
         "selection", `request.inspection.marks[${index}]`, pattern,
         "A pattern matching a mark kind the subject supplies.",
         `Mark pattern "${pattern}" matches none of subject ${subject.name}'s mark kinds: ${subject.marks.join(", ") || "none"}`,
         "Choose a mark kind the subject reports.",
       );
+  }
 
   // Selections: the request's own, or each swept unit alone and with its neighbours.
   const swept: ReturnType<typeof planCaptureSweep> | undefined =

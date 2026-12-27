@@ -14,6 +14,7 @@ import { missMeshes } from "./missMeshes";
 import { moveRows } from "./moveRows";
 import { pullThread } from "./pullThread";
 import { readDrift } from "./readDrift";
+import { readSheetGives } from "./readSheetGives";
 import { readThreadMatter } from "./readThreadMatter";
 import { strainFacet } from "./strainFacet";
 
@@ -29,6 +30,7 @@ import { strainFacet } from "./strainFacet";
  * @param orders The order in which the triangles and threads are solved.
  * @param distance Accepted error in metres along a branch from a hold.
  * @param budget Operations left for the simulation.
+ * @param evens What `readSheetGives` tells of each triangle.
  * @reference Macklin, Müller and Chentanez, XPBD, 2016, Eq. 18. Retain the force
  *   of each compliant constraint across corrections within the same step.
  */
@@ -46,17 +48,25 @@ export function pullSheet(
   threadScratch?: IThreadScratch,
   sheetScratch?: ISheetScratch,
   singleMask?: Uint8Array,
+  evens: readonly (Float64Array | null)[] = own.fabrics.map((fabric, cell) =>
+    readSheetGives(fabric, shape.areas[cell]!),
+  ),
 ): ILooseStrain {
   const { first, areas, slopes, mesh: { cells: corners } } = shape;
   const { cells, threads } = orders[own.matter]!;
-  const stays: Float64Array = wear.subarray(own.wear, own.wear + 3 * areas.length);
+  const stays: Float64Array = wear.subarray(
+    own.wear,
+    own.wear + 3 * areas.length,
+  );
   const out: ILooseStrain = prior ?? {
     cells: new Float64Array(3 * areas.length),
     threads: shape.threads.map(
       ({ lengths }) => new Float64Array(lengths.length),
     ),
   };
-  const strained: ILooseStrained = sheetScratch ? sheetScratch.strained : createStrained();
+  const strained: ILooseStrained = sheetScratch
+    ? sheetScratch.strained
+    : createStrained();
   const points: number[] = sheetScratch ? sheetScratch.points : [0, 0, 0];
   const all: IStrainRows = sheetScratch
     ? sheetScratch.all
@@ -68,7 +78,9 @@ export function pullSheet(
         ways: strained.moves.subarray(9 * row, 9 * row + 9),
         misses: new Float64Array(1),
       }));
-  const alike: Float64Array = sheetScratch ? sheetScratch.alike : new Float64Array(1);
+  const alike: Float64Array = sheetScratch
+    ? sheetScratch.alike
+    : new Float64Array(1);
   function solve(
     cell: number,
     { rows, ways, misses }: IStrainRows,
@@ -77,7 +89,9 @@ export function pullSheet(
     for (let corner: number = 0; corner < 3; ++corner)
       points[corner] = first + corners[3 * cell + corner];
     /** Share by which its stress runs ahead of its strain. Zero while finding static rest. */
-    const lag: number = settles ? 0 : own.fabrics[cell]!.retardation / sweep.length;
+    const lag: number = settles
+      ? 0
+      : own.fabrics[cell]!.retardation / sweep.length;
     const { values } = strainFacet(
       sweep.places,
       slopes,
@@ -88,9 +102,13 @@ export function pullSheet(
       rows.length === 1 ? rows[0]! : "all",
     );
     for (let k: number = 0; k < rows.length; ++k) {
-      misses[k] = values[rows[k]] + (lag > 0 ? lag * readDrift(sweep, points, ways, k) : 0);
+      misses[k] =
+        values[rows[k]] + (lag > 0 ? lag * readDrift(sweep, points, ways, k) : 0);
       for (let column: number = 0; column < rows.length; ++column)
-        misses[k] -= gives[k * rows.length + column] * out.cells[3 * cell + rows[column]];
+        misses[k] -=
+          gives[k * rows.length +
+          column] * out.cells[3 * cell +
+          rows[column]];
     }
     const forces: Float64Array = moveRows(
       sweep,
@@ -110,29 +128,44 @@ export function pullSheet(
   }
   for (const cell of cells) {
     if (areas[cell] === 0) continue;
-    const fabric: ILooseFabric = own.fabrics[cell];
-    if (fabric.contraction !== null)
-      solve(cell, all, readGives(fabric, areas[cell]));
-    else if (fabric.shear !== 0) solveOne(cell, 2, fabric.shear);
+    const gives: Float64Array | null = evens[cell]!;
+    const { shear }: ILooseFabric = own.fabrics[cell]!;
+    if (gives !== null) solve(cell, all, gives);
+    else if (shear !== 0) solveOne(cell, 2, shear);
   }
   if (own.fabrics.every(({ contraction }) => contraction !== null)) {
     const residual = (): number => missMeshes(
       { sheets: [own], volumes: [] },
       { sheets: [shape], volumes: [] },
-      orders, sweep, wear, { strains: [out], sizes: [] }, settles,
+      orders,
+      sweep,
+      wear,
+      { strains: [out], sizes: [] },
+      settles,
+      threadMatters && [threadMatters],
+      sheetScratch?.miss,
+      singleMask && [singleMask],
     );
     // Adjacent triangles can undo a stiff sheet's first projection. Stop at
     // the requested distance, or once a correction no longer improves it.
     let miss: number = residual();
-    for (let pass: number = 1; miss > distance && pass < cells.length && budget.left > 0; ++pass) {
-      const at: number = 3 * first;
-      const end: number = at + 3 * shape.count;
-      const places: Float64Array = sweep.places.slice(at, end);
-      const forces: Float64Array = sweep.forces.slice(at, end);
-      const pulls: Float64Array = out.cells.slice();
+    if (miss <= distance) return out;
+    const at: number = 3 * first;
+    const end: number = at + 3 * shape.count;
+    const places: Float64Array = new Float64Array(end - at);
+    const forces: Float64Array = new Float64Array(end - at);
+    const pulls: Float64Array = new Float64Array(out.cells.length);
+    for (
+      let pass: number = 1;
+      miss > distance && pass < cells.length && budget.left > 0;
+      ++pass
+    ) {
+      places.set(sweep.places.subarray(at, end));
+      forces.set(sweep.forces.subarray(at, end));
+      pulls.set(out.cells);
       budget.left -= meshSweepCost(corners.length, 0, shape.count, 0);
       for (const cell of cells)
-        if (areas[cell] > 0) solve(cell, all, readGives(own.fabrics[cell], areas[cell]));
+        if (areas[cell] > 0) solve(cell, all, evens[cell]!);
       const next: number = residual();
       if (next >= miss) {
         sweep.places.set(places, at);
@@ -170,10 +203,10 @@ export function pullSheet(
       if (thread.across !== across) continue;
       const matter: ILooseThreadMatter | null =
         threadMatters !== undefined
-          ? threadMatters[number] ?? null
+          ? (threadMatters[number] ?? null)
           : thread.facets.every((beside) =>
-                beside.every((cell) => own.fabrics[cell]!.contraction !== null),
-              )
+            beside.every((cell) => own.fabrics[cell]!.contraction !== null),
+          )
             ? null
             : readThreadMatter(own, shape, thread, stays);
       if (matter === null) continue;
@@ -201,24 +234,4 @@ interface IStrainRows {
 
   /** What they miss, which becomes the forces. */
   readonly misses: Float64Array;
-}
-
-/** How the three strains of even matter give way for the forces of a triangle. */
-function readGives(
-  { stretch, shear, contraction }: ILooseFabric,
-  area: number,
-): Float64Array {
-  if (stretch === null) return new Float64Array(9);
-  const own: number = 1 / (stretch * area);
-  return Float64Array.of(
-    own,
-    -contraction! * own,
-    0,
-    -contraction! * own,
-    own,
-    0,
-    0,
-    0,
-    1 / (shear! * area),
-  );
 }

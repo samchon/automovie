@@ -13,9 +13,9 @@ import { InspectionScene } from "../test/render/InspectionScene";
  *
  * Scenarios:
  *
- * 1. A subject whose seek places an object at x = seconds only after a timer of a
- *    few milliseconds is sampled at 0, 1, 2 and 3: the trail reads 0, 1, 2 and
- *    3 along X, not the place of the second before each.
+ * 1. A subject whose seek places an object at x = seconds only after an await is
+ *    sampled at 0, 1, 2 and 3: the trail reads 0, 1, 2 and 3 along X, not the
+ *    place of the second before each.
  * 2. Its seeks never overlap: each starts after the previous one resolved, in
  *    ascending order of the seconds asked out of order.
  * 3. The scene is left where the last seek placed it, x = 3.
@@ -35,9 +35,7 @@ test("samples inspection trails", async (): Promise<void> => {
     if (busy) log.push("overlap");
     busy = true;
     log.push(`start ${seconds}`);
-    await new Promise((resolve: (value: unknown) => void): void => {
-      setTimeout(resolve, 4);
-    });
+    await Promise.resolve();
     mover.position.set(seconds, 0, 0);
     log.push(`placed ${seconds}`);
     busy = false;

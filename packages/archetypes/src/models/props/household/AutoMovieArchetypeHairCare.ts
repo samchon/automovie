@@ -6,14 +6,18 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HAIRBRUSH_PADDLE_BUILD } from "../../../internal/hair-care/HAIRBRUSH_PADDLE_BUILD";
 import { HAIRBRUSH_ROUND_BUILD } from "../../../internal/hair-care/HAIRBRUSH_ROUND_BUILD";
 import { HAIRDRYER_BUILD } from "../../../internal/hair-care/HAIRDRYER_BUILD";
 import { HAIR_CARE_COLORS } from "../../../internal/hair-care/HAIR_CARE_COLORS";
+import { HAIR_CARE_DRESS } from "../../../internal/hair-care/HAIR_CARE_DRESS";
 import { HAIR_CARE_REFERENCE } from "../../../internal/hair-care/HAIR_CARE_REFERENCE";
 import { HAIR_CARE_UNITS } from "../../../internal/hair-care/HAIR_CARE_UNITS";
 import { createHairbrush } from "../../../internal/hair-care/createHairbrush";
 import { createHairdryer } from "../../../internal/hair-care/createHairdryer";
+import { detailHairCare } from "../../../internal/hair-care/detailHairCare";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a paddle or round hairbrush and a pistol-grip hairdryer. */
 export namespace AutoMovieArchetypeHairCare {
@@ -30,15 +34,18 @@ export namespace AutoMovieArchetypeHairCare {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeHairCare.IParams,
+    { detail, ...params }: AutoMovieArchetypeHairCare.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHairCare.Affordance,
     AutoMovieArchetypeHairCare.Dimension
   > {
-    return params.kind === "hairbrush"
+    const model = params.kind === "hairbrush"
       ? createHairbrush(params, seed)
       : createHairdryer(params, seed);
+    return dressModel(model, detail, HAIR_CARE_DRESS, () =>
+      detailHairCare(model, params),
+    );
   }
 
   /**
@@ -245,7 +252,7 @@ export namespace AutoMovieArchetypeHairCare {
   }
 
   /** Any kind's parameters. */
-  export type IParams = IBrushParams | IDryerParams;
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IBrushParams | IDryerParams);
 
   /** How a dryer is made: shares of the named size, and colours. */
   export interface IDryerBuild {

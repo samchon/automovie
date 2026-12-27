@@ -5,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
-import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
+import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A push sled, also called a prowler, with two poles to push it by. */
 export namespace AutoMovieArchetypeSled {
@@ -24,6 +27,9 @@ export namespace AutoMovieArchetypeSled {
    * axis along `+X` of the frame; `top` is the base's upper face, where plates are
    * loaded.
    *
+   * Use `detail: "high"` for a base welded from runners and cross tubes under its deck and
+   * for capped push poles.
+   *
    * @param params Measurements and source for one apparatus.
    * @param seed Selects any unspecified catalogue or regulation dimensions.
    * @returns A model declaration for the compiler.
@@ -35,7 +41,12 @@ export namespace AutoMovieArchetypeSled {
     AutoMovieArchetypeSled.Affordance,
     AutoMovieArchetypeSled.Dimension
   > {
-    return createSledArchetype(params, seed);
+    const { detail, ...sled } = params;
+    return dressModel(
+      createSledArchetype(sled, seed),
+      detail,
+      TRAINING_DRESSES.sled,
+    );
   }
 
   /**
@@ -104,7 +115,8 @@ export namespace AutoMovieArchetypeSled {
   export interface IParams
     extends
       Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
-      Partial<Record<"length" | "width" | "height" | "mass" | "poleInset", number>> {
+      Partial<Record<"length" | "width" | "height" | "mass" | "poleInset", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

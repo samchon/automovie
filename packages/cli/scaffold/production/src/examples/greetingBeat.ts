@@ -28,7 +28,7 @@ export function greetingBeat(): IStaged {
         id: "approaches",
         person: "ana",
         from: START,
-        places: ahead({ x: 0, z: 0, facing: 0 }, 1.2, 3),
+        places: ahead(1.2, 3),
         seconds: 0.6,
         first: "left",
         arms: { swings: 0.25 },

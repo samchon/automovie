@@ -32,45 +32,44 @@ export function admitExport(
   const errors: IAutoMovieExportError[] = [];
   const request: IAutoMovieExportRequest = structuredClone(props.request);
   let compiler: AutoMovieCompiler | undefined = new AutoMovieCompiler();
-  const precheck = compiler.film.admitDelivery({
-    request,
-    capture: null,
-    resources: [],
-    outcomes: [],
-  });
   const told: Set<string> = new Set();
-  const { surfaceTolerance } = request;
-  if (surfaceTolerance !== undefined && !(surfaceTolerance > 0))
-    errors.push(exportError("policy", "surfaceTolerance", surfaceTolerance, "A positive distance in metres",
-      "No distance is left between the drawn surface and its source. The request goes on without this bound.",
-      "State the largest distance that the picture allows."));
-  tell(precheck);
-  const empty: IAutoMovieExportReport = {
-    request,
-    capture: null,
-    resources: [],
-    outcomes: [],
-  };
-  if (!precheck.success) {
-    compiler.close();
-    return { success: false, value: empty, errors };
-  }
-  const generation: IAutoMovieExportSource.IGeneration | null = props.source.acquire(
-    structuredClone(request),
-    (error: IAutoMovieExportError): void => {
-      errors.push(error);
-    },
-  );
-  if (generation === null) {
-    compiler.close();
-    if (!errors.length)
-      errors.push(exportError("revision", "revision", request.revision, "An available generation",
-        "The provider could not pin the requested data.", "Acquire an immutable source revision."));
-    return { success: false, value: empty, errors };
-  }
-  let held: IAutoMovieExportSource.IGeneration | null = generation;
+  let held: IAutoMovieExportSource.IGeneration | null = null;
   let transferred: boolean = false;
   try {
+    const precheck = compiler.film.admitDelivery({
+      request,
+      capture: null,
+      resources: [],
+      outcomes: [],
+    });
+    const { surfaceTolerance } = request;
+    if (surfaceTolerance !== undefined && surfaceTolerance <= 0)
+      errors.push(exportError("policy", "surfaceTolerance", surfaceTolerance, "A positive distance in metres",
+        "No distance is left between the drawn surface and its source. The request goes on without this bound.",
+        "State the largest distance that the picture allows."));
+    tell(precheck);
+    const empty: IAutoMovieExportReport = {
+      request,
+      capture: null,
+      resources: [],
+      outcomes: [],
+    };
+    if (!precheck.success) {
+      return { success: false, value: empty, errors };
+    }
+    const generation: IAutoMovieExportSource.IGeneration | null = props.source.acquire(
+      structuredClone(request),
+      (error: IAutoMovieExportError): void => {
+        errors.push(error);
+      },
+    );
+    held = generation;
+    if (generation === null) {
+      if (!errors.length)
+        errors.push(exportError("revision", "revision", request.revision, "An available generation",
+          "The provider could not pin the requested data.", "Acquire an immutable source revision."));
+      return { success: false, value: empty, errors };
+    }
     const { revision, basis, metersPerUnit, captureBytes } = generation;
     const header = compiler.film.admitDelivery({
       request,

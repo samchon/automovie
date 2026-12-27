@@ -13,8 +13,6 @@ import { declareCartShafts } from "./declareCartShafts";
 import { joinCartShafts } from "./joinCartShafts";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * Two shafts level at an animal's tugs, whose tips are beside its withers, and a single
  * tree as wide as its barrel, level with its points of draft, for the traces. The driver
@@ -109,3 +107,5 @@ export function declareCartHarnessShafts(floor: string): ICartForm {
     ],
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

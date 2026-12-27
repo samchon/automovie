@@ -3,6 +3,7 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
 import type { IAutoMovieRenderCost } from "../../renderBudgetPreflight/IAutoMovieRenderCost";
 import type { IAutoMovieRenderMeasurePictureProps } from "../../renderBudgetPreflight/IAutoMovieRenderMeasurePictureProps";
+import { REPEAT_BATCHES } from "../repeat-batching/REPEAT_BATCHES";
 import type { IRenderMeter } from "./IRenderMeter";
 import { nameDrawnObject } from "./nameDrawnObject";
 import { nameGraphicsTextures } from "./nameGraphicsTextures";
@@ -26,7 +27,7 @@ export function openRenderMeter(
   const { renderer, scene, allocations } = props;
   const { info } = renderer;
   const sums: number[] = SUBMITTED.map((): number => 0);
-  const shares: Map<THREE.Object3D, number[]> = new Map();
+  const shares: Map<THREE.Object3D | string, number[]> = new Map();
   let seconds: number = 0;
   let running: { submit: THREE.WebGLRenderer["renderBufferDirect"]; autoReset: boolean; since: number } | null = null;
 
@@ -44,12 +45,15 @@ export function openRenderMeter(
         const before: number[] = read();
         submit.apply(renderer, args);
         const object: THREE.Object3D = args[4];
-        let share: number[] | undefined = shares.get(object);
+        // A borrowed batch loses its name as soon as this pass returns.
+        const owner = REPEAT_BATCHES.has(object) ? object.name || object.type : object;
+        let share: number[] | undefined = shares.get(owner);
         if (share === undefined) {
           share = SUBMITTED.map((): number => 0);
-          shares.set(object, share);
+          shares.set(owner, share);
         }
-        for (const [at, after] of read().entries()) share[at]! += after - before[at]!;
+        for (const [at, after] of read().entries())
+          share[at]! += after - before[at]!;
       };
     },
     stop: (): void => {
@@ -60,7 +64,9 @@ export function openRenderMeter(
       info.autoReset = running.autoReset;
       running = null;
     },
-    costs: (): IAutoMovieRenderCost[] => {
+    costs: (
+      explains: (name: string, value: number | null) => boolean = (): boolean => true,
+    ): IAutoMovieRenderCost[] => {
       const held: readonly IAutoMovieRenderAllocations.IAllocation[] | undefined =
         allocations?.list();
       return [
@@ -69,12 +75,16 @@ export function openRenderMeter(
             name,
             unit: "count",
             value: sums[at]!,
-            owners: [...shares]
-              .filter(([, share]): boolean => share[at]! > 0)
-              .map(([object, share]): IAutoMovieRenderCost.IOwner => ({
-                name: nameDrawnObject(scene, object),
-                value: share[at]!,
-              })),
+            ...(explains(name, sums[at]!)
+              ? {
+                  owners: [...shares]
+                    .filter(([, share]): boolean => share[at]! > 0)
+                    .map(([object, share]): IAutoMovieRenderCost.IOwner => ({
+                      name: typeof object === "string" ? object : nameDrawnObject(scene, object),
+                      value: share[at]!,
+                    })),
+                }
+              : {}),
           }),
         ),
         { name: "drawTime", unit: "seconds", value: seconds },
@@ -88,9 +98,12 @@ export function openRenderMeter(
         hold(
           "textureBytes",
           held?.filter(({ type }): boolean => type !== "buffer"),
-          held === undefined ? null : nameGraphicsTextures(renderer.properties, scene),
+          (value: number | null): ReadonlyMap<object, string> | null =>
+            explains("textureBytes", value)
+              ? nameGraphicsTextures(renderer.properties, scene)
+              : null,
         ),
-        hold("geometryBytes", held?.filter(({ type }): boolean => type === "buffer"), null),
+        hold("geometryBytes", held?.filter(({ type }): boolean => type === "buffer"), () => null),
       ];
     },
   };
@@ -100,11 +113,13 @@ export function openRenderMeter(
 function hold(
   name: string,
   held: readonly IAutoMovieRenderAllocations.IAllocation[] | undefined,
-  names: ReadonlyMap<object, string> | null,
+  nameThem: (value: number | null) => ReadonlyMap<object, string> | null,
 ): IAutoMovieRenderCost {
   let value: number | null = held === undefined ? null : 0;
   for (const { bytes } of held ?? [])
     value = bytes === null || value === null ? null : value + bytes;
+  const names: ReadonlyMap<object, string> | null =
+    held === undefined ? null : nameThem(value);
   return {
     name,
     unit: "bytes",
@@ -112,7 +127,9 @@ function hold(
     ...(held === undefined || names === null
       ? {}
       : {
-          owners: held.map(({ handle, bytes, text }): IAutoMovieRenderCost.IOwner => ({
+          owners: held.map((
+            { handle, bytes, text },
+          ): IAutoMovieRenderCost.IOwner => ({
             name: `${names.get(handle) ?? "not attributed"} (${text})`,
             value: bytes,
           })),

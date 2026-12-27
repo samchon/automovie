@@ -205,29 +205,3 @@ Reads files one after another; publishes no file and holds no lease, process or 
 No test calls this public unit; `internal/capture/readCaptureRetainedFrames.test.ts` varies empty ranges, 300 frames, damaged and foreign records. Repair: add a test through the public name that varies the same plus non-integer and huge ranges.
 
 - satisfied: false
-
-# src/capture/AutoMovieHostCapture.ts#AutoMovieHostCapture.readVideoProbe
-
-## @evidence .agents/skills/contracts/clauses.md#general-commands-and-explicit-state
-
-Parses the given log text.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#atomic-publication-and-clean-release
-
-Pure parse. Publishes no file and holds no lease, process or folder.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#delivered-results-and-honest-findings
-
-`internal/capture/readCaptureVideoProbe.ts:32-42` falls back to FFmpeg's `tbr` guess as `fps` and `IVideoProbe.fps` does not say which was read. Repair: refuse, or mark the rate as a guess in the returned value.
-
-- satisfied: false
-
-## @evidence .agents/skills/contracts/clauses.md#public-verification-on-unrelated-inputs
-
-No test calls this public unit; `internal/capture/readCaptureVideoProbe.test.ts` varies rasters, codec tags, the rate fallbacks and missing facts. Repair: add a test through the public name that varies the same.
-
-- satisfied: false

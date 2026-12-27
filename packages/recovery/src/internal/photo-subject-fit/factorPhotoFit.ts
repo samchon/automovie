@@ -6,6 +6,7 @@ import type {
 import type { IRecoveryDesignDirection } from "../least-squares/IRecoveryDesignDirection";
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { solveRecoveryDampedStep } from "../least-squares/solveRecoveryDampedStep";
 import type { IPhotoFitDesign } from "./IPhotoFitDesign";
@@ -37,7 +38,7 @@ export function factorPhotoFit(
     for (const [i, weight] of weights.entries())
       column[i] =
       column[i]! * weight;
-    const scale: number = Math.hypot(...column);
+    const scale: number = recoveryNorm(column);
     const slope: number = scale > 0
       ? column.reduce(
           (sum: number, value: number, i: number): number => sum + (value / scale) * residuals[i]! * weights[i]!,
@@ -68,8 +69,9 @@ export function factorPhotoFit(
     rows.push(active.map((): number => 0));
     right.push(0);
   }
-  const observed: number[][] = rows.slice(0, residuals.length - problem.prior.length)
-    .map((row: number[]): number[] => spread(row, active, width));
+  // Only the accepted design is described. Keep its active columns
+  // compact until that read, excluding priors and padding throughout.
+  const observations: number = residuals.length - problem.prior.length;
   const directions: IRecoveryDesignDirection[] = [];
   if (active.length > 0) {
     const small: IAutoMovieQrDesignReduction | null = rows.length >= 2 * active.length
@@ -102,7 +104,19 @@ export function factorPhotoFit(
   function solve(damping: number): IRecoveryLeastSquaresStep<number[]> {
     return solveRecoveryDampedStep(directions, scales, damping);
   }
-  return { gradient, solve, held, scales, directions, observed };
+  return {
+    gradient,
+    solve,
+    held,
+    scales,
+    directions,
+    get observed(): readonly (readonly number[])[] {
+      const data = rows.slice(0, observations);
+      return active.length === width
+        ? data
+        : data.map((row) => spread(row, active, width));
+    },
+  };
 }
 
 /**

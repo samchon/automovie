@@ -20,6 +20,8 @@ export function listHumanParameterRules(
         : [[path + key, rule] as const],
     );
   return visit(HUMAN_PARAMETER_FIELDS, "").flatMap(([field, rule]) =>
-    field.startsWith(prefix) ? [[field.slice(prefix.length), rule] as const] : [],
+    field.startsWith(prefix)
+      ? [[field.slice(prefix.length), rule] as const]
+      : [],
   );
 }

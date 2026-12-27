@@ -32,6 +32,19 @@ test("the faces of a cube go out by the stated way, and its corners close it", (
   for (const value of raised.positions) assert.ok(Math.abs(Math.abs(value) - 1.1) < 1e-12, `${value}`);
 });
 
+test.each([0.125, 0])("opposed indexed faces keep independent normals and open rims at lift %s", (by) => {
+  const triangle = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  const touching = {
+    positions: [...triangle, ...triangle], indices: [0, 1, 2, 3, 5, 4], incidence: "indices" as const,
+  };
+  const raised = raiseSurface(touching, by, "faces");
+  assert.ok(raised);
+  assert.equal(raised.closed, false);
+  assert.equal(raised.positions.length, 18);
+  for (let i = 0; i < 6; ++i)
+    assert.ok(Math.abs(raised.positions[3 * i + 2]! - (i < 3 ? by : -by)) <= Number.EPSILON);
+});
+
 test("a flat patch goes straight up and stays open", (): void => {
   const raised = raiseSurface({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] }, 0.25, "patch");
   assert.ok(raised);

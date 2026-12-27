@@ -36,7 +36,8 @@ export function matchesContactRate(
   const hold: ReturnType<typeof holdOf> = holdOf(staging, number);
   for (const direction of Object.values(hold))
     if (direction !== undefined && direction.type !== "open" && direction.type !== "kept" &&
-      (direction.type !== "held" || typeof direction.value !== "number")) return ask;
+      (direction.type !== "held" ||
+        typeof direction.value !== "number")) return ask;
   const speeds: IAutoMovieVector3[] = [];
   for (const frame of frames.slice(0, 2)) {
     if (frame.type !== "fixed") return ask;
@@ -44,9 +45,17 @@ export function matchesContactRate(
       speeds.push(WORLD.velocity.linear);
       continue;
     }
-    const body: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find((one) => one.body === frame.body);
+    const body: IAutoMovieResolvedPose.IBody | undefined = pose.bodies.find(
+      (one) => one.body === frame.body,
+    );
     const { rig } = staging.bodies[frame.body]!;
-    if (!body?.velocity || !body.rates || body.parted || rig.couplings.length > 0) return ask;
+    if (
+      !body?.velocity ||
+      !body.rates ||
+      body.parted ||
+      rig.couplings.length > 0
+    )
+      return ask;
     const use: IAutoMovieResolvedPart.IUnknown | undefined = reads.statements[number]!.unknowns.find(
       (one) => one.body === frame.body,
     );
@@ -55,7 +64,9 @@ export function matchesContactRate(
       use?.coordinates.some((coordinate) => body.rates![coordinate] !== 0)) {
       const { link } = frame;
       const swept: ReturnType<IPasses["sweepTree"]> = passes.sweepTree({
-        rig, pose: body, want: { links: Int32Array.of(link), velocities: true },
+        rig,
+        pose: body,
+        want: { links: Int32Array.of(link), velocities: true },
       });
       if (!swept.success) return swept;
       velocity = carryMotion({

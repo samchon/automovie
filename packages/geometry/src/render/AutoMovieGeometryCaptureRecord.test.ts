@@ -203,6 +203,21 @@ test("checks capture time against its cell address and retained clock", (): void
       ],
     },
   });
+  // The sample that encloses the first witness is a time, and no later one than the last.
+  for (const firstSample of [{ filmTime: "invalid" }, { filmTime: 1.75 }])
+    refuse({
+      ...current,
+      diagnostics: { ...current.diagnostics, episodes: [{ ...episode, firstSample }] },
+    });
+  const range = current.diagnostics.coverage[0]!;
+  for (const invalid of [{ paths: [null] }, { basis: "estimated" }])
+    refuse({
+      ...current,
+      diagnostics: {
+        ...current.diagnostics,
+        coverage: [{ ...range, coverage: { ...range.coverage, ...invalid } }],
+      },
+    });
 });
 
 test("isFileName, ownedFiles, picks, retainedFrames, and worldRoot admit valid records and return null/false on invalid inputs", (): void => {

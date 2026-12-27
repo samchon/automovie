@@ -17,7 +17,6 @@ import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
 import { buildSparseMorphLayout } from "./buildSparseMorphLayout";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
-import { readGeometryPhysicalVertices } from "./readGeometryPhysicalVertices";
 import { writeOwnedGeometryPhysicalVertices } from "./writeOwnedGeometryPhysicalVertices";
 import { writeSkinAttributes } from "./writeSkinAttributes";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
@@ -173,7 +172,6 @@ export function buildGeometry(
         geo.setAttribute("normal", new THREE.BufferAttribute(derived, 3));
       }
       writeOwnedGeometryPhysicalVertices(geo, mesh.physicalVertices);
-      readGeometryPhysicalVertices(geo);
       bindCollisionGeometry(geo);
       return geo;
     },

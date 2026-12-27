@@ -12,11 +12,12 @@ import type {
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { linkChain } from "../motion-measuring/linkChain";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { findPoseHolder } from "../pose-joining/findPoseHolder";
 import type { IPlacedLinks } from "./IPlacedLinks";
-import { placeSide } from "./placeSide";
+import { readContactSide } from "./readContactSide";
 
 const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 const WORLD: IAutoMovieRigidTransform = {
@@ -72,11 +73,17 @@ export function placeLinks(
     );
     return out;
   };
-  const values: Float64Array | undefined = entry
-    ? Float64Array.from(entry.coordinates, (curve, index) => (curve
-        ? read(curve)[0]!
-        : entry.still[index]!))
-    : start?.values;
+  let values: Float64Array | undefined = start?.values;
+  if (entry) {
+    values = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+    for (const link of new Set(links.flatMap((one) => linkChain(rig, one)))) {
+      const { first, count } = rig.links[link]!;
+      for (let index: number = first; index < first + count; ++index) {
+        const curve: IAutoMovieStagedCurve | null = entry.coordinates[index]!;
+        values[index] = curve ? read(curve)[0]! : entry.still[index]!;
+      }
+    }
+  }
   let root: IAutoMovieRigidTransform | null = null;
   if (!entry?.place || !entry.attitude) {
     if (!start)
@@ -87,10 +94,13 @@ export function placeLinks(
         reason: `Neither a curve nor a start tells where ${id} is at ${second} s.`,
         fix: "State its start, or a path of its root.",
       }, ["bodies", body]);
-    const under = placeSide(props, start.in, schedule.seconds[from]!, [
-      ...within,
-      body,
-    ]);
+    const under = readContactSide(
+      props,
+      start.in,
+      schedule.seconds[from]!,
+      placeLinks,
+      [...within, body],
+    );
     if (!under.success) return under;
     root =
       AutoMovieGeometryRigidTransform.prepareCompose(under.value)(start.place);

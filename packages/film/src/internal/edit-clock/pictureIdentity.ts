@@ -8,6 +8,7 @@ import type { IRatio } from "./IRatio";
 import type { ISpan } from "./ISpan";
 import { displayTime } from "./displayTime";
 import { layerCover } from "./layerCover";
+import { orderTime } from "./orderTime";
 import { scaleTime } from "./scaleTime";
 import { subtractTime } from "./subtractTime";
 import { transitionWeights } from "./transitionWeights";
@@ -50,10 +51,12 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
       [...weights.map((weight: number): number => weight * outgoing), incoming];
     transition =
       active.length === 2 && !layers.length ? { kind: joint.kind, progress } : null;
-    const cut: bigint = subtractTime(time, before.end).n;
+    const cut: bigint = orderTime(time, before.end);
     if (cut > 0n || (cut === 0n && !left)) central = i;
   }
-  const windows: (IAutoMovieFilmStack.IWindow | null)[] = active.map(() => null);
+  const windows: (IAutoMovieFilmStack.IWindow | null)[] = active.map(
+    () => null,
+  );
   let parts: number[] = weights;
   for (const span of layers) {
     const { cover, window }: ReturnType<typeof layerCover> = layerCover(
@@ -79,5 +82,11 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
     const { entry } = all[i]!;
     return entry.play ? entry.entryId : null;
   }
-  return { live: name(central), shown: name(heaviest), weights, windows, transition };
+  return {
+    live: name(central),
+    shown: name(heaviest),
+    weights,
+    windows,
+    transition,
+  };
 }

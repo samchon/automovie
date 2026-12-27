@@ -1,4 +1,7 @@
-import type { IAutoMovieModelSource, IAutoMovieModelValue } from "@automovie/interface";
+import type {
+  IAutoMovieModelSource,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -13,11 +16,17 @@ import { LIGHT_TABLE_LAMP } from "./LIGHT_TABLE_LAMP";
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
 
 /** One figure of a product, metres. */
-const metres = (value: number, source: IAutoMovieModelSource): IAutoMovieModelValue =>
+const metres = (
+  value: number,
+  source: IAutoMovieModelSource,
+): IAutoMovieModelValue =>
   AutoMovieArchetypeBand.value("m", value, source);
 
 /** One figure of a product, kilograms. */
-const kilograms = (value: number, source: IAutoMovieModelSource): IAutoMovieModelValue =>
+const kilograms = (
+  value: number,
+  source: IAutoMovieModelSource,
+): IAutoMovieModelValue =>
   AutoMovieArchetypeBand.value("kg", value, source);
 
 /** One size that no maker gives, estimated for this product, metres. */

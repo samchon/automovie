@@ -58,19 +58,40 @@ export function deriveHumanSkinSkeleton(
     const place: AutoMovieVector3Tuple | undefined = jointPositions.get(bone);
     return place && { x: place[0], y: place[1], z: place[2] };
   };
-  const { down, up, outer, inner }: Required<IAutoMovieHumanEyeTurn> = { ...HUMAN_EYE_LIMIT, ...eyeTurn };
+  const { down, up, outer, inner }: Required<IAutoMovieHumanEyeTurn> = {
+    ...HUMAN_EYE_LIMIT,
+    ...eyeTurn,
+  };
   // Positive twist turns either eye to the left, which is out for the left one.
   const own: ReadonlyMap<string, IHumanJointLimits> = new Map([
     ["hips", { flexion: WHOLE, abduction: WHOLE, twist: WHOLE }],
     ["jaw", humanJawConstraint(jaw)],
-    ["leftEye", { flexion: { min: -up, max: down }, abduction: null, twist: { min: -inner, max: outer } }],
-    ["rightEye", { flexion: { min: -up, max: down }, abduction: null, twist: { min: -outer, max: inner } }],
+    [
+      "leftEye",
+      {
+        flexion: { min: -up, max: down },
+        abduction: null,
+        twist: { min: -inner, max: outer },
+      },
+    ],
+    [
+      "rightEye",
+      {
+        flexion: { min: -up, max: down },
+        abduction: null,
+        twist: { min: -outer, max: inner },
+      },
+    ],
   ]);
 
-  const limits: Readonly<Partial<Record<string, IHumanJointLimits>>> = humanJointLimits(jointRanges);
+  const limits: Readonly<Partial<Record<string, IHumanJointLimits>>> = humanJointLimits(
+    jointRanges,
+  );
   const worlds: Map<string, IAutoMovieRigidTransform> = new Map();
   const jointAxes: Partial<Record<string, IHumanJointAxes>> = {};
-  const bones: IHumanBone[] = skeleton.bones.map(({ bone, parent }): IHumanBone => {
+  const bones: IHumanBone[] = skeleton.bones.map((
+    { bone, parent },
+  ): IHumanBone => {
     const position: IAutoMovieVector3 | undefined = placeOf(bone);
     const constraint: IHumanJointLimits | undefined = own.get(bone) ?? limits[bone];
     if (position === undefined || constraint === undefined)
@@ -111,7 +132,9 @@ function turnOf(
   const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(bone);
   const segment: string | null = record?.segment ?? null;
   const frame: IAutoMovieHumanSegmentFrame | undefined =
-    segment === null ? undefined : (record?.side === "left" ? leftFrames : frames).get(segment);
+    segment === null
+      ? undefined
+      : (record?.side === "left" ? leftFrames : frames).get(segment);
   if (frame === undefined)
     throw new Error(`The registered skin has no segment frame for ${bone}.`);
   const [x, y, z]: IAutoMovieHumanSegmentFrame["axes"] = frame.axes;
@@ -122,7 +145,10 @@ function turnOf(
   );
 }
 
-const WHOLE: { readonly min: number; readonly max: number } = { min: -180, max: 180 };
+const WHOLE: { readonly min: number; readonly max: number } = {
+  min: -180,
+  max: 180,
+};
 
 /** The bones that no segment frame turns. */
 const FACE: ReadonlySet<string> = new Set(Object.keys(HUMAN_SKIN_FACE_AXES));

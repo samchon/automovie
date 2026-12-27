@@ -36,7 +36,9 @@ export function readCollisionMotion(
     };
   }
   const { pose, shape } = geometry.collider;
-  const place: THREE.Matrix4 = matrixOf(pose).multiply(matrixOf(shape.transform));
+  const place: THREE.Matrix4 = matrixOf(pose).multiply(
+    matrixOf(shape.transform),
+  );
   return {
     points: features(shape).map((point: THREE.Vector3): IAutoMovieVector3 => {
       const { x, y, z }: THREE.Vector3 = point.applyMatrix4(place);

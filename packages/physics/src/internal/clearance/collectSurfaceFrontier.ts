@@ -55,12 +55,26 @@ export function collectSurfaceFrontier(
   const axes: Float64Array = new Float64Array(20);
   writeFacetAxes(corners, axes);
   const root: number | null = visit(0);
-  return { tree, reference, root, branches: Int32Array.from(branches), lower: Float64Array.from(lower), travel: 0 };
+  return {
+    tree,
+    reference,
+    root,
+    branches: Int32Array.from(branches),
+    lower: Float64Array.from(lower),
+    travel: 0,
+  };
 
   function visit(node: number): number | null {
     const at: number = SURFACE_TREE_HEADER + 8 * node;
     for (let axis: number = 0; axis < 3; ++axis)
-      if (tree[at + axis]! > bounds[axis + 3]! || tree[at + axis + 3]! < bounds[axis]!)
+      if (
+        tree[at +
+        axis]! > bounds[axis +
+        3]! ||
+        tree[at +
+        axis +
+        3]! < bounds[axis]!
+      )
         return null;
     const count: number = tree[at + 7]!;
     if (count > 0) {
@@ -75,7 +89,13 @@ export function collectSurfaceFrontier(
       const offset: number = lower.length;
       let mask: number = 0;
       for (let i: number = 0; i < count; ++i) {
-        const gap: number = facetAxisGap(axes, tree, first + 9 * i, limit, error);
+        const gap: number = facetAxisGap(
+          axes,
+          tree,
+          first + 9 * i,
+          limit,
+          error,
+        );
         lower.push(gap);
         if (!(gap > limit)) mask |= 1 << i;
       }

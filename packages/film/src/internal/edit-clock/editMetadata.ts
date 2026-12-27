@@ -10,6 +10,7 @@ import type { ISpan } from "./ISpan";
 import { displayTime } from "./displayTime";
 import { exactSeconds } from "./exactSeconds";
 import { localTime } from "./localTime";
+import { orderTime } from "./orderTime";
 import { outputTime } from "./outputTime";
 import { subtractTime } from "./subtractTime";
 
@@ -33,10 +34,10 @@ export function editMetadata(edit: IEdit): {
       const begin: IRatio = exactSeconds(marker.startSeconds);
       const end: IRatio = exactSeconds(marker.endSeconds);
       const point: boolean = marker.startSeconds === marker.endSeconds;
-      if (subtractTime(begin, last).n >= 0n ||
-        (point ? subtractTime(end, first).n < 0n : subtractTime(end, first).n <= 0n)) continue;
-      const a: IRatio = subtractTime(begin, first).n < 0n ? first : begin;
-      const b: IRatio = subtractTime(end, last).n > 0n ? last : end;
+      if (orderTime(begin, last) >= 0n ||
+        (point ? orderTime(end, first) < 0n : orderTime(end, first) <= 0n)) continue;
+      const a: IRatio = orderTime(begin, first) < 0n ? first : begin;
+      const b: IRatio = orderTime(end, last) > 0n ? last : end;
       const source: IAutoMovieEditorialMarker = { ...marker };
       editorialMarkers.push({
         ...source,

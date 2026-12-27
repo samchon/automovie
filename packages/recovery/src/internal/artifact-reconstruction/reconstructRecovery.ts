@@ -17,8 +17,8 @@ import { reconstructRecoveryWalls } from "./reconstructRecoveryWalls";
  * strip-quality failures remain visible and unqualified. An actual missing
  * incidence or unrepresentable primitive remains a local gap rather than a
  * quality warning. A missing or misplaced quality report becomes a diagnostic
- * of its height and leaves the geometry as it is. Optional work observation
- * changes timing records only; saved generating inputs are immutable.
+ * of its height and leaves the geometry as it is. Saved generating inputs are
+ * immutable.
  *
  * It builds no surface through open curves, so their joints stay unresolved.
  */

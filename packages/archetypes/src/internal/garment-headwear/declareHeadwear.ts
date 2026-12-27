@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration as D,
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
@@ -10,7 +10,10 @@ import { garmentCount } from "../garment-pattern/garmentCount";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 
-export function declareHeadwear(location: IAutoMovieCompilerLocation | undefined, params: Head.IParams): D {
+export function declareHeadwear(
+  location: IAutoMovieCompilerLocation | undefined,
+  params: Head.IParams,
+): D {
   const { girth, band, crown, gores, allowance, density, fabric, spacing, brim, ears } = params;
   const width: number = girth / gores;
   const pieces: D.IPiece[] = [];
@@ -19,7 +22,11 @@ export function declareHeadwear(location: IAutoMovieCompilerLocation | undefined
     const id: string = `gore${i}`;
     const base: string = `band${i}`;
     const next: number = (i + 1) % gores;
-    const depth: number | undefined = i === 0 ? brim : i === 1 || next === 0 ? ears : undefined;
+    const depth: number | undefined = i === 0
+      ? brim
+      : i === 1 || next === 0
+        ? ears
+        : undefined;
     pieces.push({
       id, grain: { x: 0, y: 1 },
       runs: [
@@ -37,7 +44,11 @@ export function declareHeadwear(location: IAutoMovieCompilerLocation | undefined
       sewRuns(`${base}.top`, base, id, ["top"], ["base"]),
     );
     if (depth === undefined) continue;
-    const extension: string = i === 0 ? "brim" : i === 1 ? "leftEar" : "rightEar";
+    const extension: string = i === 0
+      ? "brim"
+      : i === 1
+        ? "leftEar"
+        : "rightEar";
     pieces.push(...declareStrip({
       id: extension, width, length: depth, allowance,
       free: { left: "mouth", right: "mouth", bottom: "mouth" },
@@ -45,12 +56,32 @@ export function declareHeadwear(location: IAutoMovieCompilerLocation | undefined
     seams.push(sewRuns(extension, base, extension, ["bottom"], ["top"]));
   }
   return {
-    type: "garment", name: "headwear", id: "headwear", location, density, fabric, spacing,
-    pieces, seams, holds: [{ opening: "mouth" }],
-    sites: [{ type: "socket", id: "mouth", at: { type: "opening", opening: "mouth" }, depth: crown + band }],
+    type: "garment",
+    name: "headwear",
+    id: "headwear",
+    location,
+    density,
+    fabric,
+    spacing,
+    pieces,
+    seams,
+    holds: [{ opening: "mouth" }],
+    sites: [
+      {
+        type: "socket",
+        id: "mouth",
+        at: { type: "opening", opening: "mouth" },
+        depth: crown + band,
+      },
+    ],
     limits: [
       ...garmentLimits("", params, ["girth", "band", "crown"], { above: 0, reason: "a panel has positive dimensions" }),
-      { path: "allowance", value: allowance, minimum: 0, reason: "the cut encloses the seam" },
+      {
+        path: "allowance",
+        value: allowance,
+        minimum: 0,
+        reason: "the cut encloses the seam",
+      },
       garmentCount("gores", gores, 4),
       ...(brim === undefined ? [] : [{ path: "brim", value: brim, above: 0, reason: "the brim projects" }]),
       ...(ears === undefined ? [] : [{ path: "ears", value: ears, above: 0, reason: "ear panels have depth" }]),

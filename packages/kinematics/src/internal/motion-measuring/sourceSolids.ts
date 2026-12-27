@@ -18,12 +18,13 @@ import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { ISetLink } from "./ISetLink";
 import { carriedBodies } from "./carriedBodies";
+import { carryingTimes } from "./carryingTimes";
 import { cutFrames } from "./cutFrames";
 import { nearestPairs } from "./nearestPairs";
 import { openMeasure } from "./openMeasure";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { rangeOf } from "./rangeOf";
-import { sampleMeasure } from "./sampleMeasure";
+import { sampleSeen } from "./sampleSeen";
 import { setLinks } from "./setLinks";
 
 /**
@@ -99,11 +100,16 @@ export function sourceSolids(
     const placed = player.place(frames, second, side);
     if ("type" in placed) return placed;
     const places = new Float64Array(7 * placed.length);
-    for (const [index, { at: { position: p, rotation: q } }] of placed.entries()) {
+    for (
+      const [index, { at: { position: p, rotation: q } }] of
+      placed.entries()
+    ) {
       places.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], 7 * index);
     }
     // At a single instant the proof depends on the exactness of every pair.
-    const selected = sampled && choose ? choose(placed.map(({ at }) => at)) : undefined;
+    const selected = sampled && choose
+      ? choose(placed.map(({ at }) => at))
+      : undefined;
     let read = reader(places, undefined, selected);
     // Errors refer to positions in the request. Preserve those of the full list.
     if (!read.success && selected) read = reader(places);
@@ -114,7 +120,9 @@ export function sourceSolids(
     } else {
       for (const group of groups) {
         let best = -Infinity;
-        for (const pair of group) best = Math.max(best, read.value[pair]!.distance);
+        for (const pair of group)
+          best =
+          Math.max(best, read.value[pair]!.distance);
         value = Math.min(value, best);
       }
     }
@@ -123,23 +131,17 @@ export function sourceSolids(
       !sampled && read.value.every(({ exact }) => exact) ? "proof" : "samples",
     );
   };
-  // The bound, its subdivisions and the least distance ask for many of the
-  // same observations. The two sides of a knot need separate readings.
-  const samples = new Map<string, IMeasureRange | IMeasureOpen>();
-  const sample = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
-    const key = `${side}:${Object.is(second, -0) ? "-0" : second}`;
-    const prior = samples.get(key);
-    if (prior) return prior;
-    const found = measure(second, side, true);
-    samples.set(key, found);
-    return found;
-  };
+  const { enclose } = sampleSeen((second, side) => measure(second, side, true));
   const knots = new Set<number>();
-  if (!("type" in first)) {
+  const gather = (
+    pairing: IPairing | IMeasureOpen,
+    during: IAutoMovieMotionInterval,
+  ): void => {
+    if ("type" in pairing) return;
     const covered = new Set<number>();
-    for (const pair of first.pairs) {
-      const from = first.frames[pair.b]!;
-      const to = first.frames[pair.a]!;
+    for (const pair of pairing.pairs) {
+      const from = pairing.frames[pair.b]!;
+      const to = pairing.frames[pair.a]!;
       // Different bodies contribute independent chains. On the same body
       // the common prefix cancels and the cuts depend on both endpoints.
       if (from.body !== to.body) {
@@ -147,9 +149,17 @@ export function sourceSolids(
         covered.add(pair.a);
         covered.add(pair.b);
       }
-      for (const cut of cutFrames(motion, from, to, interval)) knots.add(cut);
+      for (const cut of cutFrames(motion, from, to, during)) knots.add(cut);
     }
-  }
+  };
+  if (a.carried || b.carried) {
+    // A later pickup introduces frames whose bends do not occur on either
+    // named body. A previously empty group can acquire its first solid here.
+    for (const { start, end, second } of carryingTimes(motion, interval)) {
+      if (start > interval.start) knots.add(start);
+      gather(pairingAt(second, "right"), { start, end });
+    }
+  } else gather(first, interval);
   return {
     unit: "m",
     cuts: [
@@ -157,7 +167,7 @@ export function sourceSolids(
       ...motion.relations.flatMap((relation) => [relation.interval.start, relation.interval.end]),
     ],
     read: (second, side) => measure(second, side, false),
-    enclose: (start, end) => sampleMeasure(sample, start, end, null),
+    enclose,
   };
 }
 
@@ -184,9 +194,11 @@ function pairLinks(
     return { type: "open", missing: "solids of a group", halve: false };
   const all: readonly ISetLink[] = [...a, ...b];
   // Each link stands for itself, because a pair names two of them.
-  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
-    links: all.map(({ solids }) => ({ parent: -1, line: null, solids })),
-  });
+  const prepared = (context.prepareSolids ?? AutoMoviePhysicsClearancePreparing.prepare)(
+    {
+      links: all.map(({ solids }) => ({ parent: -1, line: null, solids })),
+    },
+  );
   if (!prepared.success) return openMeasure(prepared);
   const pairs: AutoMoviePhysicsClearanceProof.IPair[] = [];
   const groups: number[][] | null = inside ? [] : null;
@@ -222,8 +234,11 @@ function pairLinks(
   return {
     reader: multiple
       ? AutoMoviePhysicsClearance.prepare({ bodies, pairs })
-      : (places) => AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places }),
-    choose: multiple && !inside && pairs.length > 1 ? nearestPairs(bodies, pairs) : null,
+      : (places) =>
+          AutoMoviePhysicsClearanceReading.read({ bodies, pairs, places }),
+    choose: multiple && !inside && pairs.length > 1
+      ? nearestPairs(bodies, pairs)
+      : null,
     pairs,
     frames,
     player: prepareFramePlayer(context, frames),

@@ -93,6 +93,17 @@ test("splits a retained leaf at a global parameter and preserves its root identi
   }
 });
 
+test("a long ordered side reaches the leaf budget without a variadic extrema call", () => {
+  const count = 131072;
+  const side = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const result = prepareRecoveryChartCollar({
+    knots: [side, [0, 1], [0, 1], [0, 1]], maxLeaves: 5,
+  });
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  assert.deepEqual(result.errors[0]!.value, { minimum: count + 2, limit: 5 });
+});
+
 test("refuses non-unit or non-increasing side knots", (): void => {
   const invalid = [
     [[1 / 8, 1], /both unit-interval endpoints/],

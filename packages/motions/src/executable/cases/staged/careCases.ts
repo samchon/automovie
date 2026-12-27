@@ -13,7 +13,6 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
-import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
@@ -133,10 +132,10 @@ function movesTable(): IStagedCase {
         arrives: 0.8, loads: 0.2, holds: at("sets down/leaves"), carry: comesTo(onPart("table"), worldAt({ ...rests, y: 0.12 }), 1.2), stays: 0, stance: UNSTATED,
       }),
       AutoMovieMotionCarrying.carry({
-        id: "goes", location: here(), from: at("lifts/end"), grips: [], steps: gaitOf(gait), arrival: null,
+        id: "goes", location: here(), from: at("lifts/end"), grips: [], steps: gaitOf({ ...gait, begins: "goes/begin", stops: "goes/end" }), arrival: null,
         keeps: comesTo(onPart("table"), shifted(onPart("a"), { y: limbs.leg(-0.88), z: rests.z }), 0.4),
       }),
-      AutoMovieMotionPassage.steps({ id: "goes back", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, person: "b", way: -1 }) }),
+      gaitOf.walks({ ...gait, person: "b", way: -1, id: "goes back", location: here(), from: at("lifts/end") }),
       AutoMovieMotionHandling.putDown({
         id: "sets down", location: here(), from: at("goes/end"), grip: null, place: { a: worldAt({ ...rests, z: rests.z + (gait.steps - 0.5) * gait.step }), b: facing(onPart("table")), clear: 0.05 },
         arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, stance: UNSTATED,

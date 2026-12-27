@@ -37,7 +37,13 @@ export function driveJoint(
         yields.stiffness + yields.damping * slope,
       ]
     : [off / gives, 1 / gives];
-  const next: number = !solved ? side : pull > lowering ? 1 : pull < -raising ? -1 : 0;
+  const next: number = !solved
+    ? side
+    : pull > lowering
+      ? 1
+      : pull < -raising
+        ? -1
+        : 0;
   // It goes from one bound to the other by way of the straight part.
   const held: number = next * side < 0 ? 0 : next;
   if (held === 0) return { pull, slope: stiff, side: 0 };

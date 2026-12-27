@@ -119,7 +119,11 @@ export function declareGuitar(
       y,
       halfWidth,
       halfDepth,
-      scaled(build.sectionChamfer, halfDepth),
+      scaled(build.sectionChamfer, {
+        operator: "min",
+        left: halfWidth,
+        right: halfDepth,
+      }),
       { x: 0, other: z },
     );
   const loft = (

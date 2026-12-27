@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -24,14 +24,15 @@ import type { ILooseParts } from "../loose-matter/ILooseParts";
 import { prepareLooseParts } from "../loose-matter/prepareLooseParts";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { prepareStagedWaves } from "../staged-waves/prepareStagedWaves";
+import { prepareMotionRows } from "../surface-marks/prepareMotionRows";
 import { prepareStagedLayers } from "../surface-marks/prepareStagedLayers";
 import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
 import type { IModelSkinDrawing } from "./IModelSkinDrawing";
 import type { IRigOutputs } from "./IRigOutputs";
 import { bindRigPlaces } from "./bindRigPlaces";
 import { bindRigidGroups } from "./bindRigidGroups";
-import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { prepareRigOutputs } from "./prepareRigOutputs";
+import { prepareSkinInvalidation } from "./prepareSkinInvalidation";
 import { prepareStagedNodes } from "./prepareStagedNodes";
 import { readModelSkins } from "./readModelSkins";
 import { stagedLinkFrames } from "./stagedLinkFrames";
@@ -82,7 +83,8 @@ export function bindStagedBody(
     : null;
   const nodes: Map<string, readonly THREE.Object3D[]> = new Map();
   for (const list of [target.bones, target.doubles ?? []])
-    for (const [id, node] of list) nodes.set(id, [...(nodes.get(id) ?? []), node]);
+    for (const [id, node] of list)
+      nodes.set(id, [...(nodes.get(id) ?? []), node]);
   // The parts of the root lie at their places in the model, and the object carries them.
   for (const { id, parts } of joints)
     if (!nodes.has(id) && id !== base)
@@ -95,26 +97,38 @@ export function bindStagedBody(
     : undefined;
   const root: THREE.Matrix4 = drawn
     ? matrixOf(drawn.root)
-    : bind ? matrixOf(frameOf(bind, 0)) : rootOf(object, nodes.get(base)?.[0]);
+    : bind
+      ? matrixOf(frameOf(bind, 0))
+      : rootOf(object, nodes.get(base)?.[0]);
   const still: Float64Array = drawn?.rest.frames ?? stagedLinkFrames(
     rig,
     rigidOf(root),
-    whole.values(Float64Array.from(rig.coordinates, ({ rest }: IAutoMovieResolvedRig["coordinates"][number]): number => rest)),
+    whole.values(Float64Array.from(rig.coordinates, (
+      { rest }: IAutoMovieResolvedRig["coordinates"][number],
+    ): number => rest)),
   );
   if (!target.linksOnly) placeLights(target, rig, still, nodes);
   const place: ReturnType<typeof prepareStagedNodes> = prepareStagedNodes(
     object,
     nodes,
-    [...rig.links, ...(drawn?.poser.rig.links ?? [])].map(({ id }: IAutoMovieResolvedRig["links"][number]): string => id),
-    drawn ? join(still, drawn.poser.rest.frames) : bind ?? still,
+    [...rig.links, ...(drawn?.poser.rig.links ?? [])].map(
+      ({ id }: IAutoMovieResolvedRig["links"][number]): string => id,
+    ),
+    drawn ? join(still, drawn.poser.rest.frames) : (bind ?? still),
   );
   if (bind) place(still, still);
   const stand: (frames: Float64Array) => void = bindRigPlaces(object, rig);
   const outputs: IRigOutputs = target.linksOnly
-    ? { shown: new Set(), rest: (): void => undefined, write: (): void => undefined }
+    ? {
+        shown: new Set(),
+        rest: (): void => undefined,
+        write: (): void => undefined,
+      }
     : prepareRigOutputs(target, drawn?.poser ?? readerOf(rig), own);
   if (!target.linksOnly) outputs.rest();
-  const skins: IModelSkinDrawing | null = drawn && !target.plain && !target.linksOnly ? readModelSkins(object) : null;
+  const skins: IModelSkinDrawing | null = drawn && !target.plain && !target.linksOnly
+    ? readModelSkins(object)
+    : null;
   const wave: ReturnType<typeof prepareStagedWaves> = target.linksOnly
     ? (): null => null
     : prepareStagedWaves(target, still, own);
@@ -122,8 +136,12 @@ export function bindStagedBody(
     ? (): null => null
     : prepareStagedLayers(target, rig, still, nodes, own);
   const matter: ILooseParts = target.linksOnly
-    ? { learn: (): ILooseParts["write"] => (): void => undefined, write: (): void => undefined }
+    ? {
+        learn: (): ILooseParts["write"] => (): void => undefined,
+        write: (): void => undefined,
+      }
     : prepareLooseParts(target, rig, root, own);
+  const invalidate: () => void = prepareSkinInvalidation(object);
 
   /** @param play Draws the skins from solved tracks. Without it they are solved for the sample. */
   function write(
@@ -135,7 +153,9 @@ export function bindStagedBody(
   ): void {
     object.visible = sample.type === "present";
     if (sample.type !== "present") return;
-    const posed: AutoMovieGeometryRigPoseOperations.IPosedRig = whole.read(sample);
+    const posed: AutoMovieGeometryRigPoseOperations.IPosedRig = whole.read(
+      sample,
+    );
     const { frames, values }: AutoMovieGeometryRigPoseOperations.IPosedRig = posed;
     let shown: AutoMovieGeometryRigPoseOperations.IPosedRig = posed;
     if (drawn) {
@@ -146,41 +166,53 @@ export function bindStagedBody(
     } else place(frames, frames);
     stand(frames);
     drawLoose(sample, second, side);
-    if (drawn && skins) {
-      // A skin is solved once for equal values, wherever the body is in the world.
-      const apart: AutoMovieGeometryRigPoseOperations.IPosedRig = drawn.pose(values);
-      outputs.write(apart);
-      if (play) play();
-      else skins.pose(apart);
-    } else outputs.write(shown);
+    // A skin is solved once for equal values, wherever the body is in the world.
+    if (drawn && skins?.solves) shown = drawn.pose(values);
+    outputs.write(shown);
+    if (play) play();
+    else skins?.pose(shown);
     // Culling, shadows and picking follow the new pose.
-    invalidateSkinnedPose(object);
+    invalidate();
   }
   return {
     object,
-    bare: rig.links.slice(1).filter(({ id }: IAutoMovieResolvedRig["links"][number]): boolean => !nodes.get(id)?.length).map(
+    bare: rig.links.slice(1).filter((
+      { id }: IAutoMovieResolvedRig["links"][number],
+    ): boolean => !nodes.get(id)?.length).map(
       ({ id }: IAutoMovieResolvedRig["links"][number]): string => id,
     ),
     silent: listSilent(rig, drawn?.poser.rig ?? null, outputs.shown),
 
     write: (sample: IAutoMovieStagedSampleBody): void => write(sample, matter.write),
-    prepare: (motion: IAutoMovieRenderBodyMotion): IAutoMovieRenderBodyPlayer => {
+    prepare: (
+      motion: IAutoMovieRenderBodyMotion,
+    ): IAutoMovieRenderBodyPlayer => {
       const drawLoose: ILooseParts["write"] = matter.learn(motion.motion.bodies[motion.body]!.loose);
-      const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own);
+      const rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion.motion);
+      const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own, rows);
       const swell: ((second: number) => void) | null = wave(motion.motion, motion.body);
-      const lie: ((second: number, frames: Float64Array) => void) | null = cover(motion);
+      const lie: ((second: number, frames: Float64Array) => void) | null = cover(motion, rows);
       /** The solved intervals in the order of time. */
       let taken: readonly ISolvedInterval[] = [];
       return {
         object,
-        take: (tracks: readonly IAutoMovieSkinTrack[], { start, end }: IAutoMovieMotionInterval): void => {
+        take: (
+          tracks: readonly IAutoMovieSkinTrack[],
+          { start, end }: IAutoMovieMotionInterval,
+        ): void => {
           taken = [
             ...taken.filter((one: ISolvedInterval): boolean => (one.end <= start || one.start >= end) && (one.start !== start || one.end !== end)),
             { start, end, tracks },
           ].sort((a: ISolvedInterval, b: ISolvedInterval): number => a.start - b.start || a.end - b.end);
         },
-        write: (sample: IAutoMovieStagedSampleBody, second: number, side: AutoMovieCompilerSide = "right"): void => {
-          const around: readonly ISolvedInterval[] = taken.filter(({ start, end }: ISolvedInterval): boolean => start <= second && second <= end);
+        write: (
+          sample: IAutoMovieStagedSampleBody,
+          second: number,
+          side: AutoMovieCompilerSide = "right",
+        ): void => {
+          const around: readonly ISolvedInterval[] = taken.filter((
+            { start, end }: ISolvedInterval,
+          ): boolean => start <= second && second <= end);
           // Two intervals can meet at the second.
           const solved: ISolvedInterval | undefined = side === "left" ? around[0] : around.at(-1);
           write(sample, drawLoose, second, side, solved && ((): void => skins?.play(solved.tracks, second, side)));
@@ -205,30 +237,48 @@ function listSilent(
   shown: ReadonlySet<number>,
 ): readonly string[] {
   const coupled: ReadonlySet<number> = new Set(
-    drawn?.couplings.flatMap((coupling: AutoMovieGeometryRigPoseOperations.INumberedRig["couplings"][number]): readonly number[] => {
-      if (coupling.type === "sum") return [...coupling.coordinates, ...(coupling.times ?? [])];
-      return "leader" in coupling ? [coupling.leader] : [];
-    }),
+    drawn?.couplings.flatMap(
+      (
+        coupling: AutoMovieGeometryRigPoseOperations.INumberedRig["couplings"][number],
+      ): readonly number[] => {
+        if (coupling.type === "sum")
+          return [...coupling.coordinates, ...(coupling.times ?? [])];
+        return "leader" in coupling ? [coupling.leader] : [];
+      },
+    ),
   );
-  return coordinates.flatMap(({ of, motion }: IAutoMovieResolvedRig["coordinates"][number], number: number): readonly string[] => {
-    if (motion !== "channel") return [];
-    const same: number = drawn
-      ? drawn.coordinates.findIndex((one: IAutoMovieResolvedRig["coordinates"][number]): boolean => one.motion === "channel" && one.of === of)
-      : number;
-    return shown.has(same) || coupled.has(same) ? [] : [of];
-  });
+  return coordinates.flatMap(
+    (
+      { of, motion }: IAutoMovieResolvedRig["coordinates"][number],
+      number: number,
+    ): readonly string[] => {
+      if (motion !== "channel") return [];
+      const same: number = drawn
+        ? drawn.coordinates.findIndex(
+            (one: IAutoMovieResolvedRig["coordinates"][number]): boolean => one.motion === "channel" && one.of === of,
+          )
+        : number;
+      return shown.has(same) || coupled.has(same) ? [] : [of];
+    },
+  );
 }
 
 /** The staged rig as the outputs of a model without a rig of its own read it. */
 function readerOf(
   rig: IAutoMovieResolvedRig,
 ): Pick<AutoMovieGeometryRigPoseOperations.IRigPoser, "rig" | "valueOf"> {
-  const numberOf: (name: IAutoMovieRigCoordinate) => number = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(rig.coordinates);
+  const numberOf: (name: IAutoMovieRigCoordinate) => number = AutoMovieGeometryRigPoseOperations.prepareRigNumbers(
+    rig.coordinates,
+  );
   return {
     rig,
-    valueOf: (coordinate: IAutoMovieRigCoordinate): AutoMovieGeometryRigPoseOperations.IRigValueReader | null => {
+    valueOf: (
+      coordinate: IAutoMovieRigCoordinate,
+    ): AutoMovieGeometryRigPoseOperations.IRigValueReader | null => {
       const number: number = numberOf(coordinate);
-      return number < 0 ? null : ({ values }: AutoMovieGeometryRigPoseOperations.IPosedRig): number => values[number]!;
+      return number < 0
+        ? null
+        : ({ values }: AutoMovieGeometryRigPoseOperations.IPosedRig): number => values[number]!;
     },
   };
 }
@@ -241,7 +291,9 @@ function placeLights(
   nodes: Map<string, readonly THREE.Object3D[]>,
 ): void {
   for (const { link, holder } of lights) {
-    const number: number = links.findIndex(({ id }: IAutoMovieResolvedRig["links"][number]): boolean => id === link);
+    const number: number = links.findIndex(
+      ({ id }: IAutoMovieResolvedRig["links"][number]): boolean => id === link,
+    );
     if (link === null || number === -1 || bones.has(link)) continue;
     clearDrawFaults(holder, "light-unplaced");
     object.add(holder);
@@ -264,14 +316,32 @@ function rootOf(
 }
 
 /** Move the links of a body together so that its root stands at a place. */
-function standIn(frames: Float64Array, root: IAutoMovieRigidTransform): Float64Array {
+function standIn(
+  frames: Float64Array,
+  root: IAutoMovieRigidTransform,
+): Float64Array {
   const inRoot: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
     AutoMovieGeometryRigidTransform.prepareRelative(frameOf(frames, 0));
-  const inPlace: typeof inRoot = AutoMovieGeometryRigidTransform.prepareCompose(root);
+  const inPlace: typeof inRoot = AutoMovieGeometryRigidTransform.prepareCompose(
+    root,
+  );
   const moved: Float64Array = new Float64Array(frames.length);
   for (let link: number = 0; 7 * link < frames.length; ++link) {
-    const { position, rotation }: IAutoMovieRigidTransform = inPlace(inRoot(frameOf(frames, link)));
-    moved.set([position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w], 7 * link);
+    const { position, rotation }: IAutoMovieRigidTransform = inPlace(
+      inRoot(frameOf(frames, link)),
+    );
+    moved.set(
+      [
+        position.x,
+        position.y,
+        position.z,
+        rotation.x,
+        rotation.y,
+        rotation.z,
+        rotation.w,
+      ],
+      7 * link,
+    );
   }
   return moved;
 }
@@ -290,7 +360,9 @@ function join(a: Float64Array, b: Float64Array): Float64Array {
   return both;
 }
 
-function matrixOf({ position, rotation }: IAutoMovieRigidTransform): THREE.Matrix4 {
+function matrixOf(
+  { position, rotation }: IAutoMovieRigidTransform,
+): THREE.Matrix4 {
   return new THREE.Matrix4().compose(
     new THREE.Vector3().copy(position),
     new THREE.Quaternion().copy(rotation),

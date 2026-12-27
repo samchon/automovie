@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairTie,
@@ -39,7 +40,8 @@ export function layHumanHairTail(
       aim[1] - (1 - aim[1]),
       aim[2],
     ]);
-    const size: number = Math.hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
+    const size: number = AutoMovieGeometryMath.hypot(heading[0]!, heading[1]!, heading[2]!) ||
+      1;
     for (let axis: number = 0; axis < 3; ++axis) heading[axis]! /= size;
     const out: number = Math.min(
       points,
@@ -54,7 +56,10 @@ export function layHumanHairTail(
     return path;
   }
   // Two axes of the bun's plane.
-  const flat: number = Math.max(1e-6, Math.hypot(aim[0], aim[2]));
+  const flat: number = Math.max(
+    1e-6,
+    AutoMovieGeometryMath.hypot(aim[0], aim[2]),
+  );
   const across: AutoMovieVector3Tuple = [-aim[2] / flat, 0, aim[0] / flat];
   const up: AutoMovieVector3Tuple = [
     aim[1] * across[2] - aim[2] * across[1],
@@ -69,9 +74,14 @@ export function layHumanHairTail(
       Math.max(0.12, Math.min(1, 6 * coil) * (1 - 0.42 * Math.max(0, coil - 0.8)));
     turn += step / Math.max(radius, 0.35 * wide);
     const height: number = thick * (0.5 + 0.85 * Math.min(2.4, coil));
+    const [ahead, aside]: [number, number] = [
+      radius * AutoMovieGeometryMath.cos(turn),
+      radius * AutoMovieGeometryMath.sin(turn),
+    ];
     for (let axis: number = 0; axis < 3; ++axis)
-      path[3 * k + axis] = path[axis]! + height * aim[axis]! +
-        radius * (Math.cos(turn) * across[axis]! + Math.sin(turn) * up[axis]!);
+      path[3 * k +
+        axis] =
+        path[axis]! + height * aim[axis]! + ahead * across[axis]! + aside * up[axis]!;
   }
   return path;
 }

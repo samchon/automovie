@@ -6,10 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
-import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
+import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
+import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A weightlifting barbell: the long steel bar that weight plates slide onto. */
 export namespace AutoMovieArchetypeBarbell {
@@ -74,7 +77,10 @@ export namespace AutoMovieArchetypeBarbell {
    * rules where the author states none. A bar without one is its author's own, who
    * states all three.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -104,6 +110,9 @@ export namespace AutoMovieArchetypeBarbell {
    * inner collars lie below the shaft's middle, negative where they lie above it. The
    * staging sets it, since the load does not bend the shaft by itself.
    *
+   * Use `detail: "high"` for the knurls and rings of the shaft, the sleeves' collars and
+   * end caps and discs with a rim and a hub. A shaft that bends stays plain.
+   *
    * @param params The kind or the bar's own sizes, the hands and the load.
    * @param seed The draw's seed.
    * @returns A model declaration for the compiler.
@@ -115,7 +124,12 @@ export namespace AutoMovieArchetypeBarbell {
     AutoMovieArchetypeBarbell.Affordance,
     AutoMovieArchetypeBarbell.Dimension
   > {
-    return createBarbellArchetype(params, seed);
+    const { detail, ...bar } = params;
+    return dressModel(
+      createBarbellArchetype(bar, seed),
+      detail,
+      LOAD_DRESSES.barbell,
+    );
   }
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

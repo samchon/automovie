@@ -3,9 +3,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RAIL_PLATFORM_BUILD } from "../../../internal/road-vehicle-geometry/RAIL_PLATFORM_BUILD";
 import { RAIL_PLATFORM_COLORS } from "../../../internal/road-vehicle-geometry/RAIL_PLATFORM_COLORS";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
+import { RAIL_PLATFORM_DRESS } from "../../../internal/vehicle-detail/RAIL_PLATFORM_DRESS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a station platform beside a rail vehicle. */
 export namespace AutoMovieArchetypeRailPlatform {
@@ -18,7 +21,7 @@ export namespace AutoMovieArchetypeRailPlatform {
   export type Affordance = "platform" | "platformEdge";
 
   /** Source location, optional scene id and optional sizes. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 
@@ -83,6 +86,10 @@ export namespace AutoMovieArchetypeRailPlatform {
   export function create(
     params: IParams,
   ): IAutoMovieModelDeclaration<Affordance, never> {
-    return createPlatformRailCarriageArchetype(params);
+    return dressModel(
+      createPlatformRailCarriageArchetype(params),
+      params.detail,
+      RAIL_PLATFORM_DRESS,
+    );
   }
 }

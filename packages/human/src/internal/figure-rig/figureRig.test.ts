@@ -1,6 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3 as V,
@@ -50,7 +51,7 @@ function turnOf({ motion }: IAutoMovieRigJoint, values: Readonly<Record<string, 
   // The swing alone, as a rotation vector along `side` and along `axis` cross `side`.
   const { x = 0, y = 0 } = values;
   const hinge: IAutoMovieVector3 = V.add(V.scale(motion.side, x), V.scale(V.cross(motion.axis, motion.side), y));
-  return V.length(hinge) === 0 ? Q.identity() : Q.prepareAxisAngle(V.normalize(hinge))(Math.hypot(x, y));
+  return V.length(hinge) === 0 ? Q.identity() : Q.prepareAxisAngle(V.normalize(hinge))(AutoMovieGeometryMath.hypot(x, y));
 }
 
 function framesOf(rig: Rig, pose: Readonly<Record<string, Readonly<Record<string, number>>>> = {}): ReadonlyMap<string, IAutoMovieRigidTransform> {
@@ -111,14 +112,14 @@ describe("The rig of a person", (): void => {
       const rows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
       for (const raise of [40, 90, 120, 150]) {
         const over: number = Math.max(0, raise - follow.after);
-        const turn: number = (follow.share * over ** 2) / (over + follow.ease);
+        const turn: number = (follow.share * (over * over)) / (over + follow.ease);
         assert.ok(Math.abs(between(rows, raise - turn) - turn) < 0.1, `${side} ${raise}`);
         const frames = framesOf(rig, {
           [`${side}Shoulder`]: { abduction: turn }, [`${side}UpperArm`]: { y: -out * (raise - turn) },
         });
         const arm: IAutoMovieVector3 = Q.rotateVector(frames.get(`${side}UpperArm`)!.rotation, { x: out, y: 0, z: 0 });
         const angle: number = (raise * Math.PI) / 180;
-        assert.ok(V.distance(arm, { x: out * Math.sin(angle), y: -Math.cos(angle), z: 0 }) < 0.001, `${side} ${raise}`);
+        assert.ok(V.distance(arm, { x: out * AutoMovieGeometryMath.sin(angle), y: -AutoMovieGeometryMath.cos(angle), z: 0 }) < 0.001, `${side} ${raise}`);
       }
     }
   });
@@ -176,8 +177,8 @@ describe("The rig of a person", (): void => {
       const degrees = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => (V.angleBetween(a, b) * 180) / Math.PI;
       const beyond = (azimuth: number, angle: number): number => {
         const [a, r] = [(azimuth * Math.PI) / 180, (angle * Math.PI) / 180];
-        const outward: IAutoMovieVector3 = V.add(V.scale(from, Math.cos(a)), V.scale(V.cross(pole, from), Math.sin(a)));
-        const way: IAutoMovieVector3 = V.add(V.scale(pole, Math.cos(r)), V.scale(outward, Math.sin(r)));
+        const outward: IAutoMovieVector3 = V.add(V.scale(from, AutoMovieGeometryMath.cos(a)), V.scale(V.cross(pole, from), AutoMovieGeometryMath.sin(a)));
+        const way: IAutoMovieVector3 = V.add(V.scale(pole, AutoMovieGeometryMath.cos(r)), V.scale(outward, AutoMovieGeometryMath.sin(r)));
         const turn: number = between(follows, degrees(coupling.from, way));
         const swing: IAutoMovieQuaternion = Q.prepareAxisAngle(V.normalize(V.cross(axis, way)))(degrees(axis, way));
         return skin.past(Q.rotateVector(
@@ -192,7 +193,7 @@ describe("The rig of a person", (): void => {
 
   test("a bent thigh goes aside no further than the whole swing of its hip", (): void => {
     const swing = (flexion: number, abduction: number): number =>
-      (360 / Math.PI) * Math.acos(Math.cos((flexion * Math.PI) / 360) * Math.cos((abduction * Math.PI) / 360));
+      (360 / Math.PI) * AutoMovieGeometryMath.acos(AutoMovieGeometryMath.cos((flexion * Math.PI) / 360) * AutoMovieGeometryMath.cos((abduction * Math.PI) / 360));
     const { motion } = rig.joints!.find(({ id }) => id === "leftUpperLeg")!;
     assert.ok(motion.type === "axes");
     const { rows } = motion.axes.find(({ id }) => id === "abduction")!.rangeBy!;
@@ -280,7 +281,7 @@ describe("The rig of a person", (): void => {
       const heights: readonly number[] = rig.links.find(({ id }) => id === `${side}Hand`)!.solids.flatMap((solid) =>
         solid.kind === "hull" ? solid.points.map((point) => AutoMovieGeometryRigidTransform.preparePoint(solid.transform)(point).y) : []);
       assert.ok(position.y < 0 && position.y >= Math.min(...heights) - 0.001);
-      const reach: readonly number[] = site.surface.outline.map(({ x, z }) => Math.hypot(x, z));
+      const reach: readonly number[] = site.surface.outline.map(({ x, z }) => AutoMovieGeometryMath.hypot(x, z));
       assert.ok(reach[0]! > 0 && reach.every((radius) => nclose(radius, reach[0]!, 0.001)));
     }
   });

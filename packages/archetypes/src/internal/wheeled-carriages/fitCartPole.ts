@@ -6,8 +6,6 @@ import { CART_ROUNDING } from "./CART_ROUNDING";
 import type { ICartBuild } from "./ICartBuild";
 import { readCartAnimal } from "./readCartAnimal";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * A fixed pole that ends at the yoke of the animals that draw it. Where the author
  * states its end too, the gap between the two is told. Without an animal the author
@@ -27,7 +25,10 @@ export function fitCartPole(
       },
     },
     laws: {
-      yokeGap: difference(quantity<Dimension>("tongueHeight"), quantity<Dimension>("yokeHeight")),
+      yokeGap: difference(
+        quantity<Dimension>("tongueHeight"),
+        quantity<Dimension>("yokeHeight"),
+      ),
     },
     constraints: [
       {
@@ -39,3 +40,5 @@ export function fitCartPole(
     ],
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

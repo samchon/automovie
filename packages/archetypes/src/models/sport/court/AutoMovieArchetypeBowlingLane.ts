@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { BOWLING_LANE_PINS } from "../../../internal/sport-implements/BOWLING_LANE_PINS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import{ BOWLING_LANE_PINS } from "../../../internal/sport-implements/BOWLING_LANE_PINS";
 import { BOWLING_LANE_REFERENCE } from "../../../internal/sport-implements/BOWLING_LANE_REFERENCE";
 import { BOWLING_LANE_UNITS } from "../../../internal/sport-implements/BOWLING_LANE_UNITS";
-import { createBowlingLaneArchetype } from "../../../internal/sport-implements/createBowlingLaneArchetype";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
+import { createBowlingLaneArchetype } from "../../../internal/sport-implements/createBowlingLaneArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A ten-pin bowling lane with its approach, gutters and pin spots. */
 export namespace AutoMovieArchetypeBowlingLane {
@@ -18,6 +21,8 @@ export namespace AutoMovieArchetypeBowlingLane {
    *
    * It is the ten-pin lane of the USBC unless the author states other sizes,
    * such as a shorter lane for smaller pins.
+   *
+   * Use `detail: "high"` for gutters with round sides.
    *
    * @param params The mass and any size the author states.
    * @param seed Draws the lane's width inside the rule where none is stated.
@@ -30,7 +35,12 @@ export namespace AutoMovieArchetypeBowlingLane {
     AutoMovieArchetypeBowlingLane.Affordance,
     AutoMovieArchetypeBowlingLane.Dimension
   > {
-    return createBowlingLaneArchetype(params, seed);
+    const { detail, ...lane } = params;
+    return dressModel(
+      createBowlingLaneArchetype(lane, seed),
+      detail,
+      SPORT_DRESSES.bowlingLane,
+    );
   }
 
   /*
@@ -138,7 +148,9 @@ export namespace AutoMovieArchetypeBowlingLane {
 
   /** The whole lane's mass, and any size to state, in metres. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, "mass">, number>> {
+    extends
+      Partial<Record<Exclude<Dimension, "mass">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 

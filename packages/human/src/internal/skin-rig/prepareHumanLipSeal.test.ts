@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -35,10 +36,89 @@ function moved(seal: IHumanLipSeal, posed: readonly number[], motion: "part" | "
 function raised({ positions, lower }: Sheets, height: number): number[] {
   const first: number = 3 * lower;
   return positions.map((value: number, i: number): number =>
-    i >= first && i % 3 === 1 ? value + height * Math.max(0, Math.sin(Math.PI * positions[i + 1]! / 0.025)) : value);
+    i >= first && i % 3 === 1 ? value + height * Math.max(0, AutoMovieGeometryMath.sin(Math.PI * positions[i + 1]! / 0.025)) : value);
 }
 
 describe("prepareHumanLipSeal", (): void => {
+  test("reads each index once while keeping whole faces in winding order near the lips", () => {
+    const sheets = createHumanLipSheets();
+    const reference = sealOf(sheets);
+    const v = sheets.count;
+    const corner = sheets.at(1, 0, 10);
+    // One nearby corner at each possible offset, then a remote face.
+    // The extra edges exceed twice the reach, so no shift can change.
+    const extra = Array.from({ length: 9 }, (_, i) => [4 * LIP.reach, i * 0.001, (i % 2) * 0.001]).flat();
+    const indices = [...sheets.indices,
+      corner, v, v + 1, v + 2, corner, v + 3, v + 4, v + 5, corner, v + 6, v + 7, v + 8,
+    ];
+    const reads = new Uint32Array(indices.length);
+    const visited = new Set<number>();
+    const rimSides = new Int8Array(v + 9);
+    rimSides.set(sheets.rimSides);
+    const seal = prepareHumanLipSeal({
+      positions: [...sheets.positions, ...extra], rimSides, upper: LIP, lower: LIP,
+      indices: new Proxy(indices, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[Number(key)]!;
+          return Reflect.get(target, key);
+        },
+      }),
+      // The wall search reads the lining of each linked vertex in order.
+      lining: new Proxy(new Uint8Array(rimSides.length), {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= v) visited.add(Number(key));
+          return Reflect.get(target, key);
+        },
+      }),
+    });
+    assert.ok(seal);
+    assert.deepEqual(reads, new Uint32Array(indices.length).fill(1));
+    assert.deepEqual([...visited], [v, v + 1, v + 2, v + 3, v + 4, v + 5]);
+    assert.deepEqual(seal.vertices, reference.vertices);
+    assert.deepEqual(seal.edges, reference.edges);
+    const posed = [...raised(sheets, 0.003), ...extra];
+    for (const motion of ["part", "close"] as const)
+      assert.deepEqual(moved(seal, posed, motion).skin, moved(reference, posed, motion).skin);
+  });
+
+  test.each([8, 16])("reads both rims once for a crossing at a lower-only station among %i intervals", (intervals) => {
+    const positions = [0, 0, -0.01, 0, 0, 0.01];
+    for (let n = 0; n <= intervals; ++n)
+      positions.push(0, n === intervals / 2 ? 0.001 : -0.001, 0.02 * n / intervals - 0.01);
+    const seal = prepareHumanLipSeal({
+      positions, indices: [0, 1, 2, 1, 2, 3], upper: LIP, lower: LIP,
+      rimSides: new Int8Array(intervals + 3).fill(-1).fill(1, 0, 2),
+      lining: new Uint8Array(intervals + 3).fill(2, 0, 1),
+    });
+    assert.ok(seal);
+    assert.ok(!seal.vertices.includes(0));
+    let reads = 0;
+    const posed = new Proxy(positions, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    assert.equal(seal.crossing(posed), 0.001);
+    assert.equal(reads, positions.length);
+    const mirror = positions.map((value, i) => i % 3 === 2 ? -value : value);
+    assert.equal(seal.crossing(mirror), 0.001);
+    assert.equal(seal.separation(mirror), 0.001);
+    const folded = [...positions];
+    // The lower edge doubles back over the middle. Three segments there
+    // stand at -1, +0.5 and -1 mm. The closest one decides contact.
+    for (let i = 0; i <= intervals; ++i) {
+      const offset = 3 * (i + 2);
+      folded[offset + 1] = i === 2 || i === 3 ? 0.0005 : -0.001;
+      folded[offset + 2] = [-0.01, 0.008, 0.007, -0.007, -0.008][i] ?? 0.01;
+    }
+    assert.equal(seal.crossing(folded), 0.0005);
+    const vertical = [...positions];
+    vertical[5] = vertical[2]!;
+    assert.equal(seal.crossing(vertical), 0);
+    assert.equal(seal.crossing(positions), 0.001);
+  });
+
   test("lays the edges on each other from corner to corner", (): void => {
     const sheets: Sheets = createHumanLipSheets();
     const { skin, up } = moved(sealOf(sheets), sheets.positions, "close");

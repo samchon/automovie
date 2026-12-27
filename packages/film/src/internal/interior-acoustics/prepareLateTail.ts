@@ -10,22 +10,6 @@ import { prepareBandSplit } from "./prepareBandSplit";
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
- * Initial network order in delay lines. Smith illustrates a 16-line network.
- * Here 16 leaves separate Hadamard entry and exit rows through seven channels
- * even with the constant entry row omitted. Double until all channels fit.
- */
-const MINIMUM_DELAY_LINES: number = 16;
-
-/**
- * Dimensionless delay-length span ratio (`4:1`, geometrically spaced from
- * `0.5 * free` to `2 * free` around the room's mean free path `free = 4V / (cS)`
- * in samples): covers one octave below to one octave above the mean reflection
- * interval before pairwise-coprime rounding so modes distribute smoothly across
- * all rooms whose mean free path exceeds ~1 ms (~0.35 m).
- */
-const DELAY_SPAN_RATIO: number = 4;
-
-/**
  * Prepare the late reverberation of one room and one sample clock.
  *
  * Sixteen delays or more feed each other through a matrix that keeps the energy, and
@@ -118,27 +102,47 @@ export function prepareLateTail(
     for (let i: number = 0; i < count; ++i) entry[i] = entry[i]! * amplitude;
     return [feedback, entry];
   }
-  const low: number = bands?.[0]?.reverberationTimeSeconds ?? reverberationSeconds;
-  const split = bands && bands.length > 2 ? prepareBandSplit(bands, sampleRate) : null;
+  const low: number = bands?.[0]?.reverberationTimeSeconds ??
+    reverberationSeconds;
+  const split = bands && bands.length > 2
+    ? prepareBandSplit(bands, sampleRate)
+    : null;
   const endpoint = split ? undefined : bands?.at(-1);
   const hz = endpoint?.hz ?? 0;
   const high = endpoint?.reverberationTimeSeconds ?? low;
   const times = split?.times ?? [low];
   const branches = times.map(weights);
   const upper = high === low ? null : weights(high);
-  const cosine: number = upper === null ? 0 : AutoMovieGeometryMath.cos(
-    (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
-  );
+  const cosine: number = upper === null
+    ? 0
+    : AutoMovieGeometryMath.cos(
+        (2 * Math.PI * Math.min(hz, sampleRate / 2)) / sampleRate,
+      );
   const longest = times.reduce((a, b) => Math.max(a, b), high);
   const frames: number = Math.ceil(longest * sampleRate) + lengths[0]!;
-  const entries: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, 1 + c));
-  const exits: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, count / 2 + c));
+  const entries: readonly Float64Array[] = Array.from(
+    { length: channels },
+    (_, c): Float64Array => signs(count, 1 + c),
+  );
+  const exits: readonly Float64Array[] = Array.from(
+    { length: channels },
+    (_, c): Float64Array => signs(count, count / 2 + c),
+  );
   return {
     frames,
-    add: (samples, first, last, output, gain): void => {
+    add: (samples, from, to, output, gain): void => {
+      // Silence at either end of the source sounds nowhere in its tail.
+      let first: number = from * channels;
+      while (first < (to + 1) * channels && samples[first] === 0) ++first;
+      first = Math.floor(first / channels);
+      if (first > to) return;
+      let last: number = (to + 1) * channels - 1;
+      while (samples[last] === 0) --last;
+      last = Math.floor(last / channels);
       const end: number = Math.min(last + frames, output.length / channels - 1);
       if (end - first < lengths[0]!) return;
       const separate = branches.length > 1 ? split!.open(channels) : null;
+      const fed: number = separate ? last + split!.ring : last;
       // A line outside the delivered interval is silent and needs no
       // storage. All active branches advance through the same delays.
       const banks = branches.map(() => Array.from(lengths, (length) =>
@@ -148,7 +152,11 @@ export function prepareLateTail(
       const older: Float64Array = new Float64Array(upper ? count : 0);
       const source: Float64Array = new Float64Array(count);
       const state: Float64Array = new Float64Array(count);
-      function advance(frame: number, branch: number, input: Float64Array | undefined): void {
+      function advance(
+        frame: number,
+        branch: number,
+        input: Float64Array | undefined,
+      ): void {
         const lines = banks[branch]!;
         const [feedback, entry] = branches[branch]!;
         for (let i: number = 0; i < count; ++i)
@@ -161,7 +169,7 @@ export function prepareLateTail(
           output[at] = output[at]! + sum * gain;
         }
         mix(state, invSqrt);
-        if (input || frame <= last) {
+        if (frame <= fed) {
           source.fill(0);
           for (let c: number = 0; c < channels; ++c) {
             const sample: number = input ? input[c]! : samples[frame * channels + c]!;
@@ -169,7 +177,7 @@ export function prepareLateTail(
             for (let i: number = 0; i < count; ++i)
               source[i] = source[i]! + signed[i]! * sample;
           }
-        } else if (frame === last + 1) source.fill(0);
+        } else if (frame === fed + 1) source.fill(0);
         for (let i: number = 0; i < count; ++i) {
           const line = lines[i];
           if (!line) continue;
@@ -186,21 +194,44 @@ export function prepareLateTail(
             previous[i] = (lower - higher) / 2;
             line[place] = (lower + higher) / 2 + shifted;
           }
-          if (branch === branches.length - 1) {
-            const nextPlace = place + 1;
-            places[i] = nextPlace === line.length ? 0 : nextPlace;
-          }
         }
       }
+      // Each band falls by 60 dB in its own time, and is then left out like the
+      // whole tail after the longest.
+      const ends: readonly number[] = times.map((seconds): number =>
+        branches.length > 1 ? last + Math.ceil(seconds * sampleRate) + lengths[0]! : end);
       for (let frame = first; frame <= end; ++frame) {
         // Feeding zeros after the last source frame includes the
         // crossover's own decay in the delivered interval.
-        const input = separate?.(samples, frame <= last ? frame * channels : null);
-        for (let b = 0; b < branches.length; ++b) advance(frame, b, input?.[b]);
+        const input = frame <= fed
+          ? separate?.(samples, frame <= last ? frame * channels : null)
+          : undefined;
+        for (let b = 0; b < branches.length; ++b)
+          if (frame <= ends[b]!) advance(frame, b, input?.[b]);
+        for (let i: number = 0; i < count; ++i) {
+          const next: number = places[i]! + 1;
+          places[i] = next === lengths[i] ? 0 : next;
+        }
       }
     },
   };
 }
+
+/**
+ * Initial network order in delay lines. Smith illustrates a 16-line network.
+ * Here 16 leaves separate Hadamard entry and exit rows through seven channels
+ * even with the constant entry row omitted. Double until all channels fit.
+ */
+const MINIMUM_DELAY_LINES: number = 16;
+
+/**
+ * Dimensionless delay-length span ratio (`4:1`, geometrically spaced from
+ * `0.5 * free` to `2 * free` around the room's mean free path `free = 4V / (cS)`
+ * in samples): covers one octave below to one octave above the mean reflection
+ * interval before pairwise-coprime rounding so modes distribute smoothly across
+ * all rooms whose mean free path exceeds ~1 ms (~0.35 m).
+ */
+const DELAY_SPAN_RATIO: number = 4;
 
 /** A row of the Hadamard matrix. */
 function signs(count: number, row: number): Float64Array {
@@ -227,8 +258,7 @@ function mix(state: Float64Array, invSqrt: number): void {
         state[i] = a + b;
         state[i + half] = b - a;
       }
-  for (let i: number = 0; i < count; ++i)
-    state[i] = state[i]! * invSqrt;
+  for (let i: number = 0; i < count; ++i) state[i] = state[i]! * invSqrt;
 }
 
 function divisor(a: number, b: number): number {

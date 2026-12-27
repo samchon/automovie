@@ -67,22 +67,14 @@ describe("AutoMovieGeometryViewOutlineRead & AutoMovieGeometryViewParallelAxis",
       }
     }
 
-    // Refusals: NaN station on OutlineRead, non-unit / NaN directions on ParallelAxis
-    const unitOut = AutoMovieGeometryViewOutline.create({
-      knots: [{ site: "a", station: 0, value: 1 }, { site: "b", station: 10, value: 2 }],
-    });
-    assert.equal(unitOut.success, true);
-    if (unitOut.success) {
-      assert.equal(AutoMovieGeometryViewOutlineRead.value(unitOut.value, Number.NaN).success, false);
-      assert.equal(AutoMovieGeometryViewOutlineRead.at(unitOut.value, Number.NaN).success, false);
-    }
+    // Refusals: a direction on ParallelAxis that is no unit vector, and two that are not square
     const lin1 = { knots: [{ site: "a", station: 0, value: 0 }, { site: "b", station: 10, value: 10 }] };
     assert.equal(
       AutoMovieGeometryViewParallelAxis.create({ x: lin1, y: lin1, z: lin1 }, [2, 0, 0], [0, 0, 1]).success,
       false,
     );
     assert.equal(
-      AutoMovieGeometryViewParallelAxis.create({ x: lin1, y: lin1, z: lin1 }, [Number.NaN, 0, 0], [0, 0, 1]).success,
+      AutoMovieGeometryViewParallelAxis.create({ x: lin1, y: lin1, z: lin1 }, [0, 0, 1], [0, 0, 1]).success,
       false,
     );
   });

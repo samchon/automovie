@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { BoxGeometry, Frustum, Matrix4, Mesh, PerspectiveCamera } from "three";
+import { BoxGeometry, Frustum, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry } from "three";
 
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 
@@ -12,15 +12,20 @@ test("counts the visible cube's faces and refuses an exhausted triangle budget",
     success: true,
     value: { type: "clear", triangles: 12 },
   });
-  mesh.position.x = 5;
-  const cut = measure(1000);
-  assert.ok(cut.success && cut.value?.type === "cut");
-  const fraction = cut.value.fraction;
-  assert.ok(fraction !== undefined && fraction > 0 && fraction < 1);
 
   const noBudget = measure(0);
   assert.ok(!noBudget.success && noBudget.value === null);
   assert.equal(noBudget.errors[0]?.cause, "over-budget");
+});
+
+test("tells the share of a flat square that the side of the frame leaves", () => {
+  const square = new Mesh(new PlaneGeometry(2, 2));
+  // The square faces the camera, and the right side of the frame runs through its middle.
+  square.position.x = 5;
+  const cut = useSquareCamera(square)(1000);
+  assert.ok(cut.success && cut.value?.type === "cut");
+  assert.equal(cut.value.triangles, 2);
+  assert.ok(Math.abs(cut.value.fraction! - 0.5) < 1e-9);
 });
 
 test("uses repeated readings when a mesh supplies its own live vertex positions", () => {

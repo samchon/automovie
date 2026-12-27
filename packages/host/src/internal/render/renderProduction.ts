@@ -26,6 +26,7 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
 import { readStorageLimit } from "../production/readStorageLimit";
 import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
 import { createRenderIdentityReader } from "./createRenderIdentityReader";
+import { finishRender } from "./finishRender";
 import { readDeliveryProfile } from "./readDeliveryProfile";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 import { runRenderDraft } from "./runRenderDraft";
@@ -151,19 +152,12 @@ export async function renderProduction(
   // report when the output folder is known.
   const owner: IProductionRenderOwner = {};
   const slot: IFrameBufferSlot = createFrameBufferSlot();
-  let written:
-    | IAutoMovieResult<
-        AutoMovieHostRender.IRenderVideoResult,
-        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
-        AutoMovieHostRender.IRenderFailureOutput | null
-      >
-    | undefined;
-  let renderError: unknown;
-  let hasRenderError: boolean = false;
-  const cleanupErrors: { readonly path: string; readonly cause: unknown }[] =
-    [];
   try {
-    written = await renderVideoImplementation({
+    const result: IAutoMovieResult<
+      AutoMovieHostRender.IRenderVideoResult,
+      IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+      AutoMovieHostRender.IRenderFailureOutput | null
+    > = await finishRender(() => renderVideoImplementation({
       host: {
         render,
         async session(
@@ -206,40 +200,35 @@ export async function renderProduction(
       delivery,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),
-    }, undefined, slot);
-  } catch (error) {
-    renderError = error;
-    hasRenderError = true;
-  } finally {
-    if (owner.host !== undefined) {
-      try {
-        await closeCaptureHost(owner.host);
-      } catch (closeFailure) {
-        cleanupErrors.push({ path: "delivery.host.close", cause: closeFailure });
-      }
-    }
-    // The page reads assets while it draws. An input edited meanwhile may show
-    // in some of the kept frames, so none of them may be used again.
-    if (
-      checkpoint !== undefined &&
-      readIdentity !== undefined &&
-      owner.host !== undefined
-    ) {
-      try {
-        if ((await readIdentity()) !== checkpoint.identity) {
+    }, undefined, slot), [
+      {
+        path: "delivery.host.close",
+        release: async (): Promise<void> => {
+          if (owner.host !== undefined) await closeCaptureHost(owner.host);
+        },
+      },
+      {
+        path: "delivery.checkpoint.remove",
+        // The page reads assets while it draws. An input edited meanwhile may show
+        // in some of the kept frames, so none of them may be used again.
+        release: async (): Promise<void> => {
+          if (
+            checkpoint === undefined ||
+            readIdentity === undefined ||
+            owner.host === undefined ||
+            (await readIdentity()) === checkpoint.identity
+          )
+            return;
           const kept: string = path.resolve(root, checkpoint.directory);
           await fs.rm(kept, { recursive: true, force: true });
           console.error(
             `A file of the production changed while its frames were drawn. The film may show both states, and the kept frames in ${kept} were removed.`,
           );
-        }
-      } catch (checkpointFailure) {
-        cleanupErrors.push({
-          path: "delivery.checkpoint.remove",
-          cause: checkpointFailure,
-        });
-      }
-    }
+        },
+      },
+    ]);
+    return { type: "video", result, passes };
+  } finally {
     if (checkpoint !== undefined && readIdentity !== undefined)
       await tellCheckpointTrim(
         path.resolve(root, asked!.directory),
@@ -247,40 +236,6 @@ export async function renderProduction(
         limit,
       );
   }
-  if (hasRenderError) {
-    if (cleanupErrors.length > 0)
-      throw new AggregateError(
-        [renderError, ...cleanupErrors.map(({ cause }) => cause)],
-        "Production render and cleanup failed.",
-        { cause: renderError },
-      );
-    throw renderError;
-  }
-  const result = written!;
-  if (cleanupErrors.length === 0)
-    return { type: "video", result, passes };
-  const cleanupFindings: IAutoMovieVideoEncodingError[] = cleanupErrors.map(
-    ({ path: findingPath, cause }): IAutoMovieVideoEncodingError => ({
-      domain: "video-encoding",
-      kind: "cleanup",
-      severity: result.success ? "warning" : "error",
-      path: findingPath,
-      value: cause,
-      expected: "The render releases its host and checkpoint resources.",
-      reason: cause instanceof Error ? cause.message : String(cause),
-      fix: "Address the reported cleanup failure before retrying.",
-    }),
-  );
-  return {
-    type: "video",
-    result: result.success
-      ? {
-          ...result,
-          warnings: [...(result.warnings ?? []), ...cleanupFindings],
-        }
-      : { ...result, errors: [...result.errors, ...cleanupFindings] },
-    passes,
-  };
 }
 
 /**

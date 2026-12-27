@@ -1,56 +1,49 @@
 import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
+import { randomBytes } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
+  open,
   readFile,
   rename,
   rm,
   writeFile,
+  type FileHandle,
 } from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashBytes } from "../file/hashBytes";
 import { hashText } from "../file/hashText";
 import { readErrorCode } from "../file/readErrorCode";
 import { touchFile } from "../file/touchFile";
-import type { IStorageLimit } from "../production/IStorageLimit";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { releaseRenderOutput } from "../render/releaseRenderOutput";
 import { reserveRenderOutput } from "../render/reserveRenderOutput";
+import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
+import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
-import { trimPageArchives } from "./trimPageArchives";
 
 /**
  * Stage opaque compiler objects and serialize conditional publication across
  * hosts.
  *
+ * Each file begins with a number drawn when it was written, which is its generation, so nobody
+ * digests an object to know whether it was replaced. Whoever reads the bytes tests them.
+ *
  * A result gets a new address whenever its program or its declaration's name
  * changes, so old ones pile up. Each read therefore renews the time of the last
- * use, and after each stored object the production's archives and results are
- * trimmed to `automovie.archives`. The compiler makes a dropped one again.
+ * use, and `trimmer` holds the production's archives and results within
+ * `automovie.archives`. The compiler makes a dropped one again.
  */
-export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
+export function createCompilerStorage(
+  root: string,
+  trimmer: IPageArchiveTrimmer = createPageArchiveTrimmer(
+    root,
+    readPageArchiveLimit(root),
+  ),
+): IAutoMovieCompilerStorage {
   const folder: string = readProductionLayout(root).cache("compiler");
-  const limit: IStorageLimit = readPageArchiveLimit(root);
   function file(address: string): string {
     return path.join(folder, hashText(address) + ".bin");
-  }
-  async function read(
-    address: string,
-  ): Promise<IAutoMovieCompilerStorage.IStored | null> {
-    try {
-      const bytes: Buffer = await readFile(file(address));
-      await touchFile(file(address));
-      // A slice of a Buffer shares its memory, and the reader of these bytes needs a copy.
-      return {
-        generation: hashBytes(bytes),
-        size: bytes.length,
-        bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length),
-      };
-    } catch (error) {
-      if (readErrorCode(error) === "ENOENT") return null;
-      throw error;
-    }
   }
   async function publish(
     request: IAutoMovieCompilerStorage.IWrite,
@@ -68,11 +61,10 @@ export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
         if (readErrorCode(error) === "AUTOMOVIE_RESERVED") return false;
         throw error;
       }
-      const prior: IAutoMovieCompilerStorage.IStored | null = await read(
-        request.address,
-      );
-      if ((prior?.generation ?? null) !== request.expected) return false;
-      await writeFile(stage, request.bytes, { flag: "wx" });
+      if ((await readGeneration(target)) !== request.expected) return false;
+      await writeFile(stage, [randomBytes(GENERATION_BYTES), request.bytes], {
+        flag: "wx",
+      });
       await rename(stage, target);
       return true;
     } finally {
@@ -85,18 +77,52 @@ export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
     }
   }
   return {
-    read,
+    async read(
+      address: string,
+    ): Promise<IAutoMovieCompilerStorage.IStored | null> {
+      try {
+        const stored: Buffer = await readFile(file(address));
+        await touchFile(file(address));
+        // A slice of a Buffer shares its memory, and the reader of these bytes needs a copy.
+        const head: number = Math.min(GENERATION_BYTES, stored.length);
+        return {
+          generation: stored.toString("hex", 0, head),
+          size: stored.length - head,
+          bytes: new Uint8Array(stored.buffer, stored.byteOffset + head, stored.length - head),
+        };
+      } catch (error) {
+        if (readErrorCode(error) === "ENOENT") return null;
+        throw error;
+      }
+    },
     async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
       const stored: boolean = await publish(request);
-      // The object is stored. A failed trim only leaves too much.
-      if (stored)
-        await trimPageArchives(root, limit).catch((error: unknown): void => {
-          console.error(
-            "The stored compiler results were not trimmed:",
-            error instanceof Error ? error.message : String(error),
-          );
-        });
+      if (stored) await trimmer.stored(GENERATION_BYTES + request.bytes.length);
       return stored;
     },
   };
+}
+
+/** Bytes of the generation at the head of a file, which keep numbers behind it aligned. */
+const GENERATION_BYTES: number = 16;
+
+/** The generation of a stored object, or null when there is none. */
+async function readGeneration(file: string): Promise<string | null> {
+  let handle: FileHandle;
+  try {
+    handle = await open(file, "r");
+  } catch (error) {
+    if (readErrorCode(error) === "ENOENT") return null;
+    throw error;
+  }
+  try {
+    const head: Buffer = Buffer.alloc(GENERATION_BYTES);
+    return head.toString(
+      "hex",
+      0,
+      (await handle.read(head, 0, head.length, 0)).bytesRead,
+    );
+  } finally {
+    await handle.close();
+  }
 }

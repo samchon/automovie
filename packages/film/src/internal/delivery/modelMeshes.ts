@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryBicubicAtlasOperations,
   AutoMovieGeometryPrimitiveMeshingOperations,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieFilmDeliveryMeshes,
@@ -57,15 +57,21 @@ export function modelMeshes(
     });
   }
   return {
-    id, meshes, lacks,
+    id,
+    meshes,
+    lacks,
     ...(images?.length ? { images } : {}),
     ...(rigged && rig ? { frames: framesOf(rig) } : {}),
   };
 }
 
 /** The links of a rig at rest, each in the one that it hangs on. */
-function framesOf(skinRig: IAutoMovieSkinRig): NonNullable<IAutoMovieFilmDeliveryMeshes["frames"]> {
-  const { rig: { links }, rest: { frames } } = AutoMovieGeometryRigPoseOperations.prepareRigPoser(skinRig);
+function framesOf(
+  skinRig: IAutoMovieSkinRig,
+): NonNullable<IAutoMovieFilmDeliveryMeshes["frames"]> {
+  const { rig: { links }, rest: { frames } } = AutoMovieGeometryRigPoseOperations.prepareRigPoser(
+    skinRig,
+  );
   const placed: readonly IAutoMovieRigidTransform[] = links.map((_, link) => ({
     position: AutoMovieGeometryRigPoseOperations.linkPlace(frames, link),
     rotation: AutoMovieGeometryRigPoseOperations.linkTurn(frames, link),
@@ -73,11 +79,17 @@ function framesOf(skinRig: IAutoMovieSkinRig): NonNullable<IAutoMovieFilmDeliver
   return links.map(({ id, parent }, link) => {
     const { position, rotation }: IAutoMovieRigidTransform = parent < 0
       ? placed[link]!
-      : AutoMovieGeometryRigidTransform.prepareRelative(placed[parent]!)(placed[link]!);
+      : AutoMovieGeometryRigidTransform.prepareRelative(placed[parent]!)(
+          placed[link]!,
+        );
     return {
       id,
       parent: parent < 0 ? null : links[parent]!.id,
-      transform: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
+      transform: {
+        translation: position,
+        rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      },
     };
   });
 }

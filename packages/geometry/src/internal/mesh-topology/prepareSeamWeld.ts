@@ -29,7 +29,10 @@ export function prepareSeamWeld(
     let slot: number = startOf(a, b, c);
     for (; slots[slot]! >= 0; slot = (slot + 1) & (slots.length - 1)) {
       const at: number = 3 * slots[slot]!;
-      if (cells[at] === a && cells[at + 1] === b && cells[at + 2] === c) return slots[slot]!;
+      if (cells[at] === a && cells[at +
+        1] === b && cells[at +
+        2] === c)
+        return slots[slot]!;
     }
     slots[slot] = count;
     cells.push(a, b, c);
@@ -37,7 +40,11 @@ export function prepareSeamWeld(
   };
 
   function startOf(a: number, b: number, c: number): number {
-    return (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & (slots.length - 1);
+    return (Math.imul(a, 73856093) ^
+      Math.imul(b, 19349663) ^
+      Math.imul(c, 83492791)) &
+      (slots.length -
+      1);
   }
 
   function grow(): void {

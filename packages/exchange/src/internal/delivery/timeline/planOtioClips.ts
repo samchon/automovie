@@ -127,7 +127,10 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
   ): IAutoMovieExportTimeline.IShot | null {
     return Object.hasOwn(shots, play.shotId) ? shots[play.shotId]! : null;
   }
-  function reportMissing(row: IAutoMovieSequenceDisplayPlay, path: string): void {
+  function reportMissing(
+    row: IAutoMovieSequenceDisplayPlay,
+    path: string,
+  ): void {
     if (takeOf(row) === null)
       losses.push({
         kind: "media",

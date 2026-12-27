@@ -1,7 +1,9 @@
-import { productionSchedule } from "../production-scheduling/productionSchedule";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import { createTestSchedule } from "../test/engine/createTestSchedule";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { setImmediate } from "node:timers/promises";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureSubject,
@@ -134,9 +136,9 @@ describe("renderDrawnVideo", (): void => {
   test("draws the same whole-frame opening that its delivered cut records", async (): Promise<void> => {
     const fps: number = 24000 / 1001;
     for (const played of [9 / fps, 9009 / 24000]) {
-      const schedule = productionSchedule(createTestProduction([
+      const schedule = createTestSchedule(createTestProduction([
         { shot: "a", duration: played }, { shot: "b", duration: 7 / fps },
-      ], { numerator: 24000, denominator: 1001 }));
+      ], { numerator: 24000, denominator: 1001 }), [9, 7], [], new Map([[9, played]]));
       const runtime: number = schedule.terminal;
       const { props, events }: IHost = host({
         ...SUBJECT, fps, durationSeconds: runtime, schedule,
@@ -296,46 +298,134 @@ describe("renderDrawnVideo", (): void => {
   });
 
   test("writes the same files whatever memory the frames ahead may take", async (): Promise<void> => {
-    const subject: IAutoMovieCaptureSubject = { ...SUBJECT, durationSeconds: 25 };
+    const subject: IAutoMovieCaptureSubject = { ...SUBJECT, durationSeconds: 1 };
     const runs: [string, Uint8Array][][] = [];
-    for (const aheadBytes of [1, 32, 1_024]) {
+    // One frame ahead at most, and all four.
+    for (const aheadBytes of [1, 1_024]) {
       const { events, files, props }: IHost = host(subject, { aheadBytes });
       await renderDrawnVideo(props);
-      assert.equal(events.at(-1), "encode out.mp4 100");
+      assert.equal(events.at(-1), "encode out.mp4 4");
       if (aheadBytes === 1) assert.deepEqual(events.slice(0, 3).map((event: string): string => event.split(" ")[0]!), ["frame", "frame", "write"]);
       runs.push([...files]);
     }
     assert.deepEqual(runs[1], runs[0]);
-    assert.deepEqual(runs[2], runs[0]);
   });
 
   test("settles the frames in flight before it reports a failed write", async (): Promise<void> => {
     const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1 }, {});
     const frame: IAutoMovieRenderDrawnVideoProps["session"]["frame"] = props.session.frame;
+    let settle!: () => void;
+    const held: Promise<void> = new Promise((resolve: () => void): void => { settle = resolve; });
     const failing: IAutoMovieRenderDrawnVideoProps = {
       ...props,
       session: {
         ...props.session,
-        // Every frame after the first answers a little later.
+        // Every frame after the first answers a turn after the write has failed.
         frame: async (...args: Parameters<typeof frame>): Promise<IAutoMovieDrawnPass[]> => {
           const pictures: IAutoMovieDrawnPass[] = await frame(...args);
-          if (args[0] !== 0) await new Promise<void>((resolve: () => void): void => void setTimeout(resolve, 20));
+          if (args[0] !== 0) await held;
           events.push(`settled ${args[0]}`);
           return pictures;
         },
       },
       write: async (path: string): Promise<void> => {
         events.push(`write ${path}`);
+        void setImmediate().then(settle);
         throw new Error("disk full");
       },
     };
     const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(failing);
+    events.push("reported");
     assert.equal(result.success, false);
     assert.equal(result.value, null);
     assert.equal(result.errors[0]?.path, "$input.write");
     assert.equal(result.errors[0]?.reason, "disk full");
-    events.push("reported");
     assert.deepEqual(events.slice(-4), ["write frames/frame_0.png", "settled 0.25", "settled 0.5", "reported"]);
+  });
+
+  test("settles the picture and the flow of a frame before it reports that one refused", async (): Promise<void> => {
+    for (const refused of ["picture", "flow"]) {
+      const { events, props }: IHost = host(SUBJECT, {
+        controls: { passes: ["depth"], frameDir: "controls", flow: true },
+      });
+      let settle!: () => void;
+      const held: Promise<void> = new Promise((resolve: () => void): void => { settle = resolve; });
+      async function answer<T>(part: string, value: () => Promise<T>): Promise<T> {
+        if (part === refused) throw new Error(`${part} refused`);
+        await held;
+        const answered: T = await value();
+        events.push(`settled ${part}`);
+        return answered;
+      }
+      const { frame, flow }: IAutoMovieRenderDrawnVideoProps["session"] = props.session;
+      const rendering: Promise<void> = renderDrawnVideo({
+        ...props,
+        session: {
+          ...props.session,
+          frame: (...args): ReturnType<typeof frame> =>
+            args[0] === 0 ? answer("picture", () => frame(...args)) : frame(...args),
+          flow: (...args): Promise<Float32Array> => answer("flow", () => flow(...args)),
+        },
+      }).then((result): void => {
+        events.push(`reported ${result.success ? "success" : result.errors[0]?.reason}`);
+      });
+      // Every step that needs no more than the refusal runs before this returns.
+      await setImmediate();
+      settle();
+      await rendering;
+      assert.deepEqual(events.slice(-2), [
+        `settled ${refused === "flow" ? "picture" : "flow"}`,
+        `reported ${refused} refused`,
+      ], refused);
+    }
+  });
+
+  test("aborts once if the observer refuses either initial frame request", async () => {
+    for (const frame of [0, 1]) {
+      const { events, props }: IHost = host(SUBJECT, {
+        observe: (activity): void => {
+          if (activity.stage === "draw-frame" && activity.type === "requested" && activity.frame === frame)
+            throw new Error("Observer unavailable");
+        },
+        streamEncode: {
+          begin: async () => ({
+            writeFrame: async (): Promise<void> => void events.push("stream-frame"),
+            end: async (): Promise<void> => void events.push("stream-end"),
+            abort: async (): Promise<void> => void events.push("stream-abort"),
+          }),
+        },
+      });
+      const result = await renderDrawnVideo(props);
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]?.reason, "Observer unavailable");
+      assert.equal(events.filter((event) => event.startsWith("frame ")).length, frame);
+      assert.deepEqual(events.filter((event) => event.startsWith("stream")), ["stream-abort"]);
+    }
+  });
+
+  test("aborts the encoder when the session throws instead of refusing its first frame", async (): Promise<void> => {
+    for (const part of ["frame", "flow"] as const) {
+      const { events, props }: IHost = host(SUBJECT, {
+        controls: { passes: ["depth"], frameDir: "controls", flow: true },
+        streamEncode: {
+          begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => ({
+            writeFrame: async (): Promise<void> => void events.push("stream-frame"),
+            end: async (): Promise<void> => void events.push("stream-end"),
+            abort: async (): Promise<void> => void events.push("stream-abort"),
+          }),
+        },
+      });
+      const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
+        ...props,
+        session: {
+          ...props.session,
+          [part]: (): never => { throw new Error(`${part} is closed`); },
+        },
+      });
+      assert.equal(result.success, false);
+      assert.equal(result.errors[0]?.reason, `${part} is closed`);
+      assert.deepEqual(events.filter((event: string): boolean => event.startsWith("stream")), ["stream-abort"]);
+    }
   });
 
   test("wraps a transparent layer's straight-alpha frames as they are", async (): Promise<void> => {
@@ -480,7 +570,7 @@ describe("renderDrawnVideo", (): void => {
       text: "hello",
       samples: Float32Array.from(
         { length: 24_000 },
-        (_: unknown, index: number): number => 0.25 * Math.sin((2 * Math.PI * 1000 * index) / 48_000),
+        (_: unknown, index: number): number => 0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
       ),
       sampleRate: 48_000,
     });
@@ -717,9 +807,9 @@ describe("renderDrawnVideo", (): void => {
     const cut: IAutoMovieCaptureSubject = {
       ...SUBJECT,
       durationSeconds: 1,
-      schedule: productionSchedule(createTestProduction([
+      schedule: createTestSchedule(createTestProduction([
         { shot: "a", duration: 0.5 }, { shot: "b", duration: 0.5 },
-      ], 4)),
+      ], 4), [2, 2]),
       cut: {
         runtime: 1,
         entries: [

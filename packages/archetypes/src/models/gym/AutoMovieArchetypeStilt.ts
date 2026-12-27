@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
+import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
 import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
 import { createStilt } from "../../internal/balance-apparatus/createStilt";
-import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
+import { dressModel } from "../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** One walking stilt, strapped to the leg of a stilt walker. */
 export namespace AutoMovieArchetypeStilt {
@@ -20,6 +23,8 @@ export namespace AutoMovieArchetypeStilt {
    * and a `brace` holds the calf in `calf`; its bar stands at `+X`, so it lies outside
    * a left leg.
    *
+   * Use `detail: "high"` for the tread of the platform and the turned end of its brace.
+   *
    * @param params The installed measurements and source.
    * @param seed Optional seed recorded with these inputs.
    * @returns A model declaration for the compiler.
@@ -31,7 +36,8 @@ export namespace AutoMovieArchetypeStilt {
     AutoMovieArchetypeStilt.Affordance,
     AutoMovieArchetypeStilt.Dimension
   > {
-    return createStilt(params, seed);
+    const { detail, ...stilt } = params;
+    return dressModel(createStilt(stilt, seed), detail, BALANCE_DRESSES.stilt);
   }
 
   /**
@@ -72,7 +78,7 @@ export namespace AutoMovieArchetypeStilt {
   export const COLORS: Readonly<Record<Colored, string>> = BALANCE_COLORS.stilt;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Record<
     "height" | "length" | "width" | "platform" | "poleDiameter" | "mass",
     number
   > {
@@ -136,6 +142,12 @@ export namespace AutoMovieArchetypeStilt {
     platform: 0.03,
     mass: 2.5,
     strap: { width: 0.04, rise: 0.09, thickness: 0.004 },
-    brace: { height: 0.32, diameter: 0.014, cuff: 0.13, cuffHeight: 0.06, wall: 0.004 },
+    brace: {
+      height: 0.32,
+      diameter: 0.014,
+      cuff: 0.13,
+      cuffHeight: 0.06,
+      wall: 0.004,
+    },
   } as const;
 }

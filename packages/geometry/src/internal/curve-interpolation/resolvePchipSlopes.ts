@@ -16,8 +16,7 @@ export function resolvePchipSlopes(
   if (
     h.length === 0 ||
     h.length !== m.length ||
-    h.some((width: number): boolean => !Number.isFinite(width) || width <= 0) ||
-    m.some((secant: number): boolean => !Number.isFinite(secant))
+    h.some((width: number): boolean => width <= 0)
   )
     throw new Error("Positive widths and matching secants required");
   if (h.length === 1) return [m[0]!, m[0]!];

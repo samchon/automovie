@@ -12,10 +12,15 @@ import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceReg
 export function regionSurfaceRay(
   { beside, direction }: Pick<IHumanoidSurfaceRegion.IDefinition, "beside" | "direction">,
   station: IAutoMovieVector3,
-  exit: (origin: IAutoMovieVector3, direction: IAutoMovieVector3) => IAutoMovieVector3,
+  exit: (
+    origin: IAutoMovieVector3,
+    direction: IAutoMovieVector3,
+  ) => IAutoMovieVector3,
 ): { origin: IAutoMovieVector3; direction: IAutoMovieVector3 } {
   return {
-    origin: beside ? V.prepareLerp(station, exit(station, beside.toward))(beside.share) : station,
+    origin: beside
+      ? V.prepareLerp(station, exit(station, beside.toward))(beside.share)
+      : station,
     direction,
   };
 }

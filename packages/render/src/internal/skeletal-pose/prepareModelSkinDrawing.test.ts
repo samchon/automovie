@@ -10,6 +10,8 @@ import type {
   IAutoMovieModel,
   IAutoMovieResolvedBone,
   IAutoMovieRigPose,
+  IAutoMovieSkinSurface,
+  IAutoMovieSkinTrack,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -20,6 +22,7 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { createModel } from "../test/engine/createModel";
 import { bendTube } from "../test/render/bendTube";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createTubeRig } from "../test/render/createTubeRig";
@@ -27,6 +30,8 @@ import { resolveRigBones } from "../test/render/resolveRigBones";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { applyTargetWeights } from "./applyTargetWeights";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
+import { listSkinCopies } from "./listSkinCopies";
+import { prepareModelSkinDrawing } from "./prepareModelSkinDrawing";
 import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
 
 test("a template reconstructs a driven skin even without contact regions", (): void => {
@@ -807,4 +812,76 @@ test("keeps a resting skin as it is, and solves it for a morph, strain, a moved 
       prepared.dispose(true);
     }
   }
+});
+
+test("a held track leaves every copy alone and a changing one queues only the affected spans", (): void => {
+  const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  const pieces = [[0, 1, 1], [1, 2]].map((sources) => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.userData.automovieSourceVertices = Int32Array.from(sources);
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(
+      sources.flatMap((i) => positions.slice(i * 3, i * 3 + 3)), 3,
+    ));
+    return { geometry, mesh: new THREE.Mesh(geometry) };
+  });
+  const copies = listSkinCopies(3, pieces.map(({ geometry }) => geometry));
+  const drawing = prepareModelSkinDrawing(createModel(null), new Map([["part-1", {
+    mesh: { positions, normals: null, uvs: null, indices: null, skin: null },
+    pieces, copies: () => copies,
+  }]]), () => assert.fail("a solved track needs no solver"));
+  const fold: IAutoMovieSkinSurface = {
+    corrected: Int16Array.of(2, 0, 0), unit: 1, shading: Int16Array.of(16_383, 0, 0),
+    vertices: new Int32Array(0), shifts: new Float64Array(0),
+    shaded: new Int32Array(0), turns: new Float32Array(0),
+  };
+  const lift: IAutoMovieSkinSurface = {
+    ...fold, unit: 0,
+    vertices: Int32Array.of(2), shifts: Float64Array.of(0, 1, 0),
+    shaded: Int32Array.of(2), turns: Float32Array.of(0, 0, 1),
+  };
+  const tracks: readonly IAutoMovieSkinTrack[] = [{
+    part: "part-1", reach: Int32Array.of(1),
+    keys: [{ second: 0, surface: fold }, { second: 1, surface: lift }],
+  }];
+  function queued(): number {
+    let bytes: number = 0;
+    for (const { geometry } of pieces)
+      for (const name of ["position", "skinTurn"]) {
+        const attribute = geometry.getAttribute(name) as THREE.BufferAttribute;
+        for (const { count } of attribute.updateRanges)
+          bytes += count * attribute.array.BYTES_PER_ELEMENT;
+        attribute.onUploadCallback();
+        attribute.clearUpdateRanges();
+      }
+    return bytes;
+  }
+  // Each copy queues two triples of floats. Three copies of vertex 1
+  // fold, and vertex 2 alone lifts. These are ranges, not driver traffic.
+  drawing.play(tracks, 0, "right");
+  assert.equal(queued(), 72);
+  for (let frame: number = 1; frame <= 60; ++frame) drawing.play(tracks, -frame / 60, "left");
+  assert.equal(queued(), 0);
+  const second = pieces[1]!.geometry;
+  assert.equal(second.getAttribute("position").getX(0), 3);
+  let changing: number = 0;
+  for (let frame: number = 1; frame <= 60; ++frame) {
+    drawing.play(tracks, frame / 64, "right");
+    changing += queued();
+  }
+  assert.equal(changing, 60 * 96);
+  // The last instant is 15/16, exactly representable by the attributes.
+  assert.equal(second.getAttribute("position").getX(0), 1.125);
+  assert.equal(second.getAttribute("position").getY(1), 1.9375);
+  assert.equal(second.getAttribute("skinTurn").getZ(1), 0.9375);
+  drawing.play(tracks, 2, "right");
+  assert.equal(queued(), 96);
+  drawing.play(tracks, 1, "left");
+  assert.equal(queued(), 0);
+  drawing.play([], 0, "right");
+  assert.equal(queued(), 24);
+  assert.equal(second.getAttribute("position").getY(1), 1);
+  assert.equal(second.getAttribute("skinTurn").getZ(1), 0);
+  drawing.play(tracks, 0, "right");
+  assert.equal(queued(), 72);
+  assert.equal(second.getAttribute("position").getX(0), 3);
 });

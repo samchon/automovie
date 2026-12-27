@@ -57,11 +57,17 @@ void test("chooses the frames of a movement and leaves a still shot at the large
 });
 
 void test("raises the share until a budget holds and states it", () => {
-  const picture = (frame: number): ReadonlyMap<string, [number, number][]> =>
-    new Map([["cart", [[frame / 100, 0]]]]);
+  let reads: number = 0;
+  const picture = (frame: number): ReadonlyMap<string, [number, number][]> => {
+    ++reads;
+    return new Map([["cart", [[frame / 100, 0]]]]);
+  };
   const props = { frameRate: [24, 1], frames: [0, 100] } as const;
   assert.equal(planCaptureReviewFrames({ ...props, movement: { picture, share: 0.021 } }).frames.length, 51);
+  reads = 0;
   const fewer = planCaptureReviewFrames({ ...props, movement: { picture, share: 0.021, most: 11 } });
+  // However often the share is raised, each picture is placed once.
+  assert.equal(reads, 101);
   assert.ok(fewer.frames.length <= 11);
   assert.ok(fewer.movement!.share >= 0.1);
 });

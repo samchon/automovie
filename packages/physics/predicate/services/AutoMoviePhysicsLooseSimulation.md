@@ -40,7 +40,7 @@ All 553 non-test source files under `src/internal/loose-simulation/` were audite
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Many numbers are stated as guesses, not as a law from a work: `WATCHED`, the settling limits in `settleLoose.ts`, the fold angles in `foldFacets.ts` and `readFoldOpening.ts`, and `NEAR` and `CLOSE` in `prepareLoose.ts`. Repair: give each an origin, unit and rescaling, or take it from the request.
+The fold angles in `foldFacets.ts` and `readFoldOpening.ts` have an origin and no unit, and `NEAR`, `CLOSE` and `FRAME_LENGTH` in `prepareLoose.ts` state origin, unit and that a finding names them. `WATCHED` and the settling limits in `settleLoose.ts` are still stated as guesses. Repair: give each of these an origin, unit and rescaling, or take it from the request.
 
 - satisfied: false
 
@@ -52,7 +52,7 @@ A search of every non-test source under `packages/physics/src` finds no module-l
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`foldFacets.ts:22` (a bend ends at 60 degrees) and `readFoldOpening.ts:1` (an opening is read across at 270 degrees) are stated guesses with no finding in those files. Running out before rest is told (`settleLoose.ts:103`). The other paths were not all read, so integrity is unproven. Repair: audit every guess for a finding.
+The fold angles of `foldFacets.ts` and `readFoldOpening.ts` follow from how an angle is read and assume nothing of a request. Running out before rest is told (`settleLoose.ts`), a memory that does not fit the request in `unpackMemory.ts`, and a cut mesh that does not come from its rig in `listMatters.ts`. The other paths were not all read, so integrity is unproven. Repair: audit every guess for a finding.
 
 - satisfied: false
 

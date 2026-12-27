@@ -4,13 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { BIRD_BANDS } from "../../../internal/bird-geometry/BIRD_BANDS";
 import { BIRD_BUILD } from "../../../internal/bird-geometry/BIRD_BUILD";
 import { BIRD_COLORS } from "../../../internal/bird-geometry/BIRD_COLORS";
 import { BIRD_UNITS } from "../../../internal/bird-geometry/BIRD_UNITS";
 import { createBird } from "../../../internal/bird-geometry/createBird";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a pigeon for the bird flight and walk laws. */
 export namespace AutoMovieArchetypeBird {
@@ -63,7 +63,10 @@ export namespace AutoMovieArchetypeBird {
   export type Dimension = "length" | "span" | "mass";
 
   /** Source location, optional model id and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
+  export interface IParams
+    extends
+      Partial<Record<Dimension, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

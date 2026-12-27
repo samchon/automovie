@@ -39,13 +39,21 @@ export function drawBall(
     if (params[key] !== undefined) fixed[key] = params[key];
 
   const ranges: Bands = sport === undefined ? {} : BALL_BUILD_BANDS[sport];
-  const bounds: Limits = sport === undefined ? {} : (BALL_BUILD_RULES[sport] ?? {});
+  const bounds: Limits = sport === undefined
+    ? {}
+    : (BALL_BUILD_RULES[sport] ?? {});
   const { diameter, circumference, ...bands } = ranges;
   const { diameter: narrow, ...rules } = bounds;
-  const round = roundSize<Dimension>("diameter", "circumference", BALL_BUILD_UNITS, params, {
-    bands: { diameter, circumference },
-    limits: { diameter: narrow },
-  });
+  const round = roundSize<Dimension>(
+    "diameter",
+    "circumference",
+    BALL_BUILD_UNITS,
+    params,
+    {
+      bands: { diameter, circumference },
+      limits: { diameter: narrow },
+    },
+  );
   const disc: boolean = form.shape === "disc";
   const own: Dimension[] = ["diameter", "mass"];
   if (!disc) own.push("circumference");
@@ -64,7 +72,13 @@ export function drawBall(
   };
   // A thin shell states no wall, and a girth and a width state each other.
   for (const key of own)
-    if (key !== "circumference" && (key !== "diameter" || disc) && (key !== "wall" || fixed.wall !== undefined))
+    if (
+      key !== "circumference" &&
+      (key !== "diameter" ||
+      disc) &&
+      (key !== "wall" ||
+      fixed.wall !== undefined)
+    )
       limits[key] ??= authoredLimit(BALL_BUILD_UNITS[key], REASONS[key]);
   return {
     family: "ball",

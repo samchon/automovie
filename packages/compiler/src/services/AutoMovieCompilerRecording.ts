@@ -46,7 +46,8 @@ export namespace AutoMovieCompilerRecording {
       ...(definition.key === undefined ? {} : { key: definition.key }),
       ...(definition.identity === undefined ? {} : { identity: definition.identity }),
       ...(definition.equals === undefined ? {} : { equals: definition.equals }),
-      execute: (context, key) => definition.compute(context, key.input),
+      execute: (context, key, before) =>
+        definition.compute(context, key.input, before),
     });
     return (context, input) => fetch(context, { input });
   }

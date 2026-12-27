@@ -81,6 +81,18 @@ describe("readCubeLook", (): void => {
     assert.deepEqual(look.findings!.map(({ path }): string => path), ["DOMAIN"]);
   });
 
+  test("keeps the row and plane of a missing value after a decimal overflows", (): void => {
+    // Entry 16 is the middle red at the last green in the middle blue plane.
+    const text = ["LUT_3D_SIZE 3", ...Array<string>(16).fill("0 0 0"), "1e400 2 3"].join("\n");
+    const { lattice, findings } = readCubeLook(text, "picture");
+    assert.deepEqual(lattice!.values.slice(48, 51), [0.5, 1, 0.5]);
+    assert.deepEqual(lattice!.values.slice(-3), [1, 1, 1]);
+    assert.deepEqual(findings, [
+      { path: "line 18", reason: "A value is not three numbers. It leaves its colour as it is." },
+      { path: "LUT_3D", reason: "The table needs 27 lines of values, but 17 are there. The missing ones leave their colour as it is." },
+    ]);
+  });
+
   test("refuses a file without the usable size of a table", (): void => {
     assert.throws((): unknown => readCubeLook("TITLE empty", "picture"), /no usable LUT_1D_SIZE/);
     assert.throws((): unknown => readCubeLook("LUT_1D_SIZE 2.5\n0 0 0", "picture"), /line 1: .*integer/);

@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
 
-
 /** Test the triangles of a solid, and of a closed one whether they bound a volume. */
 export function checkMesh(
   report: Reading.IReadingReport,

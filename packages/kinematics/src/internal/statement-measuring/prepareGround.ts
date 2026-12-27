@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import { holdLines } from "../frame-reading/holdLines";
 import { massGroup } from "../frame-reading/massGroup";
 import { placeFrame } from "../frame-reading/placeFrame";
 import { readTracks } from "../frame-reading/readTracks";
@@ -22,6 +23,7 @@ import { askStatement } from "./askStatement";
 import { framesOfAsk } from "./framesOfAsk";
 import { holdingRelations } from "./holdingRelations";
 import { innerFrames } from "./innerFrames";
+import { prepareSolidReader } from "./prepareSolidReader";
 import { sweepBodies } from "./sweepBodies";
 
 /**
@@ -62,7 +64,8 @@ export function prepareGround(
     : [...readTracks(tracks, frames, second, side)];
   const masses = innerFrames(frames, "mass");
   const whole: Pick<IFrameScene, "bodies" | "relations"> = {
-    bodies: staging.bodies,
+    // The solids under a laid frame are prepared once for every pose that is tried.
+    bodies: holdLines(staging.bodies, innerFrames(frames, "projected")),
     relations: purpose === "solve" || masses.length > 0
       ? holdingRelations(staging, seconds, second, side)
       : [],
@@ -120,7 +123,15 @@ export function prepareGround(
       bodies: staging.bodies,
       relations: relationsAt.get(seconds[moment]!) ?? [],
     };
-    const { links, moves } = sweepBodies(then, pose, asked, null, false, null, precomputedMasses);
+    const { links, moves } = sweepBodies(
+      then,
+      pose,
+      asked,
+      null,
+      false,
+      null,
+      precomputedMasses,
+    );
     const own: AutoMovieKinematicsFrameReading.IKept[] = tracks.length === 0
       ? []
       : [...readTracks(tracks, asked, seconds[moment]!, side)];
@@ -165,6 +176,7 @@ export function prepareGround(
     }
     if (hasSolids && allUpperOnly) upperOnlySolids.add(number);
   }
+  let reader: ReturnType<typeof prepareSolidReader> | undefined;
   return {
     staging,
     second,
@@ -174,6 +186,12 @@ export function prepareGround(
     placing,
     kept,
     solids,
+    ...(solids && purpose === "solve"
+      ? { clearance: { solids, reader: () => {
+        reader ??= prepareSolidReader(solids);
+        return reader;
+      } } }
+      : {}),
     findings,
     masses: precomputedMasses,
     ...(upperOnlySolids.size === 0 ? {} : { upperOnlySolids }),

@@ -12,8 +12,16 @@ export interface IMechanismMove {
   readonly others: string;
 
   /** Where a place of the part goes, in the frame of the model. */
-  readonly place: (at: IAutoMovieVector3, leader: number, follower: number) => IAutoMovieVector3;
+  readonly place: (
+    at: IAutoMovieVector3,
+    leader: number,
+    follower: number,
+  ) => IAutoMovieVector3;
 
   /** Where a direction of the part turns. */
-  readonly along: (way: IAutoMovieVector3, leader: number, follower: number) => IAutoMovieVector3;
+  readonly along: (
+    way: IAutoMovieVector3,
+    leader: number,
+    follower: number,
+  ) => IAutoMovieVector3;
 }

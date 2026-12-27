@@ -1,16 +1,364 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPeriodicCubic,
-  AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
+  AutoMovieGeometrySolidVector as V,
   type IAutoMoviePeriodicCubic,
 } from "@automovie/geometry";
-import type { IAutoMovieHumanEar } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanEar,
+} from "@automovie/interface";
 
 import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import type { IHumanEar } from "./IHumanEar";
 import type { IHumanEarForm } from "./IHumanEarForm";
 import type { IHumanHead } from "./IHumanHead";
+
+/**
+ * Shape the auricle of one person's left ear by its length, its breadth and its
+ * protrusion. The auricle is a plate that swings out from the head as a door
+ * does: its breadth along the head and its protrusion at the tragion are the two
+ * sides of that angle, which closes towards the top and the lobe. On the plate the
+ * concha is a bowl with an upright wall, and the helix is a tube on the edge.
+ */
+export function shapeHumanEar(
+  { tragion, side }: Pick<IHumanHead, "tragion" | "side">,
+  { length, breadth, protrusion, plateThickness, helixWidth, lobuleLength, conchaLength, conchaBreadth, conchaDepth, scaphaWidth, antihelixWidth, attachmentDrop }: IAutoMovieHumanEar,
+  form: IHumanEarForm = HUMAN_EAR_FORM,
+  outline?: Line,
+  knots: number = 0,
+  report?: (note: IAutoMovieConstructionDiagnostic) => void,
+): IHumanEar {
+  const lines = (
+    { reach, height }: Readonly<Record<keyof ILines, IRing>>,
+  ): ILines =>
+    ({ reach: prepareRing(reach), height: prepareRing(height) });
+  const line = {
+    edge: {
+      reach: outline ?? prepareRing(form.edge.reach),
+      height: prepareRing(form.edge.height),
+    },
+    rim: lines(form.rim),
+    foot: lines(form.foot),
+    furrow: lines(form.furrow),
+    behind: {
+      reach: prepareRing(form.behind.reach),
+      depth: prepareRing(form.behind.depth),
+    },
+  };
+  const wide: number = AutoMovieGeometryMath.hypot(breadth, protrusion);
+  const [sin, cos]: [number, number] = [protrusion / wide, breadth / wide];
+  const lean: number = form.lean * Math.PI / 180;
+  const [leaning, upright]: [number, number] = [
+    AutoMovieGeometryMath.sin(lean),
+    AutoMovieGeometryMath.cos(lean),
+  ];
+  /** Swing the plate out by the sine and the cosine of its angle to the head. */
+  const swing = (
+    [back, up, out]: AutoMovieVector3Tuple,
+    [away, along]: readonly [number, number],
+  ): AutoMovieVector3Tuple => {
+    const [behind, left]: [number, number] = [
+      back * along - out * away,
+      back * away + out * along,
+    ];
+    return V.add(tragion, [
+      left,
+      up * upright - behind * leaning,
+      -up * leaning - behind * upright,
+    ]);
+  };
+  const flat: IHumanEar["flat"] = (point) => swing(point, [sin, cos]);
+  const ray = (turn: number): readonly [number, number] =>
+    [
+      wide / 2 * AutoMovieGeometryMath.sin(2 * Math.PI * turn),
+      -length / 2 * AutoMovieGeometryMath.cos(2 * Math.PI * turn),
+    ];
+
+  // The outline has the measured length and breadth, whatever its curve is.
+  const ends = (
+    ring: Line,
+    extra: number = 0,
+  ): readonly [low: number, high: number, far: number, crown: number] => {
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    let far: number = -Infinity;
+    let crown: number = 0;
+    for (const count of [PLACES, extra])
+      for (let i: number = 0; i < count; ++i) {
+        const turn: number = i / count;
+        const [back, up] = ray(turn);
+        const reach: number = ring(turn);
+        low = Math.min(low, reach * up);
+        if (reach * up > high) {
+          high = reach * up;
+          crown = turn;
+        }
+        far = Math.max(far, reach * back);
+      }
+    return [low, high, far, crown];
+  };
+  const [low, high, far, crown] = ends(line.edge.reach, outline ? knots : 0);
+  const tall: number = length / (high - low);
+  const middle: readonly [number, number] = [
+    form.middle * wide,
+    form.from * length - tall * low,
+  ];
+  const across: number = (form.breadth * wide - middle[0]) / far;
+  const requested = (turn: number): readonly [number, number] => {
+    const [back, up] = ray(turn);
+    const reach: number = line.edge.reach(turn);
+    return [middle[0] + reach * back * across, middle[1] + reach * up * tall];
+  };
+
+  // The protrusion is taken at the tragion. Towards both ends the plate turns back to the head, as far as brings its top to its own share of it.
+  const turnedBy = (
+    point: AutoMovieVector3Tuple,
+    share: number,
+  ): AutoMovieVector3Tuple => {
+    const end: number = Math.min(
+      1,
+      point[1] / ((point[1] > 0 ? 1 + form.from : form.from) * length),
+    );
+    const away: number = sin * (1 - share * end * end);
+    return swing(point, [away, Math.sqrt(1 - away * away)]);
+  };
+  const highest: AutoMovieVector3Tuple = [
+    ...requested(crown),
+    wide * line.edge.height(crown),
+  ];
+  const beyond = (share: number): number => {
+    const [left, up, ahead]: AutoMovieVector3Tuple = turnedBy(highest, share);
+    return left - side(up, ahead) - form.top * protrusion;
+  };
+  const turned: number = beyond(0) <= 0
+    ? 0
+    : beyond(1) >= 0
+      ? 1
+      : AutoMovieGeometryMath.bracketedRoot(beyond, 0, 1, CLOSE);
+  const place: IHumanEar["place"] = (point) => turnedBy(point, turned);
+
+  // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
+  const [bottom, top, wall] = ends(line.rim.reach);
+  // Normalizing an authored contour must not resize the independent bowl.
+  const [baseLow, baseHigh, baseFar] = outline
+    ? ends(prepareRing(form.edge.reach))
+    : [low, high, far];
+  const baseTall: number = length / (baseHigh - baseLow);
+  const bowl: number = conchaLength === undefined
+    ? baseTall
+    : conchaLength / (top - bottom);
+  const broad: number = conchaBreadth === undefined
+    ? (form.breadth * wide - middle[0]) / baseFar
+    : (conchaBreadth - middle[0]) / wall;
+  const notch: number = lobuleLength === undefined
+    ? middle[1] + baseTall * bottom
+    : form.from * length + lobuleLength;
+  const inner = (turn: number): readonly [number, number] => {
+    const [back, up] = ray(turn);
+    const reach: number = line.rim.reach(turn);
+    return [
+      middle[0] + reach * back * broad,
+      notch + (reach * up - bottom) * bowl,
+    ];
+  };
+  const deep: number = conchaDepth === undefined
+    ? 1
+    : conchaDepth / (wide * (line.rim.height(BACK) - line.foot.height(BACK)));
+  const sunk = (turn: number, height: number): number => {
+    const above: number = line.rim.height(turn);
+    return wide * (above + deep * (height - above));
+  };
+  // The furrow lies between the antihelix and the helix.
+  const tube: number = helixWidth ?? form.helix * wide;
+  const outer = !outline ? requested : (
+    turn: number,
+  ): readonly [number, number] => {
+    const target = requested(turn);
+    const rim = inner(turn);
+    const [x, y] = ray(turn);
+    const dx: number = x * across;
+    const dy: number = y * tall;
+    const span: number = AutoMovieGeometryMath.hypot(dx, dy);
+    const deficit: number = tube + ((rim[0] - target[0]) * dx + (rim[1] - target[1]) * dy) / span;
+    if (deficit <= 0) return target;
+    return [target[0] + deficit * dx / span, target[1] + deficit * dy / span];
+  };
+  const [[own], [end]] = [inner(BACK), outer(BACK)];
+  // The conchal rim and inner side of the helix bound the available strip.
+  // ESTIMATE: a missing width takes the remaining strip. With two widths
+  // the outer slope can start before the helix, even at the same midpoint.
+  const span: number = end - own;
+  const room: number = span - tube;
+  let furrow: number = 1;
+  let scapha: number | undefined;
+  if (antihelixWidth !== undefined || scaphaWidth !== undefined) {
+    const limit: number = span - BESIDE * tube;
+    // Keep the stated width first. The centre of the groove has to lie
+    // inside the turn of the helix even when there is room at the edge.
+    const ridge: number = antihelixWidth ??
+      Math.max(0, Math.min(room - scaphaWidth!, limit - scaphaWidth! / 2));
+    const groove: number = scaphaWidth ??
+      Math.max(0, Math.min(room - ridge, 2 * (limit - ridge)));
+    const centre: number = ridge + groove / 2;
+    const fit: number = Math.max(
+      0,
+      Math.min(1, room / (ridge + groove), limit / centre),
+    );
+    if (fit < 1 || !ridge || !groove) report?.({
+      node: "ear", contract: "antihelix and scapha between concha and helix",
+      detail: `The ${ridge} mm ridge and ${groove} mm groove fit at scale ${fit} in ${room} mm.`,
+    });
+    if (fit > 0 && ridge > 0 && groove > 0) {
+      furrow = fit * centre / (span * line.furrow.reach(BACK));
+      scapha = Math.min(1, fit * groove / 2 / (room - fit * centre));
+    }
+  }
+  const thickness: number = plateThickness ?? form.thickness * wide;
+  const between = (turn: number, share: number): readonly [number, number] => {
+    const [[a, b], [c, d]] = [inner(turn), outer(turn)];
+    return [a + share * (c - a), b + share * (d - b)];
+  };
+
+  /** Height of the furrow. The tail of the helix runs out over the lobule, which has no furrow before its edge. */
+  const lowest = (turn: number): number => {
+    const [edge, bottom]: readonly [number, number] = [
+      line.edge.height(turn),
+      line.furrow.height(turn),
+    ];
+    const share: number = U.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) *
+      U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
+    return wide * (edge + share * (Math.min(edge, bottom) - edge));
+  };
+
+  const head: IHumanEar["head"] = (back, up, apply = place) => {
+    let out: number = 0;
+    // A newly placed plate may meet the skull at a different angle. Use
+    // the preceding two samples to read the actual slope of that crossing.
+    // Keep the nearest sampled point if the secant does not converge.
+    if (apply !== place) {
+      let previous: number = 0;
+      let prior: number = 0;
+      let best: number = 0;
+      let least: number = Infinity;
+      // The initial sample is not a correction. Evaluate the last
+      // secant proposal too, just as for the untransformed plate.
+      for (let i: number = 0; i <= ROUNDS; ++i) {
+        const [left, height, ahead] = apply([back, up, out]);
+        const gap: number = side(height, ahead) - left;
+        if (Math.abs(gap) < least) {
+          least = Math.abs(gap);
+          best = out;
+        }
+        if (Math.abs(gap) < PLATE_GAP || i === ROUNDS) break;
+        const step: number = i && gap !== prior
+          ? gap * (previous - out) / (gap - prior)
+          : gap * cos;
+        previous = out;
+        prior = gap;
+        out += step;
+        if (out === previous) break;
+      }
+      if (least >= PLATE_GAP) report?.({
+        node: "ear", contract: "plate on the head",
+        detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm.`,
+      });
+      return best;
+    }
+    for (let i: number = 0; i <= ROUNDS; ++i) {
+      const [left, height, ahead] = apply([back, up, out]);
+      const gap: number = side(height, ahead) - left;
+      if (Math.abs(gap) < SEEN) return out;
+      if (i === ROUNDS) {
+        report?.({
+          node: "ear",
+          contract: "plate on the head",
+          detail: `The projection at (${back}, ${up}) mm misses the head by ${gap} mm.`,
+        });
+        break;
+      }
+      out += gap * cos;
+    }
+    return out;
+  };
+  // The crus starts on the rim in front and ends on the floor.
+  const [fromBack, fromUp]: readonly [number, number] = inner(form.crus.turn);
+  const [toBack, toUp]: readonly [number, number] = [
+    middle[0] + form.crus.back * wide,
+    middle[1] + form.crus.up * wide,
+  ];
+  const crus: IHumanEar["crus"] = (back, up) => {
+    const [x, y]: readonly [number, number] = [
+      toBack - fromBack,
+      toUp - fromUp,
+    ];
+    const share: number = Math.min(
+      1,
+      Math.max(0, ((back - fromBack) * x + (up - fromUp) * y) / (x * x + y * y)),
+    );
+    const off: number = AutoMovieGeometryMath.hypot(back - fromBack - share * x, up - fromUp - share * y) /
+      (form.crus.breadth *
+      wide);
+    // It sinks into the floor on its way, so it has no end there.
+    return deep *
+      form.crus.height *
+      wide *
+      (1 -
+      U.smoothstepBetween(0, 1, share)) *
+      AutoMovieGeometryMath.exp(-(off * off));
+  };
+  /** The front edge comes free where the measured attachment ends. */
+  const freeAt = (drop: number): number => {
+    const above = (turn: number): number => outer(turn)[1] - (form.from +
+      1) * length +
+      drop;
+    const turns: number[] = Array.from(
+      { length: PLACES },
+      (_, i) => 0.5 + i / PLACES / 2,
+    );
+    const under: number = turns.findIndex((turn) => above(turn) < 0);
+    return under < 0
+      ? form.root.helix
+      : under === 0
+        ? turns[0]!
+        : AutoMovieGeometryMath.bracketedRoot(
+            above,
+            turns[under - 1]!,
+            turns[under]!,
+            EXACT,
+          );
+  };
+  const free: number = attachmentDrop === undefined
+    ? form.root.helix
+    : freeAt(attachmentDrop);
+  return {
+    crus,
+    middle: [...middle, sunk(0, form.floor)],
+    foot: (turn) => {
+      const [back, up] = inner(turn);
+      const share: number = line.foot.reach(turn);
+      return [middle[0] + share * (back - middle[0]), middle[1] + share * (up - middle[1]), sunk(turn, line.foot.height(turn))];
+    },
+    rim: (turn) => [...inner(turn), wide * line.rim.height(turn)],
+    ...(scapha !== undefined && { scapha }),
+    furrow: (turn) => {
+      // The furrow ends before the helix, which rises from it.
+      const [[a, b], [c, d]] = [inner(turn), outer(turn)];
+      const most: number = Math.max(0, 1 - BESIDE * tube / AutoMovieGeometryMath.hypot(c - a, d - b));
+      const share: number = Math.min(most, furrow * line.furrow.reach(turn));
+      return [a + share * (c - a), b + share * (d - b), lowest(turn)];
+    },
+    edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
+    ...(outline && { requestedEdge: requested }),
+    behind: (turn) => [...between(turn, line.behind.reach(turn)), wide * line.furrow.height(turn) - thickness * line.behind.depth(turn)],
+    rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.free + 0.5),
+    wide, helix: tube,
+    narrow: form.narrow,
+    head, place, flat,
+  };
+}
 
 /** A closed line round the ear. */
 interface IRing {
@@ -28,203 +376,34 @@ interface ILines {
   readonly reach: Line;
   readonly height: Line;
 }
-
 /** Turns at which a line's ends are looked for. */
 const PLACES: number = 120;
+/** Share of a turn to which the end of the attachment is found, far below a thousandth of a millimetre of the edge. */
+const EXACT: number = 1e-6;
+/** Share of its swing to which the plate is turned back, a hundredth of a millimetre at its top. */
+const CLOSE: number = 1e-3;
 /** Rounds in which the skin of the head is found along the way out of the plate. */
 const ROUNDS: number = 10;
+/** Step in millimetres under which another round moves nothing that is seen. */
+const SEEN: number = 1e-3;
+/** A transformed plate must meet the head to the precision of its other projections, in millimetres. */
+const PLATE_GAP: number = 1e-9;
 /** Way from the edge to the furrow in breadths of the helix, at least. */
 const BESIDE: number = 1.6;
+
 /** Turn of the back of the ear, where breadths of its lines are measured. */
 const BACK: number = 0.25;
 
-/**
- * Shape the auricle of one person's left ear by its length, its breadth and its
- * protrusion. The auricle is a plate that swings out from the head as a door
- * does: its breadth along the head and its protrusion are the two sides of that
- * angle. On the plate the concha is a bowl with an upright wall, and the helix
- * is a tube on the edge.
- */
-export function shapeHumanEar(
-  { tragion, side }: Pick<IHumanHead, "tragion" | "side">,
-  { length, breadth, protrusion, plateThickness, helixWidth, lobuleLength, conchaLength, conchaBreadth, conchaDepth, scaphaWidth, antihelixWidth, attachmentDrop }: IAutoMovieHumanEar,
-  form: IHumanEarForm = HUMAN_EAR_FORM,
-  outline?: Line,
-  knots: number = 0,
-): IHumanEar {
-  const lines = ({ reach, height }: Readonly<Record<keyof ILines, IRing>>): ILines =>
-    ({ reach: prepareRing(reach), height: prepareRing(height) });
-  const line = {
-    edge: { reach: outline ?? prepareRing(form.edge.reach), height: prepareRing(form.edge.height) },
-    rim: lines(form.rim),
-    foot: lines(form.foot),
-    furrow: lines(form.furrow),
-    behind: { reach: prepareRing(form.behind.reach), depth: prepareRing(form.behind.depth) },
-  };
-  const wide: number = Math.hypot(breadth, protrusion);
-  const [sin, cos]: [number, number] = [protrusion / wide, breadth / wide];
-  const lean: number = form.lean * Math.PI / 180;
-  const place: IHumanEar["place"] = ([back, up, out]) => {
-    const [behind, left]: [number, number] = [back * cos - out * sin, back * sin + out * cos];
-    return V.add(tragion, [left, up * Math.cos(lean) - behind * Math.sin(lean), -up * Math.sin(lean) - behind * Math.cos(lean)]);
-  };
-  const ray = (turn: number): readonly [number, number] =>
-    [wide / 2 * Math.sin(2 * Math.PI * turn), -length / 2 * Math.cos(2 * Math.PI * turn)];
-
-  // The outline has the measured length and breadth, whatever its curve is.
-  const ends = (ring: Line, extra: number = 0): readonly [low: number, high: number, far: number] => {
-    let low: number = Infinity;
-    let high: number = -Infinity;
-    let far: number = -Infinity;
-    for (const count of [PLACES, extra])
-      for (let i: number = 0; i < count; ++i) {
-        const turn: number = i / count;
-        const [back, up] = ray(turn);
-        const reach: number = ring(turn);
-        low = Math.min(low, reach * up);
-        high = Math.max(high, reach * up);
-        far = Math.max(far, reach * back);
-      }
-    return [low, high, far];
-  };
-  const [low, high, far] = ends(line.edge.reach, outline ? knots : 0);
-  const tall: number = length / (high - low);
-  const middle: readonly [number, number] = [form.middle * wide, form.from * length - tall * low];
-  const across: number = (form.breadth * wide - middle[0]) / far;
-  const requested = (turn: number): readonly [number, number] => {
-    const [back, up] = ray(turn);
-    const reach: number = line.edge.reach(turn);
-    return [middle[0] + reach * back * across, middle[1] + reach * up * tall];
-  };
-
-  // The concha has its own measures where they were taken. The intertragic notch is its lowest place.
-  const [bottom, top, wall] = ends(line.rim.reach);
-  // Normalizing an authored contour must not resize the independent bowl.
-  const [baseLow, baseHigh, baseFar] = outline ? ends(prepareRing(form.edge.reach)) : [low, high, far];
-  const baseTall: number = length / (baseHigh - baseLow);
-  const upright: number = conchaLength === undefined ? baseTall : conchaLength / (top - bottom);
-  const broad: number = conchaBreadth === undefined
-    ? (form.breadth * wide - middle[0]) / baseFar
-    : (conchaBreadth - middle[0]) / wall;
-  const notch: number = lobuleLength === undefined ? middle[1] + baseTall * bottom : form.from * length + lobuleLength;
-  const inner = (turn: number): readonly [number, number] => {
-    const [back, up] = ray(turn);
-    const reach: number = line.rim.reach(turn);
-    return [middle[0] + reach * back * broad, notch + (reach * up - bottom) * upright];
-  };
-  const deep: number = conchaDepth === undefined ? 1 : conchaDepth / (wide * (line.rim.height(BACK) - line.foot.height(BACK)));
-  const sunk = (turn: number, height: number): number => {
-    const above: number = line.rim.height(turn);
-    return wide * (above + deep * (height - above));
-  };
-  // The furrow lies between the antihelix and the helix.
-  const tube: number = helixWidth ?? form.helix * wide;
-  const outer = !outline ? requested : (turn: number): readonly [number, number] => {
-    const target = requested(turn);
-    const rim = inner(turn);
-    const [x, y] = ray(turn);
-    const dx: number = x * across;
-    const dy: number = y * tall;
-    const span: number = AutoMovieGeometryMath.hypot(dx, dy);
-    const deficit: number = tube + ((rim[0] - target[0]) * dx + (rim[1] - target[1]) * dy) / span;
-    if (deficit <= 0) return target;
-    return [target[0] + deficit * dx / span, target[1] + deficit * dy / span];
-  };
-  const [[own], [end]] = [inner(BACK), outer(BACK)];
-  const furrow: number = antihelixWidth === undefined || scaphaWidth === undefined ? 1
-    : (antihelixWidth + scaphaWidth / 2) / ((end - own) * line.furrow.reach(BACK));
-  const thickness: number = plateThickness ?? form.thickness * wide;
-  const between = (turn: number, share: number): readonly [number, number] => {
-    const [[a, b], [c, d]] = [inner(turn), outer(turn)];
-    return [a + share * (c - a), b + share * (d - b)];
-  };
-
-  /** Height of the furrow. The tail of the helix runs out over the lobule, which has no furrow before its edge. */
-  const lowest = (turn: number): number => {
-    const [edge, bottom]: readonly [number, number] = [line.edge.height(turn), line.furrow.height(turn)];
-    const share: number = U.smoothstepBetween(0, 1, (turn - form.tail.turn) / form.tail.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5);
-    return wide * (edge + share * (Math.min(edge, bottom) - edge));
-  };
-
-  const head: IHumanEar["head"] = (back, up, apply = place) => {
-    let out: number = 0;
-    // A newly placed plate may meet the skull at a different angle. Use
-    // the preceding two samples to read the actual slope of that crossing.
-    // Keep the nearest sampled point if the secant does not converge.
-    if (apply !== place) {
-      let previous: number = 0;
-      let prior: number = 0;
-      let best: number = 0;
-      let least: number = Infinity;
-      for (let i: number = 0; i < ROUNDS; ++i) {
-        const [left, height, ahead] = apply([back, up, out]);
-        const gap: number = side(height, ahead) - left;
-        if (Math.abs(gap) < least) {
-          least = Math.abs(gap);
-          best = out;
-        }
-        if (gap === 0) break;
-        const step: number = i && gap !== prior
-          ? gap * (previous - out) / (gap - prior)
-          : gap * cos;
-        previous = out;
-        prior = gap;
-        out += step;
-        // Detect overflow of the secant step before projecting another point.
-        if (out !== previous && Math.abs(out) < Infinity) continue;
-        break;
-      }
-      return best;
-    }
-    for (let i: number = 0; i < ROUNDS; ++i) {
-      const [left, height, ahead] = apply([back, up, out]);
-      out += (side(height, ahead) - left) * cos;
-    }
-    return out;
-  };
-  // The crus starts on the rim in front and ends on the floor.
-  const [fromBack, fromUp]: readonly [number, number] = inner(form.crus.turn);
-  const [toBack, toUp]: readonly [number, number] = [middle[0] + form.crus.back * wide, middle[1] + form.crus.up * wide];
-  const crus: IHumanEar["crus"] = (back, up) => {
-    const [x, y]: readonly [number, number] = [toBack - fromBack, toUp - fromUp];
-    const share: number = Math.min(1, Math.max(0, ((back - fromBack) * x + (up - fromUp) * y) / (x * x + y * y)));
-    const off: number = Math.hypot(back - fromBack - share * x, up - fromUp - share * y) / (form.crus.breadth * wide);
-    // It sinks into the floor on its way, so it has no end there.
-    return deep * form.crus.height * wide * (1 - U.smoothstepBetween(0, 1, share)) * Math.exp(-(off * off));
-  };
-  /** The front edge comes free where the measured attachment ends. */
-  const free: number = attachmentDrop === undefined ? form.root.helix
-    : Array.from({ length: PLACES }, (_, i) => 0.5 + i / PLACES / 2).find((turn) => outer(turn)[1] < (form.from + 1) * length - attachmentDrop) ?? form.root.helix;
-  return {
-    crus,
-    middle: [...middle, sunk(0, form.floor)],
-    foot: (turn) => {
-      const [back, up] = inner(turn);
-      const share: number = line.foot.reach(turn);
-      return [middle[0] + share * (back - middle[0]), middle[1] + share * (up - middle[1]), sunk(turn, line.foot.height(turn))];
-    },
-    rim: (turn) => [...inner(turn), wide * line.rim.height(turn)],
-    furrow: (turn) => {
-      // The furrow ends before the helix, which rises from it.
-      const [[a, b], [c, d]] = [inner(turn), outer(turn)];
-      const most: number = Math.max(0, 1 - BESIDE * tube / Math.hypot(c - a, d - b));
-      return [...between(turn, Math.min(most, furrow * line.furrow.reach(turn))), lowest(turn)];
-    },
-    edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
-    ...(outline && { requestedEdge: requested }),
-    behind: (turn) => [...between(turn, line.behind.reach(turn)), wide * line.furrow.height(turn) - thickness * line.behind.depth(turn)],
-    rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5),
-    wide, helix: tube,
-    narrow: form.narrow,
-    head, place,
-  };
-}
-
 /** Take a closed line of the form as its value at a turn. */
 function prepareRing({ places, swellings }: IRing): Line {
-  const curve: IAutoMoviePeriodicCubic.IPrepared = AutoMovieGeometryPeriodicCubic.create(places);
-  return (turn) => Object.values(swellings ?? {}).reduce((sum, { at, height, wide }) => {
-    const away: number = turn - at - Math.round(turn - at);
-    return sum + height * Math.exp(-((away / wide) ** 2));
-  }, curve.at(2 * Math.PI * turn));
+  const curve: IAutoMoviePeriodicCubic.IPrepared = AutoMovieGeometryPeriodicCubic.create(
+    places,
+  );
+  return (turn) => Object.values(swellings ?? {}).reduce(
+    (sum, { at, height, wide }) => {
+      const away: number = turn - at - Math.round(turn - at);
+      return sum + height * AutoMovieGeometryMath.exp(-away * away / (wide * wide));
+    },
+    curve.at(2 * Math.PI * turn),
+  );
 }

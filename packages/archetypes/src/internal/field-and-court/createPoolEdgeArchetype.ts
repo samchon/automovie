@@ -11,8 +11,6 @@ import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
 import { declarePoolEdge } from "./declarePoolEdge";
 
-type Dimension = AutoMovieArchetypePoolEdge.Dimension;
-
 /** Declare a pool's deck edge, with a starting platform on it where it has one. */
 export function createPoolEdgeArchetype(
   params: AutoMovieArchetypePoolEdge.IParams,
@@ -77,3 +75,5 @@ export function createPoolEdgeArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypePoolEdge.Dimension;

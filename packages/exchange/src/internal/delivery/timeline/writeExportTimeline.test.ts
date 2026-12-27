@@ -479,6 +479,16 @@ describe("AutoMovieExport.timeline", (): void => {
         { markers: [marker(1, 30, 36), marker(0, 40, 40)] },
       ),
     );
+    for (const count of [8, 16]) {
+      let reads = 0;
+      const markers = Array.from({ length: count }, (_, i) => ({
+        ...marker(1, 30, 36), id: String(i), get entry() { ++reads; return 1; },
+      }));
+      const many = write(propsOf(plays, { type: "shots", shots: { a: take(24), b: take(72) } }, { markers }));
+      assert.deepEqual(many.video[1].markers.map((m: { metadata: { automovie: { marker: string } } }) =>
+        m.metadata.automovie.marker), markers.map(({ id }) => id));
+      assert.ok(reads <= 2 * count);
+    }
     const [mark] = video[1].markers;
     // Six frames into a clip that starts at media frame 24.
     assert.deepEqual(rangeOf(mark.marked_range), [30, 24, 6, 24]);

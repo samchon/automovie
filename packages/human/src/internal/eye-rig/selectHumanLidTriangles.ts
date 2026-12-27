@@ -21,7 +21,9 @@ export function selectHumanLidTriangles(
   )
     return indices;
   const touched: ReadonlySet<number> = new Set(
-    sides.flatMap(({ vertices }: IHumanLidRig.ISide): readonly number[] => vertices),
+    sides.flatMap(
+      ({ vertices }: IHumanLidRig.ISide): readonly number[] => vertices,
+    ),
   );
   const triangles: number[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {

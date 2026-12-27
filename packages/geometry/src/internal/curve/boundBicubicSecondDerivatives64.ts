@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
-
 import { add as add64 } from "./engineCurveMath64/add";
 import { scale as scale64 } from "./engineCurveMath64/scale";
 import { sub as sub64 } from "./engineCurveMath64/sub";

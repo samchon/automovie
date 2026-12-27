@@ -4,12 +4,14 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { findStatement } from "../../internal/test/staging/findStatement";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -70,6 +72,67 @@ const CART: IAutoMovieRig = {
 const GROUND = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
 describe("Bodies that travel, follow and are towed", (): void => {
+  test("each tread ends with its own act, even if the last mark or a named instant sets the end", () => {
+    const rolls = { on: onPart("ground", "top"), treads: [onPart("cart", "roll"), onPart("trailer", "roll")] };
+    const start = { id: "trip", from: STAGE_START, until: at("stop") };
+    const frame = onPart("cart");
+    const leader = onPart("leader");
+    const members: AutoMovieMotionTravel.IFollow["members"] = [{ frame, later: 0, aside: { x: 0 }, rolls }];
+    for (const lasts of [null, 1.5, at("signal")]) {
+      const travel = AutoMovieMotionTravel.go({
+        ...start, frame, body: "cart", marks: [{ at: 0 }, { at: 1, z: 1 }], faces: "keyed",
+        rolls, lasts: typeof lasts === "number" ? lasts : null,
+      });
+      const follow = AutoMovieMotionTravel.follow({ ...start, leader, members, lasts });
+      const tow = AutoMovieMotionTravel.tow({ ...start, by: leader, at: frame, rolls, lasts });
+      for (const group of [travel, follow, tow]) {
+        assert.deepEqual(findStatement(group, "way", "group").until, at("../../stop"));
+        for (const index of [0, 1]) {
+          const path = `way/rolls0-${index}`;
+          const relation = findStatement(group, path + "/way/rolls", "relation");
+          assert.ok(relation.during.type === "interval");
+          if (group !== travel && lasts === null) assert.equal(relation.during.to, null);
+          else {
+            assert.deepEqual(relation.during.to, at("../end"));
+            const end = findStatement(group, path + "/end", "instant");
+            assert.deepEqual(end.bounds?.[1], { after: at("../../end"), least: 0, most: 0 });
+          }
+        }
+      }
+    }
+  });
+
+  test.each([
+    { lasts: 0.5, cancel: 0.75 },
+    { lasts: 0.75, cancel: 0.5 },
+    { lasts: null, cancel: 0.5 },
+  ])("a rolling tow releases the cart for a lift (lasts $lasts, cancellation $cancel)", ({ lasts, cancel }) => {
+    const cart = onPart("cart");
+    const played = playActs({
+      gravity: 0, seconds: 1.5,
+      bodies: [GROUND, { id: "cart", rig: CART, start: {
+        in: { type: "world" }, place: { position: { x: 0, y: 0.1, z: 0 }, rotation: STILL },
+      } }],
+      statements: [
+        AutoMovieMotionTravel.tow({
+          id: "tow", from: STAGE_START, lasts: lasts === null ? null : at("start", lasts), until: at("start", cancel),
+          by: worldAt({ x: 0, y: 0.1, z: 0 }), at: cart,
+          rolls: { on: onPart("ground", "top"), treads: [onPart("cart", "roll")] },
+        }),
+        AutoMovieMotionContact.hold({
+          id: "lift", from: at("start", 0.5), arrives: at("start", 1), lasts: null,
+          a: worldAt({ x: 0, y: 0.4, z: 0 }), b: cart, stance: UNSTATED,
+        }),
+      ],
+    });
+    const tread = played.motion.relations.findIndex(({ statement }) => statement.path.at(-1) === "rolls");
+    assert.ok(tread >= 0);
+    assertNear(played.motion.relations[tread]!.interval.end, 0.5, "first of end and cancellation", 1e-9);
+    assert.ok(played.reader.read({ second: 0.5, side: "left" }).relations.includes(tread));
+    assert.ok(!played.reader.read({ second: 0.5, side: "right" }).relations.includes(tread));
+    assertNear(played.frame("cart", null, 1.25).position.y, 0.4, "lifted after the tow");
+  });
+
   test("go moves along marks with tolerance, lasts: null, turns, keyed joints, beating waves, and reports an impossible way", (): void => {
     const played = playActs({
       seconds: 2.2,
@@ -80,7 +143,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
         marks: [{ at: 0 }, { at: 1, z: 1 }, { at: 2, z: 2 }],
         faces: "along",
         tolerance: { distance: 0.01, angle: 1 },
-        turns: [{ joint: { of: "rotor" }, rate: 90 }],
+        turns: [{ joint: { of: "rotor" }, rate: 90, ramp: 0.5 }],
         keys: [{ joint: { of: "flap" }, pace: { type: "eased" }, values: [[0, 0], [1, 30], [2, 0]] }],
         beats: [{ joints: [{ of: "wingA", size: 20 }, { of: "wingB", size: 20 }], period: 0.4, trails: 0.1, ahead: 0.25, ramp: 0.1, from: 0.2, to: 1.8 }],
         lasts: null,
@@ -88,7 +151,10 @@ describe("Bodies that travel, follow and are towed", (): void => {
     });
     assertNear(played.second("flies/end"), 2, "lasts: null ends at last mark");
     assertNear(distanceOf(played.frame("craft", null, 2).position, { x: 0, y: 1, z: 2 }), 0, "arrives at final mark", 0.011);
-    assertNear(played.value("craft", "rotor", 2), 180, "rotor turned at rate", 1.5);
+    // Half of each ramp is lost on 2 s at 90 degrees per second, and at full speed there is none to lose.
+    assertNear(played.value("craft", "rotor", 2), 135, "rotor turned and came to rest", 1.5);
+    assertNear(played.value("craft", "rotor", 1.4) - played.value("craft", "rotor", 0.6), 72, "rotor at its rate", 1.5);
+    assertNear(played.value("craft", "rotor", 2.2), 135, "rotor stays at rest", 1.5);
     assertNear(played.value("craft", "flap", 1), 30, "keyed flap reached peak", 1);
     // With trails = 0.1 s (quarter period of 0.4 s) and ahead = 0.25, wingA and wingB are shifted in phase inside [0.2, 1.8].
     assert.ok(Math.abs(played.value("craft", "wingA", 0.5) - played.value("craft", "wingB", 0.5)) > 5, "trails offsets wing beats");
@@ -134,6 +200,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
       ],
     });
     assertNear(played.second("follows/end"), 1.5, "finite lasts end");
+    assertNear(played.second("follows/way/rolls1-0/end"), played.second("follows/end"), "rolling ends with following");
     assertNear(played.frame("wingman", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "later: 0 tracks leader", 0.06);
     assertNear(played.frame("cart", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "rolling cart tracks leader", 0.01);
     assert.ok(Math.abs(played.value("cart", "axle", 1.2)) > 100, "rolling wheel axle turned along ground");

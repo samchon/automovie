@@ -14,6 +14,8 @@ export interface IHumanMouth {
   /** Breadth of the skin round the red that belongs to the lips. They go under the skin of the head from `lap` on. */
   readonly breadth: number;
   readonly lap: number;
+  /** Nearer to the red than this the skin of the head goes under the lips. Between both the two are one skin. */
+  readonly under: number;
   /** Front of the line in which the lips meet. */
   contact(side: number): readonly [up: number, ahead: number];
   readonly slit: IHumanMouth.ISlit;

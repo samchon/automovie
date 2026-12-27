@@ -69,7 +69,10 @@ export function modelMaterials(
     : rigProperty(
         report,
         ["outcome", "rolling"],
-        AutoMoviePhysicsRollingResistance.leverArm({ coefficient: share, radius }),
+        AutoMoviePhysicsRollingResistance.leverArm({
+          coefficient: share,
+          radius,
+        }),
       );
   const stated: Set<string> = new Set();
   return [...ids].map((id): IAutoMovieRigMaterial => {

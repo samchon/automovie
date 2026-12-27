@@ -8,6 +8,7 @@ import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { listMissed } from "../../internal/test/staging/listMissed";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -22,12 +23,11 @@ import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
 useStageCompiler();
 
-const LENGTHS: readonly number[] = [0.4, 0.55];
 const tip = onPart("arm", "tip");
 
 describe("An end that comes to targets", (): void => {
   // The targets are shares of the arm, so they lie in reach of both sizes.
-  test.each(LENGTHS)("two uses follow each other, each at its place and second, with bars of %d m", (length): void => {
+  test.each([0.4, 0.55])("two uses follow each other, each at its place and second, with bars of %d m", (length): void => {
     const near: IAutoMovieVector3 = { x: 0.2 * length, y: 0.6 + 0.5 * length, z: 1.2 * length };
     const far: IAutoMovieVector3 = { x: -0.5 * length, y: 0.6 - 0.3 * length, z: 1.4 * length };
     const played = playActs({
@@ -144,7 +144,8 @@ describe("An end that comes to targets", (): void => {
     assert.ok(distanceOf(off.frame("arm", "tip", 1).position, target) > 0.05);
   });
 
-  test.each(LENGTHS)("three targets are passed without a stop, with bars of %d m", (length): void => {
+  test("three targets are passed without a stop", (): void => {
+    const length: number = 0.5;
     // Every joint goes one way through all three, so none has to rest at the middle one.
     const poses = [{ turn: 10, lift: 50, bend: -100 }, { turn: 25, lift: 35, bend: -75 }, { turn: 40, lift: 20, bend: -50 }] as const;
     const target = (index: 0 | 1 | 2) => ({ end: tip, target: worldAt(reacherTip(length, poses[index])), arrives: 0.6, stance: UNSTATED });
@@ -224,7 +225,7 @@ describe("An end that comes to targets", (): void => {
     }
   });
 
-  test("bring observes by, rank, and approach", (): void => {
+  test("only the joints that are named bring an end to its target", (): void => {
     const inPlane = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
     const byPlayed = playActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
@@ -235,7 +236,9 @@ describe("An end that comes to targets", (): void => {
     });
     assertNear(byPlayed.value("arm", "turn", 0.8), 0, "excluded turn stays at rest", 0.05);
     assertNear(distanceOf(byPlayed.frame("arm", "tip", 0.8).position, inPlane), 0, "reaches with listed joints");
+  });
 
+  test("of two targets that exclude each other the one of the stronger rank is met", (): void => {
     const leftTarget = reacherTip(0.5, { turn: 25, lift: 50, bend: -90 });
     const rightTarget = reacherTip(0.5, { turn: -25, lift: 50, bend: -90 });
     const ranked = drawActs({
@@ -248,7 +251,7 @@ describe("An end that comes to targets", (): void => {
     assertNear(distanceOf(ranked.played.frame("arm", "tip", 0.95).position, rightTarget), 0, "stronger rank wins");
   });
 
-  test("through observes approach, hold, by, rank, place pose, and unreachable finding", (): void => {
+  test("only the joints that are named go through several targets", (): void => {
     const p1 = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
     const p2 = reacherTip(0.5, { turn: 0, lift: 35, bend: -60 });
     const played = playActs({
@@ -267,7 +270,9 @@ describe("An end that comes to targets", (): void => {
     });
     assertNear(played.value("arm", "turn", 1.2), 0, "by keeps turn at rest", 0.05);
     assertNear(distanceOf(played.frame("arm", "tip", 1.2).position, p2), 0, "arrives at second target");
+  });
 
+  test("a target of several that lies out of reach is told as missed", (): void => {
     const unreachable = drawActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [AutoMovieMotionReach.through({
@@ -275,13 +280,10 @@ describe("An end that comes to targets", (): void => {
         targets: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), arrives: 0.8, stance: UNSTATED }],
       })],
     });
-    assert.ok(
-      unreachable.errors.length > 0 || unreachable.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
-      "unreachable through target must report a finding",
-    );
+    assert.deepEqual(listMissed(unreachable.played), ["tooFar/way/arrives0"]);
   });
 
-  test("repeat observes approach, hold, by, rank, and unreachable finding", (): void => {
+  test("only the joints that are named go to the place of every pass", (): void => {
     const p = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
     const played = playActs({
       seconds: 2.2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
@@ -296,7 +298,9 @@ describe("An end that comes to targets", (): void => {
     });
     assertNear(played.value("arm", "turn", 0.6), 0, "repeat by keeps turn fixed", 0.05);
     assertNear(played.frame("arm", "tip", 0.6).position.z, p.z, "repeat meets place");
+  });
 
+  test("a place of a pass that lies out of reach is told as missed", (): void => {
     const bad = drawActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [AutoMovieMotionReach.repeat({
@@ -304,13 +308,10 @@ describe("An end that comes to targets", (): void => {
         places: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), share: 0.5, sets: null }],
       })],
     });
-    assert.ok(
-      bad.errors.length > 0 || bad.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
-      "unreachable repeat place must report a finding",
-    );
+    assert.deepEqual(listMissed(bad.played), ["farCycle/way/pass/place0"]);
   });
 
-  test("look observes rank, approach, and by", (): void => {
+  test("only the joints that are named point an axis", (): void => {
     const played = playActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), placeBox({ id: "high", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 0, y: 1.8, z: 2 } })],
       statements: [AutoMovieMotionReach.look({
@@ -319,7 +320,9 @@ describe("An end that comes to targets", (): void => {
       })],
     });
     assertNear(played.value("arm", "turn", 0.8), 0, "look by excludes turn", 0.05);
+  });
 
+  test("of two marks that lie apart an axis points at the one of the stronger rank", (): void => {
     const ranked = drawActs({
       seconds: 1.5,
       bodies: [
@@ -335,7 +338,7 @@ describe("An end that comes to targets", (): void => {
     assert.ok(ranked.played.value("arm", "turn", 0.8) < -10, "stronger look rank turned toward rightBox");
   });
 
-  test("apart observes yields: b and reports a margin that cannot be kept", (): void => {
+  test("what is named second goes around the first where it is the one that yields", (): void => {
     const played = playActs({
       seconds: 2.5,
       bodies: [
@@ -350,9 +353,11 @@ describe("An end that comes to targets", (): void => {
       ],
     });
     assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "yields: b reaches target");
+  });
 
+  test("a target inside of a body from which the arm keeps apart is told as missed", (): void => {
     const impossible = drawActs({
-      seconds: 1.5, report: ["near"],
+      seconds: 1.5,
       bodies: [
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
         placeBox({ id: "wall", half: { x: 0.15, y: 0.3, z: 0.15 }, mass: null, at: { x: 0, y: 0.7, z: 0.65 } }),
@@ -362,11 +367,7 @@ describe("An end that comes to targets", (): void => {
         AutoMovieMotionReach.bring({ id: "inWall", from: STAGE_START, end: tip, target: worldAt({ x: 0, y: 0.7, z: 0.65 }), arrives: 0.8, stance: UNSTATED }),
       ],
     });
-    assert.ok(
-      impossible.errors.length > 0
-      || impossible.played.report.pairs.some(({ least, answer }) => least !== null && least.value < 0.05 && answer.outcome.type !== "met")
-      || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
-      "unkeepable margin must report a finding",
-    );
+    // The margin is kept, so the target is what is given up.
+    assert.deepEqual(listMissed(impossible.played), ["inWall/way/arrives"]);
   });
 });

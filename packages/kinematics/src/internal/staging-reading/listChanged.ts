@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedPart,
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
@@ -11,12 +12,16 @@ import { additionSides } from "../solve-order/additionSides";
  * List the bodies whose movement a statement states, moves or pushes, each once and rising.
  *
  * What it only reads is not among them: the target of a goal, what the law of an addition
- * follows, and everything that a condition or an event asks about.
+ * follows, and everything that a condition or an event asks about. Neither is a fixed body on
+ * which it only holds another one, because that leads and stays where it is.
+ *
+ * @param loose Numbers of the bodies whose loose parts it reads. These move also on a fixed body.
  */
 export function listChanged(
   staging: IAutoMovieResolvedStaging,
   statement: number,
   { ends, may, unknowns }: Pick<IAutoMovieResolvedReads.IStatement, "ends" | "may" | "unknowns">,
+  loose: ReadonlySet<number>,
 ): Int32Array {
   return Int32Array.from(new Set<number>(list())).sort(
     (a: number, b: number): number => a - b,
@@ -46,9 +51,35 @@ export function listChanged(
       case "meeting":
       case "path":
       case "relation":
-        if (may.length > 0) return may.map(({ body }): number => body);
-        return unknowns.map(({ body }): number => body)
-          .filter((body: number): boolean => ends.some((end): boolean => end.target && end.body === body) === false);
+        return led(one, may.length > 0 ? may : unknowns.filter(
+          ({ body }): boolean => ends.some((end): boolean => end.target && end.body === body) === false,
+        )).map(({ body }): number => body);
     }
+  }
+
+  /** Without those that stay, unless it says itself who leads or nothing else is there to give way. */
+  function led(
+    { statement: { type }, statement: own }: IAutoMovieResolvedStatement,
+    all: readonly IAutoMovieResolvedPart.IUnknown[],
+  ): readonly IAutoMovieResolvedPart.IUnknown[] {
+    if (
+      (type !== "relation" &&
+      type !== "meeting") ||
+      ("lead" in own &&
+      own.lead !== undefined)
+    )
+      return all;
+    const moving: readonly IAutoMovieResolvedPart.IUnknown[] = all.filter((
+      { body, coordinates },
+    ): boolean => {
+      const { fixed, rig } = staging.bodies[body]!;
+      return !fixed || loose.has(body) || coordinates.some((
+        number: number,
+      ): boolean => {
+        const { least, most } = rig.coordinates[number]!;
+        return least !== most;
+      });
+    });
+    return moving.length > 0 ? moving : all;
   }
 }

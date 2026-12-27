@@ -151,6 +151,7 @@ describe("trimPageArchives", () => {
       assert.deepEqual(names(trim), [old]);
       assert.equal(trim.leftovers, 1);
       assert.equal(trim.freed, 107);
+      assert.equal(trim.kept, 100 + fs.statSync(skin).size);
       assert.deepEqual(
         [old, late, skin, foreign, ended, young].map((file) => fs.existsSync(file)),
         [false, true, true, true, false, true],
@@ -160,7 +161,7 @@ describe("trimPageArchives", () => {
 
   test("the compiler's storage trims after it stores, and a read renews the last use", async () => {
     await withStore(async (store: IStore): Promise<void> => {
-      store.settings({ archives: { maximumBytes: 20 } });
+      store.settings({ archives: { maximumBytes: 52 } });
       const storage: IAutoMovieCompilerStorage = createCompilerStorage(store.root);
       const folder: string = path.join(store.cache, "compiler");
       const put = (address: string): Promise<boolean> =>
@@ -177,7 +178,7 @@ describe("trimPageArchives", () => {
       past(second, 2);
       assert.equal((await storage.read("first"))?.size, 10);
       assert.equal(await put("third"), true);
-      // Three objects of 10 bytes pass the 20: the one not read for longest goes.
+      // A file is its generation of 16 bytes and the object of 10. Three pass the 52: the one not read for longest goes.
       assert.notEqual(await storage.read("first"), null);
       assert.equal(await storage.read("second"), null);
       assert.notEqual(await storage.read("third"), null);

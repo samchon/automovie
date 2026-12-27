@@ -47,10 +47,11 @@ function text(space: string): IAutoMovieMotionImport {
       { bufferView: 1, componentType: 5126, count: 2, type: "VEC4" },
     ],
     animations: [{ samplers: [{ input: 0, output: 1 }], channels: [{ sampler: 0, target: { node: 0, path: "rotation" } }] }],
+    images: [{ uri: "paint.png" }],
   };
   return AutoMovieIngestMotion.readGltf(
     new TextEncoder().encode(JSON.stringify(source, null, space)),
-    { resolveResource: (uri: string): Uint8Array | null => (uri === "turn.bin" ? bin : null) },
+    { resolveResource: (uri: string): Uint8Array | null => (uri === "turn.bin" ? bin : new Uint8Array([1])) },
   );
 }
 
@@ -68,7 +69,7 @@ describe("the receipt of a prepared take", (): void => {
     });
   });
 
-  test("identifies each file that a source refers to once", (): void => {
+  test("identifies each file that moves a source once, and asks for no picture", (): void => {
     const bin: Uint8Array = new Uint8Array(new Float32Array([0, 1, 0, 0, 0, 1, 0, 0, 0, 1]).buffer);
     assert.deepEqual(text("").reading.resources, [{ uri: "turn.bin", digest: sha256(bin) }]);
   });

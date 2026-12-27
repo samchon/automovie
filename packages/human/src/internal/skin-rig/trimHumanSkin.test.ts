@@ -149,6 +149,7 @@ describe("trimHumanSkin", (): void => {
         owners: ["short", "unused", "full", "single"],
       });
       assert.deepEqual(mesh.coordinates, coordinates);
+      assert.deepEqual(mesh.stationSpans, Float64Array.of(0, 1e-9, 0, 0, -4, 8, 7, 7));
       assert.deepEqual(
         mesh.normalizedCoordinates,
         Float64Array.of(

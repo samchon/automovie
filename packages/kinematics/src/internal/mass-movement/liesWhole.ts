@@ -27,12 +27,11 @@ export function liesWhole(
   )
     return true;
   if (borne.site.surface.type === "patch") {
-    const own: readonly Vector[] = borne.site.surface.outline.map(({ x, z }) =>
-      Rigid.preparePoint(borne.at)({ x, y: 0, z }),
-    );
-    return corners.every((corner) =>
-      own.some((one) => V.distance(one, corner) <= tolerance),
-    );
+    const place = Rigid.preparePoint(borne.at);
+    return borne.site.surface.outline.every(({ x, z }) => {
+      const one = place({ x, y: 0, z });
+      return corners.some((corner) => V.distance(one, corner) <= tolerance);
+    });
   }
   if (bearer.site?.surface.type !== "patch") return false;
   const border: readonly Vector[] = bearer.site.surface.outline.map(

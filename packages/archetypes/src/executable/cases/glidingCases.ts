@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { ICE_SKATE_REFERENCE } from "../../internal/sport-implements/ICE_SKATE_REFERENCE";
 import { RUNNER_SLED_MODELS } from "../../internal/sport-implements/RUNNER_SLED_MODELS";
@@ -222,7 +223,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["runner"], align: { y: "min" } },
           along: "y",
         },
-        equals: SPORT_INPUTS.iceSkate.thickness ** 2 / (8 * ICE_SKATE_REFERENCE.hollow),
+        equals: (SPORT_INPUTS.iceSkate.thickness * SPORT_INPUTS.iceSkate.thickness) / (8 * ICE_SKATE_REFERENCE.hollow),
         within: 1e-9,
       },
       ...(["ankle-shell", "quarter"] as const).map((part) => ({
@@ -257,7 +258,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           parts: ["edge-left"],
           along: "y",
         },
-        equals: 0.29 ** 2 / (8 * 2.1) + 0.004 ** 2 / (8 * 0.01),
+        equals: (0.29 * 0.29) / (8 * 2.1) + (0.004 * 0.004) / (8 * 0.01),
         within: 1e-9,
       },
       partReaches("ankle-shell", "z", "min", -0.115),
@@ -406,7 +407,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "rightFoot" },
           along: "z",
         },
-        equals: 0.28 * Math.sin((8 * Math.PI) / 180),
+        equals: 0.28 * AutoMovieGeometryMath.sin((8 * Math.PI) / 180),
         within: 1e-9,
       },
     ],
@@ -507,7 +508,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "tailFace" },
           along: "y",
         },
-        equals: 0.14 * Math.sin((25 * Math.PI) / 180),
+        equals: 0.14 * AutoMovieGeometryMath.sin((25 * Math.PI) / 180),
         within: 1e-9,
       },
       {

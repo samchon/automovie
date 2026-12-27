@@ -23,12 +23,13 @@ import { readHumanScope } from "./readHumanScope";
  * tell of the same person is told once.
  */
 export function carryHuman(
-  request: IAutoMovieCompilerRequest,
+  request: Pick<IAutoMovieCompilerRequest, "run">,
   product: IAutoMovieCompilerModel["product"],
   carrier: Parameters<Carry>[0],
   { names, site, solids }: IAutoMovieCompilerModelProvider.ICarrying,
 ): ReturnType<Carry> {
   const errors: Finding[] = [];
+  const warnings: Finding[] = [];
   const heard: Set<string> = new Set();
   const measured: Record<string, IAutoMovieCompilerModelProvider.IMeasure> = {};
   const person: IAutoMovieCompilerSelection<"human"> | null = carrier.target === "skin"
@@ -42,7 +43,8 @@ export function carryHuman(
       product(person, { type: "bodyMeasure", name }),
     );
     if (value !== null)
-      measured[name] = { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
+      measured[name] =
+        { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
   }
   const unknown: boolean = site !== null && humanSiteBone(site) === null;
   const frame: IAutoMovieModelProducts.ISite | null = site !== null && !unknown
@@ -62,23 +64,29 @@ export function carryHuman(
   function take<Part>(
     result: IAutoMovieResult<Part, Finding, Part | null>,
   ): Part | null {
-    if (!result.success) for (const error of result.errors) {
+    if (!result.success) collect(result.errors, errors);
+    if (result.warnings) collect(result.warnings, warnings);
+    return result.value;
+  }
+  function collect(items: readonly Finding[], into: Finding[]): void {
+    for (const error of items) {
       const key: string = JSON.stringify([
+        error.severity,
         error.producer,
         error.segments,
         error.reason,
       ]);
-      if (!heard.has(key)) errors.push(error);
+      if (!heard.has(key)) into.push(error);
       heard.add(key);
     }
-    return result.value;
   }
   function answer(
     value: IAutoMovieCompilerModelProvider.ICarrier,
   ): ReturnType<Carry> {
+    const notices = warnings.length ? { warnings } : {};
     return errors.length > 0
-      ? { success: false, value, errors }
-      : { success: true, value };
+      ? { success: false, value, errors, ...notices }
+      : { success: true, value, ...notices };
   }
 }
 type Finding = IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">;
@@ -87,7 +95,7 @@ type Carry = NonNullable<IAutoMovieCompilerModelProvider.IView["carry"]>;
 
 /** Find the person on whom a skin lies, as a selection. */
 function findPerson(
-  request: IAutoMovieCompilerRequest, skin: IAutoMovieCompilerSelection<"skin">,
+  request: Pick<IAutoMovieCompilerRequest, "run">, skin: IAutoMovieCompilerSelection<"skin">,
 ): IAutoMovieResult<IAutoMovieCompilerSelection<"human">, Finding, null> {
   return request.run<IAutoMovieCompilerSelection<"human">, IAutoMovieModelReader.Finding>({ selection: skin }, (
     context,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieSoftBodySurface,
@@ -93,8 +94,8 @@ export function softPropCordSurface(
     const angle: number = (side / sides) * Math.PI * 2;
     outward
       .copy(frame.normal)
-      .multiplyScalar(-Math.cos(angle))
-      .addScaledVector(frame.binormal, Math.sin(angle));
+      .multiplyScalar(-AutoMovieGeometryMath.cos(angle))
+      .addScaledVector(frame.binormal, AutoMovieGeometryMath.sin(angle));
   }
   function push(frame: ICordFrame, width: number, u: number, v: number): void {
     normals.push(
@@ -120,10 +121,13 @@ export function softPropCordSurface(
     const frame: ICordFrame = frames[ring]!;
     const width: number = curve.radii[ring]!;
     for (let step: number = 0; step < steps; ++step) {
-      const angle: number = (Math.PI / 2) * ((turn < 0 ? step : step + 1) / steps);
+      const angle: number = (Math.PI /
+        2) *
+        ((turn < 0 ? step : step + 1) /
+        steps);
       const [across, along]: readonly [number, number] = turn < 0
-        ? [Math.sin(angle), -Math.cos(angle)]
-        : [Math.cos(angle), Math.sin(angle)];
+        ? [AutoMovieGeometryMath.sin(angle), -AutoMovieGeometryMath.cos(angle)]
+        : [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
       const center: ICordFrame = {
         ...frame,
         place: frame.place.clone().addScaledVector(frame.tangent, width * along),
@@ -132,7 +136,10 @@ export function softPropCordSurface(
       const arc: number = turn < 0 ? angle - Math.PI / 2 : angle;
       for (let side: number = 0; side <= sides; ++side) {
         aim(frame, side);
-        normal.copy(outward).multiplyScalar(across).addScaledVector(frame.tangent, along);
+        normal.copy(outward).multiplyScalar(across).addScaledVector(
+          frame.tangent,
+          along,
+        );
         push(center, width * across, side / sides, frame.length + width * arc);
       }
     }

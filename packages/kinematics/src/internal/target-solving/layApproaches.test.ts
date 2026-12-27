@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { standCurve } from "../curve-writing/standCurve";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -27,7 +28,9 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { createRowRig } from "../test/trial/createRowRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
@@ -41,6 +44,53 @@ import { leadTargets } from "./leadTargets";
 import { planApproaches } from "./planApproaches";
 
 describe("Dependency-gated movement replays in layApproaches", (): void => {
+  test.each([1, 16, 32])("%d independent hinges go back to a base in one fold", (count): void => {
+    const hinges = Array.from({ length: count }, (_, index) => `joint${index}`);
+    const { first, timed } = prepare({
+      ...TRIAL_SETTING, id: "return", end: atMoment("end"),
+      bodies: [placeBody("bar", createRowRig("row", hinges), {}, true)],
+      statements: [
+        momentAt("start", 0), momentAt("target", 1), momentAt("end", 3),
+        {
+          type: "base", id: "rest", body: "bar", pace: { type: "keyed" }, ramp: 0.5,
+          during: spanOf(atMoment("target"), atMoment("end")),
+          keys: ["target", "end"].map((name, index) => ({
+            at: atMoment(name), values: hinges.map((of) => ({ of, value: 2 * index, rate: 0 })),
+          })),
+        },
+        ...hinges.map((of) => ({
+          ...goalOnValue({ id: `turn-${of}`, body: "bar", axis: "turn", of, at: atMoment("target"), value: 10, spread: 0 }),
+          approach: { from: atMoment("start") },
+        })),
+      ],
+    });
+    const ids = hinges.map((of) => timed.staging.statements.findIndex(({ statement }) => statement.id === `turn-${of}`));
+    const open = [{ body: 0, root: false, coordinates: Int32Array.from(hinges.keys()) }];
+    const target = { ...makeTarget(1, ids, [], { bodies: [{
+      body: 0, root: TRIAL_ORIGIN, values: new Float64Array(count).fill(10), rates: new Float64Array(count), velocity: null,
+    }] }), open, laid: open };
+    const plans = ids.map((statement, freedom): IApproachPlan => ({
+      body: 0, freedom, start: 0, until: 1, stands: true, paced: null,
+      meets: [{ target: 0, statement, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
+    }));
+    const folds: number[][] = [];
+    const passes: IPasses = {
+      ...timed.passes,
+      foldMotion(props) {
+        if (props.corrections.length > 0)
+          folds.push(props.corrections.map(({ coordinates }) => coordinates.filter((one) => one !== null).length));
+        return timed.passes.foldMotion(props);
+      },
+    };
+    const { movement } = valueOf(layApproaches({ ...timed, passes }, first, [target], plans));
+    assert.deepEqual(folds, [[count]]);
+    for (const side of ["left", "right"] as const)
+      for (const [second, expected] of [[1, 10], [2, 1]] as const) {
+        const posed = valueOf(readPose({ passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side }));
+        for (const value of posed.bodies[0]!.values) near(value, expected, 1e-8, `${second} ${side}`);
+      }
+  });
+
   test.each([10, -10])("a moving holder joined by another keeps the root rate through both cuts at %d", (rate) => {
     const times = ["begin", "join", "leave", "end"];
     const pins = [{ id: "upper", y: 0.06 }, { id: "lower", y: -0.06 }];
@@ -330,7 +380,34 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
     assert.deepEqual(misses, []);
   });
 
-  test("independent bodies with multi-beat root groups skip redundant mid-loop playMovement replays", (): void => {
+  test.each([1, -1])("a hinge goes by the least acceleration where the eased way would pass its limit, in direction %d", (sign): void => {
+    const [way, seconds] = [49.09, 0.2];
+    // From rest to rest the speed rises evenly to twice the mean one at half of the time, so a tenth of the time gives 0.4 of the mean one.
+    const early: number = (0.4 * sign * way) / seconds;
+    const rateIn = (acceleration: number): number => {
+      const arm: IAutoMovieRig = createReachRig("arm", ["x"], 1, 0);
+      const { timed, first } = prepare({
+        ...TRIAL_SETTING, id: "fast", end: atMoment("end"),
+        bodies: [placeBody("arm", {
+          ...arm, joints: arm.joints!.map((joint) => ({
+            ...joint, motion: joint.motion.type === "axes" ? { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, acceleration })) } : joint.motion,
+          })),
+        }, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("end", seconds),
+          { ...goalOnValue({ id: "there", at: atMoment("end"), body: "arm", of: "h0", axis: "turn", value: sign * way, spread: 0 }), approach: { from: atMoment("begin") } },
+        ],
+      });
+      const { movement } = leadTargets(timed, first, 0);
+      const { value } = readPose({ passes: timed.passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second: seconds / 10, side: "left" });
+      return value!.bodies[0]!.rates![0]!;
+    };
+    near(rateIn(7200), early, 1e-6 * way, "rate after a tenth of the time");
+    // Without need the acceleration rises from zero, so it is slower there.
+    assert.ok(Math.abs(rateIn(20000)) < 0.6 * Math.abs(early));
+  });
+
+  test("independent bodies each meet every target of a row", (): void => {
     const staging: IAutoMovieStaging = {
       ...TRIAL_SETTING, id: "independent-roots", end: atMoment("t3"),
       bodies: [
@@ -365,13 +442,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
       makeTarget(1.5, [stmt("a3"), stmt("b3")], [0, 1], makePose(3, 3)),
     ];
     const plans: readonly IApproachPlan[] = planApproaches(timed, 0, targets);
-    let playCount: number = 0;
-    const countedPlay: typeof playMovement = (t, m) => {
-      ++playCount;
-      return playMovement(t, m);
-    };
-    const laid = valueOf(layApproaches(timed, first, targets, plans, [], countedPlay));
-    assert.equal(playCount, 1, "independent root groups should need only the final playMovement call");
+    const laid = valueOf(layApproaches(timed, first, targets, plans));
     for (const [second, expectedY] of [[0.5, 1], [1.0, 2], [1.5, 3]] as const) {
       const sample = valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces: laid.movement.pieces, bodies: [0, 1], second, side: "left" }));
       near(sample.bodies[0]!.root.position.y, expectedY, 1e-4, `body a at ${second}`);
@@ -379,7 +450,73 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
     }
   });
 
-  test("carried body root group replays playMovement when its holder moved before release, and skips replay after release window", (): void => {
+  test("a body that asks where it is let go lays none that it does not hang on, and a way laid again as it was keeps its curves", (): void => {
+    const arm = createReachRig("arm", ["x"], 1, 0);
+    const load = createBlockRig({ id: "load", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 0.5, sites: [] });
+    const at = (x: number, z: number) => ({ place: { ...TRIAL_ORIGIN, position: { x, y: 0, z } } });
+    const { timed, first } = prepare({
+      ...TRIAL_SETTING, id: "beside", end: atMoment("t3"),
+      bodies: [
+        placeBody("arm", arm, at(0, 0), true), placeBody("thing", load, at(0, 1)),
+        placeBody("other", arm, at(3, 0), true), placeBody("weight", load, at(3, 1)),
+      ],
+      statements: [
+        momentAt("t0", 0), momentAt("t1", 0.5), momentAt("t2", 0.75), momentAt("t3", 1.5),
+        ...([["arm", "thing", "t1"], ["other", "weight", "t3"]] as const).map(([a, b, until]) => ({
+          type: "relation" as const, id: "holds-" + b, during: spanOf(atMoment("t0"), atMoment(until)), meet: "frames" as const, a: onBody(a, "tip"), b: onBody(b),
+        })),
+        // The arm beside rests between its two ways, so the second one is laid behind the release of the thing.
+        ...([["arm", "t0", "t1"], ["other", "t0", "t1"], ["other", "t2", "t3"]] as const).map(([body, from, to]) => ({
+          ...goalOnValue({ id: `${body}-${to}`, at: atMoment(to), body, of: "h0", axis: "turn", value: 0, spread: 180 }), approach: { from: atMoment(from) },
+        })),
+        { ...goalOnPlace("out", atMoment("t3"), onBody("thing"), { x: 0, y: 1, z: 1.5 }), approach: { from: atMoment("t1") } },
+      ],
+    });
+    const statement = (id: string): number => timed.staging.statements.findIndex((one) => "id" in one.statement && one.statement.id === id);
+    const targetsFor = (last: number): readonly IPosedTarget[] => ([
+      [0.5, ["arm-t1", "other-t1"], [0, 2], -45, -20], [1.5, ["other-t3", "out"], [2, 1], -45, last],
+    ] as const).map(([second, ids, moved, own, other]): IPosedTarget => {
+      const open = moved.map((body) => ({ body, root: body === 1, coordinates: body === 1 ? new Int32Array() : Int32Array.of(0) }));
+      const pose: IAutoMovieResolvedPose = {
+        bodies: [own, null, other, null].map((value, body) => ({
+          body, root: { ...TRIAL_ORIGIN, position: { x: body < 2 ? 0 : 3, y: body === 1 ? 1 : 0, z: body === 1 ? 1.5 : 0 } },
+          values: value === null ? new Float64Array() : Float64Array.of(value), velocity: null, rates: null,
+        })),
+      };
+      return { ...makeTarget(second, ids.map(statement), moved.filter((body) => body === 1), pose), open, laid: open };
+    });
+    const targets = targetsFor(-60);
+    const plans = planApproaches(timed, 0, targets);
+    // A correction that changes nothing is folded each time the joints of its arm are played.
+    const corrected: IMovement = valueOf(playMovement(timed, {
+      ...first, corrections: [{
+        body: 2, interval: { start: 0.1, end: 0.4 }, holder: -1, place: null, attitude: null,
+        coordinates: [standCurve("scalar", [0], { start: 0.1, end: 0.4 })], still: new Float64Array(1),
+      }],
+    }));
+    const layWith = (chosen: readonly IApproachPlan[], through: readonly IPosedTarget[], before?: IMovement) => {
+      let folds: number = 0;
+      const passes: IPasses = {
+        ...timed.passes, foldMotion: (props) => {
+          if (props.corrections.some(({ body }) => body === 2)) ++folds;
+          return timed.passes.foldMotion(props);
+        },
+      };
+      const { movement } = valueOf(layApproaches({ ...timed, passes }, corrected, through, chosen, [], undefined, before));
+      return { folds, movement };
+    };
+    const alone = layWith(plans.filter(({ body }) => body !== 1), targets);
+    const whole = layWith(plans, targets);
+    assert.deepEqual([alone.folds, whole.folds], [1, 1]);
+    const again = layWith(plans, targetsFor(-30), whole.movement);
+    const piecesOf = ({ pieces }: IMovement, body: number) => pieces.filter((one) => one.body === body);
+    for (const body of [0, 1])
+      assert.ok(piecesOf(again.movement, body).every((one, index) => one === piecesOf(whole.movement, body)[index]), `body ${body} is made once`);
+    assert.notEqual(piecesOf(again.movement, 2)[0], piecesOf(whole.movement, 2)[0]);
+    assert.deepEqual(again.movement.pieces, layWith(plans, targetsFor(-30)).movement.pieces);
+  });
+
+  test("a carried body sets off from where its moved holder lets it go", (): void => {
     const armRig: IAutoMovieRig = {
       type: "rig", id: "arm",
       materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
@@ -424,9 +561,8 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
         { body: 1, root: { position: propPos, rotation: TRIAL_ORIGIN.rotation }, values: new Float64Array(), velocity: null, rates: null },
       ],
     });
-    // At -45 deg pitch about +X, link tip (0,0,1) rotates to y = 0.2 + sin(45 deg), z = cos(45 deg).
-    const rad: number = (45 * Math.PI) / 180;
-    const heldPos = { x: 0, y: 0.2 + Math.sin(rad), z: Math.cos(rad) };
+    // At -45 deg pitch about +X, link tip (0,0,1) rotates to y = 0.2 + sin(45 deg), z = cos(45 deg), both sqrt(1/2).
+    const heldPos = { x: 0, y: 0.2 + Math.sqrt(0.5), z: Math.sqrt(0.5) };
     const targets: readonly IPosedTarget[] = [
       {
         second: 0.5,
@@ -436,7 +572,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
         laid: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
         knot: { second: 0.5, pose: armPoseAt(-45, heldPos), asked: [], parts: [] },
         near: armPoseAt(0, { x: 0, y: 0.2, z: 1 }),
-        stated: () => false,
+        starts: () => "rest",
       },
       makeTarget(1.0, [stmt("propOut")], [1], armPoseAt(-45, { x: 0, y: 1.0, z: 1.5 })),
       {
@@ -453,19 +589,11 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
         ],
         knot: { second: 1.5, pose: armPoseAt(0, { x: 0, y: 1.2, z: 1.8 }), asked: [], parts: [] },
         near: armPoseAt(-45, { x: 0, y: 1.0, z: 1.5 }),
-        stated: () => false,
+        starts: () => "rest",
       },
     ];
     const plans: readonly IApproachPlan[] = planApproaches(timed, 0, targets);
-    let playCount: number = 0;
-    const countedPlay: typeof playMovement = (t, m) => {
-      ++playCount;
-      return playMovement(t, m);
-    };
-    const laid = valueOf(layApproaches(timed, first, targets, plans, [], countedPlay));
-    // Exactly 1 mid-loop replay (before prop's root group at t=0.5, after arm moved on [0, 0.5]) + 1 final replay!
-    // Arm's later move on [1.0, 1.5] is past the [0, 0.5] hold window and prop is already placed at t=1.0 -> 0 extra replays!
-    assert.equal(playCount, 2, "must replay once for carrier->prop handoff at t=0.5 and skip replay at t=1.0");
+    const laid = valueOf(layApproaches(timed, first, targets, plans));
     // Verify prop starts at the lifted arm tip at t=0.5 (not the unlifted t=0 pose y=0.2) and arrives cleanly at t=1.0, t=1.5!
     const atRelease = valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces: laid.movement.pieces, bodies: [1], second: 0.5, side: "right" }));
     near(atRelease.bodies[0]!.root.position.y, heldPos.y, 1e-3, "prop inherits lifted holder tip y at release");
@@ -492,7 +620,7 @@ function makeTarget(
     laid: open,
     knot: { second, pose, asked: [], parts: [] },
     near: pose,
-    stated: () => false,
+    starts: () => "rest",
   };
 }
 

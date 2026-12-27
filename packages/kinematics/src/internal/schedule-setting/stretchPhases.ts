@@ -1,14 +1,20 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPhase,
+  IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingOpponentLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { coordinateName } from "../least-work/coordinateName";
+import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IAskedDuration } from "./IAskedDuration";
+import { firstPhaseEndingAfter } from "./firstPhaseEndingAfter";
 import { missingTime } from "./missingTime";
 import { needsTime } from "./needsTime";
 
@@ -21,6 +27,9 @@ import { needsTime } from "./needsTime";
  * a limit is exceeded, and no trial is needed. What the cubic exceeds beyond that is left to
  * further poses. The mass of a body on its contacts does not scale so, which is why the caller
  * may have to ask again.
+ *
+ * A base that stands still and takes over in stated seconds moves a coordinate by that ramp alone.
+ * The ramp lasts as long in a longer phase, so it asks for no time and its limit is told as passed.
  *
  * @param tolerance Seconds within which two times are one. A span that would become longer by no
  *   more than that asks for nothing.
@@ -69,14 +78,15 @@ export function stretchPhases(
     )
       continue;
     activeViolations.push(violation);
-    for (let b: number = 0; b < bodies.length; ++b) neededBodies.add(bodies[b]!);
+    for (let b: number = 0; b < bodies.length; ++b)
+      neededBodies.add(bodies[b]!);
   }
   if (activeViolations.length === 0) return [];
 
-  const byBody: Map<number, readonly IIndexedMoment[]> =
+  const { byBody, ramps }: IIndexedBodies =
     neededBodies.size === 0
-      ? new Map()
-      : indexBodyMoments(staging.statements, seconds, neededBodies);
+      ? { byBody: new Map(), ramps: [] }
+      : indexBodyMoments(staging, seconds, neededBodies);
   const mergedCache: Map<string, readonly IIndexedMoment[]> = new Map();
 
   const asked: Map<
@@ -121,11 +131,16 @@ export function stretchPhases(
   ): void => {
     const { start: phaseStart, end: phaseEnd } = phase.interval;
     const lo: number =
-      owned.length === 0
-        ? 0
-        : upperBound(owned, phaseStart, 0, owned.length);
+      owned.length === 0 ? 0 : upperBound(owned, phaseStart, 0, owned.length);
     const hi: number =
       lo >= owned.length ? lo : lowerBound(owned, phaseEnd, lo, owned.length);
+    // Moments of one second share a phase border. The time belongs to those of the body's own statements.
+    const first: number = owned[lo - 1]?.second === phaseStart
+      ? owned[lo - 1]!.moment
+      : phase.from;
+    const last: number = owned[hi]?.second === phaseEnd
+      ? owned[hi]!.moment
+      : phase.to;
     if (interval.start === interval.end) {
       const point: number = interval.start;
       if (point === phaseEnd) {
@@ -133,9 +148,9 @@ export function stretchPhases(
         const left: IIndexedMoment | undefined =
           hi > lo ? owned[hi - 1] : undefined;
         recordSpan(
-          left !== undefined ? left.moment : phase.from,
+          left !== undefined ? left.moment : first,
           left !== undefined ? left.second : phaseStart,
-          phase.to,
+          last,
           phaseEnd,
           limit,
           certain,
@@ -144,10 +159,10 @@ export function stretchPhases(
       }
       const idx: number = upperBound(owned, point, lo, hi);
       const from: number =
-        idx > lo ? owned[idx - 1]!.moment : phase.from;
+        idx > lo ? owned[idx - 1]!.moment : first;
       const start: number =
         idx > lo ? owned[idx - 1]!.second : phaseStart;
-      const to: number = idx < hi ? owned[idx]!.moment : phase.to;
+      const to: number = idx < hi ? owned[idx]!.moment : last;
       const end: number = idx < hi ? owned[idx]!.second : phaseEnd;
       recordSpan(from, start, to, end, limit, certain);
       return;
@@ -155,10 +170,10 @@ export function stretchPhases(
 
     const firstIdx: number = upperBound(owned, interval.start, lo, hi);
     for (let k: number = firstIdx; k <= hi; ++k) {
-      const from: number = k === lo ? phase.from : owned[k - 1]!.moment;
+      const from: number = k === lo ? first : owned[k - 1]!.moment;
       const start: number = k === lo ? phaseStart : owned[k - 1]!.second;
       if (!(start < interval.end)) break;
-      const to: number = k === hi ? phase.to : owned[k]!.moment;
+      const to: number = k === hi ? last : owned[k]!.moment;
       const end: number = k === hi ? phaseEnd : owned[k]!.second;
       if (interval.start < end)
         recordSpan(from, start, to, end, limit, certain);
@@ -168,6 +183,15 @@ export function stretchPhases(
   for (let i: number = 0; i < activeViolations.length; ++i) {
     const { of, bodies, interval, certain = 0 } = activeViolations[i]!;
     if (of.type !== "limit") continue;
+    const miss: AutoMovieKinematicsBaseChecking.IViolation & Partial<Pick<AutoMovieKinematicsBaseChecking.IMiss, "reads">> = activeViolations[i]!;
+    const isRamp: boolean = ramps.some(
+      ({ body, part, start, end, owner, axis, unique }): boolean =>
+        body === of.body && part === of.part &&
+        (unique || (miss.reads?.length === 1 && miss.reads[0]!.body === owner &&
+          miss.reads[0]!.coordinates.length === 1 && miss.reads[0]!.coordinates[0] === axis)) &&
+        start - tolerance <= interval.start && interval.end <= end + tolerance,
+    );
+    if (isRamp) continue;
     const owned: readonly IIndexedMoment[] = resolveOwnedMoments(
       bodies,
       byBody,
@@ -179,7 +203,10 @@ export function stretchPhases(
         if (point === lastPhaseEnd) {
           const last: IAutoMovieResolvedPhase =
             activePhases[activePhases.length - 1]!;
-          if (last.interval.end === lastPhaseEnd && last.interval.start <= point)
+          if (
+            last.interval.end === lastPhaseEnd &&
+            last.interval.start <= point
+          )
             visitPhase(last, owned, interval, of, certain);
         } else {
           const idx: number = firstPhaseEndingAfter(activePhases, point);
@@ -233,6 +260,26 @@ interface IIndexedMoment {
   readonly order: number;
 }
 
+/** The time in which a ramp of stated seconds alone moves one coordinate. */
+interface IStillRamp {
+  readonly body: string;
+
+  /** The coordinate as its limits name it. */
+  readonly part: string;
+  readonly owner: number;
+  readonly axis: number;
+  readonly unique: boolean;
+
+  readonly start: number;
+  readonly end: number;
+}
+
+/** What one scan of the statements finds of the bodies that exceed a limit. */
+interface IIndexedBodies {
+  readonly byBody: ReadonlyMap<number, readonly IIndexedMoment[]>;
+  readonly ramps: readonly IStillRamp[];
+}
+
 const EMPTY_MOMENTS: readonly IIndexedMoment[] = [];
 
 function overlapsTimeline(
@@ -264,21 +311,6 @@ function phaseOverlaps(
     );
   }
   return phase.start < interval.end && interval.start < phase.end;
-}
-
-/** First index in `phases` whose `interval.end > value`, or `phases.length` if none. */
-function firstPhaseEndingAfter(
-  phases: readonly IAutoMovieResolvedPhase[],
-  value: number,
-): number {
-  let left: number = 0;
-  let right: number = phases.length;
-  while (left < right) {
-    const mid: number = (left + right) >>> 1;
-    if (phases[mid]!.interval.end <= value) left = mid + 1;
-    else right = mid;
-  }
-  return left;
 }
 
 /** First index in `[lo, hi)` whose `second > value`, or `hi` if none. */
@@ -332,18 +364,77 @@ function collectNeededFrameBodies(
   if (frame.body !== -1 && neededBodies.has(frame.body)) into.add(frame.body);
 }
 
+/** The ramps of a base that stands still in a coordinate and takes over in stated seconds. */
+function listStillRamps(
+  { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
+  { statement, coordinates, from }: IAutoMovieResolvedStatement,
+  names: Map<number, Set<string>>,
+  seconds: Float64Array,
+  until: number,
+): readonly IStillRamp[] {
+  if (
+    statement.type !== "base" ||
+    typeof statement.ramp !== "number" ||
+    statement.ramp === 0
+  )
+    return [];
+  const { ramp, keys } = statement;
+  const values: Map<number, { readonly body: number; readonly value: number; still: boolean }> = new Map();
+  let next: number = 0;
+  for (const key of keys)
+    for (const { value, rate = 0 } of key.values) {
+      const { body, coordinates: named }: IAutoMovieResolvedCoordinateUse = coordinates[next++]!;
+      for (const coordinate of named) {
+        const known = values.get(coordinate);
+        if (known === undefined)
+          values.set(coordinate, { body, value, still: rate === 0 });
+        else if (known.value !== value || rate !== 0) known.still = false;
+      }
+    }
+  const start: number = seconds[from]!;
+  return [...values].flatMap((
+    [coordinate, { body, still }],
+  ): readonly IStillRamp[] => {
+    if (!still) return [];
+    const { id, rig } = bodies[body]!;
+    const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
+    const limit: IAutoMovieStagingOpponentLimit | null = speed ?? acceleration;
+    if (!limit) return [];
+    // A single joint "motor.turn" and axis "turn" of "motor" have the
+    // same display name. Only explicit coordinate reads disambiguate it.
+    let duplicates = names.get(body);
+    if (!duplicates) {
+      duplicates = new Set();
+      const seen = new Set<string>();
+      for (const i of rig.coordinates.keys()) {
+        const name = coordinateName(rig, i);
+        if (seen.has(name)) duplicates.add(name);
+        seen.add(name);
+      }
+      names.set(body, duplicates);
+    }
+    return [{
+      body: id, part: limit.part, start, end: Math.min(start + ramp, until),
+      owner: body, axis: coordinate, unique: !duplicates.has(limit.part),
+    }];
+  });
+}
+
 function indexBodyMoments(
-  statements: readonly IAutoMovieResolvedStatement[],
+  staging: Pick<IAutoMovieResolvedStaging, "bodies" | "statements">,
   seconds: Float64Array,
   neededBodies: ReadonlySet<number>,
-): Map<number, readonly IIndexedMoment[]> {
+): IIndexedBodies {
+  const { statements } = staging;
+  const ramps: IStillRamp[] = [];
+  const names = new Map<number, Set<string>>();
   const byBodySeconds: Map<number, Map<number, IIndexedMoment>> = new Map();
   const touched: Set<number> = new Set();
   let order: number = 0;
 
   const recordMoment = (moment: number): void => {
     const raw: number | undefined = seconds[moment];
-    if (raw === undefined || !Number.isFinite(raw)) return;
+    if (raw === undefined || raw === Infinity) return;
     const second: number = raw === 0 ? 0 : raw;
     const rank: number = order++;
     for (const body of touched) {
@@ -360,7 +451,8 @@ function indexBodyMoments(
 
   for (let s: number = 0; s < statements.length; ++s) {
     const one: IAutoMovieResolvedStatement = statements[s]!;
-    if (one.statement.type === "instant") continue;
+    const { type } = one.statement;
+    if (type === "instant") continue;
     touched.clear();
     for (let i: number = 0; i < one.bodies.length; ++i) {
       const body: number = one.bodies[i]!;
@@ -374,10 +466,25 @@ function indexBodyMoments(
       collectNeededFrameBodies(one.frames[i]!, neededBodies, touched);
     if (touched.size === 0) continue;
 
+    const span = one.cuts.length
+      ? statementInterval(one, { seconds })
+      : undefined;
+    if (span === null) continue;
+    if (type === "base") {
+      const until = span?.end ??
+        Math.min(seconds[one.to] ?? Infinity, seconds[1]!);
+      ramps.push(...listStillRamps(staging, one, names, seconds, until));
+    }
     recordMoment(one.from);
-    if (one.to !== one.from) recordMoment(one.to);
+    if (one.to !== one.from) {
+      const end = span && span.end < seconds[one.to]!
+        ? one.cuts.find((cut) => seconds[cut] === span.end)
+        : one.to;
+      if (end !== undefined) recordMoment(end);
+    }
     for (let m: number = 0; m < one.moments.length; ++m)
-      recordMoment(one.moments[m]!);
+      if (!span || seconds[one.moments[m]!]! <= span.end)
+        recordMoment(one.moments[m]!);
   }
 
   const byBody: Map<number, readonly IIndexedMoment[]> = new Map();
@@ -387,7 +494,7 @@ function indexBodyMoments(
     );
     byBody.set(body, sorted);
   }
-  return byBody;
+  return { byBody, ramps };
 }
 
 function resolveOwnedMoments(

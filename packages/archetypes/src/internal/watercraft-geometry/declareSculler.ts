@@ -12,10 +12,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sitting } from "../contact-surfaces/sitting";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareOarlock } from "./declareOarlock";
-import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * One sculler's place: a seat sliding on two rails over a board across the hull,

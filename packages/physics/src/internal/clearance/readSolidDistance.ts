@@ -5,6 +5,7 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import type { ISurfaceWitness } from "./ISurfaceWitness";
 import { copyReadout } from "./copyReadout";
+import { placePoint } from "./placePoint";
 import { readGroundDistance } from "./readGroundDistance";
 import { readReliefDistance } from "./readReliefDistance";
 import { readSurfaceDistance } from "./readSurfaceDistance";
@@ -17,6 +18,7 @@ import { turnReadout } from "./turnReadout";
  *
  * @param atA First number of A's link in `places`.
  * @param work Its `trial` receives the reading.
+ * @param widerThan For containment, a wall that leaves this much or less need only report that bound.
  * @returns Whether they are nearer than `within`. Only then is the reading whole.
  */
 export function readSolidDistance(
@@ -34,13 +36,24 @@ export function readSolidDistance(
     readonly frontier?: ISurfaceFrontier | undefined;
     readonly witness?: ISurfaceWitness | undefined;
   },
+  widerThan: number = -Infinity,
 ): boolean {
   const { trial, found } = work;
+  if (type === "apart" && isBeyond(a, atA, b, atB, places, within, work))
+    return false;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
+    const known: Set<IClearanceSolid> | undefined = work.overlaps.get(a);
+    const met: boolean = known !== undefined && known.has(b);
     if (
-      !AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found)
+      !AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found, met)
     )
       return false;
+    const meets: boolean = found.distance + a.corners.radius + b.corners.radius <
+      0;
+    if (meets !== met) {
+      if (meets) known?.add(b);
+      else known!.delete(b);
+    }
     trial.near = found.distance;
     trial.far = trial.near + a.spread + b.spread;
     copyReadout(found, trial);
@@ -56,6 +69,7 @@ export function readSolidDistance(
       places,
       work,
       trial,
+      widerThan,
     );
     return trial.near < within;
   }
@@ -77,4 +91,37 @@ export function readSolidDistance(
     turnReadout(trial);
     return nearer;
   }
+}
+
+/**
+ * Whether the balls around two solids alone prove them that far apart.
+ *
+ * A ground may go on below its triangles, so no ball holds it.
+ */
+function isBeyond(
+  a: IClearanceSolid,
+  atA: number,
+  b: IClearanceSolid,
+  atB: number,
+  places: Float64Array,
+  within: number,
+  { point, way }: IClearanceWorkspace,
+): boolean {
+  if (
+    a.solid.kind === "terrain" ||
+    a.type === "ground" ||
+    b.solid.kind === "terrain" ||
+    b.type === "ground"
+  )
+    return false;
+  const apart: number = within + a.corners.reach + b.corners.reach;
+  if (apart <= 0) return true;
+  if (apart === Infinity) return false;
+  placePoint(places, atA, a.corners.centre, 0, point);
+  placePoint(places, atB, b.corners.centre, 0, way);
+  // As shares of the limit, so that no square leaves the numbers in any unit.
+  const x: number = (way[0]! - point[0]!) / apart;
+  const y: number = (way[1]! - point[1]!) / apart;
+  const z: number = (way[2]! - point[2]!) / apart;
+  return x * x + y * y + z * z >= 1;
 }

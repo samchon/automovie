@@ -32,11 +32,21 @@ export function findMeetingSides(
     for (let next: number = at + 1; next < boxes.length; ++next) {
       const other = boxes[next]!;
       if (other.left > one.right + slack) break;
-      if (other.low > one.high + slack || one.low > other.high + slack) continue;
-      const [a, b] = [Math.min(one.index, other.index), Math.max(one.index, other.index)];
-      if (first !== null && (a > first[0] || (a === first[0] && b >= first[1]))) continue;
+      if (other.low > one.high + slack || one.low > other.high + slack)
+        continue;
+      const [a, b] = [
+        Math.min(one.index, other.index),
+        Math.max(one.index, other.index),
+      ];
+      if (first !== null && (a > first[0] ||
+        (a === first[0] &&
+        b >= first[1])))
+        continue;
       const [left, right] = [sides[a]!, sides[b]!];
-      if (counts(a, b) && segmentsMeet(left.from, left.to, right.from, right.to, rounding) !== null)
+      if (
+        counts(a, b) &&
+        segmentsMeet(left.from, left.to, right.from, right.to, rounding) !== null
+      )
         first = [a, b];
     }
   return first;

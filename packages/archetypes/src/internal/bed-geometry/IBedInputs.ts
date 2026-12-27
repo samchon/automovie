@@ -3,13 +3,17 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+
 /**
  * What every bed is declared from: its id and any of its dimensions, in that
  * dimension's unit. One out of its band is reported, and each that is left out is
  * drawn from the seed. A specimen has no bands and states every dimension.
  */
 export interface IBedInputs
-  extends Partial<Record<IBedInputs.Dimension, number>> {
+  extends
+    Partial<Record<IBedInputs.Dimension, number>>,
+    AutoMovieArchetypeDetail.IOptions {
   readonly location?: IAutoMovieCompilerLocation;
 
   /** The model's id, unique in a scene; `bed` when absent. */

@@ -8,9 +8,12 @@ export function assertionCalls(source: ts.SourceFile): ReadonlySet<ts.Node> {
   for (const statement of source.statements) {
     if (!ts.isImportDeclaration(statement) ||
         !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-    const direct: boolean = /^(?:node:)?assert(?:\/strict)?$/u.test(statement.moduleSpecifier.text);
+    const direct: boolean = /^(?:node:)?assert(?:\/strict)?$/u.test(
+      statement.moduleSpecifier.text,
+    );
     const clause: ts.ImportDeclaration["importClause"] = statement.importClause;
-    if (clause?.name) imports.set(clause.name.text, direct || helpers.test(clause.name.text));
+    if (clause?.name)
+      imports.set(clause.name.text, direct || helpers.test(clause.name.text));
     const bindings: ts.ImportClause["namedBindings"] = clause?.namedBindings;
     if (!bindings) continue;
     if (ts.isNamespaceImport(bindings)) imports.set(bindings.name.text, direct);
@@ -34,15 +37,18 @@ export function assertionCalls(source: ts.SourceFile): ReadonlySet<ts.Node> {
   }
   index(source, source);
   function local(name: ts.Identifier): ts.Node | undefined {
-    for (let scope: ts.Node = name.parent; ; scope = scope.parent) {
-      const declaration: ts.Node | undefined = scopes.get(scope)?.get(name.text);
+    for (let scope: ts.Node = name.parent;; scope = scope.parent) {
+      const declaration: ts.Node | undefined = scopes.get(scope)?.get(
+        name.text,
+      );
       if (declaration || scope === source) return declaration;
     }
   }
   function constant(node: ts.Node): ts.Expression | undefined {
     if (ts.isParameterDeclaration(node)) return node.initializer;
     return ts.isVariableDeclaration(node) && (node.parent.flags & ts.NodeFlags.Const)
-      ? node.initializer : undefined;
+      ? node.initializer
+      : undefined;
   }
 
   // Resolve calls to declarations first. Propagate checks to callers once per
@@ -77,9 +83,15 @@ export function assertionCalls(source: ts.SourceFile): ReadonlySet<ts.Node> {
   for (const names of scopes.values()) {
     for (const declaration of names.values()) {
       const value: ts.Expression | ts.FunctionDeclaration | undefined =
-        ts.isFunctionDeclaration(declaration) ? declaration : constant(declaration);
+        ts.isFunctionDeclaration(declaration)
+          ? declaration
+          : constant(declaration);
       if (!value) continue;
-      if (ts.isFunctionDeclaration(value) || ts.isFunctionExpression(value) || ts.isArrowFunction(value)) {
+      if (
+        ts.isFunctionDeclaration(value) ||
+        ts.isFunctionExpression(value) ||
+        ts.isArrowFunction(value)
+      ) {
         if (value.body) inspect(declaration, value.body);
       } else if (!ts.isCallExpression(value)) connect(declaration, value);
     }
@@ -95,7 +107,8 @@ export function assertionCalls(source: ts.SourceFile): ReadonlySet<ts.Node> {
   function trace(node: ts.Expression): void {
     if (ts.isIdentifier(node)) {
       const declaration: ts.Node | undefined = local(node);
-      const value: ts.Expression | undefined = declaration && constant(declaration);
+      const value: ts.Expression | undefined = declaration &&
+        constant(declaration);
       if (!value || selected.has(value) ||
           !(ts.isNumericLiteral(value) || ts.isBigIntLiteral(value) || ts.isIdentifier(value) ||
             ts.isBinaryExpression(value) || ts.isPrefixUnaryExpression(value) ||
@@ -106,7 +119,8 @@ export function assertionCalls(source: ts.SourceFile): ReadonlySet<ts.Node> {
       trace(node.left);
       trace(node.right);
     } else if (ts.isPrefixUnaryExpression(node)) trace(node.operand);
-    else if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) trace(node.expression);
+    else if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node))
+      trace(node.expression);
   }
   function visit(node: ts.Node, inside: boolean): void {
     if (ts.isTypeNode(node)) return;
@@ -116,7 +130,8 @@ export function assertionCalls(source: ts.SourceFile): ReadonlySet<ts.Node> {
       // The first argument is the observed fixture, except on a chained matcher.
       const first: number = ts.isPropertyAccessExpression(node.expression) &&
         node.expression.name.text.startsWith("to") ? 0 : 1;
-      for (let i: number = first; i < node.arguments.length; ++i) trace(node.arguments[i]);
+      for (let i: number = first; i < node.arguments.length; ++i)
+        trace(node.arguments[i]);
     }
     if (inside && ts.isBinaryExpression(node)) trace(node);
     node.forEachChild((child: ts.Node): void => visit(child, inside));

@@ -1,4 +1,7 @@
-import type { AutoMovieBodySide, IAutoMovieHumanDesign } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMovieHumanDesign,
+} from "@automovie/interface";
 
 import type { IHumanBodyDefinition } from "../body-anatomy/body-anatomy/IHumanBodyDefinition";
 
@@ -13,8 +16,14 @@ export function humanDesignDimensions(
   const { measures, params: { head } } = body;
   const feet = { left: body.foot("left"), right: body.foot("right") };
   const legs = { left: body.leg("left"), right: body.leg("right") };
-  const crotch: number = (legs.left.inseam + legs.right.inseam + feet.left.ankle + feet.right.ankle) / 2;
-  function of(side: AutoMovieBodySide): Record<IAutoMovieHumanDesign.Name, number> {
+  const crotch: number = (legs.left.inseam +
+    legs.right.inseam +
+    feet.left.ankle +
+    feet.right.ankle) /
+    2;
+  function of(
+    side: AutoMovieBodySide,
+  ): Record<IAutoMovieHumanDesign.Name, number> {
     const hand = body.hand(side);
     return {
       headHeight: head.height,

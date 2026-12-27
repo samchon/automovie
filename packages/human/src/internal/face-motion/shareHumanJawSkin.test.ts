@@ -38,8 +38,10 @@ describe("shareHumanJawSkin", (): void => {
     };
   }
 
+  const still = share(0);
+
   test("keeps the skull's skin still and gives the chin and the lower lip to the jaw", (): void => {
-    const { sheet: { find }, of } = share(0);
+    const { sheet: { find }, of } = still;
     assert.equal(of("jaw", find(1590, 0)), 0);
     assert.ok(of("jaw", find(1508, 0, 1)) < 1e-9);
     assert.ok(of("jaw", find(1508, 0, -1)) > 1 - 1e-9);
@@ -47,7 +49,7 @@ describe("shareHumanJawSkin", (): void => {
   });
 
   test("joins both lips at the corner of the mouth", (): void => {
-    const { sheet: { find }, of } = share(0);
+    const { sheet: { find }, of } = still;
     const corner: number = of("jaw", find(1508, 26));
     assert.ok(corner > 0.1 && corner < 0.9);
     assert.ok(Math.abs(of("jaw", find(1508, 24, 1)) - of("jaw", find(1508, 24, -1))) < 0.05);

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigReadingOperations as Reading,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
 import type {
   IAutoMovieDirection,
@@ -49,9 +49,11 @@ export function tieLoop(
       const [shift, turn]: readonly [IAutoMovieVector3, IAutoMovieVector3] = slides
         ? [axis, NONE]
         : [cross(axis, subtract(at.position, point)), axis];
-      [shift.x, shift.y, shift.z, turn.x, turn.y, turn.z].forEach((value, row) => {
-        columns[count * row + one] = value;
-      });
+      [shift.x, shift.y, shift.z, turn.x, turn.y, turn.z].forEach(
+        (value, row) => {
+          columns[count * row + one] = value;
+        },
+      );
     }
     return { at, columns, drifts: false };
   };
@@ -62,7 +64,8 @@ export function tieLoop(
   const asked: readonly (IAskedRange | null)[] = values.map((value) =>
     value === null
       ? null
-      : { least: value, most: value, leastRate: 0, mostRate: 0 });
+      : { least: value, most: value, leastRate: 0, mostRate: 0 },
+  );
   const end: IMovedFrame = move(b);
   const { change } = compareFrames(move(a), end, asked.slice(3));
   const arm: number = Math.max(0, ...between.map((one) => {

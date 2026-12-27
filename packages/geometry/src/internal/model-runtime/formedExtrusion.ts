@@ -35,7 +35,12 @@ export function formedExtrusion(
   attempt: <T>(row: number, run: () => T) => T | undefined,
   tell: (name: string, reason: string) => void,
 ): readonly IModelForm[] | null {
-  if (rows.length === 0 || own.course || !(own.depth !== undefined && own.depth > 0))
+  if (
+    rows.length === 0 ||
+    own.course ||
+    !(own.depth !== undefined &&
+    own.depth > 0)
+  )
     return null;
   const ownOuter: IAutoMovieVector2[] = outlinePoints(own.outer);
   const ownHoles: IAutoMovieVector2[][] = (own.holes ?? []).map(outlinePoints);
@@ -62,9 +67,12 @@ export function formedExtrusion(
     }
     const read = attempt(row, (): ICandidate => {
       const outer: IAutoMovieVector2[] = outlinePoints(shape.outer);
-      const holes: IAutoMovieVector2[][] = (shape.holes ?? []).map(outlinePoints);
+      const holes: IAutoMovieVector2[][] = (shape.holes ?? []).map(
+        outlinePoints,
+      );
       const region = triangulateRegion(outer, holes, "extrusion");
-      if (!region.success) throw new FormFailure("model.extrusion", region.errors);
+      if (!region.success)
+        throw new FormFailure("model.extrusion", region.errors);
       return {
         outer,
         holes,
@@ -289,7 +297,8 @@ function checkTriangulationRow(
       0.5 * (oc.x + tc.x),
       0.5 * (oc.y + tc.y),
     );
-    if (midSign <= 0) return { admitted: false, flat: flat + (midSign === 0 ? 1 : 0) };
+    if (midSign <= 0)
+      return { admitted: false, flat: flat + (midSign === 0 ? 1 : 0) };
   }
   return { admitted: true, flat };
 }

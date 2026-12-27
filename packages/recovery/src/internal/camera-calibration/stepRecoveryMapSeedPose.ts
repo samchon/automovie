@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRecoveryMapPose } from "@automovie/interface";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
@@ -12,7 +13,7 @@ export function stepRecoveryMapSeedPose(
   tangent: readonly (readonly [number, number, number])[],
   step: readonly number[],
 ): IAutoMovieRecoveryMapPose {
-  const radius: number = Math.hypot(...pose.translation);
+  const radius: number = AutoMovieGeometryMath.hypot(...pose.translation);
   if (radius <= 0)
     throw new RecoverySolverRefusal("singular", "camera-map: a zero translation has no direction");
   const result: IAutoMovieRecoveryMapPose = stepRecoveryRelativePose(

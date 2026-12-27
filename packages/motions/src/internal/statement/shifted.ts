@@ -1,7 +1,7 @@
 import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
-  IAutoMovieQuaternion,
+  IAutoMovieStagingRotation,
 } from "@automovie/interface";
 
 import { LEVEL } from "./LEVEL";
@@ -11,7 +11,7 @@ import { ORIGIN } from "./ORIGIN";
 export function shifted(
   from: IAutoMovieFrameReference,
   shift?: IAutoMovieFrameOffset.IShift,
-  rotation: IAutoMovieQuaternion = LEVEL,
+  rotation: IAutoMovieStagingRotation = LEVEL,
 ): IAutoMovieFrameOffset {
   return {
     type: "offset",

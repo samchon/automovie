@@ -2,11 +2,12 @@ import type { IAutoMovieResolvedMoment } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { ICurveWish } from "./ICurveWish";
+import type { IMomentAsking } from "./IMomentAsking";
+import type { IMomentGround } from "./IMomentGround";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentRow } from "./IMomentRow";
-import { askingRows } from "./askingRows";
+import { classifyRows } from "./classifyRows";
 import { curveReader } from "./curveReader";
-import { neverMoments } from "./neverMoments";
 import { orderMoments } from "./orderMoments";
 import { settleSeconds } from "./settleSeconds";
 
@@ -21,16 +22,20 @@ import { settleSeconds } from "./settleSeconds";
  * No network is solved here. Where bounds press the times, or where the keys still miss, the
  * answer is a place to begin.
  *
- * @returns The second of each moment, not a number for one that does not come.
+ * @param ground What the staging says, by `prepareGround`.
+ * @param asking What the plan asks for, by `prepareAsking`.
+ * @returns The second of each moment, `Infinity` for one that does not come.
  */
 export function relaxCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
+  ground: IMomentGround,
   plan: IMomentPlan,
+  asking: IMomentAsking,
   curves: readonly ICurveWish[],
 ): Float64Array {
   const { moments, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
-  const never: readonly boolean[] = neverMoments(props, plan);
-  const rows: readonly IMomentRow[] = askingRows(props, plan, never);
+  const { never }: IMomentAsking = asking;
+  const rows: readonly IMomentRow[] = classifyRows(props, ground, asking);
   const order: readonly number[] = orderMoments(moments, rows, never);
   const wishes: ReadonlyMap<number, ICurveWish> = new Map(
     curves.map((wish: ICurveWish): [number, ICurveWish] => [wish.index, wish]),
@@ -46,7 +51,7 @@ export function relaxCurves(
   const start: Float64Array = Float64Array.from(
     moments,
     (_, moment: number): number =>
-      never[moment] ? Number.NaN : (plan.seconds[moment] ?? plan.now ?? 0),
+      never[moment] ? Infinity : (plan.seconds[moment] ?? plan.now ?? 0),
   );
   const keys: readonly number[] = [...new Set(curves.flatMap((
     { curve }: ICurveWish,

@@ -47,66 +47,80 @@ export function createSideDrumArchetype(
   const wall = scaled<Dimension>(0.5 - shell / 2, diameter);
   const tension =
     rods === null
-      ? []
-      : Array.from({ length: rods.count }, (_, index) => {
-          const beside = (y: Bind, reach: Bind) => ({
-            part: null,
-            offset: { y },
-            turn: { y: (360 * (index + 0.5)) / rods.count },
-            reach: { x: reach },
-          });
-          const half = scaled<Dimension>(hoop.height / 2, depth);
-          return {
-            parts: [
+      ? null
+      : {
+          parts: [
+            rodPart<Dimension>(
+              "rod",
+              scaled(rods.thick / 2, diameter),
+              { x: rim, y: scaled(hoop.height / 2, depth) },
               {
-                id: `rod${index + 1}`,
-                color: colors.chrome,
-                shape: {
-                  type: "strut" as const,
-                  radius: scaled<Dimension>(rods.thick / 2, diameter),
-                  from: beside(half, rim),
-                  to: beside(
-                    sum(foot, scaled(1 + hoop.proud - hoop.height / 2, depth)),
-                    rim,
-                  ),
-                },
+                x: rim,
+                y: sum(foot, scaled(1 + hoop.proud - hoop.height / 2, depth)),
               },
-              boxPart<Dimension>(
-                `lug${index + 1}`,
-                difference(rim, wall),
-                scaled(rods.lug.high, depth),
-                scaled(rods.lug.wide, diameter),
-                colors.chrome,
-              ),
-            ],
-            connection: {
-              parent: beside(sum(foot, scaled(0.5, depth)), wall),
-              child: {
-                part: `lug${index + 1}`,
-                align: { x: "min" as const, y: "center" as const },
+              colors.chrome,
+              false,
+            ),
+            boxPart<Dimension>(
+              "lug",
+              difference(rim, wall),
+              scaled(rods.lug.high, depth),
+              scaled(rods.lug.wide, diameter),
+              colors.chrome,
+            ),
+          ],
+          connection: {
+            parent: {
+              part: null,
+              offset: { x: wall, y: sum<Dimension>(foot, scaled(0.5, depth)) },
+            },
+            child: {
+              part: "lug",
+              align: { x: "min" as const, y: "center" as const },
+            },
+          },
+          repeat: {
+            ...COUNTED,
+            parts: ["rod", "lug"],
+            at: { part: null, turn: { y: 180 / rods.count } },
+            course: { type: "circle" as const },
+            count: rods.count,
+          },
+        };
+  // The strands lie on the lower skin's outer face.
+  const strands =
+    snares === null
+      ? null
+      : {
+          part: rodPart<Dimension>(
+            "snare",
+            scaled(snares.thick / 2, diameter),
+            { x: scaled(-snares.long / 2, diameter) },
+            { x: scaled(snares.long / 2, diameter) },
+            colors.snares,
+            false,
+          ),
+          repeat: {
+            ...COUNTED,
+            parts: ["snare"],
+            at: {
+              part: null,
+              offset: {
+                y: difference<Dimension>(
+                  foot,
+                  scaled(snares.thick / 2, diameter),
+                ),
               },
             },
-          };
-        });
-  // The strands lie on the lower skin's outer face.
-  const strands = snares === null
-    ? []
-    : Array.from({ length: snares.count }, (_, index) => {
-        const radius = scaled<Dimension>(snares.thick / 2, diameter);
-        const y = difference<Dimension>(foot, radius);
-        const z = scaled<Dimension>(
-          snares.wide * (index / (snares.count - 1) - 0.5),
-          diameter,
-        );
-        return rodPart<Dimension>(
-          `snare${index + 1}`,
-          radius,
-          { x: scaled(-snares.long / 2, diameter), y, z },
-          { x: scaled(snares.long / 2, diameter), y, z },
-          colors.snares,
-          false,
-        );
-      });
+            course: {
+              type: "line" as const,
+              along: "z" as const,
+              align: "center" as const,
+              length: scaled<Dimension>(snares.wide, diameter),
+            },
+            count: snares.count,
+          },
+        };
   return {
     type: "model",
     location: params.location,
@@ -121,27 +135,23 @@ export function createSideDrumArchetype(
         kind: { value: "sideDrum", options: INSTRUMENT_OPTIONS },
       },
     },
-    parts: [...drum.parts, ...tension.flatMap((rod) => rod.parts), ...strands],
+    parts: [
+      ...drum.parts,
+      ...(tension === null ? [] : tension.parts),
+      ...(strands === null ? [] : [strands.part]),
+    ],
+    repeats: [tension, strands].flatMap((row) => (row === null ? [] : [row.repeat])),
     // A rod goes through the rims of both hoops and its lug, which stands in the shell's wall.
-    fits: tension.flatMap(({ parts: [rod, lug] }) => [
-      { parts: ["shellHoop", "shellResonantHoop", rod!.id, lug!.id], depth: scaled(rods!.thick / 2, diameter) },
-      { parts: ["shell", lug!.id], depth: scaled(shell / 2, diameter) },
-    ]),
-    connections: [...drum.connections, ...tension.map((rod) => rod.connection)],
-    relations: strands.length === 0
+    fits: tension === null
       ? []
       : [
-          {
-            type: "apart",
-            things: strands.map(({ id }) => id),
-            from: strands.map(({ id }) => id),
-          },
-          {
-            type: "apart",
-            things: strands.map(({ id }) => id),
-            from: ["shellResonantHoop"],
-          },
+          { parts: ["shellHoop", "shellResonantHoop", "rod", "lug"] },
+          { parts: ["shell", "lug"], depth: scaled(shell / 2, diameter) },
         ],
+    connections: [...drum.connections, ...(tension === null ? [] : [tension.connection])],
+    relations: strands === null
+      ? []
+      : [{ type: "apart", things: ["snare"], from: ["snare", "shellResonantHoop"] }],
     sites: touching([
       {
         id: "head",
@@ -169,4 +179,5 @@ export function createSideDrumArchetype(
 }
 type Dimension = InstrumentDimension;
 
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+/** The names `rod1`, `rod2` and so on. */
+const COUNTED = { first: 1, separator: "" } as const;

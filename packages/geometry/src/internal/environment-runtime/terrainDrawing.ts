@@ -46,9 +46,16 @@ export function terrainDrawing(
     if (!mesh) continue;
     const face = faces[index];
     const id = face?.name ?? "ground";
-    for (const [values, own] of [[mesh.positions, prepareLocalPoint(frame)], [mesh.normals, prepareLocalDirection(frame)]] as const)
+    for (
+      const [values, own] of
+      [[mesh.positions, prepareLocalPoint(frame)], [mesh.normals, prepareLocalDirection(frame)]] as const
+    )
       for (let i = 0; values && i < values.length; i += 3) {
-        const { x, y, z } = own({ x: values[i]!, y: values[i + 1]!, z: values[i + 2]! });
+        const { x, y, z } = own({
+          x: values[i]!,
+          y: values[i + 1]!,
+          z: values[i + 2]!,
+        });
         [values[i], values[i + 1], values[i + 2]] = [x, y, z];
       }
     model.materials.push(environmentMaterial(id, face?.finish ?? finish));

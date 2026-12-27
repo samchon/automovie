@@ -14,7 +14,8 @@ export function humanStandingPositions(
   const tips: Map<AutoMovieHumanJointName, IAutoMovieVector3> = new Map();
   for (const line of skeleton.centerlines)
     for (const [index, station] of line.stations.entries()) {
-      const next: IAutoMovieVector3 | undefined = line.stations[index + 1]?.position;
+      const next: IAutoMovieVector3 | undefined = line.stations[index +
+        1]?.position;
       for (const joint of station.joints) {
         centres.set(joint, station.position);
         if (next !== undefined) tips.set(joint, next);

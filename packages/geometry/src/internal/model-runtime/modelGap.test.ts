@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { assembleTestModel } from "../test/model/assembleTestModel";
+import type { IModelRecord } from "./IModelRecord";
 import { modelReader } from "./modelReader";
+import { prepareModelCores } from "./prepareModelCores";
 
 /** Lay a part `off` metres above the upper face of a tilted board and read their gap. */
 function read(shape: IAutoMovieModelShape, off: number) {
@@ -53,12 +55,31 @@ describe("modelGap", () => {
   });
 
   it("does not call a separation contact that the coordinates still resolve", () => {
-    // A hundredth of a nanometre is far above the rounding of these
-    // coordinates, and below the gap at which the search of two faces stops.
-    const result = read(LOADS[0]!, 1e-11);
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map(({ kind }) => kind), ["uncertain"]);
-    // The best value lies between the certified bounds, whose distance is that gap.
-    assert.ok(result.value !== null && result.value.metres > 0 && result.value.metres < 1e-9);
+    // A hundredth of a nanometre is far above the rounding of these coordinates.
+    for (const shape of LOADS) {
+      const metres: number | null = laid(shape, 1e-11);
+      assert.ok(metres !== null && Math.abs(metres - 1e-11) < 1e-14, `${metres}`);
+    }
+  });
+
+  it("prepares each solid once, however many poses and pairs ask for it", () => {
+    let hulls: number = 0;
+    const cores = prepareModelCores({
+      model: { parts: [{ id: "one" }] } as unknown as IModelRecord["model"],
+      solids: {
+        get one() {
+          ++hulls;
+          return [{
+            kind: "sphere" as const, id: "one", material: "wood", radius: 0.1,
+            transform: { position: { x: 0.3, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }];
+        },
+      },
+    });
+    const places: readonly Float64Array[] = [0, 1, 2].map((x) => cores(0, {
+      id: "one", transform: { translation: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    } as IModelRecord["model"]["parts"][number])[0]!.place);
+    assert.deepEqual(places.map((place) => [...place]), [0, 1, 2].map((x) => [x, 0, 0, 0, 0, 0, 1]));
+    assert.equal(hulls, 1);
   });
 });

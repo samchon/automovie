@@ -3,6 +3,7 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderFilmIndirectStage } from "../../scene/lighting/AutoMovieRenderFilmIndirectStage";
 import { appendRenderFailures } from "../render-modes/appendRenderFailures";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import { isDrawn } from "../three-kinds/isDrawn";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectStagePrior } from "./IFilmIndirectStagePrior";
@@ -35,8 +36,10 @@ export function drawFilmIndirectStage(
     beauty();
     return;
   }
-  props.scene.traverse((object: THREE.Object3D): void => {
-    if (!isDrawn(object)) return;
+  // A hidden object is patched by the first picture that shows it.
+  const shown: readonly THREE.Object3D[] = listShownObjects(props.scene);
+  for (const object of shown) {
+    if (!isDrawn(object)) continue;
     const material: THREE.Material | THREE.Material[] = object.material;
     if (Array.isArray(material)) {
       for (let i: number = 0; i < material.length; ++i)
@@ -44,7 +47,7 @@ export function drawFilmIndirectStage(
     } else {
       applyFilmIndirectPatch(material, stage.uniforms);
     }
-  });
+  }
   const { renderer, scene, camera }: typeof props = props;
   const prior: IFilmIndirectStagePrior = {
     target: renderer.getRenderTarget(),
@@ -61,7 +64,7 @@ export function drawFilmIndirectStage(
       const occlusion: IAutoMovieFilmShading.IOcclusion | undefined =
         shading.occlusion;
       if (occlusion !== undefined)
-        occludeFilmIndirectStage(stage, renderer, scene, camera, occlusion, props);
+        occludeFilmIndirectStage(stage, renderer, scene, camera, occlusion, props, shown);
 
       // 6. The beauty pass with the measured terms on.
       renderer.setRenderTarget(prior.target);

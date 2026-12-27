@@ -13,13 +13,14 @@ import { cutTouch } from "./cutTouch";
 export function cutLine(
   owner: string,
   points: readonly IAutoMovieGarmentDeclaration.Point[],
-  { panel, landmarks }: ICutChart,
+  chart: ICutChart,
   mirror: boolean,
   values: ReadonlyMap<string, number>,
   near: number,
 ): IAutoMovieVector2[] {
+  const { panel }: ICutChart = chart;
   const drawn: IAutoMovieVector2[] = points.map(
-    cutCoordinates(values, landmarks).point,
+    cutCoordinates(values, chart).point,
   );
   const placed: IAutoMovieVector2[] = mirror
     ? drawn.map(({ x, y }) => ({ x: -x, y }))

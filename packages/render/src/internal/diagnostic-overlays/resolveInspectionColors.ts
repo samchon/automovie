@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolveInspectionColorsProps,
 } from "@automovie/interface";
 
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import { hex } from "./hex";
 
 /**
@@ -48,10 +48,11 @@ export function resolveInspectionColors(
     kinds.get(kind)!.label += ` (also asked as ${[...asked].join(", ")})`;
 
   // The request's colours replace the producers' defaults, the last matching entry winning.
-  for (const [kind, entry] of kinds)
-    for (const assigned of props.recolor)
-      if (matchInspectionPath(kind, assigned.pattern))
-        entry.color = assigned.color;
+  for (const { pattern, color } of props.recolor) {
+    const matches: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns([pattern]);
+    for (const [kind, entry] of kinds) if (matches(kind)) entry.color = color;
+  }
 
   const owners: Map<number, string> = new Map<number, string>(
     props.reserved.map(

@@ -5,14 +5,17 @@ import { placeFrame } from "../influence/placeFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndMade } from "./ILooseEndMade";
+import type { ILooseEndParts } from "./ILooseEndParts";
 import type { ILooseEndReading } from "./ILooseEndReading";
-import type { ILoosePass } from "./ILoosePass";
 import type { ILooseReader } from "./ILooseReader";
-import { readEnd } from "./readEnd";
+import { squared } from "./squared";
 import { tellDoubt } from "./tellDoubt";
 
 /** The velocity of what carries a frame, for itself. */
-const SELF: Float64Array = Float64Array.from({ length: 36 }, (_, k) => (k % 7 === 0 ? 1 : 0));
+const SELF: Float64Array = Float64Array.from(
+  { length: 36 },
+  (_, k) => (k % 7 === 0 ? 1 : 0),
+);
 
 /**
  * Read an end that a rule places from others, as a movement is played.
@@ -23,14 +26,21 @@ const SELF: Float64Array = Float64Array.from({ length: 36 }, (_, k) => (k % 7 ==
  * upright direction, or from a member that carries nothing, bears its part of the moment there.
  */
 export function readMade(
+  readMember: (
+    one: ILooseReader,
+    end: ILooseEnd,
+    places: Float64Array,
+    states: Float64Array,
+    second: number,
+  ) => ILooseEndReading,
   one: ILooseReader,
   { made: { statement, members, rule }, own }: Pick<ILooseEnd, "own"> & { readonly made: ILooseEndMade },
   places: Float64Array,
   states: Float64Array,
   second: number,
-): IMadeReading {
+): ILooseEndReading & { readonly parts: ILooseEndParts } {
   const inner: readonly ILooseEndReading[] = members.map(({ end }) =>
-    readEnd(one, end, places, states, second),
+    readMember(one, end, places, states, second),
   );
   const { value, shares, doubt }: Rule.IRuledFrame = rule.place(
     inner.map(({ place: [x, y, z], frame }, member) => {
@@ -66,13 +76,20 @@ export function readMade(
   );
   /** How far the others lie from it that tell where it points. */
   const far: number = rule.axes === "first"
-    ? Math.max(...inner.map(({ place: seat }) => Math.sqrt(seat.reduce((sum, value, axis) => sum + (value - place[axis]) ** 2, 0))))
+    ? Math.max(
+        ...inner.map(({ place: seat }) => Math.sqrt(seat.reduce((
+          sum,
+          value,
+          axis,
+        ) => sum + squared(value - place[axis]), 0))),
+      )
     : 0;
   const { position: origin } = value.at;
   const frame: Float64Array = new Float64Array(FRAME);
   writeStillFrame(laid.at, frame, 0);
   frame.set(laid.given!, 12);
-  return {
+  const parts: ILooseEndParts = {
+    inner,
     shares,
     seats: inner.map(({ place: seat }) => [
       seat[0] + beside[0],
@@ -91,34 +108,17 @@ export function readMade(
         lever: [beside[0] + a, beside[1] + b, beside[2] + c],
       };
     },
-    reading: {
-      place,
-      frame: framed ? frame : null,
-      line: rule.axes === "all" && inner.length === 1 ? inner[0].line : null,
-      reach: Math.min(
-        far > 0 ? far : Infinity,
-        ...inner.flatMap(({ reach }, member) =>
-          shares[member] > 0 ? [reach] : [],
-        ),
-      ),
-    },
   };
-}
-
-/** An end that a rule places from others, with what each of these does for it. */
-interface IMadeReading {
-  readonly reading: ILooseEndReading;
-
-  /** Share by which each of the others carries it. They add up to 1. */
-  readonly shares: readonly number[];
-
-  /** Where each of the others is held, metres in the world. Their mean by the shares is the end. */
-  readonly seats: readonly (readonly [number, number, number])[];
-
-  /**
-   * Tell how a push reaches one of the others that has a share.
-   *
-   * @param ahead From the end to the place of the push, which goes with it, metres.
-   */
-  readonly passTo: (member: number, ahead: readonly [number, number, number]) => ILoosePass;
+  return {
+    place,
+    frame: framed ? frame : null,
+    line: rule.axes === "all" && inner.length === 1 ? inner[0].line : null,
+    reach: Math.min(
+      far > 0 ? far : Infinity,
+      ...inner.flatMap(({ reach }, member) =>
+        shares[member] > 0 ? [reach] : [],
+      ),
+    ),
+    parts,
+  };
 }

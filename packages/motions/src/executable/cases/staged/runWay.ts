@@ -31,6 +31,10 @@ export namespace runWay {
     return AutoMovieMotionRun.runAndStop({ ...run, id, location: here(), from, body: person, stood: STAGE_START });
   }
 
-  export const { paced, lasts } = runHelpers;
+  /** Seconds from the begin to the last landing, which tell how long a case has to be. */
+  export function lasts({ steps, leans = runHelpers.LEANS }: Pick<IRun, "steps" | "leans">): number {
+    return steps.reduce((sum, { stands, flies }) => sum + stands + flies, leans);
+  }
+
   export const { HALT } = AutoMovieMotionRun;
 }

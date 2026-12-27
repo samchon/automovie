@@ -4,13 +4,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { keyedWay } from "../least-work/keyedWay";
 import { limitMonotoneTangents } from "../motion-path/timing/limitMonotoneTangents";
 import { scalarPieces } from "./scalarPieces";
 
 /**
  * Lay a number that is given at some seconds as cubics between its first and its last key.
  *
- * A key without a rate takes the mean of the slopes beside it, limited so that no piece goes
+ * A keyed movement uses the rates of its laid base, starting at rest unless stated.
+ * For an added amount a key without a rate takes the mean of the slopes beside it, limited so that no piece goes
  * beyond the values at its ends. The first and the last one take none, because the number keeps
  * its value outside of its keys. Of two keys at one second the later counts. A key whose second
  * never comes is no key.
@@ -21,6 +23,7 @@ import { scalarPieces } from "./scalarPieces";
  */
 export function curveOfKeys(
   keys: readonly ITimedKey[],
+  pace: "scalar" | "keyed" = "scalar",
 ): IAutoMovieStagedCurve | number | null {
   const known: readonly ITimedKey[] = [
     ...new Map(
@@ -30,6 +33,10 @@ export function curveOfKeys(
     ).values(),
   ].sort((a, b) => a.second - b.second);
   if (known.length < 2) return known[0]?.value ?? null;
+  if (pace === "keyed")
+    return keyedWay("scalar", known.map(({ second, value, rate }) => ({
+      second, value: [value], rate: rate === null ? null : [rate],
+    })), [0]).way;
   const last: number = known.length - 1;
   const times: readonly number[] = known.map(({ second }) => second);
   const slopes: readonly number[] = known.slice(1).map(
@@ -64,7 +71,7 @@ export function curveOfKeys(
 
 /** One given value at its second. */
 interface ITimedKey {
-  /** Not a number for a key that never comes. */
+  /** `Infinity` for a key that never comes. */
   readonly second: number;
   readonly value: number;
 

@@ -25,7 +25,7 @@ export namespace IAutoMovieRenderPrepareLeavesProps {
      */
     mesh: THREE.Mesh;
 
-    /** Its stem as a beam, carrying one blade's area as `leaves`. */
+    /** Its stem as a beam, carrying the area of one blade. */
     beam: AutoMoviePhysicsWind.IBeam;
   }
 }

@@ -8,25 +8,13 @@ import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTime } from "./IFlightTime";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { STATE } from "./STATE";
 import { fallFreely } from "./fallFreely";
 import { findPass } from "./findPass";
+import { pushBody } from "./pushBody";
 import { readFlyingRoot } from "./readFlyingRoot";
+import { readWays } from "./readWays";
 import { writeRoot } from "./writeRoot";
-
-/**
- * Dimensionless upper doubling count (`8`, spanning `2^8 = 256×` the vacuum
- * ballistic flight time to bracket heavily damped trajectories). When exhausted
- * without passing within `near`, returns the nearest approach and reports the
- * unmet wish via `report.tell`. Invariant under length and time unit rescaling.
- */
-const DOUBLINGS: number = 8;
-
-/**
- * Fixed film-second fallback (`1 s`) used only when both gravity and initial
- * speed are zero so no physical time scale exists. Always reported via a
- * finding or nearest-pass fallback.
- */
-const ASSUMED: number = 1;
 
 /**
  * Find how long a body that leaves with a given speed flies to a place.
@@ -57,7 +45,11 @@ export function timePass(
     { x, y, z },
     { x: place[0], y: place[1], z: place[2] },
   );
-  const speed: number = Vector.length({ x: state[7], y: state[8], z: state[9] });
+  const speed: number = Vector.length({
+    x: state[7],
+    y: state[8],
+    z: state[9],
+  });
   const weight: number = Vector.length(gravity);
   let seconds: number = Math.max(
     PICTURE,
@@ -67,11 +59,13 @@ export function timePass(
         ? (2 * (far + near)) / speed
         : ASSUMED,
   );
+  // A flight that has to go on does so from its end, which was the nearest place of what lies before it.
+  let [from, own]: [number, Float64Array] = [begins, state];
   for (let round: number = 0;; ++round) {
     const ways: readonly IFlightWay[] = fallFreely(
       given,
-      state,
-      begins,
+      own,
+      from,
       begins + seconds,
     );
     const { first, nearest } = findPass(
@@ -81,12 +75,16 @@ export function timePass(
         out.set(root.subarray(7, 10), 3);
       },
       at,
-      begins,
+      from,
       begins + seconds,
       near,
     );
     if (first) return only(first.second - begins);
     if (nearest.second === begins + seconds && round < DOUBLINGS) {
+      from = begins + seconds;
+      const last: Float64Array = new Float64Array(STATE);
+      readWays(ways, from, last);
+      own = pushBody(given, last, from);
       seconds *= 2;
       continue;
     }
@@ -110,3 +108,18 @@ export function timePass(
     return only(nearest.second - begins);
   }
 }
+
+/**
+ * Dimensionless upper doubling count (`8`, spanning `2^8 = 256×` the vacuum
+ * ballistic flight time to bracket heavily damped trajectories). When exhausted
+ * without passing within `near`, returns the nearest approach and reports the
+ * unmet wish via `report.tell`. Invariant under length and time unit rescaling.
+ */
+const DOUBLINGS: number = 8;
+
+/**
+ * Fixed film-second fallback (`1 s`) used only when both gravity and initial
+ * speed are zero so no physical time scale exists. Always reported via a
+ * finding or nearest-pass fallback.
+ */
+const ASSUMED: number = 1;

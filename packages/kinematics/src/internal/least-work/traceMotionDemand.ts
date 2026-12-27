@@ -3,17 +3,17 @@ import type {
   IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedStatement,
+  IAutoMovieRigMass,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
+import { numberOwners } from "../movement-plan/numberOwners";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { listUnknowns } from "../staging-reading/listUnknowns";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IMomentSpan } from "./IMomentSpan";
 import type { IStatementDemand } from "./IStatementDemand";
 import { addMomentSpan } from "./addMomentSpan";
-import { couplingCoordinates } from "./couplingCoordinates";
 import { frameUnknowns } from "./frameUnknowns";
 import { momentBounds } from "./momentBounds";
 import { movingBodies } from "./movingBodies";
@@ -46,7 +46,7 @@ export function traceMotionDemand(
       unread: new Int32Array(0),
     };
 
-  const roots: Int32Array = numberUnknowns(staging);
+  const { roots } = reads;
   const count: number = roots[bodies.length]!;
   const bound: (from: number, to: number) => number = momentBounds(staging);
   const demands: readonly IStatementDemand[] = statements.map(
@@ -57,10 +57,12 @@ export function traceMotionDemand(
     { length: count },
     (): number[] => [],
   );
-  const ties: readonly number[][] = Array.from(
-    { length: count },
-    (): number[] => [],
-  );
+  const owners = numberOwners(roots);
+  const at: number[][] = Array.from(moments, () => []);
+  durations.forEach(({ from, to }, index) => {
+    at[from]!.push(index);
+    if (from !== to) at[to]!.push(index);
+  });
   const instants: ReadonlyMap<number, number> = new Map(
     statements.flatMap(
       ({ statement, from }, number: number): [number, number][] =>
@@ -80,7 +82,11 @@ export function traceMotionDemand(
       writers[unknown]!.push(number);
     if (one.statement.type === "manner")
       for (const named of one.statements)
-      manners.set(named, [...(manners.get(named) ?? []), number]);
+      {
+        const list = manners.get(named);
+        if (list === undefined) manners.set(named, [number]);
+        else list.push(number);
+      }
     if (one.statement.type !== "relation") continue;
     const own: ReadonlySet<number> = new Set(
       one.frames.slice(0, 2).flatMap(movingBodies),
@@ -93,29 +99,12 @@ export function traceMotionDemand(
         ) => may.body === other && may.root)),
       });
   }
-  for (const [body, { rig }] of bodies.entries()) {
-    const tie = (some: readonly number[]): void => {
-      for (const one of some)
-        ties[roots[body]! + 1 + one]!.push(...some.filter((
-        other: number,
-      ): boolean => other !== one).map((
-        other: number,
-      ): number => roots[body]! + 1 + other));
-    };
-    for (const coupling of rig.couplings)
-      tie(couplingCoordinates(rig, coupling));
-    for (const [coordinate, { by }] of rig.coordinates.entries())
-      if (
-      by !==
-      null
-    )
-      tie([coordinate, by.coordinate]);
-  }
-
   const spans: readonly IMomentSpan[][] = Array.from(
     { length: count },
     (): IMomentSpan[] => [],
   );
+  const weights: (readonly IAutoMovieRigMass[] | undefined)[] = [];
+  const heavy: (IUnknown | undefined)[] = [];
   const counted: Set<number> = new Set();
   const used: Set<number> = new Set();
   const met: Set<number> = new Set();
@@ -183,6 +172,19 @@ export function traceMotionDemand(
       one.statements.forEach(see);
     }
 
+  const ties: { row: Int32Array; spans: IMomentSpan[] }[][] = Array.from(
+    { length: count },
+    () => [],
+  );
+  for (
+    const { by, reads: row } of
+    openUnknowns.length + openStatements.length + openMoments.length === 0 ? [] : reads.ties
+  )
+    if (by === "coupling" || by === "range") {
+      const tie = { row, spans: [] };
+      for (const unknown of row) ties[unknown]!.push(tie);
+    }
+
   while (openUnknowns.length + openStatements.length + openMoments.length > 0) {
     const number: number | undefined = openStatements.pop();
     if (number !== undefined) readStatement(number);
@@ -190,12 +192,14 @@ export function traceMotionDemand(
     if (moment !== undefined) readMoment(moment);
     const next = openUnknowns.pop();
     if (next === undefined) continue;
-    addNumbers(ties[next.unknown]!, next.span);
+    // Every member shares the same row. Propagate a new interval only once across it.
+    for (const tie of ties[next.unknown]!) {
+      const added = addMomentSpan(tie.spans, next.span, bound);
+      if (added !== null) addNumbers(tie.row, added);
+    }
     if (!next.first) continue;
     writers[next.unknown]!.forEach(see);
-    const body: number = roots.findIndex(
-      (root: number, index: number): boolean => root <= next.unknown && next.unknown < roots[index + 1]!,
-    );
+    const body: number = owners[next.unknown]!;
     meetBody(body);
     const { start, from } = bodies[body]!;
     if (next.unknown === roots[body] && start !== null)
@@ -230,7 +234,10 @@ export function traceMotionDemand(
     );
   }
 
-  function addNumbers(numbers: readonly number[], span: IMomentSpan): void {
+  function addNumbers(
+    numbers: readonly number[] | Int32Array,
+    span: IMomentSpan,
+  ): void {
     if (numbers.length > 0) [span.from, span.to].forEach(use);
     for (const unknown of numbers) {
       const first: boolean = spans[unknown]!.length === 0;
@@ -300,8 +307,8 @@ export function traceMotionDemand(
     const { between, second } = moments[moment]!;
     if (between !== null) [between.from, between.to].forEach(use);
     if (moment === 0 || second !== null) return;
-    for (const { from, to, prefers } of durations) {
-      if (from !== moment && to !== moment) continue;
+    for (const index of at[moment]!) {
+      const { from, to, prefers } = durations[index]!;
       [from, to].forEach(use);
       if (prefers === null || typeof prefers === "number") continue;
       if (prefers.type === "curve") {
@@ -337,16 +344,25 @@ export function traceMotionDemand(
   function weighs(body: number): boolean {
     const { fixed, rig } = bodies[body]!;
     return rig.mass !== null ||
-      (!fixed &&
-      weighLinks(rig).masses.some((
-      { mass },
-    ) => mass > 0));
+      (!fixed && weightsOf(body).some(({ mass }) => mass > 0));
+  }
+
+  /** The mass of each link, weighed once however many bodies hang together with this one. */
+  function weightsOf(body: number): readonly IAutoMovieRigMass[] {
+    weights[body] ??= weighLinks(bodies[body]!.rig).masses;
+    return weights[body];
   }
 
   function heavyOf(body: number): IUnknown {
+    heavy[body] ??= listHeavy(body);
+    return heavy[body];
+  }
+
+  function listHeavy(body: number): IUnknown {
     const { rig } = bodies[body]!;
     const rested: ReadonlySet<number> = restedCoordinates(
       rig,
+      weightsOf(body),
       RESTED * staging.staging.tolerance.distance,
     );
     return {

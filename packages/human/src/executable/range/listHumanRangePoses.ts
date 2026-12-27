@@ -28,7 +28,8 @@ export function listHumanRangePoses(
   mixtures: number,
 ): IHumanCapturePoseEntry[] {
   const rig: RigPose.INumberedRig = RigPose.numberRig(skin.rig);
-  const known: readonly IHumanClinicalJoint[] = listHumanClinicalJoints(skin);
+  const numberOf = RigPose.prepareRigNumbers(rig.coordinates);
+  const known: readonly IHumanClinicalJoint[] = listHumanClinicalJoints(skin, rig, numberOf);
   const joints: IHumanClinicalJoint[] = bones.flatMap((bone) =>
     known.filter((joint) => joint.bone === bone)
       .map((joint) => ({ ...joint, axes: joint.axes.filter(({ least, most }) => most > least) }))
@@ -42,7 +43,7 @@ export function listHumanRangePoses(
   }
   const entries: IHumanCapturePoseEntry[] = [];
   const add = (name: string, values: readonly IAutoMovieRigPose.IValue[]): void => {
-    entries.push({ name, values: holdHumanRigValues(rig, values) });
+    entries.push({ name, values: holdHumanRigValues(rig, values, numberOf) });
   };
   for (const joint of joints) {
     for (const { id } of joint.axes)
@@ -50,7 +51,7 @@ export function listHumanRangePoses(
         add(`${joint.bone}.${id}.${end}`, stand(joint, (axis) =>
           axis.id === id ? axis[end] : Math.min(axis.most, Math.max(axis.least, 0))));
     if (joint.axes.length > 1)
-      for (let corner = 0; corner < 2 ** joint.axes.length; ++corner)
+      for (let corner = 0; corner < (1 << joint.axes.length); ++corner)
         add(`${joint.bone}.corner${corner}`, stand(joint, ({ least, most }, index) => ((corner >> index) & 1 ? most : least)));
   }
   const random: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(

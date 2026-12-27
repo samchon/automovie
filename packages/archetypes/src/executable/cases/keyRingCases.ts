@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -42,7 +43,7 @@ const OWN = {
 } as const;
 /** From the wire a key hangs on to the tip of its blade. */
 const LEVER = K.keyLength - 0.08 * K.keyWidth;
-const SWUNG = LEVER * Math.sin((K.swingTravel * Math.PI) / 180);
+const SWUNG = LEVER * AutoMovieGeometryMath.sin((K.swingTravel * Math.PI) / 180);
 
 const hangsOnWire = (index: number): IArchetypePromise => ({
   name: `key ${index} hangs on the wire`,

@@ -20,7 +20,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     bumper: 0.12,
     floor: 0.12,
     pane: 0.005,
-    wall: 0.04,
+    wall: 0.065,
     rear: 0.04,
     partition: 0.04,
     bed: 0.06,
@@ -36,7 +36,8 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
   },
   bonnet: { lid: 0.03, inset: 0.02, perch: 0.25 },
   engine: { width: 0.7, height: 0.7, gap: 0.05 },
-  pillar: { radius: 0.03, inset: 0.03, lean: 0.35 },
+  // Inside the glass of the doors, which goes down within their leaves.
+  pillar: { radius: 0.03, inset: 0.07, lean: 0.35 },
   wiper: {
     pivots: { driver: 0.95, passenger: 0 },
     foot: 0.06,
@@ -48,10 +49,30 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     sweep: 88,
   },
   hub: { cap: 0.01, share: 1.6, width: 0.05 },
-  door: { panel: 0.04, glass: 0.01, inset: 0.03, rod: 0.01, standoff: 0.03 },
-  handle: { drop: 0.08, aft: 0.12, length: 0.12 },
-  sliding: { stand: 0.04, trim: 0.01 },
-  cargoHandle: { mount: 0.02, depth: 0.04, standoff: 0.03 },
+  door: {
+    panel: 0.06,
+    skin: 0.02,
+    glass: 0.01,
+    inset: 0.03,
+    gap: 0.005,
+    rebate: 0.01,
+    rod: 0.01,
+    // Behind the rod 25 mm, and 22 mm under it and over it, for a finger 20 mm thick.
+    pocket: { depth: 0.045, height: 0.064 },
+  },
+  handle: { drop: 0.08, aft: 0.14, length: 0.12 },
+  sliding: {
+    // A door's pocket and a sheet of 10 mm that closes it.
+    panel: 0.055,
+    seal: { thickness: 0.01, lap: 0.02 },
+    // Less than the shut line behind the leaf, whose rear edge is still in its opening.
+    release: 0.0035,
+    groove: 0.05,
+    // It still reaches 3 mm into the groove once the leaf has come out by its thickness and a gap.
+    arm: { depth: 0.063, height: 0.03, length: 0.06 },
+  },
+  // Behind the rod 25 mm, as in a door's pocket.
+  cargoHandle: { mount: 0.02, depth: 0.045, standoff: 0.035 },
   opening: { cargoDoors: 180, tailgate: 90 },
   boot: { sedanLid: 0.03, hatchLid: 0.04, inset: 0.02, load: 0.1 },
   seat: {
@@ -63,7 +84,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     offset: 0.1,
     gap: 0.01,
     besideWheelhouse: 0.01,
-    besideReel: 0.08,
+    besideReel: 0.12,
   },
   steering: { rim: 0.03, spoke: 0.008, column: 0.02, length: 0.3 },
   horn: { hub: 0.05, back: 0.02, face: 0.008, pad: 0.055, thickness: 0.02, room: 0.002 },

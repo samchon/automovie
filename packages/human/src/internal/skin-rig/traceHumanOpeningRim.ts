@@ -1,3 +1,5 @@
+import { visitHumanRimEdges } from "./visitHumanRimEdges";
+
 /**
  * Read the rim of an opening from a closed mesh.
  *
@@ -12,15 +14,13 @@ export function traceHumanOpeningRim(
   indices: ArrayLike<number>, side: (vertex: number) => boolean,
 ): Map<number, number[]> {
   const edges: Map<number, Set<number>> = new Map();
-  for (let t = 0; t < indices.length; t += 3)
-    for (let k = 0; k < 3; ++k) {
-      const [a, b] = [indices[t + k]!, indices[t + (k + 1) % 3]!];
-      if (side(indices[t + (k + 2) % 3]!) || !side(a) || !side(b)) continue;
-      if (edges.get(b)?.delete(a)) continue;
-      const ends: Set<number> | undefined = edges.get(a);
-      if (ends) ends.add(b);
-      else edges.set(a, new Set([b]));
-    }
+  visitHumanRimEdges(indices, (a: number, b: number, c: number): void => {
+    if (side(c) || !side(a) || !side(b)) return;
+    if (edges.get(b)?.delete(a)) return;
+    const ends: Set<number> | undefined = edges.get(a);
+    if (ends) ends.add(b);
+    else edges.set(a, new Set([b]));
+  });
   const links: Map<number, number[]> = new Map();
   for (const [a, ends] of edges)
     for (const b of ends)

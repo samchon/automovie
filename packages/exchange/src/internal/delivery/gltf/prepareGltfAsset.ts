@@ -192,7 +192,8 @@ export function prepareGltfAsset(
         ),
       );
       for (const path of Object.keys(levers) as (keyof IGltfLevers)[])
-        evaluation.levers[path] = Math.max(evaluation.levers[path], levers[path]);
+        evaluation.levers[path] =
+          Math.max(evaluation.levers[path], levers[path]);
     }
     const document: string | undefined = evaluation.origin ??
       evaluation.targets[first]?.name;
@@ -892,7 +893,11 @@ export function prepareGltfAsset(
   ): IGltfNode {
     if (!matrix || !transform) return {};
     const { translation: t, rotation: q, scale: s } = transform;
-    if (Math.fround(s.x) !== 0 && Math.fround(s.y) !== 0 && Math.fround(s.z) !== 0)
+    if (
+      Math.fround(s.x) !== 0 &&
+      Math.fround(s.y) !== 0 &&
+      Math.fround(s.z) !== 0
+    )
       return { matrix };
     return {
       translation: [t.x, t.y, t.z],

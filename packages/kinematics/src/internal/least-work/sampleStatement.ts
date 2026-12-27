@@ -14,7 +14,6 @@ import { askRange } from "../statement-measuring/askRange";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
 import type { IStatementLook } from "./IStatementLook";
-import { askWanted } from "./askWanted";
 import { poseStatement } from "./poseStatement";
 import { weighRows } from "./weighRows";
 
@@ -30,13 +29,16 @@ export function sampleStatement(
   { number, wanted, bounds, rolled }: IStatementLook,
   second: number,
   side: AutoMovieCompilerSide,
-  stood: ReturnType<typeof poseStatement> = poseStatement(props, number, second, side),
+  stood: ReturnType<typeof poseStatement> = poseStatement(
+    props,
+    number,
+    second,
+    side,
+  ),
 ): ISampled | string {
   const { staging, schedule } = props;
   if (typeof stood === "string") return stood;
-  const asked = wanted === null
-    ? null
-    : askWanted(props, number, wanted, second, side);
+  const asked = wanted === null ? null : wanted(second, side, stood);
   if (typeof asked === "string") return asked;
   const round = rolled === null ? null : rolled(second, side);
   if (typeof round === "string") return round;

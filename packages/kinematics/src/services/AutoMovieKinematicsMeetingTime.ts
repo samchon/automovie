@@ -36,7 +36,9 @@ export namespace AutoMovieKinematicsMeetingTime {
   }
 
   /** Read the target at a second of the interval, or tell why it cannot be read there. */
-  export type IReadTarget = (second: number) => IAutoMovieStagingResult<ITarget>;
+  export type IReadTarget = (
+    second: number,
+  ) => IAutoMovieStagingResult<ITarget>;
 
   /** The target at one second. */
   export interface ITarget {
@@ -124,7 +126,8 @@ export namespace AutoMovieKinematicsMeetingTime {
    *
    * It reads no rig, and the target only through its reader, so a place that a sweep, a curve
    * or a distance between surfaces gives is met alike. The cost is one reading for each step
-   * up to the meeting. Where the reader fails there is no meeting, and its findings are told.
+   * up to the meeting. A step that cannot advance the current time returns a range finding
+   * with the nearest sample so far. Where the reader fails its findings are told.
    */
   export function find(
     props: IProps,

@@ -7,7 +7,6 @@ import type {
 import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
 import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 
-
 export interface IHumanoidSurfaceRayTools {
   /** The given place of a link at rest. A link without one throws. */
   at: (bone: string) => IAutoMovieRigidTransform;

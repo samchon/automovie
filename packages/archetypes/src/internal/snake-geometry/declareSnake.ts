@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
+import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { dressModel } from "../detail-forms/dressModel";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_BUILD } from "./SNAKE_BUILD";
 import { SNAKE_COLORS } from "./SNAKE_COLORS";
@@ -33,6 +35,7 @@ export function declareSnake(
   const parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] = [
     {
       id: "head",
+      roughness: 0.8,
       color: colors.head,
       shape: {
         type: "sphere",
@@ -51,6 +54,7 @@ export function declareSnake(
     const [from, to] = [radii[i]!, radii[i + 1]!];
     parts.push({
       id: `segment-${i}`,
+      roughness: 0.8,
       color: colors.body,
       shape: {
         type: "strut",
@@ -69,6 +73,7 @@ export function declareSnake(
     const ahead = { part: `segment-${i - 1}`, align: { y: "max" } } as const;
     parts.push({
       id: `joint-${i}`,
+      roughness: 0.8,
       color: colors.body,
       // The links already weigh the tissue the ball covers.
       density: 0,
@@ -88,7 +93,8 @@ export function declareSnake(
       carries: [`segment-${i}`, `joint-${i}`],
     });
   }
-  return {
+  const { detail } = params;
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeSnake.Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "snake",
@@ -123,6 +129,7 @@ export function declareSnake(
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
+  return dressModel(model, detail, ANIMAL_DETAILS.snake);
 }
 
 type Dimension = AutoMovieArchetypeSnake.Dimension;

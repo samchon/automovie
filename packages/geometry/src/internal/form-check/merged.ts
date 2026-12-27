@@ -1,30 +1,16 @@
-import type {
-  IAutoMovieMesh,
-  IAutoMovieModel,
-  IAutoMovieModelPart,
-} from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { modelPartMatrices } from "../model-parts/modelPartMatrices";
-import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+import type { IFormPart } from "./IFormPart";
 
 /*
- * Every part realized, placed in the model frame and concatenated into one
- * mesh.
+ * Concatenate the placed parts for a shape measurement.
  */
-export function merged(model: IAutoMovieModel): IAutoMovieMesh {
-  const matrices: Map<IAutoMovieModelPart, number[] | null> =
-    modelPartMatrices(model);
+export function merged(parts: readonly IFormPart[]): IAutoMovieMesh {
   const positions: number[] = [];
   const indices: number[] = [];
-  for (const part of model.parts) {
-    const label: string = `form part "${part.id}"`;
-    const mesh: IAutoMovieMesh = placeModelPartMesh(
-      realizeGeometry(part.geometry).mesh,
-      matrices.get(part) ?? null,
-      label,
-    );
+  for (const { id, mesh } of parts) {
+    const label: string = `form part "${id}"`;
     const base: number = positions.length / 3;
     for (const value of mesh.positions) positions.push(value);
     for (const index of triangleIndicesOf(mesh, label))

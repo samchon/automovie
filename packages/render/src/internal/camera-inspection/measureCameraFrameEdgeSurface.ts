@@ -2,7 +2,7 @@ import type {
   IAutoMovieFrameEdgeError,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { type Box3, Vector3 } from "three";
+import { Vector3, type Box3 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
@@ -65,7 +65,11 @@ export function measureCameraFrameEdgeSurface(
   const { selected, triangles }: ISelectedCameraMeshes = chosen;
 
   // 2. Clip each triangle to the near half-space, then to the frame.
-  const corners: [Vector3, Vector3, Vector3] = [new Vector3(), new Vector3(), new Vector3()];
+  const corners: [Vector3, Vector3, Vector3] = [
+    new Vector3(),
+    new Vector3(),
+    new Vector3(),
+  ];
   const [c0, c1, c2]: typeof corners = corners;
   const polygon: Vector3[] = Array.from({ length: 10 }, () => new Vector3());
   const inner: Vector3[] = Array.from({ length: 10 }, () => new Vector3());

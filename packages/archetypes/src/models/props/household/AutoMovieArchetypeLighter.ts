@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LIGHTER_BUILD } from "../../../internal/handheld-accessories/LIGHTER_BUILD";
 import { LIGHTER_COLORS } from "../../../internal/handheld-accessories/LIGHTER_COLORS";
 import { SMOKING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
@@ -13,6 +14,8 @@ import type { SmokingPropDrawDimension } from "../../../internal/handheld-access
 import type { SmokingPropDrawFigures } from "../../../internal/handheld-accessories/SmokingPropDrawFigures";
 import type { SmokingPropDrawModel } from "../../../internal/handheld-accessories/SmokingPropDrawModel";
 import { createLighterArchetype } from "../../../internal/handheld-accessories/createLighterArchetype";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pocket lighter with its wheel and button. */
 export namespace AutoMovieArchetypeLighter {
@@ -30,7 +33,12 @@ export namespace AutoMovieArchetypeLighter {
     AutoMovieArchetypeLighter.Affordance,
     SmokingPropDrawDimension
   > {
-    return createLighterArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(
+      createLighterArchetype(physical, seed),
+      detail,
+      FITTING_DETAILS.lighter,
+    );
   }
 
   /* The authorable settings, contacts and dimensions of {@link AutoMovieArchetypeLighter}. */
@@ -97,7 +105,8 @@ export namespace AutoMovieArchetypeLighter {
    * `specimen` and states `length`, `width`, `diameter` and `mass`; the other
    * sizes may be stated on any lighter.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `smoking` when absent. */

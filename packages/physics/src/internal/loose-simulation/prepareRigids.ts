@@ -16,8 +16,8 @@ import { carryFrame } from "../influence/carryFrame";
 import { readMoveFrame } from "../influence/readMoveFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { IBodyMass } from "./IBodyMass";
-import type { ILooseCarrier } from "./ILooseCarrier";
 import type { IEndReader } from "./IEndReader";
+import type { ILooseCarrier } from "./ILooseCarrier";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseJoint } from "./ILooseJoint";
@@ -157,7 +157,7 @@ export function prepareRigids(
         if (own.length < declared.solids.length)
           report.tell("unsupported", [body, link], "a solid that can move", `Link ${link} of body ${body} is loose and has a ground as a solid. The ground is left out.`, "Give it another solid.");
         for (const solid of own)
-          solids.push({ part: { body, link, loose: null }, solid: first || move ? solid : placeSolid(frame, solid), rigid, shift, material: rig.materials?.find((
+          solids.push({ part: { body, link, loose: null }, solid: first || move ? solid : placeSolid(frame, solid), clearance: 0, rigid, shift, material: rig.materials?.find((
             { id },
           ) => id === solid.material) ?? null });
         return { ...weighLink(report, { ...declared, solids: own }, [body, link], resolved, values), link, declared, frame, move, solids: own };
@@ -469,6 +469,6 @@ function leverOf(
   { centre, inertia }: AutoMoviePhysicsFlight.IShape,
 ): number {
   return Math.sqrt(
-    (inertia[0] + inertia[1] + inertia[2]) / 2 / mass + centre.x ** 2 + centre.y ** 2 + centre.z ** 2,
+    (inertia[0] + inertia[1] + inertia[2]) / 2 / mass + centre.x * centre.x + centre.y * centre.y + centre.z * centre.z,
   );
 }

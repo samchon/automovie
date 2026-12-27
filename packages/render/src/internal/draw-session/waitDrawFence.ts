@@ -7,9 +7,8 @@ import type { IDrawPixelPackContext } from "./IDrawPixelPackContext";
  * returns to the event loop, so each probe runs in a later task, as MDN's
  * WebGL best practices poll a flushed fence on a timer. No core spins while
  * waiting: each delay is {@link WAIT_OVERSHOOT} of the time already waited, at
- * least one millisecond, so a probe lands at most that share after the fence
- * completes and a wait of `T` ms takes `O(log T)` probes. three's `probeAsync`
- * probes every 4 ms, whatever the wait.
+ * least one millisecond. The event loop may defer the task further. Three's
+ * `probeAsync` requests a fixed 4 ms interval.
  *
  * @param context The WebGL2 context that created `sync`.
  * @param sync The fence placed and flushed after the commands to wait on.
@@ -25,23 +24,27 @@ export function waitDrawFence(
   return new Promise<undefined>(
     (
       resolve: (value: undefined) => void,
-      reject: (error: Error) => void,
+      reject: (error: unknown) => void,
     ): void => {
       const started: number = performance.now();
       const probe = (): void => {
-        const status: number = context.clientWaitSync(
-          sync,
-          context.SYNC_FLUSH_COMMANDS_BIT,
-          0,
-        );
-        if (status === context.TIMEOUT_EXPIRED)
-          setTimeout(
-            probe,
-            Math.max(1, (performance.now() - started) * WAIT_OVERSHOOT),
+        try {
+          const status: number = context.clientWaitSync(
+            sync,
+            context.SYNC_FLUSH_COMMANDS_BIT,
+            0,
           );
-        else if (status === context.WAIT_FAILED)
-          reject(new Error("The GPU failed the fence of a draw readback"));
-        else resolve(undefined);
+          if (status === context.TIMEOUT_EXPIRED)
+            setTimeout(
+              probe,
+              Math.max(1, (performance.now() - started) * WAIT_OVERSHOOT),
+            );
+          else if (status === context.WAIT_FAILED)
+            reject(new Error("The GPU failed the fence of a draw readback"));
+          else resolve(undefined);
+        } catch (error) {
+          reject(error);
+        }
       };
       probe();
     },

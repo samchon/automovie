@@ -23,7 +23,9 @@ export function garmentSolids(
   readonly carries: readonly IAutoMovieRigLooseMatter.ICarried[];
   readonly sites: readonly IAutoMovieRigSite[];
 } {
-  const hosts: Map<string, IAutoMovieRigSite> = new Map(sites.map((site) => [site.id, site]));
+  const hosts: Map<string, IAutoMovieRigSite> = new Map(
+    sites.map((site) => [site.id, site]),
+  );
   const taken: Set<string> = new Set();
   const carries: IAutoMovieRigLooseMatter.ICarried[] = [];
   for (const solid of solids) {
@@ -42,7 +44,12 @@ export function garmentSolids(
     taken.add(id);
     hosts.set(id, {
       ...host,
-      surface: { type: "line", points: solid.line, closed: false, radius: solid.radius },
+      surface: {
+        type: "line",
+        points: solid.line,
+        closed: false,
+        radius: solid.radius,
+      },
     });
   }
   return { carries, sites: [...hosts.values()] };

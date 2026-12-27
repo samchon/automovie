@@ -8,13 +8,12 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { locateFindings } from "../finding-placing/locateFindings";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { ADDITION_SHARE } from "../motion-addition/ADDITION_SHARE";
 import { addLaws } from "../motion-addition/addLaws";
 import { readsForce } from "../target-solving/readsForce";
 import type { IAddedLayer } from "./IAddedLayer";
+import { findFollowed } from "./findFollowed";
 import { followMeasures } from "./followMeasures";
-
-/** Share of the staging tolerance used to discretize added laws so cubic wave fits stay tight. */
-const ADDITION_SHARE: number = 0.1;
 
 /**
  * Lay every addition, and every draw of a manner, over the stated movement.
@@ -24,7 +23,8 @@ const ADDITION_SHARE: number = 0.1;
  *
  * Whoever writes a new movement asks again. As long as no coordinate of a body that an addition
  * changes or reads has another curve, the layer from before is the answer. A measure that one
- * follows can read any body and its root, so then no curve at all may be another one.
+ * follows also hangs on the roots, so no curve of a body that can carry what it reads may be
+ * another one. A force is read once, so nothing counts for it from then on.
  *
  * @param stated One entry for each body over its whole time, without any addition.
  * @param before The layer that was laid last, or `null`.
@@ -44,18 +44,22 @@ export function layAdded(
   const statements: readonly IAutoMovieResolvedStatement[] = numbers.map(
     (number) => staging.statements[number]!,
   );
-  const isFollowing: boolean = statements.some(
-    ({ statement }) => statement.type === "addition" && statement.follows !== undefined,
-  );
   const bodies: ReadonlySet<number> = new Set(
     statements.flatMap((one) => [
       ...one.bodies,
       ...one.coordinates.map(({ body }) => body),
     ]),
   );
-  const below: readonly IAutoMovieResolvedPieces[] = isFollowing
-    ? stated
-    : stated.filter(({ body }) => bodies.has(body));
+  const below: readonly IAutoMovieResolvedPieces[] = stated.filter(({ body }) =>
+    bodies.has(body),
+  );
+  const { tolerance } = staging.staging;
+  const isSameLayer: boolean = before !== null &&
+    before.seconds === seconds &&
+    before.tolerance === tolerance &&
+    before.below.length === below.length &&
+    before.statements.length === statements.length &&
+    before.statements.every((one, index) => one === statements[index]);
   // The first masses bring the forces that a measure waits for.
   const waits: boolean = masses.length > 0 && numbers.some((number) => {
     const { statement } = staging.statements[number]!;
@@ -63,24 +67,25 @@ export function layAdded(
       !before?.follows.some(({ addition }) => addition === number);
   });
   if (
-    before !== null &&
-    !waits &&
-    before.seconds === seconds &&
-    before.statements.length === statements.length &&
-    before.statements.every((one, index) => one === statements[index]) &&
-    before.below.length === below.length &&
-    before.below.every((one, index) => hasSameJoints(one, below[index]!) && (!isFollowing || hasSameRoot(one, below[index]!)))
+    before !== null && isSameLayer && !waits &&
+    isStill(before.below, stated, hasSameJoints) &&
+    isStill(before.measured ?? [], stated, (a, b) => hasSameJoints(a, b) && hasSameRoot(a, b))
   )
     return before;
   if (numbers.length === 0)
-    return { statements, seconds, below, follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
+    return { statements, seconds, tolerance, below, follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
 
-  const { follows, findings } = followMeasures(timed, stated, numbers, {
-    led,
-    masses,
-    before: before?.seconds === seconds ? before.follows : [],
-  });
-  const { tolerance } = staging.staging;
+  const { follows, factors, findings } = followMeasures(
+    timed,
+    stated,
+    numbers,
+    {
+      led,
+      masses,
+      before: isSameLayer ? before!.follows : [],
+      factors: isSameLayer ? before?.factors : undefined,
+    },
+  );
   const laid: ReturnType<typeof addLaws> = locateFindings(
     staging,
     staging.statements,
@@ -91,6 +96,7 @@ export function layAdded(
         pieces: stated,
         additions: Int32Array.from(numbers),
         follows,
+        reads: timed.reads,
         tolerance: {
           distance: tolerance.distance * ADDITION_SHARE,
           angle: tolerance.angle * ADDITION_SHARE,
@@ -98,9 +104,17 @@ export function layAdded(
         },
       },
       tolerance,
+      isSameLayer ? before?.written : undefined,
     ),
   );
-  const { pieces, parts, frames } = laid.value;
+  const { pieces, parts, frames, written } = laid.value;
+  const measuring: ReadonlySet<number> = findFollowed(timed, numbers.filter((
+    number,
+  ) => {
+    const { statement } = staging.statements[number]!;
+    return statement.type === "addition" && statement.follows !== undefined &&
+      !(readsForce(statement.follows.measure) && follows.some(({ addition }) => addition === number));
+  }));
   const tolerances: readonly Float64Array[] = staging.bodies.map(({ rig }) =>
     Float64Array.from(rig.coordinates, (_, coordinate) =>
       AutoMovieKinematicsCoordinateTolerance.read({
@@ -113,8 +127,12 @@ export function layAdded(
   return {
     statements,
     seconds,
+    tolerance,
     below,
+    measured: stated.filter(({ body }) => measuring.has(body)),
+    written,
     follows,
+    factors,
     pieces,
     parts,
     tolerances,
@@ -132,6 +150,22 @@ function isAdding({ statement }: IAutoMovieResolvedStatement): boolean {
   return statement.type === "addition";
 }
 
+/** Whether each entry is still the same one in the movement. */
+function isStill(
+  entries: readonly IAutoMovieResolvedPieces[],
+  stated: readonly IAutoMovieResolvedPieces[],
+  isSame: (a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces) => boolean,
+): boolean {
+  if (entries.length === 0) return true;
+  const now: ReadonlyMap<number, IAutoMovieResolvedPieces> = new Map(
+    stated.map((one) => [one.body, one]),
+  );
+  return entries.every((one) => {
+    const other: IAutoMovieResolvedPieces | undefined = now.get(one.body);
+    return other !== undefined && isSame(one, other);
+  });
+}
+
 /** Whether two entries of a body move its joints by the same curves. Its root may differ. */
 function hasSameJoints(
   a: IAutoMovieResolvedPieces,
@@ -142,6 +176,8 @@ function hasSameJoints(
     a.body === b.body &&
     a.interval.start === b.interval.start &&
     a.interval.end === b.interval.end &&
+    a.coordinates.length === b.coordinates.length &&
+    a.still.length === b.still.length &&
     a.coordinates.every((curve, coordinate) => curve === b.coordinates[coordinate]) &&
     a.still.every((value, coordinate) => value === b.still[coordinate])
   );

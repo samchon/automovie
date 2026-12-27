@@ -9,6 +9,69 @@ const palette: readonly string[] = [
 ];
 
 describe("the packed skin weights", (): void => {
+  test("a tie across every available slot keeps unit mass in palette order", () => {
+    for (const [count, slots] of [[5, 4], [9, 8], [10, 8]] as const) {
+      const result = pack(new Array<number>(count).fill(1 / count), slots);
+      assert.deepEqual([...result.keys()], palette.slice(0, slots));
+      assert.deepEqual([...result.values()], new Array<number>(slots).fill(1 / slots));
+    }
+  });
+
+  test("a tied row selects only leaders and leaves adjacent rows and empty rows alone", (): void => {
+    const slots: 8 = 8;
+    const count: number = palette.length;
+    const accumulated: Float64Array = new Float64Array(count);
+    const used: Int32Array = Int32Array.from(palette, (_, i) => count - 1 - i);
+    const largest: Float64Array = new Float64Array(slots + 1);
+    const indices: Int32Array = new Int32Array(count);
+    const scores: Float64Array = new Float64Array(count);
+    const bones: number[] = new Array<number>(slots + 2).fill(-1);
+    const weights: number[] = new Array<number>(slots + 2).fill(-1);
+    function write(listed: number, weight: number): void {
+      accumulated.fill(weight, count - listed);
+      if (listed === count) accumulated[0] = weight / 2;
+      packHumanSkinSlotWeights(
+        accumulated, used, listed, slots, largest, indices, scores, bones, weights, 1,
+      );
+      assert.ok(accumulated.every((value) => value === 0));
+    }
+    for (const listed of [count, count - 1]) {
+      write(listed, listed === count ? 2 / 19 : 1 / 9);
+      assert.deepEqual(bones, [-1, 1, 2, 3, 4, 5, 6, 7, 8, -1]);
+      assert.equal(weights.length, slots + 2);
+      assert.ok(weights.every((value, i) => Object.is(value, i === 0 || i > slots ? -1 : 0.125)));
+      write(1, 1);
+      write(listed, 1e-9);
+      assert.deepEqual(bones, [-1, 9, 9, 9, 9, 9, 9, 9, 9, -1]);
+      assert.deepEqual(weights, [-1, 1, 0, 0, 0, 0, 0, 0, 0, -1]);
+    }
+  });
+
+  test("selecting a tied row scans at most one output width per candidate", (): void => {
+    const slots: 8 = 8;
+    for (const count of [32, 64]) {
+      let reads: number = 0;
+      const indices: Int32Array = new Proxy(new Int32Array(count), {
+        get(target, key): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      const bones: number[] = [];
+      const weights: number[] = [];
+      packHumanSkinSlotWeights(
+        new Float64Array(count).fill(1 / count), Int32Array.from({ length: count }, (_, i) => count - 1 - i),
+        count, slots, new Float64Array(slots + 1), indices, new Float64Array(count), bones, weights, 0,
+      );
+      assert.deepEqual(bones, [0, 1, 2, 3, 4, 5, 6, 7]);
+      assert.equal(weights.length, slots);
+      assert.ok(weights.every((value) => Object.is(value, 0.125)));
+      // Projection, filtering and selection read each candidate once. A comparison
+      // and a move read at most twice per retained slot, then each output is read.
+      assert.ok(reads <= count * (3 + 2 * slots) + slots + 1, String(reads));
+    }
+  });
+
   test("are the sparsemax of the scores scaled by their surviving excess", (): void => {
     const rows: readonly { slots: 4 | 8; scores: readonly number[] }[] = [
       { slots: 4, scores: [0.4, 0.3, 0.15, 0.1, 0.05] },

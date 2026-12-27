@@ -2,18 +2,17 @@ import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
-  IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
-import type { IRequirement } from "./IRequirement";
+import type { IRigRequirement } from "./IRigRequirement";
 import { coordinateName } from "./coordinateName";
 import { coordinateTolerance } from "./coordinateTolerance";
-import { explainsJump } from "./explainsJump";
 import { jumpFaults } from "./jumpFaults";
 import { limitOf } from "./limitOf";
 import { looseCoordinates } from "./looseCoordinates";
+import type { prepareJumpReasons } from "./prepareJumpReasons";
 
 /**
  * Ask that the root and every coordinate of a body change their speed at once only where
@@ -21,37 +20,38 @@ import { looseCoordinates } from "./looseCoordinates";
  *
  * No force does it anywhere else, and the balance reads each piece by itself, so it cannot see
  * it. The error of a rate that has none of its own is that of its value for each second, as
- * everywhere in this check. What stands fixed is not asked, and neither is what a simulation moves:
- * a cord that comes taut or a joint that meets its stop changes its speed at once by its own law.
+ * everywhere in this check. The root of what stands fixed is not asked, and neither is what a simulation
+ * moves: a cord that comes taut or a joint that meets its stop changes its speed at once by its own law.
+ *
+ * @param struck The bodies that hang together with this one, by `joinBodies`.
+ * @param reasons The bodies whose speed may change at once at a second, by `prepareJumpReasons`.
  */
 export function jumpRequirements(
-  props: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   body: number,
   interval: IAutoMovieMotionInterval,
-): IRequirement[] {
-  const { staging, schedule, pieces, loose = [] } = props;
+  struck: readonly number[],
+  reasons: ReturnType<typeof prepareJumpReasons>,
+): IRigRequirement[] {
   const { id, rig, fixed } = staging.bodies[body]!;
-  if (fixed) return [];
   const { tolerance } = staging.staging;
-  const free: readonly IAutoMovieMotionInterval[] = loose.flatMap(
-    (one): readonly IAutoMovieMotionInterval[] =>
-      one.bodies.includes(body) ? [schedule.phases[one.phase]!.interval] : [],
-  );
   const swings: ReadonlySet<number> = looseCoordinates(staging.bodies[body]!);
-  const own: readonly IAutoMovieResolvedPieces[] = pieces
-    .filter((one: IAutoMovieResolvedPieces): boolean => one.body === body)
-    .sort((a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces): number => a.interval.start - b.interval.start);
+  const isFree = (
+    loose: AutoMovieKinematicsBaseChecking.IProps["loose"],
+    second: number,
+  ): boolean =>
+    (loose ?? []).some(({ bodies, phase }): boolean => {
+      const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
+      return start <= second && second <= end && bodies.includes(body);
+    });
   const ask = (
     part: string, reads: Omit<IAutoMovieResolvedPart.IUnknown, "body">, near: number, unit: AutoMovieStagingUnit, read: Parameters<typeof jumpFaults>[1]["read"],
-  ): IRequirement => ({
-    of: limitOf(id, part, "jump", 0, unit), statement: -1, bodies: [body], reads: [{ body, ...reads }], interval, anchors: [],
-    test: (asked: IAutoMovieMotionInterval): IFaults => ({
-      missing: null,
-      faults: jumpFaults(own, { read, held: reads.root, tolerance: near, unit, near: tolerance.time }, asked, (
+  ): IRigRequirement => ({
+    of: limitOf(id, part, "jump", 0, unit), statement: -1, bodies: [body], reads: [{ body, ...reads }], interval, anchors: [], struck,
+    test: ({ props, pieces }, asked, kept): IFaults =>
+      jumpFaults(pieces(), { read, held: reads.root, tolerance: near, unit, near: tolerance.time }, asked, (
         second: number,
-      ): boolean =>
-        (reads.root && free.some((time: IAutoMovieMotionInterval): boolean => time.start <= second && second <= time.end)) || explainsJump(props, body, second)),
-    }),
+      ): boolean => (reads.root && isFree(props.loose, second)) || reasons(second, props.blows).has(body), kept),
   });
   const root: Omit<IAutoMovieResolvedPart.IUnknown, "body"> = {
     root: true,
@@ -59,12 +59,14 @@ export function jumpRequirements(
   };
   const name: string = rig.links[0]!.id;
   return [
-    ask(name, root, tolerance.distance, "m/s", ({ place }) => place),
-    ask(name, root, tolerance.angle, "deg/s", ({ attitude }) => attitude),
+    ...(fixed ? [] : [
+      ask(name, root, tolerance.distance, "m/s", ({ place }) => place),
+      ask(name, root, tolerance.angle, "deg/s", ({ attitude }) => attitude),
+    ]),
     ...rig.coordinates.flatMap((
       { unit },
       number: number,
-    ): readonly IRequirement[] =>
+    ): readonly IRigRequirement[] =>
       swings.has(number) ? [] : [ask(
         coordinateName(rig, number), { root: false, coordinates: Int32Array.of(number) }, coordinateTolerance(rig, number, tolerance),
         `${unit}/s` as AutoMovieStagingUnit, ({ coordinates, still }) => (coordinates[number] ?? still[number])!,

@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMovieP
 import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
 import type { ILooseLever } from "./ILooseLever";
+import type { ILooseMark } from "./ILooseMark";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSum } from "./ILooseSum";
@@ -54,10 +55,11 @@ export function pressSolids(
       inside.set(cord * solids.length + solid, (inside.get(cord * solids.length + solid) ?? 0) + masses[item]);
 
   for (const [index, { item, solid, cord, slot, rule }] of pairs.entries()) {
-    const mark: number = from.marks[slot];
+    const had: ILooseMark | undefined = from.marks.get(slot);
+    const mark: number = had?.mark ?? 0;
     const { distance, normal, pointB } = readings[index];
     if (stuck.has(slot)) continue;
-    const { rigid } = solids[solid];
+    const { rigid, clearance } = solids[solid];
     const wall: ILooseWall = wallOf(
       one,
       walls.get(cord * solids.length + solid)!,
@@ -84,13 +86,15 @@ export function pressSolids(
       carried[axis]);
     // What was let go stays free until it was once apart.
     if (mark === 2) {
-      if (depth > 0) kept.marks[slot] = 2;
+      if (depth > 0)
+        kept.marks.set(slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
       continue;
     }
     if (middle && !(depth > 0)) continue;
     const lies: number = depth;
-    const free: number = Math.max(0, Math.min(from.sunk[slot], depth));
-    if (free > 0) kept.sunk[slot] = free;
+    const free: number = Math.max(0, Math.min(had?.sunk ?? 0, depth));
+    if (free > 0)
+      kept.marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: free });
     depth -= free;
     if (!(depth > 0)) {
       if (lies > 0) left.set(slot, lies);
@@ -120,7 +124,7 @@ export function pressSolids(
         (value, axis) => value + carryPlace(sweep, rigid, at)[axis],
       );
     }
-    const radius: number = middle ? 0 : Math.max(radii[item], one.props.wallRadii?.minimum[solid] ?? 0);
+    const radius: number = middle ? 0 : Math.max(radii[item], clearance);
     const begun: readonly [number, number, number] = turnInto(
       before,
       0,
@@ -134,7 +138,7 @@ export function pressSolids(
         target.map((value, axis) => places[3 * item + axis] - value),
         (rule.resists * masses[item]) / inside.get(cord * solids.length + solid)!,
       );
-      kept.marks[slot] = 1;
+      kept.marks.set(slot, { mark: 1, anchor: [0, 0, 0], sunk: free });
       gatherPush(touches, wall, {
         force: force.map((value) => -value),
         place: at,
@@ -175,12 +179,8 @@ export function pressSolids(
       up,
       slow,
     );
-    const anchor: readonly number[] = mark === 1 || mark === 5
-      ? [
-          from.anchors[3 * slot],
-          from.anchors[3 * slot + 1],
-          from.anchors[3 * slot + 2],
-        ]
+    const anchor: readonly [number, number, number] = had && (mark === 1 || mark === 5)
+      ? had.anchor
       : begun;
     const target: readonly number[] = placeOf(anchor);
     const way: readonly number[] = target.map(
@@ -196,19 +196,18 @@ export function pressSolids(
       across,
       (slides ? rule.sliding : rule.friction) * push,
     );
-    kept.marks[slot] =
-      staysSliding(rule, slides, slips, slip, across, up) ? 5 : 1;
+    const stays: number = staysSliding(rule, slides, slips, slip, across, up)
+      ? 5
+      : 1;
     if (slips) {
       const lead: readonly number[] = carryPlace(sweep, rigid, at);
-      kept.anchors.set(
-        turnInto(
-          after,
-          0,
-          ...([0, 1, 2].map((axis) => places[3 * item + axis] - radius * up[axis] - lead[axis] - after[axis]) as [number, number, number]),
-        ),
-        3 * slot,
+      const caught: readonly [number, number, number] = turnInto(
+        after,
+        0,
+        ...([0, 1, 2].map((axis) => places[3 * item + axis] - radius * up[axis] - lead[axis] - after[axis]) as [number, number, number]),
       );
-    } else kept.anchors.set(anchor, 3 * slot);
+      kept.marks.set(slot, { mark: stays, anchor: caught, sunk: free });
+    } else kept.marks.set(slot, { mark: stays, anchor, sunk: free });
     const sum: ILooseSum = gatherPush(touches, wall, {
       force: up.map((value, axis) => -push * value - drag[axis]),
       place: at,

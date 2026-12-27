@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidQuaternion as Q,
+} from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   IAutoMovieVector3,
@@ -36,11 +39,8 @@ export function deriveHumanJawSlides(
   const motions: Map<string, IHumanChannelMotion> = new Map();
   const least: number = leastHumanShift(accuracy);
   for (const { channel, rotation, residual } of jaws) {
-    if (Math.hypot(...residual) <= least) continue;
-    const [x, y, z, w]: AutoMovieQuaternionTuple = Q.multiply(
-      rotation,
-      jaw,
-    );
+    if (AutoMovieGeometryMath.hypot(...residual) <= least) continue;
+    const [x, y, z, w]: AutoMovieQuaternionTuple = Q.multiply(rotation, jaw);
     const shift = Q.rotate([-x, -y, -z, w], residual);
     const translation: IAutoMovieVector3 = {
       x: shift[0],

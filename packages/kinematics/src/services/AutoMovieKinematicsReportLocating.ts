@@ -19,7 +19,9 @@ export namespace AutoMovieKinematicsReportLocating {
     readonly staging: IAutoMovieStaging;
 
     /** The current place when the compiler stores locations separately from the statements. */
-    readonly locationOf?: (statement: IAutoMovieStagingStatement) => IAutoMovieCompilerLocation | undefined;
+    readonly locationOf?: (
+      statement: IAutoMovieStagingStatement,
+    ) => IAutoMovieCompilerLocation | undefined;
   }
 
   /**

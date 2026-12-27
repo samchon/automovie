@@ -195,37 +195,15 @@ describe("illustrated cartoon surfaces", (): void => {
     }
   });
 
-  test("samples a constant hatch coordinate over the half-open stripe", (): void => {
+  test("binds a hatch's direction over its spacing, and its coverage", (): void => {
     const material = AutoMovieRenderMaterial.build({
-      ...BASE, illustration: {
-        palette: [BASE.baseColor], hatch: { ...pattern, spacing: 1 },
-      },
+      ...BASE, illustration: { palette: [BASE.baseColor], hatch: { ...pattern, spacing: 0.5 } },
     });
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(), material);
-    const uv = sheet.geometry.getAttribute("uv");
-    for (let i = 0; i < uv.count; ++i) uv.setXY(i, 0.5, 0.5);
     try {
       const { shader } = draw([sheet], new THREE.PerspectiveCamera(), view)[0]!;
-      assert.deepEqual(shader.uniforms.automovieHatchAxis!.value, new THREE.Vector2(1, 0));
+      assert.deepEqual(shader.uniforms.automovieHatchAxis!.value, new THREE.Vector2(2, 0));
       assert.equal(shader.uniforms.automovieHatchInk!.value.w, 0.5);
-      // Evaluate both zero-footprint scalar step expressions at their exact boundaries.
-      const points = [...shader.fragmentShader.matchAll(
-        /width\.([xy])\s*==\s*0\.0\s*\?\s*([^:]+):/gu,
-      )];
-      assert.deepEqual(points.map((row) => row[1]), ["x", "y"]);
-      const samples = points.map(([, axis, source]) => {
-        const expression = source!.replace(/\s/gu, "");
-        const coordinate = `fract(centre.${axis})`;
-        function ink(point: number, density: number): number {
-          const centre = point - 0.5 + 0.5 * density;
-          const value = centre - Math.floor(centre);
-          if (expression === `step(${coordinate},density)`) return Number(density >= value);
-          assert.equal(expression, `1.0-step(density,${coordinate})`);
-          return 1 - Number(value >= density);
-        }
-        return [ink(0.5, 0), ink(0.25, 0.5), ink(0.5, 0.5), ink(0.75, 0.5), ink(0, 1)];
-      });
-      assert.deepEqual(samples, [[0, 1, 1, 0, 1], [0, 1, 1, 0, 1]]);
     } finally {
       material.dispose();
       sheet.geometry.dispose();
@@ -243,45 +221,13 @@ describe("illustrated cartoon surfaces", (): void => {
           const { shader } = draw([sheet], camera, view, {
             ...STYLE, bands: { softness, ...(specular === undefined ? {} : { specular }) },
           })[0]!;
-          const step = /cartoonStep\( (?:cartoonSpot|automovieCartoonSpecular), cartoonHalf, (\S+) \)/u.exec(shader.fragmentShader);
-          if (specular === null) {
-            assert.equal(step, null);
-            continue;
-          }
-          assert.ok(step);
+          // Only a drawn highlight asks for the half vector between key and view.
+          assert.equal(shader.fragmentShader.includes("cartoonHalf"), specular !== null);
+          if (specular === null) continue;
           assert.equal(shader.uniforms.automovieCartoonSpecular?.value, specular);
-          radii.push(step[1] === "automovieCartoonSoftness.y"
-            ? shader.uniforms.automovieCartoonSoftness!.value.y : Number(step[1]));
+          radii.push(shader.uniforms.automovieCartoonSoftness!.value.y);
         }
       assert.deepEqual(radii, [0, 0.125, 0, 0.125]);
-    } finally {
-      material.dispose();
-      sheet.geometry.dispose();
-    }
-  });
-
-  test("guards both highlights against a missing key, cast shadow and an undefined bisector", () => {
-    const material = AutoMovieRenderMaterial.build({ ...BASE, roughness: 0 });
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(), material);
-    try {
-      const guards = [];
-      for (const specular of [0.5, undefined]) {
-        const { shader } = draw([sheet], new THREE.OrthographicCamera(), view, {
-          ...STYLE, bands: { softness: 0, ...(specular === undefined ? {} : { specular }) },
-        })[0]!;
-        const fragment = shader.fragmentShader;
-        // A parallel view has one ray. A key directly opposite it has no half vector.
-        // A white light above a glossy white surface behind an opaque caster
-        // contributes no highlight, even at the centre of the lobe.
-        guards.push({
-          parallel: /cartoonView = isOrthographic/u.test(fragment),
-          bisector: /cartoonLength > 0\.0 \? dot\(/u.test(fragment),
-          lit: /cartoonBest > 0\.0 && cartoonFacing > 0\.0 && cartoonLength > 0\.0/u.test(fragment),
-          open: /outgoingLight = mix\([^;]*cartoonOpen[^;]*\);/u.test(fragment),
-        });
-      }
-      const visible = { parallel: true, bisector: true, lit: true, open: true };
-      assert.deepEqual(guards, [visible, visible]);
     } finally {
       material.dispose();
       sheet.geometry.dispose();

@@ -22,8 +22,7 @@ export function statedPoseCouplings(
     statedRig?.couplings;
   if (!couplings?.length) return [];
   const coords: Set<string> = new Set();
-  for (const joint of joints)
-    if (joint.axes.length === 1) coords.add(joint.id);
+  for (const joint of joints) if (joint.axes.length === 1) coords.add(joint.id);
   for (const channel of statedRig?.channels ?? []) coords.add(channel.id);
 
   const found: Map<string, IStatedPoseCoupling> = new Map();

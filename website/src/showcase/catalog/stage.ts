@@ -5,48 +5,35 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
   IAutoMovieQuaternion,
-  IAutoMovieStagingBody,
   IAutoMovieStagingBodyStart,
   IAutoMovieStagingGroup,
   IAutoMovieStagingStatement,
-  IAutoMovieStagingValue,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionContact, type IAutoMovieMotionStance } from "@automovie/motions";
 
-/** A direction in degrees about +Y. The unturned actor faces +Z. */
+/** A person standing on the floor. The heading is in degrees about +Y; an unturned person faces +Z. */
 export interface IActor {
   readonly id: string;
   readonly x: number;
-  /** Standing plane in world metres. Defaults to world Y zero. */
-  readonly y?: number;
   readonly z: number;
   readonly facing: number;
-  readonly values?: readonly IAutoMovieStagingValue[];
 }
 
-/** The model and the state in which the audience first sees it. */
+/** A model and the state in which the audience first sees it. */
 export interface IProp {
   readonly model: IAutoMovieModelDeclaration;
-  /** When the prop is present on stage. Outside it the model can neither draw nor make contact. */
-  readonly exists?: IAutoMovieStagingBody["exists"];
   readonly start?: IAutoMovieStagingBodyStart;
   readonly fixed?: boolean;
-  readonly simulates?: readonly string[];
 }
 
-/** A beat in staging time. Each event names an instant in the statements. */
+/** One example: who and what is on the floor, what happens, and where the viewer stands at first. */
 export interface ISceneRecipe {
-  /** Height of the fixed deck in world metres. Defaults to world Y zero. */
-  readonly floorY?: number;
   readonly actors: readonly IActor[];
   readonly props?: readonly IProp[];
-  readonly bodies?: readonly IAutoMovieStagingBody[];
   readonly statements: readonly IAutoMovieStagingStatement[];
   readonly end: IAutoMovieInstantReference;
-  readonly events: readonly { readonly id: string; readonly label: string }[];
-  readonly checks: readonly string[];
-  readonly camera?: { readonly eye: IAutoMovieVector3; readonly target: IAutoMovieVector3 };
+  readonly camera: { readonly eye: IAutoMovieVector3; readonly target: IAutoMovieVector3 };
 }
 
 export function mark(id: string, offset?: number): IAutoMovieInstantNamed {
@@ -73,7 +60,7 @@ export function place(x: number, y: number, z: number, facing = 0): IAutoMovieSt
 }
 
 /** Keep both planted soles in their initial floor frames until another act takes over. */
-export function stand(id: string, until?: IAutoMovieInstantReference): IAutoMovieStagingGroup {
+export function stand(id: string): IAutoMovieStagingGroup {
   const kept = { type: "kept", at: START } as const;
   const sole = (site: string) => ({
     a: FLOOR,
@@ -83,7 +70,7 @@ export function stand(id: string, until?: IAutoMovieInstantReference): IAutoMovi
   return AutoMovieMotionContact.bear({
     id: id + "Support",
     from: START,
-    lasts: until ?? null,
+    lasts: null,
     pose: FREE,
     balanced: [id],
     ends: [sole("leftSole"), sole("rightSole")],

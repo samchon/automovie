@@ -68,8 +68,11 @@ test("keeps every structural drawer failure in operation order and restores the 
       failures = error instanceof AggregateError ? error.errors : [error];
     }
     observed.push(failures);
-    assert.deepEqual(calls, ["open", "draw", "close", "restore"]);
+    // The replacement waits for the next picture of its pass, and goes with its original.
+    assert.deepEqual(calls, ["open", "draw", "close"]);
     assert.equal(mesh.material, before);
+    for (const original of [before].flat()) original.dispose();
+    assert.deepEqual(calls, ["open", "draw", "close", "restore"]);
     assert.equal(renderer.shadowMap.enabled, true);
   }
   assert.deepEqual(observed, [[], [drawing], [retiring], [drawing, retiring]]);

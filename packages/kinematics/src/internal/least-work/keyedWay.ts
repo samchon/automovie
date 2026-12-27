@@ -2,6 +2,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IBaseKey } from "./IBaseKey";
 import type { ICurveKnot } from "./ICurveKnot";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPacedWay } from "./IPacedWay";
 import { keyedRates } from "./keyedRates";
 import { knotCurve } from "./knotCurve";
@@ -15,6 +16,8 @@ export function keyedWay(
   kind: IAutoMovieStagedCurve["kind"],
   keys: readonly IBaseKey[],
   from: readonly number[],
+  write?: IKeyedCurves,
+  name: string = "",
 ): IPacedWay {
   const seconds: number[] = keys.map(({ second }: IBaseKey): number => second);
   const rates: number[][] = keys[0]!.value.map(
@@ -40,8 +43,13 @@ export function keyedWay(
       rate: rates.map((row: number[]): number => row[index]!),
     }),
   );
+  const way: IAutoMovieStagedCurve | null = knots.length > 1
+    ? write
+      ? write(name, kind, knots)
+      : knotCurve(kind, knots)
+    : null;
   return {
-    way: knots.length > 1 ? knotCurve(kind, knots) : null,
+    way,
     end: knots.at(-1)!,
     last: keys.length > 1 ? seconds.at(-1)! - seconds.at(-2)! : null,
   };

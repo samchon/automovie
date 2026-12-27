@@ -2,7 +2,7 @@ import type { IAutoMovieResolvedPhase } from "./IAutoMovieResolvedPhase";
 
 /** The seconds of all moments and the phases between them. */
 export interface IAutoMovieResolvedSchedule {
-  /** The second of each moment. Not a number for an event that never comes. */
+  /** The second of each moment, `Infinity` for one that never comes. */
   readonly seconds: Float64Array;
 
   /** The phases in order of time, without a gap. */

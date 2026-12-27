@@ -8,6 +8,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AXES } from "./AXES";
 import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
+import { circled } from "./circled";
 import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { joinedPalms } from "./joinedPalms";
@@ -65,7 +66,7 @@ export function signalCases(): readonly IStagedCase[] {
 function bow(): IStagedCase {
   const inclines = (id: string, from: number, degrees: number, arrives: number, lasts: number) => AutoMovieMotionReach.look({
     id, location: here(), from: at(STAGE_START.id, from), frame: onPart("a"), axis: AXES.up, within: 3, arrives, lasts,
-    toward: worldAt({ x: 0, y: 1000 * Math.cos((degrees * Math.PI) / 180), z: 1000 * Math.sin((degrees * Math.PI) / 180) }),
+    toward: circled({ type: "world" }, { y: 1000 }, "x", degrees),
   });
   return standingCase("gesture-bow", 1.8, () => [
     inclines("bows", 0.3, 30, 0.4, 0.35), inclines("rises", 1.05, 0, 0.45, 0),

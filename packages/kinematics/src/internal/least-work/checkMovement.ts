@@ -1,25 +1,37 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { ICubicEvidence } from "./ICubicEvidence";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import { chooseSpans } from "./chooseSpans";
 import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
+import { prepareCheck } from "./prepareCheck";
+import { prepareHeldReads } from "./prepareHeldReads";
 import { readClearances } from "./readClearances";
 import { readSupports } from "./readSupports";
 
 /** Find what a movement does not meet, and choose what is solved to mend it. */
 export function checkMovement(
-  props: AutoMovieKinematicsBaseChecking.IProps,
+  given: AutoMovieKinematicsBaseChecking.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> {
+  const props: AutoMovieKinematicsBaseChecking.IProps = given.prepared === undefined
+    ? { ...given, prepared: prepareCheck(given) }
+    : given;
   const keep = keepAnswers(props);
+  const held: ReturnType<typeof prepareHeldReads> = prepareHeldReads(props);
   const supports: IAutoMovieStagingResult<readonly IFindings[]> = readSupports(
     props,
     keep,
+    held,
   );
   if (!supports.success) return supports;
-  const requirements: readonly IFindings[] = findRequirements(props, keep);
+  const requirements: readonly IFindings[] = findRequirements(
+    props,
+    keep,
+    held,
+  );
   const clearances: readonly IFindings[] = [readClearances(props)];
   const found: readonly IFindings[] = [
     ...clearances,
@@ -31,12 +43,28 @@ export function checkMovement(
     .sort((a: IFinding, b: IFinding): number => a.interval.start - b.interval.start || a.statement - b.statement);
   const spans = chooseSpans(props, violations);
   if (!spans.success) return spans;
+  // Both bounds read the same pieces, even when only one had a miss and
+  // had to read them again. Keep one position series per coordinate.
+  const ranges: ICubicEvidence[] = [];
+  let previous: ICubicEvidence | undefined;
+  for (const { parts } of requirements) {
+    const first = parts?.[0]?.range;
+    if (first === undefined) continue;
+    if (
+      first.order === 0 &&
+      previous?.body === first.body &&
+      previous.coordinate === first.coordinate
+    )
+      continue;
+    if (first.order === 0) previous = first;
+    for (const { range } of parts!) if (range !== undefined) ranges.push(range);
+  }
   return {
     success: true,
     value: {
       violations: violations.map(
         (
-          { of, statement, bodies, interval, worst, remains, certain }: IFinding,
+          { of, statement, bodies, interval, worst, remains, against, certain }: IFinding,
         ): AutoMovieKinematicsBaseChecking.IViolation => ({
           of,
           statement,
@@ -44,11 +72,9 @@ export function checkMovement(
           interval,
           worst,
           remains,
+          ...(against === undefined ? {} : { against }),
           ...(certain === undefined ? {} : { certain }),
         }),
-      ),
-      holds: found.flatMap(
-        (one: IFindings): readonly AutoMovieKinematicsBaseChecking.IHold[] => one.holds,
       ),
       untested: found.flatMap(
         (
@@ -56,6 +82,7 @@ export function checkMovement(
         ): readonly AutoMovieKinematicsBaseChecking.IUntested[] => one.untested,
       ),
       spans: spans.value,
+      ranges,
       answers: { requirements, supports: supports.value, clearances },
     },
   };

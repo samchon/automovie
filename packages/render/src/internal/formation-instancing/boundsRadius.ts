@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieFormationBounds,
   IAutoMovieVector3,
@@ -17,7 +18,7 @@ export function boundsRadius(
     ...[bounds.min.x, bounds.max.x].flatMap((x: number): number[] =>
       [bounds.min.y, bounds.max.y].flatMap((y: number): number[] =>
         [bounds.min.z, bounds.max.z].map((z: number): number =>
-          Math.hypot(x - centroid.x, y - centroid.y, z - centroid.z),
+          AutoMovieGeometryMath.hypot(x - centroid.x, y - centroid.y, z - centroid.z),
         ),
       ),
     ),

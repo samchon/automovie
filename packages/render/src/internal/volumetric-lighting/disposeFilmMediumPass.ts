@@ -14,6 +14,9 @@ export function disposeFilmMediumPass(pass: IFilmMediumPass): void {
     releases.push(() => program.dispose());
   pass.programs.clear();
   pass.hazes.clear();
-  releases.push(() => pass.copy.dispose(), () => pass.quad.geometry.dispose());
+  releases.push(
+    () => pass.copy.dispose(),
+    () => pass.quad.geometry.dispose(),
+  );
   restoreRenderModeState(releases);
 }

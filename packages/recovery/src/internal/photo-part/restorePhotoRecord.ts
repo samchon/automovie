@@ -1,6 +1,6 @@
 import type { IPhotoFitEvidence } from "../../photo/IPhotoFitEvidence";
-import { digestPhotoRecord } from "./digestPhotoRecord";
 import { PORTRAIT_RECORD_SCHEMA } from "./PORTRAIT_RECORD_SCHEMA";
+import { digestPhotoRecord } from "./digestPhotoRecord";
 import { readPhotoField } from "./readPhotoField";
 import { restorePortraitRecord } from "./restorePortraitRecord";
 

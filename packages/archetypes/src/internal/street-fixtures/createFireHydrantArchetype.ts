@@ -1,13 +1,16 @@
-import type { IAutoMovieModelConstraint, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { FIRE_HYDRANT_OUTLETS } from "./FIRE_HYDRANT_OUTLETS";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_UNITS } from "./STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { declareFireHydrant } from "./declareFireHydrant";
 
 /** Declare a fire hydrant with the outlets it has, whose sizes alone it draws. */
@@ -19,7 +22,12 @@ export function createFireHydrantArchetype(
     params.outlets ?? OUTLETS;
   const measures = outlets.map((outlet) => FIRE_HYDRANT_OUTLETS[outlet]);
   const own: readonly Dimension[] = [
-    "height", "diameter", "nut", "nutHeight", "nutTurn", "mass",
+    "height",
+    "diameter",
+    "nut",
+    "nutHeight",
+    "nutTurn",
+    "mass",
     ...(outlets.length === 0 ? [] : (["nozzleHeight"] as const)),
     ...new Set(measures.flatMap(({ bore, reach }) => [bore, reach])),
   ];
@@ -27,7 +35,12 @@ export function createFireHydrantArchetype(
   const rows: ReadonlyMap<string, IAutoMovieModelConstraint<Dimension>> = new Map(
     measures.map(({ reach, reason }) => [
       reason,
-      { terms: { [reach]: 1, diameter: -0.5 }, minimum: 0, open: "minimum", reason },
+      {
+        terms: { [reach]: 1, diameter: -0.5 },
+        minimum: 0,
+        open: "minimum",
+        reason,
+      },
     ]),
   );
   return declareFireHydrant(
@@ -40,7 +53,11 @@ export function createFireHydrantArchetype(
       limits: {
         mass: authoredLimit("kg", "The fixture has a mass."),
         diameter: authoredLimit("m", "The fixture has this length."),
-        nutHeight: { ...OPEN, unit: "m", source: "The operating nut has a height." },
+        nutHeight: {
+          ...OPEN,
+          unit: "m",
+          source: "The operating nut has a height.",
+        },
         nutTurn: {
           ...OPEN,
           unit: "degrees",

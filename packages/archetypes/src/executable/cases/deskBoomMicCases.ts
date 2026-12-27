@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -37,7 +38,7 @@ const lowerArmLeans = (degrees: number): IArchetypePromise => ({
 });
 
 /** The lower arm's lean from the vertical at rest. */
-const LEAN = (Math.atan2(R.lowerReach, R.lowerRise) * 180) / Math.PI;
+const LEAN = (AutoMovieGeometryMath.atan2(R.lowerReach, R.lowerRise) * 180) / Math.PI;
 
 /** What a desk and a speaker need of the boom microphone. */
 export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -50,7 +51,7 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a hand has the lower arm up to its springs",
         read: { type: "size", site: "armGrip", of: "length" },
-        equals: AutoMovieArchetypeDeskBoomMic.BUILD.springs.lower.from * Math.hypot(R.lowerRise, R.lowerReach),
+        equals: AutoMovieArchetypeDeskBoomMic.BUILD.springs.lower.from * AutoMovieGeometryMath.hypot(R.lowerRise, R.lowerReach),
         within: 1e-9,
       },
       partReaches("popFilter", "z", "max", POP_FACE),

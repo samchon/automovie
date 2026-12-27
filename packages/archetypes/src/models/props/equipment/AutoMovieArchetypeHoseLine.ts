@@ -4,8 +4,12 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { HOSE_LINE_COLORS } from "../../../internal/handheld-accessories/HOSE_LINE_COLORS";
+import { HOSE_LINE_DRESS } from "../../../internal/handheld-accessories/HOSE_LINE_DRESS";
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
+import { drawHoseNozzle } from "../../../internal/handheld-accessories/drawHoseNozzle";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a straight run of charged hose with its nozzle. */
 export namespace AutoMovieArchetypeHoseLine {
@@ -25,6 +29,9 @@ export namespace AutoMovieArchetypeHoseLine {
    * With the `matter` of its hose the run is limp, and `backup` and `run` move with
    * it. It then has neither `flex` nor `flexPitch`.
    *
+   * Use `detail: "high"` to show the coupling's lugs, the nozzle's waist and bumper and a
+   * round bail.
+   *
    * @param params Source location, the author's own sizes and optional scene id.
    * @returns The hose line declaration and its contacts, metres.
    */
@@ -34,7 +41,13 @@ export namespace AutoMovieArchetypeHoseLine {
     AutoMovieArchetypeHoseLine.Affordance,
     AutoMovieArchetypeHoseLine.Dimension
   > {
-    return createHoseLineArchetype(params);
+    const { detail, ...line } = params;
+    return dressModel(
+      createHoseLineArchetype(line),
+      detail,
+      HOSE_LINE_DRESS,
+      drawHoseNozzle,
+    );
   }
 
   /**
@@ -86,7 +99,7 @@ export namespace AutoMovieArchetypeHoseLine {
   export const COLORS: Readonly<Record<Colored, string>> = HOSE_LINE_COLORS;
 
   /** Source location, the author's own sizes and scene id. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

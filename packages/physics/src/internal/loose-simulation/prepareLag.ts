@@ -10,6 +10,7 @@ import { measureAlong } from "./measureAlong";
 import { readFirmness } from "./readFirmness";
 import { readLinkFrames } from "./readLinkFrames";
 import { readYield } from "./readYield";
+import { squared } from "./squared";
 
 /**
  * Prepare how the parts of a request follow the links that hold them.
@@ -28,7 +29,9 @@ export function prepareLag(one: ILooseCase): ILooseLag {
   const links: ILooseLag.ILink[] = [];
   const points: ILooseLag.IPoint[] = [];
   for (const [number, matter] of matters.entries()) {
-    const yields = laws.some(({ law, matters: reached }) => law.type === "fluid" && reached.includes(number))
+    const yields = laws.some(
+      ({ law, matters: reached }) => law.type === "fluid" && reached.includes(number),
+    )
       ? readYield(one, number)
       : null;
     const { index, part: { body }, declared, first, count, mesh, rest } = matter;
@@ -49,15 +52,28 @@ export function prepareLag(one: ILooseCase): ILooseLag {
         0,
         rig.links.findIndex(({ id }) => id === link),
       );
-      const carrier: ILooseCarrier = findCarrier(props, movers, () => null, body, place);
+      const carrier: ILooseCarrier = findCarrier(
+        props,
+        movers,
+        () => null,
+        body,
+        place,
+      );
       ways.push({
         link: links.push({ mover: carrier.mover, root: leadRoot(stands[place], carrier.frame) }) - 1,
         ...measureAlong(mesh, rest, seats),
       });
     }
     if (ways.length === 0) {
-      const carrier: ILooseCarrier = findCarrier(props, movers, () => null, body, 0);
-      const link: number = links.push({ mover: carrier.mover, root: leadRoot(stands[0], carrier.frame) }) - 1;
+      const carrier: ILooseCarrier = findCarrier(
+        props,
+        movers,
+        () => null,
+        body,
+        0,
+      );
+      const link: number = links.push({ mover: carrier.mover, root: leadRoot(stands[0], carrier.frame) }) -
+        1;
       for (let point: number = first; point < first + count; ++point)
         points.push({ point, parent: point, carriers: [{ link, seat: point, share: 1 }], way: 0, firm: 0, rate: null, takes: 0, faces: 0 });
       continue;
@@ -70,7 +86,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
         for (const other of held) {
           if (own.distances[other] !== 0) continue;
           const distance: number = Math.sqrt(
-            (rest[3 * other] - rest[3 * point]) ** 2 + (rest[3 * other + 1] - rest[3 * point + 1]) ** 2 + (rest[3 * other + 2] - rest[3 * point + 2]) ** 2,
+            squared(rest[3 * other] - rest[3 * point]) + squared(rest[3 * other + 1] - rest[3 * point + 1]) + squared(rest[3 * other + 2] - rest[3 * point + 2]),
           );
           if (distance < near) [near, way, seat] = [distance, own, other];
         }
@@ -80,26 +96,36 @@ export function prepareLag(one: ILooseCase): ILooseLag {
     }
     const nearest: Float64Array = new Float64Array(count);
     for (let point: number = 0; point < count; ++point) {
-      if (ways.every(({ distances }) => distances[point] === Infinity)) reach(point);
-      nearest[point] = Math.min(...ways.map(({ distances }) => distances[point]));
+      if (ways.every(({ distances }) => distances[point] === Infinity))
+        reach(point);
+      nearest[point] =
+        Math.min(...ways.map(({ distances }) => distances[point]));
     }
     const firmness: Float64Array = readFirmness(matter, nearest);
     const free: readonly number[] = [...nearest.keys()].filter((point) => !held.has(point)).sort(
       (a, b) => nearest[a] - nearest[b],
     );
-    const longest: number = free.length > 0 ? nearest[free[free.length - 1]] : 0;
+    const longest: number = free.length > 0
+      ? nearest[free[free.length - 1]]
+      : 0;
     for (const point of free) {
-      const own: readonly IWay[] = ways.filter(({ distances }) => distances[point] < Infinity);
+      const own: readonly IWay[] = ways.filter(
+        ({ distances }) => distances[point] < Infinity,
+      );
       const way: number = nearest[point];
       // Of points that lie in one place the held ones alone count.
       const shares: readonly number[] = own.map(({ distances }) => (way > 0
-        ? (way / distances[point]) ** 2
+        ? squared(way / distances[point])
         : Number(distances[point] === 0)));
       const sum: number = shares.reduce((all, share) => all + share, 0);
       points.push({
         point: first + point,
         parent: first + own.find(({ distances }) => distances[point] === way)!.nexts[point],
-        carriers: own.map(({ link, ends }, k) => ({ link, seat: first + ends[point], share: shares[k] / sum })),
+        carriers: own.map(({ link, ends }, k) => ({
+          link,
+          seat: first + ends[point],
+          share: shares[k] / sum,
+        })),
         way,
         firm: firmness[point],
         rate: declared.lag !== undefined && declared.lag > 0 && way > 0
@@ -127,12 +153,22 @@ interface IWay extends ReturnType<typeof measureAlong> {
  */
 function leadRoot(stand: Float64Array, frame: Float64Array): Float64Array {
   function lead(x: number, y: number, z: number): readonly number[] {
-    const [a, b, c] = turnInto(stand, 0, x - stand[0], y - stand[1], z - stand[2]);
+    const [a, b, c] = turnInto(
+      stand,
+      0,
+      x - stand[0],
+      y - stand[1],
+      z - stand[2],
+    );
     return readPoint(frame, 0, { x: a, y: b, z: c });
   }
   const out: Float64Array = new Float64Array(FRAME);
   const origin: readonly number[] = lead(0, 0, 0);
-  const axes: readonly (readonly number[])[] = [lead(1, 0, 0), lead(0, 1, 0), lead(0, 0, 1)];
+  const axes: readonly (readonly number[])[] = [
+    lead(1, 0, 0),
+    lead(0, 1, 0),
+    lead(0, 0, 1),
+  ];
   for (let row: number = 0; row < 3; ++row) {
     out[row] = origin[row];
     for (let column: number = 0; column < 3; ++column)

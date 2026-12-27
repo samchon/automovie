@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { fillingCoordinates } from "../tree-sweep/fillingCoordinates";
-import { weighLinks } from "../tree-sweep/weighLinks";
 
 /**
  * Name the coordinates of a rig that may stand at rest while the centre of its mass is read.
@@ -19,16 +18,17 @@ import { weighLinks } from "../tree-sweep/weighLinks";
  * What fills a room of a link changes both masses, so its channel never rests, neither does a
  * joint with such a link behind it.
  *
+ * @param weights The mass of each link.
  * @param within Metres by which the centre may differ.
  */
 export function restedCoordinates(
   resolved: IAutoMovieResolvedRig,
+  weights: readonly IAutoMovieRigMass[],
   within: number,
 ): ReadonlySet<number> {
   const { rig, links, coordinates } = resolved;
   // Nobody knows how far what moves by its own mechanics carries its mass.
   if ((rig.loose ?? []).length > 0) return new Set();
-  const weights: readonly IAutoMovieRigMass[] = weighLinks(resolved).masses;
   const mass: number = weights.reduce((sum, one) => sum + one.mass, 0);
   if (mass <= 0) return new Set();
   const slides: readonly number[] = links.map((_, link: number): number =>
@@ -41,10 +41,17 @@ export function restedCoordinates(
     ),
   );
 
-  /** Mass behind the joint of a link, and its longest lever about it. */
-  const behind = (
-    link: number,
-  ): { readonly heavy: number; readonly lever: number } => {
+  const loads: Map<number, ILoad> = new Map();
+  /** Read it once for all coordinates of a joint. */
+  const behind = (link: number): ILoad => {
+    let load: ILoad | undefined = loads.get(link);
+    if (load === undefined) {
+      load = weighBehind(link);
+      loads.set(link, load);
+    }
+    return load;
+  };
+  const weighBehind = (link: number): ILoad => {
     const reach: Map<number, number> = new Map([[link, slides[link]!]]);
     let [heavy, lever]: [number, number] = [0, 0];
     for (let at: number = link; at <= links[link]!.last; ++at) {
@@ -75,10 +82,13 @@ export function restedCoordinates(
       (motion === "slide" ? travel : lever * Math.min((travel * Math.PI) / 180, 2));
   };
 
-  const filled: readonly number[] = links.flatMap((_, link) => (fillingCoordinates(resolved, link).size > 0 ? [link] : []));
-  const fills: ReadonlySet<number> = new Set(
-    filled.flatMap((link) => [...fillingCoordinates(resolved, link)]),
+  const rooms: readonly ReadonlySet<number>[] = links.map((_, link) =>
+    fillingCoordinates(resolved, link),
   );
+  const filled: readonly number[] = rooms.flatMap(({ size }, link) => (size > 0
+    ? [link]
+    : []));
+  const fills: ReadonlySet<number> = new Set(rooms.flatMap((own) => [...own]));
   const rested: Set<number> = new Set();
   let sum: number = 0;
   const order = coordinates
@@ -95,4 +105,10 @@ export function restedCoordinates(
     rested.add(coordinate);
   }
   return rested;
+}
+
+/** Mass behind the joint of a link, and its longest lever about it. */
+interface ILoad {
+  readonly heavy: number;
+  readonly lever: number;
 }

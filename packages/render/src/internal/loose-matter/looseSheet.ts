@@ -19,12 +19,18 @@ export function looseSheet(
 ): ILooseSurface {
   const physical: readonly number[] = Array.from(cells);
   const half: number = thickness / 2;
-  const radii: Float64Array | undefined = pattern?.thickness ? new Float64Array(count) : undefined;
+  const radii: Float64Array | undefined = pattern?.thickness
+    ? new Float64Array(count)
+    : undefined;
   if (radii)
     for (const [corner, point] of physical.entries())
-      radii[point] = Math.max(radii[point]!, pattern!.thickness![Math.floor(corner / 3)]! / 2);
+      radii[point] =
+        Math.max(radii[point]!, pattern!.thickness![Math.floor(corner / 3)]! / 2);
 
-  const points: number[] = Array.from({ length: count }, (_: unknown, point: number): number => point);
+  const points: number[] = Array.from(
+    { length: count },
+    (_: unknown, point: number): number => point,
+  );
   const source: number[] = [];
   const channels: readonly ISheetAttribute[] = pattern?.attributes ?? [];
   const front: readonly number[] = channels.length ? splitCorners() : physical;
@@ -48,16 +54,30 @@ export function looseSheet(
   const rows: number = points.length;
   const back: number[] = [];
   for (let first: number = 0; first < physical.length; first += 3) {
-    back.push(rows + front[first]!, rows + front[first + 2]!, rows + front[first + 1]!);
-    for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) {
+    back.push(
+      rows + front[first]!,
+      rows + front[first + 2]!,
+      rows + front[first + 1]!,
+    );
+    for (const [a, b] of [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+    ] as const) {
       const from: number = physical[first + a]!;
       const to: number = physical[first + b]!;
       const key: string = `${Math.min(from, to)} ${Math.max(from, to)}`;
-      edges.set(key, edges.has(key) ? null : [front[first + a]!, front[first + b]!]);
+      edges.set(
+        key,
+        edges.has(key) ? null : [front[first + a]!, front[first + b]!],
+      );
     }
   }
   const rim: readonly (readonly [from: number, to: number])[] = [...edges.values()].flatMap(
-    (edge: readonly [number, number] | null): readonly (readonly [number, number])[] => edge ? [edge] : [],
+    (
+      edge: readonly [number, number] | null,
+    ): readonly (readonly [number, number])[] =>
+      edge ? [edge] : [],
   );
   const start: number = 2 * rows;
   const carriers: Uint32Array = new Uint32Array(start + 4 * rim.length);
@@ -76,7 +96,9 @@ export function looseSheet(
     points: carriers,
     sides,
     triangles,
-    attributes: channels.map(({ name, size, values }: ISheetAttribute): ISheetAttribute => {
+    attributes: channels.map((
+      { name, size, values }: ISheetAttribute,
+    ): ISheetAttribute => {
       const expanded: Float32Array = new Float32Array(size * carriers.length);
       for (const [row, corner] of source.entries()) {
         if (corner === undefined) continue;
@@ -92,8 +114,13 @@ export function looseSheet(
       }
       return { name, size, values: expanded };
     }),
-    place: (positions: Float32Array, vertices: Float32Array, normals: Float32Array): void => {
-      const across: Float32Array = pointNormals(positions, physical);
+    across: (positions: Float32Array): Float32Array => pointNormals(positions, physical),
+    place: (
+      positions: Float32Array,
+      vertices: Float32Array,
+      normals: Float32Array,
+      across: Float32Array = pointNormals(positions, physical),
+    ): void => {
       for (let row: number = 0; row < rows; ++row) {
         const point: number = points[row]!;
         const radius: number = radii?.[point] ?? half;

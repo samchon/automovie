@@ -89,7 +89,9 @@ interface IEdgeBalance {
 
 /** @param stride More than the greatest vertex number. */
 function balanceEdges(stride: number): IEdgeBalance {
-  function balance<Key>(keyOf: (low: number, high: number) => Key): IEdgeBalance {
+  function balance<Key>(
+    keyOf: (low: number, high: number) => Key,
+  ): IEdgeBalance {
     const open: Map<Key, number> = new Map();
     return {
       add: (a, b): void => {

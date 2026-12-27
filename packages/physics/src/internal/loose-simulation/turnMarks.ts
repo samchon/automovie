@@ -4,6 +4,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseFresh } from "./ILooseFresh";
 import type { ILooseGlue } from "./ILooseGlue";
+import type { ILooseMark } from "./ILooseMark";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -13,8 +14,10 @@ import { isPoint } from "./isPoint";
 import { leavesOf } from "./leavesOf";
 import { multiplyTurns } from "./multiplyTurns";
 import { namePart } from "./namePart";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { readEnd } from "./readEnd";
 import { readFrameTurn } from "./readFrameTurn";
+import { readMeetGaps } from "./readMeetGaps";
 import { readMeets } from "./readMeets";
 import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
@@ -49,7 +52,7 @@ export function turnMarks(
   second: number,
   begins: boolean,
   fresh?: ILooseFresh,
-): Pick<ILooseState, "marks" | "anchors" | "spots" | "loosed" | "bonds" | "sunk" | "swept"> {
+): Pick<ILooseState, "marks" | "spots" | "loosed" | "bonds" | "swept"> {
   const { ties, holds, matters, strung, distance, solids, carriers, movers, report } = one;
   const freshRigids: Set<number> = new Set();
   if (fresh)
@@ -95,8 +98,7 @@ export function turnMarks(
     keyOf(rigid, carriers[solid]),
   );
 
-  const marks: Uint8Array = state.marks.slice();
-  const anchors: Float64Array = state.anchors.slice();
+  const marks: Map<number, ILooseMark> = new Map(state.marks);
   const holders: Map<number, Set<number>> = new Map();
   function add(point: number, key: number): void {
     holders.set(point, (holders.get(point) ?? new Set<number>()).add(key));
@@ -140,14 +142,18 @@ export function turnMarks(
     );
   }
 
+  const poses: Float64Array | undefined = one.links && pairs.length + meets.length > 0
+    ? placeLooseLinks(one, state.places, state.rigids, second)
+    : undefined;
   const read: readonly AutoMoviePhysicsClearanceReading.IReading[] = readPairs(
     one,
     pairs,
     state.places,
     state.rigids,
     second,
+    undefined,
+    poses,
   );
-  const sunk: Float64Array = state.sunk.slice();
   const depths: Map<string, number> = new Map();
   for (const [index, { points, solid }] of pairs.entries())
     if (
@@ -157,12 +163,13 @@ export function turnMarks(
     depths.set(`${points[0]}/${solid}`, -read[index].distance);
   for (const [index, { slot, points, solid, cord, rule }] of pairs.entries()) {
     const gap: number = read[index].distance;
+    const had: ILooseMark | undefined = marks.get(slot);
+    let mark: number = had?.mark ?? 0;
+    let sunk: number = had?.sunk ?? 0;
     if (points.some((point) => holders.get(point)?.has(keys[solid])))
-      marks[slot] = gap > 0 ? 0 : 2;
-    else if ((marks[slot] === 1 ||
-      marks[slot] === 5) && rule.kind !== "meets")
-      marks[slot] = 0;
-    else if (marks[slot] === 3 && rule.kind !== "sticks") marks[slot] = 2;
+      mark = gap > 0 ? 0 : 2;
+    else if ((mark === 1 || mark === 5) && rule.kind !== "meets") mark = 0;
+    else if (mark === 3 && rule.kind !== "sticks") mark = 2;
     /** By how much this piece or point would push, beyond what its ends do. */
     const own: number = -gap -
       (points.length > 1 ? Math.max(0, ...points.map((
@@ -172,11 +179,14 @@ export function turnMarks(
       (fresh?.matters.has(cord) ?? false) ||
       freshRigids.has(solids[solid].rigid);
     const deeper: boolean = gap < -bears(rule);
-    if (marks[slot] === 2 || rule.kind !== "meets") sunk[slot] = 0;
+    if (mark === 2 || rule.kind !== "meets") sunk = 0;
     // A measured layer bears by its depth, as long as it can be so deep.
     else if (pairBegins)
-      sunk[slot] = rule.layers.length === 0 || deeper ? Math.max(0, own) : 0;
-    if (marks[slot] !== 0 || rule.kind === "passes") continue;
+      sunk = rule.layers.length === 0 || deeper ? Math.max(0, own) : 0;
+    if (mark !== 0 || sunk > 0)
+      marks.set(slot, { mark, anchor: had?.anchor ?? [0, 0, 0], sunk });
+    else marks.delete(slot);
+    if (mark !== 0 || rule.kind === "passes") continue;
     if (pairBegins) {
       if (!deeper) continue;
       overlap(
@@ -209,31 +219,28 @@ export function turnMarks(
         });
         continue;
       }
-      marks[slot] = 3;
-      anchors.set(anchor, 3 * slot);
+      marks.set(slot, { mark: 3, anchor, sunk });
       continue;
     }
     // What lay in the solid from the begin on is no new overlap.
-    const lay: boolean = sunk[slot] > 0 ||
-      points.some((point) => sunk[point * solids.length + solid] > 0);
-    if ((lay ? own - sunk[slot] : -gap) <= distance) continue;
-    marks[slot] = 2;
-    sunk[slot] = 0;
+    const lay: boolean = sunk > 0 ||
+      points.some((point) => (marks.get(point * solids.length + solid)?.sunk ?? 0) > 0);
+    if ((lay ? own - sunk : -gap) <= distance) continue;
+    marks.set(slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
   }
 
   const loosed: Set<number> = new Set();
   const laid: ILooseSpot[] = [];
   for (
     const { meet: { a, b, rule }, gap, contacts, side } of
-    readMeets(
-      one,
-      meets,
-      state.places,
-      state.rigids,
-      second,
-      state.spots,
-      distance,
-    )
+    poses
+      ? readMeets(
+          one,
+          readMeetGaps(one, meets, poses, distance),
+          poses,
+          state.spots,
+        )
+      : []
   ) {
     if (
       side &&
@@ -282,15 +289,20 @@ export function turnMarks(
     !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
   const { swept } = state;
   const thinned: ILooseState["swept"] = swept && meshes && (begins || (fresh !== undefined && fresh.matters.size > 0))
-    ? thinMeshes(one, meshes, state, swept, second, begins ? undefined : fresh?.matters)
+    ? thinMeshes(
+        one,
+        meshes,
+        state,
+        swept,
+        second,
+        begins ? undefined : fresh?.matters,
+      )
     : swept;
   return {
     marks,
-    anchors,
     spots,
     loosed,
     bonds,
-    sunk,
     swept: thinned && glues.length > 0
       ? { ...thinned, glues: [...thinned.glues, ...glues] }
       : thinned,

@@ -85,7 +85,11 @@ export function anchorLayerVertices(
   // for large surfaces so lookup stays O(1) per vertex with zero string allocs.
   const useGrid: boolean = triCount > 32;
   const span: number = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
-  const cellSize: number = Math.max(edgeSum / (triCount * 3), span / 65535, 1e-4);
+  const cellSize: number = Math.max(
+    edgeSum / (triCount * 3),
+    span / 65535,
+    1e-4,
+  );
   const invCell: number = 1 / cellSize;
   const maxGx: number = Math.floor((maxX - minX) * invCell);
   const maxGy: number = Math.floor((maxY - minY) * invCell);
@@ -134,13 +138,32 @@ export function anchorLayerVertices(
     function testTriangle(t: number): void {
       const b: number = t * 6;
       const dx: number =
-        px < bounds[b]! ? bounds[b]! - px : px > bounds[b + 3]! ? px - bounds[b + 3]! : 0;
+        px < bounds[b]!
+          ? bounds[b]! - px
+          : px > bounds[b + 3]!
+            ? px - bounds[b + 3]!
+            : 0;
       const dy: number =
-        py < bounds[b + 1]! ? bounds[b + 1]! - py : py > bounds[b + 4]! ? py - bounds[b + 4]! : 0;
+        py < bounds[b + 1]!
+          ? bounds[b + 1]! - py
+          : py > bounds[b + 4]!
+            ? py - bounds[b + 4]!
+            : 0;
       const dz: number =
-        pz < bounds[b + 2]! ? bounds[b + 2]! - pz : pz > bounds[b + 5]! ? pz - bounds[b + 5]! : 0;
+        pz < bounds[b + 2]!
+          ? bounds[b + 2]! - pz
+          : pz > bounds[b + 5]!
+            ? pz - bounds[b + 5]!
+            : 0;
       if (dx * dx + dy * dy + dz * dz >= bestDistSq) return;
-      const distSq: number = closestBarycentric(px, py, pz, coords, t * 9, bary);
+      const distSq: number = closestBarycentric(
+        px,
+        py,
+        pz,
+        coords,
+        t * 9,
+        bary,
+      );
       if (distSq < bestDistSq) {
         bestDistSq = distSq;
         bestTri = t;
@@ -166,8 +189,7 @@ export function anchorLayerVertices(
           const kxy: number = kx + ny * 65536;
           for (let nz: number = zLo; nz <= zHi; ++nz) {
             const bucket: number[] | undefined = grid.get(kxy + nz);
-            if (bucket !== undefined)
-              for (const t of bucket) testTriangle(t);
+            if (bucket !== undefined) for (const t of bucket) testTriangle(t);
           }
         }
       }
@@ -275,9 +297,27 @@ function closestBarycentric(
     out[0] = 0;
     out[1] = 1 - w;
     out[2] = w;
-    const dx: number = px - (coords[base + 3]! + w * (coords[base + 6]! - coords[base + 3]!));
-    const dy: number = py - (coords[base + 4]! + w * (coords[base + 7]! - coords[base + 4]!));
-    const dz: number = pz - (coords[base + 5]! + w * (coords[base + 8]! - coords[base + 5]!));
+    const dx: number = px -
+      (coords[base +
+      3]! +
+      w * (coords[base +
+      6]! -
+      coords[base +
+      3]!));
+    const dy: number = py -
+      (coords[base +
+      4]! +
+      w * (coords[base +
+      7]! -
+      coords[base +
+      4]!));
+    const dz: number = pz -
+      (coords[base +
+      5]! +
+      w * (coords[base +
+      8]! -
+      coords[base +
+      5]!));
     return dx * dx + dy * dy + dz * dz;
   }
 

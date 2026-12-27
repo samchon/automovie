@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import type { createFrameReadings } from "../scene-assembly/createFrameReadings";
 import type { IJoinedTopology } from "./IJoinedTopology";
 
 /**
@@ -17,7 +18,10 @@ export interface ICollisionGeometryReadings {
   readonly rigid: Map<THREE.BufferGeometry, IRigidGeometry>;
 
   /** Surfaces of parts drawn in pieces, by the first piece, checked for their versions. */
-  readonly joined?: WeakMap<THREE.BufferGeometry, IJoinedTopology>;
+  readonly joined?: ReturnType<typeof createFrameReadings<THREE.BufferGeometry, IJoinedTopology>>;
+
+  /** Advance to the next placed frame, releasing stale geometry. */
+  readonly begin?: () => void;
 
   /** Optional version-validated rigid geometry reader shared across placements. */
   readonly readRigid?: (geometry: THREE.BufferGeometry) => IRigidGeometry;

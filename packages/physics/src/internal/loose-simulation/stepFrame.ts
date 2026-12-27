@@ -37,90 +37,26 @@ import { tellGuesses } from "./tellGuesses";
 import { tellInside } from "./tellInside";
 import { turnsEvenly } from "./turnsEvenly";
 
-/** Upper substep rates (Hz) for cords/rigids and for sheets/volumes. */
-const MAX_STEPS: readonly [strung: number, meshes: number] = [480, 960];
+/**
+ * Upper substep rates (Hz) for rigid things alone, with cords, and with sheets or volumes.
+ *
+ * @reference [Box2D](https://box2d.org/documentation/hello.html): four small steps in a sixtieth of a second for rigid bodies.
+ */
+const MAX_STEPS: Readonly<Record<"rigid" | "strung" | "meshes", number>> = {
+  rigid: 240,
+  strung: 480,
+  meshes: 960,
+};
 
 /** Share of a step that rounding adds to a stretch. */
 const SAME: number = 1 / 1_024;
 
-/** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
-const KEPT: number = 4;
-
-/** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
-const MAX_STRIKE_SPLITS: number = 8;
-
-/** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
-function chooseStepCount(
-  one: ILooseCase,
-  span: ILooseSpan,
-  from: ILooseState,
-  start: number,
-  end: number,
-  _settles: boolean,
-): number {
-  const dt: number = end - start;
-  const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
-  // Resolve a possible tear or a changing axis within the requested clock tolerance.
-  const changing: boolean = !turnsEvenly(one, from, start, end);
-  const critical: boolean = changing ||
-    cords.some(({ cord }) => cord.breaks !== undefined) ||
-    span.outside.some((reader) => reader?.limits.length) ||
-    (rigids.length > 0 && span.meets.some(({ rule }) => rule.layers.length > 0));
-  const maxRate: number = critical
-    ? Math.max(MAX_STEPS[meshes ? 1 : 0], Math.min(MAX_STEPS[1], 1 / one.time))
-    : MAX_STEPS[meshes ? 1 : 0];
-  if (meshes) {
-    // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
-    return Math.max(1, Math.ceil(maxRate * dt - SAME));
-  }
-  const hasClosing: boolean = holds.some(
-    (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
-  );
-  const hasContactsOrConstraints: boolean =
-    changing ||
-    span.pairs.length > 0 ||
-    span.meets.length > 0 ||
-    span.system.holds.some((node) => node >= 0) ||
-    span.pushes.length > 0 ||
-    span.outside.some((outside) => outside !== null) ||
-    hasClosing ||
-    one.joints.some(({ off }) => off === null) ||
-    cords.length > 0;
-  if (hasContactsOrConstraints)
-    return Math.max(1, Math.ceil(maxRate * dt - SAME));
-
-  let maxSpeed: number = 0;
-  let minReach: number = Infinity;
-  for (let r: number = 0; r < rigids.length; ++r) {
-    const at: number = STATE * r;
-    const reach: number = rigids[r]!.reach;
-    if (reach > 0 && reach < minReach) minReach = reach;
-    const vx: number = from.rigids[at + 7]!;
-    const vy: number = from.rigids[at + 8]!;
-    const vz: number = from.rigids[at + 9]!;
-    const wx: number = from.rigids[at + 10]!;
-    const wy: number = from.rigids[at + 11]!;
-    const wz: number = from.rigids[at + 12]!;
-    const spd: number =
-      Math.sqrt(vx * vx + vy * vy + vz * vz) +
-      reach * Math.sqrt(wx * wx + wy * wy + wz * wz);
-    if (spd > maxSpeed) maxSpeed = spd;
-  }
-  const gMag: number = Math.sqrt(
-    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
-  );
-  const vBound: number = maxSpeed + gMag * dt;
-  const charLen: number = Number.isFinite(minReach) ? minReach : distance;
-  const cflSteps: number = charLen > 0 ? Math.ceil((vBound * dt) / (0.25 * charLen)) : 1;
-  const maxSteps: number = Math.max(1, Math.ceil(maxRate * dt - SAME));
-  return Math.min(maxSteps, Math.max(1, cflSteps));
-}
-
 /**
  * Step a stretch of at most a sixtieth of a second with a fixed number of small steps.
  *
- * Nothing is done anew. What the last round of a step still moved, what may have passed a surface and what lies
- * in something firm by more than the tolerance is the fault of the frame, which is told and played.
+ * A rigid step that fails to settle or could pass a surface retries over a shorter time. What the last
+ * round of a step still moved then, what may have passed a surface and what lies in something firm by more than
+ * the tolerance is the fault of the frame, which is told and played.
  *
  * Where two solids strike each other the step ends, all speeds change at once, and another
  * step goes on from there. A cord that met something firm in a step gets the speed of its rebound behind it.
@@ -150,7 +86,19 @@ export function stepFrame(
   known: ILooseKnown = { span: null, watch: null },
 ): ILooseFrame | null {
   const { distance, meshes } = whole;
-  const count: number = chooseStepCount(whole, given, from, start, end, settles);
+  const count: number = chooseStepCount(
+    whole,
+    given,
+    from,
+    start,
+    end,
+    settles,
+  );
+  /** Length of the step in which a joint or a hold parts. */
+  const finest: number = Math.max(
+    whole.time,
+    (end - start) / (count * (1 << MAX_EVENT_SPLITS)),
+  );
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -158,7 +106,10 @@ export function stepFrame(
   const cuts: ILooseSevering[] = [];
   let one: ILooseCase = whole;
   let growth: ILooseGrowth | null = null;
-  let states: ILooseSample[] = [sampleState(one, from, start, "right")];
+  // Nobody sees the way to a rest.
+  let states: ILooseSample[] = settles
+    ? []
+    : [sampleState(one, from, start, "right")];
   let span: ILooseSpan = given;
   let state: ILooseState = from;
   let watch: ILooseWatch | null = known.span === given ? known.watch : null;
@@ -191,8 +142,12 @@ export function stepFrame(
     let solvedStepLoose: boolean = false;
     let step: ILooseStep;
     if (skipStepLoose) {
-      const places: Float64Array = one.ties.length > 0 ? state.places.slice() : state.places;
-      const speeds: Float64Array = one.ties.length > 0 ? state.speeds.slice() : state.speeds;
+      const places: Float64Array = one.ties.length > 0
+        ? state.places.slice()
+        : state.places;
+      const speeds: Float64Array = one.ties.length > 0
+        ? state.speeds.slice()
+        : state.speeds;
       if (one.ties.length > 0) readTies(one, stop, "left", places, speeds);
       let rigids: Float64Array = state.rigids;
       let momenta: Float64Array = state.momenta;
@@ -279,9 +234,6 @@ export function stepFrame(
           half.left <= distance &&
           half.way <= 1 &&
           !half.state.jumped &&
-          half.parted.length === 0 &&
-          half.dropped.length === 0 &&
-          half.snapped.length === 0 &&
           half.loosened.length === 0 &&
           half.freed.length === 0 &&
           half.unlapped.length === 0 &&
@@ -290,7 +242,9 @@ export function stepFrame(
           !half.laps.some((lap) => lap.strikes)
         ) {
           read = half;
-          tookStartupHalf = true;
+          // Behind a step in which something comes apart everything begins anew, so no second half belongs to it.
+          tookStartupHalf =
+            half.parted.length === 0 && half.dropped.length === 0 && half.snapped.length === 0;
           ++splitInTurn;
         }
       }
@@ -307,13 +261,59 @@ export function stepFrame(
         strikes = !settles &&
           (long?.hits.some((hit) => hit.strikes) ?? false);
         read = strikes && strikeSplits < MAX_STRIKE_SPLITS
-          ? findStrike(one, span, state, begin, stop, budget) ?? long
+          ? (findStrike(one, span, state, begin, stop, budget) ?? long)
           : long;
         if (strikes && read && read.second < stop) ++strikeSplits;
+        const crosses: boolean = span.weave.crosses.size > 0;
+        // A swept crossing can need a shorter step. A position residual
+        // alone is reported below and never advances a different clock.
+        while (!strikes && read && !one.meshes && one.cords.length === 0 &&
+          read.way > 1 && splitInTurn < MAX_EVENT_SPLITS) {
+          const part: ILooseStep | null = stepLoose(
+            one,
+            span,
+            state,
+            begin,
+            (begin + read.second) / 2,
+            false,
+            budget,
+          );
+          if (!part || part.hits.some((hit) => hit.strikes)) break;
+          read = part;
+          ++splitInTurn;
+        }
+        // The load that parts a joint or a hold is known at the end of a step alone, so the step in which it parts is as short as a second is told.
+        while (
+          !strikes &&
+          !crosses &&
+          read &&
+          read.parted.length + read.dropped.length > 0 &&
+          read.length > finest
+        ) {
+          const part: ILooseStep | null = stepLoose(
+            one,
+            span,
+            state,
+            begin,
+            (begin + read.second) / 2,
+            false,
+            budget,
+          );
+          if (
+            !part ||
+            part.left > distance ||
+            part.way > 1 ||
+            part.hits.some((
+            hit,
+          ) => hit.strikes)
+          )
+            break;
+          read = part;
+        }
       }
       // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
       if (
-        splitInTurn < 4 &&
+        splitInTurn < MAX_EVENT_SPLITS &&
         !strikes &&
         read &&
         read.way > 1 &&
@@ -338,9 +338,14 @@ export function stepFrame(
             const d: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d > maxRel) maxRel = d;
           }
-          const extra: number = maxRel > 0 ? Math.min(0.125, (0.25 * crossing.near) / maxRel) : 0;
+          const extra: number = maxRel > 0
+            ? Math.min(0.125, (0.25 * crossing.near) / maxRel)
+            : 0;
           const rawShare: number = crossing.share + extra;
-          const hitShare: number = Math.min(1 - 1 / 1024, Math.max(1 / 1024, rawShare));
+          const hitShare: number = Math.min(
+            1 - 1 / 1024,
+            Math.max(1 / 1024, rawShare),
+          );
           const splitEnd: number = begin + hitShare * dtStep;
           if (splitEnd > begin && splitEnd < stop) {
             const splitStep: ILooseStep | null = stepLoose(
@@ -363,15 +368,18 @@ export function stepFrame(
       solvedStepLoose = read !== null;
       step = read ?? standStep(one, state, begin, stop);
       if (!read)
-        fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
+        fault ??=
+          { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
       else if (read.left > distance)
-        fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
+        fault ??=
+          { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
       else if (strikes) {
         let strikeSinks: number = 0;
         for (const hit of read.hits)
           if (hit.strikes && hit.sinks > strikeSinks) strikeSinks = hit.sinks;
         if (strikeSinks > distance)
-          fault ??= { value: strikeSinks, reason: `an impact still lay ${strikeSinks} metres deep before it was caught`, passes: false };
+          fault ??=
+            { value: strikeSinks, reason: `an impact still lay ${strikeSinks} metres deep before it was caught`, passes: false };
       }
     }
     depth = Math.max(depth, step.depth);
@@ -380,17 +388,19 @@ export function stepFrame(
       ({
         step,
         watch,
-      } = sweepMeshes(one, span, state, step, begin, watch, budget, settles));
+      } = sweepMeshes(one, span, state, step, begin, watch, budget, settles, fault === null));
       if (budget.left < 0) return null;
       if (step.depth > own) sinks = Math.max(sinks, step.depth);
     }
     // What may have gone through another stays so, and what is left unmet the next steps meet.
     if (step.way > 1 && !passed) {
       passed = true;
-      fault = { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in`, passes: true };
+      fault =
+        { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in`, passes: true };
     }
     if (step.missed > distance)
-      fault ??= { value: step.missed, reason: `what holds a sheet or a volume together was left ${step.missed} metres unmet`, passes: false };
+      fault ??=
+        { value: step.missed, reason: `what holds a sheet or a volume together was left ${step.missed} metres unmet`, passes: false };
     if (strikes) {
       states.push(sampleState(one, step.state, step.second, "left"));
       const struck = strikeRigids(
@@ -520,22 +530,24 @@ export function stepFrame(
       strikeSplits = 0;
     }
     if (
-      begin !== stop ||
+      !settles &&
+      (begin !== stop ||
       strikes ||
       rebound ||
       drops ||
       turn === count ||
-      turn % stride === 0
+      turn % stride === 0)
     )
       states.push(sampleState(one, state, begin, "left"));
   }
   if (sinks > distance)
-    fault ??= { value: sinks, reason: `something still lay ${sinks} metres in what is firm`, passes: false };
+    fault ??=
+      { value: sinks, reason: `something still lay ${sinks} metres in what is firm`, passes: false };
   known.span = span;
   known.watch = watch;
-  const lies: number = state.sunk.reduce(
-    (deepest, own) => Math.max(deepest, own),
-    Math.max(0, ...state.spots.map(({ sunk }) => sunk)),
+  const lies: number = [...state.marks.values(), ...state.spots].reduce(
+    (deepest, { sunk }) => Math.max(deepest, sunk),
+    0,
   );
   return {
     start,
@@ -552,4 +564,94 @@ export function stepFrame(
     state,
     fault,
   };
+}
+
+/** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
+const KEPT: number = 4;
+
+/** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
+const MAX_STRIKE_SPLITS: number = 8;
+
+/** Halvings allowed to locate a crossing or a release within a step. */
+const MAX_EVENT_SPLITS: number = 4;
+
+/** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
+function chooseStepCount(
+  one: ILooseCase,
+  span: ILooseSpan,
+  from: ILooseState,
+  start: number,
+  end: number,
+  _settles: boolean,
+): number {
+  const dt: number = end - start;
+  const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
+  // Resolve a possible tear or a changing axis within the requested clock tolerance.
+  const changing: boolean = !turnsEvenly(one, from, start, end);
+  // Rolling resistance couples the normal force to a moment. A joint or
+  // a common load can likewise transfer a correction between free links.
+  // Choose their clock before solving so residuals cannot change time.
+  const coupled = rigids.length > 1 && (
+    one.joints.some(({ off }) => off === null) ||
+    span.system.holds.some((node) => node >= 0) ||
+    span.outside.some((reader) => reader !== null)
+  );
+  const critical: boolean = changing || coupled ||
+    cords.some(({ cord }) => cord.breaks !== undefined) ||
+    span.outside.some((reader) => reader?.limits.length) ||
+    (rigids.length > 0 &&
+      span.meets.some(({ rule }) => rule.layers.length > 0 || rule.rolling > 0));
+  const maxRate: number = critical
+    ? Math.max(
+        MAX_STEPS[meshes ? "meshes" : "strung"],
+        Math.min(MAX_STEPS.meshes, 1 / one.time),
+      )
+    : MAX_STEPS[meshes ? "meshes" : cords.length > 0 ? "strung" : "rigid"];
+  if (meshes) {
+    // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
+    return Math.max(1, Math.ceil(maxRate * dt - SAME));
+  }
+  const hasClosing: boolean = holds.some(
+    (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
+  );
+  const hasContactsOrConstraints: boolean =
+    changing ||
+    span.pairs.length > 0 ||
+    span.meets.length > 0 ||
+    span.system.holds.some((node) => node >= 0) ||
+    span.pushes.length > 0 ||
+    span.outside.some((outside) => outside !== null) ||
+    hasClosing ||
+    one.joints.some(({ off }) => off === null) ||
+    cords.length > 0;
+  if (hasContactsOrConstraints)
+    return Math.max(1, Math.ceil(maxRate * dt - SAME));
+
+  let maxSpeed: number = 0;
+  let minReach: number = Infinity;
+  for (let r: number = 0; r < rigids.length; ++r) {
+    const at: number = STATE * r;
+    const reach: number = rigids[r]!.reach;
+    if (reach > 0 && reach < minReach) minReach = reach;
+    const vx: number = from.rigids[at + 7]!;
+    const vy: number = from.rigids[at + 8]!;
+    const vz: number = from.rigids[at + 9]!;
+    const wx: number = from.rigids[at + 10]!;
+    const wy: number = from.rigids[at + 11]!;
+    const wz: number = from.rigids[at + 12]!;
+    const spd: number =
+      Math.sqrt(vx * vx + vy * vy + vz * vz) +
+      reach * Math.sqrt(wx * wx + wy * wy + wz * wz);
+    if (spd > maxSpeed) maxSpeed = spd;
+  }
+  const gMag: number = Math.sqrt(
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
+  );
+  const vBound: number = maxSpeed + gMag * dt;
+  const charLen: number = minReach === Infinity ? distance : minReach;
+  const cflSteps: number = charLen > 0
+    ? Math.ceil((vBound * dt) / (0.25 * charLen))
+    : 1;
+  const maxSteps: number = Math.max(1, Math.ceil(maxRate * dt - SAME));
+  return Math.min(maxSteps, Math.max(1, cflSteps));
 }

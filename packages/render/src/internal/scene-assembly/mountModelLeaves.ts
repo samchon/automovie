@@ -6,8 +6,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import { setDrawFault } from "../draw-faults/setDrawFault";
-import { prepareWindBend } from "../wind-bend/prepareWindBend";
 import { isMesh } from "../three-kinds/isMesh";
+import { prepareWindBend } from "../wind-bend/prepareWindBend";
 
 /**
  * Turn the leaves of one model instance in a wind, each leafy part on the stem
@@ -79,7 +79,10 @@ export function mountModelLeaves(props: {
     const turned: IAutoMovieRenderLeavesObject = prepareWindBend({
       wind: props.wind,
       leaves: kinds.map(
-        ([mesh, beam]: [THREE.Mesh, IAutoMovieMotionBranch]) => ({ mesh, beam }),
+        (
+          [mesh, { leaves: area, ...stem }]: [THREE.Mesh, IAutoMovieMotionBranch],
+        ) =>
+          ({ mesh, beam: { ...stem, area } }),
       ),
     });
     restore.push((): void => turned.dispose());

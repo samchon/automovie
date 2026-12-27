@@ -1,4 +1,6 @@
 import {
+  AutoMovieGeometryImplicitSkinning as Implicit,
+  AutoMovieGeometryMath,
   AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -19,6 +21,7 @@ import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanSkinChain } from "./IHumanSkinChain";
+import { createHumanSkinInstance } from "./createHumanSkinInstance";
 
 const RINGS = 15;
 const SIDES = 8;
@@ -41,7 +44,7 @@ function tubes(
         const angle: number = (2 * Math.PI * k) / SIDES;
         const { x, y, z } = V.add(
           V.add(from, V.scale(along, i / RINGS)),
-          V.add(V.scale(side, radius * Math.cos(angle)), V.scale(over, radius * Math.sin(angle))),
+          V.add(V.scale(side, radius * AutoMovieGeometryMath.cos(angle)), V.scale(over, radius * AutoMovieGeometryMath.sin(angle))),
         );
         positions.push(x, y, z);
         if (i === RINGS) continue;
@@ -73,11 +76,92 @@ function bend(channel: string, joint: string, flexion: number): IHumanChannelMot
 function moved(a: ArrayLike<number>, b: ArrayLike<number>, from: number, to: number): number {
   let most: number = 0;
   for (let v = 3 * from; v < 3 * to; v += 3)
-    most = Math.max(most, Math.hypot(a[v]! - b[v]!, a[v + 1]! - b[v + 1]!, a[v + 2]! - b[v + 2]!));
+    most = Math.max(most, AutoMovieGeometryMath.hypot(a[v]! - b[v]!, a[v + 1]! - b[v + 1]!, a[v + 2]! - b[v + 2]!));
   return most;
 }
 
 describe("a part of a chain, a surface and its actions", (): void => {
+  test("compares direct and projected poses of a two-link tube on the same triangles", () => {
+    const root = { x: 0.12, y: 1.56, z: 0 };
+    // Flexion is about local X. Put the neutral axis down local Y.
+    const step = { x: 0, y: -0.04, z: 0 };
+    const end = V.scale(step, 2);
+    const chain: IHumanSkinChain = {
+      name: "tube",
+      links: [
+        { bone: "tubeBase", parent: "head", rest: under("head", root), constraint: FIXED },
+        { bone: "tubeTip", parent: "tubeBase", rest: onward(step), constraint: HINGE },
+      ],
+      ends: { tubeTip: V.add(root, end) },
+      motions: [bend("tubeLift", "tubeTip", 20)],
+      thickness: 0.012,
+    };
+    const surface = tubes(chain.thickness / 2, [root, end]);
+    const skin = Skin.prepare(createHumanTubeConstruction(1, {
+      contact: false, chains: [chain],
+      pieces: [{ name: "tube", joint: "head", material: "human.skin", chain: "tube", ...surface }],
+    }));
+    const mesh = skin.mouthMeshes.find(({ name }) => name === "tube")!.mesh;
+    assert.equal(mesh.skin!.strain!.maximum, 2);
+    let builds: number = 0;
+    let solves: number = 0;
+    const placement = (): Implicit.IMeshPlacement => {
+      ++builds;
+      const held = Implicit.prepareMeshContact(mesh, skin.restBones).instantiatePositions();
+      return {
+        skin: held.skin,
+        project(...args) {
+          ++solves;
+          return held.project(...args);
+        },
+      };
+    };
+    const direct = createHumanSkinInstance(skin, undefined);
+    const projected = createHumanSkinInstance(skin, undefined, new Map([["tube", placement]]));
+    const reference = skin.instantiate();
+    const rest = Float64Array.from(surface.positions);
+    const point = (positions: Float64Array, v: number): IAutoMovieVector3 =>
+      ({ x: positions[3 * v]!, y: positions[3 * v + 1]!, z: positions[3 * v + 2]! });
+    function check(positions: Float64Array): void {
+      const centres = Array.from({ length: RINGS + 1 }, (_, row) =>
+        V.mean(Array.from({ length: SIDES }, (_, k) => point(positions, row * SIDES + k))));
+      let peak: number = 0;
+      for (let t = 0; t < surface.indices.length; t += 3) {
+        const a = surface.indices[t]!;
+        const b = surface.indices[t + 1]!;
+        const c = surface.indices[t + 2]!;
+        const side = (p: Float64Array, i: number, j: number) => V.subtract(point(p, j), point(p, i));
+        for (const [i, j] of [[a, b], [b, c], [c, a]] as const)
+          peak = Math.max(peak, V.length(side(positions, i, j)) / V.length(side(rest, i, j)));
+        const normal = V.cross(side(positions, a, b), side(positions, a, c));
+        const outward = V.subtract(point(positions, a), centres[Math.floor(a / SIDES)]!);
+        assert.ok(V.dot(normal, outward) > 0, `inverted triangle ${t / 3}`);
+      }
+      assert.ok(peak <= 2, `peak stretch ${peak}`);
+    }
+    try {
+      assert.equal(builds, 0);
+      for (const [i, tubeLift] of [0, 1, 0].entries()) {
+        for (const instance of [direct, projected, reference]) {
+          assert.ok(instance.applyPose({ root: null, values: stateHumanValues({ tubeLift }) }).success);
+          const posed = instance.partPositions("tube");
+          check(posed);
+          assert.equal(instance.partPositions("tube"), posed);
+          assert.deepEqual(instance.missed(), []);
+          const travel = moved(posed, rest, RINGS * SIDES, (RINGS + 1) * SIDES);
+          assert.ok(tubeLift ? travel > 0.005 : travel < 2e-7);
+        }
+        assert.deepEqual(reference.partPositions("tube"), projected.partPositions("tube"));
+        assert.equal(builds, 1);
+        assert.equal(solves, i + 1);
+      }
+    } finally {
+      direct.dispose();
+      projected.dispose();
+      reference.dispose();
+    }
+  });
+
   test("a trunk under the head curls and lifts by data alone", (): void => {
     const root: IAutoMovieVector3 = { x: 0.13, y: 1.56, z: 0 };
     const step: IAutoMovieVector3 = { x: 0, y: -0.1, z: 0 };
@@ -117,7 +201,7 @@ describe("a part of a chain, a surface and its actions", (): void => {
     assert.ok(moved(rest, surface.positions, 0, count) < 2e-7, "rest");
     const [lift, curl, half] = [read({ trunkLift: 1 }), read({ trunkCurl: 1 }), read({ trunkCurl: 0.5 })];
     // The root turns 40 degrees and takes 0.3 m of trunk with it: a chord of 0.2 m at the tip.
-    assert.ok(Math.abs(moved(lift, rest, count - SIDES, count) - 0.6 * Math.sin(Math.PI / 9)) < 0.02, "lift");
+    assert.ok(Math.abs(moved(lift, rest, count - SIDES, count) - 0.6 * AutoMovieGeometryMath.sin(Math.PI / 9)) < 0.02, "lift");
     assert.ok(moved(curl, rest, count - SIDES, count) > 0.1, "curl");
     assert.ok(moved(curl, rest, 0, SIDES) < 0.02, "the root of a curled trunk stays at the head");
     const way: number = moved(half, rest, count - SIDES, count);

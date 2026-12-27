@@ -1,6 +1,6 @@
 import type { IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { turnedBy } from "../../statement/turnedBy";
+import { rotatedBy } from "./rotatedBy";
 
 /**
  * An even box with the sites `top`, `bottom` and `middle`.
@@ -8,6 +8,8 @@ import { turnedBy } from "../../statement/turnedBy";
  * Its moments of inertia are those of a full box.
  *
  * @param props.mass Kilograms, or `null` for a box that never moves.
+ * @param props.pull Newtons by which its sites hold on against their normals, as a magnet or a hook
+ *   does. Absent, they only bear.
  */
 export function placeBox(props: {
   readonly id: string;
@@ -15,14 +17,17 @@ export function placeBox(props: {
   readonly mass: number | null;
   readonly at: IAutoMovieVector3;
   readonly velocity?: IAutoMovieVector3;
+  readonly pull?: number;
 }): IAutoMovieStagingBody {
-  const { id, half, mass, at, velocity } = props;
+  const { id, half, mass, at, velocity, pull } = props;
+  const { x, y, z } = half;
   const share: number = (mass ?? 0) / 3;
+  const holds: Pick<IAutoMovieRigSite, "pull"> = pull === undefined ? {} : { pull };
   const level = { x: 0, y: 0, z: 0, w: 1 };
-  const face = (site: string, y: number): IAutoMovieRigSite => ({
-    id: site, material: "wood",
-    on: { type: "link", id: "box", frame: { position: { x: 0, y, z: 0 }, rotation: y < 0 ? turnedBy("z", 180) : level } },
-    surface: { type: "patch", outline: [{ x: -half.x, z: -half.z }, { x: half.x, z: -half.z }, { x: half.x, z: half.z }, { x: -half.x, z: half.z }] },
+  const face = (site: string, height: number): IAutoMovieRigSite => ({
+    id: site, material: "wood", ...holds,
+    on: { type: "link", id: "box", frame: { position: { x: 0, y: height, z: 0 }, rotation: height < 0 ? rotatedBy("z", 180) : level } },
+    surface: { type: "patch", outline: [{ x: -x, z: -z }, { x, z: -z }, { x, z }, { x: -x, z }] },
   });
   return {
     id, ...(mass === null ? { fixed: true } : {}),
@@ -34,13 +39,13 @@ export function placeBox(props: {
         id: "box",
         mass: mass === null ? null : {
           mass, centre: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 },
-          moments: { x: share * (half.y ** 2 + half.z ** 2), y: share * (half.z ** 2 + half.x ** 2), z: share * (half.x ** 2 + half.y ** 2) },
+          moments: { x: share * (y * y + z * z), y: share * (z * z + x * x), z: share * (x * x + y * y) },
         },
         solids: [{ kind: "box", id: "hull", material: "wood", halfExtents: half, transform: { position: { x: 0, y: 0, z: 0 }, rotation: level } }],
       }],
       sites: [
-        face("top", half.y), face("bottom", -half.y),
-        { id: "middle", material: "wood", on: { type: "link", id: "box", frame: { position: { x: 0, y: 0, z: 0 }, rotation: level } }, surface: { type: "point" } },
+        face("top", y), face("bottom", -y),
+        { id: "middle", material: "wood", ...holds, on: { type: "link", id: "box", frame: { position: { x: 0, y: 0, z: 0 }, rotation: level } }, surface: { type: "point" } },
       ],
     },
   };

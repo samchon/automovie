@@ -18,6 +18,7 @@ import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
+import { recoveryNorm } from "../least-squares/recoveryNorm";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
 import { completeRecovery } from "../operation-results/completeRecovery";
@@ -98,7 +99,7 @@ export function observeRecoverySlabs(
     const frame: IAutoMoviePlaneFrame = registered.value;
     if (
       ![frame.n, frame.u, frame.v].every(
-        (axis: [number, number, number]): boolean => Math.hypot(...axis) > 0,
+        (axis: [number, number, number]): boolean => recoveryNorm(axis) > 0,
       )
     )
       return terminateRecovery(operator, "refused", ["Source slab frame is unresolved"]);

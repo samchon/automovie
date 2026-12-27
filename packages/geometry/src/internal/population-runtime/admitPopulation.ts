@@ -1,8 +1,8 @@
 import type {
   IAutoMovieExplicitInstanceTransform,
+  IAutoMovieInstanceVariation,
   IAutoMoviePopulationDesign,
   IAutoMoviePopulationLayout,
-  IAutoMovieInstanceVariation,
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 

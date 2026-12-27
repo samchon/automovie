@@ -5,12 +5,15 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import { WATERING_CAN_BUILD } from "../../../internal/watering-can/WATERING_CAN_BUILD";
+import { WATERING_CAN_COLORS } from "../../../internal/watering-can/WATERING_CAN_COLORS";
 import { WATERING_CAN_REFERENCE } from "../../../internal/watering-can/WATERING_CAN_REFERENCE";
 import { WATERING_CAN_UNITS } from "../../../internal/watering-can/WATERING_CAN_UNITS";
 import { createWateringCanArchetype } from "../../../internal/watering-can/createWateringCanArchetype";
-import { WATERING_CAN_COLORS } from "../../../internal/watering-can/WATERING_CAN_COLORS";
-import { WATERING_CAN_BUILD } from "../../../internal/watering-can/WATERING_CAN_BUILD";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
 /** Declares a watering can with two handles, an inclined spout and a rose. */
 export namespace AutoMovieArchetypeWateringCan {
@@ -38,7 +41,12 @@ export namespace AutoMovieArchetypeWateringCan {
     AutoMovieArchetypeWateringCan.Affordance,
     AutoMovieArchetypeWateringCan.Dimension
   > {
-    return createWateringCanArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createWateringCanArchetype(own, seed),
+      detail,
+      PROP_DETAILS.wateringCan,
+    );
   }
 
   /**
@@ -166,7 +174,9 @@ export namespace AutoMovieArchetypeWateringCan {
 
   /** Source location, optional scene ID and the authored dimensions. */
   export interface IParams
-    extends Record<Exclude<AuthoredDimension, HandDimension>, number>,
+    extends
+      AutoMovieArchetypeDetail.IOptions,
+      Record<Exclude<AuthoredDimension, HandDimension>, number>,
       Partial<Record<HandDimension, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;

@@ -53,16 +53,22 @@ const PARTS: readonly string[] = [
 export function admitRig(
   rig: IAutoMovieRig,
   keep?: readonly string[],
+  prepared?: IAutoMovieResolvedRig,
 ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
-  const { value, errors, warnings } = readMended(rig, {
-    read: readRig,
-    isLeft: ({ links }): boolean => links.length > 0,
-    propose: listRigRemedies,
-    order: PARTS,
-  });
+  const { value, errors, warnings } = prepared
+    ? { value: prepared, errors: [], warnings: [] }
+    : readMended(rig, {
+        read: readRig,
+        isLeft: ({ links }): boolean => links.length > 0,
+        propose: listRigRemedies,
+        order: PARTS,
+      });
   const left: IAutoMovieResolvedRig | null = value && keep
     ? leaveFollowers(value, keep, (text) => {
-        const reindexed: IAutoMovieResolvedRig | null = reindexShortRig(value, text);
+        const reindexed: IAutoMovieResolvedRig | null = reindexShortRig(
+          value,
+          text,
+        );
         if (reindexed !== null) return reindexed;
         const shorter: IRead = readRig(text);
         return shorter.report.errors.length === 0 ? shorter.value : null;
@@ -96,7 +102,9 @@ function reindexShortRig(
   for (let j: number = 0; j < shortJoints.length; ++j)
     jointByChild.set(shortJoints[j]!.child, j);
 
-  const oldToNewCoord: Int32Array = new Int32Array(given.coordinates.length).fill(-1);
+  const oldToNewCoord: Int32Array = new Int32Array(given.coordinates.length).fill(
+    -1,
+  );
   const keptOldCoords: number[] = [];
   for (let c: number = 0; c < given.coordinates.length; ++c) {
     const link: number = given.coordinates[c]!.link;
@@ -106,14 +114,17 @@ function reindexShortRig(
     }
   }
 
-  const coordinates: IAutoMovieResolvedCoordinate[] = new Array(keptOldCoords.length);
+  const coordinates: IAutoMovieResolvedCoordinate[] = new Array(
+    keptOldCoords.length,
+  );
   for (let i: number = 0; i < keptOldCoords.length; ++i) {
     const old: IAutoMovieResolvedCoordinate = given.coordinates[keptOldCoords[i]!]!;
     const nextLink: number = old.link < 0 ? -1 : oldToNewLink[old.link]!;
     if (old.by !== null) {
       const nextBy: number = oldToNewCoord[old.by.coordinate]!;
       if (nextBy < 0) return null;
-      coordinates[i] = { ...old, link: nextLink, by: { ...old.by, coordinate: nextBy } };
+      coordinates[i] =
+        { ...old, link: nextLink, by: { ...old.by, coordinate: nextBy } };
     } else {
       coordinates[i] = { ...old, link: nextLink };
     }
@@ -197,7 +208,11 @@ function reindexShortRig(
     if (site.carried !== undefined) {
       const carriedLink: number = mapLink(site.carried.link);
       if (carriedLink < 0) return null;
-      sites.push({ ...site, link, carried: { ...site.carried, link: carriedLink } });
+      sites.push({
+        ...site,
+        link,
+        carried: { ...site.carried, link: carriedLink },
+      });
     } else {
       sites.push({ ...site, link });
     }
@@ -369,7 +384,10 @@ function readRig(rig: IAutoMovieRig): IRead {
   const report: Reading.IReadingReport = Reading.openReport(
     "AutoMovieKinematicsRigAdmission.admit",
   );
-  const { layout, coordinates, couplings, shares }: Reading.IRigLaws = Reading.readRigLaws(rig, report);
+  const { layout, coordinates, couplings, shares }: Reading.IRigLaws = Reading.readRigLaws(
+    rig,
+    report,
+  );
   checkRigLinks(layout, report);
   checkRigComfort(layout, report);
   const sites: IAutoMovieResolvedRig["sites"] = readRigSites(layout, report);

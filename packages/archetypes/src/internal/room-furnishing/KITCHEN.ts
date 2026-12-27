@@ -42,25 +42,33 @@ export const KITCHEN: AutoMovieArchetypeEnvironmentFurnishing.IRoomPlan<
       id: "counter-1",
       model: "counter",
       relation: { type: "next", piece: "refrigerator", gap: 0 },
-      clear: [{ name: "work aisle", side: "front", depth: { measure: "workAisle" } }],
+      clear: [
+        { name: "work aisle", side: "front", depth: { measure: "workAisle" } },
+      ],
     },
     {
       id: "range",
       model: "range",
       relation: { type: "next", piece: "counter-1", gap: 0 },
-      clear: [{ name: "work aisle", side: "front", depth: { measure: "workAisle" } }],
+      clear: [
+        { name: "work aisle", side: "front", depth: { measure: "workAisle" } },
+      ],
     },
     {
       id: "counter-2",
       model: "counter",
       relation: { type: "next", piece: "range", gap: 0 },
-      clear: [{ name: "work aisle", side: "front", depth: { measure: "workAisle" } }],
+      clear: [
+        { name: "work aisle", side: "front", depth: { measure: "workAisle" } },
+      ],
     },
     {
       id: "sink",
       model: "sink",
       relation: { type: "next", piece: "counter-2", gap: 0 },
-      clear: [{ name: "work aisle", side: "front", depth: { measure: "workAisle" } }],
+      clear: [
+        { name: "work aisle", side: "front", depth: { measure: "workAisle" } },
+      ],
     },
   ],
 };

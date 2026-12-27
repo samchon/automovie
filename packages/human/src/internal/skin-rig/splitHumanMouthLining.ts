@@ -12,8 +12,9 @@ import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding
  * (`fillHumanMouthLining`).
  *
  * @param input The skin and its packed rows, each lining row on the head alone,
- *   with the palette slots of the head and the jaw. The rows are rewritten,
- *   the larger share first.
+ *   with the palette slots of the head and the jaw.
+ * @returns Private face rows, the larger share first, and the free nodes for
+ *   the harmonic solve. Keep the cached body rows independent of lip height.
  */
 export function splitHumanMouthLining(input: {
   /** Vertex positions, metres. */
@@ -25,10 +26,13 @@ export function splitHumanMouthLining(input: {
   mouth: IAutoMovieHumanOralAnatomy;
   head: number;
   jaw: number;
-  boneIndices: number[];
-  weights: number[];
-}): void {
-  const { positions, coordinates, owners, head, jaw, boneIndices, weights } = input;
+  boneIndices: readonly number[];
+  weights: readonly number[];
+}): { boneIndices: number[]; weights: number[]; free: Uint8Array | null } {
+  const { positions, coordinates, owners, head, jaw } = input;
+  const boneIndices: number[] = input.boneIndices.slice();
+  const weights: number[] = input.weights.slice();
+  let free: Uint8Array | null = null;
   const ownerMask: Uint8Array = new Uint8Array(owners.length);
   let hasLiningOwner: boolean = false;
   for (let i: number = 0; i < owners.length; ++i) {
@@ -37,7 +41,7 @@ export function splitHumanMouthLining(input: {
       hasLiningOwner = true;
     }
   }
-  if (!hasLiningOwner) return;
+  if (!hasLiningOwner) return { boneIndices, weights, free };
   const binding: ReturnType<typeof prepareHumanMouthLiningBinding> =
     prepareHumanMouthLiningBinding(input.mouth);
   const count: number = positions.length / 3;
@@ -45,11 +49,15 @@ export function splitHumanMouthLining(input: {
   for (let v: number = 0; v < count; ++v) {
     const at: number = 3 * v;
     if (ownerMask[coordinates[at]!] !== 1) continue;
-    const { share } = binding([
+    const { share, bound } = binding([
       positions[at]! * 1000,
       positions[at + 1]! * 1000,
       positions[at + 2]! * 1000,
     ]);
+    if (!bound) {
+      free ??= new Uint8Array(count);
+      free[v] = 1;
+    }
     if (share === 0) continue;
     const row: number = stride * v;
     const major: boolean = share >= 0.5;
@@ -58,4 +66,5 @@ export function splitHumanMouthLining(input: {
     boneIndices[row + 1] = major ? head : jaw;
     weights[row + 1] = major ? 1 - share : share;
   }
+  return { boneIndices, weights, free };
 }

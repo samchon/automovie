@@ -3,8 +3,10 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
 
 /** What a placed layer left out of its search for pairs, and where to say it. */
-export interface IReportCollisionScopeProps
-  extends Pick<IObserveSweptCollisionProps, "key" | "report"> {
+export interface IReportCollisionScopeProps extends Pick<
+  IObserveSweptCollisionProps,
+  "key" | "report"
+> {
   /** The parts without bounds, those of proxy geometry and the closed groups. */
   readonly scope: Readonly<
     Pick<

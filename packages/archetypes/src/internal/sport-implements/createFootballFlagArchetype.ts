@@ -36,23 +36,26 @@ export function createFootballFlagArchetype(
     mass: "kg",
   } as const;
   return declareFootballFlag(
-    withReference<Dimension>({
-      family: "footballFlag",
-      units,
-      seed,
-      bands: FOOTBALL_FLAG_BANDS,
-      fixed: params,
-      limits: {
-        ...authoredLimits<Dimension>(units, { mass: "Weigh the flag." }),
-        fold: {
-          unit: "degrees",
-          minimum: 0,
-          maximum: 180,
-          required: true,
-          source: "A strip folds back on itself at most.",
+    withReference<Dimension>(
+      {
+        family: "footballFlag",
+        units,
+        seed,
+        bands: FOOTBALL_FLAG_BANDS,
+        fixed: params,
+        limits: {
+          ...authoredLimits<Dimension>(units, { mass: "Weigh the flag." }),
+          fold: {
+            unit: "degrees",
+            minimum: 0,
+            maximum: 180,
+            required: true,
+            source: "A strip folds back on itself at most.",
+          },
         },
       },
-    }, REFERENCE),
+      REFERENCE,
+    ),
     params,
   );
 }

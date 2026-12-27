@@ -1,10 +1,11 @@
 import type { ICurveTrack } from "./ICurveTrack";
+import type { ITrackJump } from "./ITrackJump";
 import { compareSides } from "./compareSides";
 
 /** The knots of a track at which a value or a rate differs by more than rounding from one side to the other. */
 export function trackJumps(
   { width, knots, stretches }: ICurveTrack,
-): readonly number[] {
+): readonly ITrackJump[] {
   return stretches.slice(1).flatMap((right, index) => {
     const left = stretches[index]!;
     const apart = compareSides(
@@ -12,8 +13,9 @@ export function trackJumps(
       { ...left, first: 0 },
       { ...right, first: 0 },
     );
-    return apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan
+    const breaks: boolean = apart.value > apart.valueSpan;
+    return !breaks && apart.rate <= apart.rateSpan
       ? []
-      : [knots[index + 1]!];
+      : [{ second: knots[index + 1]!, breaks }];
   });
 }

@@ -3,10 +3,10 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { cutCurve } from "../curve-writing/cutCurve";
 import type { ICurvePart } from "./ICurvePart";
 import type { ReportFinding } from "./ReportFinding";
 import { curveEnd } from "./curveEnd";
-import { cutCurve } from "./cutCurve";
 import { equalCurves } from "./equalCurves";
 
 /**
@@ -51,10 +51,7 @@ export function gatherParts(
     });
     return {
       interval: part.interval,
-      curve: cutCurve(curve, {
-        start: begins ? -Infinity : start,
-        end: ends ? Infinity : end,
-      }),
+      curve: cutCurve(curve, begins ? -Infinity : start, ends ? Infinity : end),
     };
   });
 }

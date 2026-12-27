@@ -54,7 +54,9 @@ export function departPose(
     for (let coordinate: number = 0; coordinate < columns.length; ++coordinate) {
       const unknown: number = columns[coordinate]!;
       if (unknown >= 0)
-        departure[unknown] = (here.values[coordinate]! - there.values[coordinate]!) / freedoms[unknown]!.scale;
+        departure[unknown] =
+          (here.values[coordinate]! -
+          there.values[coordinate]!) / freedoms[unknown]!.scale;
     }
   }
   return departure;

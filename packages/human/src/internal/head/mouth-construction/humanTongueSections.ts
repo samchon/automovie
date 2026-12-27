@@ -35,13 +35,13 @@ export function humanTongueSections(
   const length: number = tongue.tip - tongue.back;
   const height: number = tongue.dorsum - tongue.floor;
   const margin: [number, number][] = tongue.margin;
-  if (!(length > 0 && height > 0))
+  if (length <= 0 || height <= 0)
     throw new Error("tongue requires a positive length and height");
   if (
     margin.length < 2 ||
     margin.some(
       ([x, half]: [number, number], k: number): boolean =>
-        !(half > 0) || (k > 0 && !(x > margin[k - 1]![0])),
+        half <= 0 || (k > 0 && x <= margin[k - 1]![0]),
     )
   )
     throw new Error(
@@ -50,9 +50,10 @@ export function humanTongueSections(
 
   // The room beside the tongue at station `x`: the lingual support margin,
   // linear between its points, less the mucosa. `Infinity` outside its span.
+  let k = 0;
   function roomAt(x: number): number {
     if (x < margin[0]![0] || x > margin.at(-1)![0]) return Infinity;
-    let k: number = 0;
+    while (k > 0 && margin[k]![0] >= x) --k;
     while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
     const [x0, z0]: [number, number] = margin[k]!;
     const [x1, z1]: [number, number] = margin[k + 1]!;
@@ -65,16 +66,18 @@ export function humanTongueSections(
   let along: number = 0;
   let square: number = 0;
   rooms.forEach((room: number, i: number): void => {
-    if (!Number.isFinite(room)) return;
+    if (room === Infinity) return;
+    if (room <= 0)
+      throw new Error("a tongue section needs room inside the mucosa");
     along += law.width[i]! * room;
     square += law.width[i]! * law.width[i]!;
   });
-  if (!(square > 0))
+  if (square === 0)
     throw new Error("tongue requires the lower arch beside its sections");
 
   const blade: number = tongue.tip - tongue.molars;
   const tipHeight: number = tongue.tipTop - tongue.floor;
-  if (!(blade > 0 && tipHeight >= 0))
+  if (blade <= 0 || tipHeight < 0)
     throw new Error("tongue requires a tip ahead of the molars and on or above the floor");
   const neutral: number = law.tip * height;
   const rise: number = tipHeight - neutral;

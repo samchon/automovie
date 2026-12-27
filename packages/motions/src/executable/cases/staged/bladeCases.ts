@@ -249,7 +249,7 @@ function riposte(): IStagedCase {
 function duel(): IStagedCase {
   const breast: IAutoMovieFrameReference = onPart("b", "sternum");
   return companyCase("blade-thrust-parried-and-taken", {
-    seconds: 3, persons: [{ id: "a" }, { id: "b", at: v(0, 0, 1.4), facing: 180 }], things: () => [bladeAct.thing("sword"), bladeAct.thing("sword", "rival")], misses: ["blow/hits/way/arrives"],
+    seconds: 3, persons: [{ id: "a" }, { id: "b", at: v(0, 0, 1.4), facing: 180 }], things: () => [bladeAct.thing("sword"), bladeAct.thing("sword", "rival")],
     does: () => [
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.held({ thing: "rival", person: "b" }), metBy(["sword"], ["rival"], { type: "solid" }),
       ...bladeAct.strikes({ kind: "sword", site: "tip", on: { type: "base", frame: onPart("b", "sternum") }, struck: "b", from: BEGIN, back: v(-0.1, -0.05, -0.4), along: v(0.1, 0, 1), speed: null, stands: bladeAct.AHEADS, preparation: 0.45, delivery: 0.25, finish: 0.5, comes: null }),

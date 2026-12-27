@@ -4,7 +4,11 @@ export interface IHumanSkinPattern {
   includes(triangle: number): boolean;
 
   /** Filtered coverage for ink, or unit peak height for relief. */
-  sample(triangle: number, weights: readonly [number, number, number], relief: boolean): number;
+  sample(
+    triangle: number,
+    weights: readonly [number, number, number],
+    relief: boolean,
+  ): number;
 }
 
 export namespace IHumanSkinPattern {

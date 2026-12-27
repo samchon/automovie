@@ -8,11 +8,14 @@ import type {
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingReader } from "../mass-movement/IBearingReader";
 import type { IPhaseContactReader } from "../mass-movement/IPhaseContactReader";
+import { measureContactLoads } from "../mass-movement/measureContactLoads";
 import { measureMassSupport } from "../mass-movement/measureMassSupport";
 import { prepareBearingReader } from "../mass-movement/prepareBearingReader";
 import { prepareBoundedFeasibility } from "../mass-movement/prepareBoundedFeasibility";
 import { preparePhaseContacts } from "../mass-movement/preparePhaseContacts";
+import { readContactWrench } from "../mass-movement/readContactWrench";
 import { sameSupportContacts } from "../mass-movement/sameSupportContacts";
+import { turnSupportQuestion } from "../mass-movement/turnSupportQuestion";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IBearing } from "./IBearing";
 import type { IMeasureContext } from "./IMeasureContext";
@@ -30,6 +33,8 @@ import { weighBody } from "./weighBody";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
+const SERVICE: string = "AutoMovieKinematicsLoadReading.read";
+
 /** Rounding of a sum of a few products, matching `readContactWrench`. */
 const ROUNDING: number = 64 * Number.EPSILON;
 
@@ -46,7 +51,27 @@ export function prepareBearingMeasure(
   const { gravity } = staging.staging;
   const phaseReaders: Map<string, IPhaseContactReader> = new Map();
   const nonSlipPhaseReaders: Map<string, IPhaseContactReader> = new Map();
-  const solver = prepareBoundedFeasibility();
+  let solver: ReturnType<typeof prepareBoundedFeasibility> | undefined;
+  let current: IInstant | undefined;
+
+  // Joint effort and contact balance both need the very same link accelerations.
+  // Only this instant holds onto the links. Earlier readings keep their answers alone.
+  function at(second: number, side: AutoMovieCompilerSide): IInstant {
+    if (current && Object.is(current.second, second) && current.side === side)
+      return current;
+    const read = moveBodies(motion, second, side);
+    const known: Map<number, IWeighedBody | string> = new Map();
+    const weigh = (body: number): IWeighedBody | string => {
+      let found: IWeighedBody | string | undefined = known.get(body);
+      if (found === undefined) {
+        found = weighBody(body, staging.bodies[body]!, read(body), gravity);
+        known.set(body, found);
+      }
+      return found;
+    };
+    current = { second, side, read, weigh };
+    return current;
+  }
   let lastBearing: {
     readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
     readonly resolution: number;
@@ -111,19 +136,10 @@ export function prepareBearingMeasure(
     const contacts = reader.readInstant(second);
     if (!contacts.success) return openMeasure(contacts);
 
-    const links: (body: number) => IMovedBody = moveBodies(
-      motion,
-      second,
-      side,
-    );
+    const { weigh } = at(second, side);
     const weighed: IWeighedBody[] = [];
     for (const body of group) {
-      const one: IWeighedBody | string = weighBody(
-        body,
-        staging.bodies[body]!,
-        links(body),
-        gravity,
-      );
+      const one: IWeighedBody | string = weigh(body);
       if (typeof one === "string") return open(one);
       weighed.push(one);
     }
@@ -156,32 +172,42 @@ export function prepareBearingMeasure(
 
   function supportOf(
     { placed, mass, centre, whole, acceleration }: ISampleInput,
-    resolution: number,
+    tolerance: number,
     loads: boolean,
-  ): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> {
-    return measureMassSupport(
-      {
-        mass,
-        gravity,
-        centre,
-        turning: whole.moment,
-        force: NONE,
-        moment: NONE,
-        tolerance: resolution,
-        loads,
-        acceleration,
-        contacts: placed,
-      },
-      solver.search,
-    );
+  ): AutoMovieKinematicsMassSupport.IProps {
+    return {
+      mass,
+      gravity,
+      centre,
+      turning: whole.moment,
+      force: NONE,
+      moment: NONE,
+      tolerance,
+      loads,
+      acceleration,
+      contacts: placed,
+    };
   }
 
+  /** Whether the support itself has to answer, because a friction is unknown or no force is left to bear. */
+  function asksSupport(
+    { placed, mass, whole, acceleration }: ISampleInput,
+  ): boolean {
+    const terms: number =
+      mass *
+      (AutoMovieGeometryVector3.length(acceleration) +
+        AutoMovieGeometryVector3.length(gravity));
+    return placed.length === 0 ||
+      placed.some(({ normal, friction }) => normal && friction === null) ||
+      AutoMovieGeometryVector3.length(whole.force) <= ROUNDING * terms;
+  }
+
+  /** Whether the contacts bear the motion is asked first, which takes no border of what they can bear. */
   function bearing(
     bodies: Iterable<number>,
     second: number,
     side: AutoMovieCompilerSide,
     resolution: number,
-    loads: boolean,
   ): IBearing | IMeasureOpen {
     const sample: ISampleInput | IMeasureOpen = prepareSample(
       bodies,
@@ -189,10 +215,38 @@ export function prepareBearingMeasure(
       side,
     );
     if ("type" in sample) return sample;
-    const support = supportOf(sample, resolution, loads);
-    return support.success
-      ? { bodies: sample.group, contacts: sample.placed, support: support.value }
-      : openMeasure(support);
+    const props: AutoMovieKinematicsMassSupport.IProps = supportOf(
+      sample,
+      resolution,
+      true,
+    );
+    const answer = (loads: IBearing["loads"]): IBearing => ({
+      bodies: sample.group,
+      contacts: sample.placed,
+      loads,
+    });
+    if (asksSupport(sample)) {
+      const support = measureMassSupport(
+        props,
+        (solver ??= prepareBoundedFeasibility()).search,
+      );
+      return support.success
+        ? answer(support.value.loads)
+        : openMeasure(support);
+    }
+    const kept: IAutoMovieStagingResult<number> = readReserve(
+      sample,
+      resolution,
+      false,
+    );
+    if (!kept.success) return openMeasure(kept);
+    if (kept.value < 0) return answer(null);
+    const loads = measureContactLoads(
+      turnSupportQuestion(props, readContactWrench(props)),
+      SERVICE,
+      kept.value,
+    );
+    return loads.success ? answer(loads.value) : openMeasure(loads);
   }
 
   function reserve(
@@ -208,20 +262,26 @@ export function prepareBearingMeasure(
       side,
     );
     if ("type" in sample) return sample;
-    const { placed, mass, centre, whole, acceleration } = sample;
-    const hasMissingContact: boolean =
-      placed.length === 0 ||
-      placed.some(({ normal, friction }) => normal && friction === null);
-    const forceLen: number = AutoMovieGeometryVector3.length(whole.force);
-    const terms: number =
-      mass *
-      (AutoMovieGeometryVector3.length(acceleration) +
-        AutoMovieGeometryVector3.length(gravity));
-    if (hasMissingContact || forceLen <= ROUNDING * terms) {
-      const support = supportOf(sample, resolution, false);
+    if (asksSupport(sample)) {
+      const support = measureMassSupport(
+        supportOf(sample, resolution, false),
+        (solver ??= prepareBoundedFeasibility()).search,
+      );
       return support.success ? support.value.reserve : openMeasure(support);
     }
+    const found: IAutoMovieStagingResult<number> = readReserve(
+      sample,
+      resolution,
+      exact,
+    );
+    return found.success ? found.value : openMeasure(found);
+  }
 
+  function readReserve(
+    { placed, centre, whole }: ISampleInput,
+    resolution: number,
+    exact: boolean,
+  ): IAutoMovieStagingResult<number> {
     let reader: IBearingReader;
     if (
       lastBearing !== null &&
@@ -230,15 +290,15 @@ export function prepareBearingMeasure(
     ) {
       reader = lastBearing.reader;
     } else {
-      reader = prepareBearingReader(placed, gravity, resolution, solver);
+      reader =
+        prepareBearingReader(placed, gravity, resolution, solver ??= prepareBoundedFeasibility());
       lastBearing = { contacts: placed, resolution, reader };
     }
-    const found: IAutoMovieStagingResult<number> = reader.read(
+    return reader.read(
       { force: whole.force, moment: whole.moment },
       centre,
       exact,
     );
-    return found.success ? found.value : openMeasure(found);
   }
 
   function contactsAt(
@@ -262,7 +322,7 @@ export function prepareBearingMeasure(
     return reader.readAt(second);
   }
 
-  return { bearing, reserve, contactsAt };
+  return { at, bearing, reserve, contactsAt };
 }
 
 interface ISampleInput {
@@ -274,13 +334,21 @@ interface ISampleInput {
   readonly acceleration: IAutoMovieVector3;
 }
 
+/** Motion and required forces of each body at one instant. */
+interface IInstant {
+  readonly second: number;
+  readonly side: AutoMovieCompilerSide;
+  readonly read: (body: number) => IMovedBody;
+  readonly weigh: (body: number) => IWeighedBody | string;
+}
+
 interface IBearingMeasure {
+  readonly at: (second: number, side: AutoMovieCompilerSide) => IInstant;
   readonly bearing: (
     bodies: Iterable<number>,
     second: number,
     side: AutoMovieCompilerSide,
     resolution: number,
-    loads: boolean,
   ) => IBearing | IMeasureOpen;
   readonly reserve: (
     bodies: Iterable<number>,

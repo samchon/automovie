@@ -6,9 +6,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHeading } from "./IHeading";
 
-/** Steps in each piece of the way. One cubic turns little within an eighth of it. */
-const STEPS = 8;
-
 /**
  * Carry an upright axis along a way without any turn about the direction of travel.
  *
@@ -114,6 +111,9 @@ export function carryUpright(
     );
   }
 }
+
+/** Steps in each piece of the way. One cubic turns little within an eighth of it. */
+const STEPS = 8;
 
 /** The upright axis at one step, with the metres to it. */
 interface IStep {

@@ -53,7 +53,8 @@ export function listRepeatedParts(
 
 /** What is cheap to compare of a part, or null for one that shares nothing. */
 function outlineOf({ geometry, material }: IAutoMovieModelPart): string | null {
-  if (geometry.type !== "mesh") return JSON.stringify([material, geometry.type]);
+  if (geometry.type !== "mesh")
+    return JSON.stringify([material, geometry.type]);
   const { skin, positions, indices }: typeof geometry.mesh = geometry.mesh;
   return skin === null
     ? JSON.stringify([

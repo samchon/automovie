@@ -49,9 +49,8 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
     /**
      * Per-pass observations for section sides containing multiple selected
      * rings, with physical millimetre endpoints and local group/side addresses.
-     * Counts are retained regardless of timing selection; elapsedMs is null
-     * unless observeWork was requested. A caught failure can leave work
-     * observation incomplete, which its interaction diagnostic states.
+     * A caught failure can leave work observation incomplete, which its
+     * interaction diagnostic states.
      */
     observations: NonNullable<
       IAutoMovieContourLoft64.IResult["interactionObservations"]

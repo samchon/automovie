@@ -20,7 +20,9 @@ import { netGaps } from "./netGaps";
 export function surfacePanel(
   { sections, closed = false }: IAutoMovieModelShapePattern.ISurface,
 ): INetPanel {
-  const rows: readonly IAutoMovieVector3[][] = sections.map((row) => loftSection(row, sections));
+  const rows: readonly IAutoMovieVector3[][] = sections.map((row) =>
+    loftSection(row, sections),
+  );
   const count: number = rows[0]?.length ?? 0;
   if (rows.length < 2 || count < 2 || rows.some((row) => row.length !== count))
     throw new RangeError("A net needs two sections or more with equal counts of two points or more");
@@ -34,8 +36,12 @@ export function surfacePanel(
     const j: number = Math.max(0, Math.min(stretches - 1, Math.floor(up)));
     const next: number = (i + 1) % count;
     return {
-      a: rows[j]![i]!, b: rows[j]![next]!, c: rows[j + 1]![next]!, d: rows[j + 1]![i]!,
-      s: along - i, t: up - j,
+      a: rows[j]![i]!,
+      b: rows[j]![next]!,
+      c: rows[j + 1]![next]!,
+      d: rows[j + 1]![i]!,
+      s: along - i,
+      t: up - j,
     };
   };
   return {
@@ -70,7 +76,11 @@ export function surfacePanel(
       }
       /** Share of a section by which a string goes on from the first section to the last. */
       const lean: number = x / y;
-      const widest: number = rows.reduce((most, row) => row.reduce((far, p, i) =>
+      const widest: number = rows.reduce((most, row) => row.reduce((
+        far,
+        p,
+        i,
+      ) =>
         i < columns ? Math.max(far, distance(p, row[(i + 1) % count]!)) : far, most), 0);
       const gaps: number = netGaps(family, widest * columns, 1 + Math.abs(lean));
       const strings: INetPanel.IString[] = [];

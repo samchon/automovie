@@ -27,12 +27,12 @@ export function jointed(
   if (!path.success) return path;
   const { directions, turns }: IAutoMovieViewJointedPath.IPath = path.value;
   const upNorm: number = hypotBinary64(up[0], up[1], up[2]);
-  if (!Number.isFinite(upNorm) || upNorm <= 0)
+  if (upNorm === Infinity || upNorm <= 0)
     return refuseGeometry("surface", "up is not a nonzero direction");
   const projected: IAutoMovieAxisDirection.IProjection =
     AutoMovieGeometryAxisDirection.project(up, directions[0]!, upNorm);
   if (
-    !Number.isFinite(projected.normalNorm) ||
+    projected.normalNorm === Infinity ||
     projected.normalNorm <= 1e-9 * projected.targetNorm
   )
     return refuseGeometry("surface", `up relative normal projection ${projected.normalNorm / projected.targetNorm} must exceed 1e-9 for direction conditioning`);
