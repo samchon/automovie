@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { solveByOffsets } from "../test/solveByOffsets";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { prepareElimination } from "./prepareElimination";
 
@@ -60,13 +61,13 @@ describe("Flat-table sparse block elimination", (): void => {
       return values;
     };
 
-    const scratch: Float64Array = new Float64Array(elim.maxBlock ?? 9);
+    const scratch: Float64Array = new Float64Array(elim.maxBlock);
     const solFast: Float64Array = rhs.slice();
     assert.equal(eliminateBlocks(elim, packValues(), solFast, scratch), true);
     for (let i: number = 0; i < n; ++i)
       assert.ok(Math.abs(solFast[i]! - xTrue[i]!) < 1e-12, `fast[${i}]: ${solFast[i]} vs ${xTrue[i]}`);
 
-    // Fallback Map path (when flat tables omitted) must match identically.
+    // Independent Map traversal must match identically.
     const solFallback: Float64Array = rhs.slice();
     const mapOnly = {
       sizes: elim.sizes,
@@ -78,7 +79,7 @@ describe("Flat-table sparse block elimination", (): void => {
       numbers: elim.numbers,
       work: elim.work,
     };
-    assert.equal(eliminateBlocks(mapOnly, packValues(), solFallback), true);
+    assert.equal(solveByOffsets(mapOnly, packValues(), solFallback), true);
     for (let i: number = 0; i < n; ++i)
       assert.ok(Math.abs(solFast[i]! - solFallback[i]!) < 1e-13, `parity[${i}]: ${solFast[i]} vs ${solFallback[i]}`);
   });
@@ -97,7 +98,7 @@ describe("Flat-table sparse block elimination", (): void => {
       numbers: elim.numbers,
       work: elim.work,
     };
-    assert.equal(eliminateBlocks(mapOnly, Float64Array.from(singular), Float64Array.of(1, 2, 3)), false);
+    assert.equal(solveByOffsets(mapOnly, Float64Array.from(singular), Float64Array.of(1, 2, 3)), false);
   });
 
   test("regression guard E: uniform 3-wide chains pack linearly and flat solve makes zero offsets.get calls", (): void => {
@@ -166,7 +167,7 @@ describe("Flat-table sparse block elimination", (): void => {
       };
       const solFast: Float64Array = rhs.slice();
       assert.equal(
-        eliminateBlocks({ ...elim, offsets: countedOffsets }, packedValues.slice(), solFast, new Float64Array(elim.maxBlock ?? 9)),
+        eliminateBlocks({ ...elim, offsets: countedOffsets }, packedValues.slice(), solFast, new Float64Array(elim.maxBlock)),
         true,
       );
       assert.equal(flatMapGets, 0, "flat elimination must not call offsets.get");
@@ -181,7 +182,7 @@ describe("Flat-table sparse block elimination", (): void => {
       };
       const solMap: Float64Array = rhs.slice();
       assert.equal(
-        eliminateBlocks(
+        solveByOffsets(
           {
             sizes: elim.sizes,
             starts: elim.starts,
@@ -197,7 +198,7 @@ describe("Flat-table sparse block elimination", (): void => {
         ),
         true,
       );
-      assert.ok(fallbackMapGets > 0, "Map fallback must query offsets.get");
+      assert.ok(fallbackMapGets > 0, "Map reference must query offsets.get");
       for (let i: number = 0; i < n; ++i) {
         assert.ok(Math.abs(solFast[i]! - xTrue[i]!) < 1e-12);
         assert.ok(Math.abs(solFast[i]! - solMap[i]!) < 1e-12);
@@ -284,7 +285,7 @@ describe("Flat-table sparse block elimination", (): void => {
     assert.equal(eliminateBlocks(elim, packed.slice(), solTiny, tinyScratch), true);
     checkSolution(solTiny, "flat tiny scratch");
 
-    // 3. Map fallback parity.
+    // 3. Map reference parity.
     const mapElim = {
       sizes: elim.sizes,
       starts: elim.starts,
@@ -296,8 +297,8 @@ describe("Flat-table sparse block elimination", (): void => {
       work: elim.work,
     };
     const solMap: Float64Array = b.slice();
-    assert.equal(eliminateBlocks(mapElim, packed.slice(), solMap), true);
-    checkSolution(solMap, "map fallback");
+    assert.equal(solveByOffsets(mapElim, packed.slice(), solMap), true);
+    checkSolution(solMap, "map reference");
     for (let i: number = 0; i < total; ++i) {
       assert.ok(Math.abs(solDirty[i]! - solTiny[i]!) < 1e-13);
       assert.ok(Math.abs(solDirty[i]! - solMap[i]!) < 1e-13);

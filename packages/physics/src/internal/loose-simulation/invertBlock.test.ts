@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { solveByOffsets } from "../test/solveByOffsets";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { invertBlock } from "./invertBlock";
 import { prepareElimination } from "./prepareElimination";
@@ -142,7 +143,7 @@ describe("invertBlock numerical and singularity hardening", (): void => {
       numbers: elim.numbers,
       work: elim.work,
     };
-    assert.equal(eliminateBlocks(mapOnly, aFlat.slice(), Float64Array.of(0, 0, 1)), false);
+    assert.equal(solveByOffsets(mapOnly, aFlat.slice(), Float64Array.of(0, 0, 1)), false);
 
     // Column-scaled nonsingular 2x2 [[2^-50, 1], [2^-50, -1]] has exact inverse [[2^49, 2^49], [0.5, -0.5]].
     const colScaled: readonly number[] = [2 ** -50, 1, 2 ** -50, -1];
