@@ -25,7 +25,7 @@ export function declarePedalPart(
         height: params.thickness,
         depth: params.depth,
       },
-      material: params.material ?? "brass",
+      material: params.material ?? "steel",
       weight: params.weight ?? { type: "measured", kg: params.kg },
     },
     ports: {

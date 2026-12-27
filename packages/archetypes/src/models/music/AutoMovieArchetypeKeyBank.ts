@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeKeyBank {
     /** Measured mass of the key cap in kilograms when `weight` is omitted. */
     readonly kg: Measure;
 
-    /** Named material; defaults to `"acrylic"`. */
+    /** Named material; defaults to `"plastic"`. */
     readonly material?: string;
 
     /** Explicit weight rule overriding measured `kg`. */
@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeKeyBank {
     /** Measured mass of the pedal plate in kilograms when `weight` is omitted. */
     readonly kg: Measure;
 
-    /** Named material; defaults to `"brass"`. */
+    /** Named material; defaults to `"steel"`. */
     readonly material?: string;
 
     /** Explicit weight rule overriding measured `kg`. */

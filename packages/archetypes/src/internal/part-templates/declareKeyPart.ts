@@ -25,7 +25,7 @@ export function declareKeyPart(
         height: params.height,
         depth: params.length,
       },
-      material: params.material ?? "acrylic",
+      material: params.material ?? "plastic",
       weight: params.weight ?? { type: "measured", kg: params.kg },
     },
     ports: {

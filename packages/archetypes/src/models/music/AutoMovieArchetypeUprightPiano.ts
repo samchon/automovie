@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
@@ -9,6 +10,7 @@ import type { InstrumentDimension } from "../../internal/instrument-construction
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
 import { UPRIGHT_PIANO_BUILD } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
 import { UPRIGHT_PIANO_COLORS } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_COLORS";
+import { declareUprightPianoPart } from "../../internal/keyboard-mechanisms/declareUprightPianoPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares an upright piano whose keys, pedals and lids move. */
@@ -33,6 +35,34 @@ export namespace AutoMovieArchetypeUprightPiano {
     InstrumentDimension
   > {
     return createUprightPianoArchetype(params, seed);
+  }
+
+  /**
+   * An upright piano as a composable part, at the sizes of {@link REFERENCE} where the author
+   * states no other.
+   *
+   * Every key, both lids and every pedal is a control of its own, by the names of
+   * {@link Affordance}. `lidGrip` and `topLidGrip` are the free edges by which a hand moves the
+   * lids. The reference mass holds at the reference sizes, and any other piano weighs by its
+   * matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareUprightPianoPart(params, REFERENCE, BUILD);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}, in metres and degrees. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<keyof typeof REFERENCE, "mass" | "pedal">, PartMeasure>>
+    > {
+    readonly pedal?: Readonly<Partial<Record<keyof IPedal, PartMeasure>>>;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole piano, kilograms. */
+    readonly kg?: number;
   }
 
   /** How an upright piano is built that states nothing else. */
