@@ -58,7 +58,8 @@ export function modelWheels(
     if (!joints) {
       joints = new Map();
       for (const one of tree.joints) {
-        if (!joints.has(one.child)) joints.set(one.child, one);
+        const { child: name } = one;
+        if (!joints.has(name)) joints.set(name, one);
       }
     }
     return joints.get(child);
@@ -68,7 +69,8 @@ export function modelWheels(
     if (!indexed) {
       indexed = new Map();
       for (const link of links) {
-        if (!indexed.has(link.id)) indexed.set(link.id, link);
+        const { id: name } = link;
+        if (!indexed.has(name)) indexed.set(name, link);
       }
     }
     return indexed.get(id);
