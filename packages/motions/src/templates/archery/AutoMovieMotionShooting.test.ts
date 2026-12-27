@@ -4,6 +4,8 @@ import { describe, test } from "vitest";
 import { LEVEL } from "../../internal/statement/LEVEL";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
+import { at } from "../../internal/statement/at";
+import { keptFrom } from "../../internal/statement/keptFrom";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -55,7 +57,7 @@ describe("Things that are shot", (): void => {
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeReacher({ id: "other", length: 0.5, at: { x: 0.4, y: 0, z: 0 } }), weapon({ x: 0, y: 0.9, z: 0.7 }, 0)],
       statements: [AutoMovieMotionShooting.drawBow({
-        id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, lead: 1 }], meets: 0.6,
+        id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, drawn: { ...keptFrom(at("draws/contact")), ...OPEN }, lead: 1 }], meets: 0.6,
         anchors: [{ type: "placed", end: tip, target: worldAt(anchor) }], pulls: 0.8,
         raises: [{ end: onPart("other", "tip"), target: worldAt(raised), arrives: 0.7, stance: UNSTATED }], aims: [], lasts: 0.5,
         holds: { type: "instant", id: "draws/end" }, stance: UNSTATED,
@@ -152,7 +154,7 @@ describe("Things that are shot", (): void => {
         anchorSpot, mark,
       ],
       statements: [AutoMovieMotionShooting.drawBow({
-        id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, lead: 1 }], meets: 0.5,
+        id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, drawn: { ...keptFrom(at("draws/contact")), ...OPEN }, lead: 1 }], meets: 0.5,
         anchors: [{ type: "laid", touch: { a: onPart("cheek", "top"), b: tip, hold: OPEN } }],
         pulls: 0.6, raises: [],
         aims: [{ frame: onPart("eye", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("mark", "middle"), arrives: 0.8, within: 2 }],

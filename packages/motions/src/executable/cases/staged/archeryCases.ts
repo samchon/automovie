@@ -7,6 +7,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
+import { keptFrom } from "../../../internal/statement/keptFrom";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -137,7 +138,7 @@ function nocks(until: IAutoMovieInstantReference | null): readonly IAutoMovieSta
 /** The fingers take the string at the nock and draw it to the face, while the bow goes up to the line. */
 function draws(anchor: "rightJaw" | "rightEar", lasts: number | IAutoMovieInstantReference, holds: IAutoMovieInstantReference | null): IAutoMovieStagingGroup {
   return AutoMovieMotionShooting.drawBow({
-    id: "draws", location: here(), from: at("nocks/leaves"), draws: [{ ...gripOf({ on: STRING, out: OUT_OF_SHAFT, fingers: TO_POINT, hold: propAct.within(25) }), lead: 1 }], meets: 0.2,
+    id: "draws", location: here(), from: at("nocks/leaves"), draws: [{ ...gripOf({ on: STRING, out: OUT_OF_SHAFT, fingers: TO_POINT, hold: propAct.within(25) }), drawn: { ...keptFrom(at("draws/contact")), ...propAct.within(25) }, lead: 1 }], meets: 0.2,
     anchors: [{ type: "placed", end: PADS, target: shifted(onPart("a", anchor), { y: 0.03 }) }], pulls: 0.9, raises: [raised(0.8)],
     aims: [{ frame: GRIP, axis: AXES.down, toward: MARK, within: 2, arrives: 1.05 }], lasts, holds, stance: UNSTATED,
   });

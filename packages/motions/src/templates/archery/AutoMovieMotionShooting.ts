@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -50,7 +51,7 @@ export namespace AutoMovieMotionShooting {
      *
      * @minItems 1
      */
-    readonly draws: readonly [IAutoMovieMotionJoin, ...IAutoMovieMotionJoin[]];
+    readonly draws: readonly [IDrawBow.IDraw, ...IDrawBow.IDraw[]];
 
     /** When they have the string, counted from the begin. */
     readonly meets: AutoMovieMotionWhen;
@@ -82,6 +83,13 @@ export namespace AutoMovieMotionShooting {
     /** How the body stands at the full draw. */
     readonly stance: IAutoMovieMotionStance;
   }
+  export namespace IDrawBow {
+    /** One drawing join, with an optional hold that applies from `contact` onward while drawing. */
+    export interface IDraw extends IAutoMovieMotionJoin {
+      /** Hold directions applied to the drawing relation from `contact` onward. `hold` when absent. */
+      readonly drawn?: IAutoMovieDirections;
+    }
+  }
 
   /**
    * Take a string and draw it to its place, while the weapon points at the mark.
@@ -102,7 +110,7 @@ export namespace AutoMovieMotionShooting {
       moments: [comes("contact", at("begin"), meets), comes("drawn", at("contact"), pulls), comes("end", at("drawn"), lasts)],
       lasting: [
         ...draws.map((
-          { a, b, ...join }: IAutoMovieMotionJoin,
+          { a, b, drawn, ...join }: IDrawBow.IDraw,
           index: number,
         ): StatementDraft =>
           joined(
@@ -112,7 +120,7 @@ export namespace AutoMovieMotionShooting {
             b,
             join.lead === 0
               ? { ...join, begin: approached(join.begin, at("begin")) }
-              : { ...join, begin: undefined },
+              : { ...join, ...(drawn === undefined ? {} : { hold: drawn }), begin: undefined },
           )),
         ...borne(stance, at("end")),
       ],

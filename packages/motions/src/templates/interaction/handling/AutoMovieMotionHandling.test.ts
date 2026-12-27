@@ -456,8 +456,8 @@ describe("Things that are taken, used and put down", (): void => {
         AutoMovieMotionHandling.feed({
           id: "feeds", from: STAGE_START, thing: onPart("cube"), rest: null, into: worldAt(into),
           by: { type: "coordinate", coordinate: { body: "arm", of: "lift" } },
-          hold: { x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
-          tracks: { x: [{ at: 40, value: 0.3 }, { at: 60, value: 0 }], z: [{ at: 40, value: -0.05 }, { at: 60, value: 0 }] },
+          hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+          tracks: { x: [{ at: 40, value: 0.3 }, { at: 60, value: 0 }], y: [{ at: 40, value: 0 }, { at: 60, value: 0 }], z: [{ at: 40, value: -0.05 }, { at: 60, value: 0 }] },
           takes: { type: "instant", id: "lifts/key1" }, arrives: { type: "instant", id: "lifts/key2" }, lasts,
         }),
       ],
