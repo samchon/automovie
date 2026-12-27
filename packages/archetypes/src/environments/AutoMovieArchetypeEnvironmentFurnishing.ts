@@ -1,10 +1,19 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieCompilerReference,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentPiece,
   IAutoMovieEnvironmentPieceRow,
+  IAutoMoviePart,
+  IAutoMoviePartCopy,
+  IAutoMoviePartFrame,
+  IAutoMoviePartOpening,
+  IAutoMoviePartPlacement,
+  IAutoMoviePartSpace,
+  IAutoMoviePartUse,
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
@@ -18,6 +27,14 @@ import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";
 import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
 import { declareFurnishing } from "../internal/room-furnishing/declareFurnishing";
 import { furnishPlan } from "../internal/room-furnishing/furnishPlan";
+import { declareBedroomSpace } from "../internal/space-templates/declareBedroomSpace";
+import { declareCafeSpace } from "../internal/space-templates/declareCafeSpace";
+import { declareGymSpace } from "../internal/space-templates/declareGymSpace";
+import { declareKitchenSpace } from "../internal/space-templates/declareKitchenSpace";
+import { declareLivingRoomSpace } from "../internal/space-templates/declareLivingRoomSpace";
+import { declareOfficeSpace } from "../internal/space-templates/declareOfficeSpace";
+import { declareRoomPlacementSet } from "../internal/space-templates/declareRoomPlacementSet";
+import { declareRoomSpace } from "../internal/space-templates/declareRoomSpace";
 import type { AutoMovieArchetypeKitchenSink } from "../models/architecture/interior/AutoMovieArchetypeKitchenSink";
 import type { AutoMovieArchetypeRange } from "../models/architecture/interior/AutoMovieArchetypeRange";
 import type { AutoMovieArchetypeRefrigerator } from "../models/architecture/interior/AutoMovieArchetypeRefrigerator";
@@ -448,6 +465,344 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly armchairGap?: number;
   }
 
+  /** A replaceable part, registered `part-model` reference, or explicit use for a room-kit slot. */
+  export type IRoomPartSlot =
+    | IAutoMoviePart
+    | IAutoMovieCompilerReference<"part-model">
+    | IAutoMoviePartUse;
+
+  /** One single named piece placed directly inside a room placement set. */
+  export interface IPlacementPiece {
+    /** Literal placement identifier unique within the room space. */
+    readonly name: string;
+
+    /** Part occurrence placed at `frame`. */
+    readonly part: IRoomPartSlot;
+
+    /** Rigid frame relative to the room origin in metres and unit quaternion. */
+    readonly frame: IAutoMoviePartFrame;
+
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /** One repeated part group positioned by explicit keyed copies in a room placement set. */
+  export interface IPlacementGroup {
+    /** Literal group name unique within the room space. */
+    readonly name: string;
+
+    /** Shared part definition instantiated for each keyed copy. */
+    readonly part: IRoomPartSlot;
+
+    /** Group origin frame relative to the room origin. */
+    readonly frame: IAutoMoviePartFrame;
+
+    /** Keyed occurrences placed relative to `frame`. */
+    readonly copies: readonly IAutoMoviePartCopy[];
+
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /** Input constructing a pure placement set of single pieces and keyed repeated groups. */
+  export interface IPlacementSetProps {
+    /** Single named pieces in the room. */
+    readonly pieces?: readonly IPlacementPiece[];
+
+    /** Repeated keyed groups in the room. */
+    readonly groups?: readonly IPlacementGroup[];
+  }
+
+  /** Shared room-space envelope fields accepted by every composable room kit. */
+  interface IRoomSpaceEnvelope {
+    /** Literal space identifier. */
+    readonly id: string;
+
+    /** Optional base environment layout providing walls, floor and bare openings. */
+    readonly layout?: IAutoMovieEnvironmentDeclaration;
+
+    /** Additional placements appended beside the kit's own placement set. */
+    readonly places?: readonly IAutoMoviePartPlacement[];
+
+    /** Wall opening installations consuming bare openings in `layout`. */
+    readonly openings?: readonly IAutoMoviePartOpening[];
+
+    /** Nested child spaces instantiated inside this room space. */
+    readonly children?: readonly IAutoMoviePartSpace.IChild[];
+
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /** Input composing a custom room space from single placements and keyed repeated groups. */
+  export interface IRoomSpaceProps
+    extends IRoomSpaceEnvelope,
+      IPlacementSetProps {}
+
+  /** Shared plan dimensions for a rectangular composable room kit. */
+  interface IRoomKitSpaceBase extends IRoomSpaceEnvelope {
+    /**
+     * Interior room width along local `X`, in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+
+    /**
+     * Interior room depth along local `Z`, in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+  }
+
+  /** Input composing a bedroom space and placement set from replaceable part slots. */
+  export interface IBedroomSpaceProps extends IRoomKitSpaceBase {
+    /** Replaceable bed part or reference; defaults to a minimal bed envelope. */
+    readonly bed?: IRoomPartSlot;
+
+    /** Replaceable wardrobe part or reference; defaults to a minimal wardrobe envelope. */
+    readonly wardrobe?: IRoomPartSlot;
+
+    /** Replaceable chest part or reference; defaults to a minimal chest envelope. */
+    readonly chest?: IRoomPartSlot;
+
+    /** Authored bed depth along `Z` in metres; `2.0` when absent. */
+    readonly bedDepth?: number;
+
+    /** Authored wardrobe width along `X` in metres; `1.2` when absent. */
+    readonly wardrobeWidth?: number;
+
+    /** Authored wardrobe depth along `Z` in metres; `0.6` when absent. */
+    readonly wardrobeDepth?: number;
+
+    /** Authored chest width along `X` in metres; `0.9` when absent. */
+    readonly chestWidth?: number;
+
+    /** Authored chest depth along `Z` in metres; `0.5` when absent. */
+    readonly chestDepth?: number;
+
+    /**
+     * Clear gap along `+Z` wall between wardrobe and chest in metres; `0.25` when absent.
+     *
+     * @minimum 0
+     */
+    readonly chestGap?: number;
+  }
+
+  /** Input composing a cafe space and keyed dining placement set from replaceable part slots. */
+  export interface ICafeSpaceProps extends IRoomKitSpaceBase {
+    /** Replaceable service counter part or reference. */
+    readonly counter?: IRoomPartSlot;
+
+    /** Replaceable dining table part or reference. */
+    readonly table?: IRoomPartSlot;
+
+    /** Replaceable dining chair part or reference. */
+    readonly chair?: IRoomPartSlot;
+
+    /** Sides of each table receiving a chair; `["front", "back"]` when absent. */
+    readonly seats?: readonly ("front" | "back" | "left" | "right")[];
+
+    /**
+     * Positive integer count of keyed dining tables (`table-1`..`table-N`).
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly tables: number;
+
+    /**
+     * Clear aisle between dining groups in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly aisle: number;
+
+    /** Free floor in front of the service counter in metres; `aisle` when absent. */
+    readonly approach?: number;
+
+    /** Authored counter depth in metres; `0.75` when absent. */
+    readonly counterDepth?: number;
+
+    /** Authored table width in metres; `0.8` when absent. */
+    readonly tableWidth?: number;
+
+    /** Authored table depth in metres; `0.8` when absent. */
+    readonly tableDepth?: number;
+
+    /** Chair center offset past each table edge in metres; `0.55` when absent. */
+    readonly chairOffset?: number;
+
+    /** Center-to-center pitch between keyed tables in metres; `tableWidth + aisle` when absent. */
+    readonly pitch?: number;
+  }
+
+  /** Input composing a gym space and keyed free-weight station placement set. */
+  export interface IGymSpaceProps extends IRoomSpaceEnvelope {
+    /** Replaceable bench part or reference exposing `seat` (e.g. AC35 bench). */
+    readonly bench?: IRoomPartSlot;
+
+    /** Replaceable dumbbell part or reference exposing `grip` (e.g. AC35 dumbbell). */
+    readonly dumbbell?: IRoomPartSlot;
+
+    /**
+     * Positive integer count of keyed stations (`station-1`..`station-N`).
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly stations: number;
+
+    /**
+     * Clear aisle between neighboring stations in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly aisle: number;
+
+    /**
+     * Side reach from each bench edge to its left and right dumbbell in metres; `0.35` when absent.
+     *
+     * @minimum 0
+     */
+    readonly reach?: number;
+
+    /** Authored bench width in metres; `0.35` when absent. */
+    readonly benchWidth?: number;
+
+    /** Authored bench length in metres; `1.25` when absent. */
+    readonly benchLength?: number;
+
+    /** Center-to-center pitch between keyed stations in metres; `benchWidth + 2 * reach + aisle` when absent. */
+    readonly pitch?: number;
+  }
+
+  /** Input composing a kitchen space and single-wall placement set. */
+  export interface IKitchenSpaceProps extends IRoomKitSpaceBase {
+    /** Replaceable refrigerator part or reference. */
+    readonly refrigerator?: IRoomPartSlot;
+
+    /** Replaceable counter part or reference shared by `counter-1` and `counter-2`. */
+    readonly counter?: IRoomPartSlot;
+
+    /** Replaceable range part or reference. */
+    readonly range?: IRoomPartSlot;
+
+    /** Optional replaceable sink part or reference; omitted leaves no `sink` placement. */
+    readonly sink?: IRoomPartSlot;
+
+    /**
+     * Installed worktop height in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly counterHeight: number;
+
+    /** Authored run depth along `Z` in metres; `0.65` when absent. */
+    readonly runDepth?: number;
+
+    /** Authored refrigerator width in metres; `0.8` when absent. */
+    readonly refrigeratorWidth?: number;
+
+    /** Authored counter width in metres; `0.9` when absent. */
+    readonly counterWidth?: number;
+
+    /** Authored range width in metres; `0.76` when absent. */
+    readonly rangeWidth?: number;
+
+    /** Authored sink width in metres; `0.8` when absent. */
+    readonly sinkWidth?: number;
+  }
+
+  /** Input composing a living room space and placement set. */
+  export interface ILivingRoomSpaceProps extends IRoomKitSpaceBase {
+    /** Replaceable sofa part or reference. */
+    readonly sofa?: IRoomPartSlot;
+
+    /** Replaceable coffee table part or reference. */
+    readonly coffee?: IRoomPartSlot;
+
+    /** Replaceable armchair part or reference shared by `armchair-left` and `armchair-right`. */
+    readonly armchair?: IRoomPartSlot;
+
+    /** Replaceable bookcase part or reference. */
+    readonly bookcase?: IRoomPartSlot;
+
+    /**
+     * Clear floor between sofa and coffee table and between table and armchairs in metres.
+     *
+     * @minimum 0
+     */
+    readonly tableGap: number;
+
+    /** Clear floor between the two armchairs in metres; `tableGap` when absent. */
+    readonly armchairGap?: number;
+
+    /** Authored sofa depth in metres; `0.9` when absent. */
+    readonly sofaDepth?: number;
+
+    /** Authored coffee table depth in metres; `0.6` when absent. */
+    readonly coffeeDepth?: number;
+
+    /** Authored armchair width in metres; `0.85` when absent. */
+    readonly armchairWidth?: number;
+
+    /** Authored armchair depth in metres; `0.85` when absent. */
+    readonly armchairDepth?: number;
+
+    /** Authored bookcase depth in metres; `0.35` when absent. */
+    readonly bookcaseDepth?: number;
+  }
+
+  /** Input composing an office space and keyed workstation placement set. */
+  export interface IOfficeSpaceProps extends IRoomKitSpaceBase {
+    /** Replaceable desk part or reference. */
+    readonly desk?: IRoomPartSlot;
+
+    /** Replaceable office chair part or reference. */
+    readonly chair?: IRoomPartSlot;
+
+    /** Replaceable filing cabinet part or reference. */
+    readonly filing?: IRoomPartSlot;
+
+    /** Replaceable bookcase part or reference. */
+    readonly bookcase?: IRoomPartSlot;
+
+    /**
+     * Positive integer count of keyed desk groups (`desk-1`..`desk-N`).
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly desks: number;
+
+    /**
+     * Clear aisle between desk rows in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly aisle: number;
+
+    /** Authored desk width in metres; `1.4` when absent. */
+    readonly deskWidth?: number;
+
+    /** Authored desk depth in metres; `0.75` when absent. */
+    readonly deskDepth?: number;
+
+    /** Chair offset past the desk front edge in metres; `0.6` when absent. */
+    readonly chairOffset?: number;
+
+    /** Authored filing cabinet depth in metres; `0.55` when absent. */
+    readonly filingDepth?: number;
+
+    /** Authored bookcase depth in metres; `0.35` when absent. */
+    readonly bookcaseDepth?: number;
+
+    /** Center-to-center pitch between keyed desks in metres; `deskDepth + chairOffset + aisle` when absent. */
+    readonly pitch?: number;
+  }
+
   /**
    * Make a placeable environment prop from a model and its declared
    * affordances.
@@ -755,6 +1110,50 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
       },
       seed,
     );
+  }
+
+  /** Build a pure placement set of single named pieces and keyed repeated groups. */
+  export function placementSet(
+    input: IPlacementSetProps,
+  ): readonly IAutoMoviePartPlacement[] {
+    return declareRoomPlacementSet(input);
+  }
+
+  /** Compose a reusable room space from a placement set, optional layout, openings and child spaces. */
+  export function roomSpace(input: IRoomSpaceProps): IAutoMoviePartSpace {
+    return declareRoomSpace(input);
+  }
+
+  /** Compose a bedroom room kit as a reusable space and placement set. */
+  export function bedroomSpace(input: IBedroomSpaceProps): IAutoMoviePartSpace {
+    return declareBedroomSpace(input);
+  }
+
+  /** Compose a cafe room kit as a reusable space and keyed dining placement set. */
+  export function cafeSpace(input: ICafeSpaceProps): IAutoMoviePartSpace {
+    return declareCafeSpace(input);
+  }
+
+  /** Compose a gym room kit as a reusable space and keyed bench/dumbbell station placement set. */
+  export function gymSpace(input: IGymSpaceProps): IAutoMoviePartSpace {
+    return declareGymSpace(input);
+  }
+
+  /** Compose a single-wall kitchen room kit as a reusable space and placement set. */
+  export function kitchenSpace(input: IKitchenSpaceProps): IAutoMoviePartSpace {
+    return declareKitchenSpace(input);
+  }
+
+  /** Compose a living room kit as a reusable space and placement set. */
+  export function livingRoomSpace(
+    input: ILivingRoomSpaceProps,
+  ): IAutoMoviePartSpace {
+    return declareLivingRoomSpace(input);
+  }
+
+  /** Compose an office room kit as a reusable space and keyed workstation placement set. */
+  export function officeSpace(input: IOfficeSpaceProps): IAutoMoviePartSpace {
+    return declareOfficeSpace(input);
   }
 }
 

@@ -21,8 +21,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePanel } from "../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypePart as A } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
+import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
 import { AutoMovieArchetypeSpace } from "./AutoMovieArchetypeSpace";
 
 const IDENTITY_QUAT: readonly [number, number, number, number] = [0, 0, 0, 1];
@@ -388,3 +391,837 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
 // Open until AC24/AC26 land compiler.parts.scene, compiler.parts.passage and moving clearance.
 test.todo("evaluates nested room opening passage polygons independently for west and east occurrences");
 test.todo("attaches and releases the wheel on the hub interval while preserving spin and single ownership");
+
+/** User-provided sliding opening built strictly from public part primitives. */
+function userSlidingOpening(
+  width: number,
+  height: number,
+  thickness: number,
+): IAutoMoviePartAssembly {
+  const railQuat: readonly [number, number, number, number] = [
+    0,
+    0,
+    -Math.SQRT1_2,
+    Math.SQRT1_2,
+  ];
+  const install = A.frame(
+    {
+      mount: port(0, 0, 0, "base"),
+      track: { frame: { xyz: [0, height / 2, 0], xyzw: railQuat }, accepts: "support" },
+    },
+    {
+      passage: {
+        frame: frame(0, 0, 0),
+        surface: { type: "rectangle", width, depth: thickness },
+        height,
+      },
+    },
+  );
+  const leaf: IAutoMoviePartLeaf = A.leaf({
+    element: {
+      shape: { type: "box", width, height, depth: thickness },
+      material: "glass",
+      weight: { type: "density", kgPerM3: 2500 },
+    },
+    ports: {
+      carrier: { frame: { xyz: [0, 0, 0], xyzw: railQuat }, accepts: "base" },
+    },
+  });
+  return A.assemble({
+    base: "install",
+    uses: { install: A.use(install), leaf: A.use(leaf) },
+    joins: {
+      open: A.slide(
+        A.ref("install", "track"),
+        A.ref("leaf", "carrier"),
+        [0, width],
+      ),
+    },
+    ports: { mount: A.ref("install", "mount") },
+    sites: { passage: A.ref("install", "passage") },
+    controls: { open: { joint: "open" } },
+  });
+}
+
+/** Independent room ceiling fixture carrying a dimmable light output channel. */
+function ceilingLamp(channelId: string): IAutoMoviePartAssembly {
+  const lampBody: IAutoMoviePartLeaf = block(0.3, 0.08, 0.3, {
+    mount: port(0, 0.04, 0, "base"),
+  });
+  return A.assemble({
+    base: "body",
+    uses: { body: A.use(lampBody) },
+    joins: {},
+    ports: { mount: A.ref("body", "mount") },
+    controls: { dimmer: { channel: channelId } },
+    rig: {
+      channels: [
+        { id: channelId, unit: "share", range: { least: 0, most: 1 }, rest: 1 },
+      ],
+    },
+    outputs: [
+      {
+        channel: channelId,
+        factor: 1,
+        rest: 0,
+        to: { type: "light", light: channelId, property: "emission" },
+      },
+    ],
+  });
+}
+
+/** Two-floor building plan with reusable doorways, a third slider opening and a raised-sill window. */
+function twoFloorBuildingProps(options?: {
+  readonly upperDoorWidth?: number;
+  readonly stairTargetRoom?: string;
+}): AutoMovieArchetypeEnvironment.IBuildingProps {
+  const upperDoorWidth: number = options?.upperDoorWidth ?? 1.2;
+  const stairTargetRoom: string = options?.stairTargetRoom ?? "hall";
+  const hall = {
+    type: "rectangle" as const,
+    value: { x: 0, z: 0, width: 6, depth: 4 },
+  };
+  const study = {
+    type: "rectangle" as const,
+    value: { x: 6, z: 0, width: 4, depth: 4 },
+  };
+  return {
+    color: "#c1b7a5",
+    wallThickness: 0.15,
+    slabThickness: 0.18,
+    levels: [
+      {
+        id: "ground",
+        height: 2.8,
+        rooms: { hall, study },
+        openings: [
+          {
+            id: "doorway",
+            kind: "passage",
+            between: { from: "hall", to: "study" },
+            offset: 0,
+            width: 1.2,
+            height: 2.1,
+          },
+          {
+            id: "serviceSlider",
+            kind: "passage",
+            between: { from: "study", to: null },
+            edge: { from: { x: 6, z: 0 }, to: { x: 10, z: 0 } },
+            offset: 0,
+            width: 1.4,
+            height: 2.1,
+          },
+          {
+            id: "view",
+            kind: "window",
+            between: { from: "hall", to: null },
+            edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
+            offset: 0,
+            width: 1.2,
+            height: 1.2,
+            sill: 0.9,
+          },
+        ],
+      },
+      {
+        id: "upper",
+        elevation: 3.4,
+        height: 2.8,
+        rooms: { hall, study },
+        openings: [
+          {
+            id: "doorway",
+            kind: "passage",
+            between: { from: "hall", to: "study" },
+            offset: 0,
+            width: upperDoorWidth,
+            height: 2.1,
+          },
+        ],
+      },
+    ],
+    stairs: [
+      {
+        id: "main",
+        from: { level: "ground", room: "hall" },
+        to: { level: "upper", room: stairTargetRoom },
+        run: { type: "between", from: { x: 1, z: 1.5 }, to: { x: 5, z: 1.5 } },
+        width: 1.0,
+        steps: { count: 20 },
+      },
+    ],
+  };
+}
+
+test("reuses an opening in independent rooms", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    // 1. Register one shared AC32 frameless two-leaf door and one user-provided slider.
+    const doubleDoorModel: IAutoMoviePartModel = A.model(
+      "shared-two-leaf-door",
+      A.use(
+        AutoMovieArchetypePanel.doubleSwing({
+          openingWidth: 1.2,
+          leafHeight: 1.4,
+          bottomGap: 0.5,
+          thickness: 0.04,
+        }),
+      ),
+    );
+    const sliderModel: IAutoMoviePartModel = A.model(
+      "user-slider",
+      A.use(userSlidingOpening(1.4, 2.1, 0.04)),
+    );
+    const groundLampModel: IAutoMoviePartModel = A.model(
+      "ground-lamp",
+      A.use(ceilingLamp("groundLight")),
+    );
+    const upperLampModel: IAutoMoviePartModel = A.model(
+      "upper-lamp",
+      A.use(ceilingLamp("upperLight")),
+    );
+    for (const model of [
+      doubleDoorModel,
+      sliderModel,
+      groundLampModel,
+      upperLampModel,
+    ])
+      requireArchetypeFixture(compiler.add(model));
+
+    const doubleDoorRef: IAutoMovieCompilerReference<"part-model"> = {
+      type: "reference",
+      target: "part-model",
+      id: doubleDoorModel.id,
+    };
+    const sliderRef: IAutoMovieCompilerReference<"part-model"> = {
+      type: "reference",
+      target: "part-model",
+      id: sliderModel.id,
+    };
+
+    const buildFloorSpace = (upperDoorWidth = 1.2): IAutoMoviePartSpace =>
+      AutoMovieArchetypeSpace.building({
+        id: "duplex",
+        buildingId: "house",
+        seed: 7,
+        building: twoFloorBuildingProps({ upperDoorWidth }),
+        openings: [
+          AutoMovieArchetypeSpace.opening({
+            path: ["house", "ground", "doorway"],
+            use: doubleDoorRef,
+            mount: "mount",
+            width: 1.2,
+            height: 2.1,
+            passage: "passage",
+            controls: ["leftSwing", "rightSwing"],
+          }),
+          AutoMovieArchetypeSpace.opening({
+            path: ["house", "upper", "doorway"],
+            use: doubleDoorRef,
+            mount: "mount",
+            width: upperDoorWidth,
+            height: 2.1,
+            passage: "passage",
+            controls: ["leftSwing", "rightSwing"],
+          }),
+          AutoMovieArchetypeSpace.opening({
+            path: ["house", "ground", "serviceSlider"],
+            use: sliderRef,
+            mount: "mount",
+            width: 1.4,
+            height: 2.1,
+            passage: "passage",
+            controls: ["open"],
+          }),
+        ],
+        places: [
+          AutoMovieArchetypeSpace.placement(
+            "groundLamp",
+            { type: "reference", target: "part-model", id: groundLampModel.id },
+            frame(3, 2.75, 2),
+          ),
+          AutoMovieArchetypeSpace.placement(
+            "upperLamp",
+            { type: "reference", target: "part-model", id: upperLampModel.id },
+            frame(3, 6.15, 2),
+          ),
+        ],
+      });
+
+    // 2. Compose the two-floor building into an outer campus space with independent west & east buildings.
+    const westBuilding: IAutoMoviePartSpace = buildFloorSpace(1.2);
+    const eastBuilding: IAutoMoviePartSpace = buildFloorSpace(1.5);
+    const campus: IAutoMoviePartSpace = AutoMovieArchetypeSpace.compose({
+      id: "campus",
+      places: [],
+      children: [
+        { name: "west", frame: frame(-12, 0, 0), space: westBuilding },
+        { name: "east", frame: frame(12, 0, 0), space: eastBuilding },
+      ],
+    });
+    assert.equal(campus.children?.length, 2);
+
+    // 3. Compile both layouts through the public environment compiler and verify wall cuts, sills,
+    //    stair connectors and single-floor isolation when only the upper floor changes.
+    assert.ok(westBuilding.layout !== undefined);
+    assert.ok(eastBuilding.layout !== undefined);
+    const compiledWest = requireArchetypeFixture(
+      compiler.environment.compile(westBuilding.layout),
+    );
+    const compiledEast = requireArchetypeFixture(
+      compiler.environment.compile(eastBuilding.layout),
+    );
+
+    const westGroundDoor = requireArchetypeFixture(
+      compiler.environment.anchor({
+        environment: compiledWest,
+        path: ["house", "ground", "doorway"],
+      }),
+    );
+    const westUpperDoor = requireArchetypeFixture(
+      compiler.environment.anchor({
+        environment: compiledWest,
+        path: ["house", "upper", "doorway"],
+      }),
+    );
+    const westSlider = requireArchetypeFixture(
+      compiler.environment.anchor({
+        environment: compiledWest,
+        path: ["house", "ground", "serviceSlider"],
+      }),
+    );
+    const westWindow = requireArchetypeFixture(
+      compiler.environment.anchor({
+        environment: compiledWest,
+        path: ["house", "ground", "view"],
+      }),
+    );
+    assert.equal(nclose(westGroundDoor.frame.position.x, 6, 1e-9), true);
+    assert.equal(nclose(westGroundDoor.frame.position.y, 0, 1e-9), true);
+    assert.equal(nclose(westUpperDoor.frame.position.y, 3.4, 1e-9), true);
+    assert.equal(nclose(westSlider.frame.position.x, 8, 1e-9), true);
+    assert.equal(nclose(westSlider.frame.position.z, 0, 1e-9), true);
+    assert.equal(nclose(westWindow.frame.position.y, 0.9, 1e-9), true);
+
+    const westLayer = requireArchetypeFixture(
+      compiler.environment.spaceLayers(compiledWest),
+    )[0]!;
+    const eastLayer = requireArchetypeFixture(
+      compiler.environment.spaceLayers(compiledEast),
+    )[0]!;
+
+    const openingWidthOf = (
+      layer: typeof westLayer,
+      id: string,
+    ): number => {
+      const opening = layer.openings.find((entry) => entry.id === id);
+      assert.ok(opening?.profile !== undefined, `Missing opening ${id}`);
+      const xs: number[] = opening.profile.outline.map(({ x }) => x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const openingSillOf = (
+      layer: typeof westLayer,
+      id: string,
+    ): number => {
+      const opening = layer.openings.find((entry) => entry.id === id);
+      assert.ok(opening?.profile !== undefined, `Missing opening ${id}`);
+      return Math.min(...opening.profile.outline.map(({ y }) => y));
+    };
+
+    // Changing only east's upper floor doorway width leaves east's ground floor and west's upper floor unchanged.
+    assert.equal(
+      nclose(openingWidthOf(westLayer, "ground/doorway"), 1.2, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingWidthOf(eastLayer, "ground/doorway"), 1.2, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingWidthOf(westLayer, "upper/doorway"), 1.2, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingWidthOf(eastLayer, "upper/doorway"), 1.5, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingWidthOf(westLayer, "ground/serviceSlider"), 1.4, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingSillOf(westLayer, "ground/view"), 0.9, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingSillOf(westLayer, "ground/doorway"), 0, 1e-9),
+      true,
+    );
+
+    // Both floors are connected by the interior stair and keep distinct lighting placements.
+    assert.ok(
+      westLayer.connectors.some(
+        ({ id, spaces }) =>
+          id === "stairs/main" &&
+          spaces.includes("ground/hall") &&
+          spaces.includes("upper/hall"),
+      ),
+    );
+    const groundLamp = westBuilding.places.find(
+      ({ name }) => name === "groundLamp",
+    );
+    const upperLamp = westBuilding.places.find(
+      ({ name }) => name === "upperLamp",
+    );
+    assert.ok(groundLamp !== undefined && upperLamp !== undefined);
+    assert.notEqual(groundLamp.frame.xyz[1], upperLamp.frame.xyz[1]);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("reports an inconsistent stair connection and compiles after repair", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const broken: IAutoMoviePartSpace = AutoMovieArchetypeSpace.building({
+      id: "broken-duplex",
+      buildingId: "house",
+      building: twoFloorBuildingProps({ stairTargetRoom: "missingRoom" }),
+    });
+    assert.ok(broken.layout !== undefined);
+    const brokenResult = compiler.environment.compile(broken.layout);
+    assert.equal(brokenResult.success, false);
+    assert.ok(
+      brokenResult.errors.some(({ path }) =>
+        path.includes("entries.house.content.stairs.main"),
+      ),
+      JSON.stringify(brokenResult.errors),
+    );
+
+    const repaired: IAutoMoviePartSpace = AutoMovieArchetypeSpace.building({
+      id: "repaired-duplex",
+      buildingId: "house",
+      building: twoFloorBuildingProps({ stairTargetRoom: "hall" }),
+    });
+    assert.ok(repaired.layout !== undefined);
+    const repairedCompiled = requireArchetypeFixture(
+      compiler.environment.compile(repaired.layout),
+    );
+    const layer = requireArchetypeFixture(
+      compiler.environment.spaceLayers(repairedCompiled),
+    )[0]!;
+    assert.ok(
+      layer.connectors.some(
+        ({ id, spaces }) =>
+          id === "stairs/main" &&
+          spaces.includes("ground/hall") &&
+          spaces.includes("upper/hall"),
+      ),
+    );
+  } finally {
+    compiler.close();
+  }
+});
+
+test("declares coasterCarPart and single-ownership trackedRideSpace inside a terrain space", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const bareCar: IAutoMoviePartAssembly =
+      AutoMovieArchetypeEnvironmentRide.coasterCarPart();
+    const restrainedCar: IAutoMoviePartAssembly =
+      AutoMovieArchetypeEnvironmentRide.coasterCarPart({
+        mass: 320,
+        restraint: true,
+        width: 1.3,
+      });
+    const customWheel: IAutoMoviePartLeaf = A.leaf({
+      element: {
+        shape: {
+          type: "tube",
+          stations: [
+            { y: -0.03, outer: 0.12, inner: 0.02 },
+            { y: 0.03, outer: 0.12, inner: 0.02 },
+          ],
+        },
+        material: "steel",
+        weight: { type: "measured", kg: 4 },
+      },
+      ports: {
+        hub: port(0, 0, 0, "base"),
+        tread: port(0, 0, 0, "both"),
+      },
+    });
+    const customCar: IAutoMoviePartAssembly =
+      AutoMovieArchetypeEnvironmentRide.coasterCarPart({
+        mass: 340,
+        wheel: customWheel,
+      });
+
+    const carModel: IAutoMoviePartModel = A.model("coaster-car", A.use(bareCar));
+    requireArchetypeFixture(compiler.add(carModel));
+    assert.equal(
+      requireArchetypeFixture(
+        compiler.update(A.model("coaster-car", A.use(bareCar))),
+      ),
+      false,
+    );
+    assert.equal(
+      requireArchetypeFixture(
+        compiler.update(A.model("coaster-car", A.use(restrainedCar))),
+      ),
+      true,
+    );
+    assert.equal(
+      requireArchetypeFixture(
+        compiler.update(A.model("coaster-car", A.use(customCar))),
+      ),
+      true,
+    );
+
+    const carRef: IAutoMovieCompilerReference<"part-model"> = {
+      type: "reference",
+      target: "part-model",
+      id: carModel.id,
+    };
+    const rideSpace: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentRide.trackedRideSpace({
+        id: "coaster",
+        path: {
+          points: [
+            { x: 0, y: 0, z: 0 },
+            { x: 0, y: 0, z: 20 },
+          ],
+          join: "straight",
+        },
+        rail: { gauge: 1.2, width: 0.1, height: 0.12 },
+        platform: { length: 3, width: 1.5, thickness: 0.18 },
+        cars: [
+          { id: "lead", part: carRef, frame: frame(0, 0, 4), rest: 4 },
+          { id: "tail", part: carRef, frame: frame(0, 0, 2), rest: 2 },
+        ],
+        stations: [{ id: "platform", frame: frame(1.4, 0, 5) }],
+      });
+
+    // Each car appears exactly once in places so a staged replacement never coexists with a duplicate static obstacle.
+    assert.deepEqual(
+      rideSpace.places.map(({ name }) => name),
+      ["lead", "tail", "stops/platform"],
+    );
+    assert.equal(rideSpace.layout, undefined);
+
+    // Nest the ride space and a tree part placement inside a terrain space and compile the terrain layout.
+    const parkTree: IAutoMoviePartLeaf = block(0.4, 4.0, 0.4, {
+      base: port(0, -2.0, 0, "base"),
+    });
+    const parkSpace: IAutoMoviePartSpace = AutoMovieArchetypeSpace.terrain({
+      id: "amusement-park",
+      terrainId: "ground",
+      terrain: {
+        width: 40,
+        depth: 40,
+        tolerance: 0.01,
+        finish: { color: "#5f7d4c", material: "grass" },
+        relief: { type: "plane" },
+        amenities: [{ id: "ridePad", at: { x: 10, z: 10 } }],
+      },
+      places: [
+        AutoMovieArchetypeSpace.placement("oak-1", parkTree, frame(4, 0, 6)),
+      ],
+      children: [{ name: "coaster", frame: frame(10, 0, 10), space: rideSpace }],
+    });
+    assert.ok(parkSpace.layout !== undefined);
+    const compiledPark = requireArchetypeFixture(
+      compiler.environment.compile(parkSpace.layout),
+    );
+    const padAnchor = requireArchetypeFixture(
+      compiler.environment.anchor({
+        environment: compiledPark,
+        path: ["ground", "amenities", "ridePad"],
+      }),
+    );
+    assert.equal(nclose(padAnchor.frame.position.x, 10, 1e-9), true);
+    assert.equal(nclose(padAnchor.frame.position.z, 10, 1e-9), true);
+
+    const stagedLead: IAutoMovieStagingBody = {
+      id: "leadCar",
+      fixed: false,
+      rig: carRef,
+      replaces: { path: ["coaster", "lead"], iterations: [] },
+    };
+    assert.deepEqual(stagedLead.replaces?.path, ["coaster", "lead"]);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("composes all room-kit spaces, keyed repetitions, lift and passage spaces", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const customBench: IAutoMoviePartLeaf = block(0.4, 0.46, 1.3, {
+      base: port(0, -0.23, 0, "base"),
+    });
+    const customDumbbell: IAutoMoviePartLeaf = block(0.3, 0.14, 0.14, {
+      base: port(0, -0.07, 0, "base"),
+    });
+
+    const gym: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+        id: "gym",
+        bench: customBench,
+        dumbbell: customDumbbell,
+        stations: 3,
+        aisle: 0.95,
+        reach: 0.35,
+      });
+    const bedroom: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.bedroomSpace({
+        id: "bedroom",
+        width: 4.5,
+        depth: 4.0,
+        chestGap: 0.3,
+      });
+    const cafe: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
+        id: "cafe",
+        width: 6.0,
+        depth: 5.0,
+        tables: 2,
+        aisle: 1.0,
+        seats: ["front", "back", "left"],
+      });
+    const kitchenWithSink: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenSpace({
+        id: "kitchen-sink",
+        width: 5.0,
+        depth: 3.5,
+        counterHeight: 0.9,
+        sink: block(0.8, 0.9, 0.65, { base: port(0, -0.45, 0, "base") }),
+      });
+    const kitchenNoSink: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenSpace({
+        id: "kitchen-plain",
+        width: 5.0,
+        depth: 3.5,
+        counterHeight: 0.9,
+      });
+    const living: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.livingRoomSpace({
+        id: "living",
+        width: 5.0,
+        depth: 4.5,
+        tableGap: 0.6,
+      });
+    const office: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.officeSpace({
+        id: "office",
+        width: 5.0,
+        depth: 5.0,
+        desks: 2,
+        aisle: 1.0,
+      });
+    const customRoom: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.roomSpace({
+        id: "gallery",
+        pieces: [
+          {
+            name: "pedestal",
+            part: block(0.6, 1.0, 0.6, { base: port(0, -0.5, 0, "base") }),
+            frame: frame(0, 0, 0),
+          },
+        ],
+        groups: [
+          {
+            name: "stools",
+            part: block(0.4, 0.45, 0.4, { base: port(0, -0.225, 0, "base") }),
+            frame: frame(0, 0, 1.5),
+            copies: [
+              { key: "west", frame: frame(-1, 0, 0) },
+              { key: "east", frame: frame(1, 0, 0) },
+            ],
+          },
+        ],
+      });
+
+    // Verify keyed copies & optional slot inclusion.
+    const gymBench = gym.places.find(({ name }) => name === "bench");
+    assert.deepEqual(
+      gymBench?.use.copies?.map(({ key }) => key),
+      ["station-1", "station-2", "station-3"],
+    );
+    assert.deepEqual(
+      cafe.places.map(({ name }) => name),
+      ["counter", "tables", "chairs-near", "chairs-far", "chairs-left"],
+    );
+    assert.equal(
+      kitchenWithSink.places.some(({ name }) => name === "sink"),
+      true,
+    );
+    assert.equal(
+      kitchenNoSink.places.some(({ name }) => name === "sink"),
+      false,
+    );
+    assert.deepEqual(
+      bedroom.places.map(({ name }) => name),
+      ["bed", "wardrobe", "chest"],
+    );
+    assert.deepEqual(
+      living.places.map(({ name }) => name),
+      ["sofa", "coffee", "armchair-left", "armchair-right", "bookcase"],
+    );
+    assert.deepEqual(
+      office.places.map(({ name }) => name),
+      ["filing", "bookcase", "desks", "chairs"],
+    );
+    assert.deepEqual(
+      customRoom.places.map(({ name }) => name),
+      ["pedestal", "stools"],
+    );
+
+    // Compose lift space and verify both stops compile cleanly.
+    const liftSpace: IAutoMoviePartSpace = AutoMovieArchetypeSpace.lift({
+      id: "core-lift",
+      liftId: "shaft",
+      seed: 3,
+      lift: {
+        stops: { ground: 0, upper: 4.0 },
+        rest: { stop: "ground", doors: "closed" },
+        gap: 0.05,
+        landingDepth: 1.4,
+        car: { mass: 750, wall: 0.05, leaf: 0.03 },
+      },
+    });
+    assert.ok(liftSpace.layout !== undefined);
+    const compiledLift = requireArchetypeFixture(
+      compiler.environment.compile(liftSpace.layout),
+    );
+    const lowerStop = requireArchetypeFixture(
+      compiler.environment.anchor({
+        environment: compiledLift,
+        path: ["shaft", "stops", "ground"],
+      }),
+    );
+    const upperStop = requireArchetypeFixture(
+      compiler.environment.anchor({
+        environment: compiledLift,
+        path: ["shaft", "stops", "upper"],
+      }),
+    );
+    assert.equal(nclose(lowerStop.frame.position.y, 0, 1e-6), true);
+    assert.equal(nclose(upperStop.frame.position.y, 4.0, 1e-6), true);
+
+    // Compose a bridge passage space connecting two building openings with explicit headroom.
+    const buildingA = AutoMovieArchetypeEnvironment.building(undefined, {
+      color: "#c1b7a5",
+      wallThickness: 0.15,
+      slabThickness: 0.18,
+      levels: [
+        {
+          id: "ground",
+          height: 2.8,
+          rooms: {
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 4, depth: 4 },
+            },
+          },
+          openings: [
+            {
+              id: "eastExit",
+              kind: "passage",
+              between: { from: "hall", to: null },
+              edge: { from: { x: 4, z: 0 }, to: { x: 4, z: 4 } },
+              offset: 0,
+              width: 1.4,
+              height: 2.3,
+            },
+          ],
+        },
+      ],
+    });
+    const buildingB = AutoMovieArchetypeEnvironment.building(undefined, {
+      color: "#c1b7a5",
+      wallThickness: 0.15,
+      slabThickness: 0.18,
+      levels: [
+        {
+          id: "ground",
+          height: 2.8,
+          rooms: {
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 4, depth: 4 },
+            },
+          },
+          openings: [
+            {
+              id: "westEntry",
+              kind: "passage",
+              between: { from: "hall", to: null },
+              edge: { from: { x: 0, z: 0 }, to: { x: 0, z: 4 } },
+              offset: 0,
+              width: 1.4,
+              height: 2.3,
+            },
+          ],
+        },
+      ],
+    });
+    const bridgeSpace: IAutoMoviePartSpace = AutoMovieArchetypeSpace.passage({
+      id: "skybridge",
+      entries: [
+        { id: "westTower", type: "place", content: buildingA },
+        {
+          id: "eastTower",
+          type: "place",
+          place: { offset: { x: 8, y: 0, z: 0 } },
+          content: buildingB,
+        },
+      ],
+      passages: [
+        {
+          id: "walkway",
+          passage: {
+            from: { opening: ["westTower", "ground", "eastExit"] },
+            to: { opening: ["eastTower", "ground", "westEntry"] },
+            form: { type: "bridge", thickness: 0.2 },
+            width: 1.2,
+            clearHeight: 2.1,
+            color: "#a89f91",
+          },
+        },
+      ],
+    });
+    assert.ok(bridgeSpace.layout !== undefined);
+    const compiledBridge = requireArchetypeFixture(
+      compiler.environment.compile(bridgeSpace.layout),
+    );
+    assert.ok(
+      compiledBridge.placements.some(({ id }) => id.includes("walkway")),
+    );
+
+    // Verify all composed room/lift/passage spaces nest cleanly inside one parent space.
+    const complex: IAutoMoviePartSpace = AutoMovieArchetypeSpace.compose({
+      id: "mixed-use-complex",
+      places: [],
+      children: [
+        { name: "gym", frame: frame(0, 0, 0), space: gym },
+        { name: "bedroom", frame: frame(10, 0, 0), space: bedroom },
+        { name: "cafe", frame: frame(20, 0, 0), space: cafe },
+        { name: "kitchen", frame: frame(30, 0, 0), space: kitchenWithSink },
+        { name: "living", frame: frame(40, 0, 0), space: living },
+        { name: "office", frame: frame(50, 0, 0), space: office },
+        { name: "gallery", frame: frame(60, 0, 0), space: customRoom },
+        { name: "lift", frame: frame(70, 0, 0), space: liftSpace },
+        { name: "bridge", frame: frame(80, 0, 0), space: bridgeSpace },
+      ],
+    });
+    assert.equal(complex.children?.length, 9);
+  } finally {
+    compiler.close();
+  }
+});
+
+// Open until AC24/AC26 land compiler.parts.scene, compiler.parts.passage and moving clearance.
+test.todo("checks signed leaf swing, changing clear passage polygon and blocked carried-object clearance across adjacent floors");
+test.todo("verifies staged ride car replacement removes its static obstacle during scene playback");
