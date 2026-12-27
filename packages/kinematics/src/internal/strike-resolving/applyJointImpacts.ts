@@ -9,6 +9,7 @@ import type { ITouch } from "../contact-resting/ITouch";
 import { fadeCurve } from "../curve-writing/fadeCurve";
 import { fadeSecond } from "../curve-writing/fadeSecond";
 import { lineCurve } from "../curve-writing/lineCurve";
+import { nextCurveKnot } from "../curve-writing/nextCurveKnot";
 import { readJointValues } from "../frame-moving/readJointValues";
 import type { IStated } from "../joint-keeping/IStated";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
@@ -108,6 +109,6 @@ export function applyJointImpacts(
 
   /** The next second at which a curve changes, or no end. */
   function nextCut(curve: IAutoMovieStagedCurve | null): number {
-    return curve?.times.find((time: number): boolean => time > second + staging.staging.tolerance.time) ?? Infinity;
+    return curve === null ? Infinity : nextCurveKnot(curve, second + staging.staging.tolerance.time);
   }
 }

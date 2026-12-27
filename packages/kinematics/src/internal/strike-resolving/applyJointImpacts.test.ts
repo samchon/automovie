@@ -1,8 +1,10 @@
-import type { IAutoMovieStagedCurve, IAutoMovieStaging } from "@automovie/interface";
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { playSteps } from "../leg-solving/playSteps";
+import { unrollCurve } from "../staged-motion/unrollCurve";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -49,6 +51,41 @@ describe("The rates that an impact gives to joints", (): void => {
       reads(same, second, value, rate, "low");
       reads(still, second, 0, 0, "high");
     }
+  });
+
+  test.each([-1, 1])("a later pass returns to the same key and one-sided rates as its expansion, sign %d", (sign) => {
+    withTimed(STAGING, (timed) => {
+      const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+      assert.ok(played.type === "played");
+      const step = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 0));
+      const repeated: IAutoMovieStagedCurve = {
+        kind: "scalar", width: 1, times: Float64Array.of(0, 0.5, 1),
+        coefficients: Float64Array.of(0, 4 * sign, 0, 0, 2 * sign, -2 * sign, 0, 0),
+        repeats: { count: 3, rise: Float64Array.of(sign) },
+      };
+      for (const [hit, end, incoming, outgoing] of [[1.75, 2, -2, 4], [2.25, 2.5, 4, -2]] as const) {
+        for (const curve of [repeated, unrollCurve(repeated)]) {
+          const withCurve = (piece: IAutoMovieResolvedPieces) => ({ ...piece, coordinates: [curve, null] });
+          const movement = {
+            ...played.movement, stated: played.movement.stated.map(withCurve), pieces: played.movement.pieces.map(withCurve),
+          };
+          const applied = applyJointImpacts(timed, movement, [], step, hit, new Map([[0, new Map([[0, 0]])]]));
+          assert.ok(applied.success);
+          assert.deepEqual(applied.value.corrections.at(-1)!.interval, { start: hit, end });
+          const result = applied.value.pieces[0]!.coordinates[0]!;
+          for (const [second, left, right] of [[hit, incoming, 0], [end, incoming, outgoing]] as const) {
+            const value = evaluateStagedCurve(curve, second)[0]!;
+            for (const side of ["left", "right"] as const) {
+              const values = new Float64Array(1);
+              const rates = new Float64Array(1);
+              Cubic.readStagedCurve(result, second, side, values, rates);
+              near(values[0]!, value, 1e-9, "the impact and the next key stay in place");
+              near(rates[0]!, sign * (side === "left" ? left : right), 1e-9, `rate on the ${side}`);
+            }
+          }
+        }
+      }
+    });
   });
 
   test("take the time that the acceleration of the joint asks for", (): void => {
