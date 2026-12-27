@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { CRAB_BUILD } from "../../../internal/crab-geometry/CRAB_BUILD";
@@ -11,6 +13,8 @@ import { CRAB_UNITS } from "../../../internal/crab-geometry/CRAB_UNITS";
 import { createCrabArchetype } from "../../../internal/crab-geometry/createCrabArchetype";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareCrabPart } from "../internal/declareCrabPart";
 
 /** Declares a shore crab standing on its eight walking legs. */
 export namespace AutoMovieArchetypeCrab {
@@ -111,4 +115,18 @@ export namespace AutoMovieArchetypeCrab {
   /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     CRAB_REFERENCE;
+
+  /** Parameters for the pure declarative crab part template. */
+  export interface IPartParams {
+    readonly width?: PartMeasure;
+    readonly massKg?: number;
+    readonly legPairs?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable crab part assembly with articulated walking legs and claws. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCrabPart(params);
+  }
 }

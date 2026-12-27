@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { INSECT_BANDS } from "../../../internal/insect-geometry/INSECT_BANDS";
@@ -12,6 +14,8 @@ import { INSECT_UNITS } from "../../../internal/insect-geometry/INSECT_UNITS";
 import { declareInsect } from "../../../internal/insect-geometry/declareInsect";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareInsectPart } from "../internal/declareInsectPart";
 
 /** Constructs an insect, a honey bee when nothing else is stated. */
 export namespace AutoMovieArchetypeInsect {
@@ -167,4 +171,19 @@ export namespace AutoMovieArchetypeInsect {
   /** The worker honey bee's bands, with their sources. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     INSECT_BANDS;
+
+  /** Parameters for the pure declarative insect part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly massKg?: number;
+    readonly wingPairs?: number;
+    readonly legPairs?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable insect part assembly with articulated legs and wing pairs. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareInsectPart(params);
+  }
 }

@@ -1,6 +1,10 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,6 +17,8 @@ import { createCamel } from "../../../internal/quadruped-anatomy/createCamel";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareCamelPart } from "../internal/declareCamelPart";
 
 /** A camel, by default a dromedary, with an optional pack and lead. */
 export namespace AutoMovieArchetypeCamel {
@@ -116,4 +122,24 @@ export namespace AutoMovieArchetypeCamel {
   export const CHOICES = {
     cohort: kindsOf<CamelCohortsName>(CAMEL_COHORTS_MEASURES),
   } as const;
+
+  /** Parameters for the pure declarative camel part template. */
+  export interface IPartParams {
+    readonly cohort?: CamelCohortsName;
+    readonly withersHeight?: PartMeasure;
+    readonly girth?: PartMeasure;
+    readonly massKg?: number;
+    readonly humps?: readonly {
+      readonly radiusShare: number;
+      readonly behindShare: number;
+      readonly riseShare?: number;
+    }[];
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable camel part assembly with configurable humps and load ports. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCamelPart(params);
+  }
 }

@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
@@ -11,6 +13,8 @@ import { SPIDER_REFERENCE } from "../../../internal/spider-geometry/SPIDER_REFER
 import { SPIDER_UNITS } from "../../../internal/spider-geometry/SPIDER_UNITS";
 import { createSpiderArchetype } from "../../../internal/spider-geometry/createSpiderArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareSpiderPart } from "../internal/declareSpiderPart";
 
 /** Declares a large ground spider standing on its eight legs. */
 export namespace AutoMovieArchetypeSpider {
@@ -105,4 +109,18 @@ export namespace AutoMovieArchetypeSpider {
   /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SPIDER_REFERENCE;
+
+  /** Parameters for the pure declarative spider part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly massKg?: number;
+    readonly legPairs?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable spider part assembly with articulated abdomen and walking legs. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSpiderPart(params);
+  }
 }

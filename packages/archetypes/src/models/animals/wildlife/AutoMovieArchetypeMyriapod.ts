@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
@@ -11,6 +13,8 @@ import { MYRIAPOD_REFERENCE } from "../../../internal/myriapod-geometry/MYRIAPOD
 import { MYRIAPOD_UNITS } from "../../../internal/myriapod-geometry/MYRIAPOD_UNITS";
 import { createMyriapodArchetype } from "../../../internal/myriapod-geometry/createMyriapodArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareMyriapodPart } from "../internal/declareMyriapodPart";
 
 /** Declares a large centipede of any number of segments. */
 export namespace AutoMovieArchetypeMyriapod {
@@ -150,4 +154,19 @@ export namespace AutoMovieArchetypeMyriapod {
   /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     MYRIAPOD_REFERENCE;
+
+  /** Parameters for the pure declarative myriapod part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly massKg?: number;
+    readonly segments?: number;
+    readonly bend?: PartMeasure;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable myriapod part assembly with keyed repeated articulated segments. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareMyriapodPart(params);
+  }
 }

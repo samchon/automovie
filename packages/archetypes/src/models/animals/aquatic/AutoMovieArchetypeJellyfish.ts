@@ -2,6 +2,8 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { JELLYFISH_BUILD } from "../../../internal/jellyfish-geometry/JELLYFISH_BUILD";
@@ -10,6 +12,8 @@ import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYF
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareJellyfishPart } from "../internal/declareJellyfishPart";
 
 /** Declares a jellyfish swimming bell first. */
 export namespace AutoMovieArchetypeJellyfish {
@@ -181,4 +185,24 @@ export namespace AutoMovieArchetypeJellyfish {
   /** One layout to pass to {@link create}. Its sizes are estimates. */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     JELLYFISH_REFERENCE;
+
+  /** Parameters for the pure declarative jellyfish part template. */
+  export interface IPartParams {
+    readonly bellDiameter?: PartMeasure;
+    readonly bellHeight?: PartMeasure;
+    readonly bellWall?: PartMeasure;
+    readonly tentacleLength?: PartMeasure;
+    readonly tentacles?: number;
+    readonly tentacleLinks?: number;
+    readonly arms?: number;
+    readonly armLinks?: number;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable jellyfish part assembly with bell contraction, tentacles and oral arms. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareJellyfishPart(params);
+  }
 }

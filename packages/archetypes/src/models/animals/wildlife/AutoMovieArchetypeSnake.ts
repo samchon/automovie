@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { SNAKE_BANDS } from "../../../internal/snake-geometry/SNAKE_BANDS";
@@ -11,6 +13,8 @@ import { SNAKE_COLORS } from "../../../internal/snake-geometry/SNAKE_COLORS";
 import { SNAKE_UNITS } from "../../../internal/snake-geometry/SNAKE_UNITS";
 import { declareSnake } from "../../../internal/snake-geometry/declareSnake";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareSnakePart } from "../internal/declareSnakePart";
 
 /** Constructs a corn-snake-sized snake whose body the serpentine law bends. */
 export namespace AutoMovieArchetypeSnake {
@@ -125,4 +129,20 @@ export namespace AutoMovieArchetypeSnake {
       0.013, 0.008, 0.002,
     ],
   } as const;
+
+  /** Parameters for the pure declarative snake part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly headRadius?: PartMeasure;
+    readonly radii?: readonly PartMeasure[];
+    readonly bend?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable snake part assembly as a serpentine articulated chain. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSnakePart(params);
+  }
 }
