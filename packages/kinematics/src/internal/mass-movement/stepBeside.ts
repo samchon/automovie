@@ -16,7 +16,12 @@ export function stepBeside(
   const next: number = Math.ceil(step + 0.5) * STEP;
   const behind: number = Math.min(end, next);
   const before: number = Math.max(start, Math.floor(step - 0.5) * STEP);
-  return next <= end || behind - second >= second - before
+  // At a large absolute time even a whole grid step can round back onto the query.
+  if (behind <= second && second < end)
+    return { start: second, end: Math.min(end, second + Math.abs(second) * Number.EPSILON) };
+  if (behind <= second && before >= second)
+    return { start: Math.max(start, second - Math.abs(second) * Number.EPSILON), end: second };
+  return (next <= end && behind > second) || behind - second >= second - before
     ? { start: second, end: behind }
     : { start: before, end: second };
 }

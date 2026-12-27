@@ -93,6 +93,7 @@ export function measureMassSupport(
     };
   }
   const reserve: IRegionReserve = measureRegionReserve(region, line, near);
+  const origin = frame.enter(asked.origin);
   const loads: ReturnType<typeof measureContactLoads> | null = props.loads && reserve.reserve >= 0
     ? measureContactLoads(asked, SERVICE, reserve.reserve)
     : null;
@@ -104,7 +105,7 @@ export function measureMassSupport(
       toward: frame.leave({ x: reserve.x, y: 0, z: reserve.z }),
       edges: region.sides.map(({ x, z, most }) => ({
         normal: frame.leave({ x, y: 0, z }),
-        most: most - x * shift.x - z * shift.z,
+        most: most + x * (origin.x - shift.x) + z * (origin.z - shift.z),
       })),
       loads: loads && loads.value,
       binding: listRelations(

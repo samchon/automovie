@@ -48,7 +48,11 @@ export function shiftLoads(
     x: pulls.reduce((sum, pulled, row) => sum + forces[row]! * pulled[node]!.x, 0),
     z: pulls.reduce((sum, pulled, row) => sum + forces[row]! * pulled[node]!.z, 0),
   }));
-  if (moved && bounds.every((own, node) => own.every(({ x, z, least, most, isShut }) => {
+  const weakest = asks.reduce((last, ask) => Math.max(last, ask.rank), -Infinity);
+  if (moved && asks.every(({ rank, miss, gains, x, z, spare }) =>
+    rank === weakest || Math.abs(gains.reduce((sum, gain, node) =>
+      sum + gain * (x * moved[node]!.x + z * moved[node]!.z), -miss)) <= spare,
+  ) && bounds.every((own, node) => own.every(({ x, z, least, most, isShut }) => {
     const way: number = x * moved[node]!.x + z * moved[node]!.z;
     return isShut || (way >= least - close && way <= most + close);
   }))) return moved;

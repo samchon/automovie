@@ -17,14 +17,29 @@ export function followMassLeads(
   ways: readonly IMassPoint[],
   level: IMassPoint | null,
 ): IMassPoint {
-  const follow = (part: keyof IMassPoint): Vector => leads.reduce((own: Vector, lead, index): Vector => {
-    const way: Vector = ways[index]![part];
-    if (!level)
-      return lead.level.reduce((at, direction) => V.addScaled(at, direction, V.dot(direction, V.subtract(way, at))), own);
-    const { upright } = lead;
-    if (!upright) return own;
-    const { x, z }: Vector = level[part];
-    return { x: 0, y: (V.dot(upright, way) - upright.x * x - upright.z * z) / upright.y, z: 0 };
-  }, point[part]);
-  return { place: follow("place"), rate: follow("rate") };
+  // Strongest last. Once a row is met only its perpendicular remains free.
+  let held: Vector | undefined;
+  let answer = point;
+  for (let index = leads.length - 1; index >= 0; --index) {
+    const { upright, level: directions } = leads[index]!;
+    const way = ways[index]!;
+    if (level) {
+      if (!upright) continue;
+      const raise = (part: keyof IMassPoint): Vector => ({
+        x: 0, y: (V.dot(upright, way[part]) - upright.x * level[part].x - upright.z * level[part].z) / upright.y, z: 0,
+      });
+      return { place: raise("place"), rate: raise("rate") };
+    }
+    for (const direction of directions) {
+      const free = held ? { x: -held.z, y: 0, z: held.x } : direction;
+      const gain = V.dot(direction, free);
+      if (Math.abs(gain) <= 64 * Number.EPSILON) continue;
+      const move = (part: keyof IMassPoint): Vector =>
+        V.addScaled(answer[part], free, V.dot(direction, V.subtract(way[part], answer[part])) / gain);
+      answer = { place: move("place"), rate: move("rate") };
+      if (held) return answer;
+      held = direction;
+    }
+  }
+  return answer;
 }

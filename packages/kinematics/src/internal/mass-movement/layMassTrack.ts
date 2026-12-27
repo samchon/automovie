@@ -25,6 +25,7 @@ import { followMassLeads } from "./followMassLeads";
 import { groupMassWants } from "./groupMassWants";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
+import { listSwingKnots } from "./listSwingKnots";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
@@ -742,12 +743,9 @@ export function layMassTrack(
         ],
       ),
     ].flatMap((curve) => (curve ? listCurveKnots(curve, begin + near, finish - near) : []));
-    const swings: number[] = [];
-    if (law === "swings") {
-      const part: number = (2 * Math.PI) / (SWING * Math.sqrt(fall / drop));
-      for (let second: number = begin + part; second < finish; second += part)
-        swings.push(second);
-    }
+    const swings = law === "swings"
+      ? listSwingKnots(begin, finish, (2 * Math.PI) / (SWING * Math.sqrt(fall / drop)), world)
+      : [];
     return sortSeconds(
       [begin, ...[...curves, ...swings].filter((second) => second > begin + near && second < finish - near)],
       near,

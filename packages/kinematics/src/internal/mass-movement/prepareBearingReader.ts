@@ -62,6 +62,7 @@ export function prepareBearingReader(
   const fall: number = V.length(gravity);
   const up: Vector = fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 };
   const level: ILevelFrame = prepareLevelFrame(up);
+  const origin = contacts[0]!.corners[0]!;
   const fixed: IBearingQuestion["contacts"] = turnContacts(level);
   const isPlainContact = ({
     normal,
@@ -229,7 +230,8 @@ export function prepareBearingReader(
   function turnContacts(frame: ILevelFrame): IBearingQuestion["contacts"] {
     return contacts.map((contact) => ({
       ...contact,
-      corners: contact.corners.map(frame.enter),
+      corners: contact.corners.map((corner) => frame.enter(V.subtract(corner, origin))),
+      habit: contact.habit && contact.habit.map((corner) => frame.enter(V.subtract(corner, origin))),
       normal: contact.normal && frame.enter(contact.normal),
       ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
       ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
@@ -292,8 +294,8 @@ export function prepareBearingReader(
         ? prepareLevelFrame(along)
         : level;
       const turned: IBearingQuestion["contacts"] = frame === level ? fixed : turnContacts(frame);
-      const line: Vector = frame.enter(V.add(about, shift));
-      const centre: Vector = frame.enter(about);
+      const centre: Vector = frame.enter(V.subtract(about, origin));
+      const line: Vector = V.add(centre, frame.enter(shift));
       let furthest: number = V.length(centre);
       if (turned === fixed)
         places.forEach((corner, index) => {
@@ -450,7 +452,7 @@ export function prepareBearingReader(
         const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
         if (push.y > 0) {
           const turn: Vector = level.enter(load.moment);
-          const { x, y, z }: Vector = level.enter(about);
+          const { x, y, z }: Vector = level.enter(V.subtract(about, origin));
           for (const sub of plainSubsets) {
             if (lean > sub.minRough * push.y) continue;
             const awayX: number = ((y - sub.height) * push.x - turn.z) / push.y;
@@ -495,7 +497,7 @@ export function prepareBearingReader(
 
     // The place on the plane about which the load has no moment but that about the upright.
     const turn: Vector = level.enter(load.moment);
-    const { x, y, z }: Vector = level.enter(about);
+    const { x, y, z }: Vector = level.enter(V.subtract(about, origin));
     const awayX: number = ((y - height) * push.x - turn.z) / push.y;
     const awayZ: number = ((y - height) * push.z + turn.x) / push.y;
     const twist: number = Math.abs(turn.y + awayZ * push.x - awayX * push.z);

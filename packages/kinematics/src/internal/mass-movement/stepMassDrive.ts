@@ -11,6 +11,7 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
+import { cutCurveNumbers } from "./cutCurveNumbers";
 import { placeStretchContacts } from "./placeStretchContacts";
 import { readVectorCurve } from "./readVectorCurve";
 
@@ -23,7 +24,7 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
  * them, with the push that keeps the mass on its plane. On an axle the speed goes along its way,
  * and only what the axle has to pass on changes it. A swing is that of a small pendulum.
  *
- * It is exact where a force is at most a quadratic between the seconds.
+ * In free flight the two integrals are exact for each cubic force piece.
  *
  * @param drop How far the mass hangs below its contacts, metres.
  * @param level Whether the level way is asked for, or else the height.
@@ -59,6 +60,27 @@ export function stepMassDrive(
   }
 
   const pull: Vector = enter(gravity);
+  if (law === "free") {
+    let speed = V.scale(pull, seconds);
+    let offset = V.scale(speed, seconds / 2);
+    for (const { force } of applied) {
+      const [x, y, z] = cutCurveNumbers(force, { begin: from, end: to });
+      let power = seconds / mass;
+      for (let degree = 0; degree <= 3; ++degree) {
+        const term = enter({ x: x![degree]!, y: y![degree]!, z: z![degree]! });
+        const first = power / (degree + 1);
+        speed = V.addScaled(speed, term, first);
+        offset = V.addScaled(offset, term, first * seconds / (degree + 2));
+        power *= seconds;
+      }
+    }
+    const distance = only(offset);
+    const change = only(speed);
+    return ({ place, rate }) => ({
+      place: V.add(V.addScaled(place, rate, seconds), distance),
+      rate: V.add(rate, change),
+    });
+  }
   // The centre responds to the force alone, regardless of its moment or point.
   const forceAt = (second: number, side: AutoMovieCompilerSide): Vector => {
     if (applied.length === 0) return pull;
@@ -108,7 +130,6 @@ export function stepMassDrive(
   const [begun, half, ended]: readonly Vector[] = moments.map(
     ([second, side]) => {
       const force: Vector = forceAt(second, side);
-      if (law === "free") return only(force);
       const placed = contactsAt(second, side);
       const normal: Vector = V.normalize(
         V.mean(placed.map((one) => (one.normal ? enter(one.normal) : NONE))),

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
@@ -15,7 +16,7 @@ import { refuseMass } from "./refuseMass";
  * @param reserve How far the load lies inside of what they bear, metres, which only a refusal names.
  */
 export function measureContactLoads(
-  { frame, asked, centre, line, question }: ISupportQuestion,
+  { frame, asked, centre, line, question, origin }: ISupportQuestion,
   service: string,
   reserve: number,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassSupport.ILoad[]> {
@@ -36,7 +37,7 @@ export function measureContactLoads(
     success: true,
     value: loads.map(({ force: push, point, moment }) => ({
       force: frame.leave(push),
-      point: frame.leave(point),
+      point: V.add(origin, frame.leave(point)),
       moment: frame.leave(moment),
     })),
   };

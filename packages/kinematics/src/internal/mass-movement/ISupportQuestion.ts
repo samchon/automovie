@@ -6,6 +6,9 @@ import type { ILevelFrame } from "./ILevelFrame";
 
 /** What a motion asks of its contacts, in axes whose y the force does not point against. */
 export interface ISupportQuestion {
+  /** World origin for places in the level frame. Forces and moments only rotate. */
+  readonly origin: IAutoMovieVector3;
+
   /** Leads into these axes and out of them. */
   readonly frame: ILevelFrame;
 

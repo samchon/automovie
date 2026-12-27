@@ -10,6 +10,28 @@ import type { IMassCourse } from "./IMassCourse";
 import { layMassTrack } from "./layMassTrack";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 
+test("a distant free body cannot erase a force knot from an independent group", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const interval = { start: 0, end: 1 };
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 0.2, 1), coefficients: new Float64Array(24),
+  };
+  force.coefficients[12] = 1;
+  const group = (x: number, body: number): Movement.IGroup => ({
+    bodies: Int32Array.of(body), start: { centre: { ...zero, x }, velocity: zero }, end: null, wishes: [],
+    phases: [{ phase: 0, interval, mass: 1, contacts: [], inner: null,
+      applied: body ? [] : [{ statement: 0, force, moment: null }] }],
+  });
+  const local = group(0, 0);
+  const remote = group(1048576, 1);
+  const read = (groups: Movement.IGroup[]) => Movement.move({
+    groups, holds: [], gravity: { ...zero, y: -9.81 }, tolerance: 0.001,
+  }).value.groups[groups.indexOf(local)]!.masses[0]!.centre;
+  const alone = read([local]);
+  assert.ok(alone.times.includes(0.2));
+  for (const groups of [[local, remote], [remote, local]]) assert.deepEqual(read(groups), alone);
+});
+
 test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead presses inside its soles, and goes on where they bring it too late", (second, ahead): void => {
   const [height, tolerance]: readonly [number, number] = [0.9, 1e-3];
   const sole = (relation: number, middle: number): Movement.IContact => ({

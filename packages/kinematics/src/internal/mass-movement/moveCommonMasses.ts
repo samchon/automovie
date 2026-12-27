@@ -74,9 +74,7 @@ export function moveCommonMasses(
     )),
   );
   const near: number = ROUNDING * latest;
-  /** Size of the places, which are read to a digit of it and stand no higher over their supports. */
-  const size: number = Math.max(1, ...groups.flatMap(({ start, end }) => [start, ...(end ? [end] : [])].map(({ centre }) => V.length(centre))));
-  const world: IMassWorld = {
+  const shared = {
     search: prepareBoundedSupportSolver().search,
     frame: prepareLevelFrame(
       fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
@@ -85,15 +83,30 @@ export function moveCommonMasses(
     fall,
     tolerance,
     near,
-    // Two places that err by a digit give an acceleration that errs by 12 digits over the squared time. It moves the load by its share of the fall.
-    fine: fall > 0 ? Math.max(near, size * Math.sqrt((12 * Number.EPSILON) / (tolerance * fall))) : near,
     close: CLOSE * tolerance,
   };
+  // The precision of a second difference belongs to the places it subtracts.
+  // A remote group must not remove knots from a nearby one.
+  const worlds = groups.map(({ start, end }, group): IMassWorld => {
+    const size = Math.max(1, V.length(start.centre), end ? V.length(end.centre) : 0);
+    const reported = new Set<number>();
+    return {
+      ...shared,
+      fine: fall > 0 ? Math.max(near, size * Math.sqrt((12 * Number.EPSILON) / (tolerance * fall))) : near,
+      unresolvedSwing: (from, to, interval) => {
+        if (reported.has(from)) return;
+        reported.add(from);
+        findings.push(tellMass("range", interval, "Distinct consecutive swing samples",
+          `Group ${group} swings from ${from} to ${to} s too quickly for this clock. Only distinguishable samples are kept.`,
+          "Move the start closer to zero or lengthen the pendulum."));
+      },
+    };
+  });
   const courses: readonly (IMassCourse | null)[] = readMassCourses(
     groups,
     holds,
     moves,
-    world,
+    shared,
     findings,
   );
   const graph = holds.length ? prepareMassBearers(courses) : null;
@@ -143,6 +156,7 @@ export function moveCommonMasses(
   }
 
   function place(group: number): IMassLaid {
+    const world = worlds[group]!;
     const course = courses[group]!;
     if (!graph) return layMassCourse(course, world, laid, () => []);
     const stretches = course.stretches.map((one) =>
@@ -155,6 +169,7 @@ export function moveCommonMasses(
 
   if (!graph) {
     for (const group of ready) {
+      const world = worlds[group]!;
       const own = laid[group]!;
       const seconds = joinSeconds(own.stated, own.seconds, world.near, world.fine);
       written[group] = [...writeMassRecords(
@@ -168,6 +183,7 @@ export function moveCommonMasses(
     const tasks = courses.flatMap((course, group) => course?.stretches.map((stretch, index) =>
       ({ group, index, stretch, depth: graph(stretch.begin).depth[group]! })) ?? []);
     for (const { group, index, stretch } of tasks.sort((a, b) => b.depth - a.depth)) {
+      const world = worlds[group]!;
       const { begin, end } = stretch;
       const own = laid[group]!;
       const stated = [begin, ...inside(own.stated, begin, end), end];
@@ -249,7 +265,7 @@ export function moveCommonMasses(
     return {
       force: { x: 0, y: -mass[group]! * fall / bearers[group]!.length, z: 0 },
       place: base
-        ? world.frame.enter(readVectorCurve(base, second, side))
+        ? shared.frame.enter(readVectorCurve(base, second, side))
         : isAlways
           ? V.add(centre, V.subtract(start.place, courses[bearer]!.start.place))
           : null,
