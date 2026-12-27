@@ -1,11 +1,10 @@
-import type { AutoMovieGeometryGarment } from "@automovie/geometry";
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieDressing,
   IAutoMovieGarmentCut,
-  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSection,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -79,31 +78,7 @@ export function dressingCuts(
           "an id of a piece in this garment", "The placement names a missing piece.", id,
         ));
     }
-    const names: Set<string> = new Set();
-    function collect(value: IAutoMovieGarmentDeclaration.Formula): void {
-      if (typeof value !== "object") return;
-      switch (value.type) {
-        case "section":
-        case "section-height":
-          names.add(value.section);
-          break;
-        case "tan":
-          collect(value.degrees);
-          break;
-        case "leastBy":
-          for (const choice of value.values) {
-            collect(choice.by);
-            collect(choice.value);
-          }
-          break;
-        case "least":
-        case "most":
-        case "product":
-        case "sum":
-          for (const component of value.values) collect(component);
-      }
-    }
-    for (const figure of garment.figures ?? []) collect(figure.value);
+    const names: ReadonlySet<string> = AutoMovieGeometryGarment.sectionNames(garment.figures);
     const sections: Map<string, IAutoMovieGarmentSection> = new Map();
     for (const name of names) {
       const result: ReturnType<typeof section> = section(name, layer.cutFor);
