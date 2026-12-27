@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRenderAllocations,
   IAutoMovieRenderFilmIndirectRenderer,
   IAutoMovieRenderSectionRenderer,
 } from "@automovie/render";
@@ -21,7 +22,7 @@ export interface IAutoMovieViewerInspectorSceneHost {
    * Create the renderer one mount draws with; the mount disposes it when it
    * ends.
    */
-  createRenderer(): IAutoMovieViewerInspectorSceneHost.ICreated;
+  createRenderer(measure?: boolean): IAutoMovieViewerInspectorSceneHost.ICreated;
 
   /**
    * Run `callback` once before the next repaint with the frame's time in
@@ -58,6 +59,9 @@ export namespace IAutoMovieViewerInspectorSceneHost {
   export interface ICreated {
     /** The renderer the mount draws with. */
     renderer: IRenderer;
+
+    /** Context storage observed since the first measured mount. */
+    allocations?: IAutoMovieRenderAllocations;
 
     /**
      * The same renderer as a `THREE.WebGLRenderer`, or null for one that is

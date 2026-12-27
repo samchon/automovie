@@ -1,4 +1,4 @@
-import { AutoMovieRenderSceneOrder } from "@automovie/render";
+import { AutoMovieRenderBudgetPreflight, AutoMovieRenderSceneOrder, AutoMovieRenderSceneRenderMode, AutoMovieRenderSceneResource } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
@@ -21,17 +21,31 @@ export function createInspectorCanvasHost(
   const view: Window & typeof globalThis =
     canvas.ownerDocument.defaultView ?? window;
   let drawn: HTMLCanvasElement | undefined;
+  let allocations: IAutoMovieViewerInspectorSceneHost.ICreated["allocations"];
   return {
-    createRenderer: (): IAutoMovieViewerInspectorSceneHost.ICreated => {
+    createRenderer: (measure = false): IAutoMovieViewerInspectorSceneHost.ICreated => {
       drawn ??= canvas.ownerDocument.createElement("canvas");
       const page: IAutoMovieViewerInspectorSceneHost.IPage =
         createInspectorDrawingPage(canvas, drawn);
+      if (measure && !allocations) {
+        const context = drawn.getContext("webgl2", { alpha: true, antialias: false });
+        if (!context) throw new Error("Unable to create the inspector WebGL2 context");
+        allocations = AutoMovieRenderBudgetPreflight.recordAllocations(context);
+        drawn.addEventListener("webglcontextlost", allocations.clear);
+      }
       const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
         canvas: drawn,
         antialias: false,
       });
-      AutoMovieRenderSceneOrder.sortByDepth(renderer);
-      return { renderer, compositor: renderer, page };
+      try {
+        AutoMovieRenderSceneOrder.sortByDepth(renderer);
+        return { renderer, compositor: renderer, page, ...(measure && allocations && { allocations }) };
+      } catch (error) {
+        return AutoMovieRenderSceneRenderMode.restoreState(
+          [(): void => AutoMovieRenderSceneResource.releaseRenderer(renderer)],
+          { error },
+        );
+      }
     },
     requestFrame: (callback: (nowMs: number) => void): number =>
       view.requestAnimationFrame(callback),
@@ -46,6 +60,11 @@ export function createInspectorCanvasHost(
     dispose: (): void => {
       const released: HTMLCanvasElement | undefined = drawn;
       drawn = undefined;
+      if (allocations) {
+        released?.removeEventListener("webglcontextlost", allocations.clear);
+        allocations.clear();
+        allocations = undefined;
+      }
       released
         ?.getContext("webgl2")
         ?.getExtension("WEBGL_lose_context")

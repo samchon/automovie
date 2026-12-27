@@ -37,6 +37,8 @@ export interface IInspectorLive {
    * The host's renderer as a WebGL one, or null when it is not.
    */
   compositor: THREE.WebGLRenderer | null;
+  /** Storage observed on the canvas of this mount. */
+  allocations?: IAutoMovieViewerInspectorSceneHost.ICreated["allocations"];
 
   /** Where finished pictures are shown, or null for the renderer's own canvas. */
   page: IAutoMovieViewerInspectorSceneHost.IPage | null;

@@ -78,3 +78,16 @@ test("a mounted display follows style edits and leaves explicit producer draws a
     vi.unstubAllGlobals();
   }
 });
+
+test("a renderer that refuses sorting is released with the original failure first", () => {
+  const device = createDevice();
+  const sort = new Error("sort"), release = new Error("release");
+  device.setTransparentSort = () => { throw sort; };
+  device.dispose = () => { throw release; };
+  assert.throws(() => mountDisplay(device, {} as HTMLCanvasElement, new THREE.Scene(),
+    new THREE.PerspectiveCamera(), () => false), (error: unknown) => {
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(error.errors, [sort, release]);
+    return true;
+  });
+});

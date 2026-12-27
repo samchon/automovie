@@ -31,6 +31,7 @@ test("draws every mount of a page on one canvas until the host is released", ():
   assert.equal(made.length, 0);
   for (let mount: number = 0; mount < 3; ++mount)
     assert.throws((): unknown => host.createRenderer(), /WebGL/u);
+  assert.throws(() => host.createRenderer(true), /WebGL2/u);
   assert.deepEqual(made, [{ lost: 0 }]);
 
   context = {};

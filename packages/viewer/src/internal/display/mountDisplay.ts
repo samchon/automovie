@@ -38,8 +38,8 @@ export function mountDisplay(
   onFrame: AutoMovieViewer.FrameProducer,
   options?: AutoMovieViewer.IMountOptions,
 ): AutoMovieViewer.IHandle {
-  AutoMovieRenderSceneOrder.sortByDepth(renderer);
   try {
+    AutoMovieRenderSceneOrder.sortByDepth(renderer);
     const viewed: AutoMovieViewerDisplay.IViewportCamera =
       readViewportCamera(given);
     const { camera }: typeof viewed = viewed;

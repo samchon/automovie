@@ -300,8 +300,9 @@ export function mountInspectorScene(
       const {
         renderer,
         compositor,
+        allocations,
         page,
-      }: IAutoMovieViewerInspectorSceneHost.ICreated = host.createRenderer();
+      }: IAutoMovieViewerInspectorSceneHost.ICreated = host.createRenderer(instance.costLimits !== undefined);
       held.push((): void => renderer.dispose());
       const stages: IInspectorStages = createInspectorStages();
       held.push((): void => disposeInspectorStages(stages));
@@ -335,6 +336,7 @@ export function mountInspectorScene(
         instance,
         renderer,
         compositor,
+        ...(allocations && { allocations }),
         page: page ?? null,
         sheet: undefined,
         opened: undefined,
@@ -900,6 +902,7 @@ export function mountInspectorScene(
                 costs.push(
                   AutoMovieRenderBudgetPreflight.measurePicture({
                     renderer: now.compositor,
+                    ...(now.allocations && { allocations: now.allocations }),
                     scene: instance.scene,
                     draw: (): void => paintCell(cell),
                   }).costs,
