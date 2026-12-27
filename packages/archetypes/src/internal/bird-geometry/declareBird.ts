@@ -380,7 +380,6 @@ export function declareBird(
         {
           terms: { length: clearance },
           minimum: 0,
-          open: "minimum",
           reason: "The arm falls short of the designed belly clearance for a full fold and downstroke.",
         },
       ],
