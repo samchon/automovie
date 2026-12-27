@@ -24,15 +24,24 @@ describe("Solids that are asked for distances", (): void => {
     const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
     const mesh = surface(CORNERS, SIDES, true);
     const broken = surface(CORNERS, [0, 1, 6], true);
-    const ball = { kind: "sphere" as const, id: "ball", material: "stone", radius: 1, transform: at(0, 0, 0) };
+    const origin = at(0, 0, 0);
+    let reads = 0;
+    const ball = { kind: "sphere" as const, id: "ball", material: "stone", radius: 1,
+      get transform() { ++reads; return origin; },
+    };
+    const moved = { ...ball, transform: at(1, 0, 0) };
+    reads = 0;
     const link = { parent: -1, line: null, solids: [mesh, ball] };
     const first = select({ links: [link] });
     assert.ok(first.success);
+    const initial = reads;
+    assert.ok(initial > 0);
     const links = [
-      { ...link, solids: [broken, { ...ball, transform: at(1, 0, 0) }] },
+      { ...link, solids: [broken, moved] },
       { ...link, parent: 0, solids: [ball, mesh, broken] },
     ];
     const second = select({ links });
+    assert.equal(reads, initial);
     assert.equal(second.success, false);
     assert.deepEqual(second, prepare(links));
     assert.ok(first.value.trees[0]![0] && first.value.cores[0]![1]);

@@ -465,20 +465,25 @@ describe("The distance of solids over time", (): void => {
     const bodies = prepare([ball(0.055), ball(0.055)]);
     const d = 0.1201171875, h = 1 / 1024;
     const { sin, cos } = AutoMovieGeometryMath;
-    for (const x of [0, 2 ** 40]) for (const turn of [0, 0.001]) {
+    for (const x of [0, 1099511627776]) for (const turn of [0, 0.001]) for (const gap of [0.0093, 0.0092]) {
+      let poses = 0;
       const answer = one({
-        bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: 0.0093 }],
+        bodies, pairs: [{ type: "apart", a: 0, b: 1, gap }],
         domain: [{ from: -h, to: h }, { from: -turn, to: turn }],
         resolution: Float64Array.of(h / 64, h / 64), slack: 0.0001, until: "whole", most: 256,
-        place: (q, out) => out.set([
-          x + q[0]!, 0, 0, 0, 0, 0, 1, x + d, 0, 0, 0, 0, sin(q[1]! / 2), cos(q[1]! / 2),
-        ]),
+        place: (q, out) => {
+          ++poses;
+          out.set([
+            x + q[0]!, 0, 0, 0, 0, 0, 1, x + d, 0, 0, 0, 0, sin(q[1]! / 2), cos(q[1]! / 2),
+          ]);
+        },
         vary: (from, to, out) => out.set([
           (x + to[0]!) - (x + from[0]!), 0, 0, 0, to[1]! - from[1]!, 0,
         ]),
       });
-      assert.equal(answer.type, "below");
-      assert.ok(answer.least < 0.0092);
+      assert.equal(answer.type, gap > 0.0092 ? "below" : "clear");
+      if (gap > 0.0092) assert.ok(answer.least < 0.0092);
+      assert.ok(poses > 0 && poses <= 256);
     }
   });
 
