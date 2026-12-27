@@ -66,9 +66,6 @@ export function dampedLaw(
   const left = (turn: number): number => (1 +
     bend * turn) *
     AutoMovieGeometryMath.exp(-turn);
-  const falls = (turn: number): number => (1 - bend +
-    bend * turn) *
-    AutoMovieGeometryMath.exp(-turn);
   let far: number = 1;
   while (left(far) > rest) far *= 2;
   const over: number = AutoMovieGeometryMath.bracketedBisection(
@@ -94,21 +91,30 @@ export function dampedLaw(
     (_, at: number): number => (over * at) / count,
   );
   const coefficients: Float64Array = new Float64Array(4 * count);
+  let place: number = to - length;
+  let rate: number = pull * length * (1 - bend);
   for (let piece: number = 0; piece < count; ++piece) {
-    const [first, last]: readonly [number, number] = [
-      turns[piece],
-      turns[piece + 1],
-    ];
+    const first: number = turns[piece]!;
+    const last: number = turns[piece + 1]!;
     const ends: boolean = piece === count - 1;
+    let nextPlace: number = to;
+    let nextRate: number = 0;
+    if (!ends) {
+      const decay: number = AutoMovieGeometryMath.exp(-last);
+      nextPlace = to - length * ((1 + bend * last) * decay);
+      nextRate = pull * length * ((1 - bend + bend * last) * decay);
+    }
     AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
       coefficients,
       4 * piece,
       (last - first) / pull,
-      to - length * left(first),
-      pull * length * falls(first),
-      ends ? to : to - length * left(last),
-      ends ? 0 : pull * length * falls(last),
+      place,
+      rate,
+      nextPlace,
+      nextRate,
     );
+    place = nextPlace;
+    rate = nextRate;
   }
   const least: number = over / pull;
   const times: readonly number[] = turns.map(

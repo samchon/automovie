@@ -8,6 +8,8 @@ import type {
 import { AutoMovieKinematicsKeyPassing } from "../../services/AutoMovieKinematicsKeyPassing";
 import type { IBaseKey } from "./IBaseKey";
 import type { IBaseTrack } from "./IBaseTrack";
+import type { IKeyWay } from "./IKeyWay";
+import type { IPassSpeeds } from "./IPassSpeeds";
 import { alongOf } from "./alongOf";
 import { keyWay } from "./keyWay";
 import { lengthOf } from "./lengthOf";
@@ -30,14 +32,21 @@ export function passSpeeds(
   keys: readonly IBaseKey[],
   pace: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStagingPaceFastest | IAutoMovieStagingPaceDamped>,
   from: readonly number[],
-): readonly number[] {
+): IPassSpeeds {
   if (pace.type === "damped" || keys.length < 3)
-    return keys.map((): number => 0);
+    return { speeds: keys.map((): number => 0), ways: null };
   const last: number = keys.length - 1;
-  const ways = keys.slice(1).map((key: IBaseKey, way: number) => {
-    const { size, read } = keyWay(kind, keys[way]!.value, key.value);
-    const [begin, end] = [read(0).slope, read(1).slope];
-    return { size, begin, end, seconds: key.second - keys[way]!.second };
+  const ways = keys.slice(1).map((key: IBaseKey, index: number) => {
+    const way: IKeyWay = keyWay(kind, keys[index]!.value, key.value);
+    const begin: readonly number[] = way.read(0).slope;
+    const end: readonly number[] = way.read(1).slope;
+    return {
+      way,
+      size: way.size,
+      begin,
+      end,
+      seconds: key.second - keys[index]!.second,
+    };
   });
   /** How much of the direction in which a key is reached goes on behind it, 1 for all, and what leads aside. */
   const bendAt = (key: number): readonly [on: number, aside: number] => {
@@ -55,14 +64,17 @@ export function passSpeeds(
   };
 
   if (pace.type === "even")
-    return keys.map((_: IBaseKey, key: number): number => {
-      if (key === 0 || key === last) return 0;
-      const [before, after] = [ways[key - 1]!, ways[key]!];
-      const [on]: readonly [number, number] = bendAt(key);
-      if (on <= 0 || before.size === 0 || after.size === 0) return 0;
-      return (2 * on) /
-        (before.seconds / before.size + after.seconds / after.size);
-    });
+    return {
+      speeds: keys.map((_: IBaseKey, key: number): number => {
+        if (key === 0 || key === last) return 0;
+        const [before, after] = [ways[key - 1]!, ways[key]!];
+        const [on]: readonly [number, number] = bendAt(key);
+        if (on <= 0 || before.size === 0 || after.size === 0) return 0;
+        return (2 * on) /
+          (before.seconds / before.size + after.seconds / after.size);
+      }),
+      ways,
+    };
 
   const { acceleration, braking = acceleration, jerk, speed }: typeof pace = pace;
   const least = (
@@ -73,25 +85,28 @@ export function passSpeeds(
     );
     return known.length ? Math.min(...known) : null;
   };
-  return AutoMovieKinematicsKeyPassing.rates({
-    ways: ways.map(({ size }) => size),
-    seconds: ways.map(({ seconds }) => seconds),
-    stated: keys.map(({ rate }: IBaseKey, key: number): number | null => {
-      if (key === 0)
-        return Math.max(0, alongOf(rate ?? from, ways[0]!.begin)) * ways[0]!.size;
-      const { end, size } = ways[key - 1]!;
-      if (rate !== null) return Math.max(0, alongOf(rate, end)) * size;
-      if (key === last) return 0;
-      const [on, aside]: readonly [number, number] = bendAt(key);
-      // No way goes faster at its end than three times its mean speed without running back.
-      return on > 0 && 3 * aside * lengthOf(ways[key]!.begin) <= tolerance
-        ? null
-        : 0;
+  return {
+    speeds: AutoMovieKinematicsKeyPassing.rates({
+      ways: ways.map(({ size }) => size),
+      seconds: ways.map(({ seconds }) => seconds),
+      stated: keys.map(({ rate }: IBaseKey, key: number): number | null => {
+        if (key === 0)
+          return Math.max(0, alongOf(rate ?? from, ways[0]!.begin)) * ways[0]!.size;
+        const { end, size } = ways[key - 1]!;
+        if (rate !== null) return Math.max(0, alongOf(rate, end)) * size;
+        if (key === last) return 0;
+        const [on, aside]: readonly [number, number] = bendAt(key);
+        // No way goes faster at its end than three times its mean speed without running back.
+        return on > 0 && 3 * aside * lengthOf(ways[key]!.begin) <= tolerance
+          ? null
+          : 0;
+      }),
+      speed: least(limits.speed, speed),
+      acceleration: least(limits.acceleration, acceleration),
+      braking: least(limits.acceleration, braking),
+      jerk: jerk ?? null,
+      tolerance: time,
     }),
-    speed: least(limits.speed, speed),
-    acceleration: least(limits.acceleration, acceleration),
-    braking: least(limits.acceleration, braking),
-    jerk: jerk ?? null,
-    tolerance: time,
-  });
+    ways,
+  };
 }

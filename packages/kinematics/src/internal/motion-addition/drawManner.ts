@@ -13,7 +13,7 @@ import type {
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { statementInterval } from "../least-work/statementInterval";
-import { drawCutNormal } from "../normal-drawing/drawCutNormal";
+import { prepareCutNormal } from "../normal-drawing/prepareCutNormal";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IDrawnUse } from "./IDrawnUse";
@@ -80,14 +80,21 @@ export function drawManner(
       ? null
       : statementInterval(props.staging.statements[one]!, props.schedule);
     return lasts && lasts.start <= span.end && lasts.end >= span.start
-      ? [{ ...lasts, key: JSON.stringify([address.path, address.passes]), coordinates: new Set(unknown!.coordinates) }] : [];
+      ? (() => {
+          const key: string = JSON.stringify([address.path, address.passes]);
+          return [{ ...lasts, key, keyHash: hash(key), coordinates: new Set(unknown!.coordinates) }];
+        })()
+      : [];
   }).sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));
   const middle: number = (span.start + span.end) / 2;
+  const aloneKey: string = JSON.stringify([read.address.path, read.address.passes]);
   const alone: IHold = {
-    key: JSON.stringify([read.address.path, read.address.passes]),
+    key: aloneKey,
+    keyHash: hash(aloneKey),
     start: middle,
     end: middle,
   };
+  let drawNormal: ((draw: number) => number) | null = null;
 
   return rig.coordinates.flatMap(
     ({ of: joint, axis, motion }, coordinate): readonly IDrawnUse[] => {
@@ -105,13 +112,15 @@ export function drawManner(
           coordinate,
           curve: draw(
             holds,
-            ({ key }) =>
-              free *
-              drawCutNormal(
-                AutoMovieGeometryMath.seededValue(SPREAD, seed, hash(key), name),
-                -MOST,
-                MOST,
-              ),
+            ({ keyHash }) => {
+              if (drawNormal === null) drawNormal = prepareCutNormal(-MOST, MOST);
+              return (
+                free *
+                drawNormal(
+                  AutoMovieGeometryMath.seededValue(SPREAD, seed, keyHash, name),
+                )
+              );
+            },
           ),
         },
       ];
@@ -179,6 +188,7 @@ export function drawManner(
 /** The seconds in which one number stays, with what it is drawn for. */
 interface IHold {
   readonly key: string;
+  readonly keyHash: number;
   readonly start: number;
   readonly end: number;
 }

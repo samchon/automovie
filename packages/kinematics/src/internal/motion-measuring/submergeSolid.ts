@@ -65,6 +65,8 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
         : null;
     case "cylinder": {
       const { radius, halfLength } = solid;
+      const directions: readonly (readonly [number, number])[] = ringDirections();
+      const indices: readonly number[] = latheIndices(2);
       return between(
         [radius, radius / AutoMovieGeometryMath.cos(Math.PI / SIDES)],
         (one) =>
@@ -74,6 +76,8 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
               [one, halfLength],
             ],
             halfLength,
+            directions,
+            indices,
           ),
         (x, y, z) => radius * Math.sqrt(x * x + z * z) + halfLength * Math.abs(y),
         2 * Math.PI * (radius * radius) * halfLength,
@@ -86,23 +90,35 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
       // rings and across them.
       const near: number = AutoMovieGeometryMath.cos(Math.PI / SIDES) *
         AutoMovieGeometryMath.cos(step / 2);
+      const directions: readonly (readonly [number, number])[] = ringDirections();
+      const meridian: readonly (readonly [number, number, number])[] = [-1, 1].flatMap(
+        (end: number) =>
+          Array.from(
+            { length: RINGS },
+            (_, ring: number): readonly [number, number, number] => {
+              const angle: number = step * (end < 0 ? ring + 1 - RINGS : ring);
+              return [
+                end,
+                AutoMovieGeometryMath.cos(angle),
+                AutoMovieGeometryMath.sin(angle),
+              ];
+            },
+          ),
+      );
+      const indices: readonly number[] = latheIndices(meridian.length);
       return between(
         [radius, radius / near],
         (one) =>
           lathe(
-            [-1, 1].flatMap((end) =>
-              Array.from(
-                { length: RINGS },
-                (_, ring): readonly [number, number] => {
-                  const angle: number = step * (end < 0 ? ring + 1 - RINGS : ring);
-                  return [
-                    one * AutoMovieGeometryMath.cos(angle),
-                    end * halfLength + one * AutoMovieGeometryMath.sin(angle),
-                  ];
-                },
-              ),
+            meridian.map(
+              ([end, cos, sin]): readonly [number, number] => [
+                one * cos,
+                end * halfLength + one * sin,
+              ],
             ),
             halfLength + one,
+            directions,
+            indices,
           ),
         (_x, y) => radius + halfLength * Math.abs(y),
         Math.PI * (radius * radius) * (2 * halfLength + (4 * radius) / 3),
@@ -164,6 +180,36 @@ function between(
   };
 }
 
+/** Unit horizontal directions of a `SIDES`-sided ring around `Y`. */
+function ringDirections(): readonly (readonly [number, number])[] {
+  return Array.from({ length: SIDES }, (_, side: number): readonly [number, number] => {
+    const angle: number = (2 * Math.PI * side) / SIDES;
+    return [
+      AutoMovieGeometryMath.cos(angle),
+      AutoMovieGeometryMath.sin(angle),
+    ];
+  });
+}
+
+/** Triangle indices of a `SIDES`-sided lathe with `ringCount` rings. */
+function latheIndices(ringCount: number): readonly number[] {
+  const indices: number[] = [];
+  const top: number = ringCount - 1;
+  for (let side: number = 0; side < SIDES; ++side) {
+    const own: number = 2 + ringCount * side;
+    const next: number = 2 + ringCount * ((side + 1) % SIDES);
+    indices.push(0, own, next, 1, next + top, own + top);
+    for (let ring: number = 0; ring < top; ++ring) {
+      const low: number = own + ring;
+      const high: number = low + 1;
+      const nextLow: number = next + ring;
+      const nextHigh: number = nextLow + 1;
+      indices.push(low, high, nextHigh, low, nextHigh, nextLow);
+    }
+  }
+  return indices;
+}
+
 /**
  * A solid of flat faces about `Y`, whose rings have the same number of sides.
  *
@@ -173,32 +219,16 @@ function between(
 function lathe(
   rings: readonly (readonly [radius: number, height: number])[],
   half: number,
+  directions: readonly (readonly [number, number])[],
+  indices: readonly number[],
 ): ISubmergible {
   const points: Point[] = [
     [0, -half, 0],
     [0, half, 0],
   ];
-  const indices: number[] = [];
-  for (let side: number = 0; side < SIDES; ++side) {
-    const angle: number = (2 * Math.PI * side) / SIDES;
-    const [x, z] = [
-      AutoMovieGeometryMath.cos(angle),
-      AutoMovieGeometryMath.sin(angle),
-    ];
-    points.push(
-      ...rings.map(([radius, height]): Point => [radius * x, height, radius * z]),
-    );
-    const [own, next] = [side, (side + 1) % SIDES].map(
-      (one) => 2 + rings.length * one,
-    );
-    const top: number = rings.length - 1;
-    indices.push(0, own!, next!, 1, next! + top, own! + top);
-    for (let ring: number = 0; ring < top; ++ring) {
-      const [low, high] = [own! + ring, own! + ring + 1];
-      const [nextLow, nextHigh] = [next! + ring, next! + ring + 1];
-      indices.push(low, high, nextHigh, low, nextHigh, nextLow);
-    }
-  }
+  for (const [x, z] of directions)
+    for (const [radius, height] of rings)
+      points.push([radius * x, height, radius * z]);
   return submergeFaces(points, indices);
 }
 

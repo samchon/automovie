@@ -98,13 +98,18 @@ export function prepareEffectParticleState(
       ix = xAt(effectValue(seed, index, 0x706f7358));
       iy = yAt(effectValue(seed, index, 0x706f7359));
       iz = zAt(effectValue(seed, index, 0x706f735a));
-      const turbulenceAngle: number =
-        effectValue(seed, index, 0x74757262) * Math.PI * 2;
-      const turbulenceSpeed: number =
-        turbulence * effectValue(seed, index, 0x73706565);
-      vx = windX + AutoMovieGeometryMath.cos(turbulenceAngle) * turbulenceSpeed;
+      if (turbulence !== 0) {
+        const turbulenceAngle: number =
+          effectValue(seed, index, 0x74757262) * Math.PI * 2;
+        const turbulenceSpeed: number =
+          turbulence * effectValue(seed, index, 0x73706565);
+        vx = windX + AutoMovieGeometryMath.cos(turbulenceAngle) * turbulenceSpeed;
+        vz = windZ + AutoMovieGeometryMath.sin(turbulenceAngle) * turbulenceSpeed;
+      } else {
+        vx = windX + 0;
+        vz = windZ + 0;
+      }
       vy = windY;
-      vz = windZ + AutoMovieGeometryMath.sin(turbulenceAngle) * turbulenceSpeed;
       if (spread) {
         vx += (effectValue(seed, index, 0x76737078) * 2 - 1) * spread.x;
         vy += (effectValue(seed, index, 0x76737079) * 2 - 1) * spread.y;

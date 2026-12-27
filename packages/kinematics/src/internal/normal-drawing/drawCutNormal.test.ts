@@ -1,8 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { drawCutNormal } from "./drawCutNormal";
+import { prepareCutNormal } from "./prepareCutNormal";
 
 describe("Cut normal draw", (): void => {
   test("an uncut draw has mean 0 and variance 1, and is symmetric", (): void => {
@@ -46,5 +47,42 @@ describe("Cut normal draw", (): void => {
     );
     assert.ok(values.every((one) => one >= -0.5 && one <= 1.5));
     assert.ok(Math.min(...values) < 0 && Math.max(...values) > 1);
+  });
+
+  test("prepareCutNormal matches drawCutNormal bit-for-bit and evaluates tail bounds once", (): void => {
+    const bounds: readonly (readonly [number, number])[] = [
+      [-Infinity, Infinity],
+      [-2, 2],
+      [-0.5, 1.5],
+      [1, 3],
+      [-3, -1],
+      [0, 2],
+      [-2, 0],
+      [2, 2],
+    ];
+    for (const [least, most] of bounds) {
+      const prepared = prepareCutNormal(least, most);
+      for (const u of [0, 0.1, 0.5, 0.9, 1 - Number.EPSILON / 2])
+        assert.ok(Object.is(prepared(u), drawCutNormal(u, least, most)));
+    }
+    const expSpy = vi.spyOn(AutoMovieGeometryMath, "exp");
+    try {
+      expSpy.mockClear();
+      const drawTwo = prepareCutNormal(-2, 2);
+      // Symmetric bounds [-2, 2] evaluate upperTail(2) once at setup.
+      assert.equal(expSpy.mock.calls.length, 1);
+      expSpy.mockClear();
+      const draws: readonly number[] = Array.from({ length: 20 }, (_, i) =>
+        AutoMovieGeometryMath.seededValue(41, i),
+      );
+      for (const u of draws) drawTwo(u);
+      const preparedCalls: number = expSpy.mock.calls.length;
+      expSpy.mockClear();
+      for (const u of draws) drawCutNormal(u, -2, 2);
+      const uncachedCalls: number = expSpy.mock.calls.length;
+      assert.equal(uncachedCalls - preparedCalls, draws.length);
+    } finally {
+      expSpy.mockRestore();
+    }
   });
 });

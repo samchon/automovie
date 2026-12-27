@@ -10,22 +10,15 @@ import type { IEasedStep } from "./IEasedStep";
  * @param first The first bend, above 0 and below the peak.
  */
 export function easedThirds(peak: number, first: number): IEasedStep {
-  const second: number = (peak * (1 - first)) / (1 - peak);
-  const rise: number = (1 - first) / first;
-  const turn: number = -(1 - first + second) / (second - first);
-  const fall: number = second / (1 - second);
   const late: number = 1 - first;
+  const second: number = (peak * late) / (1 - peak);
   const last: number = 1 - second;
-  // Three times integrated, a unit of the third derivative that begins at a bend
-  // adds a sixth of the cubed rest of the time.
-  const scale: number = 6 /
-    (rise +
-    (turn -
-    rise) * late * late * late +
-    (fall -
-    turn) * last * last * last);
   return {
     bends: [first, second],
-    thirds: [scale * rise, scale * turn, scale * fall],
+    thirds: [
+      6 / (first * second),
+      (-6 * (late + second)) / (second * late * (second - first)),
+      6 / (late * last),
+    ],
   };
 }

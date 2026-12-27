@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import type { IKeyWay } from "./IKeyWay";
 import { lengthOf } from "./lengthOf";
 
 /**
@@ -42,29 +43,20 @@ export function keyWay(
   return {
     size: degrees(2 * half),
     read: (share: number) => {
-      const [before, after]: readonly [number, number] = [
-        (1 - share) * half,
-        share * half,
-      ];
+      const before: number = (1 - share) * half;
+      const after: number = share * half;
+      const sinBefore: number = sin(before);
+      const sinAfter: number = sin(after);
+      const cosBefore: number = cos(before);
+      const cosAfter: number = cos(after);
       return {
         value: from.map(
-          (one: number, c: number): number => (sin(before) * one + sin(after) * to[c]!) / whole,
+          (one: number, c: number): number => (sinBefore * one + sinAfter * to[c]!) / whole,
         ),
         slope: from.map(
-          (one: number, c: number): number => (half * (cos(after) * to[c]! - cos(before) * one)) / whole,
+          (one: number, c: number): number => (half * (cosAfter * to[c]! - cosBefore * one)) / whole,
         ),
       };
     },
   };
-}
-
-/** The straight way from one key to the next. */
-interface IKeyWay {
-  /** Its length: metres, degrees or the unit of a channel. */
-  readonly size: number;
-
-  /** Give the value at a share of the way and its change with the share. */
-  readonly read: (
-    share: number,
-  ) => { readonly value: readonly number[]; readonly slope: readonly number[] };
 }

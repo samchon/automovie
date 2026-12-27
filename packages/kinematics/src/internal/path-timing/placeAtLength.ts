@@ -16,24 +16,33 @@ export function placeAtLength(
   if (length <= 0) return [places[0], pieces[0]];
   if (length >= lengths[last]) return [places[last], pieces[last - 1]];
   const part: number = trackPiece(lengths, length);
-  const missing = (place: number): number =>
-    wayLength(track, pieces[part], places[part], place) -
-      (length -
-      lengths[part]);
-  const [low, high]: readonly number[] = [places[part], places[part + 1]];
+  const piece: number = pieces[part]!;
+  const [low, high]: readonly [number, number] = [places[part]!, places[part + 1]!];
   // An integral from the beginning of a part to itself is zero.
-  if (length <= lengths[part]) return [low, pieces[part]];
-  if (missing(high) <= 0) return [high, pieces[part]];
+  if (length <= lengths[part]!) return [low, piece];
+  const target: number = length - lengths[part]!;
+  const highResidual: number = wayLength(track, piece, low, high) - target;
+  if (highResidual <= 0) return [high, piece];
+  let lastPlace: number = high;
+  let lastResidual: number = highResidual;
+  const missing = (place: number): number => {
+    if (Object.is(place, low)) return -target;
+    if (Object.is(place, high)) return highResidual;
+    if (Object.is(place, lastPlace)) return lastResidual;
+    lastPlace = place;
+    lastResidual = wayLength(track, piece, low, place) - target;
+    return lastResidual;
+  };
   const near: number = AutoMovieGeometryMath.bracketedRoot(
     missing,
     low,
     high,
     (high - low) * PLACE_TOLERANCE,
   );
-  const slope: number = firstSlope(track, pieces[part], near);
+  const slope: number = firstSlope(track, piece, near);
   // One step along the slope takes what is left, up to rounding.
   const place: number = slope > 0 ? near - missing(near) / slope : near;
-  return [Math.min(high, Math.max(low, place)), pieces[part]];
+  return [Math.min(high, Math.max(low, place)), piece];
 }
 
 /** Width to which a parameter is found before the last step, a share of its part. */

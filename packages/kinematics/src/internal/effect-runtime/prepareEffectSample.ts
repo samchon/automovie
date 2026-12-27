@@ -141,6 +141,9 @@ export function prepareEffectSample(
     // than every lifetime, only a non-retaining floor could remove any of them.
     const canCount: boolean = ballistic === undefined || retainsStains;
     const skipBurst: boolean = !retainsStains && elapsed >= maximumLifetime;
+    let hasFade: boolean = false;
+    let lastAgeRatio: number = 0;
+    let lastFade: number = 0;
     for (let index = skipBurst ? first : 0; index < stop; ++index) {
       if (index >= safeBurst && index < first) index = first;
       if (index >= stop) break;
@@ -173,8 +176,17 @@ export function prepareEffectSample(
       let size: number = initialSize;
       if (finalSize !== undefined)
         size = initialSize * (1 - ageRatio) + finalSize * ageRatio;
-      const opacity: number =
-        initialOpacity * intensity * (settled ? 1 : fadeAt(ageRatio));
+      let fadeFactor: number = 1;
+      if (!settled) {
+        if (hasFade && Object.is(ageRatio, lastAgeRatio)) fadeFactor = lastFade;
+        else {
+          hasFade = true;
+          lastAgeRatio = ageRatio;
+          lastFade = fadeAt(ageRatio);
+          fadeFactor = lastFade;
+        }
+      }
+      const opacity: number = initialOpacity * intensity * fadeFactor;
       const rotation: IAutoMovieQuaternion | null = turn(state);
       particles.push({
         index,

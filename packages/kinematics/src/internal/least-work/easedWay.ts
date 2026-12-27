@@ -4,7 +4,8 @@ import type {
   IAutoMovieStagingPaceEased,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { prepareEasedStep } from "../path-timing/prepareEasedStep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IBaseKey } from "./IBaseKey";
@@ -35,6 +36,8 @@ export function easedWay(
   const knots: ICurveKnot[] = [
     { second: first.second, value: first.value, rate: first.rate ?? from },
   ];
+  const shape = prepareEasedStep(peak);
+  let shared: AutoMovieKinematicsEasedStep.IStep | null = null;
   let last: number | null = null;
   for (let index: number = 1; index < keys.length; ++index) {
     const key: IBaseKey = keys[index]!;
@@ -43,14 +46,19 @@ export function easedWay(
     const left: number[] = value.map(
       (begin: number, c: number): number => key.value[c]! - begin - (rate[c]! * seconds) / 2,
     );
-    const step: AutoMovieKinematicsEasedStep.IStep | null = takeStaged(AutoMovieKinematicsEasedStep.shape({
-      peak,
-      meets:
-        passes !== undefined || key.rate === null
-          ? { type: "share", share: passes ?? 1 }
-          : { type: "product", product: key.rate[0] === 0 ? 0 : (key.rate[0]! * seconds) / left[0]! },
-    }), findings);
+    const byShare: boolean = passes !== undefined || key.rate === null;
+    const step: AutoMovieKinematicsEasedStep.IStep | null = byShare && shared !== null
+      ? shared
+      : takeStaged(
+          shape(
+            byShare
+              ? { type: "share", share: passes ?? 1 }
+              : { type: "product", product: key.rate![0] === 0 ? 0 : (key.rate![0]! * seconds) / left[0]! },
+          ),
+          findings,
+        );
     if (step === null) return null;
+    if (byShare) shared = step;
 
     const at = (time: number): ICurveKnot => {
       const [done, speed]: readonly [number, number] = stepAt(

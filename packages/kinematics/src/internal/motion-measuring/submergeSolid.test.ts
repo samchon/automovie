@@ -1,6 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { ISubmergible } from "./ISubmergible";
 import { commonArea } from "./commonArea";
@@ -83,6 +84,30 @@ describe("The volume of a solid below a plane", (): void => {
     near(bend.below(-0.5, 0, 1, 0)[0], 1.5);
     near(bend.below(-2, 0, 1, 0)[0], 4);
     assert.equal(submergeSolid({ ...mesh, closed: false }), null);
+  });
+
+  test("cylinder and capsule reuse ring directions across inner and outer solids", (): void => {
+    const cosSpy = vi.spyOn(AutoMovieGeometryMath, "cos");
+    const sinSpy = vi.spyOn(AutoMovieGeometryMath, "sin");
+    try {
+      cosSpy.mockClear();
+      sinSpy.mockClear();
+      const tin: ISubmergible = submerge({ ...PLAIN, kind: "cylinder", radius: 1, halfLength: 2 });
+      assert.ok(cosSpy.mock.calls.length + sinSpy.mock.calls.length <= 129);
+      const [cLow, cHigh] = tin.below(0, 1, 0, 0);
+      assert.ok(cLow <= 2 * Math.PI && cHigh >= 2 * Math.PI);
+
+      cosSpy.mockClear();
+      sinSpy.mockClear();
+      const pill: ISubmergible = submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 });
+      assert.ok(cosSpy.mock.calls.length + sinSpy.mock.calls.length <= 162);
+      const whole: number = 4 * Math.PI + (4 * Math.PI) / 3;
+      const [pLow, pHigh] = pill.below(0, 1, 0, 0);
+      assert.ok(pLow <= whole / 2 && pHigh >= whole / 2);
+    } finally {
+      cosSpy.mockRestore();
+      sinSpy.mockRestore();
+    }
   });
 });
 
