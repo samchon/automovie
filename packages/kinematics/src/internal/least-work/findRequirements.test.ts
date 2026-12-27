@@ -20,6 +20,7 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { turnBy } from "../test/trial/turnBy";
 import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
+import { prepareCheck } from "./prepareCheck";
 import { prepareHeldReads } from "./prepareHeldReads";
 
 test("work at a held boundary follows the side that the contact reads", () => {
@@ -52,6 +53,29 @@ test("work at a held boundary follows the side that the contact reads", () => {
   };
   const checked = acceptStaged(passes.checkBase("contact", base));
   assert.ok(checked.violations.some(({ statement }) => statement >= 0));
+  const prepared = prepareCheck(base);
+  const statements = prepared.statements.slice();
+  let visits = 0;
+  for (const [i, statement] of prepared.statements.entries())
+    Object.defineProperty(statements, i, { get() { ++visits; return statement; } });
+  const original = { ...base, prepared: { ...prepared, statements } };
+  const first = findRequirements(original, keepAnswers(original), prepareHeldReads(original));
+  assert.deepEqual(first, checked.answers.requirements);
+  assert.equal(visits, statements.length);
+  const last = { ...base, checked: { ...checked, answers: { ...checked.answers, requirements: first } } };
+  const same = { ...original, last };
+  visits = 0;
+  const repeated = findRequirements(same, keepAnswers(same), prepareHeldReads(same));
+  assert.deepEqual(repeated, first);
+  assert.equal(visits, 0);
+  const changed = {
+    ...same, pieces: pieces(0, 0, 0),
+    last: { ...last, checked: { ...checked, answers: { ...checked.answers, requirements: repeated } } },
+  };
+  const updated = findRequirements(changed, keepAnswers(changed), prepareHeldReads(changed));
+  assert.ok(visits > 0 && visits < statements.length);
+  const coldProps = { ...base, pieces: changed.pieces };
+  assert.deepEqual(updated, findRequirements(coldProps, keepAnswers(coldProps), prepareHeldReads(coldProps)));
   const run = (input: Checking.IProps, now: IAutoMovieResolvedPieces[], last: Checking.ILast | null) => {
     let probes = 0;
     const { reads } = input;

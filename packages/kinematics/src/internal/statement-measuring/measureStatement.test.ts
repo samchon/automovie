@@ -112,11 +112,14 @@ describe("measureStatement prepares only the requested poses and relations", ():
       ...[velocity!.linear, velocity!.angular].flatMap(({ x, y, z }) => [x, y, z]), ...rates!,
     ]);
     assert.equal(alone.rows.length, 6);
+    assert.equal(alone.derivative.length, 0);
+    assert.equal(free.derivative.length, 6 * speeds.length);
     for (let row: number = 0; row < 6; ++row)
       near(alone.drift![row]!, speeds.reduce((sum, speed, column) => sum + free.derivative[speeds.length * row + column]! * speed, 0), 1e-11, `row ${row}`);
     // One body that may move leaves the drift of the other one as it is.
     const half = measured(moved, unknowns.slice(0, 1));
     const own: number = 6 + moved.bodies[0]!.rates!.length;
+    assert.equal(half.derivative.length, 6 * own);
     for (let row: number = 0; row < 6; ++row)
       near(half.drift![row]!, speeds.slice(own).reduce((sum, speed, column) => sum + free.derivative[speeds.length * row + own + column]! * speed, 0), 1e-11, `row ${row} beside an unknown`);
 
