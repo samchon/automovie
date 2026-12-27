@@ -55,13 +55,14 @@ export function trackLoose(
     prepareUnmoved(staging, last.pieces, pieces)(reads.map(({ frame }) => frame.body))
   )
     return last.followed;
-  const followed: IAutoMovieStagingResult<ILooseFollowed> = followLoose(
+  const followed: ReturnType<typeof followLoose> = followLoose(
     timed,
     movement,
     reads.map(({ frame }) => frame),
   );
-  // A movement that cannot be written is told where it is written at last.
-  if (!followed.success) return [];
+  followed.warnings?.forEach((finding) => passes.tell(finding));
+  if (!followed.success) followed.errors.forEach((finding) => passes.tell(finding));
+  if (followed.value === null) return [];
   const { bends, placeAt } = followed.value;
 
   const known: Map<string, ReturnType<ILooseFollowed["placeAt"]>> = new Map();

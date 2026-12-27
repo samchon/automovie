@@ -13,7 +13,6 @@ import { tellAt } from "../finding-placing/tellAt";
 import { frameBends } from "../frame-owners/frameBends";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IWorld } from "../leg-solving/IWorld";
-import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import { followLoose } from "../loose-running/followLoose";
 import { leavesOnLoose } from "../loose-running/leavesOnLoose";
 import type { IBaseRead } from "./IBaseRead";
@@ -49,15 +48,15 @@ export function trackFrame(
     interval,
   );
   if (life === null) return null;
-  const followed: IAutoMovieStagingResult<ILooseFollowed> = followLoose(
+  const followed: ReturnType<typeof followLoose> = followLoose(
     timed,
     movement,
     leavesOnLoose(inner),
   );
-  if (!followed.success) {
-    followed.errors.forEach(tellAt({ tell }, segments));
-    return null;
-  }
+  const reportFollow = tellAt({ tell }, segments);
+  followed.warnings?.forEach(reportFollow);
+  if (!followed.success) followed.errors.forEach(reportFollow);
+  if (followed.value === null) return null;
   const { bends, placeAt } = followed.value;
   const report = tellAt({ tell }, segments);
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({

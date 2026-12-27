@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { writeSize } from "../curve-writing/writeSize";
+import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMoving } from "../frame-moving/IMoving";
@@ -20,7 +21,6 @@ import { movesIn } from "../frame-owners/movesIn";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
-import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import { followLoose } from "../loose-running/followLoose";
 import { listMatter } from "../loose-running/listMatter";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
@@ -74,7 +74,6 @@ export function measureStruts(
       .map(({ from, to }) => ({ start: seconds[from]!, end: seconds[to]! }));
     const isLed = (second: number): boolean => held.every(({ start, end }) => second < start || end < second);
     const length: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, law.length, life);
-    const matter: IAutoMovieStagingResult<ILooseFollowed> = followLoose(timed, movement, frames.flatMap(listMatter));
     // Where a run asks for the length it has told this already.
     if (length === null)
       return held.length > 0 ? [] : tell(
@@ -87,8 +86,12 @@ export function measureStruts(
           fix: "State a key at a moment that happens, or a plain number.",
         }),
       );
-    if (!matter.success)
-      return tell(...matter.errors.map((error) => ({ ...error, segments: ["law"] })));
+    const matter = followLoose(timed, movement, frames.flatMap(listMatter));
+    const findings: IPasses.IFinding[] = findingsOf(matter).map((finding) => ({
+      ...finding,
+      segments: ["law", ...finding.segments],
+    }));
+    if (matter.value === null) return tell(...findings);
 
     const own: Float64Array = new Float64Array(1);
     let worst: { readonly second: number; readonly over: number } | null = null;
@@ -96,8 +99,9 @@ export function measureStruts(
       if (!isLed(second)) continue;
       const side = second === life.start ? "right" : "left";
       const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, movement.pieces, frames, second, side, matter.value.placeAt);
-      if (!placed.success)
-        return tell(...placed.errors.map((error) => ({ ...error, segments: ["law"] })));
+      for (const finding of findingsOf(placed))
+        findings.push({ ...finding, segments: ["law", ...finding.segments] });
+      if (!placed.success) return tell(...findings);
       const [a, b, ...over] = placed.value.map(({ at }) => at.position);
       const way = [a!, ...over, b!];
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(length, second, side, own);
@@ -107,8 +111,9 @@ export function measureStruts(
       );
       if (worst === null || beyond > worst.over) worst = { second, over: beyond };
     }
-    if (worst === null || worst.over <= distance) return [];
+    if (worst === null || worst.over <= distance) return tell(...findings);
     return tell(
+      ...findings,
       stagingFinding({
         kind: "missed",
         severity: "warning",

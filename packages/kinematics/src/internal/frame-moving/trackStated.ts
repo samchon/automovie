@@ -87,10 +87,8 @@ export function trackStated(props: {
     listMatter(frame),
   );
   followed.warnings?.forEach(tell);
-  if (!followed.success) {
-    followed.errors.forEach(tell);
-    return null;
-  }
+  if (!followed.success) followed.errors.forEach(tell);
+  if (followed.value === null) return null;
   const loose = followed.value;
   if (frame === props.frame) {
     const tracks: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames(

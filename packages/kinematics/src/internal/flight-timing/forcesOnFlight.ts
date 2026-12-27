@@ -90,6 +90,7 @@ export function forcesOnFlight(props: {
       within: base,
       name: `A link of ${id}`,
     });
+    moves.warnings?.forEach((finding) => tell(finding));
     if (!moves.success) {
       moves.errors.forEach((finding) => tell(finding));
       return null;

@@ -6,7 +6,7 @@ import type {
 
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { writeMovement } from "../piece-joining/writeMovement";
+import { assembleMovement } from "../piece-joining/assembleMovement";
 import type { ILooseTrack } from "../staged-motion/ILooseTrack";
 import type { IPlayback } from "../staged-motion/IPlayback";
 import { markChains } from "../staged-motion/markChains";
@@ -29,10 +29,10 @@ export function followLoose(
   timed: ITimed,
   movement: Pick<IMovement, "pieces" | "masses" | "runs">,
   frames: readonly IAutoMovieResolvedFrameLoose[],
-): IAutoMovieStagingResult<ILooseFollowed> {
+): IAutoMovieStagingResult<ILooseFollowed, ILooseFollowed | null> {
   if (frames.length === 0)
     return { success: true, value: { bends: [], placeAt: () => [] } };
-  const written: IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> = writeMovement(
+  const written: IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> = assembleMovement(
     timed,
     movement,
     {
@@ -40,14 +40,14 @@ export function followLoose(
       loose: movement.runs.map(({ run }) => run),
     },
   );
-  if (written.value === null)
-    return { success: false, value: null, errors: written.success ? [] : written.errors };
-  const motion: IAutoMovieStagedMotion = written.value;
+  if (!written.success && written.value === null)
+    return { ...written, value: null };
+  const motion: IAutoMovieStagedMotion = written.value!;
   const wants: ReturnType<typeof markChains> = markChains(motion, frames);
   const playback: IPlayback = prepareStagedMotion(motion, motion.bodies.map((_, body) => wants.has(body)), wants);
   const tracks: readonly ILooseTrack[] = trackLoose(playback, frames);
   return {
-    success: true,
+    ...written,
     value: {
       bends: tracks.flatMap(({ blocks }) =>
         blocks.flatMap(({ block: { interval: { start, end }, step, points, places } }) => [

@@ -80,6 +80,24 @@ function withMovement(work: (timed: ITimed, movement: IMovement) => void): void 
 }
 
 describe("The curves of a frame on a loose part of the played movement", (): void => {
+  test("a bad neighbouring part is reported while the actual tip still moves", () => {
+    withMovement((timed, movement) => {
+      const told: string[] = [];
+      const whole = runTo(4);
+      const block = whole.loose[0]!.parts[0]!;
+      const run = { ...whole, loose: [{ body: 0, parts: [block, { ...block, part: 7 }] }] };
+      const tracks = trackLoose(
+        { ...timed, passes: { ...timed.passes, tell: ({ reason }) => told.push(reason) } },
+        { ...movement, runs: [{ members: "", run }] },
+        null,
+      );
+      assert.equal(told.filter((reason) => reason.includes("number 7")).length, 1);
+      assert.equal(tracks.length, 1);
+      const { place, attitude } = tracks[0]!;
+      near(readFrameCurves(place, attitude, 2, "right").at.position.x, 0.2, distance / 8, "tip");
+    });
+  });
+
   test("two statements that name one frame get one track, as far as the simulation has come", (): void => {
     withMovement((timed, movement) => {
       assert.deepEqual(trackLoose(timed, movement, null), []);
