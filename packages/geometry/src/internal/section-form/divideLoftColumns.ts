@@ -14,8 +14,6 @@ const SMOOTHING: number = 4;
 /** Most radians between the two halves of an arc, so that its lines turn by 20 degrees at most. */
 const BEND: number = Math.PI / 18;
 
-const PROBES: readonly number[] = [0.25, 0.5, 0.75];
-
 /**
  * Choose the phases round a loop at which its lines stand, the same at every station.
  *
@@ -35,22 +33,32 @@ export function divideLoftColumns(
     return marks.map((mark) => ({ ...passes[mark]!, z: 0 }));
   };
   const columns: number[] = [];
-  const divide = (from: number, to: number, start: IAutoMovieVector3[], end: IAutoMovieVector3[], depth: number): void => {
-    const probes: IAutoMovieVector3[][] = PROBES.map((share) => read(from + (to - from) * share));
-    const middle: IAutoMovieVector3[] = probes[1]!;
-    const coarse: boolean =
-      probes.some((probe) => probe.some((point, s) => measureChordMiss(point, start[s]!, end[s]!) > deviation)) ||
-      (depth > HALVINGS - SMOOTHING && middle.some((point, s) =>
-        angleBetween(subtract(point, start[s]!), subtract(end[s]!, point)) > BEND));
-    if (depth > 0 && coarse) {
-      divide(from, (from + to) / 2, start, middle, depth - 1);
-      divide((from + to) / 2, to, middle, end, depth - 1);
-    } else columns.push(from >= 1 ? from - 1 : from);
+  const divide = (
+    from: number, to: number, start: IAutoMovieVector3[], middle: IAutoMovieVector3[], end: IAutoMovieVector3[], depth: number,
+  ): void => {
+    if (depth > 0) {
+      // The quarters of an arc are the middles of its halves.
+      const [before, after] = [read(from + (to - from) / 4), read(from + (to - from) * 0.75)];
+      const coarse: boolean =
+        [before, middle, after].some((probe) => probe.some((point, s) => measureChordMiss(point, start[s]!, end[s]!) > deviation)) ||
+        (depth > HALVINGS - SMOOTHING && middle.some((point, s) =>
+          angleBetween(subtract(point, start[s]!), subtract(end[s]!, point)) > BEND));
+      if (coarse) {
+        divide(from, (from + to) / 2, start, before, middle, depth - 1);
+        divide((from + to) / 2, to, middle, after, end, depth - 1);
+        return;
+      }
+    }
+    columns.push(from >= 1 ? from - 1 : from);
   };
   const { knots } = loop;
+  const first: IAutoMovieVector3[] = read(knots[0]!);
+  let start: IAutoMovieVector3[] = first;
   for (const [k, from] of knots.entries()) {
     const to: number = knots[k + 1] ?? knots[0]! + 1;
-    divide(from, to, read(from), read(to), HALVINGS);
+    const end: IAutoMovieVector3[] = k + 1 < knots.length ? read(to) : first;
+    divide(from, to, start, read((from + to) / 2), end, HALVINGS);
+    start = end;
   }
   return columns;
 }
