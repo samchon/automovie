@@ -41,7 +41,7 @@ export namespace stepsTo {
     /** Where each sole is at the begin, on something that moves. Where it was in the world when absent. */
     readonly rests?: AutoMovieMotionWalk.IMarks["rests"];
   }
-  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift"> & { readonly lift?: sized.ILength };
+  export type IStep = Omit<AutoMovieMotionWalk.IMark, "lift" | "waits"> & { readonly lift?: sized.ILength; readonly waits?: number };
 
   /** Seconds from the begin to the last landing. */
   export function lasts({ steps, seconds }: Pick<IWay, "steps" | "seconds">): number {

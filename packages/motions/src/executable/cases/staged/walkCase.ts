@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 }
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import type { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -54,7 +55,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
 }
 export namespace walkCase {
   /** How somebody walks, beside what a walk of itself says. */
-  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "seconds" | "toes" | "passes" | "lowers" | "bobs" | "trunk">, Partial<Pick<AutoMovieMotionWalk.IWalk, "shared" | "lifts">> {
+  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "toes" | "passes" | "lowers" | "bobs" | "trunk">, Partial<Pick<AutoMovieMotionWalk.IWalk, "lifts">>, Pick<walkSteps.ITimes, "seconds" | "shared"> {
     /** Metres of one step. */
     readonly step: number;
 

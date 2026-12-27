@@ -3,6 +3,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieNumberSum,
   IAutoMovieStagingCoursePoints,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
@@ -32,6 +33,7 @@ import { outOf } from "../whole-body/outOf";
 import type { sized } from "../whole-body/sized";
 import { spreadsOf } from "../whole-body/spreadsOf";
 import { standsOn } from "../whole-body/standsOn";
+import { footfallsOf } from "./footfallsOf";
 
 type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -99,36 +101,11 @@ export namespace walkHelpers {
       frame,
       limbs.ways(by, { x: total(x), y: total(y), z: total(z) }),
     );
-    // Index the landings once. A run of steps on one side must leave the other
-    // foot where it stood, however often beats and contacts ask for it.
-    const landings = (side: AutoMovieBodySide) => {
-      const previous = new Int32Array(steps.length + 1);
-      const next = new Int32Array(steps.length + 1);
-      for (let i = 0; i < steps.length; ++i) {
-        const last: number = previous[i]!;
-        if (steps[i]!.side === side) {
-          previous[i + 1] = i + 1;
-          next[last] = i + 1;
-        } else previous[i + 1] = last;
-      }
-      return { previous, next };
-    };
-    const feet = { left: landings("left"), right: landings("right") };
-    /** Where a foot stands after so many steps, or its original place. */
-    const stood = (
-      side: AutoMovieBodySide,
-      after: number,
-    ): Required<AutoMovieMotionWalk.IPlace> => {
-      const index: number = feet[side].previous[after]!;
-      const { x = 0, y = 0, z = 0, turn = 0 } = steps[index - 1] ?? {};
+    const feet: footfallsOf.IFootfalls<AutoMovieMotionWalk.IStep> = footfallsOf(steps);
+    /** The place of a foot, or its original one. */
+    const placeOf = ({ step }: IFootfall): Required<AutoMovieMotionWalk.IPlace> => {
+      const { x = 0, y = 0, z = 0, turn = 0 } = step ?? {};
       return { x, y, z, turn };
-    };
-    /** The parts of a sole that bear after so many steps. Before the first one both feet stand as it asks for. */
-    const treadsOn = (after: number): readonly AutoMovieMotionWalk.ITread[] => {
-      const step: AutoMovieMotionWalk.IStep | undefined = steps[after === 0
-        ? 0
-        : after - 1];
-      return treadsOf(step?.on) ?? stated;
     };
     /** A place of the way that looks where the way goes there. */
     const turnedTo = (
@@ -197,8 +174,8 @@ export namespace walkHelpers {
       : chest(place, 0, true));
     /** Half way between both feet. */
     const middle = (after: number): ISpot => halfway(
-      spotOf(stood("left", after)),
-      spotOf(stood("right", after)),
+      spotOf(placeOf(feet.after[after]!.left)),
+      spotOf(placeOf(feet.after[after]!.right)),
     );
     const hanging: readonly IAutoMovieMotionBend[] = arms === null
       ? []
@@ -262,10 +239,10 @@ export namespace walkHelpers {
       before,
     ): readonly IBeat[] => {
       const [index, last] = [before + 1, before + 1 === steps.length];
-      const [leaves, to] = [stood(side, before), stood(side, index)];
+      const [leaves, to] = [placeOf(feet.after[before]![side]), placeOf(feet.after[index]![side])];
       const [left, comes] = [middle(before), middle(index)];
       const passing: ISpot = halfway(left, comes);
-      const swings: IAutoMovieNumberSum = { ...sum(1, { value: shared, factor: -1 }), factor: [own, 0.5] };
+      const swings: IAutoMovieNumberSum<IAutoMovieStagingNumber> = { ...sum(1, { value: shared, factor: -1 }), factor: [own, 0.5] };
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [sum({ value: lowers, factor: 0.5 }), sum(lowers, bobs)];
       const staysOver = massOver({ [`${otherOf(side)}Sole`]: 1 }, carries);
       const stepTrunk: AutoMovieMotionWalk.ITrunk | null = ownTrunk !== undefined ? ownTrunk : trunk;
@@ -274,26 +251,21 @@ export namespace walkHelpers {
       const endArms: readonly IAutoMovieMotionBend[] = last ? hanging : [];
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
-        beat(`off${index}`, sum(index === 1 ? loads : { value: own, factor: shared }, waits), index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits > 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...straight(left)], ...(hanging.length === 0 ? {} : { bends: hanging }) } : {}),
+        beat(`off${index}`, sum(index === 1 ? loads : { value: own, factor: shared }, waits), index === 1 ? { root: facingAt(left, half, 0.5), named: [staysOver], sets: begun } : waits !== 0 ? { root: facingAt(left, lowers, 1), named: [staysOver, ...straight(left)], ...(hanging.length === 0 ? {} : { bends: hanging }) } : {}),
         beat(`mid${index}`, swings, { root: root(passing, higher, 1), named: [raised(side, leaves, to, up), ...chest(passing)] }),
         beat(`land${index}`, swings, { root: last && settles === undefined && led !== "ToePads" ? root(comes, 0, 0) : root(comes, lowers, 1, pelvis === 0 ? 0 : sum({ value: pelvis, factor: [sign, -1] })), named: [...chest(comes, shoulders === 0 ? 0 : sum({ value: shoulders, factor: sign }), anyChest), ...hands(side, last)], ...(endArms.length === 0 ? {} : { bends: endArms }) }),
       ];
     });
-    /** The step with which a foot leaves again, 0 where it stays. */
-    const next = (side: AutoMovieBodySide, after: number): number => feet[side].next[after]!;
-    /** What bears of a foot between a step that brought it there, 0 for the begin, and its leaving. */
-    const stands = (
-      side: AutoMovieBodySide,
-      after: number,
-      leaves: string | null,
-    ): readonly IContact[] => {
-      const [{ turn, ...place }, step] = [stood(side, after), steps[after - 1]];
+    /** What bears of a foot between its landing and its leaving. */
+    const stands = (foot: IFootfall, leaves: string | null): readonly IContact[] => {
+      const { side, step, number: after } = foot;
+      const { turn, ...place } = placeOf(foot);
       const goes = {
         ...limbs.ways(by, place),
         turn,
-        ...(step === undefined ? {} : { toes: toes === 0 ? 0 : sum({ value: toes, factor: outOf(side) }), slope: step.slope ?? 0 }),
+        ...(step === null ? {} : { toes: toes === 0 ? 0 : sum({ value: toes, factor: outOf(side) }), slope: step.slope ?? 0 }),
       };
-      const lands: string = after === 0 ? "begin" : `land${after}`;
+      const lands: string = step === null ? "begin" : `land${after}`;
       const follows: AutoMovieBodySide | undefined = steps[after]?.side;
       const bearing = (
         { part, bears, hold = holds ??
@@ -326,14 +298,14 @@ export namespace walkHelpers {
             return [
               down(
                 lands,
-                next(side, after) === 0 || follows === side
+                foot.leaves === null || follows === side
                   ? leaves
                   : `land${after + 1}`,
               ),
             ];
           case "last":
             return [
-              after === 0 || follows === side
+              step === null || follows === side
                 ? down(lands, leaves)
                 : follows === undefined
                   ? rests()
@@ -341,12 +313,13 @@ export namespace walkHelpers {
             ];
           case "still":
             return [
-              ...(after === 0 ? [down(lands, "off1")] : []),
-              ...(next(side, after) > 0 ? [] : [rests()]),
+              ...(step === null ? [down(lands, "off1")] : []),
+              ...(foot.leaves === null ? [rests()] : []),
             ];
         }
       };
-      return treadsOn(after).flatMap(bearing);
+      // Before the first step both feet stand as it asks for.
+      return (treadsOf((step ?? steps[0])?.on) ?? stated).flatMap(bearing);
     };
     return {
       beats: [
@@ -354,17 +327,11 @@ export namespace walkHelpers {
         ...beats,
         ...(settles === undefined ? [] : [beat("settled", settles, { root: root(middle(steps.length), 0, 0), named: straight(middle(steps.length)) })]),
       ],
-      contacts: (to) => {
-        const until = (side: AutoMovieBodySide, after: number): string | null => (next(side, after) > 0
-          ? `off${next(side, after)}`
-          : to === null || typeof to === "string"
-            ? to
-            : to[side]);
-        return [
-          ...SIDES.flatMap((side) => stands(side, 0, until(side, 0))),
-          ...steps.flatMap(({ side }, before) => stands(side, before + 1, until(side, before + 1))),
-        ];
-      },
+      contacts: (to) => feet.stands.flatMap((foot) => stands(foot, foot.leaves !== null
+        ? `off${foot.leaves}`
+        : to === null || typeof to === "string"
+          ? to
+          : to[foot.side])),
       hips: (y) => root(middle(steps.length), y, 0),
       balanced: [
         {
@@ -548,6 +515,7 @@ export namespace walkHelpers {
 }
 
 type ITerm = IAutoMovieNumberSum.ITerm;
+type IFootfall = footfallsOf.IFootfall<AutoMovieMotionWalk.IStep>;
 
 /** A place of the way and degrees to the left, each by its parts. Without a part it is where it was. */
 type ISpot = Readonly<Record<"x" | "y" | "z" | "turn", readonly ITerm[]>>;

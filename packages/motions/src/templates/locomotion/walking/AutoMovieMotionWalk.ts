@@ -5,8 +5,10 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieNumberSum,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
+import { footfallsOf } from "../../../internal/locomotion/footfallsOf";
 import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { facing } from "../../../internal/statement/facing";
@@ -14,7 +16,6 @@ import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
 import { sum } from "../../../internal/statement/sum";
-import { SIDES } from "../../../internal/whole-body/SIDES";
 import { WALK_TRUNK } from "../../../internal/whole-body/WALK_TRUNK";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold as treads } from "../../../internal/whole-body/foothold";
@@ -53,10 +54,10 @@ export namespace AutoMovieMotionWalk {
     readonly side: AutoMovieBodySide;
 
     /** Seconds since the landing before, where they are others than those of the walk. */
-    readonly seconds?: number;
+    readonly seconds?: IAutoMovieStagingNumber;
 
     /** Seconds for which both feet stand before it, beside their share of the step. */
-    readonly waits?: number;
+    readonly waits?: IAutoMovieStagingNumber;
 
     /** Legs by which this foot is up on its way, where they are others than those of the walk. */
     readonly lifts?: number;
@@ -126,30 +127,30 @@ export namespace AutoMovieMotionWalk {
     readonly steps: readonly IStep[];
     readonly by: IBy;
 
-    /** Seconds from one landing to the next. */
-    readonly seconds: number;
+    /**
+     * Seconds from one landing to the next. A drawn number is drawn anew for each part of a step, so
+     * a gait can be uneven, and one from a table goes with the manner of the performer.
+     */
+    readonly seconds: IAutoMovieStagingNumber;
 
     /**
      * Seconds of standing before, until the moment `still` (none when absent, and then no such
      * moment), and seconds in which weight leaves the first foot.
      */
-    readonly still?: number;
-    readonly loads: number;
+    readonly still?: IAutoMovieStagingNumber;
+    readonly loads: IAutoMovieStagingNumber;
 
     /**
      * Seconds after the last landing in which the hips rise over both feet and all parts of the
      * soles come down, until the moment `settled`. The hips are up as the last foot lands when absent.
      */
-    readonly settles?: number;
+    readonly settles?: IAutoMovieStagingNumber;
 
     /**
      * Share of a step for which both feet bear: more in a slow, old or careful walk, less in a
-     * brisk one.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 1
+     * brisk one. It lies between 0 and 1.
      */
-    readonly shared: number;
+    readonly shared: IAutoMovieStagingNumber;
 
     /**
      * What of a sole bears, or its parts one by one (e.g. {@link ROLLS} or {@link BACK}).
@@ -239,7 +240,21 @@ export namespace AutoMovieMotionWalk {
   /** Steps that are all alike, straight ahead or back. */
   export interface IEven
     extends
-      Pick<IWalk, "body" | "by" | "seconds" | "hold" | "shared" | "on" | "loads"> {
+      Pick<IWalk, "body" | "by" | "hold" | "on"> {
+    /** Seconds from one landing to the next. */
+    readonly seconds: number;
+
+    /** Seconds in which weight leaves the first foot. */
+    readonly loads: number;
+
+    /**
+     * Share of a step for which both feet bear.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly shared: number;
+
     /** How far ahead of the other foot each one lands, negative for a way back. */
     readonly step: number;
 
@@ -325,18 +340,13 @@ export namespace AutoMovieMotionWalk {
     readonly marks: readonly [IMark, ...IMark[]];
 
     /** Seconds from one landing to the next, where no step waits. */
-    readonly seconds: number;
+    readonly seconds: IAutoMovieStagingNumber;
 
-    /**
-     * Share of such a step for which both feet bear.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 1
-     */
-    readonly shared: number;
+    /** Share of such a step for which both feet bear, between 0 and 1. */
+    readonly shared: IAutoMovieStagingNumber;
 
     /** Seconds in which weight shifts off the first foot when the first mark states no `waits`. */
-    readonly loads: number;
+    readonly loads: IAutoMovieStagingNumber;
 
     /** What bears both feet at the begin. The ground on which they stood when absent. */
     readonly ground?: IAutoMovieFrameReference;
@@ -353,7 +363,7 @@ export namespace AutoMovieMotionWalk {
     readonly to: IAutoMovieFrameReference;
 
     /** Seconds for which both feet stand before it. */
-    readonly waits?: number;
+    readonly waits?: IAutoMovieStagingNumber;
 
     /** How far the foot is above the middle of both places as it passes. */
     readonly lift: sized.ILength;
@@ -375,21 +385,14 @@ export namespace AutoMovieMotionWalk {
       body,
       `${side}Sole`,
     );
+    const feet: footfallsOf.IFootfalls<IMark> = footfallsOf(marks);
     /** Where a foot stands before a step. */
     const before = (
       side: AutoMovieBodySide,
       index: number,
-    ): IAutoMovieFrameReference => marks.slice(0, index).filter((
-      step,
-    ) => step.side === side).at(-1)?.to ??
+    ): IAutoMovieFrameReference => feet.after[index]![side].step?.to ??
       rests?.[side] ??
       facing(held(soleOf(side), stood));
-    const next = (side: AutoMovieBodySide, index: number): string | null => {
-      const later: number = marks.findIndex(
-        (step, at) => at >= index && step.side === side,
-      );
-      return later < 0 ? null : `off${later + 1}`;
-    };
     const mixed = (
       a: IAutoMovieFrameReference,
       b: IAutoMovieFrameReference,
@@ -404,11 +407,11 @@ export namespace AutoMovieMotionWalk {
         { frame: b, weight: share },
       ],
     });
-    const swing: IAutoMovieNumberSum = {
+    const swing: IAutoMovieNumberSum<IAutoMovieStagingNumber> = {
       ...sum(1, { value: shared, factor: -1 }),
       factor: [seconds, 0.5],
     };
-    const overlap: IAutoMovieNumberSum = sum({
+    const overlap: IAutoMovieNumberSum<IAutoMovieStagingNumber> = sum({
       value: seconds,
       factor: shared,
     });
@@ -423,14 +426,12 @@ export namespace AutoMovieMotionWalk {
           beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: spreads.over } }),
         ]),
       ],
-      contacts: [
-        ...SIDES.map((side): IContact => {
-          const span = { from: "begin", to: next(side, 0), sets: null };
-          const support = ground ?? rests?.[side];
-          return support === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
-        }),
-        ...marks.map(({ side, to }, index): IContact => ({ a: to, b: soleOf(side), hold: treads.WALKED, from: `land${index + 1}`, to: next(side, index + 1), sets: null })),
-      ],
+      contacts: feet.stands.map(({ side, step, number, leaves }): IContact => {
+        const span = { from: step === null ? "begin" : `land${number}`, to: leaves === null ? null : `off${leaves}`, sets: null };
+        if (step !== null) return { a: step.to, b: soleOf(side), hold: treads.WALKED, ...span };
+        const support: IAutoMovieFrameReference | undefined = ground ?? rests?.[side];
+        return support === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
+      }),
     });
   }
 }

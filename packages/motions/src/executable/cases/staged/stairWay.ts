@@ -5,6 +5,7 @@ import { OPEN } from "../../../internal/statement/OPEN";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
+import type { walkSteps } from "../../../internal/test/walkSteps";
 import type { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { barGrip } from "./barGrip";
 import { inHand } from "./inHand";
@@ -44,7 +45,7 @@ export namespace stairWay {
   }
 
   /** The steps over the flight, with the middle of a sole over the middle of each tread, and how the body goes with them. */
-  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Pick<AutoMovieMotionWalk.IWalk, "steps" | "by" | "seconds" | "on" | "lifts" | "leans"> {
+  export function climb({ down = false, each = false, first = "right" }: IClimb = {}): Pick<AutoMovieMotionWalk.IWalk, "by" | "on" | "lifts" | "leans"> & Pick<walkSteps.ITimes, "steps" | "seconds"> {
     const treads = Array.from({ length: COUNT }, (_, index) => ({ y: (down ? -1 : 1) * (index + 1) * RISER, z: AHEAD + (index + 0.5) * TREAD }));
     const places = each ? treads.flatMap((place) => [place, place]) : [...treads, treads.at(-1)!];
     return {

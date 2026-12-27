@@ -10,15 +10,13 @@ import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoM
 /** `AutoMovieMotionWalk` for the person `a`, whose places count from the begin of the staging. */
 export namespace walkWay {
   export type IPlace = AutoMovieMotionWalk.IPlace;
-  export type IStep = AutoMovieMotionWalk.IStep;
+  export type IStep = walkSteps.IStep;
   export type IBy = AutoMovieMotionWalk.IBy;
   export type IWay = walkSteps.IWay;
   export type IParts = walkHelpers.IParts;
 
-  export interface IWalk extends Omit<AutoMovieMotionWalk.IWalk, "body" | "loads" | "shared" | "lifts" | "on" | "arms"> {
+  export interface IWalk extends Omit<AutoMovieMotionWalk.IWalk, "body" | keyof walkSteps.ITimes | "lifts" | "on" | "arms">, walkSteps.ITimes {
     readonly person?: string;
-    readonly loads?: number;
-    readonly shared?: number;
     readonly lifts?: number;
     readonly on?: AutoMovieMotionWalk.IWalk["on"];
     readonly arms?: { readonly swings: number; readonly out?: number } | null;

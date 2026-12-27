@@ -4,6 +4,21 @@ import type { AutoMovieMotionWalk } from "../../templates/locomotion/walking/Aut
 
 /** Footfalls of a walk over a floor as an author of a case lays them out. */
 export namespace walkSteps {
+  /** A footfall whose times an author states outright, so that a case can count its own seconds. */
+  export interface IStep extends Omit<AutoMovieMotionWalk.IStep, "seconds" | "waits"> {
+    readonly seconds?: number;
+    readonly waits?: number;
+  }
+
+  /** The times of a walk that a case states outright. */
+  export interface ITimes {
+    readonly steps: readonly IStep[];
+    readonly seconds: number;
+    readonly still?: number;
+    readonly loads?: number;
+    readonly shared?: number;
+  }
+
   /** One leg of a way over the floor, with its stated count of steps. */
   export interface ILeg extends AutoMovieMotionWalk.IPlace {
     /**
@@ -47,12 +62,12 @@ export namespace walkSteps {
   export const STILL: number = 0.3;
 
   /** Seconds from the begin to the last landing. */
-  export function lasts({ steps, seconds, still = STILL, loads = LOAD, shared = SHARED }: Pick<AutoMovieMotionWalk.IWalk, "steps" | "seconds" | "still"> & Partial<Pick<AutoMovieMotionWalk.IWalk, "loads" | "shared">>): number {
+  export function lasts({ steps, seconds, still = STILL, loads = LOAD, shared = SHARED }: ITimes): number {
     return steps.reduce((sum, { seconds: own = seconds, waits = 0 }, index) => sum + waits + (index === 0 ? loads + (1 - shared) * own : own), still);
   }
 
   /** Where the hips are at the end: over the middle of both feet. */
-  export function ends(steps: readonly AutoMovieMotionWalk.IStep[]): Required<AutoMovieMotionWalk.IPlace> {
+  export function ends(steps: readonly IStep[]): Required<AutoMovieMotionWalk.IPlace> {
     const { side, ...last } = steps.at(-1)!;
     const other: AutoMovieMotionWalk.IPlace = [...steps].reverse().find((step) => step.side !== side) ?? {};
     const mean = (of: keyof AutoMovieMotionWalk.IPlace): number => ((last[of] ?? 0) + (other[of] ?? 0)) / 2;
@@ -60,15 +75,15 @@ export namespace walkSteps {
   }
 
   /** Further steps, counted from where the first ones ended and along the same axes. The feet go on in turn. */
-  export function then(steps: readonly AutoMovieMotionWalk.IStep[], more: readonly AutoMovieMotionWalk.IStep[]): readonly AutoMovieMotionWalk.IStep[] {
+  export function then(steps: readonly IStep[], more: readonly IStep[]): readonly IStep[] {
     const { x = 0, y = 0, z = 0, turn = 0, side } = steps.at(-1)!;
-    return [...steps, ...more.map((step, index): AutoMovieMotionWalk.IStep => ({
+    return [...steps, ...more.map((step, index): IStep => ({
       ...step, x: x + (step.x ?? 0), y: y + (step.y ?? 0), z: z + (step.z ?? 0), turn: turn + (step.turn ?? 0), side: (index % 2 === 0) === (side === "left") ? "right" : "left",
     }))];
   }
 
   /** Even steps along stated legs, with stated steps on the spot at corners or at the end. */
-  export function along({ legs, first = "right", faces, ends: endTurn, closes = false }: IWay): readonly AutoMovieMotionWalk.IStep[] {
+  export function along({ legs, first = "right", faces, ends: endTurn, closes = false }: IWay): readonly IStep[] {
     let here: Required<Omit<AutoMovieMotionWalk.IPlace, "y">> = { x: 0, z: 0, turn: 0 };
     const all: Required<Omit<AutoMovieMotionWalk.IPlace, "y">>[] = [];
     for (let legIndex = 0; legIndex < legs.length; ++legIndex) {
@@ -96,7 +111,7 @@ export namespace walkSteps {
   }
 
   /** Stated steps on the spot through `degrees`, and one that closes. */
-  export function turns(degrees: number, count: number, first: AutoMovieBodySide = degrees < 0 ? "right" : "left"): readonly AutoMovieMotionWalk.IStep[] {
+  export function turns(degrees: number, count: number, first: AutoMovieBodySide = degrees < 0 ? "right" : "left"): readonly IStep[] {
     if (count <= 0) return [];
     const each = Array.from({ length: count }, (_, index) => ({ x: 0, z: 0, turn: (degrees * (index + 1)) / count }));
     return [...each, each.at(-1)!].map((place, index) => ({ ...place, side: (index % 2 === 0) === (first === "left") ? "left" : "right" }));

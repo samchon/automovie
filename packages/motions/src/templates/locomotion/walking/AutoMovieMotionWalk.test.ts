@@ -3,6 +3,7 @@ import { beforeAll, describe, test } from "vitest";
 
 import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { GROUND } from "../../../internal/test/staging/GROUND";
@@ -22,6 +23,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
@@ -406,6 +408,24 @@ describe("walking from a stated pose", () => {
     assert.ok(played.frame("bag", "middle", land3).position.z > 0.5, "carried bag travels with walker");
     const join: number = played.second("walks/land1");
     assertNear(distanceOf(played.frame("a", null, join, "left").position, played.frame("a", null, join).position), 0, "walk join continuity", 0.005);
+  });
+
+  test("the pace of a walk comes from the manner of whoever walks", (): void => {
+    const seconds = { type: "table", by: "haste", rows: [{ at: 0, value: 0.8 }, { at: 1, value: 0.6 }] } as const;
+    const landings = [0, 1].map((haste) => {
+      const { played } = drawActs({
+        bodies: [GROUND, body],
+        statements: [
+          AutoMovieMotionWalk.walk({ id: "walks", from: STAGE_START, body: "a", by: "leg", seconds, ...DEFAULTS, steps: [{ side: "left", z: 0.4 }, { side: "right", z: 0.4 }] }),
+          AutoMovieMotionVariation.manner({ id: "haste", body: "a", during: during(STAGE_START, null), of: ["walks"], values: [{ name: "haste", value: haste }] }),
+        ],
+      });
+      return ["off1", "land1", "off2", "land2"].map((name) => played.second(`walks/${name}`));
+    });
+    // Both stand for 0.3 s and load for 0.35 s. A foot then swings for 0.78 of a step, and both bear for 0.22 of it.
+    for (const [index, step] of [0.8, 0.6].entries())
+      for (const [at, second] of [0.65, 0.65 + 0.78 * step, 0.65 + step, 0.65 + 1.78 * step].entries())
+        assertNear(landings[index]![at]!, second, `moment ${at} of a step of ${step} s`);
   });
 
   test("a walk from its stated rests reaches the marks and keeps both feet on them", (): void => {

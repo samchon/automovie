@@ -1,6 +1,7 @@
 import type {
   AutoMovieBodySide,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { UP } from "../../../internal/statement/UP";
@@ -64,8 +65,11 @@ export namespace AutoMovieMotionJump {
     readonly absorbs: AutoMovieMotionWhen;
     readonly stands: AutoMovieMotionWhen;
 
-    /** Seconds in the air, which say how high it goes, and legs that it goes ahead. */
-    readonly flight: number;
+    /**
+     * Seconds in the air, which say how high it goes, and legs that it goes ahead. Both halves of the
+     * flight take them, so a drawn number is drawn once `per: "body"`.
+     */
+    readonly flight: IAutoMovieStagingNumber;
     readonly ahead?: number;
 
     /** Whole turns in the air to the left, negative to the right. None when absent. */
