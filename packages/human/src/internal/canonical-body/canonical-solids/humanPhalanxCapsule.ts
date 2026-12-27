@@ -17,7 +17,8 @@ export function humanPhalanxCapsule(
 ): IAutoMoviePhysicalShapeCapsule {
   const axis: IAutoMovieVector3 = V.subtract(end, from);
   const span: number = V.length(axis);
-  if (!(span > 0 && span < Infinity && radius > 0 && radius < Infinity))
+  // Detects arithmetic overflow in the distance between the joint centres.
+  if (span === 0 || span === Infinity || radius <= 0)
     throw new RangeError("A phalanx needs distinct centres and a positive measured radius.");
   const length: number = tip ? span - Math.min(radius, span) : span;
   const halfLength: number = length / 2;

@@ -36,7 +36,7 @@ export function palmSupport(
     const a = indices[i]!;
     const b = indices[i % 3 === 2 ? i - 2 : i + 1]!;
     // Every edge occurs in both directions on the closed hand.
-    if (!(levels[a]! <= 0 && levels[b]! > 0)) continue;
+    if (levels[a]! > 0 || levels[b]! <= 0) continue;
     const start = points[a]!;
     const end = points[b]!;
     const edge = V.normalize(V.subtract(end, start));
