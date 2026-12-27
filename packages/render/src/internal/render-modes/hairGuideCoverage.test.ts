@@ -100,7 +100,10 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
     map.dispose();
     alphaMap.dispose();
   });
+}
 
+// The three ways to a pass: a slot of a palette, a shader of its own, the semantic mask.
+for (const mode of ["mask", "depth", "semantic"] as const)
   test(`a failed second ${mode} slot restores the entire scene`, (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const background: THREE.Color = new THREE.Color(0x245999);
@@ -122,7 +125,6 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
     last.geometry.dispose();
     for (const material of [prior, ...original].flat()) material.dispose();
   });
-}
 
 test("a palette shares equal hair bindings and isolates different ones", (): void => {
   const scene: THREE.Scene = new THREE.Scene();

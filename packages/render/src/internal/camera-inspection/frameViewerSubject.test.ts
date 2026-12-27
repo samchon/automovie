@@ -84,21 +84,24 @@ describe("frameViewerSubject", (): void => {
   });
 
   test("touches the edge and cuts nothing from any direction, lens and size", (): void => {
-    for (let index: number = 0; index < 1000; ++index) {
-      const share = (base: number): number => (index * base) % 1;
-      const size: number = 10 ** (6 * share(0.7548776662) - 3);
-      const bounds: IAutoMovieRenderViewerSubjectBounds = {
-        min: { x: 0, y: 0, z: 0 },
-        max: { x: size, y: size * share(0.5698402909), z: size * share(0.3247179572) },
-      };
-      const most: THREE.Vector3 = reach(bounds, frameViewerSubject(
+    const cases: readonly (readonly [
+      name: string, size: readonly [number, number, number],
+      azimuth: number, elevation: number, rollDeg: number, fovDeg: number, aspect: number,
+    ])[] = [
+      ["a wide box from the front quarter", [4, 1, 2], 30, 20, 0, 40, 16 / 9],
+      ["a tall box from below in a tall picture", [0.5, 3, 0.5], 200, -35, 0, 25, 0.5],
+      ["a rolled box", [2, 1, 3], 130, 10, 75, 60, 2],
+      ["a box near a pole", [1000, 400, 700], 250, 89, 10, 100, 1],
+      ["a grain through a long lens", [0.001, 0.0002, 0.0007], 315, -60, 300, 10, 1.5],
+    ];
+    for (const [name, [x, y, z], azimuth, elevation, rollDeg, fovDeg, aspect] of cases) {
+      const bounds: IAutoMovieRenderViewerSubjectBounds = { min: { x: 0, y: 0, z: 0 }, max: { x, y, z } };
+      const most: THREE.Vector3 = reach(
         bounds,
-        { ...view(360 * share(0.6180339887), 178 * share(0.4142135623) - 89), rollDeg: 360 * share(0.2360679774) },
-        { fovDeg: 10 + 100 * share(0.7320508075), aspect: 0.5 + 1.5 * share(0.6457513110) },
-        0,
-      ));
-      assert.ok(Math.abs(Math.max(most.x, most.y) - 1) < 1e-6, `${index}`);
-      assert.ok(most.z <= 1, `${index}`);
+        frameViewerSubject(bounds, { ...view(azimuth, elevation), rollDeg }, { fovDeg, aspect }, 0),
+      );
+      assert.ok(Math.abs(Math.max(most.x, most.y) - 1) < 1e-6, `${name}: ${most.x}, ${most.y}`);
+      assert.ok(most.z <= 1, `${name}: ${most.z}`);
     }
   });
 

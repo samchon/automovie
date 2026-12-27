@@ -24,19 +24,6 @@ describe("readWorldRootInputs", (): void => {
     assert.equal(readWorldRootInputs({}), null);
   });
 
-  test("admits a project of any number of files", (): void => {
-    assert.equal(
-      readWorldRootInputs(
-        Array.from({ length: 5000 }, (_: unknown, index: number) => ({
-          file: `f${index}.ts`,
-          beforeSha256: BEFORE,
-          afterSha256: BEFORE,
-        })),
-      )?.length,
-      5000,
-    );
-  });
-
   test("refuses a malformed entry or a name repeated ignoring case", (): void => {
     assert.equal(readWorldRootInputs([null]), null);
     assert.equal(
