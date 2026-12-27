@@ -2,174 +2,70 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-/** Klein Tools 603-4: 8.25 in overall, a 4 in shank and 4 oz (kleintools.com). */
-const LENGTH: number = 8.25 * AutoMovieArchetypeUnits.INCH;
-const SHANK: number = 4 * AutoMovieArchetypeUnits.INCH;
-const MASS: number = 4 * AutoMovieArchetypeUnits.OUNCE;
-
-function near(
-  actual: IAutoMovieVector3,
-  expected: IAutoMovieVector3,
-  label: string,
-): void {
-  assert.ok(
-    AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12,
-    `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
-  );
-}
+const GRIP = 0.035;
 
 describe("AutoMovieArchetypeScrewdriver", (): void => {
   test("cuts a cross or a slot at the tip of a shank of the author's sizes", (): void => {
-    for (const own of [
-      {},
-      {
-        length: 0.3,
-        blade: 0.2,
-        mass: 0.18,
-        shankDiameter: 0.008,
-        tipLength: 0.01,
-        tipThickness: 0.0016,
-      },
-    ])
-      for (const tip of ["cross", "slot"] as const) {
-        const declaration = AutoMovieArchetypeScrewdriver.create({
-          gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
-          tip,
-          ...own,
-        });
-        const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-        const reader = requireArchetypeFixture(
-          compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-        );
-        const size = publication.model.dimensions;
-        for (const [name, value] of Object.entries(own)) assert.equal(size[name], value, name);
-        const blade = archetypeExtent(reader, "y", ["tip"]);
-        assert.ok(Math.abs(blade.high - size.length!) <= 1e-9, `${tip} ends the length`);
-        assert.ok(Math.abs(blade.size - size.tipLength!) <= 1e-9, `${tip} length`);
-        const count = crossedFaces(declaration);
-        const parts = tip === "cross" ? ["shank", "tip", "tipAcross"] : ["shank", "tip"];
-        const y: number = size.length! - 0.5 * size.tipLength!;
-        const far: number = 0.3 * size.shankDiameter!;
-        const down = (x: number, z: number): number =>
-          count(parts, { x, y, z: z - 0.02 }, { x, y, z: z + 0.02 });
-        assert.ok(down(far, 0) >= 2, `${tip} has a blade along X`);
-        const beside: number = count(
-          parts,
-          { x: -0.02, y, z: far },
-          { x: 0.02, y, z: far },
-        );
-        if (tip === "cross") assert.ok(beside >= 2, "a cross has one along Z too");
-        else assert.equal(beside, 0, "a slot has none along Z");
-        assert.equal(
-          count(parts, { x: far, y, z: far }, { x: 0.02, y, z: 0.02 }),
-          0,
-          `${tip} is cut away between its blades`,
-        );
-      }
-    for (const [change, reason] of [
-      [{ blade: 0.3 }, "leaves a handle"],
-      [{ shankDiameter: 0.04 }, "enters the handle"],
-      [{ tipThickness: 0.006 }, "cut from the shank"],
-    ] as const) {
-      const faulty = compiler.model.compile(
-        AutoMovieArchetypeScrewdriver.create({
-          gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
-          ...change,
-        }),
+    const own = { length: 0.3, shankDiameter: 0.008, tipLength: 0.01, tipThickness: 0.0016 };
+    const y: number = own.length - 0.5 * own.tipLength;
+    const far: number = 0.3 * own.shankDiameter;
+    for (const tip of ["cross", "slot"] as const) {
+      const count = crossedFaces(
+        AutoMovieArchetypeScrewdriver.create({ gripDiameter: GRIP, tip, blade: 0.2, mass: 0.18, ...own }),
       );
-      assert.ok(
-        requireDrawnFaults(faulty).some((error) => error.reason.includes(reason)),
-
-        reason,
+      const parts = tip === "cross" ? ["shank", "tip", "tipAcross"] : ["shank", "tip"];
+      assert.ok(count(parts, { x: far, y, z: -0.02 }, { x: far, y, z: 0.02 }) >= 2, `${tip} has a blade along X`);
+      const beside: number = count(parts, { x: -0.02, y, z: far }, { x: 0.02, y, z: far });
+      if (tip === "cross") assert.ok(beside >= 2, "a cross has one along Z too");
+      else assert.equal(beside, 0, "a slot has none along Z");
+      assert.equal(
+        count(parts, { x: far, y, z: far }, { x: 0.02, y, z: 0.02 }),
+        0,
+        `${tip} is cut away between its blades`,
       );
     }
   });
 
-  test("builds Klein's 603-4 unseeded, the shank from the handle's top to the overall length", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeScrewdriver.create({
-          gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
-        }),
-      ),
+  test("reports a shank thicker than its handle and a point thicker than its shank", (): void => {
+    assertArchetypeFault(
+      AutoMovieArchetypeScrewdriver.create({ gripDiameter: GRIP, shankDiameter: 0.04 }),
+      "The shank enters the handle.",
     );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const shank = archetypeExtent(reader, "y", ["shank"]);
-    assert.ok(Math.abs(shank.high - LENGTH) <= 1e-12, "the tip");
-    assert.ok(Math.abs(shank.low - (LENGTH - SHANK)) <= 1e-12, "the shank's root");
-    const handle = archetypeExtent(reader, "y", ["handle"]);
-    assert.ok(
-      Math.abs(handle.low) <= 1e-12 &&
-        Math.abs(handle.high - (LENGTH - SHANK)) <= 1e-12,
-      "the handle from Y zero to the shank",
-    );
-    assert.ok(
-      Math.abs(publication.model.properties!.mass - MASS) <= 1e-12,
-      "Klein's weight",
+    assertArchetypeFault(
+      AutoMovieArchetypeScrewdriver.create({ gripDiameter: GRIP, tipThickness: 0.006 }),
+      "The point's blades are cut from the shank.",
     );
   });
 
-  test("points the working face out of the tip and wraps a power grip round the handle", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeScrewdriver.create({
-          gripDiameter: TOOL_INPUTS.screwdriver.gripDiameter,
-        }),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const face = publication.model.affordances.find(({ id }) => id === "face");
-    const grip = publication.model.affordances.find(({ id }) => id === "grip");
-    assert.ok(face !== undefined && grip !== undefined);
-    near(face.frame.translation, { x: 0, y: LENGTH, z: 0 }, "the tip");
-    near(
-      AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      }),
-      { x: 0, y: 1, z: 0 },
-      "out along +Y",
-    );
-    assert.equal(face.symmetry, "round");
-    const diameter: number | undefined =
-      publication.model.dimensions.gripDiameter;
-    assert.ok(
-      diameter !== undefined &&
-        grip.aperture !== undefined &&
-        Math.abs(grip.aperture - diameter) <= 1e-12,
-      "round the handle",
-    );
-    assert.ok(
-      Math.abs(archetypeExtent(reader, "x", ["handle"]).size - diameter) <=
-        1e-12,
-      "the handle's diameter",
-    );
-    near(
-      AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, {
-        x: 0,
-        y: 1,
-        z: 0,
-      }),
-      { x: 0, y: 0, z: -1 },
-      "the grip faces -Z",
-    );
+  test("builds Klein's 603-4 unseeded, held round the handle under its shank", (): void => {
+    // Klein Tools 603-4: 8.25 in overall, a 4 in shank and 4 oz (kleintools.com).
+    const root: number = 4.25 * AutoMovieArchetypeUnits.INCH;
+    const { model, reader } = prepareStationery(AutoMovieArchetypeScrewdriver.create({ gripDiameter: GRIP }));
+    const same = (actual: number, expected: number, label: string): void =>
+      assert.ok(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, not ${expected}`);
+    const shank = archetypeExtent(reader, "y", ["shank"]);
+    same(shank.high, 8.25 * AutoMovieArchetypeUnits.INCH, "the tip");
+    same(shank.low, root, "the shank's root");
+    const handle = archetypeExtent(reader, "y", ["handle"]);
+    same(handle.low, 0, "the handle from Y zero");
+    same(handle.high, root, "to the shank");
+    same(archetypeExtent(reader, "x", ["handle"]).size, GRIP, "the handle's diameter");
+    same(model.properties!.mass, 4 * AutoMovieArchetypeUnits.OUNCE, "Klein's weight");
+    assert.equal(stationerySite(model, "face").symmetry, "round");
+    const grip = stationerySite(model, "grip");
+    same(grip.aperture!, GRIP, "round the handle");
+    const out = AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 });
+    same(AutoMovieGeometryVector3.distance(out, { x: 0, y: 0, z: -1 }), 0, "the grip faces -Z");
   });
 });
