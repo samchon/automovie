@@ -100,14 +100,16 @@ export function setTimes(props: ILegRead & {
     ...props.passes,
     tell: (finding) => told.push(finding),
   };
+  const pending = openMoments(staging);
+  const keys = leg === undefined ? [] : momentKeys(staging);
   const open = {
-    ...openMoments(staging),
-    ...(leg === undefined ? {} : passedTimes(staging, leg)),
+    ...pending,
+    ...(leg === undefined ? {} : passedTimes(staging, leg, keys, pending.events)),
   };
   const declared: number = staging.durations.length;
   const begin: number = leg === undefined || leg.by === null
     ? 0
-    : momentKeys(staging).indexOf(leg.by);
+    : keys.indexOf(leg.by);
   const found: readonly IAskedDuration[] = listFound(state);
   // A leg is named by what began it, never by its second, so an event that comes a little later keeps its records.
   const unit: string = leg === undefined || leg.by === null

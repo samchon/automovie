@@ -1,60 +1,61 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingRelation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
-import { settleMoments } from "../schedule-setting/settleMoments";
-import { acceptStaged } from "../test/acceptStaged";
-import { readStaged } from "../test/readStaged";
-import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
-import { atMoment } from "../test/trial/atMoment";
-import { createRowRig } from "../test/trial/createRowRig";
-import { momentAt } from "../test/trial/momentAt";
-import { onBody } from "../test/trial/onBody";
-import { placeBody } from "../test/trial/placeBody";
-import { spanOf } from "../test/trial/spanOf";
-import { timeStaging } from "../test/trial/timeStaging";
+import { stateBodies } from "../test/stateBodies";
 import { bindPhases } from "./bindPhases";
+import { cutPhases } from "./cutPhases";
 
-/** A thing that one body holds from the first second on, with a share of its load. */
-function createStaging(share: number): IAutoMovieResolvedStaging {
-  const holds: IAutoMovieStagingRelation = {
-    type: "relation", id: "holds", meet: "frames", during: spanOf(atMoment("takes"), atMoment("end")),
-    a: onBody("arm"), b: onBody("thing"), hold: {}, load: { type: "share", share },
-  };
-  return acceptStaged(readStaged({
-    ...TRIAL_SETTING, id: "holds", end: atMoment("end"),
-    bodies: ["arm", "thing"].map((id) => placeBody(id, createRowRig(id, []), {}, id === "arm")),
-    statements: [momentAt("begin", 0), momentAt("takes", 1), momentAt("end", 3), holds],
-  }));
-}
-
-/** The second of each moment, as the times of the staging give them. */
-function timeSeconds({ staging }: IAutoMovieResolvedStaging): Float64Array {
-  return timeStaging(staging).schedule.seconds;
-}
-
-test("equal seconds of equal statements are cut once, and whatever changes one of both is cut again", (): void => {
-  const staging = createStaging(1);
-  const seconds: Float64Array = timeSeconds(staging);
-  let count: number = 0;
+test("equal settings reuse even a failed phase cut and a new second runs every check", (): void => {
+  const { staging, seconds } = stateBodies({ bodies: [], statements: [], instants: { start: 0, middle: 0.5, last: 1 } });
+  let cuts = 0;
   const cut = bindPhases((props) => {
-    ++count;
-    return AutoMovieKinematicsPhaseCut.cut(props);
+    ++cuts;
+    return cutPhases(props);
   });
-  // Each setting of the times writes its staging and its seconds anew.
-  const ask = (of: IAutoMovieResolvedStaging, at: Float64Array) =>
-    cut({ staging: settleMoments(of, at, () => true), seconds: at.slice(), missed: [] });
-  const first = ask(staging, seconds);
-  assert.equal(ask(staging, seconds), first);
-  assert.equal(count, 1);
-  const later: Float64Array = seconds.map((second) => (second === 1 ? 2 : second));
-  assert.notDeepEqual(ask(staging, later).value.phases, first.value.phases);
-  assert.equal(count, 2);
-  // Only the last cut is kept, and it equals the first one.
-  assert.deepEqual(ask(staging, seconds), first);
-  assert.equal(count, 3);
-  const { statements } = staging;
-  ask({ ...staging, statements: statements.map((one) => (one.statement.type === "relation" ? { ...one, to: one.from } : one)) }, seconds);
-  assert.equal(count, 4);
+  const first = cut({ staging, seconds, missed: [] });
+  assert.ok(first.success);
+  const copy = { ...staging, statements: staging.statements.map((one) => ({ ...one, cuts: one.cuts.slice(), moments: one.moments.slice() })) };
+  assert.equal(cut({ staging: copy, seconds: seconds.slice(), missed: [] }), first);
+  assert.equal(cuts, 1);
+  const signed = seconds.slice();
+  signed[0] = -0;
+  cut({ staging, seconds: signed, missed: [] });
+  assert.equal(cuts, 2);
+  const outside = seconds.map((one) => one === 0.5 ? -1 : one);
+  const bad = cut({ staging, seconds: outside, missed: [] });
+  assert.equal(bad.success, false);
+  assert.equal(cut({ staging: copy, seconds: outside.slice(), missed: [] }), bad);
+  assert.equal(cuts, 3);
+  assert.deepEqual(cut({ staging, seconds, missed: [] }), first);
+  assert.equal(cuts, 4);
+});
+
+test("an unused next pass, its address and a changed time in the same buffer decide the cut", (): void => {
+  const { staging, seconds } = stateBodies({ bodies: [], statements: [] });
+  const times = Float64Array.of(...seconds, 2);
+  const moment = staging.moments.at(-1)!;
+  const props = (name: string, side: "begin" | "at") => ({
+    staging: { ...staging, moments: [
+      ...staging.moments, { ...moment, side, statement: { path: [name], passes: [] } },
+    ] },
+    seconds: times, missed: [],
+  });
+  const cut = bindPhases(cutPhases);
+  const next = props("next", "begin");
+  const extra = props("next", "at");
+  const renamed = props("another", "at");
+  assert.ok(cut(next).success);
+  for (const one of [extra, renamed]) {
+    const result = cut(one);
+    assert.deepEqual(result, cutPhases(one));
+    assert.equal(result.success, false);
+    assert.ok(result.errors[0]!.reason.includes(one.staging.moments.at(-1)!.statement!.path[0]!));
+    assert.equal(cut(one), result);
+  }
+  times[times.length - 1] = 0.5;
+  const moved = cut(renamed);
+  assert.ok(moved.success);
+  assert.deepEqual(moved, cutPhases(renamed));
+  times[times.length - 1] = 2;
+  assert.deepEqual(cut(renamed), cutPhases(renamed));
 });

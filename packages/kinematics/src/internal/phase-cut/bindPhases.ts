@@ -16,8 +16,10 @@ type Cut = typeof AutoMovieKinematicsPhaseCut.cut;
 export function bindPhases(cut: Cut): Cut {
   let known: { readonly props: AutoMovieKinematicsPhaseCut.IProps; readonly answer: ReturnType<Cut> } | null = null;
   return (props) => {
+    // A caller can set another time in the same numeric buffer. The answer
+    // holds joined seconds, so it cannot double as the original input.
     if (known === null || !isSame(known.props, props))
-      known = { props, answer: cut(props) };
+      known = { props: { ...props, seconds: props.seconds.slice() }, answer: cut(props) };
     return known.answer;
   };
 }
@@ -30,6 +32,7 @@ function isSame(
   return before.staging === after.staging &&
     isEach(one.seconds, other.seconds, isOne) &&
     isEach(one.missed, other.missed, isAlike) &&
+    isEach(before.moments, after.moments, isAlike) &&
     isEach(before.bodies, after.bodies, isAlike) &&
     isEach(before.statements, after.statements, isStated);
 }
@@ -46,7 +49,7 @@ function isEach<Value>(
 }
 
 function isOne(one: unknown, other: unknown): boolean {
-  return one === other;
+  return Object.is(one, other);
 }
 
 /** Whether two records hold the same values. */
@@ -55,7 +58,7 @@ function isAlike(one: object, other: object): boolean {
   const [before, after]: readonly [object, object] = [one, other];
   const names: readonly string[] = Object.keys(before);
   return names.length === Object.keys(after).length &&
-    names.every((name): boolean => before[name as keyof object] === after[name as keyof object]);
+    names.every((name): boolean => Object.hasOwn(after, name) && Object.is(before[name as keyof object], after[name as keyof object]));
 }
 
 /** Whether two statements say the same from and to the same moments. Only the cuts are written anew. */

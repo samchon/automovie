@@ -11,11 +11,12 @@ export function orderSeconds({ second, seconds }: IClock): IClock {
   ) => one < Infinity).sort(
     (a, b) => a - b,
   );
-  const now: number = all.indexOf(second);
+  const rank = new Map(all.map((value, index) => [value, index]));
+  const now: number = rank.get(second) ?? -1;
   return {
     second: 0,
     seconds: seconds.map((one) => (one < Infinity
-      ? all.indexOf(one) - now
+      ? rank.get(one)! - now
       : one)),
   };
 }
