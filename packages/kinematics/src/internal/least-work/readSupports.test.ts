@@ -197,6 +197,41 @@ test("a thing without joints is moved from outside and only has to lie on what b
   assert.equal(missing(jointed, -0.2, 8).length, 1);
 });
 
+test("a platform with a jointed load needs friction for the whole group in either body order", (): void => {
+  const [floor, load] = partedLoad().staging.bodies.map(({ rig }) => rig.rig);
+  const platform: IAutoMovieRig = {
+    ...load!, id: "platform", joints: [], links: [load!.links[0]!],
+    sites: [load!.sites![0]!, { ...floor!.sites![0]!, id: "top" }],
+  };
+  const contact: IAutoMovieStagingRelation = {
+    ...seat, during: spanOf(atMoment("start")), hold: { x: { type: "open" }, z: { type: "open" } },
+  };
+  for (const reversed of [false, true])
+    for (const acceleration of [0, 8]) {
+      const carried: playStated.IBody[] = [platform, load!].map((rig, index) => ({
+        id: index ? "load" : "platform", rig, place: [[-0.2, 0, acceleration / 2], 0, 0],
+      }));
+      const { staging, schedule, motion } = playStated({
+        end: 0.2,
+        bodies: [{ id: "floor", rig: floor!, fixed: true }, ...(reversed ? carried.reverse() : carried)],
+        statements: [
+          { ...contact, b: onBody("platform", "face") },
+          { ...contact, id: "onTop", a: onBody("platform", "top"), b: onBody("load", "face") },
+        ],
+      });
+      const input: Checking.IProps = {
+        staging, schedule, pieces: viewPieces(staging, motion),
+        reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+        clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
+      };
+      const answers = acceptStaged(readSupports(input, keepAnswers(input), prepareHeldReads(input)));
+      const group = answers.filter(({ asked }) => asked?.name.endsWith("/1,2"));
+      assert.equal(group.length, 1);
+      assert.deepEqual(group[0]!.untested, []);
+      assert.deepEqual(group[0]!.violations.map(({ remains }) => remains.value), acceleration ? [-Infinity] : []);
+    }
+});
+
 test("where no force would do the friction is named with what is asked of it, and without weight nothing is asked", (): void => {
   const jointed: IAutoMovieRig = partedLoad().staging.bodies[1]!.rig.rig;
   const [miss, ...rest] = misses(jointed, -0.2, 8);

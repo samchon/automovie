@@ -290,7 +290,9 @@ function testGroup(
         contacts: contacts.value,
         applied,
         tolerance: RESOLUTION * near,
-        moved: applied.length === 0 && !rig.links.some(({ count }): boolean => count > 0),
+        moved: applied.length === 0 && bodies.every((body) =>
+          staging.bodies[body]!.rig.links.every(({ count }) => count === 0),
+        ),
       })
     : contacts;
   if (!reader.success)
