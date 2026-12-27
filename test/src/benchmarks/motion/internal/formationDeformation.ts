@@ -7,6 +7,7 @@ import type * as Render from "@automovie/render";
 import assert from "node:assert/strict";
 import type * as THREE from "three";
 
+import type { ITiming } from "./ITiming.ts";
 import { digest } from "./digest.ts";
 import { measure } from "./measure.ts";
 import { measureFrames } from "./measureFrames.ts";
@@ -41,10 +42,22 @@ export function formationDeformation(
     copy.model.object.traverse((node) => {
       if (isSkin(node)) skins.push(node);
     });
-    assert.equal(skins.length, 1);
-    const mesh = skins[0]!;
+    // Only the second triangle contains the lifted corner. The renderer
+    // splits it off, retaining the shared edge in both local vertex tables.
+    assert.equal(skins.length, 2);
+    const fixed = skins[0]!;
+    const mesh = skins[1]!;
+    assert.equal(mesh.parent, fixed);
+    assert.equal(mesh.skeleton, fixed.skeleton);
+    assert.equal(mesh.morphTargetDictionary?.lift, 0);
     const paint = copy.model.materials?.get("paint")?.drawn[0];
     assert.ok(paint);
+    assert.equal(fixed.material, paint);
+    assert.equal(mesh.material, paint);
+    assert.deepEqual(Array.from(fixed.geometry.getAttribute("position").array),
+      [-1, 1, 0, 1, 1, 0, -1, 2, 0]);
+    assert.deepEqual(Array.from(mesh.geometry.getAttribute("position").array),
+      [1, 1, 0, -1, 2, 0, 1, 2, 0]);
     const corner = new source.three.Vector3();
     const edit = (coordinate: IAutoMovieRigCoordinate, scale: number) =>
       (value: number): void => {
@@ -52,22 +65,32 @@ export function formationDeformation(
         if (faults.length) throw new Error(JSON.stringify(faults));
         copy.model.object.updateMatrixWorld(true);
         mesh.skeleton.update();
+        fixed.computeBoundingSphere();
         mesh.computeBoundingSphere();
-        mesh.getVertexPosition(3, corner);
+        mesh.getVertexPosition(2, corner);
       };
     const rotate = edit({ of: "hinge", axis: "pitch" }, 90);
     const raise = edit({ of: "lift" }, 1);
     const fade = edit({ of: "fade" }, 1);
     const pose = () => {
       assert.ok(mesh.boundingSphere!.containsPoint(corner));
+      const edge = [0, 1].map((index) => {
+        const point = mesh.getVertexPosition(index, new source.three.Vector3());
+        assert.deepEqual(fixed.getVertexPosition(index + 1, new source.three.Vector3()), point);
+        assert.ok(fixed.boundingSphere!.containsPoint(point));
+        assert.ok(mesh.boundingSphere!.containsPoint(point));
+        return point.toArray();
+      });
       return {
-        position: corner.toArray(), opacity: paint.opacity,
+        position: corner.toArray(), edge, opacity: paint.opacity,
         palette: digest(mesh.skeleton.boneMatrices),
         weights: mesh.morphTargetInfluences?.slice(),
       };
     };
     rotate(0);
     const rest = pose();
+    assert.deepEqual(rest.position, [1, 2, 0]);
+    assert.deepEqual(rest.edge, [[1, 1, 0], [-1, 2, 0]]);
     const changes = [rotate, raise, fade].map((change) => {
       change(1);
       const changed = pose();
@@ -83,6 +106,8 @@ export function formationDeformation(
     assert.notEqual(changes[0]!.palette, rest.palette);
     assert.equal(changes[1]!.palette, rest.palette);
     assert.deepEqual(changes[1]!.position, [1, 2, 0.25]);
+    assert.deepEqual(changes[1]!.edge, rest.edge);
+    assert.deepEqual(changes[1]!.weights, [1]);
     assert.deepEqual(changes[2]!, { ...rest, opacity: 0.5 });
     const samples = times.map((time) => time / times.at(-1)!);
     const sample = (place: (value: number) => void) => {
@@ -123,20 +148,20 @@ export function formationDeformation(
     }
   }
   let result: ReturnType<typeof play>;
-  let release: ReturnType<typeof measure<void>>;
+  let poseRelease: ITiming;
   try {
     result = play();
   } finally {
-    release = measure(() => {
+    poseRelease = measure(() => {
       try {
         copy.dispose();
       } finally {
         template.dispose();
       }
-    });
+    }).timing;
   }
   assert.equal(template.liveInstanceCount, 0);
-  return { ...result, poseRelease: release.timing };
+  return { ...result, poseRelease };
 }
 
 function isSkin(node: THREE.Object3D): node is THREE.SkinnedMesh {

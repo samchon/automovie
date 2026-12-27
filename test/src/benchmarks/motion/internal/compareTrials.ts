@@ -1,4 +1,5 @@
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { compareFormationControl } from "./compareFormationControl.ts";
 import { compareRows } from "./compareRows.ts";
 import { compareSessionControl } from "./compareSessionControl.ts";
 import type { groupCases } from "./groupCases.ts";
@@ -32,6 +33,8 @@ export function compareTrials(
             faults.push(at + " has no work record for the requested counts");
         } else if (row.work !== undefined)
           faults.push(at + " has unexpected work in an uninstrumented trial");
+        if (found.workload === "formations" && !controls && counted)
+          faults.push(at + " has no clean control for a counted formation");
         if (found.workload !== "sessions") continue;
         for (const problem of sessionMeasurements(row)) faults.push(at + ": " + problem);
         if (!controls && (counted || row.work !== undefined))
@@ -47,27 +50,31 @@ export function compareTrials(
   }
   if (controls)
     for (const [index, found] of cases.entries()) {
+      const formation = found.workload === "formations";
+      const label = formation ? "formation" : "session";
+      const compare = formation ? compareFormationControl : compareSessionControl;
       const reference = controls[index];
       const faults = issues[index]!;
       if (!reference) {
-        faults.push("missing clean session control");
+        faults.push("missing clean " + label + " control");
         continue;
       }
       for (const problem of reference.faults)
-        faults.push("clean session control: " + problem);
+        faults.push("clean " + label + " control: " + problem);
       for (const side of ["base", "head"] as const) {
         const clean = reference[side][0];
         if (reference[side].length !== 1 || !clean) {
-          faults.push(side + " requires one clean session control");
+          faults.push(side + " requires one clean " + label + " control");
           continue;
         }
-        for (const problem of sessionMeasurements(clean))
-          faults.push(side + " clean control: " + problem);
+        if (!formation)
+          for (const problem of sessionMeasurements(clean))
+            faults.push(side + " clean control: " + problem);
         for (const [i, row] of found[side].entries()) {
-          if (row.outcome !== "measured") continue;
+          if (row.outcome !== "measured" && !formation) continue;
           const at = `${side}, trial ${found.repeats[side][i]} against clean`;
           try {
-            for (const problem of compareSessionControl(clean, row))
+            for (const problem of compare(clean, row))
               faults.push(at + ": " + problem);
           } catch (error) {
             faults.push(at + ": " + String(error));
@@ -79,6 +86,12 @@ export function compareTrials(
   const verdicts = cases.map((found, index): compareRows.IVerdict => {
     const faults = issues[index]!;
     try {
+      const clean = controls?.[index];
+      if (found.workload === "formations" && clean) {
+        const reference = compareRows(workload, clean.base, clean.head, read);
+        for (const problem of reference.faults)
+          faults.push("clean formation control: " + problem);
+      }
       const verdict = compareRows(workload, found.base, found.head, read);
       faults.push(...verdict.faults);
       return { status: faults.length ? "fault" : verdict.status, faults };
@@ -102,6 +115,7 @@ export function compareTrials(
   });
 }
 
+/** The result of {@link compareTrials}. */
 export declare namespace compareTrials {
   /** Matched input rows with the evidence supporting their comparison. */
   export interface ICompared extends groupCases.ICase, summarizeTrials.ISummary {

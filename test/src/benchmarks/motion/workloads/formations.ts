@@ -7,6 +7,7 @@ import type * as THREE from "three";
 import type * as Attributes from "three/src/renderers/webgl/WebGLAttributes.js";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import type { ITiming } from "../internal/ITiming.ts";
 import { compareFormationWork } from "../internal/compareFormationWork.ts";
 import { digest } from "../internal/digest.ts";
 import { formationBindings } from "../internal/formationBindings.ts";
@@ -166,11 +167,11 @@ export const formations: IMotionWorkload<ISource> = {
       };
     }
     let result: ReturnType<typeof play>;
-    let release: ReturnType<typeof measure<void>>;
+    let release: ITiming;
     try {
       result = play();
     } finally {
-      release = measure(() => runtime.dispose());
+      release = measure(() => runtime.dispose()).timing;
     }
     record("placement");
     const { placementStats, ...placement } = result;
@@ -267,7 +268,7 @@ export const formations: IMotionWorkload<ISource> = {
       ? formationDeformation(source, camera, times, FPS, count)
       : undefined;
     record("controls");
-    report({ outcome: "measured", ...placement, ...(work && { work }), release: release.timing, ...delivered,
+    report({ outcome: "measured", ...placement, ...(work && { work }), release, ...delivered,
       placementMatrixCopies, observation, completeObserved: complete.timing,
       complete: net(complete.timing), delivery: net(delivery.timing), hostMatrixCopies: memory,
       expectedDeliveryHash: digest([0.5, 0.5, 0.75, DURATION].map((time) => expected.get(time))),

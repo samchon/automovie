@@ -14,8 +14,48 @@ export function compareFormationWork(base: IMotionRow, head: IMotionRow): string
   const stride = 16 * Float32Array.BYTES_PER_ELEMENT;
   const edits = 1 + Number(head.fps);
   const frames = 1 + Number(head.fps) * Number(head.duration);
-  const frameCount = (value: unknown) => (value as { frames?: number } | undefined)?.frames;
   for (const [side, row] of [["base", base], ["head", head]] as const) {
+    // A missing statistic on both sides cannot be detected by comparing
+    // the keys of the two rows. Check the full frame schedule separately.
+    const turn = row.input.variant === "turn";
+    const timing = (stage: string, playback: boolean): void => {
+      const record = row[stage] as Readonly<Record<string, number>> | undefined;
+      const name = side + "." + stage + ".";
+      const read = (field: string): number => {
+        const value = record?.[field];
+        if (value === undefined || !Number.isFinite(value) || value < 0) {
+          faults.push(name + field + " missing or invalid");
+          return NaN;
+        }
+        return value;
+      };
+      read("wallMs");
+      read("cpuMs");
+      if (!playback) return;
+      expect(name + "frames", record?.frames, frames);
+      expect(name + "budgetMs", record?.budgetMs, 1000 / Number(row.fps));
+      const missed = read("missedFrames");
+      if (!Number.isSafeInteger(missed) || missed > frames) faults.push(name + "missedFrames outside playback");
+      read("heapUsedBeforeBytes");
+      read("heapUsedAfterBytes");
+      let previous = 0;
+      for (const field of ["p50Ms", "p95Ms", "p99Ms", "maxMs"]) {
+        const current = read(field);
+        if (current < previous) faults.push(name + field + " out of order");
+        previous = current;
+      }
+    };
+    for (const stage of [
+      "preparation", "compile", "build", "first", "verify", "release",
+      "complete", "completeObserved", "observation", "delivery", "deliveredFirst", "deliveredEdit",
+      ...(turn ? ["posePreparation", "poseBuild", "poseRelease", "particleBuild"] : []),
+    ]) timing(stage, false);
+    for (const stage of [
+      "sample", "repeat", "deliveredRepeat", "deliveredSample",
+      ...(turn ? ["unchangedPose", "joint", "morph", "material", "particles"] : []),
+    ]) timing(stage, true);
+    expect(side + ".fps", row.fps, 60);
+    expect(side + ".duration", row.duration, 3);
     expect(side + ".initialBytes", row.initialBytes, slots * stride);
     expect(side + ".initialCalls", row.initialCalls, row.matrixBuffers);
     if (typeof row.expectedDeliveryHash !== "string" || !row.expectedDeliveryHash.length)
@@ -25,8 +65,6 @@ export function compareFormationWork(base: IMotionRow, head: IMotionRow): string
     expect(side + ".editVersions", row.editVersions, 1);
     expect(side + ".editedBytes", row.editedBytes, stride);
     expect(side + ".editedCalls", row.editedCalls, 1);
-    expect(side + ".deliveredRepeat.frames", frameCount(row.deliveredRepeat), frames);
-    expect(side + ".deliveredSample.frames", frameCount(row.deliveredSample), frames);
     for (const phase of ["placementMatrixCopies", "hostMatrixCopies"]) {
       const memory = row[phase] as Readonly<Record<string, number>> | undefined;
       const prefix = side + "." + phase;
@@ -39,24 +77,26 @@ export function compareFormationWork(base: IMotionRow, head: IMotionRow): string
     if (row.work) {
       // Both runs must exercise the real sites, even if the control
       // spends more work than the candidate on repeated samples.
+      const check = (name: string, wanted: number): void => {
+        const key = "formation." + name;
+        expect(side + "." + key, row.work?.[key], wanted);
+      };
       for (const phase of ["placement", "start"])
-        expect(side + "." + phase + ".initialMatrixWrites",
-          row.work["formation." + phase + ".initialMatrixWrites"], slots);
+        check(phase + ".initialMatrixWrites", slots);
       for (const [phase, samples] of Object.entries({
         start: 1, repeat: frames, edit: 1, playback: frames,
       }))
-        expect(side + "." + phase + ".slotSamples", row.work["formation." + phase + ".slotSamples"], samples);
+        check(phase + ".slotSamples", samples);
       // Initial frame, warm-up, playback, seven time points in four
       // orders, two holds, repeat setup, repeats and one changed edit.
-      expect(side + ".placement.slotSamples", row.work["formation.placement.slotSamples"],
-        1 + 12 + frames + 7 * 4 + 2 + 1 + frames + 1);
+      check("placement.slotSamples", 1 + 12 + frames + 7 * 4 + 2 + 1 + frames + 1);
     }
   }
   for (const key of ["heldVersions", "repeatVersions", "repeatedBytes", "repeatedCalls"])
     expect(key, head[key], 0);
   expect("playbackCalls", head.playbackCalls, edits);
   expect("playbackBytes", head.playbackBytes, edits * stride);
-  for (const key of ["batches", "drawCalls", "matrixBuffers", "editedTiers"])
+  for (const key of ["batches", "drawCalls", "matrixBuffers", "editedTiers", "materials", "images"])
     expect(key, head[key], base[key]);
   expect("counted control", base.work !== undefined, head.work !== undefined);
   if (head.work) {

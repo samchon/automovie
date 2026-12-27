@@ -2,6 +2,7 @@ import type { IMotionRow } from "./IMotionRow.ts";
 import type { IMotionWorkload } from "./IMotionWorkload.ts";
 import type { compareTrials } from "./internal/compareTrials.ts";
 import type { groupCases } from "./internal/groupCases.ts";
+import type { planInputs } from "./internal/planInputs.ts";
 import type { summarizeCpuProfile } from "./internal/summarizeCpuProfile.ts";
 import type { summarizeTrials } from "./internal/summarizeTrials.ts";
 
@@ -75,7 +76,7 @@ interface ISummary {
 // and the one that starts first changes from pair to pair.
 // `--profile` runs once more, apart from the timed trials.
 // `--cast-counts`, `--owner-counts` and `--count <name>` go to both versions, outside `--profile`.
-// A counted sessions comparison also runs one clean control per revision, outside the paired samples.
+// Counted sessions and formations each use one clean control per revision outside the paired samples.
 const runner: string = path.join(__dirname, "run.cts");
 const head: string = path.resolve(__dirname, "../../../..");
 
@@ -117,6 +118,7 @@ function stored(
 async function runTrial(
   version: IVersion,
   workload: string,
+  plans: readonly planInputs.IPlan[],
   options: readonly string[],
   repeat: number,
   brief?: (row: Readonly<Record<string, unknown>>) => object,
@@ -187,7 +189,13 @@ async function runTrial(
       const settings = {
         workload,
         revision: version.options.includes("--tree") ? version.revision : "working copy",
-        overlay: await expandOverlay(overlays),
+        // An unnamed request is encoded as null inside a JSON array.
+        inputs: plans.map(({ input, labels }) => ({
+          input, labels: labels.map((label) => label ?? null),
+        })),
+        overlay: await expandOverlay(workload === "reach"
+          ? [...overlays, "b6195a79fa1^:packages/compiler/src/internal/test/trial/"]
+          : overlays),
         counts: counted ? names : null,
         castCounts: options.includes("--cast-counts"),
         target: nodeTarget(path.join(head, "test")),
@@ -438,9 +446,9 @@ async function main(): Promise<void> {
       const counted = values["owner-counts"] || values["cast-counts"] || values.count.length !== 0;
       // Clean controls use the same versions, seed and input order in fresh
       // processes. They never contribute samples to either measured series.
-      const controls = name === "sessions" && counted
+      const controls = (name === "sessions" || name === "formations") && counted
         ? await Promise.all(versions.map((version) =>
-            runTrial(version, name, inputs, 1, brief, true)))
+            runTrial(version, name, plans, inputs, 1, brief, true)))
         : undefined;
       const references = controls && groupCases(name, plans, controls, 1);
       for (const control of controls ?? []) note(name + " clean", control);
@@ -451,7 +459,7 @@ async function main(): Promise<void> {
       for (let repeat: number = 1; repeat <= repeats; ++repeat)
         trials.push(...await Promise.all(
           (repeat % 2 === 1 ? versions : [...versions].reverse())
-            .map((version: IVersion): Promise<ITrial> => runTrial(version, name, options, repeat, brief)),
+            .map((version: IVersion): Promise<ITrial> => runTrial(version, name, plans, options, repeat, brief)),
         ));
       for (const trial of trials) note(name, trial);
       const failed = [...(controls ?? []), ...trials].some((trial) => trial.errors.length !== 0);
@@ -493,6 +501,7 @@ async function main(): Promise<void> {
         const trial: ITrial = await runTrial(
           versions[1],
           name,
+          plans,
           [...inputs, "--profile"],
           0,
         );

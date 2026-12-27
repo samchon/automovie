@@ -9,6 +9,12 @@ import { compareRows } from "./compareRows.ts";
 import { markFormations } from "./markFormations.ts";
 import { markWorkload } from "./markWorkload.ts";
 
+const stage = { wallMs: 1, cpuMs: 1 };
+const sample = {
+  ...stage, frames: 181, budgetMs: 1000 / 60, missedFrames: 0,
+  p50Ms: 0.001, p95Ms: 0.002, p99Ms: 0.003, maxMs: 0.01,
+  heapUsedBeforeBytes: 1024, heapUsedAfterBytes: 1060,
+};
 const row: IMotionRow = {
   workload: "formations", input: { count: "12", variant: "turn" },
   outcome: "measured", fps: 60, duration: 3, inputHash: "input", outputHash: "output",
@@ -16,7 +22,12 @@ const row: IMotionRow = {
   initialBytes: 768, initialCalls: 1, matrixBytes: 768, editedBytes: 64, editedCalls: 1,
   expectedDeliveryHash: "delivered", deliveryHash: "delivered",
   repeatVersions: 0, heldVersions: 0, editVersions: 1, repeatedBytes: 0, repeatedCalls: 0,
-  deliveredSample: { frames: 181 }, deliveredRepeat: { frames: 181 },
+  preparation: stage, compile: stage, build: stage, first: stage, verify: stage, release: stage,
+  observation: stage, completeObserved: stage, complete: stage, delivery: stage,
+  deliveredFirst: stage, deliveredEdit: stage, materials: 1, images: 0,
+  posePreparation: stage, poseBuild: stage, poseRelease: stage, particleBuild: stage,
+  sample, repeat: sample, deliveredSample: sample, deliveredRepeat: sample,
+  unchangedPose: sample, joint: sample, morph: sample, material: sample, particles: sample,
   playbackCalls: 61, playbackBytes: 3904,
   hostMatrixCopies: { allocated: 1, freed: 1, retained: 0, buffers: 0, peak: 768 },
   placementMatrixCopies: { allocated: 1, freed: 1, retained: 0, buffers: 0, peak: 768 },
@@ -64,10 +75,23 @@ test("the counted frame guard rejects repeated writes even when versions and has
     { repeatedBytes: 64 }, { editedCalls: 2 }, { editVersions: 0 },
     { deliveryHash: "wrong slot" }, { initialCalls: 2 },
     { placementMatrixCopies: { ...row.placementMatrixCopies as object, retained: 64 } },
-    { playbackBytes: 3903 }, { deliveredSample: { frames: 180 } },
+    { playbackBytes: 3903 }, { deliveredSample: { ...sample, frames: 180 } },
     { hostMatrixCopies: { ...row.hostMatrixCopies as object, retained: 768 } },
     { work: undefined },
   ]) assert.equal(judge(change).status, "fault");
+});
+
+test("the counted frame guard rejects the same missing measurement on both revisions", () => {
+  for (const [stageName, field] of [
+    ["delivery", "cpuMs"], ["release", "wallMs"], ["poseRelease", "wallMs"],
+    ["morph", "frames"], ["repeat", "missedFrames"], ["deliveredSample", "p99Ms"],
+    ["sample", "budgetMs"], ["particles", "heapUsedAfterBytes"],
+  ] as const) {
+    const changed = { ...row, [stageName]: { ...row[stageName] as object, [field]: undefined } };
+    const faults = compareFormationWork(changed, changed);
+    for (const side of ["base", "head"])
+      assert.ok(faults.some((fault) => fault.includes([side, stageName, field].join("."))));
+  }
 });
 
 test("formation counters refuse missing, repeated or already marked matrix writes", () => {

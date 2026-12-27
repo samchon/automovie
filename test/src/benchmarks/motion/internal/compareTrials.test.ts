@@ -157,6 +157,70 @@ test("session accounting checks the separate setup of a cold kinematics trial", 
   ));
 });
 
+test("formation controls check both deliveries before reporting any counted work", () => {
+  const plan = [{ input: { count: "12", variant: "step" }, labels: [undefined] }];
+  const phases = { exact: true, required: () => ["inputHash", "outputHash", "deliveryHash"] };
+  function pair(counted: boolean) {
+    return groupCases("formations", plan, (["base", "head"] as const).map((version) => ({
+      version,
+      repeat: 1,
+      rows: [{
+        workload: "formations",
+        input: plan[0]!.input,
+        outcome: "measured" as const,
+        inputHash: "scene",
+        outputHash: "matrices",
+        deliveryHash: "uploaded",
+        expectedDeliveryHash: "uploaded",
+        findings: [{ path: "slot", expected: "visible" }],
+        deliveredSample: {
+          frames: 181, budgetMs: 1000 / 60, missedFrames: counted ? 2 : 0,
+          wallMs: counted ? 100 : 12, cpuMs: counted ? 90 : 9,
+          heapUsedAfterBytes: counted ? 4000 : 1000,
+        },
+        // The earlier revision writes on repeat. Its own control must too.
+        repeatVersions: version === "base" ? 181 : 0,
+        hostMatrixCopies: { retained: 0, peak: 768 },
+        ...(counted && { work: { writes: version === "base" ? 182 : 1 } }),
+      }],
+    })), 1);
+  }
+  const check = (cases: groupCases.ICase[], controls?: groupCases.ICase[]) =>
+    compareTrials(phases, cases, controls, false, read, true)[0]!;
+  const counted = pair(true);
+  const clean = pair(false);
+  const ok = check(counted, clean);
+  assert.deepEqual(ok.verdict, { status: "equal", faults: [] });
+  assert.equal(ok.ratios["work.writes"]?.median, 1 / 182);
+  assert.equal(ok.columns["deliveredSample.missedFrames"], undefined);
+  assert.equal(ok.columns["deliveredSample.frames"]?.head?.median, 181);
+  assert.equal(compareTrials(phases, clean, undefined, false, read)[0]!
+    .columns["deliveredSample.missedFrames"]?.head?.median, 0);
+  assert.equal(check(counted).verdict.status, "fault");
+  assert.equal(check(counted, counted).verdict.status, "fault");
+  const lost = pair(true);
+  lost[0]!.base[0] = { ...lost[0]!.base[0]!, outcome: "unsupported" };
+  assert.equal(check(lost, clean).verdict.status, "fault");
+  const invalid = pair(false);
+  invalid[0]!.head[0] = { ...invalid[0]!.head[0]!, outputHash: undefined };
+  assert.ok(check(counted, invalid).verdict.faults.includes(
+    "clean formation control: a measured row has no outputHash",
+  ));
+  for (const [field, damaged] of Object.entries({
+    deliveryHash: "wrong", outputHash: "wrong", findings: [], repeatVersions: 3,
+    hostMatrixCopies: { retained: 64, peak: 768 },
+    deliveredSample: { frames: 180, budgetMs: 1000 / 60, wallMs: 12, cpuMs: 9 },
+  })) {
+    const corrupt = pair(true);
+    for (const side of ["base", "head"] as const)
+      corrupt[0]![side][0] = { ...corrupt[0]![side][0]!, [field]: damaged };
+    const result = check(corrupt, clean);
+    for (const side of ["base", "head"])
+      assert.ok(result.verdict.faults.includes(side + ", trial 1 against clean: " + field + " differs"));
+    assert.deepEqual(result.ratios, {});
+  }
+});
+
 test("requested frame counters cannot disappear from both revisions", () => {
   const cases = groupCases("formations", requests, [
     trial("base", 1, false), trial("head", 1, false),
