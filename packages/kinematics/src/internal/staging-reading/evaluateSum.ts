@@ -37,27 +37,28 @@ export function evaluateSum<QuantityT>(
     for (let t: number = 0; t < terms.length; ++t) {
       const term: IAutoMovieNumberSum.ITerm<QuantityT> = terms[t]!;
       const termPath: readonly (string | number)[] = [...path, "terms", t];
+      // A deferred term may work its value out at each reading.
+      const quantity: IAutoMovieNumberSum.ITerm<QuantityT>["value"] = term.value;
       let amount: number | null;
-      if (isExtremum(term.value)) {
-        const extremum = term.value;
+      if (isExtremum(quantity)) {
         const extremumPath: readonly (string | number)[] = [
           ...termPath,
           "value",
           "terms",
         ];
-        amount = scaled(extremum.terms[0]!, [...extremumPath, 0]);
+        amount = scaled(quantity.terms[0]!, [...extremumPath, 0]);
         if (amount === null) return null;
-        for (let e: number = 1; e < extremum.terms.length; ++e) {
-          const next: number | null = scaled(extremum.terms[e]!, [
+        for (let e: number = 1; e < quantity.terms.length; ++e) {
+          const next: number | null = scaled(quantity.terms[e]!, [
             ...extremumPath,
             e,
           ]);
           if (next === null) return null;
-          if (extremum.type === "least" ? next < amount : next > amount)
+          if (quantity.type === "least" ? next < amount : next > amount)
             amount = next;
         }
       } else {
-        amount = evaluate(term.value, [...termPath, "value"]);
+        amount = evaluate(quantity, [...termPath, "value"]);
         if (amount === null) return null;
       }
       const weighted: number | null = scale(amount, term.factor, [

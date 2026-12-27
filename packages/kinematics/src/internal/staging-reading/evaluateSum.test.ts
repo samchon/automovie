@@ -66,6 +66,31 @@ test("evaluates deferred terms, factors, extrema, by groups and wrapping in writ
   near(wrapped!, 180, 1e-12, "positive half-turn tie");
 });
 
+test("reads the value of each term once", (): void => {
+  const reads: number[] = [0, 0];
+  const counted = (
+    index: number,
+    value: IAutoMovieNumberSum.ITerm<number>["value"],
+  ): IAutoMovieNumberSum.ITerm<number> => ({
+    get value(): IAutoMovieNumberSum.ITerm<number>["value"] {
+      ++reads[index]!;
+      return value;
+    },
+  });
+  const result: number | null = evaluateSum<number>(
+    {
+      type: "sum",
+      terms: [
+        counted(0, 3),
+        counted(1, { type: "least", terms: [{ value: 5 }, { value: 4 }] }),
+      ],
+    },
+    (operand) => operand,
+  );
+  assert.equal(result, 7);
+  assert.deepEqual(reads, [1, 1]);
+});
+
 test("returns null immediately and records exact failing segment path when a deferred operand is missing", (): void => {
   const seen: string[] = [];
   const result: number | null = evaluateSum<Operand>(
