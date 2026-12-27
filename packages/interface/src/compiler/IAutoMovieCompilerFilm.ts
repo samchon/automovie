@@ -178,20 +178,18 @@ export interface IAutoMovieCompilerFilm {
 
   /**
    * Create a loudness meter for a stream of interleaved samples at any rate, from
-   * the loudspeakers that play its channels or from their number alone. Absent, the
-   * film does not offer it yet.
+   * the loudspeakers that play its channels or from their number alone.
    */
-  createLoudnessMeter?(
+  createLoudnessMeter(
     channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
     sampleRate: number,
   ): IAutoMovieLoudnessMeter;
 
   /**
    * How far the sound of a spoken line may lie from its picture, with the sign of
-   * `lagMilliseconds` of `IAutoMovieMeasureLipSyncLag`. Absent, the film does not
-   * tell it yet.
+   * `lagMilliseconds` of `IAutoMovieMeasureLipSyncLag`.
    */
-  readonly lipSyncLimits?: IAutoMovieCompilerFilm.ILipSyncLimits;
+  readonly lipSyncLimits: IAutoMovieCompilerFilm.ILipSyncLimits;
 
   /**
    * Advance the transport. Commit only after placement succeeds.
