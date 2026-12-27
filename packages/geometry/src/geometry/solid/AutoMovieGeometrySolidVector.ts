@@ -7,6 +7,7 @@ import { distance as distanceTuple } from "../../internal/vectors/tuple3/distanc
 import { dot as dotTuple } from "../../internal/vectors/tuple3/dot";
 import { norm as normTuple } from "../../internal/vectors/tuple3/norm";
 import { rotate as rotateTuple } from "../../internal/vectors/tuple3/rotate";
+import { prepareSolve3 as prepareSolve3Tuple } from "../../internal/vectors/tuple3/prepareSolve3";
 import { scale as scaleTuple } from "../../internal/vectors/tuple3/scale";
 import { solve2 as solve2Tuple } from "../../internal/vectors/tuple3/solve2";
 import { solve3 as solve3Tuple } from "../../internal/vectors/tuple3/solve3";
@@ -175,6 +176,23 @@ export namespace AutoMovieGeometrySolidVector {
     a: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple | null {
     return unitTuple(a);
+  }
+
+  /**
+   * Prepare repeated solutions of `[c0 c1 c2] x = b` for fixed columns.
+   *
+   * @param c0 First column.
+   * @param c1 Second column.
+   * @param c2 Third column.
+   * @returns A solver for each right-hand side, or null under the same
+   *   determinant bound as `solve3`. The solver keeps a copy of the columns.
+   */
+  export function prepareSolve3(
+    c0: Readonly<AutoMovieVector3Tuple>,
+    c1: Readonly<AutoMovieVector3Tuple>,
+    c2: Readonly<AutoMovieVector3Tuple>,
+  ): ((b: Readonly<AutoMovieVector3Tuple>) => AutoMovieVector3Tuple) | null {
+    return prepareSolve3Tuple(c0, c1, c2);
   }
 
   /**
