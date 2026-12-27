@@ -43,7 +43,14 @@ describe("Signs that a body with hands and a head gives", (): void => {
     });
     for (const [moment, second] of Object.entries({ stroke0: 0.4, left0: 0.8, end: 1.2 })) assertNear(played.second(`points/${moment}`), second, moment);
     const [stood, pointed] = [0, 0.6].map((second) => played.frame("a", "rightPalm", second).position.y) as [number, number];
-    assert.ok(pointed > stood + 0.1, `the palm goes from ${stood} to ${pointed}`);
+    if (!(pointed > stood + 0.1)) {
+      const rig = played.motion.bodies.find(({ id }) => id === "a")!.rig;
+      const joints = rig.coordinates.filter(({ of }) => of.startsWith("right")).flatMap(({ of, axis }) => {
+        const values = [0, 0.4, 0.6, 0.8].map((second) => played.value("a", of, second, axis));
+        return values.every((value) => value === values[0]) ? [] : [{ of, axis, values }];
+      });
+      assert.fail(JSON.stringify({ by, stood, pointed, joints }));
+    }
   });
 
   test("the palms stand as far apart as the size that is shown, and then as the next one", (): void => {

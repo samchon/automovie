@@ -18,6 +18,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 import { AutoMovieMotionCollaboration } from "./AutoMovieMotionCollaboration";
@@ -220,12 +221,14 @@ describe("Work of several bodies", (): void => {
             played.frame("one", "tip", second, side).position, played.frame("bucket", "top", second, side).position,
           ))),
         errors: errors.map(({ reason }) => reason), rounds, limits: limits.filter(({ answer }) => answer.outcome.type !== "met"),
+        trace: errors.length ? traceActFailure(played) : undefined,
       };
     });
     // The far bar of the finger starts 10 degrees below level and meets the edge of the bucket at 37.1. From rest to
     // rest in 0.15 s that needs at least 4 * 27.1 / 0.15^2 = 4818 of the 7200 degrees per second squared of its joint.
-    const detail: string = JSON.stringify(rows);
-    for (const { contact, lifts, gaps, errors, limits } of rows) {
+    for (const row of rows) {
+      const { contact, lifts, gaps, errors, limits } = row;
+      const detail = JSON.stringify([row, ...rows.filter((other) => other !== row)]);
       assertNear(contact, 0.6, `contact, ${detail}`);
       assertNear(lifts, 0.75, `lift, ${detail}`);
       assert.deepEqual(errors, [], detail);

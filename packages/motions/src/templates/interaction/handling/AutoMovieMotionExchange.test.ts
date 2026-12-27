@@ -228,11 +228,11 @@ describe("What passes between partners", (): void => {
     assert.equal(played.second("gives/way/closes/closed"), played.second("gives/leaves"));
     const gap = readClosingGap(played, "taker", ["jaw"], "cube");
     const approach = gap(1, 1.3, 60);
-    assert.ok(approach.first.least > 0.001 && approach.shown.shown.least >= 0);
+    assert.ok(approach.first.least > 0.001 && approach.shown.shown.least >= 0, JSON.stringify({ holds, approach }));
     assertNear(approach.last.least, 0, () => JSON.stringify(approach), 0.001);
     if (holds > 0) {
       const closed = gap(1.3, end, 50);
-      assert.ok(closed.shown.shown.least >= 0);
+      assert.ok(closed.shown.shown.least >= 0, JSON.stringify({ holds, closed }));
       assertNear(closed.last.least, 0, () => JSON.stringify(closed), 0.001);
     }
     for (const second of [1, 1.1, 1.2061, 1.2088, 1.3, 1.3 + holds / 2, end]) {

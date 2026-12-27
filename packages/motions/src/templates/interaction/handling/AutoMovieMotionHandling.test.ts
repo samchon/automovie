@@ -16,6 +16,7 @@ import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReac
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
@@ -180,8 +181,12 @@ describe("Things that are taken, used and put down", (): void => {
     });
     assertNear(played.second("feed/home"), 1, "stop");
     if (lasts !== null) assertNear(played.second("feed/end"), 1.5, "release");
-    for (const second of [1, 1.25, 1.5, 2]) for (const side of ["left", "right"] as const)
-      assertNear(distanceOf(played.frame("cube", null, second, side).position, { x: 1.02, y: 1.02, z: 0 }), 0, `stop at ${second} ${side}`);
+    for (const second of [1, 1.25, 1.5, 2]) for (const side of ["left", "right"] as const) {
+      const actual = played.frame("cube", null, second, side).position;
+      assertNear(distanceOf(actual, { x: 1.02, y: 1.02, z: 0 }), 0, () => JSON.stringify({
+        second, side, from, next, actual, lift: played.value("arm", "lift", second, undefined, side),
+      }));
+    }
     assertNear(played.value("arm", "lift", 2), next, "the driver goes on", 0.5);
   });
 
@@ -363,7 +368,7 @@ describe("Things that are taken, used and put down", (): void => {
     });
     readHeldKnots(put, "arm", "tip", ["puts/contact", "puts/leaves", "puts/way/places/end", "close"]);
     readHeldKnots(put, "cube", "top", ["puts/contact", "puts/leaves", "puts/way/places/end", "close"]);
-    assert.deepEqual(errors, []);
+    assert.deepEqual(errors, [], errors.length ? traceActFailure(put) : undefined);
     assertNear(put.second("puts/contact"), 2.8, "placed");
     assertNear(put.second("puts/way/opens/begin"), 2.8, "opens on contact");
     assertNear(put.second("puts/way/opens/arrival"), 3, "fully open");

@@ -17,6 +17,7 @@ import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { traceActFailure } from "../../../internal/test/staging/traceActFailure";
 import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -82,7 +83,7 @@ function checkLanding({ played, errors }: Pick<ReturnType<typeof drawActs>, "pla
     }
   }
   const evidence = () => JSON.stringify({
-    landings, excessive,
+    landings, excessive, trace: errors.length ? traceActFailure(played) : undefined,
     limits: played.report.limits.filter(({ limit }) => limit.part?.startsWith("knee")),
     errors: errors.map(({ kind, path, reason }) => ({ kind, path, reason })),
   });
@@ -232,7 +233,9 @@ describe("What bodies do with each other in company", (): void => {
     }));
     const limits = played.report.limits.filter(({ limit }) => limit.part === "knee1");
     const duration = played.report.rounds.filter(({ work }) => work === "duration");
-    const evidence = JSON.stringify({ kind, poses, limits, duration, errors: errors.map(({ reason }) => reason) });
+    const evidence = JSON.stringify({
+      kind, poses, limits, duration, errors: errors.map(({ reason }) => reason), trace: errors.length ? traceActFailure(played) : undefined,
+    });
     assert.deepEqual(errors, [], evidence);
     if (kind !== "single") assertNear(poses[2]!.gap!, 0, evidence);
     for (const [i, second] of [0.4, 0.65, 0.85, 1.05].entries()) assertNear(times[i]!, second, evidence);
@@ -529,7 +532,9 @@ describe("What bodies do with each other in company", (): void => {
     const trace = [finish, seconds].map((second) => ({
       second, left: played.frame("walker", null, second, "left").position.z, right: played.frame("walker", null, second).position.z,
     }));
-    const evidence = JSON.stringify({ finish, seconds, trace, errors: errors.map(({ reason }) => reason) });
+    const evidence = JSON.stringify({
+      finish, seconds, trace, errors: errors.map(({ reason }) => reason), limits: errors.length ? traceActFailure(played) : undefined,
+    });
     assert.deepEqual(errors, [], evidence);
     assertNear(finish, seconds, evidence);
     for (const { left, right } of trace) {
@@ -610,7 +615,9 @@ describe("What bodies do with each other in company", (): void => {
     });
     const faced = played.second("turns/faced");
     const roots = [0, 0.2, faced, 1.4].map((t) => ({ t, ...played.frame("walker", null, t, "left") }));
-    const evidence = JSON.stringify({ support, roots, errors: errors.map(({ reason }) => reason) });
+    const evidence = JSON.stringify({
+      support, roots, errors: errors.map(({ reason }) => reason), trace: errors.length ? traceActFailure(played) : undefined,
+    });
     // Without the stand before it nothing bears the walker until the pivot begins, and that is told.
     if (support === "after") {
       assert.ok(errors.some(({ reason }) => reason.includes("The limit `support` of")), evidence);

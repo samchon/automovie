@@ -90,7 +90,8 @@ describe("A hand that closes on a ball in its palm", (): void => {
             b: shifted(onPart("wrist", "middle"), { x }), lead: 0, lasts: null, stance: UNSTATED,
           })],
         });
-        for (const id of ["wrist", "ball"]) assert.equal(played.frame(id, "middle", 1, "left").position.z, speed);
+        for (const id of ["wrist", "ball"])
+          assert.equal(played.frame(id, "middle", 1, "left").position.z, speed, JSON.stringify({ id, speed, gap }));
         const requests: string[] = [];
         const check = () => checkGripGap({ ...played, reader: {
           read(request) {
@@ -183,7 +184,7 @@ describe("A hand that closes on a ball in its palm", (): void => {
           before: played.value("a", joint.of, 1.5, joint.axis, "left"),
         }));
         const met = answers.length > 0 && answers.every(({ outcome }) => outcome.type === "met");
-        return { part: solid.part, gap, met, answers: answers.length, joints };
+        return { part: solid.part, gap, met, answers: answers.length, joints, outcomes: answers.map(({ outcome }) => outcome) };
       });
       const misses = fingers.filter(({ gap, met, answers, joints }) => {
         const reaches = gap !== undefined && (!met || gap <= TOUCHES);
@@ -191,7 +192,7 @@ describe("A hand that closes on a ball in its palm", (): void => {
           closed === before && closed <= limit && (met || closed >= limit - RANGE_END));
         return !(reaches && answers > 0 && within);
       });
-      assert.deepEqual(misses, [], JSON.stringify({ scale, radius, fingers, prepared }));
+      assert.deepEqual(misses, [], JSON.stringify({ scale, radius, misses, prepared, fingers }));
       assert.deepEqual(counts, prepared, "reading the played hand asks for no further pose");
       assert.ok(prepared.reused > 0, "unchanged closing poses share a recorded answer");
     } finally {

@@ -200,8 +200,10 @@ describe("Declared key contacts", (): void => {
     assert.ok(target && index);
     const error: number = V.distance(index.position, { x: -0.01, y: 1.01, z: 0.32 });
     assert.ok(error <= moving.distance, JSON.stringify({ error, index, target }));
-    assert.ok(V.distance(index.position, target.position) <= moving.distance);
-    assert.deepEqual(moving.errors, []);
+    assert.ok(V.distance(index.position, target.position) <= moving.distance, JSON.stringify({ index, target, distance: moving.distance }));
+    assert.deepEqual(moving.errors, [], JSON.stringify({
+      second: 0.3, target, index, error, distance: moving.distance, errors: moving.errors,
+    }));
   });
 });
 
@@ -326,9 +328,13 @@ describe("Carrier plan and driven key", (): void => {
       };
     });
     const faults = run.report.statements.filter((entry) => entry.answers.some(({ outcome }) => outcome.type !== "met"));
-    assert.ok(rows.every((row) => row.plan <= 1e-12 && Math.abs(row.base) <= 1e-12 && Math.abs(row.hips) <= 1e-12 && row.surface <= 1e-12),
-      JSON.stringify({ rows, missed: faults.map(({ statement }) => statement.path), errors: run.errors }));
-    assert.deepEqual(run.errors, []);
+    const fits = (row: (typeof rows)[number]) =>
+      row.plan <= 1e-12 && Math.abs(row.base) <= 1e-12 && Math.abs(row.hips) <= 1e-12 && row.surface <= 1e-12;
+    const detail = () => JSON.stringify({
+      kind, first: rows.find((row) => !fits(row)), rows, missed: faults.map(({ statement }) => statement.path), errors: run.errors,
+    });
+    if (!rows.every(fits)) assert.fail(detail());
+    assert.deepEqual(run.errors, [], run.errors.length ? detail() : undefined);
   });
 
   test("both index tips already on their wires hold from the opening instant", (): void => {
