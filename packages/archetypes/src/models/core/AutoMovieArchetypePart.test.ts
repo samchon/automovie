@@ -66,22 +66,23 @@ function compileDrawBox(
 }
 
 test("declares physical weights and independent frame ports", () => {
-  // 1. 0.1 x 0.2 x 0.3 m box of density 500 kg/m^3 -> analytic volume 0.006 m^3 -> 3 kg.
-  const densityKgPerM3 = 500;
-  const blockLeaf: IAutoMoviePartLeaf = A.leaf({
-    element: {
-      shape: { type: "box", width: 0.1, height: 0.2, depth: 0.3 },
-      material: "wood",
-      weight: { type: "density", kgPerM3: densityKgPerM3 },
-    },
-    ports: {
-      base: {
-        ...port(0, -0.1, 0, "base"),
-        fit: { spec: "iso-pilot", radius: 0.01, clearance: [0, 0.0005] },
+  // 1. Each weight rule of one block is a declaration of its own.
+  const weighed = (weight: IAutoMoviePartLeaf["element"]["weight"]): IAutoMoviePartLeaf =>
+    A.leaf({
+      element: {
+        shape: { type: "box", width: 0.1, height: 0.2, depth: 0.3 },
+        material: "wood",
+        weight,
       },
-      top: port(0, 0.1, 0, "support"),
-    },
-  });
+      ports: {
+        base: {
+          ...port(0, -0.1, 0, "base"),
+          fit: { spec: "iso-pilot", radius: 0.01, clearance: [0, 0.0005] },
+        },
+        top: port(0, 0.1, 0, "support"),
+      },
+    });
+  const blockLeaf: IAutoMoviePartLeaf = weighed({ type: "density", kgPerM3: 500 });
   const drawnOnlyLeaf: IAutoMoviePartLeaf = A.leaf({
     element: {
       shape: { type: "sphere", radius: 0.05 },
@@ -104,15 +105,6 @@ test("declares physical weights and independent frame ports", () => {
     connections: [{ parent: { part: null }, child: { part: "block" } }],
     physics: null,
   };
-  const compiledBox = requireArchetypeFixture(compiler.model.compile(box));
-  const extent = requireArchetypeFixture(
-    compiler.model.product(compiledBox, { type: "restExtent" }),
-  );
-  const volume =
-    (extent.max.x - extent.min.x) *
-    (extent.max.y - extent.min.y) *
-    (extent.max.z - extent.min.z);
-  assert.ok(Math.abs(volume * densityKgPerM3 - 3) <= 1e-9);
 
   // 2. Empty coordinate frame carrying a hinge without solid geometry or weight.
   const emptyFrame: IAutoMoviePartFrameOnly = A.frame(
@@ -172,6 +164,19 @@ test("declares physical weights and independent frame ports", () => {
     A.model("borrowed", A.use(blockRef, { seed: 1 })),
   ])
     requireArchetypeFixture(compiler.add(declared));
+  // The session answers whether a root differs from the one that it holds.
+  const changes = (weight: IAutoMoviePartLeaf["element"]["weight"]): boolean =>
+    requireArchetypeFixture(compiler.update(A.model(blockModel.id, A.use(weighed(weight)))));
+  assert.equal(changes({ type: "density", kgPerM3: 500 }), false);
+  for (const weight of [
+    { type: "density", kgPerM3: 600 },
+    { type: "measured", kg: 600 },
+    { type: "allocated", share: 600 },
+    { type: "drawing" },
+  ] as const) {
+    assert.equal(changes(weight), true);
+    assert.equal(changes(weight), false);
+  }
 
   // 3. Rig without geometry: a pose needs none.
   const rigSource: IAutoMovieSuppliedModel = {
@@ -325,6 +330,9 @@ test("declares physical weights and independent frame ports", () => {
   );
   assert.equal(agreed.success, true);
 });
+
+// Open until the compiler weighs a part model.
+test.todo("weighs a block of 0.1 by 0.2 by 0.3 metres and 500 kg/m^3 as 3 kg");
 
 /** A block of 500 kg/m^3. */
 function block(
