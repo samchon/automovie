@@ -12,6 +12,7 @@ export async function sessionCounts<Value>(enabled: boolean, run: () => Value) {
     const { result } = await session.post("Profiler.takePreciseCoverage");
     await session.post("Profiler.stopPreciseCoverage");
     const names = new Set([
+      "findTipped", "planSpans", "castKnot", "castCheck", "castRenewal",
       "followLooseSite", "placeLooseSite", "fitLooseSurface", "nearestRotation", "turningSpeedOfFit",
       "turnLooseCord", "turnLooseSite", "placeEndSite", "turnEndSite", "gripEnd", "loadEnd", "sumPoints", "products", "lessMean",
       "stateProblem", "readState", "sweepFrames", "listFreedoms", "settleQuestion",
