@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMoviePhysicsWind } from "@automovie/physics";
 import * as THREE from "three";
 
@@ -104,7 +105,7 @@ export function prepareWindBend(
       if (geometry.boundingBox === null) geometry.computeBoundingBox();
       const { top, maxSpread } = measurePlacements(mesh, geometry.boundingBox!);
       const peak: number = (leaves.peak(top) * Math.PI) / 180;
-      const reach: number = 2 * Math.sin(peak / 2) * blades.reach * maxSpread;
+      const reach: number = 2 * AutoMovieGeometryMath.sin(peak / 2) * blades.reach * maxSpread;
 
       const bend: IWindBend = {
         uniforms: {
@@ -240,9 +241,9 @@ function measurePlacements(
 /** The greatest over the least scale of a placement without shear. */
 function spread(place: THREE.Matrix4): number {
   const e: number[] = place.elements;
-  const s0: number = Math.hypot(e[0]!, e[1]!, e[2]!);
-  const s1: number = Math.hypot(e[4]!, e[5]!, e[6]!);
-  const s2: number = Math.hypot(e[8]!, e[9]!, e[10]!);
+  const s0: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
+  const s1: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
+  const s2: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
   return Math.max(s0, s1, s2) / Math.min(s0, s1, s2);
 }
 

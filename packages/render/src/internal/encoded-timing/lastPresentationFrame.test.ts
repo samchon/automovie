@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { lastPresentationFrame } from "./lastPresentationFrame";
@@ -8,7 +9,7 @@ const FPS: number = 24_000 / 1001;
 /** Whether a second is after (1), on (0) or before (-1) the exact boundary `frame · 1001 / 24000`. */
 function side(seconds: number, frame: number): number {
   // A binary64 second below 2^7 is a whole number of 2^-60 s once it is 2^-7 s or later.
-  const difference: bigint = BigInt(seconds * 2 ** 60) * 24_000n - BigInt(frame * 1001) * 2n ** 60n;
+  const difference: bigint = BigInt(seconds * AutoMovieGeometryMath.pow(2, 60)) * 24_000n - BigInt(frame * 1001) * (1n << 60n);
   return difference > 0n ? 1 : difference < 0n ? -1 : 0;
 }
 

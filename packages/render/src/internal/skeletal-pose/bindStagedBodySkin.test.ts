@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieModel, IAutoMovieMotionInterval, IAutoMovieSkinTrack, IAutoMovieStagedSampleBody } from "@automovie/interface";
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -38,7 +39,7 @@ function points(instance: IAutoMovieRenderModelInstance): readonly number[] {
 /** The largest distance between the points of two surfaces. */
 function apart(a: readonly number[], b: readonly number[]): number {
   let most: number = 0;
-  for (let i: number = 0; i < a.length; i += 3) most = Math.max(most, Math.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!));
+  for (let i: number = 0; i < a.length; i += 3) most = Math.max(most, AutoMovieGeometryMath.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!));
   return most;
 }
 

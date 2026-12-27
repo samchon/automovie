@@ -34,9 +34,9 @@ describe("a horizontal view by its azimuth", (): void => {
   const POINT: readonly [number, number, number] = [0.012, 0.033, -0.008];
 
   test("places a point at its metres over the pitch from the principal point", (): void => {
-    for (const azimuthRadians of [0, Math.PI / 2, -1.13]) {
+    // The projections onto the three horizontal axes, in metres.
+    for (const [azimuthRadians, across] of [[0, 0.012], [Math.PI / 2, -0.008], [-1.13, 0.012355215210192495]] as const) {
       const at: THREE.Vector2 = pixel({ ...HORIZONTAL, azimuthRadians }, ...POINT);
-      const across: number = Math.cos(azimuthRadians) * POINT[0] + Math.sin(azimuthRadians) * POINT[2];
       near(at.x, 133 + across / 0.0004, 1e-9);
       near(at.y, 201 - POINT[1] / 0.0004, 1e-9);
     }
@@ -49,9 +49,9 @@ describe("a horizontal view by its azimuth", (): void => {
     const ndc: THREE.Vector3 = new THREE.Vector3(...POINT).project(camera);
     const [front, back] = [-0.7, 0.6].map((z: number): THREE.Vector3 => new THREE.Vector3(ndc.x, ndc.y, z).unproject(camera));
     const ray: THREE.Vector3 = back!.clone().sub(front!).normalize();
-    near(ray.x, Math.sin(angle), 1e-12);
+    near(ray.x, 0.361615431964962, 1e-12);
     near(ray.y, 0, 1e-12);
-    near(ray.z, -Math.cos(angle), 1e-12);
+    near(ray.z, -0.9323273456060345, 1e-12);
     near(front!.project(camera).x, ndc.x, 1e-12);
     near(back!.project(camera).y, ndc.y, 1e-12);
   });

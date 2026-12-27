@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
@@ -32,6 +33,6 @@ export function observeSupport(
     }),
     local: pointOf(local),
     gap: local.y - anchor.y,
-    slip: Math.hypot(local.x - anchor.x, local.z - anchor.z),
+    slip: AutoMovieGeometryMath.hypot(local.x - anchor.x, local.z - anchor.z),
   };
 }

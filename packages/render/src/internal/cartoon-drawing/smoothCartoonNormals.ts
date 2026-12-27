@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { ISmoothCartoonNormalsPiece } from "./ISmoothCartoonNormalsPiece";
 
 /**
@@ -75,8 +76,10 @@ export function smoothCartoonNormals(
     const a: number = edges[e]!;
     const b: number = edges[e + 1]!;
     let length: number = 0;
-    for (let c: number = 0; c < 3; ++c)
-      length += (points[3 * a + c]! - points[3 * b + c]!) ** 2;
+    for (let c: number = 0; c < 3; ++c) {
+      const step: number = points[3 * a + c]! - points[3 * b + c]!;
+      length += step * step;
+    }
     degree[a]! += 1;
     degree[b]! += 1;
     square[a]! += length;
@@ -157,7 +160,7 @@ const MOST: number = 19;
 
 function normalize(vectors: Float32Array): void {
   for (let i: number = 0; i < vectors.length; i += 3) {
-    const length: number = Math.hypot(
+    const length: number = AutoMovieGeometryMath.hypot(
       vectors[i]!,
       vectors[i + 1]!,
       vectors[i + 2]!,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -27,8 +28,8 @@ export function sizeFramedBounds(
   const half: number =
     lens.type === "orthographic"
       ? lens.height / 4
-      : (Math.hypot(min.x - eye.x, min.y - eye.y, min.z - eye.z) *
-          Math.tan(THREE.MathUtils.degToRad(lens.fovDeg) / 2)) /
+      : (AutoMovieGeometryMath.hypot(min.x - eye.x, min.y - eye.y, min.z - eye.z) *
+          AutoMovieGeometryMath.tan(THREE.MathUtils.degToRad(lens.fovDeg) / 2)) /
         2;
   if (half === 0) return null;
   const corner = (side: number): IAutoMovieVector3 => ({

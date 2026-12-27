@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -62,7 +63,7 @@ test("creates a surface appearance with its shader patches and retires it", (): 
         displacement: { x: number; y: number; z: number };
       } => {
         const struck: boolean =
-          seconds >= 1 && Math.hypot(point.x, point.y - 2, point.z) < 0.05;
+          seconds >= 1 && AutoMovieGeometryMath.hypot(point.x, point.y - 2, point.z) < 0.05;
         return {
           color: struck ? [0.4, 0.2, 0.2] : [1, 1, 1],
           displacement: { x: 0, y: struck ? -0.02 : 0, z: 0 },

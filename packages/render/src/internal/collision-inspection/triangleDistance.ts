@@ -266,7 +266,7 @@ function readNormalSquare(
 ): number {
   const square: number = normal.lengthSq();
   return square >
-    27 * (Number.EPSILON / 2) ** 2 * first.lengthSq() * second.lengthSq()
+    27 * ((Number.EPSILON / 2) * (Number.EPSILON / 2)) * first.lengthSq() * second.lengthSq()
     ? square
     : 0;
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 
 import type { IInspectionUnderlaySize } from "./IInspectionUnderlaySize";
@@ -68,15 +69,15 @@ export function placeInspectionUnderlay(
   const dv: number = second.pixel.v - first.pixel.v;
   const dx: number = second.floor.x - first.floor.x;
   const dz: number = second.floor.z - first.floor.z;
-  const scale: number = Math.hypot(dx, dz) / Math.hypot(du, dv);
+  const scale: number = AutoMovieGeometryMath.hypot(dx, dz) / AutoMovieGeometryMath.hypot(du, dv);
   const turn: number = wrapInspectionAngle(
-    Math.atan2(dz, dx) - Math.atan2(dv, du),
+    AutoMovieGeometryMath.atan2(dz, dx) - AutoMovieGeometryMath.atan2(dv, du),
   );
   // The image centre from the first pin, in metres before the turn.
   const cx: number = (width / 2 - first.pixel.u) * scale;
   const cz: number = (height / 2 - first.pixel.v) * scale;
-  const cos: number = Math.cos(turn);
-  const sin: number = Math.sin(turn);
+  const cos: number = AutoMovieGeometryMath.cos(turn);
+  const sin: number = AutoMovieGeometryMath.sin(turn);
   return {
     placement: {
       width: width * scale,

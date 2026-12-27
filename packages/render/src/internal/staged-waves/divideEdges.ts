@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /** More than any corner number of a shape, so that two of them make one key. */
-const CORNERS: number = 2 ** 26;
+const CORNERS: number = 67108864;
 
 /**
  * Halve the edges of a shape until each is as short as asked. Two triangles halve their

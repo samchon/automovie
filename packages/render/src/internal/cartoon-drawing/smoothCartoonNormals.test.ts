@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -20,7 +21,7 @@ describe("smoothCartoonNormals", (): void => {
     for (let j: number = 0; j <= rows; ++j)
       for (let i: number = from; i <= to; ++i) {
         const x: number = i * step;
-        const tilt: number = TILT * Math.sin((2 * Math.PI * x) / wavelength);
+        const tilt: number = TILT * AutoMovieGeometryMath.sin((2 * Math.PI * x) / wavelength);
         positions.push(x, j * step, 0);
         normals.push(tilt, 0, Math.sqrt(1 - tilt * tilt));
         if (i === to || j === rows) continue;
@@ -52,8 +53,8 @@ describe("smoothCartoonNormals", (): void => {
     // A Gaussian of deviation r scales a wave of wavenumber k by exp(-k² r² / 2).
     const radius: number = 0.003;
     const wavelength: number = 0.02;
-    const expected: number =
-      TILT * Math.exp(-0.5 * ((2 * Math.PI * radius) / wavelength) ** 2);
+    const phase: number = (2 * Math.PI * radius) / wavelength;
+    const expected: number = TILT * AutoMovieGeometryMath.exp(-0.5 * phase * phase);
     for (const step of [0.001, 0.002]) {
       const piece: ISmoothCartoonNormalsPiece = sheet(0, Math.round(0.06 / step), step, wavelength);
       const [smoothed]: Float32Array[] = smoothCartoonNormals([piece], radius);
@@ -70,8 +71,8 @@ describe("smoothCartoonNormals", (): void => {
     const wavelength: number = 0.04;
     const piece: ISmoothCartoonNormalsPiece = sheet(0, 60, 0.001, wavelength);
     const [smoothed]: Float32Array[] = smoothCartoonNormals([piece], radius);
-    const expected: number =
-      TILT * Math.exp(-0.5 * ((2 * Math.PI * radius) / wavelength) ** 2);
+    const phase: number = (2 * Math.PI * radius) / wavelength;
+    const expected: number = TILT * AutoMovieGeometryMath.exp(-0.5 * phase * phase);
     const found: number = crest(smoothed!, piece);
     assert.ok(Math.abs(found / expected - 1) < 0.06, `${found}, not ${expected}`);
   });

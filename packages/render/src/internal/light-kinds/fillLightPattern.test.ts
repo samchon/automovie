@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -8,11 +9,11 @@ import { fillLightPattern } from "./fillLightPattern";
 
 /** Colours of a map by the angle to the axis and the turn about it, in degrees. */
 function map(pattern: IAutoMovieLightPattern, reach: number): (polar: number, turn: number) => number[] {
-  const texels: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE ** 2 * 4);
+  const texels: Uint16Array = new Uint16Array((LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE) * 4);
   fillLightPattern(texels, pattern, (reach * Math.PI) / 180);
   return (polar: number, turn: number): number[] => {
     const around: number = (turn * Math.PI) / 180;
-    const [column, row]: number[] = [Math.cos(around), Math.sin(around)].map((side: number): number =>
+    const [column, row]: number[] = [AutoMovieGeometryMath.cos(around), AutoMovieGeometryMath.sin(around)].map((side: number): number =>
       Math.min(Math.floor((0.5 + (0.5 * polar * side) / reach) * LIGHT_PATTERN_EDGE), LIGHT_PATTERN_EDGE - 1),
     );
     const at: number = 4 * (row! * LIGHT_PATTERN_EDGE + column!);
@@ -51,7 +52,7 @@ describe("fillLightPattern", (): void => {
     );
     const read = map({ picture: { halfAngle: 45, columns: 2, colors: [red!, green!, blue!, white!] } }, 60);
     // The middles of the four pixels stand at tan = 0.5 to each side.
-    const polar: number = (Math.atan(Math.SQRT1_2) * 180) / Math.PI;
+    const polar: number = (AutoMovieGeometryMath.atan2(Math.SQRT1_2, 1) * 180) / Math.PI;
     const corners: readonly (readonly [number, readonly number[]])[] = [[135, [1, 0, 0]], [45, [0, 1, 0]], [225, [0, 0, 1]], [315, [1, 1, 1]]];
     for (const [turn, color] of corners) near(read(polar, turn), color, 0.05);
     near(read(48, 0), [0, 0, 0], 0);

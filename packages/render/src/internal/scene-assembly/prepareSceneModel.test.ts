@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { type Material, Vector3 } from "three";
@@ -159,8 +159,8 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     for (let v = 0; v < 3; ++v) {
       meshA.getVertexPosition(v, ptA);
       meshB.getVertexPosition(v, ptB);
-      assert.ok(Math.hypot(ptA.x - outA[v * 3]!, ptA.y - outA[v * 3 + 1]!, ptA.z - outA[v * 3 + 2]!) < 1e-5);
-      assert.ok(Math.hypot(ptB.x - outB[v * 3]!, ptB.y - outB[v * 3 + 1]!, ptB.z - outB[v * 3 + 2]!) < 1e-5);
+      assert.ok(AutoMovieGeometryMath.hypot(ptA.x - outA[v * 3]!, ptA.y - outA[v * 3 + 1]!, ptA.z - outA[v * 3 + 2]!) < 1e-5);
+      assert.ok(AutoMovieGeometryMath.hypot(ptB.x - outB[v * 3]!, ptB.y - outB[v * 3 + 1]!, ptB.z - outB[v * 3 + 2]!) < 1e-5);
       assert.ok(ptA.distanceTo(ptB) > 0.05);
     }
 
@@ -173,7 +173,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     assert.equal(template.liveInstanceCount, 1);
     assert.throws(() => a.applyPose(poseA), /disposed/);
     meshB.getVertexPosition(0, ptB);
-    assert.ok(Math.hypot(ptB.x - outB[0]!, ptB.y - outB[1]!, ptB.z - outB[2]!) < 1e-5);
+    assert.ok(AutoMovieGeometryMath.hypot(ptB.x - outB[0]!, ptB.y - outB[1]!, ptB.z - outB[2]!) < 1e-5);
 
     b.dispose();
     assert.equal(template.liveInstanceCount, 0);
@@ -352,7 +352,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
         out4,
       );
       assert.ok(
-        Math.hypot(pt.x - out4[6]!, pt.y - out4[7]!, pt.z - out4[8]!) < 1e-5,
+        AutoMovieGeometryMath.hypot(pt.x - out4[6]!, pt.y - out4[7]!, pt.z - out4[8]!) < 1e-5,
       );
     } finally {
       inst4.dispose();

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
 
@@ -434,7 +435,7 @@ describe("createRenderPolygonFigure", (): void => {
       const start: number = pupil.geometry.boundingBox!.getCenter(new THREE.Vector3()).x;
       const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
         seed: "gaze",
-        gazeAt: (degrees: number) => ({ x: Math.tan(THREE.MathUtils.degToRad(degrees)), y: 0, z: 1 }),
+        gazeAt: (degrees: number) => ({ x: AutoMovieGeometryMath.tan(THREE.MathUtils.degToRad(degrees)), y: 0, z: 1 }),
       });
       assert(prepared.success);
       const drive: AutoMovieRenderHumanCartoon.FaceDriver = prepared.value;

@@ -131,7 +131,7 @@ describe("drawWithSubsurface", (): void => {
     const set = harness(0.0001);
     // At 1.8 m a pixel is 2 tan(30 deg) 1.8 / 1000 = 2.08 mm.
     const pixels: number = measureSubsurfacePixels(set.ball, 0.0001, set.camera, 1000);
-    assert.ok(Math.abs(pixels - 0.0001 / ((2 * Math.tan(Math.PI / 6) * 1.8) / 1000)) < 1e-6);
+    assert.ok(Math.abs(pixels - 0.0001 / ((2 * (1 / Math.sqrt(3)) * 1.8) / 1000)) < 1e-6);
     drawWithSubsurface(set.gl, set.scene, set.camera, (): void => set.gl.render(set.scene, set.camera));
     assert.deepEqual(set.passes.map(({ mode }): number => mode), [0]);
   });

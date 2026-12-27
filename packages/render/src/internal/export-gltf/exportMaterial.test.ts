@@ -127,9 +127,9 @@ describe("portable surface delivery", (): void => {
     assert.equal(loaded.thickness, 0.25);
     // At normal incidence the authored path is two attenuation lengths.
     assert.equal(loaded.attenuationDistance, 0.125);
-    assert.equal(loaded.attenuationColor.r ** 2, 0.25);
-    assert.equal(loaded.attenuationColor.g ** 2, 0.0625);
-    assert.equal(loaded.attenuationColor.b ** 2, 1);
+    assert.equal((loaded.attenuationColor.r * loaded.attenuationColor.r), 0.25);
+    assert.equal((loaded.attenuationColor.g * loaded.attenuationColor.g), 0.0625);
+    assert.equal((loaded.attenuationColor.b * loaded.attenuationColor.b), 1);
     loaded.dispose();
     mesh.geometry.dispose();
     material.volumeAttenuation.color.r = 0;

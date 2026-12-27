@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFormationClip } from "../../scene/formation/IAutoMovieRenderFormationClip";
@@ -36,7 +36,7 @@ export function cyclePose(
     : AutoMovieGeometryPopulationFormation.formationClipPosition(
         { advance, turn: cycle.uniforms.automovieCycleTurn.value },
         phases.getX(index),
-        Math.hypot(e[12]!, e[14]!),
+        AutoMovieGeometryMath.hypot(e[12]!, e[14]!),
       );
   const matrices: Map<number, THREE.Matrix4> = new Map();
   const rest: THREE.Vector3 = new THREE.Vector3();

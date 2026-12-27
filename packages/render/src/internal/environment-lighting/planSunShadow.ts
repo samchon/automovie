@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IPlanSunShadowProps } from "./IPlanSunShadowProps";
@@ -58,13 +59,13 @@ export function planSunShadow(props: IPlanSunShadowProps): ISunShadowPart[] {
   const ratio: number = near > 0 ? far / near : 1;
   const count: number = Math.min(
     SUN_SHADOW_PARTS,
-    Math.max(1, Math.ceil(Math.log(ratio) / Math.log(PART_RATIO))),
+    Math.max(1, Math.ceil(AutoMovieGeometryMath.log(ratio) / AutoMovieGeometryMath.log(PART_RATIO))),
   );
   function split(index: number): number {
     const amount: number = index / count;
     const even: number = near + (far - near) * amount;
     return near > 0
-      ? LOGARITHMIC * near * ratio ** amount + (1 - LOGARITHMIC) * even
+      ? LOGARITHMIC * near * AutoMovieGeometryMath.pow(ratio, amount) + (1 - LOGARITHMIC) * even
       : even;
   }
   const parts: ISunShadowPart[] = [];
@@ -94,7 +95,7 @@ export function planSunShadow(props: IPlanSunShadowProps): ISunShadowPart[] {
       centre = middle.clone();
       half = 0.5 * Math.max(extent.x, extent.y);
     }
-    half = 2 ** (Math.ceil(Math.log2(Math.max(half, 1e-6)) * 8) / 8);
+    half = AutoMovieGeometryMath.pow(2, Math.ceil((AutoMovieGeometryMath.log(Math.max(half, 1e-6)) / Math.LN2) * 8) / 8);
     // Rounding the middle moves it by up to half a texel.
     half /= 1 - 1 / resolution;
     const texel: number = (2 * half) / resolution;

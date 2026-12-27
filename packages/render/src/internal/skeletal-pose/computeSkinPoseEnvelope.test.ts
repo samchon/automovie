@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -62,7 +63,7 @@ describe("computeSkinPoseEnvelope", (): void => {
       }
       refreshSkinPosePalette(pose, used);
       // Unit quaternions enclose half the angle of their turns.
-      const alignment: number = Math.cos(widest / 2);
+      const alignment: number = AutoMovieGeometryMath.cos(widest / 2);
       assert.equal(computeSkinPoseEnvelope(pose, used, position, 0), true);
       const radius: number = 1 + 2 / Math.sqrt(alignment + (1 - alignment) / 5);
       assert.ok(Math.abs(pose.envelope.radius - radius - (2 + radius) * SKIN_GPU_RELATIVE_ERROR) < 1e-12);
@@ -91,7 +92,7 @@ describe("computeSkinPoseEnvelope", (): void => {
       const { pose, position }: IRigged = rigged("dual-quaternion", [0, 1], turn);
       assert.equal(computeSkinPoseEnvelope(pose, Int32Array.of(0, 1), position, 0), true);
       // The mean of two unit rotations is as long as the cosine of half the angle between them.
-      const length: number = Math.cos(turn / 4);
+      const length: number = AutoMovieGeometryMath.cos(turn / 4);
       assert.ok(Math.abs(pose.envelope.radius - (1 + 1 / length) * (1 + SKIN_GPU_RELATIVE_ERROR)) < 1e-6);
     }
     const { pose, position }: IRigged = rigged("dual-quaternion", [0, 1]);

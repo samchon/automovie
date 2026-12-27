@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
@@ -37,7 +38,7 @@ describe("placeDisplayedBox", (): void => {
     assert.deepEqual(collider?.pose.position, new THREE.Vector3(0, 5, 0));
     const centroid: THREE.Vector3 = points.reduce((sum, point) => sum.add(point), new THREE.Vector3());
     assert.ok(centroid.length() < 1e-12);
-    for (const point of points) assert.ok(Math.abs(point.length() - Math.hypot(1, 2, 3)) < 1e-12);
+    for (const point of points) assert.ok(Math.abs(point.length() - AutoMovieGeometryMath.hypot(1, 2, 3)) < 1e-12);
   });
 
   test("refuses a projective or singular placement", (): void => {

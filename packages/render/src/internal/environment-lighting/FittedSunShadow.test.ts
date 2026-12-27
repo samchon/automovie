@@ -102,7 +102,7 @@ describe("FittedSunShadow", (): void => {
     shadow.updateMatrices(sun, camera);
     assert.equal(shadow.views().length, 1);
     // The map is at most an eighth of an octave larger than the ball.
-    assert.ok(shadow.getCamera(0).right < 2 ** (1 / 8) * 1.01);
+    assert.ok(shadow.getCamera(0).right < 1.0905077326652577 * 1.01);
     // Parts without a range draw nothing.
     assert.equal(shadow.getFrustum(1).intersectsSphere(new THREE.Sphere(new THREE.Vector3(), 1e6)), false);
   });

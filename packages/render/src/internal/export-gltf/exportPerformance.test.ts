@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportDelivery,
@@ -163,7 +164,7 @@ describe("AutoMovieRenderExport.performance", (): void => {
       gltf.scene.updateMatrixWorld(true);
       const close = (object: THREE.Object3D, inside: THREE.Vector3, x: number, y: number, z: number): void => {
         const { x: a, y: b, z: c }: THREE.Vector3 = object.localToWorld(inside.clone());
-        const miss: number = Math.hypot(a - x, b - y, c - z);
+        const miss: number = AutoMovieGeometryMath.hypot(a - x, b - y, c - z);
         assert.ok(miss <= BOUND, `${object.name} is ${miss} m off at ${second} s.`);
       };
       const down: number = Math.min(1, second);

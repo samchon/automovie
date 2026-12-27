@@ -273,7 +273,7 @@ describe("staged camera and light delivery", (): void => {
     const times: readonly number[] = saw.channels![0]!.times;
     assert.deepEqual(times.map((time: number): number => Math.round(time)), [0, 4, 4, 8, 8]);
     assert.equal(times[2], 4);
-    assert.equal(times[1], 4 - 2 ** -22);
+    assert.equal(times[1], 4 - (1 / 4194304));
     assert.equal(read(saw, times[1]!, "at"), 8);
     assert.equal(read(saw, 4, "before"), 0);
     assert.equal(read(saw, 4, "at"), 0);

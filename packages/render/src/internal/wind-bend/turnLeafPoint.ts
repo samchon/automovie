@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IWindBend } from "./IWindBend";
@@ -26,7 +27,7 @@ export function turnLeafPoint(
     .addScaledVector(d, 0.5 * uniforms.automovieBendLength.value);
   const shear: THREE.Vector2 = uniforms.automovieBendShear.value;
   const scale: number =
-    shear.y === 0 ? 1 : (Math.max(middle.y, 0) / shear.x) ** shear.y;
+    shear.y === 0 ? 1 : AutoMovieGeometryMath.pow(Math.max(middle.y, 0) / shear.x, shear.y);
   const mean: THREE.Vector3 = uniforms.automovieBendMean.value;
   const across: THREE.Vector3 = mean
     .clone()
@@ -37,9 +38,10 @@ export function turnLeafPoint(
   const along: number = uniforms.automovieBendDirection.value.dot(middle);
   let factor: number = 1;
   for (const gust of uniforms.automovieBendGusts.value)
-    factor += gust.x * Math.cos(gust.z + gust.y * along);
-  const angle: number = Math.atan(
+    factor += gust.x * AutoMovieGeometryMath.cos(gust.z + gust.y * along);
+  const angle: number = AutoMovieGeometryMath.atan2(
     uniforms.automovieBendSlope.value * load * factor,
+    1,
   );
   const axis: THREE.Vector3 = d.clone().cross(across).normalize();
   const world: THREE.Vector3 = point.clone().applyMatrix4(place).sub(b);

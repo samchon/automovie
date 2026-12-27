@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRenderStyleCartoon } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -85,7 +86,7 @@ export function checkCartoonCoverage(): string[] {
       for (let i: number = 4; i < SIZE; i += 8) {
         const x: number = (2 * (i + 0.5)) / SIZE - 1;
         const y: number = (2 * (j + 0.5)) / SIZE - 1;
-        const flat: number = Math.hypot(x, y) / RADIUS;
+        const flat: number = AutoMovieGeometryMath.hypot(x, y) / RADIUS;
         if (flat > 0.9) continue;
         const cosine: number =
           (toward.x * x) / RADIUS + toward.z * Math.sqrt(1 - flat * flat);

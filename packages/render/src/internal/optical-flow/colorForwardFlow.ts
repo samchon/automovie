@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import { FLOW_UNKNOWN } from "./FLOW_UNKNOWN";
@@ -48,7 +49,7 @@ export function colorForwardFlow(
     const u: number = u0 / scale;
     const v: number = flow[fAt + 1]! / scale;
     const rad: number = Math.sqrt(u * u + v * v);
-    const a: number = Math.atan2(-v, -u) / Math.PI;
+    const a: number = AutoMovieGeometryMath.atan2(-v, -u) / Math.PI;
     const fk: number = ((a + 1) / 2) * (ncols - 1);
     const k0: number = Math.floor(fk);
     const k1: number = k0 + 1 === ncols ? 0 : k0 + 1;

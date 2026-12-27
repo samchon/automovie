@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { ICordCurve } from "./ICordCurve";
 
 /**
@@ -38,8 +39,8 @@ export function smoothCord(curve: ICordCurve, error: number): ICordCurve {
     const b1: IPoint = from ?? level(p1, to ?? third(p2, p1), p2);
     const b2: IPoint = to ?? level(p2, from ?? third(p1, p2), p1);
     const bend: number = Math.max(
-      Math.hypot(...map((k: number): number => p1[k]! - 2 * b1[k]! + b2[k]!)),
-      Math.hypot(...map((k: number): number => b1[k]! - 2 * b2[k]! + p2[k]!)),
+      AutoMovieGeometryMath.hypot(...map((k: number): number => p1[k]! - 2 * b1[k]! + b2[k]!)),
+      AutoMovieGeometryMath.hypot(...map((k: number): number => b1[k]! - 2 * b2[k]! + p2[k]!)),
     );
     const chords: number = Math.max(
       1,
@@ -88,5 +89,5 @@ function level(end: IPoint, other: IPoint, far: IPoint): IPoint {
 
 /** The centripetal knot span, the square root of the distance. */
 function span(a: IPoint, b: IPoint): number {
-  return Math.sqrt(Math.hypot(...map((k: number): number => a[k]! - b[k]!)));
+  return Math.sqrt(AutoMovieGeometryMath.hypot(...map((k: number): number => a[k]! - b[k]!)));
 }

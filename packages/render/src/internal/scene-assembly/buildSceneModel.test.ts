@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -467,7 +467,7 @@ describe("skinned morph regions", (): void => {
         ++seen[v];
         piece.getVertexPosition(k, posed);
         assert.ok(
-          Math.hypot(posed.x - expected[3 * v]!, posed.y - expected[3 * v + 1]!, posed.z - expected[3 * v + 2]!) < 1e-6,
+          AutoMovieGeometryMath.hypot(posed.x - expected[3 * v]!, posed.y - expected[3 * v + 1]!, posed.z - expected[3 * v + 2]!) < 1e-6,
           `vertex ${v} of a piece poses ${posed.toArray()} against ${[...expected.slice(3 * v, 3 * v + 3)]}`,
         );
       }
@@ -477,6 +477,6 @@ describe("skinned morph regions", (): void => {
       [2, 3, 4, 12, 13, 14].map((r: number): number => seen[16 * r]!),
       [2, 1, 2, 2, 1, 2],
     );
-    assert.ok(Math.hypot(expected[3 * 48]! - mesh.positions[3 * 48]!, expected[3 * 48 + 1]! - mesh.positions[3 * 48 + 1]!) > 0.01);
+    assert.ok(AutoMovieGeometryMath.hypot(expected[3 * 48]! - mesh.positions[3 * 48]!, expected[3 * 48 + 1]! - mesh.positions[3 * 48 + 1]!) > 0.01);
   });
 });

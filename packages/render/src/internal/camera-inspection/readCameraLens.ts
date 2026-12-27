@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
@@ -55,7 +56,7 @@ export function readCameraLens(
   return perspective
     ? {
         type: "perspective",
-        fovDeg: THREE.MathUtils.radToDeg(2 * Math.atan(half)),
+        fovDeg: THREE.MathUtils.radToDeg(2 * AutoMovieGeometryMath.atan2(half, 1)),
         ...clips,
       }
     : { type: "orthographic", height: 2 * half, ...clips };

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -22,7 +23,7 @@ describe("updateSubjectComparisonCamera", (): void => {
     const offset: THREE.Vector3 = new THREE.Vector3();
     updateSubjectComparisonCamera({ perspective, comparison, target: new THREE.Vector3(0, 0, 0), halfSeparation: 0.25, offset });
     // Half height at distance 10 under a 60 degree field is 10 * tan(30 degrees).
-    const halfHeight: number = 10 * Math.tan(Math.PI / 6);
+    const halfHeight: number = 10 * (1 / Math.sqrt(3));
     assert.ok(Math.abs(comparison.top - halfHeight) < 1e-12);
     assert.ok(Math.abs(comparison.bottom + halfHeight) < 1e-12);
     assert.ok(Math.abs(comparison.right - 2 * halfHeight) < 1e-12);
@@ -96,7 +97,7 @@ describe("updateSubjectComparisonCamera", (): void => {
       updateSubjectComparisonCamera({ perspective, comparison, target, halfSeparation: 1, offset: new THREE.Vector3() });
       const seen: THREE.Vector3 = target.clone().project(perspective);
       const drawn: THREE.Vector3 = target.clone().project(comparison);
-      assert.ok(Math.hypot(seen.x - drawn.x, seen.y - drawn.y) < 1e-12);
+      assert.ok(AutoMovieGeometryMath.hypot(seen.x - drawn.x, seen.y - drawn.y) < 1e-12);
     }
   });
 

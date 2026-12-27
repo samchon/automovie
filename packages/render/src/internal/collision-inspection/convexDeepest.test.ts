@@ -8,7 +8,7 @@ import { convexDeepest } from "./convexDeepest";
 
 // Separation (x - 1)^2 - 1/4 is convex along x; a segment's bound is its least value.
 function separation(point: IAutoMovieVector3): number {
-  return (point.x - 1) ** 2 - 0.25;
+  return (point.x - 1) * (point.x - 1) - 0.25;
 }
 function distance(from: IAutoMovieVector3, to: IAutoMovieVector3): number {
   const low: number = Math.min(from.x, to.x);

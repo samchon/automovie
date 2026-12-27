@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 
 import type { IInspectionTrailSegment } from "./IInspectionTrailSegment";
@@ -66,7 +67,7 @@ export async function sampleInspectionTrails(
         };
         for (let k: number = 3; k < positions.length; k += 3)
           if (
-            Math.hypot(
+            AutoMovieGeometryMath.hypot(
               positions[k]! - positions[0]!,
               positions[k + 1]! - positions[1]!,
               positions[k + 2]! - positions[2]!,

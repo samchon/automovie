@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /** Cosine of the angle from which two faces meet in an edge that is seen: 45 degrees. */
 const CREASE: number = Math.SQRT1_2;
 
@@ -35,15 +37,15 @@ export function creasedNormals(corners: ArrayLike<number>): Float32Array {
   const normals: Float32Array = new Float32Array(corners.length);
   for (const [corner, place] of places.entries()) {
     const own: readonly number[] = faces[Math.floor(corner / 3)]!;
-    const size: number = Math.hypot(...own);
+    const size: number = AutoMovieGeometryMath.hypot(own[0]!, own[1]!, own[2]!);
     const sum: number[] = [0, 0, 0];
     for (const face of around.get(place)!) {
       const other: readonly number[] = faces[face]!;
       const along: number = own[0]! * other[0]! + own[1]! * other[1]! + own[2]! * other[2]!;
-      if (along < CREASE * size * Math.hypot(...other)) continue;
+      if (along < CREASE * size * AutoMovieGeometryMath.hypot(other[0]!, other[1]!, other[2]!)) continue;
       for (const axis of [0, 1, 2]) sum[axis]! += other[axis]!;
     }
-    const length: number = Math.hypot(...sum) || 1;
+    const length: number = AutoMovieGeometryMath.hypot(sum[0]!, sum[1]!, sum[2]!) || 1;
     for (const axis of [0, 1, 2])
       normals[3 * corner + axis] = sum[axis]! / length;
   }

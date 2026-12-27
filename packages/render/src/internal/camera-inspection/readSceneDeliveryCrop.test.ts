@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
@@ -13,7 +14,7 @@ describe("readSceneDeliveryCrop", (): void => {
     assert.deepEqual(readSceneDeliveryCrop(camera), { left: 0.5, top: 0, right: 1, bottom: 0.5 });
     // The middle of the upper right quarter stands in the middle of the picture.
     const seen: THREE.Vector3 = new THREE.Vector3(2, 1, -1).applyMatrix4(camera.projectionMatrix);
-    assert.ok(Math.hypot(seen.x, seen.y) < 1e-12);
+    assert.ok(AutoMovieGeometryMath.hypot(seen.x, seen.y) < 1e-12);
   });
 
   test("reads back the crop applySceneDeliveryCrop installed", (): void => {

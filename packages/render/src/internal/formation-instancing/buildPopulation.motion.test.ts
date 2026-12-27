@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieCompiledFormationLod,
@@ -548,7 +548,7 @@ function readSlot(
     matrix.elements[12]!,
     matrix.elements[13]!,
     matrix.elements[14]!,
-    Math.hypot(matrix.elements[0]!, matrix.elements[1]!, matrix.elements[2]!),
+    AutoMovieGeometryMath.hypot(matrix.elements[0]!, matrix.elements[1]!, matrix.elements[2]!),
   ];
 }
 
@@ -577,7 +577,7 @@ describe("members as bodies of their own", (): void => {
             {
               id: "hill",
               polygon: [{ x: -50, z: -50 }, { x: 50, z: -50 }, { x: 50, z: 50 }, { x: -50, z: 50 }],
-              height: { kind: "plane", originHeight: 0, slopeX: Math.tan((20 * Math.PI) / 180), slopeZ: 0 },
+              height: { kind: "plane", originHeight: 0, slopeX: AutoMovieGeometryMath.tan((20 * Math.PI) / 180), slopeZ: 0 },
               walkable: true,
             },
           ],
@@ -621,12 +621,12 @@ describe("members as bodies of their own", (): void => {
       }];
       input.motions = [{
         id: "roll", formation: "cars", start: 3, end: 4, easing: "linear",
-        from: still, to: { ...still, tilt: { x: 0, y: 0, z: Math.sin(-slope / 2), w: Math.cos(slope / 2) } },
+        from: still, to: { ...still, tilt: { x: 0, y: 0, z: AutoMovieGeometryMath.sin(-slope / 2), w: AutoMovieGeometryMath.cos(slope / 2) } },
       }];
     });
     try {
       runtime.update(camera, 720, 0);
-      assert.ok(readUp(runtime, mesh, 0).distanceTo(new THREE.Vector3(-Math.sin(slope), Math.cos(slope), 0)) < 1e-6);
+      assert.ok(readUp(runtime, mesh, 0).distanceTo(new THREE.Vector3(-AutoMovieGeometryMath.sin(slope), AutoMovieGeometryMath.cos(slope), 0)) < 1e-6);
       // Laid on its face, its head points along its front, +Z.
       runtime.update(camera, 720, 2.5);
       assert.ok(readUp(runtime, mesh, 1).distanceTo(new THREE.Vector3(0, 0, 1)) < 1e-6);

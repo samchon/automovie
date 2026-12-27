@@ -46,9 +46,9 @@ describe("readCollisionAssemblyGroups", (): void => {
 
   test("keeps parts together within a relative 2^-20 of each motion element", (): void => {
     const { root, parts } = built();
-    parts[2].position.x += 2 ** -22;
+    parts[2].position.x += (1 / 4194304);
     assert.deepEqual(groups(root), [parts]);
-    parts[2].position.x += 2 ** -18;
+    parts[2].position.x += (1 / 262144);
     assert.equal(groups(root)?.length, 2);
   });
 

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSpotLight } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -83,8 +84,8 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
         uDirection: direction,
         uRange: light.distance,
         uDecay: light.decay,
-        uCone: Math.cos(light.angle),
-        uInnerCone: Math.cos(light.angle * (1 - light.penumbra)),
+        uCone: AutoMovieGeometryMath.cos(light.angle),
+        uInnerCone: AutoMovieGeometryMath.cos(light.angle * (1 - light.penumbra)),
       };
     },
   },

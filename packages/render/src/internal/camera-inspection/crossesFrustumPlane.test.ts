@@ -33,7 +33,7 @@ test("measures an oblique plane at the corner farthest outside", () => {
 });
 
 test("distinguishes coordinate rounding from a genuine translated crossing", () => {
-  const origin = 2 ** 20;
+  const origin = 1048576;
   const box = new Box3(
     new Vector3(origin, 0, 0),
     new Vector3(origin + 1, 1, 1),
@@ -42,11 +42,11 @@ test("distinguishes coordinate rounding from a genuine translated crossing", () 
 
   assert.equal(crossesFrustumPlane(box, new Plane(inward, -origin)), false);
   assert.equal(
-    crossesFrustumPlane(box, new Plane(inward, -origin - 2 ** -30)),
+    crossesFrustumPlane(box, new Plane(inward, -origin - (1 / 1073741824))),
     false,
   );
   assert.equal(
-    crossesFrustumPlane(box, new Plane(inward, -origin - 2 ** -16)),
+    crossesFrustumPlane(box, new Plane(inward, -origin - (1 / 65536))),
     true,
   );
 });

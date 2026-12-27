@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
@@ -57,7 +58,7 @@ test("resolves inspection views into cameras keyed by their projection", (): voi
   zoom.zoom = 2;
   zoom.updateProjectionMatrix();
   const point: THREE.Vector3 = new THREE.Vector3(
-    0.7 * 5 * Math.tan((20 * Math.PI) / 180) * 2,
+    0.7 * 5 * AutoMovieGeometryMath.tan((20 * Math.PI) / 180) * 2,
     0,
     -5,
   );
@@ -187,7 +188,7 @@ test("fits a centimetre-scale named orthographic subject and frames degenerate b
   // Looking from +X, 4 cm of width fits with a 1.25 margin.
   assert.ok(Math.abs(small.camera.top - 0.025) < CAMERA_TOLERANCE);
   assert.ok(Math.abs(small.record.metresPerPixel! * 960 - 0.05) < CAMERA_TOLERANCE);
-  assert.ok(Math.abs(small.camera.near - Math.hypot(0.01, 0.015, 0.02) / 512) < CAMERA_TOLERANCE);
+  assert.ok(Math.abs(small.camera.near - AutoMovieGeometryMath.hypot(0.01, 0.015, 0.02) / 512) < CAMERA_TOLERANCE);
   for (const x of [min.x, max.x])
     for (const y of [min.y, max.y])
       for (const z of [min.z, max.z]) {
@@ -199,7 +200,7 @@ test("fits a centimetre-scale named orthographic subject and frames degenerate b
   // A point takes half the film picture's height at its distance, and an end-on two-metre line its own radius.
   const point = resolve({ min, max: min });
   const line = resolve({ min, max: { ...min, x: min.x + 2 } });
-  assert.ok(Math.abs(point.record.metresPerPixel! * 960 - 1.25 * Math.sqrt(14) * Math.tan(Math.PI / 9)) < CAMERA_TOLERANCE);
+  assert.ok(Math.abs(point.record.metresPerPixel! * 960 - 1.25 * Math.sqrt(14) * AutoMovieGeometryMath.tan(Math.PI / 9)) < CAMERA_TOLERANCE);
   assert.throws((): unknown => resolve({ min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } }), /no size to frame/u);
   assert.ok(Math.abs(line.record.metresPerPixel! * 960 - 2.5) < CAMERA_TOLERANCE);
 });

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 /**
@@ -21,6 +22,6 @@ export function prepareTriangleAngle(
     const numerator: number = a.dot(cross.crossVectors(b, c));
     const denominator: number =
       la * lb * lc + a.dot(b) * lc + a.dot(c) * lb + b.dot(c) * la;
-    return 2 * Math.atan2(numerator, denominator);
+    return 2 * AutoMovieGeometryMath.atan2(numerator, denominator);
   };
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
@@ -66,7 +67,7 @@ describe("prepareStagedWaves", () => {
       assert.ok(
         y < 0.5
           ? Math.abs(y) <= EPSILON
-          : Math.abs(y - 1 - 0.25 * Math.cos((Math.PI / 2) * x)) <= EPSILON,
+          : Math.abs(y - 1 - 0.25 * AutoMovieGeometryMath.cos((Math.PI / 2) * x)) <= EPSILON,
         `${y} at ${x}`,
       );
     assert.ok(Math.abs(Math.max(...cornersOf(water).map(({ y }) => y)) - 1.25) <= EPSILON);
@@ -132,7 +133,7 @@ describe("prepareStagedWaves", () => {
       const found: number[] = [...still.keys()].filter((at: number): boolean => Math.abs(still[at]! - along) <= EPSILON);
       assert.ok(found.length >= 5);
       for (const at of found) {
-        assert.ok(Math.hypot(places[at]!.y - y, places[at]!.z - z) <= EPSILON, `${along} m from the crest: ${places[at]!.toArray().join()}`);
+        assert.ok(AutoMovieGeometryMath.hypot(places[at]!.y - y, places[at]!.z - z) <= EPSILON, `${along} m from the crest: ${places[at]!.toArray().join()}`);
         assert.ok(new THREE.Vector3().fromBufferAttribute(normal!, at).distanceTo(up) <= EPSILON);
       }
     }

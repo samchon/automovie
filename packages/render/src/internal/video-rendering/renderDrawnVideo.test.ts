@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { compileTestProduction } from "../test/engine/compileTestProduction";
 import assert from "node:assert/strict";
@@ -546,7 +547,7 @@ describe("renderDrawnVideo", (): void => {
       text: "hello",
       samples: Float32Array.from(
         { length: 24_000 },
-        (_: unknown, index: number): number => 0.25 * Math.sin((2 * Math.PI * 1000 * index) / 48_000),
+        (_: unknown, index: number): number => 0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
       ),
       sampleRate: 48_000,
     });

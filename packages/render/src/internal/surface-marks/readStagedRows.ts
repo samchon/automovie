@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedSample,
@@ -42,7 +42,7 @@ function wayOf(
     const b: IAutoMovieStagedSample["bodies"][number] = next.bodies[number]!;
     if (a.type !== "present" || b.type !== "present") continue;
     for (let at: number = 0; at < a.frames.length; at += 7)
-      way = Math.max(way, Math.hypot(
+      way = Math.max(way, AutoMovieGeometryMath.hypot(
         a.frames[at]! - b.frames[at]!,
         a.frames[at + 1]! - b.frames[at + 1]!,
         a.frames[at + 2]! - b.frames[at + 2]!,

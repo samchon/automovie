@@ -91,7 +91,7 @@ function drawGlyph(
       for (let chord: number = 1; chord <= CHORDS; ++chord) {
         const t: number = chord / CHORDS;
         const at = (axis: 0 | 1): number =>
-          (1 - t) ** 2 * start[axis] + 2 * t * (1 - t) * control[axis] + t * t * end[axis];
+          (1 - t) * (1 - t) * start[axis] + 2 * t * (1 - t) * control[axis] + t * t * end[axis];
         const to: AutoMovieVector2Tuple = chord === CHORDS ? end : [at(0), at(1)];
         if (from[1] !== to[1]) edges.push([from, to]);
         from = to;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFilmSound } from "@automovie/interface";
@@ -10,7 +11,7 @@ describe("admitFilmDialogue", (): void => {
   /** Half a second of a 1 kHz tone at the mix rate. */
   const speech: Float32Array = Float32Array.from(
     { length: 24_000 },
-    (_: unknown, index: number): number => 0.25 * Math.sin((2 * Math.PI * 1000 * index) / 48_000),
+    (_: unknown, index: number): number => 0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
   );
   const fixture = createDialogueReceiptFixture({ line: "l1", text: "hello", samples: speech, sampleRate: 48_000 });
   const files: Map<string, Uint8Array> = new Map([

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -54,7 +54,7 @@ function widenedPositions(mesh: IAutoMovieMesh): number[] {
 function radialNormals(positions: number[]): number[] {
   const normals: number[] = new Array<number>(positions.length).fill(0);
   for (let v: number = 0; v < positions.length; v += 3) {
-    const length: number = Math.hypot(positions[v]!, positions[v + 2]!) || 1;
+    const length: number = AutoMovieGeometryMath.hypot(positions[v]!, positions[v + 2]!) || 1;
     normals[v] = positions[v]! / length;
     normals[v + 2] = positions[v + 2]! / length;
   }
@@ -254,7 +254,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           const nx: number = attribute.getX(local);
           const ny: number = attribute.getY(local);
           const nz: number = attribute.getZ(local);
-          const length: number = Math.hypot(nx, ny, nz);
+          const length: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
           assert.ok(Math.abs(length - 1) < 1e-5, `normal length ${source}`);
           assert.ok(Math.abs(ny) < 1e-6, `normal y ${source}`);
           // Zero ULPs: both paths store the same binary32 result and only
@@ -1418,7 +1418,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const halfAngle: number = (20 * Math.PI) / 360;
     const rotated: IAutoMovieSkinRig = createTubeRig(
       { x: 0.03, y: 1.22, z: -0.02 },
-      { x: 0, y: 0, z: Math.sin(halfAngle), w: Math.cos(halfAngle) },
+      { x: 0, y: 0, z: AutoMovieGeometryMath.sin(halfAngle), w: AutoMovieGeometryMath.cos(halfAngle) },
     );
 
     function buildTwoPartStrainedModel(rig?: IAutoMovieSkinRig): IAutoMovieModel {

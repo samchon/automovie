@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
 import type { IPngHighRange } from "./IPngHighRange";
@@ -75,10 +76,12 @@ export function drawScreenView(
     let rolled: number = value;
     if (value > knee) {
       const t: number = (value - knee) / (1 - knee);
+      const square: number = t * t;
+      const cube: number = square * t;
       rolled =
-        (2 * t ** 3 - 3 * t ** 2 + 1) * knee +
-        (t ** 3 - 2 * t ** 2 + t) * (1 - knee) +
-        (3 * t ** 2 - 2 * t ** 3) * target;
+        (2 * cube - 3 * square + 1) * knee +
+        (cube - 2 * square + t) * (1 - knee) +
+        (3 * square - 2 * cube) * target;
     }
     return PQ.decode(rolled * scale) / (most * SCREEN_VIEW.white);
   }
@@ -93,7 +96,7 @@ export function drawScreenView(
     let b: number = lightOf(data[at + 2]!);
     if (transfer === "hlg") {
       const gain: number =
-        SCREEN_VIEW.peak * (wr * r + wg * g + wb * b) ** 0.2;
+        SCREEN_VIEW.peak * AutoMovieGeometryMath.pow(wr * r + wg * g + wb * b, 0.2);
       r *= gain;
       g *= gain;
       b *= gain;
@@ -128,6 +131,6 @@ export function drawScreenView(
 /** The scene light in [0, 1] of an HLG value. */
 function decodeHlg(value: number): number {
   return value <= 0.5
-    ? value ** 2 / 3
-    : (Math.exp((value - 0.55991073) / 0.17883277) + 0.28466892) / 12;
+    ? (value * value) / 3
+    : (AutoMovieGeometryMath.exp((value - 0.55991073) / 0.17883277) + 0.28466892) / 12;
 }

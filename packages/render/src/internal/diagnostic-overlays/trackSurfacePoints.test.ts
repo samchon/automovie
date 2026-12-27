@@ -19,7 +19,7 @@ describe("trackSurfacePoints", (): void => {
   const HEIGHT: number = 300;
 
   /** Focal length in pixels of a 60 degree lens over the raster height. */
-  const FOCAL: number = HEIGHT / 2 / Math.tan(Math.PI / 6);
+  const FOCAL: number = HEIGHT / 2 / (1 / Math.sqrt(3));
 
   function lens(): THREE.PerspectiveCamera {
     return new THREE.PerspectiveCamera(60, WIDTH / HEIGHT, 0.1, 100);

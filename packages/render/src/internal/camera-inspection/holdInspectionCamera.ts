@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
@@ -24,7 +25,7 @@ export function holdInspectionCamera(
     y: target.y - position.y,
     z: target.z - position.z,
   };
-  const length: number = Math.hypot(sight.x, sight.y, sight.z);
+  const length: number = AutoMovieGeometryMath.hypot(sight.x, sight.y, sight.z);
   const ahead: number =
     (((bounds.min.x + bounds.max.x) / 2 - position.x) * sight.x +
       ((bounds.min.y + bounds.max.y) / 2 - position.y) * sight.y +
@@ -34,7 +35,7 @@ export function holdInspectionCamera(
     ahead > 0
       ? ahead
       : record.near +
-        Math.hypot(
+        AutoMovieGeometryMath.hypot(
           bounds.max.x - bounds.min.x,
           bounds.max.y - bounds.min.y,
           bounds.max.z - bounds.min.z,

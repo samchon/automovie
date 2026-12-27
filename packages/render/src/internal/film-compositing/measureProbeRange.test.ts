@@ -51,7 +51,7 @@ test("a surface through the probe and an empty layer leave a usable range", (): 
     collectProbeSurfaces(scene, new THREE.Layers()),
     new THREE.Vector3(2, 0, 0),
   );
-  assert.equal(at.near, at.far / 2 ** 16);
+  assert.equal(at.near, at.far / 65536);
   const other: THREE.Layers = new THREE.Layers();
   other.set(3);
   const empty = measureProbeRange(

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -17,7 +18,7 @@ describe("frameViewerSubject", (): void => {
     max: { x: 3, y: 4, z: 5 },
   };
   const square: IAutoMovieRenderViewerSubjectLens = { fovDeg: 60, aspect: 1 };
-  const slope: number = Math.tan(Math.PI / 6);
+  const slope: number = (1 / Math.sqrt(3));
 
   function view(
     azimuthDeg: number,
@@ -136,7 +137,7 @@ describe("frameViewerSubject", (): void => {
     for (const [name, bounds, viewpoint, aspect, height, up] of cases) {
       const pose: IAutoMovieRenderViewerSubjectPose =
         frameViewerSubject(bounds, viewpoint, { fovDeg: 60, aspect }, 0);
-      const distance: number = Math.hypot(...eyeOffset(pose));
+      const distance: number = AutoMovieGeometryMath.hypot(...eyeOffset(pose));
       assert.ok(Math.abs(distance * slope / height - 1) <= 1e-9, `${name}: ${distance}`);
       assert.ok(pose.up);
       close(pose.up.x, up[0], `${name} up x`);

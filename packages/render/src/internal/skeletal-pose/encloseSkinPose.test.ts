@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -634,9 +635,9 @@ describe("encloseSkinPose", (): void => {
       const skinWgt: Float32Array = new Float32Array(vertexCount * 4);
       for (let v: number = 0; v < vertexCount; ++v) {
         const angle: number = (2 * Math.PI * v) / vertexCount;
-        posData[3 * v] = 0.25 * Math.cos(angle);
+        posData[3 * v] = 0.25 * AutoMovieGeometryMath.cos(angle);
         posData[3 * v + 1] = v / vertexCount;
-        posData[3 * v + 2] = 0.25 * Math.sin(angle);
+        posData[3 * v + 2] = 0.25 * AutoMovieGeometryMath.sin(angle);
         skinIdx[4 * v] = v < vertexCount / 2 ? 0 : 1;
         skinWgt[4 * v] = 1;
       }

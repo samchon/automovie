@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedSampleBody } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,9 +20,10 @@ function hop(way: number, interval = motion.interval): IAutoMovieRenderFormation
       const sample: IAutoMovieStagedSampleBody = motion.read(second, side);
       if (sample.type !== "present") return sample;
       const frames: Float64Array = sample.frames.slice();
+      const lift: number = AutoMovieGeometryMath.sin((Math.PI * second) / 2);
       for (let link: number = 0; link < frames.length / 7; ++link) {
         frames[7 * link] = frames[7 * link]! + 7 + (way * second) / 2;
-        frames[7 * link + 1] = frames[7 * link + 1]! + 0.1 * Math.sin((Math.PI * second) / 2) ** 2;
+        frames[7 * link + 1] = frames[7 * link + 1]! + 0.1 * (lift * lift);
       }
       return { ...sample, frames };
     },

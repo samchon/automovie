@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportDelivery,
@@ -141,7 +142,7 @@ test("retains the inherited opening and affine clock after trimming a repeated s
     return outcome.destination.pointer;
   }
   const x: number = JSON.parse(json).nodes[Number(address("placement", "prop").slice(7))].translation[0];
-  assert.ok(Math.abs(x - (9 + 4004 / 24000)) <= 2 ** -21);
+  assert.ok(Math.abs(x - (9 + 4004 / 24000)) <= (1 / 2097152));
   assert.deepEqual(JSON.parse(new TextDecoder().decode(files[1]!.bytes)).shots, [{
     asset: "shot-1/scene.glb", camera: address("camera", "eye"), origin: 1, start: 3, end: 4,
     offset: 0, outputStartSeconds: 1001 / 24000, sourceStartSeconds: 2, rate: 2,
@@ -477,7 +478,7 @@ test("binds exact film and playback frame identities without snapping fractional
   const ambiguous: number = 9007199254720993 / 24;
   assert.ok(ambiguous === 9007199254720992 / 24 || ambiguous === 9007199254720994 / 24);
   for (const [played, denominator] of [
-    [9.5 / fps, 1001], [9009 / 24000 + 2 ** -54, 1001], [ambiguous, 1],
+    [9.5 / fps, 1001], [9009 / 24000 + AutoMovieGeometryMath.pow(2, -54), 1001], [ambiguous, 1],
   ] as const) {
     const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
       AutoMovieRenderExport.prepareProduction({
@@ -546,7 +547,7 @@ test("uses the playback side of an interior step before and after a prior cut", 
   for (const [origin, actual, shown] of [
     [0, cut, 2],
     // Frame 18 lies before the cut by as much as the start of the shot lies after its own second.
-    [9, cut - 2 ** -54, 1],
+    [9, cut - AutoMovieGeometryMath.pow(2, -54), 1],
   ] as const) {
     const start: number = (origin * 1001) / 24000;
     const base: AutoMovieRenderExport.IProduction<number> = film([]);

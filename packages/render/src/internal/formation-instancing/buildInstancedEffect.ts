@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
 import {
   AutoMovieFilmParticleProfile,
@@ -149,7 +150,7 @@ export function buildInstancedEffect(
         const at: number = index * 16;
         place(particle, matrixArray, at);
         // The length of a streak is never below its size.
-        largest = Math.max(largest, Math.hypot(
+        largest = Math.max(largest, AutoMovieGeometryMath.hypot(
           matrixArray[at + 4]!,
           matrixArray[at + 5]!,
           matrixArray[at + 6]!,

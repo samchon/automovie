@@ -259,7 +259,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
       // 2^-13 across this depth's [1/8, 1/4) binade.
       const reference: number = (4 - camera.near) / (camera.far - camera.near);
       if (depth.some((value: number, index: number): boolean =>
-        expected[index] && Math.abs(value - reference) > 2 ** -13))
+        expected[index] && Math.abs(value - reference) > (1 / 8192)))
         errors.push(label + " incorrect projected depth");
     }
     scene.add(receiver);

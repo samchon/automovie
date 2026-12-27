@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -42,11 +42,11 @@ describe("recordControlCamera", (): void => {
         const seen: number[] = reproject(camera, point);
         const expected: number[] = pixel(point, drawn, raster);
         assert.ok(
-          Math.hypot(seen[0]! - expected[0]!, seen[1]! - expected[1]!) < 1e-6,
+          AutoMovieGeometryMath.hypot(seen[0]! - expected[0]!, seen[1]! - expected[1]!) < 1e-6,
           `${seen} is not ${expected}`,
         );
         // The crop moved the point, so a record without it would miss.
-        assert.ok(Math.hypot(seen[0]! - whole[index]![0]!, seen[1]! - whole[index]![1]!) > 1);
+        assert.ok(AutoMovieGeometryMath.hypot(seen[0]! - whole[index]![0]!, seen[1]! - whole[index]![1]!) > 1);
       }
   });
 

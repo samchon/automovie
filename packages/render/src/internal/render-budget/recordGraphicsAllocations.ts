@@ -75,12 +75,12 @@ export function recordGraphicsAllocations(
     levels: number,
     volume: boolean,
   ): void {
-    for (let at: number = 0; at < levels; ++at)
+    for (let at: number = 0, divisor: number = 1; at < levels; ++at, divisor *= 2)
       storage.images.set(`${face}:${at}`, {
         ...base,
-        width: Math.max(1, Math.floor(base.width / 2 ** at)),
-        height: Math.max(1, Math.floor(base.height / 2 ** at)),
-        count: volume ? Math.max(1, Math.floor(base.count / 2 ** at)) : base.count,
+        width: Math.max(1, Math.floor(base.width / divisor)),
+        height: Math.max(1, Math.floor(base.height / divisor)),
+        count: volume ? Math.max(1, Math.floor(base.count / divisor)) : base.count,
       });
   }
   function store(args: readonly unknown[], count: number): void {
@@ -172,7 +172,7 @@ export function recordGraphicsAllocations(
       const side: number = Math.max(base.width, base.height, volume ? base.count : 1);
       // Fixed storage is not enlarged; its levels stand already.
       if (storage.images.has(`${face}:1`)) continue;
-      fill(storage, face, base, Math.floor(Math.log2(side)) + 1, volume);
+      fill(storage, face, base, 32 - Math.clz32(side), volume);
     }
   });
   follow("renderbufferStorage", (args): void => sample(args as number[], 1));

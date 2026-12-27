@@ -15,7 +15,7 @@ const WIDTH: number = 40;
 const HEIGHT: number = 30;
 
 /** Focal length in pixels of a 60 degree lens over the raster height. */
-const FOCAL: number = HEIGHT / 2 / Math.tan(Math.PI / 6);
+const FOCAL: number = HEIGHT / 2 / (1 / Math.sqrt(3));
 
 /**
  * Measure the forward flow of scenes whose flow is known from the pinhole: a

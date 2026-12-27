@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
@@ -147,7 +148,7 @@ export function isRigidPairSeparatedOverSpan(
   const dvy: number = kinB.vy - kinA.vy;
   const dvz: number = kinB.vz - kinA.vz;
   const vMax: number =
-    Math.hypot(dvx, dvy, dvz) +
+    AutoMovieGeometryMath.hypot(dvx, dvy, dvz) +
     kinA.omega * kinA.radius +
     kinB.omega * kinB.radius;
 
@@ -284,8 +285,8 @@ function evalBasisAt(
     for (let i: number = 0; i < 9; ++i) out[i] = u0[i]!;
     return;
   }
-  const c: number = Math.cos(angle);
-  const s: number = Math.sin(angle);
+  const c: number = AutoMovieGeometryMath.cos(angle);
+  const s: number = AutoMovieGeometryMath.sin(angle);
   const omc: number = 1 - c;
   const kx: number = kin.axisX;
   const ky: number = kin.axisY;
@@ -488,12 +489,12 @@ function readRigidInterpKinematics(
   )
     return null;
 
-  const sx0: number = Math.hypot(e0[0]!, e0[1]!, e0[2]!);
-  const sy0: number = Math.hypot(e0[4]!, e0[5]!, e0[6]!);
-  const sz0: number = Math.hypot(e0[8]!, e0[9]!, e0[10]!);
-  const sx1: number = Math.hypot(e1[0]!, e1[1]!, e1[2]!);
-  const sy1: number = Math.hypot(e1[4]!, e1[5]!, e1[6]!);
-  const sz1: number = Math.hypot(e1[8]!, e1[9]!, e1[10]!);
+  const sx0: number = AutoMovieGeometryMath.hypot(e0[0]!, e0[1]!, e0[2]!);
+  const sy0: number = AutoMovieGeometryMath.hypot(e0[4]!, e0[5]!, e0[6]!);
+  const sz0: number = AutoMovieGeometryMath.hypot(e0[8]!, e0[9]!, e0[10]!);
+  const sx1: number = AutoMovieGeometryMath.hypot(e1[0]!, e1[1]!, e1[2]!);
+  const sy1: number = AutoMovieGeometryMath.hypot(e1[4]!, e1[5]!, e1[6]!);
+  const sz1: number = AutoMovieGeometryMath.hypot(e1[8]!, e1[9]!, e1[10]!);
   const u0x0: number = e0[0]! / sx0;
   const u0x1: number = e0[1]! / sx0;
   const u0x2: number = e0[2]! / sx0;
@@ -538,9 +539,9 @@ function readRigidInterpKinematics(
   const skewX: number = r21 - r12;
   const skewY: number = r02 - r20;
   const skewZ: number = r10 - r01;
-  const skew: number = Math.hypot(skewX, skewY, skewZ);
+  const skew: number = AutoMovieGeometryMath.hypot(skewX, skewY, skewZ);
   const twoCos: number = r00 + r11 + r22 - 1;
-  const omega: number = Math.atan2(skew, twoCos);
+  const omega: number = AutoMovieGeometryMath.atan2(skew, twoCos);
 
   let axisX: number = 1;
   let axisY: number = 0;
@@ -569,7 +570,7 @@ function readRigidInterpKinematics(
           ? [xy, yy, yz]
           : [xz, yz, zz];
     const length: number =
-      Math.hypot(...column) *
+      AutoMovieGeometryMath.hypot(...column) *
       (column[0] * skewX + column[1] * skewY + column[2] * skewZ < 0 ? -1 : 1);
     axisX = column[0] / length;
     axisY = column[1] / length;
@@ -609,7 +610,7 @@ function readRigidInterpKinematics(
     hx,
     hy,
     hz,
-    radius: Math.hypot(hx, hy, hz),
+    radius: AutoMovieGeometryMath.hypot(hx, hy, hz),
     omega,
     axisX,
     axisY,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -10,8 +11,8 @@ export function viewpointDirection(
   const azimuth: number = THREE.MathUtils.degToRad(viewpoint.azimuthDeg);
   const elevation: number = THREE.MathUtils.degToRad(viewpoint.elevationDeg);
   return {
-    x: Math.sin(azimuth) * Math.cos(elevation),
-    y: Math.sin(elevation),
-    z: Math.cos(azimuth) * Math.cos(elevation),
+    x: AutoMovieGeometryMath.sin(azimuth) * AutoMovieGeometryMath.cos(elevation),
+    y: AutoMovieGeometryMath.sin(elevation),
+    z: AutoMovieGeometryMath.cos(azimuth) * AutoMovieGeometryMath.cos(elevation),
   };
 }

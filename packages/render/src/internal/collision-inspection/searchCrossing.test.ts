@@ -44,7 +44,7 @@ describe("searchCrossing", (): void => {
       assert.ok(Math.abs(outcome.separation + 0.01) < 1e-6, `${outcome.separation}`);
       assert.ok(Math.abs(outcome.point.y + 0.01) < 1e-6);
       // The cut of a sphere 0.01 m above its lowest point has a radius of 0.0436 m.
-      assert.ok(Math.abs(outcome.cut! - 2 * Math.PI * Math.sqrt(0.1 ** 2 - 0.09 ** 2)) < 0.005, `${outcome.cut}`);
+      assert.ok(Math.abs(outcome.cut! - 2 * Math.PI * Math.sqrt((0.1 * 0.1) - (0.09 * 0.09))) < 0.005, `${outcome.cut}`);
     }
   });
 

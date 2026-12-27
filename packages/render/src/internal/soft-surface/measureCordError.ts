@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRenderSoftPropView } from "../../scene/geometry/IAutoMovieRenderSoftPropView";
 
 /**
@@ -21,7 +22,7 @@ export function measureCordError(
   for (let i: number = 0; i < points.length; i += 3)
     nearest = Math.min(
       nearest,
-      Math.hypot(points[i]! - e[12]!, points[i + 1]! - e[13]!, points[i + 2]! - e[14]!),
+      AutoMovieGeometryMath.hypot(points[i]! - e[12]!, points[i + 1]! - e[13]!, points[i + 2]! - e[14]!),
     );
   // A parallel projection draws every distance at the same size.
   const depth: number =

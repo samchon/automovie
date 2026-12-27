@@ -34,7 +34,7 @@ export function createFilmLookTextures(
         ? null
         : prepare(
             new THREE.Data3DTexture(
-              texels(lattice.values, lattice.size ** 3),
+              texels(lattice.values, lattice.size * lattice.size * lattice.size),
               lattice.size,
               lattice.size,
               lattice.size,

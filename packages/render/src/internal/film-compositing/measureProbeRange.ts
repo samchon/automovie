@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IProbeSurface } from "./IProbeSurface";
@@ -21,7 +22,7 @@ export function measureProbeRange(
   for (const { box, triangles } of surfaces) {
     far = Math.max(
       far,
-      Math.hypot(
+      AutoMovieGeometryMath.hypot(
         Math.max(position.x - box.min.x, box.max.x - position.x),
         Math.max(position.y - box.min.y, box.max.y - position.y),
         Math.max(position.z - box.min.z, box.max.z - position.z),
@@ -80,4 +81,4 @@ function measureTriangles(
  * by `z^2 / (near 2^24)` at depth `z`, so at this ratio two surfaces are told
  * apart when they differ by 1/256 of their distance or more.
  */
-const LARGEST_RANGE: number = 2 ** 16;
+const LARGEST_RANGE: number = 65536;

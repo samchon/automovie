@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedRig,
@@ -70,11 +70,11 @@ function jointsByLink(joints: readonly IAutoMovieRigJoint[]): ReadonlyMap<string
 const SAME: number = 1e-9;
 
 function samePlace(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= SAME;
+  return AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= SAME;
 }
 
 /** A quaternion and its opposite are one turn. */
 function sameTurn(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
   return [1, -1].some((sign): boolean =>
-    Math.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w) <= SAME);
+    AutoMovieGeometryMath.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w) <= SAME);
 }

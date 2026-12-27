@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as THREE from "three";
@@ -91,7 +92,7 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   const conservative: THREE.Sphere | null = mesh.readBoundingSphere(refuse);
   assert(conservative !== null);
   // The mean of two rotations 60 degrees apart is as short as the cosine of 15.
-  encloses(conservative, Math.SQRT2 * (1 + 1 / Math.cos(Math.PI / 12)));
+  encloses(conservative, Math.SQRT2 * (1 + 1 / AutoMovieGeometryMath.cos(Math.PI / 12)));
   assert.equal(admissions, 0);
   mesh.computeBoundingBox();
   rotate(-Math.PI);
@@ -111,7 +112,7 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   for (let i: number = 0; i < positions.count; ++i)
     assert(opposed.containsPoint(mesh.getVertexPosition(i, new THREE.Vector3())));
   mesh.computeBoundingBox();
-  assert(nclose(mesh.boundingBox.min.y, -2 - 2 ** -17, 1e-6));
+  assert(nclose(mesh.boundingBox.min.y, -2 - (1 / 131072), 1e-6));
 
   geometry.morphTargetsRelative = false;
   mesh.morphTargetInfluences![0] = 1;

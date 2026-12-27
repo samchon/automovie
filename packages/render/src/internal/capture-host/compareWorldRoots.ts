@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResult,
   IAutoMovieRetainedRootError,
@@ -87,7 +88,7 @@ export async function compareWorldRoots(
       match: matched.type,
       basis: "world-metres",
       displacement,
-      distance: Math.hypot(displacement.x, displacement.y, displacement.z),
+      distance: AutoMovieGeometryMath.hypot(displacement.x, displacement.y, displacement.z),
       ...(phase === undefined ? {} : { phase }),
       projection:
         earlier.projection === null || current.projection === null

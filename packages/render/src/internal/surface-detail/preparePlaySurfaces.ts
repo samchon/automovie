@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieFilmSurfaceDetailOperations } from "@automovie/film";
 import type {
   IAutoMovieProductionReader,
@@ -182,6 +183,6 @@ function enclose(
 ): IAutoMovieSurfaceDetail.IItem["sphere"] {
   return {
     center: { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 },
-    radius: Math.hypot(max.x - min.x, max.y - min.y, max.z - min.z) / 2 + drift,
+    radius: AutoMovieGeometryMath.hypot(max.x - min.x, max.y - min.y, max.z - min.z) / 2 + drift,
   };
 }

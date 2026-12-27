@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieLandmarkSet } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -125,7 +126,7 @@ function divideCircle(segments: number): IUnit[] {
     { length: segments },
     (_: unknown, index: number): IUnit => {
       const angle: number = ((index + 1) / segments) * Math.PI * 2;
-      return { cos: Math.cos(angle), sin: Math.sin(angle) };
+      return { cos: AutoMovieGeometryMath.cos(angle), sin: AutoMovieGeometryMath.sin(angle) };
     },
   );
 }

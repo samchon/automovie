@@ -20,7 +20,7 @@ describe("readSubjectPoseFromHeading", (): void => {
     assert.deepEqual(target(90, 0), [-1, 0, 0]);
     assert.deepEqual(target(180, 0), [0, 0, 1]);
     assert.deepEqual(target(0, 90), [0, 1, 0]);
-    assert.deepEqual(target(0, -30), [0, -0.5, -Math.round(Math.cos(Math.PI / 6) * 1e12) / 1e12]);
+    assert.deepEqual(target(0, -30), [0, -0.5, -Math.round((Math.sqrt(3) / 2) * 1e12) / 1e12]);
   });
 
   test("borrows the position and lens and keeps the clip range", (): void => {

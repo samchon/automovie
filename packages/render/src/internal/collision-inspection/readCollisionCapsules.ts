@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -42,22 +43,16 @@ export function readCollisionCapsules(
   };
   const e: number[] = mesh.matrixWorld.elements;
   // The largest singular value of the linear part, bounded by its Frobenius norm.
-  const stretch: number = Math.hypot(
-    e[0]!,
-    e[1]!,
-    e[2]!,
-    e[4]!,
-    e[5]!,
-    e[6]!,
-    e[8]!,
-    e[9]!,
-    e[10]!,
+  const stretch: number = AutoMovieGeometryMath.hypot(
+    AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!),
+    AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!),
+    AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!),
   );
   // The drawn Float32 vertices lie on the radius; keep them inside.
   function radiusAt(point: number): number {
     const radius: number =
       typeof given === "number" ? given : given[point]!;
-    return radius * stretch * (1 + 2 ** -16) + 2 ** -20;
+    return radius * stretch * (1 + (1 / 65536)) + (1 / 1048576);
   }
   if (points.length < 6 || (typeof given === "number" && given <= 0)) {
     if (!affordsCollisionWork(budget, "parts", 1)) return true;

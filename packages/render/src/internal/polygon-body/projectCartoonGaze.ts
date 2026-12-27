@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
@@ -30,7 +31,7 @@ export function projectCartoonGaze(
     );
   }
   return {
-    horizontal: step(Math.atan2(x, z), 30),
-    vertical: step(Math.atan2(y, Math.hypot(x, z)), 20),
+    horizontal: step(AutoMovieGeometryMath.atan2(x, z), 30),
+    vertical: step(AutoMovieGeometryMath.atan2(y, AutoMovieGeometryMath.hypot(x, z)), 20),
   };
 }

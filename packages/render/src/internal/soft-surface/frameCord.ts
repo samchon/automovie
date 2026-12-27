@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ICordCurve } from "./ICordCurve";
@@ -70,7 +71,7 @@ export function frameCord({ points, twists, closed }: ICordCurve): ICordFrame[] 
   const total: number = lengths[count - 1]!;
   const last: THREE.Vector3 = normals[count - 1]!;
   const left: number = closed
-    ? Math.atan2(
+    ? AutoMovieGeometryMath.atan2(
         across.crossVectors(last, normals[0]!).dot(first),
         last.dot(normals[0]!),
       )

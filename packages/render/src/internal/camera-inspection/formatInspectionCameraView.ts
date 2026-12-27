@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 
 import { formatInspectionView } from "../inspection-identity/formatInspectionView";
@@ -33,21 +34,21 @@ export function formatInspectionCameraView(
     camera.target.y - camera.position.y,
     camera.target.z - camera.position.z,
   ];
-  const length: number = Math.hypot(...sight);
+  const length: number = AutoMovieGeometryMath.hypot(...sight);
   const forward: number[] = sight.map(
     (value: number): number => value / length,
   );
 
   // The up `+Y` gives: Y without its part along the line of sight.
   const along: number = forward[1]!;
-  const implied: number[] = [
+  const implied: [number, number, number] = [
     -along * forward[0]!,
     1 - along * forward[1]!,
     -along * forward[2]!,
   ];
-  const size: number = Math.hypot(...implied);
-  const recorded: number[] = [camera.up.x, camera.up.y, camera.up.z];
-  const norm: number = Math.hypot(...recorded);
+  const size: number = AutoMovieGeometryMath.hypot(...implied);
+  const recorded: [number, number, number] = [camera.up.x, camera.up.y, camera.up.z];
+  const norm: number = AutoMovieGeometryMath.hypot(...recorded);
   const same: boolean =
     size > SAME &&
     implied.every(

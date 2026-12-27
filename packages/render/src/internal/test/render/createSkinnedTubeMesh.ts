@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 /**
@@ -20,8 +21,8 @@ export function createSkinnedTubeMesh(): IAutoMovieMesh {
     const child: number = t * t * (3 - 2 * t);
     for (let side: number = 0; side < sides; ++side) {
       const angle: number = (2 * Math.PI * side) / sides;
-      positions.push(radius * Math.cos(angle), y, radius * Math.sin(angle));
-      normals.push(Math.cos(angle), 0, Math.sin(angle));
+      positions.push(radius * AutoMovieGeometryMath.cos(angle), y, radius * AutoMovieGeometryMath.sin(angle));
+      normals.push(AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle));
       boneIndices.push(0, 1, 0, 0);
       weights.push(1 - child, child, 0, 0);
     }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -42,15 +43,15 @@ describe("readSurfaceRelief", (): void => {
     let lowest: number = 0;
     for (let i: number = 0; i < position.count; ++i) {
       const [x, y, z]: number[] = [position.getX(i), position.getY(i), position.getZ(i)];
-      const radius: number = Math.hypot(x!, y! + 0.04);
-      assert.ok(radius <= 0.04 + 1e-6 && radius >= 0.04 * Math.cos(Math.PI / 64) - 1e-6, `${radius}`);
+      const radius: number = AutoMovieGeometryMath.hypot(x!, y! + 0.04);
+      assert.ok(radius <= 0.04 + 1e-6 && radius >= 0.04 * AutoMovieGeometryMath.cos(Math.PI / 64) - 1e-6, `${radius}`);
       // The drawn normal leans as the cylinder does.
       assert.ok(Math.abs(normal.getX(i) - x! / 0.04) < 2e-3 && normal.getY(i) > 0);
       assert.ok(Math.abs(uv.getX(i) - (x! / 0.05 + 0.5)) < 1e-5 && Math.abs(uv.getY(i) - (z! / 0.08 + 0.5)) < 1e-5);
       lowest = Math.min(lowest, y!);
     }
     // At its sides, 0.025 m from the middle, the label is 0.0088 m further back.
-    assert.ok(Math.abs(lowest - (Math.sqrt(0.04 ** 2 - 0.025 ** 2) - 0.04)) < 1e-4, `${lowest}`);
+    assert.ok(Math.abs(lowest - (Math.sqrt((0.04 * 0.04) - (0.025 * 0.025)) - 0.04)) < 1e-4, `${lowest}`);
   });
 
   test("stays in the plane of a board, under the pane before it", (): void => {

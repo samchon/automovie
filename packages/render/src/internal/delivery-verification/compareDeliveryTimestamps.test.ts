@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
@@ -33,8 +34,8 @@ describe("compareDeliveryTimestamps", (): void => {
   test("tells apart instants two ticks apart beyond double precision", (): void => {
     assert.equal(
       compareDeliveryTimestamps(
-        { ticks: 2 ** 53, timeBase: [1, 3] },
-        { ticks: 2 ** 53 + 2, timeBase: [1, 3] },
+        { ticks: AutoMovieGeometryMath.pow(2, 53), timeBase: [1, 3] },
+        { ticks: AutoMovieGeometryMath.pow(2, 53) + 2, timeBase: [1, 3] },
       ),
       -1,
     );
