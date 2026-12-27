@@ -145,6 +145,7 @@ export function writeCurves(
       staging: staging.staging.id,
       digest: "",
       interval,
+      gravity: staging.staging.gravity,
       curves: list.curves,
       bodies,
       orders: writeOrders(holdings),
