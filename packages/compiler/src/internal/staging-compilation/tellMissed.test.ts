@@ -130,7 +130,14 @@ describe("What the played motion does not reach", (): void => {
   test("rounds that stopped before a meeting settled are told as undecided at its first body", (): void => {
     const found = tell({ rounds: [{ work: "meeting", bodies: ["second", "first"], interval: { start: 0.25, end: 0.5 }, rounds: 4, remains: { value: 0.03, unit: "m" } }] });
     assert.deepEqual(found.map(({ severity, kind, segments, value }) => [severity, kind, segments, value]), [["warning", "undecided", ["bodies", 1], 4]]);
-    assert.match(found[0]!.reason, /second, first stopped after 4 rounds from 0\.25 s to 0\.5 s with 0\.03 m remaining/);
+    assert.match(found[0]!.reason, /second, first stopped after 4 rounds from 0\.25 s to 0\.5 s with 0\.03 m remaining in the last attempt\.$/);
+    assert.equal(found[0]!.termination, "exhausted");
+    assert.deepEqual(found[0]!.witness, {
+      task: 'round:meeting:["second","first"]',
+      measured: 0.03,
+      unit: "m",
+      interval: { start: 0.25, end: 0.5 },
+    });
   });
 });
 

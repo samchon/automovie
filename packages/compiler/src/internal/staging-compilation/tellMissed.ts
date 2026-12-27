@@ -10,8 +10,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsFindingPlacing } from "@automovie/kinematics";
 
+import { describeRound } from "../diagnostics/describeRound";
 import { judgeAnswer } from "../diagnostics/judgeAnswer";
-import { roundIdentity } from "../diagnostics/roundIdentity";
+import { roundWitness } from "../diagnostics/roundWitness";
 
 /**
  * Name everything that the played motion does not reach.
@@ -84,19 +85,23 @@ export function tellMissed(props: {
       [answer],
     );
   const roundFindings: readonly IFinding[] = report.rounds.map((round) => {
-    const { work, bodies, interval, rounds, remains } = round;
+    const { work, bodies, rounds } = round;
     const firstBody: number = bodies.length > 0 ? bodyNumber(bodies[0]!) : -1;
-    return AutoMovieKinematicsFindingPlacing.write({
-      kind: "undecided",
-      severity: "warning",
-      segments: firstBody >= 0 ? ["bodies", firstBody] : [],
-      value: rounds,
-      expected: `All ${work} rounds settled within the round limit`,
-      reason: `The ${work} rounds for ${bodies.join(", ")} stopped after ${rounds} rounds from ${interval.start} s to ${interval.end} s with ${remains.value} ${remains.unit} remaining in the last attempt [${roundIdentity(round)}].`,
-      fix: work === "meeting"
-        ? "Give the meeting bodies more room or time so contact rounds settle."
-        : "Check the selected movement and its answers before changing the constraints.",
-    });
+    return {
+      ...AutoMovieKinematicsFindingPlacing.write({
+        kind: "undecided",
+        severity: "warning",
+        segments: firstBody >= 0 ? ["bodies", firstBody] : [],
+        value: rounds,
+        expected: `All ${work} rounds settled within the round limit`,
+        reason: describeRound(round),
+        fix: work === "meeting"
+          ? "Give the meeting bodies more room or time so contact rounds settle."
+          : "Check the selected movement and its answers before changing the constraints.",
+      }),
+      termination: "exhausted" as const,
+      witness: roundWitness(round),
+    };
   });
   return [...[...places.values()].flatMap(tellPlace), ...roundFindings];
 }
