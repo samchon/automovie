@@ -65,6 +65,28 @@ test("I/O errors stay internal and leave the accepted archive intact", async () 
   assert.equal(accepted, prior);
 });
 
+test("propagates a denied archive rename after verification without retry", async () => {
+  const denial: Error = Object.assign(new Error("rename denied"), { code: "EPERM" });
+  let attempts: number = 0;
+  await assert.rejects(
+    commitPageArchive(
+      "skin",
+      () => Readable.from([replacement]),
+      replacement.length,
+      replacement.length,
+      identity,
+      async (): Promise<void> => {
+        ++attempts;
+        throw denial;
+      },
+    ),
+    denial,
+  );
+  assert.equal(attempts, 1);
+  assert.equal(pageArchiveFailureStatus("PUT", denial), 500);
+  assert.equal(pageArchiveFailureStatus("POST", denial), 500);
+});
+
 test("a verified replacement publishes exactly once", async () => {
   let writes: number = 0;
   await commitPageArchive(

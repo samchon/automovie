@@ -38,6 +38,7 @@ import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
+import { createPageArchiveQueue } from "./createPageArchiveQueue";
 import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
 import { isPageArchiveProducer } from "./isPageArchiveProducer";
@@ -128,13 +129,10 @@ export function createPageArchivePlugin(
     readonly invocation: string;
     readonly listeners: Set<ServerResponse>;
   }
-  interface IInFlightPrepare {
-    readonly promise: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure>;
-    readonly replace: boolean;
-    readonly progress: IPreparationProgress;
-  }
-  let queue: Promise<void> = Promise.resolve();
-  const preparing: Map<string, IInFlightPrepare> = new Map();
+  const enqueue = createPageArchiveQueue<
+    IPreparationProgress,
+    IPageArchiveOutcome | IPageArchiveStoreFailure
+  >();
 
   const active: Map<IncomingMessage, Promise<void>> = new Map();
   const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
@@ -200,8 +198,11 @@ export function createPageArchivePlugin(
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
     await trimmer.close();
-    await holds.release();
-    bundles.close();
+    try {
+      await holds.release();
+    } finally {
+      bundles.close();
+    }
   }
 
   async function serve(
@@ -459,44 +460,28 @@ export function createPageArchivePlugin(
       }
     }
     signal.throwIfAborted();
-    const existingInFlight: IInFlightPrepare | undefined = preparing.get(file);
-    let active: IInFlightPrepare;
-    if (
-      existingInFlight !== undefined &&
-      (!replace || existingInFlight.replace)
-    ) {
-      active = existingInFlight;
-    } else {
-      const progress: IPreparationProgress = { invocation: randomUUID(), listeners: new Set() };
-      const next: IInFlightPrepare = {
-        progress,
-        promise: enqueue(
-          producer,
-          folder,
-          file,
-          entryFile,
-          program,
-          identity,
-          record.spec,
-          replace,
-          progress,
-        ).then((outcome) => {
-          // Told once, however many requests share the run.
-          if (!outcome.success && !signal.aborted)
-            tell(producer, failureOf(subject, outcome));
-          return outcome;
-        }).finally((): void => {
-          if (preparing.get(file) === next) preparing.delete(file);
-        }),
-        replace,
-      };
-      preparing.set(file, next);
-      active = next;
-    }
+    const active = enqueue(
+      file,
+      replace,
+      () => ({ invocation: randomUUID(), listeners: new Set() }),
+      async (progress) => {
+        const outcome = await execute(
+          producer, folder, file, entryFile, program, identity, record.spec, replace, progress,
+        );
+        // Told once, however many requests share the run.
+        if (!outcome.success && !signal.aborted)
+          tell(producer, failureOf(subject, outcome));
+        return outcome;
+      },
+    );
     const { invocation, listeners }: IPreparationProgress = active.progress;
     if (req.headers.accept === "application/json-seq") listeners.add(res);
-    const outcome: IPageArchiveOutcome | IPageArchiveStoreFailure = await active.promise;
-    listeners.delete(res);
+    let outcome: IPageArchiveOutcome | IPageArchiveStoreFailure;
+    try {
+      outcome = await active.promise;
+    } finally {
+      listeners.delete(res);
+    }
     signal.throwIfAborted();
     if (res.destroyed) return;
     // Once a stage has reached this subscriber, the terminal record carries
@@ -533,26 +518,6 @@ export function createPageArchivePlugin(
     const line: string = describePageArchiveFailure(producer, failure);
     if (stderr === undefined) process.stderr.write(line);
     else stderr(line);
-  }
-
-  /** Chain one preparation behind the server's current run. */
-  function enqueue(
-    producer: string,
-    folder: string,
-    file: string,
-    entryFile: string,
-    program: IPageArchiveProgram,
-    identity: string,
-    spec: unknown,
-    replace: boolean,
-    progress: IPreparationProgress,
-  ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
-    const ran: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> = queue.then(
-      (): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> =>
-        execute(producer, folder, file, entryFile, program, identity, spec, replace, progress),
-    );
-    queue = ran.then((): void => undefined).catch((): void => undefined);
-    return ran;
   }
 
   /**

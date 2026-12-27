@@ -1218,7 +1218,12 @@ describe("createPageArchivePlugin", () => {
           assert.equal(targetPrepareCalls, 1);
           assert.deepEqual(fs.readFileSync(storeFile(root)), repaired);
         } finally {
-          await server.close();
+          releaseBlocker?.();
+          try {
+            await server.stop();
+          } finally {
+            await server.close();
+          }
         }
       });
     });
