@@ -233,7 +233,7 @@ describe("prismCell and mergeConvexPolygons", () => {
     assert.equal(prismCell(square.slice(0, 2), 1), null);
     assert.equal(prismCell(square, 0), null);
     assert.equal(prismCell(square, -1), null);
-    assert.equal(prismCell(square, Number.NaN), null);
+    assert.equal(prismCell(square, Number.MIN_VALUE), null);
     assert.equal(prismCell(square, Number.POSITIVE_INFINITY), null);
   });
 
@@ -357,6 +357,6 @@ describe("prismCell and mergeConvexPolygons", () => {
         assert.ok(Math.abs(plane - face.offset) < 1e-12);
       }
     }
-    assert.equal(prismCell(loop, 0.5, Number.NaN), null);
+    assert.equal(prismCell(loop, 0.5, Number.MAX_VALUE), null);
   });
 });

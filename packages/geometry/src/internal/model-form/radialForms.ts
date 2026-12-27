@@ -42,10 +42,7 @@ export function radialForms(
   const start: number = shape.arc?.from ?? 0;
   if (
     shape.arc &&
-    (!Number.isFinite(shape.arc.from) ||
-      !Number.isFinite(shape.arc.to) ||
-      !(around > 0) ||
-      around > 360)
+    (around <= 0 || around > 360)
   )
     throw new RangeError("An arc must span more than 0 and at most 360 degrees");
   let segments: number = shape.type === "torus"

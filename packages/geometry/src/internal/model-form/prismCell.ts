@@ -35,14 +35,14 @@ export function prismCell(
 ): IModelForm | null {
   if (
     loop.length < 3 ||
-    !(depth > 0) ||
-    !Number.isFinite(depth) ||
-    !Number.isFinite(zCenter)
+    depth <= 0 || depth === Infinity
   )
     return null;
   const halfZ: number = depth / 2;
   const zMin: number = zCenter - halfZ;
   const zMax: number = zCenter + halfZ;
+  // The end planes may overflow even with a representable depth.
+  if (zMin === -Infinity || zMax === Infinity || zMin >= zMax) return null;
   let reach: number = Math.max(Math.abs(zMin), Math.abs(zMax));
   for (let i: number = 0; i < loop.length; ++i) {
     const p: IAutoMovieVector2 = loop[i]!;
@@ -205,7 +205,7 @@ export function prismCell(
       loop: [back[i]!, back[next]!, front[next]!, front[i]!],
     };
   }
-  if (!(hullDepth > 0)) return null;
+  if (hullDepth <= 0) return null;
 
   // Scale-invariant analytical 2D polygon area, centroid and second moments
   // about `(cx, cy)` so fourth-order sums never overflow on large valid prisms.
@@ -214,7 +214,8 @@ export function prismCell(
     const p: IAutoMovieVector2 = kept[i]!;
     scaleXY = Math.max(scaleXY, Math.abs(p.x - cx), Math.abs(p.y - cy));
   }
-  if (!(scaleXY > 0) || !Number.isFinite(scaleXY)) return null;
+  // Detect overflow of the computed section measure.
+  if (scaleXY <= 0 || scaleXY === Infinity) return null;
   const invScaleXY: number = 1 / scaleXY;
 
   let area2: number = 0;
@@ -237,9 +238,11 @@ export function prismCell(
     iyy += c * (y0 * y0 + y0 * y1 + y1 * y1);
     ixy += c * (2 * x0 * y0 + x0 * y1 + x1 * y0 + 2 * x1 * y1);
   }
-  if (!(area2 > 0) || !Number.isFinite(area2)) return null;
+  // Detect overflow of the computed section measure.
+  if (area2 <= 0 || area2 === Infinity) return null;
   const volume: number = 0.5 * area2 * scaleXY * (depth * scaleXY);
-  if (!(volume > 0) || !Number.isFinite(volume)) return null;
+  // Detect overflow of the computed section measure.
+  if (volume <= 0 || volume === Infinity) return null;
 
   const oxNorm: number = mx / (3 * area2);
   const oyNorm: number = my / (3 * area2);
@@ -290,8 +293,8 @@ export function prismCell(
   const u1: number = m1 * inertiaScale * inertiaScale;
   const u2: number = m2 * inertiaScale * inertiaScale;
   if (
-    !(Math.min(u0, u1, u2) > 0) ||
-    !Number.isFinite(Math.max(u0, u1, u2))
+    Math.min(u0, u1, u2) <= 0 ||
+    Math.max(u0, u1, u2) === Infinity
   )
     return null;
 

@@ -36,7 +36,6 @@ export function roundTube(
   const corners = stations.map(({ round }, i) => {
     if (!round) return null;
     if (
-      !Number.isFinite(round.radius) ||
       round.radius <= 0 ||
       (round.segments !== undefined &&
         (!Number.isSafeInteger(round.segments) || round.segments < 1))

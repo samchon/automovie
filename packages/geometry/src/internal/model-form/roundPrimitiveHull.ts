@@ -21,10 +21,7 @@ export function roundPrimitiveHull(
 ): IAutoMoviePhysicalHullFaces.IHull {
   const halfH: number = height / 2;
   if (
-    !(radius > 0) ||
-    !(halfH > 0) ||
-    !Number.isFinite(radius) ||
-    !Number.isFinite(halfH)
+    radius <= 0 || halfH <= 0
   )
     throw new RangeError(
       "Round primitive hull requires positive representable dimensions",
@@ -74,7 +71,8 @@ export function roundPrimitiveHull(
       const ex: number = t1.x - t0.x;
       const ez: number = t1.z - t0.z;
       const len: number = hypotBinary64(ez, ex);
-      if (!(len > 0) || !Number.isFinite(len))
+      // Edge length may overflow on extreme radii.
+      if (len === 0 || len === Infinity)
         throw new RangeError("Round primitive hull side is degenerate");
       const nx: number = ez / len;
       const nz: number = -ex / len;
@@ -86,7 +84,7 @@ export function roundPrimitiveHull(
         loop: [t0, t1, bot[next]!, bot[s]!],
       };
     }
-    if (!(depth > 0))
+    if (depth <= 0)
       throw new RangeError("Round primitive hull has nonpositive depth");
     const hull: IAutoMoviePhysicalHullFaces.IHull = {
       faces,
@@ -131,7 +129,8 @@ export function roundPrimitiveHull(
     const ry: number = t1.x * t0.z - t1.z * t0.x;
     const rz: number = -(t1.x - t0.x) * height;
     const len: number = hypotBinary64(rx, ry, rz);
-    if (!(len > 0) || !Number.isFinite(len))
+    // Edge length may overflow on extreme radii.
+    if (len === 0 || len === Infinity)
       throw new RangeError("Round primitive hull side is degenerate");
     const nx: number = rx / len;
     const ny: number = ry / len;
@@ -145,7 +144,7 @@ export function roundPrimitiveHull(
       loop: [t0, t1, apex],
     };
   }
-  if (!(depth > 0))
+  if (depth <= 0)
     throw new RangeError("Round primitive hull has nonpositive depth");
   const hull: IAutoMoviePhysicalHullFaces.IHull = {
     faces,
