@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { productionSchedule } from "../production-scheduling/productionSchedule";
-import { compileTestProduction } from "../test/engine/compileTestProduction";
+import { createTestProduction } from "../test/engine/createTestProduction";
+import { createTestSchedule } from "../test/engine/createTestSchedule";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
@@ -136,9 +136,9 @@ describe("renderDrawnVideo", (): void => {
   test("draws the same whole-frame opening that its delivered cut records", async (): Promise<void> => {
     const fps: number = 24000 / 1001;
     for (const played of [9 / fps, 9009 / 24000]) {
-      const schedule = productionSchedule(compileTestProduction([
+      const schedule = createTestSchedule(createTestProduction([
         { shot: "a", duration: played }, { shot: "b", duration: 7 / fps },
-      ], { numerator: 24000, denominator: 1001 }));
+      ], { numerator: 24000, denominator: 1001 }), [9, 7], [], new Map([[9, played]]));
       const runtime: number = schedule.terminal;
       const { props, events }: IHost = host({
         ...SUBJECT, fps, durationSeconds: runtime, schedule,
@@ -807,9 +807,9 @@ describe("renderDrawnVideo", (): void => {
     const cut: IAutoMovieCaptureSubject = {
       ...SUBJECT,
       durationSeconds: 1,
-      schedule: productionSchedule(compileTestProduction([
+      schedule: createTestSchedule(createTestProduction([
         { shot: "a", duration: 0.5 }, { shot: "b", duration: 0.5 },
-      ], 4)),
+      ], 4), [2, 2]),
       cut: {
         runtime: 1,
         entries: [
