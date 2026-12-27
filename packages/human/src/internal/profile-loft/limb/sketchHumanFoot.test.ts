@@ -6,6 +6,7 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 
@@ -19,15 +20,35 @@ const SEEN: number = 0.2;
 /** Way in millimetres that a finger does not feel. */
 const FELT: number = 0.5;
 
+/** A missing projection gives no evidence that the endpoint is buried. */
+function outsideFoot(
+  points: readonly AutoMovieVector3Tuple[], height: number, sole: Pick<IHumanLimbTube, "placeOf" | "over">,
+): string[] {
+  return points.flatMap((point) => {
+    if (point[1] >= height) return [];
+    const place = sole.placeOf(point);
+    const out = place === null ? null : sole.over(point, place);
+    if (out !== null && out <= FELT) return [];
+    return [`${out === null ? "unmeasured" : out.toFixed(1)} at ${point.map((one) => one.toFixed(0)).join(" ")}`];
+  });
+}
+
+test("the lower leg needs a measured projection at every point below half ankle height", (): void => {
+  let projected = 0;
+  let measured = 0;
+  const outside = outsideFoot([[0, 11, 0], [1, 9, 0], [2, 9, 0], [3, 9, 0], [4, 9, 0]], 10, {
+    placeOf: ([x]) => { ++projected; return x === 1 ? null : x; },
+    over: (_, x) => { ++measured; return x - 2.5; },
+  });
+  assert.deepEqual(outside, ["unmeasured at 1 9 0", "1.5 at 4 9 0"]);
+  assert.deepEqual([projected, measured], [4, 3]);
+});
+
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
   "the leg of %s lies inside the foot from half the height of the ankle down", (name): void => {
     const { joints, sketches, sole } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "leg");
-    const outside: string[] = sketches.leg!.rows.flat().flatMap((point) => {
-      const place: number | null = point[1] < joints.leftFoot![1] / 2 ? sole.placeOf(point) : null;
-      const out: number = place === null ? 0 : sole.over(point, place);
-      return out > FELT ? [`${out.toFixed(1)} at ${point.map((one) => one.toFixed(0)).join(" ")}`] : [];
-    });
-    assert.deepEqual(outside, []);
+    const { rows, end } = sketches.leg!;
+    assert.deepEqual(outsideFoot([...rows.flat(), end], joints.leftFoot![1] / 2, sole), []);
   },
 );
 

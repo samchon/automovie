@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { gapToHumanSkin } from "./gapToHumanSkin";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 
 /** Parallel round sections in millimetres, offset to put the bone close to one side. */
@@ -35,4 +36,36 @@ test("the inward crossing lies between the skin and its bone even beyond the out
   }
   // Even when a longer search would leave through the opposite side.
   assert.equal(layHumanLimbOnTrunk({ ...limb, girdle: 80 }, cylinder(0, 6), 1, 0)[0], 6);
+});
+
+
+test("the palm and heel meet the first side even when the ray passes out again", (): void => {
+  for (const [center, radius, reach, entry] of [[0, 6, 18, -4], [5, 3, 10, -2], [8, 1, 10, -1]] as const) {
+    const tube = cylinder(center, radius);
+    const gap = gapToHumanSkin(tube, [10, 0, 1], [1, 0, 0], reach);
+    assert.ok(gap !== null && Math.abs(gap - entry) < 1e-4);
+    assert.ok(Math.abs(tube.over([10 + gap, 0, 1], 1)) < 1e-4);
+    assert.equal(gapToHumanSkin(tube, [10, radius + 1, 1], [1, 0, 0], reach), null);
+    assert.equal(gapToHumanSkin({ ...tube, placeOf: ([x]) => x < center ? null : 1 },
+      [10, 0, 1], [1, 0, 0], reach), entry);
+  }
+  const heel = cylinder(5, 3);
+  const leg = cylinder(0, 10);
+  let starts = 0;
+  let visits = 0;
+  const measured: IHumanLimbTube = {
+    ...heel,
+    placeOf: (point) => {
+      ++visits;
+      if (point[0] === 10) ++starts;
+      return heel.placeOf(point);
+    },
+  };
+  assert.deepEqual(layHumanLimbOnTrunk(leg, measured, 0, 0), [10, 0, 0]);
+  assert.equal(visits, 0);
+  assert.deepEqual(layHumanLimbOnTrunk(leg, measured, 1, 0), [8, 0, 1]);
+  assert.equal(starts, 1);
+  // A jump with no zero is not a skin, even with opposite signs.
+  assert.equal(gapToHumanSkin({ ...heel, over: ([x]) => x > 8 ? 1 : -1 },
+    [10, 0, 1], [1, 0, 0], 5), null);
 });

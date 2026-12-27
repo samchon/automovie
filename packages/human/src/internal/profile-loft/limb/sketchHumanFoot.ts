@@ -68,8 +68,9 @@ export function sketchHumanFoot(
   const toeDetail: number = HUMAN_DIGIT_DETAIL * scale;
   const parts: Record<string, IHumanSkinSketch> = {};
   const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(forms?.toes ?? HUMAN_TOE_FORMS);
+  const bones = { ...joints, leftCalcaneus: heel };
   const toes: readonly IHumanLimbTube[] = partHumanToes(formsList.map(([name, form]) =>
-    prepareHumanLimbTube(form.skin, ...layHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP), body, noteHumanGirths(notes, name))), toeDetail);
+    prepareHumanLimbTube(form.skin, ...layHumanDigit(form, bones, UP), body, noteHumanGirths(notes, name))), toeDetail);
   for (const [i, [name, form]] of formsList.entries()) {
     const toe: IHumanLimbTube = raiseHumanDigit(toes[i]!, foot);
     const { skin, nail } = drawHumanDigit(form, standHumanTube(toe, [toe.frame(1).origin, toe.frame(toe.reach.to).origin], "end"), toeDetail);

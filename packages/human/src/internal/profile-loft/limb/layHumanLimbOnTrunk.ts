@@ -25,9 +25,10 @@ export function layHumanLimbOnTrunk(limb: IHumanLimbTube, trunk: IHumanLimbTube,
   if (beside === null) return V.add(bare, V.scale(out, -sink));
   const radius: number = V.dot(V.sub(bare, limb.frame(place).origin), out);
   // The bell limits a rise onto the neighbouring skin. A dive instead ends
-  // at the bone, so the search cannot pass through a narrow heel twice.
-  const inside: boolean = trunk.over(bare, beside) < 0;
-  const gap: number | null = gapToHumanSkin(trunk, bare, out, inside ? LOOK * band.near * limb.girdle : radius);
+  // at the bone. An offset heel may end even before that point.
+  const height = trunk.over(bare, beside);
+  const inside = height < 0;
+  const gap: number | null = gapToHumanSkin(trunk, bare, out, inside ? LOOK * band.near * limb.girdle : radius, height);
   const lean: number = gap === null ? 0 : leanHumanLimb(limb, place, gap,
     inside ? V.dot(out, trunk.bearing(bare, beside).out) : 1);
   // At a narrow side the mean radius can exceed the space left to the

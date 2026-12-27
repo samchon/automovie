@@ -50,6 +50,7 @@ test("both surfaces of the nail use the same samples of a round digit", (): void
     // Eleven sections each sample seventeen outer places and two banks.
     // Only the banks, not the entire section, are needed from either neighbour.
     assert.equal(normals, 209);
-    assert.equal(reads, 1260);
+    // The stiff centre is common to all eleven sections.
+    assert.equal(reads, 1250);
   }
 });

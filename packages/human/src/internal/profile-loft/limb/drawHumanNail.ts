@@ -68,13 +68,15 @@ export function drawHumanNail(
   const way: AutoMovieVector3Tuple = V.scale(V.sub(skin(STIFF.to, 0), skin(STIFF.from, 0)), 1 / (STIFF.to - STIFF.from));
   const middle: number = (STIFF.from + STIFF.to) / 2;
 
+  const centre = skin(middle, 0);
+
   /** Point of the outer side. */
   const put = (share: number, x: number): IHumanSkinPoint => {
     const start: number = FALL.bank + free(share) * (FALL.edge - FALL.bank);
     const fall: number = U.smoothstepBetween(0, 1, (distance(share, x) - start) / (FALL.end - start));
     const bare: AutoMovieVector3Tuple = skin(share, x);
     const normal: AutoMovieVector3Tuple = out(placeAt(share), 90 - x * span);
-    const lift: AutoMovieVector3Tuple = V.sub(V.add(skin(middle, x), V.scale(way, share - middle)), bare);
+    const lift: AutoMovieVector3Tuple = V.sub(V.add(x === 0 ? centre : skin(middle, x), V.scale(way, share - middle)), bare);
     const stiff: number = (1 - fall) * (1 - (1 - STIFF.tip) * free(share)) * Math.max(0, V.dot(lift, normal));
     return { at: V.add(bare, V.scale(normal, wide * (PLATE + EDGE * free(share) * (1 - fall) - DROP * fall) + stiff)), out: normal };
   };
