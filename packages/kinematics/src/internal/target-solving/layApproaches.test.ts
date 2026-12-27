@@ -28,6 +28,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { createRowRig } from "../test/trial/createRowRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
@@ -43,6 +44,53 @@ import { leadTargets } from "./leadTargets";
 import { planApproaches } from "./planApproaches";
 
 describe("Dependency-gated movement replays in layApproaches", (): void => {
+  test.each([1, 16, 32])("%d independent hinges go back to a base in one fold", (count): void => {
+    const hinges = Array.from({ length: count }, (_, index) => `joint${index}`);
+    const { first, timed } = prepare({
+      ...TRIAL_SETTING, id: "return", end: atMoment("end"),
+      bodies: [placeBody("bar", createRowRig("row", hinges), {}, true)],
+      statements: [
+        momentAt("start", 0), momentAt("target", 1), momentAt("end", 3),
+        {
+          type: "base", id: "rest", body: "bar", pace: { type: "keyed" }, ramp: 0.5,
+          during: spanOf(atMoment("target"), atMoment("end")),
+          keys: ["target", "end"].map((name, index) => ({
+            at: atMoment(name), values: hinges.map((of) => ({ of, value: 2 * index, rate: 0 })),
+          })),
+        },
+        ...hinges.map((of) => ({
+          ...goalOnValue({ id: `turn-${of}`, body: "bar", axis: "turn", of, at: atMoment("target"), value: 10, spread: 0 }),
+          approach: { from: atMoment("start") },
+        })),
+      ],
+    });
+    const ids = hinges.map((of) => timed.staging.statements.findIndex(({ statement }) => statement.id === `turn-${of}`));
+    const open = [{ body: 0, root: false, coordinates: Int32Array.from(hinges.keys()) }];
+    const target = { ...makeTarget(1, ids, [], { bodies: [{
+      body: 0, root: TRIAL_ORIGIN, values: new Float64Array(count).fill(10), rates: new Float64Array(count), velocity: null,
+    }] }), open, laid: open };
+    const plans = ids.map((statement, freedom): IApproachPlan => ({
+      body: 0, freedom, start: 0, until: 1, stands: true, paced: null,
+      meets: [{ target: 0, statement, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
+    }));
+    const folds: number[][] = [];
+    const passes: IPasses = {
+      ...timed.passes,
+      foldMotion(props) {
+        if (props.corrections.length > 0)
+          folds.push(props.corrections.map(({ coordinates }) => coordinates.filter((one) => one !== null).length));
+        return timed.passes.foldMotion(props);
+      },
+    };
+    const { movement } = valueOf(layApproaches({ ...timed, passes }, first, [target], plans));
+    assert.deepEqual(folds, [[count]]);
+    for (const side of ["left", "right"] as const)
+      for (const [second, expected] of [[1, 10], [2, 1]] as const) {
+        const posed = valueOf(readPose({ passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side }));
+        for (const value of posed.bodies[0]!.values) near(value, expected, 1e-8, `${second} ${side}`);
+      }
+  });
+
   test.each([10, -10])("a moving holder joined by another keeps the root rate through both cuts at %d", (rate) => {
     const times = ["begin", "join", "leave", "end"];
     const pins = [{ id: "upper", y: 0.06 }, { id: "lower", y: -0.06 }];
