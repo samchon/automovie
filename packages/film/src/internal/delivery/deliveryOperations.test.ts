@@ -45,7 +45,7 @@ function slide(change: Change = {}): IAutoMovieFilmDeliveryGeneration {
     ...change.generation,
   } as unknown as IAutoMovieExportSource.IGeneration;
   return {
-    type: "generation", bindings: [BINDING], resources: [],
+    type: "generation", bindings: [BINDING],
     ...change,
     generation,
     request: { ...REQUEST, ...change.request },
