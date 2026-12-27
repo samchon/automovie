@@ -17,11 +17,16 @@ export function releaseWindows(
   for (const [index, { statement, bodies }] of staging.statements.entries()) {
     if (statement.type !== "release") continue;
     const { start, end } = statementInterval(staging, seconds, index);
-    if (!(start < end && start < interval.end && interval.start < end)) continue;
-    if (joints.some((member) =>
-      member.part.body === bodies[0] &&
-      seconds[member.from]! < end && start < seconds[member.to]! &&
-      member.joints!.some((joint) => statement.joints?.includes(joint) ?? true)))
+    if (
+      start < end &&
+      start < interval.end &&
+      interval.start < end &&
+      joints.some((member) =>
+        member.part.body === bodies[0] &&
+        seconds[member.from]! < end &&
+        start < seconds[member.to]! &&
+        member.joints!.some((joint) => statement.joints?.includes(joint) ?? true))
+    )
       cuts.push(start, end);
   }
   if (!cuts.length) return [interval];

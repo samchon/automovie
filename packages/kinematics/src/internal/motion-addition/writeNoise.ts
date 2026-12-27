@@ -24,22 +24,40 @@ import { spanPieces } from "./spanPieces";
  * @returns The noise, or the number of pieces where it takes more than a curve may have.
  */
 export function writeNoise(
-  { seed, frequency, parts }: IAutoMovieStagingAdditionNoise,
+  noise: IAutoMovieStagingAdditionNoise,
   begin: number,
   end: number,
 ): IAutoMovieStagedCurve | number {
-  const { restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
+  const { frequency, parts } = noise;
   // The largest grid stride is 2 to the power parts - 1. The next
   // binary exponent after 1023 is outside the representation.
-  if (!(Number.isSafeInteger(parts) && parts > 0 && parts <= 1024)) return Infinity;
+  if (Number.isSafeInteger(parts) && parts > 0 && parts <= 1024) {
+    const finest: number = frequency * AutoMovieGeometryMath.pow(2, parts - 1);
+    const first: number = Math.floor(begin * finest);
+    const last: number = Math.ceil(end * finest);
+    // Check both products for grid index overflow before subtracting them.
+    if (finest > 0 && Number.isSafeInteger(first) && Number.isSafeInteger(last)) {
+      const count: number = Math.max(1, last - first);
+      // Each cell needs four consecutive seed indices, including its right neighbours.
+      if (Number.isSafeInteger(first + count + 2))
+        return count <= MOST_PIECES
+          ? writeGrid(noise, begin, end, finest, first, count)
+          : count;
+    }
+  }
+  return Infinity;
+}
+
+function writeGrid(
+  { seed, frequency, parts }: IAutoMovieStagingAdditionNoise,
+  begin: number,
+  end: number,
+  finest: number,
+  first: number,
+  count: number,
+): IAutoMovieStagedCurve {
+  const { restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const whole: number = 2 - AutoMovieGeometryMath.pow(2, 1 - parts);
-  const finest: number = frequency * AutoMovieGeometryMath.pow(2, parts - 1);
-  const first: number = Math.floor(begin * finest);
-  const count: number = Math.max(1, Math.ceil(end * finest) - first);
-  // Each cell needs four consecutive seed indices, including its right neighbours.
-  if (!(finest > 0 && Number.isSafeInteger(first) && Number.isSafeInteger(first + count + 2)))
-    return Infinity;
-  if (count > MOST_PIECES) return count;
   const sums: Float64Array = new Float64Array(4 * count);
   const [cell, moved]: readonly [Float64Array, Float64Array] = [
     new Float64Array(4),

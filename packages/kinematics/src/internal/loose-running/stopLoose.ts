@@ -34,11 +34,12 @@ export function stopLoose(
     // this cut can have produced the crossing run.
     if (byMembers === undefined) {
       byMembers = new Map();
+      const { seconds } = timed.schedule;
       for (const one of requests) {
-        const { seconds } = timed.schedule;
-        if (!(seconds[one.from]! < second && second < seconds[one.to]!)) continue;
-        const key: string = looseKey(timed.staging, one);
-        if (!byMembers.has(key)) byMembers.set(key, one);
+        if (seconds[one.from]! < second && second < seconds[one.to]!) {
+          const key: string = looseKey(timed.staging, one);
+          if (!byMembers.has(key)) byMembers.set(key, one);
+        }
       }
     }
     const request: ILooseRequest | undefined = byMembers.get(course.members);
