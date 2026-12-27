@@ -47,6 +47,12 @@ export interface IAutoMovieResolvedStatement {
    */
   readonly cuts: Int32Array;
 
+  /**
+   * It goes on with the relation of the statement before it, after an exclusion. Absent
+   * for every other statement.
+   */
+  readonly continues?: true;
+
   /** Every frame that it names, in the order of its fields. */
   readonly frames: readonly IAutoMovieResolvedFrame[];
 

@@ -18,6 +18,10 @@ export interface IAutoMovieStagingCoursePoints {
   /**
    * The points in order.
    *
+   * A point at the moment and the place of an earlier one is that same point, as long as it
+   * states no velocity and no rest that the earlier one lacks. Of two others at one moment
+   * the first listed one counts, and a finding tells the conflict.
+   *
    * @minItems 1
    */
   readonly points: readonly IAutoMovieStagingCoursePoints.IPoint[];
