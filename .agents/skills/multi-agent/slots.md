@@ -2,7 +2,7 @@
 
 Each owner implements, verifies and repairs a whole outcome and takes one slot. The cap is eight unless the user sets another.
 
-The supervisor, coordinator, auditor, investigators and single-task agents such as document editors take no slot until they take over an outcome.
+The supervisor, coordinator, auditor, researchers and single-task agents such as document editors take no slot until they take over an outcome.
 
 ## Filling
 

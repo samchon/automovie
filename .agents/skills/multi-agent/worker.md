@@ -1,6 +1,6 @@
 # Worker
 
-Own the assignment through integration, documentation and repairs. Investigators only read and report.
+Own the assignment through integration, documentation and repairs.
 
 - Check the brief against the user's goal and original evidence.
 - Trace causes beyond the listed files.

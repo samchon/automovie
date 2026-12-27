@@ -1,6 +1,6 @@
 ---
 name: multi-agent
-description: Coordinates supervisors, coordinators, workers and auditors.
+description: Coordinates supervisors, coordinators, workers, auditors and opt-in researchers.
 ---
 
 # Multi-agent
@@ -12,5 +12,6 @@ description: Coordinates supervisors, coordinators, workers and auditors.
 | [Coordinator](coordinator.md) | Assign work, verify it and push |
 | [Worker](worker.md) | Deliver an assignment |
 | [Auditor](auditor.md) | Find violations |
+| [Researcher](researcher.md) | Run an independent read-only investigation when the user explicitly mentions or authorizes research subagents |
 | [Slots](slots.md) | Limit concurrent owners |
 | [Continuing](continuing.md) | As supervisor, resume an agent stopped by its context limit |

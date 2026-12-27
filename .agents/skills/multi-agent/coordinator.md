@@ -9,6 +9,7 @@ Record every user order and correct instructions that omit or alter any part.
 - Give each owner a whole outcome to deliver and verify.
 - Keep a shared cause, contract or file with one owner.
 - Send the supervisor a brief for each peer to start or resume. Apply [slots](slots.md#filling) to owners.
+- Request a [researcher](researcher.md) for a blocked, unclear or unresolved problem only when the user explicitly mentions or authorizes research subagents.
 - Name agents by subject without prefixes.
 
 ## Briefs
