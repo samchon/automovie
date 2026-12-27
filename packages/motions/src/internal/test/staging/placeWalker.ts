@@ -19,11 +19,14 @@ const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "op
  * @param props.x Metres along +X at which it begins. Absent, 0.
  * @param props.sole Half the width and half the length of a flat sole, metres, which an ankle keeps
  *   on the ground. Its middle is the site of the foot. Absent, each leg ends in a point.
+ * @param props.isSlender Whether the mass of the trunk stands upright, 0.08 m around its axis as in a person of this height,
+ *   and not along Z, 0.2 m around it.
  */
 export function placeWalker(props: {
   readonly id: string; readonly legs: number; readonly height: number; readonly speed: number; readonly x?: number; readonly sole?: { readonly x: number; readonly z: number };
+  readonly isSlender?: boolean;
 }): IAutoMovieStagingBody {
-  const { id, legs, height, speed, x = 0, sole } = props;
+  const { id, legs, height, speed, x = 0, sole, isSlender = false } = props;
   const level = { x: 0, y: 0, z: 0, w: 1 };
   const axis = (name: string, direction: IAutoMovieVector3, least: number, most: number, rest: number): IAutoMovieRigAxis =>
     ({ id: name, motion: "turn", direction, range: { least, most }, rest, speed: 1080, acceleration: 10800 });
@@ -44,7 +47,7 @@ export function placeWalker(props: {
       materials: [{ id: "rubber", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
       links: [
         {
-          id: "trunk", mass: { mass: 20, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.6, y: 0.8, z: 0.3 }, products: { x: 0, y: 0, z: 0 } },
+          id: "trunk", mass: { mass: 20, centre: { x: 0, y: 0, z: 0 }, moments: isSlender ? { x: 0.6, y: 0.12, z: 0.6 } : { x: 0.6, y: 0.8, z: 0.3 }, products: { x: 0, y: 0, z: 0 } },
           solids: [{ kind: "box", id: "trunkHull", material: "rubber", halfExtents: { x: 0.1, y: 0.05, z: 0.3 }, transform: { position: { x: 0, y: 0.06, z: 0 }, rotation: level } }],
         },
         ...hips.flatMap((_: IAutoMovieVector3, leg: number) => [bar(`thigh${leg}`), bar(`shank${leg}`), ...(sole ? [{ ...bar(`sole${leg}`), solids: [] }] : [])]),

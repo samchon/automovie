@@ -34,8 +34,11 @@ const PASSES: number = 3;
 /**
  * A walker that can make a whole turn in 0.4 s. It leaves at 15.7 rad/s while its feet still stand. Four hips 0.3 m from
  * the axis would pass over their feet at 4.7 m/s, which bends a knee by twice what it can, and two at 0.1 m do so at 1.6 m/s.
+ *
+ * Its soles give a turn of at most 0.8 * 0.22 m for each newton that they bear. Its weight then turns a trunk of 0.8 kg m^2 by
+ * 43 rad/s^2, and gaining that speed needs 153 rad/s^2 against the turn and 309 rad/s^2 along it, so its mass has to be near the axis.
  */
-const TURNER = { legs: 2, sole: { x: 0.11, z: 0.06 } } as const;
+const TURNER = { legs: 2, sole: { x: 0.11, z: 0.06 }, isSlender: true } as const;
 
 /** Give the complete flight clock and its limiting joints on an unexpected beat. */
 function flightClock(
