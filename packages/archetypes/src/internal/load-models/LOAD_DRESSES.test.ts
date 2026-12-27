@@ -41,7 +41,7 @@ describe("high detail of bars, bells, benches and racks", (): void => {
 
   test("a kettlebell carries a flat face in front and behind", (): void => {
     const drawn = assertDetailNear(
-      (options) => Kettlebell.create({ ...GYM_INPUTS.kettlebell, ...options }), ["body", "handle"], 0.006,
+      (options) => Kettlebell.create({ ...GYM_INPUTS.kettlebell, ...options }), ["body", "handle", ...sided("horn")], 0.006,
     );
     const body = drawn("body");
     const front = most(body, "z");
@@ -60,7 +60,20 @@ describe("high detail of bars, bells, benches and racks", (): void => {
     const pad = drawn("back-pad");
     const low = Math.min(...pad.map(({ y }) => y));
     assert.ok(most(pad.filter(({ y }) => y - low < 0.005), "x") < most(pad, "x") - 0.01);
-    assertDetailNear((options) => Bench.create({ ...GYM_INPUTS.bench, ...options }, 1), ["pad"], 0.019);
+    const legs = ["leg-left-front", "leg-left-back", "leg-right-front", "leg-right-back"];
+    const flat = assertDetailNear(
+      (options) => Bench.create({ ...GYM_INPUTS.bench, ...options }, 1), ["pad", ...legs], 0.019,
+    );
+    for (const leg of legs) {
+      const points = flat(leg);
+      const high = most(points, "y");
+      const width = (from: number, to: number): number => {
+        const xs = points.filter(({ y }) => y >= from * high && y <= to * high).map(({ x }) => x);
+        return Math.max(...xs) - Math.min(...xs);
+      };
+      assert.ok(width(0, 0.05) > width(0.06, 0.91));
+      assert.ok(width(0.95, 1) > width(0.06, 0.91));
+    }
   });
 
   test("a rack keeps its holes between rolled edges at the least and the greatest number of pins", (): void => {

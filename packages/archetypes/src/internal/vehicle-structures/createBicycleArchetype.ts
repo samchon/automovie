@@ -3,7 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
+import { dressModel } from "../detail-forms/dressModel";
+import { ringForm } from "../detail-forms/ringForm";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
@@ -523,5 +526,17 @@ export function createBicycleArchetype(
     u: { x: 0, y: 1, z: 0 },
     v: { x: 1, y: 0, z: 0 },
   });
-  return Detail.apply(model, { detail, drawings: [{ part: "saddle", form }] });
+  return dressModel(model, detail, [
+    // A rounded shoulder and two water channels along the tread. The
+    // beads meet the rim at the physical bore, across its whole width.
+    [/^wheel-(front|rear)$/, ringForm([
+      [0, 0], [0.48, 0], [0.75, 0.06], [0.92, 0.18], [1, 0.31], [1, 0.36],
+      [0.93, 0.38], [1, 0.4], [1, 0.6], [0.93, 0.62], [1, 0.64], [1, 0.69],
+      [0.92, 0.82], [0.75, 0.94], [0.48, 1], [0, 1],
+    ])],
+    [/^wheel-(front|rear)-rim$/, ROUND_DRESSES.easedRing],
+    [/^wheel-(front|rear)-hub$/, ROUND_DRESSES.ring],
+    [/^handlebar$/, APPARATUS_DRESSES.twoGrips],
+    [/^pedal-(left|right)$/, APPARATUS_DRESSES.treadY],
+  ], () => [{ part: "saddle", form }]);
 }

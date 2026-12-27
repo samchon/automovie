@@ -55,6 +55,33 @@ describe("high detail of balls", (): void => {
     assert.equal(new Set(crests.map(({ x, z }) => `${Math.round(1e6 * x)},${Math.round(1e6 * z)}`)).size, 90);
   });
 
+  test("the golf cover has 384 separate cup bottoms and preserves its diameter", (): void => {
+    const points = assertDetailNear((options) => Ball.create({ kind: "golf", ...options }, 7), ["ball"], 0.001)("ball");
+    const radius = points.reduce((r, p) => Math.max(r, p.x), 0);
+    const bottoms = new Set<string>();
+    for (const { x, y, z } of points) {
+      const r = Math.hypot(x, y - radius, z) / radius;
+      assert.ok(r <= 1 + 1e-12 && r >= 0.993 - 1e-12);
+      if (Math.abs(r - 0.993) <= 1e-12) bottoms.add(`${x},${y},${z}`);
+    }
+    assert.equal(bottoms.size, 384);
+  });
+
+  test("the bowling ball has two finger sockets and one lower thumb socket", (): void => {
+    const points = assertDetailNear((options) => Ball.create({ kind: "bowling", ...options }, 7), ["ball"], 0.002)("ball");
+    const radius = points.reduce((r, p) => Math.max(r, p.x), 0);
+    const sockets = new Set<string>();
+    for (const { x, y, z } of points) {
+      const r = Math.hypot(x, y - radius, z) / radius;
+      assert.ok(r <= 1 + 1e-12 && r >= 0.55 - 1e-12);
+      if (Math.abs(r - 0.55) <= 1e-12) {
+        assert.ok(z > 0);
+        sockets.add(`${Math.sign(x)},${Math.sign(y - radius)}`);
+      }
+    }
+    assert.deepEqual([...sockets].sort(), ["-1,1", "1,-1", "1,1"]);
+  });
+
   test("a ball of a smooth kind is the same in both", (): void => {
     assert.deepEqual(Ball.create({ kind: "pool", detail: "high" }, 1), Ball.create({ kind: "pool" }, 1));
   });

@@ -22,6 +22,7 @@ export function detailBoxingGlove(
   model: IAutoMovieModelDeclaration<AutoMovieArchetypeBoxingGlove.Affordance, Dimension>,
   detail: AutoMovieArchetypeDetail.TMode | undefined,
 ): typeof model {
+  if (detail !== "high") return model;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const wrist = quantity<Dimension>("cuffShare");

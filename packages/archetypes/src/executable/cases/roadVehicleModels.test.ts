@@ -1,4 +1,5 @@
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { drawnPoints } from "../../internal/test/archetypes/drawnPoints";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -265,6 +266,51 @@ describe("a car", (): void => {
     assert.equal(late.body, 0);
     assert.ok(late.reached < 0, `the arm reaches ${late.reached} into the groove`);
   });
+
+  for (const detail of ["low", "high"] as const)
+    test(`a right-hand-drive Transit keeps its ${detail} grips on the moving leaves`, () => {
+      const model = AutoMovieArchetypeCar.create({
+        ...CAR_INPUTS.van, kind: "van", drive: "right", model: "transitL1", tyre: "r16c", detail,
+      }, 7);
+      const built = prepareArchetype(model, { tables: ["mesh", "extent", "gap"] });
+      const { reader, publication } = built;
+      near(archetypeExtent(reader, "x").size, 2.032, "shut width");
+      const points = drawnPoints(model, built);
+      for (const piece of ["door-handle-sliding", "door-skin-sliding"]) {
+        const outside = Math.max(...points(piece).map(({ x }) => x));
+        near(outside, 1.016, piece);
+      }
+      const way = siteOf(publication, "slidingDoor").travel!;
+      for (const travel of [0, way / 2, way]) {
+        const state = { slidingDoor: [travel] };
+        const grip = "door-handle-sliding";
+        const edge = archetypeExtent(reader, "x", [grip], state);
+        near(edge.high, travel === 0 ? 1.016 : 1.076, "guided release");
+        near(requireArchetypeFixture(reader.read({
+          type: "gap", state, from: [grip], to: ["door-sliding"],
+        })).metres, 0.025, "sliding pocket");
+      }
+      for (const [side, joint, sign] of [
+        ["left", "cargoLeftDoor", 1], ["right", "cargoRightDoor", -1],
+      ] as const) {
+        const grip = `rear-door-handle-${side}`;
+        for (const angle of [0, 90, 180]) {
+          const state = { [joint]: [angle] };
+          const gap = (from: string, to: string): number => requireArchetypeFixture(reader.read({
+            type: "gap", state, from: [from], to: [to],
+          })).metres;
+          const leaf = `rear-door-${side}`;
+          near(gap(grip, leaf), 0.025, `${side} fingers at ${angle}`);
+          for (const end of ["left", "right"]) {
+            near(gap(grip, `${grip}-${end}`), 0, end);
+            near(gap(`${grip}-${end}`, leaf), 0, end);
+          }
+          const { low, high } = archetypeExtent(reader, "x", [grip], state);
+          const centre = sign * (low + high) / 2;
+          assert.ok(angle === 0 ? centre > 0 && centre < 1.016 : centre > 1.016, `${side} at ${angle}`);
+        }
+      }
+    });
 
   test("runs a leaf without a rebate into the body, and shows a shallow pocket that holds no finger", (): void => {
     // The contrast to the stock doors. A square corner 60 mm deep swings 8.8 mm past an edge 0.2 m from the

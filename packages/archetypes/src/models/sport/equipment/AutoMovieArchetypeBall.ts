@@ -25,7 +25,8 @@ export namespace AutoMovieArchetypeBall {
    * its long axis along X, and a puck lies flat.
    *
    * Use `detail: "high"` for the panels, strips, channels, seams, stitches or laces of the
-   * kind, and for the knurled side of a puck. A ball of a smooth kind looks the same in both.
+   * kind, the dimples of a golf ball, the three tapered holes of a bowling ball or the
+   * knurled side of a puck. A ball of a smooth kind looks the same in both.
    *
    * @param params The kind or the form, and any dimensions the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.

@@ -53,13 +53,19 @@ export const STRENGTH_DRESSES = {
     ])],
   ],
   foamRoller: [[/^roller$/, ROLLER]],
-  landmine: [[/^plate$/, A.sheetY], [/^arm$/, bar], [/^tube$/, easedRing]],
+  landmine: [
+    [/^plate$/, A.sheetY], [/^arm$/, bar], [/^tube$/, easedRing],
+    [/^post$/, turnedForm([
+      [1, 0], [1, 0.14], [0.94, 0.17], [0.8, 0.17], [0.8, 0.68],
+      [0.92, 0.68], [1, 0.72], [1, 0.96], [0.95, 1],
+    ])],
+  ],
   legPress: [
     ...SEATED_DRESS, [/^foot-plate$/, A.treadBack], [/^pegs$/, A.beadedBar], [/^discs-/, A.loadPlate],
     [/^(spine|cross|rail|leg|skid|runner|seat-post|back-post|hold-bar)/, A.tubeY],
   ],
   suspensionTrainer: [[/^handle-/, A.grip], [/^loop$/, bar]],
-  tubeBand: [[/^handle-/, A.grip]],
+  resistanceBand: [[/^handle-/, A.grip], [/^bend-/, easedRing]],
   weightPlate: [[/^(disc|hub|rim)$/, A.loadPlate]],
   wristRoller: [[/^middle$/, bar], [/^grip-/, A.grip], [/^clip$/, bar]],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

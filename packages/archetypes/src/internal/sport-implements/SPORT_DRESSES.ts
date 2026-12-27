@@ -184,7 +184,14 @@ export const SPORT_DRESSES = {
     // Tape over the upper end, thicker where it is wound to a knob.
     [0, 0], [0.86, 0], [0.8602, -0.05], [0.985, -0.05], [0.9852, -0.18], [1, -0.18, -0.1], [1, -0.05],
   ])]],
-  iceSkate: [[/^holder-/, TOWER]],
+  iceSkate: [
+    [/^holder-/, TOWER],
+    // The sole follows the heel and toe arcs. Leave a welt above the tread.
+    [/^boot$/, workedEdge("z", [
+      [0, 0], [0.08, 0], [0.12, 0.04], [0.72, 0.04], [0.75, 0.016],
+      [0.82, 0.016], [0.86, 0.06], [0.97, 0.06], [1, 0.09],
+    ])],
+  ],
   javelin: [[/^cord$/, windings(26, 0.93)]],
   kendoKote: [[/^cuff$/, ringForm([
     [0.6, 0], [1, 0, 0.4],

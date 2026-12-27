@@ -22,8 +22,8 @@ export namespace AutoMovieArchetypeResistanceBand {
    * in the hands follow any pull. A tube with handles lies along `X` with its middle at the origin,
    * and each half has these four joints of its own.
    *
-   * Use `detail: "high"` for the grooved grips of a tube band. A flat loop has no more to
-   * show and takes no such option.
+   * Use `detail: "high"` for the grooved grips of a tube band or rolled edges on the
+   * two rounded ends of a flat loop. Its straight runs still stretch between them.
    *
    * @param params The band's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -36,9 +36,8 @@ export namespace AutoMovieArchetypeResistanceBand {
     AutoMovieArchetypeResistanceBand.Affordance,
     AutoMovieArchetypeResistanceBand.Dimension
   > {
-    if (!("detail" in params)) return createResistanceBand(params, seed);
     const { detail, ...band } = params;
-    return dressModel(createResistanceBand(band, seed), detail, STRENGTH_DRESSES.tubeBand);
+    return dressModel(createResistanceBand(band, seed), detail, STRENGTH_DRESSES.resistanceBand);
   }
 
   /**
@@ -120,7 +119,7 @@ export namespace AutoMovieArchetypeResistanceBand {
   }
 
   /** A closed flat band. */
-  export interface ILoopParams extends ICommonParams {
+  export interface ILoopParams extends ICommonParams, AutoMovieArchetypeDetail.IOptions {
     /** Between the middles of the two ends at rest. */
     length: number;
 

@@ -35,6 +35,7 @@ export function detailGolfClub(
   /** Whether the back stands off the face, as a driver's does. */
   hollow: boolean,
 ): typeof model {
+  if (detail !== "high") return model;
   const kind = hollow ? "hollow" : "solid";
   const { foot, top, back } = DRAWN[kind];
   const half = scaled<Dimension>(0.5, quantity("headDepth"));

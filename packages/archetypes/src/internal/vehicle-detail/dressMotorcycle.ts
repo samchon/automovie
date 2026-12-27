@@ -23,6 +23,7 @@ export function dressMotorcycle(
   model: IAutoMovieModelDeclaration<Motorcycle.Affordance, Motorcycle.Dimension>,
   detail: Detail.TMode | undefined,
 ): IAutoMovieModelDeclaration<Motorcycle.Affordance, Motorcycle.Dimension> {
+  if (detail !== "high") return model;
   const board: boolean = model.parts.some(({ id }) => id === "floorboard");
   return dressModel(model, detail, board ? SCOOTER : MOTORCYCLE, () => [{ part: "handlebar", form: handlebar() }]);
 }

@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { CART_INPUTS } from "../../executable/cases/internal/CART_INPUTS";
 import { CART_SPECIMENS } from "../../executable/cases/internal/CART_SPECIMENS";
+import { landCaptureDetails } from "../../executable/internal/landCaptureDetails";
 import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeCarriage as Carriage } from "../../models/vehicles/land/AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeCart as Cart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
@@ -13,6 +15,7 @@ import { AutoMovieArchetypeShoppingTrolley as ShoppingTrolley } from "../../mode
 import { AutoMovieArchetypeWheelbarrow as Wheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { AutoMovieArchetypeWheelchair as Wheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
+import { assertDetailSelection } from "../test/archetypes/assertDetailSelection";
 
 interface IDressed {
   readonly create: (options: Detail.IOptions) => IAutoMovieModelDeclaration;
@@ -138,4 +141,25 @@ const DRESSED: Readonly<Record<string, IDressed>> = {
 for (const [name, { create, parts, limit, states }] of Object.entries(DRESSED))
   test(`high detail dresses the ${name} within its cells`, (): void => {
     assertDetailNear(create, parts, limit, states);
+  });
+
+const land = landCaptureDetails({});
+for (const [name, part, moving] of [
+  ["HorseCart", "single-tree", ["wheel-left", "wheel-right"]],
+  ["Rickshaw", "backrest", ["wheel-left", "wheel-right"]],
+  ["Wagon", "bed-floor", ["front-wheel-left", "rear-wheel-left"]],
+  ["Wheelchair-transport", "footplate-left", ["footplate-right", "wheel-left", "wheel-right"]],
+] as const)
+  test(`the ${name} carries its fittings through half and full travel`, () => {
+    const { create } = land[`AutoMovieArchetype${name}`]!;
+    const states = [0.5, 1].map((share): IAutoMovieModelReader.IState => {
+      const spin = [360 * share];
+      if (name === "Wagon") return { frontLeftSpin: spin, rearLeftSpin: spin };
+      const axle = { leftSpin: spin, rightSpin: spin };
+      return name === "Wheelchair-transport"
+        ? { ...axle, footplateHingeLeft: [90 * share], footplateHingeRight: [90 * share] }
+        : axle;
+    });
+    const pair = assertDetailSelection(create, part, states);
+    for (const id of [part, ...moving]) assert.ok(pair.drawn.has(id), id);
   });

@@ -2,6 +2,7 @@ import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { edgedForm } from "../detail-forms/edgedForm";
+import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 const { bar } = ROUND_DRESSES;
@@ -33,7 +34,15 @@ export const SUSPENDED_DRESSES = {
     ])],
   ],
   stillRings: [
+    // The wall of the wooden hoop is a grip diameter. Give its section a shallow
+    // flat on the inside and round the shoulders into the outside of the grip.
+    [/-ring$/, ringForm([
+      [0.5, 0], [0.695, 0.038], [0.854, 0.146], [0.962, 0.305], [1, 0.5],
+      [0.962, 0.695], [0.854, 0.854], [0.695, 0.962], [0.5, 1],
+      [0.305, 0.962], [0.146, 0.854], [0.035, 0.69], [0, 0.57], [0, 0.43],
+      [0.035, 0.31], [0.146, 0.146], [0.305, 0.038],
+    ], "square"), "any"],
     [/^beam$/, A.tubeX], [/-post$/, A.tubeY], [/-foot$/, A.boltedY], [/-brace-/, bar], [/-cable$/, bar], [/-strap$/, A.sheetZ],
   ],
-  unevenBars: [[/^foot-/, A.boltedY]],
+  unevenBars: [[/^foot-/, A.boltedY], [/-post-/, ROUND_DRESSES.telescope]],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

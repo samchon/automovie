@@ -5,6 +5,7 @@ import { piecedForm } from "../detail-forms/piecedForm";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { slabForm } from "../detail-forms/slabForm";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { workedEdge } from "../detail-forms/workedEdge";
 
 const { bar } = ROUND_DRESSES;
 
@@ -53,6 +54,7 @@ export const TRACK_DRESSES = {
     [/^crossbar$/, BANDED],
   ],
   hurdle: [
+    [/^bar$/, workedEdge("x", [[0, 0.08], [0.0005, 0.03], [0.0015, 0], [0.9985, 0], [0.9995, 0.03], [1, 0.08]])],
     [/Foot$/, A.tubeZ], [/Upright$/, A.cappedPost], [/Weight$/, A.sheetY], [/^crossRail$/, bar],
   ],
   jumpPit: [[/^board$/, piecedForm(

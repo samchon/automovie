@@ -3,6 +3,8 @@ import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automo
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { roundSection } from "../container-geometry/roundSection";
 import { roundedPanel } from "../table-geometry/roundedPanel";
 
@@ -21,7 +23,15 @@ export function drawRunningGear<Id extends string, D extends string>(
   const drawings: IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] = [];
   for (const { id, shape, envelope, opacity } of model.parts) {
     if (envelope || opacity === 0) continue;
-    if (shape.type === "box") {
+    if (shape.type === "box" && id === "saddle")
+      drawings.push({ part: id, form: APPARATUS_DRESSES.treadY });
+    else if (shape.type === "strut" && (id === "bar" || id === "crank-grip"))
+      drawings.push({ part: id, form: id === "bar" ? APPARATUS_DRESSES.twoGrips : APPARATUS_DRESSES.grip });
+    else if (shape.type === "strut" && (id === "flange" || id === "pilot"))
+      drawings.push({ part: id, form: id === "flange" ? ROUND_DRESSES.rimmedDisc : ROUND_DRESSES.bar });
+    else if (shape.type === "tube" && id === "clamp")
+      drawings.push({ part: id, form: ROUND_DRESSES.easedRing });
+    else if (shape.type === "box") {
       drawings.push({ part: id, form: roundedPanel<D>(shape.width, shape.height, shape.depth, 1 / 8) });
     } else if (shape.type === "cylinder") {
       const { radius, height } = shape;
@@ -34,9 +44,8 @@ export function drawRunningGear<Id extends string, D extends string>(
           roundSection(scaled(0.5, height), end),
         ]),
       });
-    } else if ((shape.type === "ring" && id === "tyre") ||
-        (shape.type === "tube" && shape.segments === 6 &&
-          shape.stations.every((row: (typeof shape.stations)[number]): boolean => row.inner === undefined))) {
+    } else if (shape.type === "tube" && shape.segments === 6 &&
+        shape.stations.every((row: (typeof shape.stations)[number]): boolean => row.inner === undefined)) {
       drawings.push({ part: id, form: { type: "truncate", share: 1 / 8 } });
     }
   }

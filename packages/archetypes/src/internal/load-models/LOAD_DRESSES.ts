@@ -48,8 +48,19 @@ export const LOAD_DRESSES = {
   barbell: [[/^shaft$/, SHAFT],[/^sleeve-/, A.barSleeve], [/^discs-/, A.loadPlate]],
   // The heads have cut edges.
   dumbbell: [[/^handle$/, DUMBBELL_GRIP], [/^head-/, turnedForm([[0.88, 0], [1, 0, 0.12], [1, 1, -0.12], [0.88, 1]])]],
-  kettlebell: [[/^body$/, BELL], [/^handle$/, ROUND_DRESSES.bar]],
+  kettlebell: [
+    [/^body$/, BELL], [/^handle$/, ROUND_DRESSES.bar],
+    // Full stock at the hand, a narrow neck and a flare into the casting.
+    [/^horn-/, turnedForm([
+      [0.93, 0], [1, 0.035], [1, 0.29], [0.97, 0.36], [0.96, 0.42], [0.97, 0.47], [1, 0.54], [1, 1],
+    ])],
+  ],
   bench: [
+    // A flat rubber sole under the cast taper and its mounting flange.
+    [/^leg-/, turnedForm([
+      [0.96, 0], [1, 0.008], [1, 0.047], [0.98, 0.052], [0.79, 0.052],
+      [0.75, 0.065], [0.85, 0.9], [0.92, 0.95], [1, 0.96], [1, 1],
+    ])],
     [/pad$/, A.cushionY], [/^(foot-front|foot-rear|yoke)$/, A.tubeX], [/^(spine|arm-)/, A.tubeZ],
     [/^(post|riser-)/, A.tubeY], [/^axle-/, A.beadedBar], [/^roller$/, A.foam], [/^roller-post$/, ROUND_DRESSES.bar],
   ],

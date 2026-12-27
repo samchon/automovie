@@ -21,6 +21,13 @@ export const BALANCE_DRESSES = {
     [1, 0.579], [0.94, 0.58],
     [0.94, 0.689], [0.99, 0.69], [0.99, 0.699], [0.94, 0.7], [0.94, 1, -0.3], [0.92, 1, -0.1], [0.7, 1, -0.1], [0.7, 1],
   ])]],
-  stilt: [[/^platform$/, A.treadY], [/^brace$/, ROUND_DRESSES.bar]],
+  stilt: [
+    [/^platform$/, A.treadY], [/^brace$/, ROUND_DRESSES.bar], [/^cuff$/, ROUND_DRESSES.easedRing],
+    [/^strap$/, workedEdge("z", [[0, 0.012], [0.016, 0], [0.984, 0], [1, 0.012]])],
+    [/^pole$/, turnedForm([
+      [0.94, 0], [1, 0.006], [1, 0.06], [0.96, 0.068], [0.84, 0.068],
+      [0.84, 0.94], [0.94, 0.94], [1, 0.946], [1, 1],
+    ])],
+  ],
   tightrope: [[/^wire$/, ROUND_DRESSES.bar], [/^post-/, A.cappedPost]],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

@@ -253,6 +253,28 @@ const PUCK: IDetailForm.Dress = ribbedForm(90, [[0, 0], [0.5, 1]], [
 export const BALL_DRESSES: Readonly<
   Partial<Record<AutoMovieArchetypeBall.Kind | "waterPolo", readonly IDetailForm.Row[]>>
 > = {
+  // A fictional cover with 384 shallow cups. Depth is a share of the radius.
+  golf: [[/^ball$/, {
+    type: "finish",
+    bodies: [{ form: {
+      type: "recessed", divisions: 8,
+      profile: [[0.94, 0], [0.72, 0.003], [0.4, 0.006], [0, 0.007]],
+    } }],
+  }]],
+  // Two neighbouring finger sockets with a thumb socket across the palm.
+  // The lip, taper and grip spacing are design choices.
+  bowling: [[/^ball$/, {
+    type: "finish",
+    bodies: [{ form: {
+      type: "recessed", divisions: 6,
+      places: [
+        { face: "z", column: 2, row: 4 },
+        { face: "z", column: 3, row: 4 },
+        { face: "z", column: 3, row: 1 },
+      ],
+      profile: [[0.94, 0], [0.88, 0.008], [0.86, 0.02], [0.84, 0.43], [0.72, 0.45], [0, 0.45]],
+    } }],
+  }]],
   football: [[/^ball$/, PANELS]],
   futsal: [[/^ball$/, PANELS]],
   handball: [[/^ball$/, PANELS]],
