@@ -48,6 +48,14 @@ const NAPE: { readonly hollow: number; readonly lean: number; readonly foot: num
 const COVER: number = 0.05;
 /** Millimetres to which a place of the back is found. */
 const EXACT: number = 1e-6;
+/**
+ * Most of the way down from the opisthocranion to the hollow of the nape that belongs to the round of the occiput. The rest leads into the
+ * hollow. A thin neck under a long head, as a child has, lies farther ahead than the usual ellipse reaches by then, and the ellipse is
+ * deeper there. Followed to its lowest point it would leave a shelf close over the hollow.
+ *
+ * ESTIMATE: the usual ellipse leaves the adults here at two thirds of that way.
+ */
+const TUCKED: number = 0.65;
 /** How far the skin between the axes of a vault's section stands out of its ellipse. */
 const SQUARE: number = 0.07;
 /** Height of the widest place of the head over the tragion as a share of that of the vertex, by the head forms of helmets (IS 7692:1993, table 2): 45 and 48 mm. */
@@ -70,11 +78,12 @@ const CROWN: { readonly usual: number; readonly least: number; readonly most: nu
   { usual: 0.017, least: -0.15, most: 1 / 8, steps: 24, exact: 1e-4 };
 /**
  * Shares of the vault's height over the glabella from which the skin passes from the brow onto the closed vault, and at which it lies on
- * it, before the face and beside it. The sides have no brow and lie on it sooner.
+ * it, before the face and beside it. The sides have no brow and lie on it sooner; finishing the brow blend by 0.22 (~20 mm above glabella)
+ * keeps the frontal squama strictly convex above the brow ridge.
  */
 const RISE: { readonly from: number; readonly brow: number; readonly side: number } = {
   from: 0.05,
-  brow: 0.35,
+  brow: 0.22,
   side: 0.2,
 };
 /**
@@ -82,12 +91,13 @@ const RISE: { readonly from: number; readonly brow: number; readonly side: numbe
  * 43(3):293), and the height of the hairline over the glabella as a share of the vertex's.
  *
  * ESTIMATE: that survey prints no height of the hairline. It is taken at 50 mm, under a vertex at 88 and 96. The most that the
- * forehead stands out of the ellipse is the 4 mm by which the published surface of a small woman does (Robbins 1983), over 5.4 of them.
+ * forehead stands out of the ellipse is the 4 mm by which the published surface of a small woman does (Robbins 1983), on half a length of
+ * 93 mm with the 0.3 that `y z^2` has at the hairline.
  */
 const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonly hairline: number; readonly most: number } = {
   slope: [12.5, 15.9],
   hairline: 0.54,
-  most: 0.23,
+  most: 0.14,
 };
 
 /**
@@ -187,9 +197,9 @@ export function layHumanSkull(
     };
   };
   const heart: AutoMovieVector3Tuple = [0, up, vault.ahead];
-  // The forehead stands out of the ellipse by a share of the way from the middle, times the square of the height and the cube of
-  // the way ahead on the unit sphere, so that nothing changes on the glabella, at the vertex and at the sides. The share is the
-  // one that brings the skin to the hairline. A vault that is high enough stands there already.
+  // The forehead stands out of the ellipse by a share of the way from the middle, times the height and the square of the way
+  // ahead on the unit sphere, so that nothing changes on the glabella, at the vertex and at the sides. The square of the height would
+  // leave the skin over the brow on the ellipse and bring it forward above that, with a hollow between the brow and the forehead.
   const slope: number = FOREHEAD.slope[sex === "female" ? 0 : 1] * Math.PI /
     180;
   const hairline: number = 1 -
@@ -204,7 +214,7 @@ export function layHumanSkull(
     hairline / beyond,
   ];
   const forehead: number = AutoMovieGeometryMath.clamp(
-    (beyond - 1) / (rise * rise * run * run * run),
+    (beyond - 1) / (rise * run * run),
     0,
     FOREHEAD.most,
   );
@@ -214,7 +224,7 @@ export function layHumanSkull(
     return 1 +
       4 * SQUARE * x * x * z * z +
       4 * crown * x * x * y * y +
-      forehead * y * y * before * before * before;
+      forehead * Math.max(0, y) * before * before;
   };
   const plane: number = (ear[2] - vault.ahead) / vault.deep;
   const crown: number = arc === undefined
@@ -348,8 +358,10 @@ const DIRECTIONS = Array.from({ length: CROWN.steps + 1 }, (_, i) => {
  * Run the back of the median from an ellipse down in one hollow into a person's neck.
  *
  * Leave the ellipse where a parabola meets the nape with its own lean.
- * If that would leave less room than the interval over which the lean
- * is read, leave earlier and use a cubic with the same end tangents.
+ * If that would take more of the way than `TUCKED`, leave there an
+ * ellipse as much deeper as the parabola then needs. Where the nape lies
+ * no farther ahead than the ellipse at once, a cubic with the same end
+ * tangents stands for the parabola.
  *
  * @param apex Deepest point of the nape, as far as it was measured. The neck leads up to it from under its middle.
  * @returns How far ahead of its bone a section meets that line, the line itself by its height, the height of the hollow, and the
@@ -363,7 +375,8 @@ function runBack(
   frame: IHumanRigFrame,
 ) => number
 } {
-  const { up, ahead, high, deep }: IOval = oval;
+  const { up, high }: IOval = oval;
+  const hindmost: number = oval.ahead - oval.deep;
   const { hollow, lean, foot, faded }: typeof NAPE = NAPE;
   const [under, middle, over] = [hollow - lean, hollow, hollow + lean].map(
     (place) => neck.at(place, -90),
@@ -375,31 +388,36 @@ function runBack(
   ];
   const shift: AutoMovieVector3Tuple = [0, height - middle[1], end - middle[2]];
   const fall: number = up - height;
-  /** Way ahead of the hindmost point for each way down from it. */
-  const round = (down: number): number => deep *
+  /** Way ahead of the hindmost point for each way down from it, on the usual ellipse. */
+  const usual = (down: number): number => oval.deep *
     (1 -
     Math.sqrt(high * high - down * down) / high);
-  const slope = (down: number): number => deep * down /
+  const usualSlope = (down: number): number => oval.deep * down /
     (high *
     Math.sqrt(high * high - down * down));
   // Down from the hollow a nape leads back. Where it leads on ahead there is no hollow, and the line ends upright. So it does at a measured one.
   const last: number = apex.ahead === undefined && over[1] > under[1]
     ? Math.min(0, (under[2] - over[2]) / (over[1] - under[1]))
     : 0;
-  const wanted: number = end - (ahead - deep);
-  const miss = (down: number): number => round(down) + (slope(down) +
-    last) / 2 * (fall -
-    down) -
-    wanted;
+  const wanted: number = end - hindmost;
+  /** Way ahead that the ellipse and the parabola from it reach together at the hollow. */
+  const reached = (down: number): number => usual(down) + usualSlope(down) / 2 * (fall - down);
+  const miss = (down: number): number => reached(down) + last / 2 * (fall - down) - wanted;
   // At fall itself a quadratic cannot change depth, and even a
   // coincident endpoint inherits the wrong slope. Reserve at least the
   // span of the neck tangent sample, or the entire intervening arc.
-  const most: number = Math.max(0, Math.min(LEVEL * high, fall - Math.abs(over[1] - under[1])));
+  const most: number = Math.max(0, Math.min(LEVEL * high, TUCKED * fall, fall - Math.abs(over[1] - under[1])));
   const leave: number = miss(0) >= 0
     ? 0
     : miss(most) <= 0
       ? most
       : AutoMovieGeometryMath.bracketedRoot(miss, 0, most, EXACT);
+  const deeper: number = leave === most && most > 0
+    ? Math.max(1, (wanted - last / 2 * (fall - most)) / reached(most))
+    : 1;
+  const deep: number = deeper * oval.deep;
+  const round = (down: number): number => deeper * usual(down);
+  const slope = (down: number): number => deeper * usualSlope(down);
   const [start, span]: [number, number] = [round(leave), fall - leave];
   const rise: number = slope(leave) * span;
   const bend: number = rise + last * span - 2 * (wanted - start);
@@ -453,7 +471,7 @@ function runBack(
   };
   // The Hermite correction is zero at both ends and has zero
   // derivative at the ellipse. It vanishes for the quadratic fit.
-  const between = (way: number): number => ahead - deep + start +
+  const between = (way: number): number => hindmost + start +
     way * rise + way * way * (wanted - start - rise + (way - 1) * bend);
   /** The neck from below up to the hollow at 0, and from there up to the ellipse at 1. */
   const at = (share: number): AutoMovieVector3Tuple =>
@@ -467,7 +485,7 @@ function runBack(
       return along[1] * y + along[2] * z;
     };
     if (beyond(1) <= 0) {
-      const { middle, half }: IChord = cut(frame, oval);
+      const { middle, half }: IChord = cut(frame, { up, high, deep, ahead: hindmost + deep });
       return middle - half;
     }
     const share: number = beyond(-1) >= 0
@@ -482,7 +500,7 @@ function runBack(
     behindAt,
     line: (y) =>
       up - y <= leave
-        ? ahead - deep + round(Math.max(0, up - y))
+        ? hindmost + round(Math.max(0, up - y))
         : between(Math.min(1, (up - leave - y) / span)),
   };
 }

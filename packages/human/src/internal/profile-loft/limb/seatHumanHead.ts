@@ -62,19 +62,34 @@ export function seatHumanHead(
   // middle of a tilted section is halfway between its extreme levels.
   const root: number = middleOf(start);
   const { middle, ring, centre }: IRoom = roomOf(trunk, root, depth * half);
+  // Keep head and trunk on one shared neck skin across a root band below `tip`,
+  // and sink every column only below that band. ESTIMATE: `max(2 * detail, 0.25 * girdle)`
+  // spans at least two mesh cells and a quarter of the neck radius across all builds.
+  const neckSpan: number = V.norm(
+    V.sub(trunk.frame(tip).origin, trunk.frame(root).origin),
+  );
+  const bandMm: number = Math.max(2 * head.detail, 0.25 * girdle);
+  const bandSpan: number = neckSpan > 0
+    ? bandMm * (tip - root) / neckSpan
+    : 0;
   const rows: AutoMovieVector3Tuple[][] = head.rows.slice(1).map((row) => {
     const places = row.map((point) => trunk.placeOf(point));
     const under: number[] = places.flatMap((place) => (place === null || place >= tip ? [] : [place]));
     if (!under.length) return [...row];
-    // One ring lies in one section, so no two of them meet.
-    const { origin, front } = trunk.frame(middleOf(under));
     return row.map((point, k) => {
       const place: number | null = places[k]!;
       if (place === null || place >= tip) return point;
+      const startPlace: number = from(k);
+      const diveStart: number = Math.max((tip + startPlace) / 2, tip - bandSpan);
+      if (place >= diveStart) return point;
       const { out } = trunk.bearing(point, place);
       const apart: number = Math.max(0, trunk.over(point, place)) / (near * girdle);
-      const way: number = Math.min(1, (tip - place) / (tip - from(k)));
+      const way: number = Math.min(1, (diveStart - place) / (diveStart - startPlace));
       const share: number = way * way * AutoMovieGeometryMath.exp(-apart * apart);
+      // Evaluate the trunk frame at each vertex's own station so tilted jaw/neck rows
+      // dive radially without vertical shear pleats, blending smoothly to `root` only
+      // near the closing cap (`way -> 1`).
+      const { origin, front } = trunk.frame(place + way * way * (root - place));
       return V.combine([[1 - share, point], [share, origin], [share * middle, front], [share * ring, out]]);
     });
   });

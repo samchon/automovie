@@ -6,9 +6,11 @@ import {
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
+import { joinHumanNeckSide } from "../limb/joinHumanNeckSide";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHeadBack } from "./IHumanHeadBack";
 import { borderHumanJaw } from "./borderHumanJaw";
+import { roundHumanJaw } from "./roundHumanJaw";
 
 type ISkin = (place: number, direction: number) => AutoMovieVector3Tuple;
 type ICarry = (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
@@ -47,26 +49,28 @@ interface IFloor {
   readonly slopes: readonly [neck: number, border: number];
 }
 
-/** Degrees behind the side over which the skin passes from the sections of the face to the back, and before it over which the breadth of the side runs out. */
+/** Degrees behind the side over which the skin passes from the side profile to the back, before it over which the submental floor shelf blends in, and before it over which the breadth of the side runs out. */
 const BEHIND: number = 25;
+const BESIDE: number = 14;
 const BEFORE: number = 45;
 /**
  * Share of the way up to the border of the jaw from which the skin leaves the neck. ESTIMATE: under the jaw it goes out by some 20 mm.
  * Over 35 mm of the way the fold between neck and jaw is then as round as a radius of 10 mm. Over half of that it would be a crease.
  */
 const LEAVE: number = 0.72;
-/** Share of the way of that step at the side by which the neck ends under the border before the angle of the jaw. ESTIMATE: some 14 mm. Deeper, the floor there is as steep as the cheek, and no border shows. */
-const DROP: number = 0.45;
-/**
- * Half the ways in bones over which the fold between neck and floor and the border of the jaw are rounded. ESTIMATE: some 9 mm, which give
- * a fold of 45 degrees a radius of 20.
- */
+/** Share of the way of that step at the side by which the neck ends under the border before the angle of the jaw. ESTIMATE: some 11 mm. Deeper, the floor there is as steep as the cheek, and no border shows. */
+const DROP: number = 0.36;
+/** Half the way in bones over which the fold between neck and floor is rounded. ESTIMATE: some 9 mm. */
 const FOLD: number = 0.14;
-const BORDER: number = 0.08;
-/** Radius of the neck fold described at LEAVE, 10 mm on the same 106 mm jaw as the edge. */
+/** Way in bones over the angle of the jaw past which no round of its border reaches. */
+const BORDER: number = 0.28;
+/** Radius of the neck fold described at LEAVE, 10 mm on a 106 mm jaw. */
 const ROUND: number = 10 / 53;
-/** Radius at the jaw as a share of the same half breadth. ESTIMATE: 6 mm on a 106 mm jaw. */
-const EDGE: number = 6 / 53;
+/**
+ * How far over the border of the jaw its round touches a cheek that stands square to the floor, as a share of the same half breadth. That
+ * is the radius of the round. ESTIMATE: 12 mm on a 106 mm jaw, a bone of 6 with as much skin and fat over it.
+ */
+const EDGE: number = 12 / 53;
 const CROWDED: number = 0.3;
 /** Most slope of the way over the floor at one of its ends, beyond which it would run back, and the step in bones by which the slope of the face over the border is read. */
 const STEEP: number = 3;
@@ -75,8 +79,6 @@ const NEXT: number = 0.04;
 const TANGENT: number = Math.sqrt(Number.EPSILON);
 /** Degrees from the side over which the floor height and chord transition into the measured median throat. */
 const FRONT: readonly [from: number, to: number] = [66, 88];
-/** Degrees near the median over which the cervicomental fillet fades to zero so the median line meets the measured throat point exactly while the paramedian throat keeps its full anatomical round. */
-const ROUND_FRONT: readonly [from: number, to: number] = [84, 90];
 /**
  * Close the skin of a head's form behind the ears and on the neck.
  *
@@ -150,46 +152,19 @@ export function closeHumanHead(
     skin(jaw.place, 0)[1],
     skin(jaw.place, jaw.direction)[1],
   );
-  // The skin of a neck that is broader than the jaw passes over its angle.
-  const neckWidth = neckAt(reached, 0, beneath)[0];
-  const wide: number = Math.max(gonion[0], neckWidth);
-  const rise = tragion[1] - reached;
-  const span = reached - leave;
-  const step = TANGENT * span;
-  const slope = step <= 0 ? 0 : (neckWidth - neckAt(reached - step, 0, beneath)[0]) / step;
-  const extra = wide - neckWidth;
-  // The final two Bernstein controls of the clearance are extra +
-  // change / 3 and extra. Bound their separation by the gap itself.
-  // As that gap closes the upper jaw inherits the full neck slope.
-  const change = Math.max(-3 * extra, Math.min(3 * extra, span * slope));
-  const lead = span > 0 ? rise * (slope - change / span) : 0;
-  const last = narrowing * beside * rise;
-  // Hermite interpolation in Bernstein form. If either inner control
-  // would cross the axis, a common weight on the inner controls brings
-  // it back to the axis while keeping both endpoint derivatives.
-  const weight = Math.max(3, -lead / wide, last / beside);
-  const breadth = (height: number): number => {
-    if (height >= tragion[1]) return skull(height);
-    if (height <= reached) return wide;
-    const t = (height - reached) / rise;
-    const s = 1 - t;
-    return (s * s * (s * wide + t * (weight * wide + lead)) +
-      t * t * (t * beside + s * (weight * beside - last))) /
-      (1 + (weight - 3) * s * t);
-  };
+  const outline: (height: number) => number = joinHumanNeckSide(
+    (height) => neckAt(height, 0, beneath)[0],
+    { leave, angle: reached, ear: tragion[1] },
+    gonion[0],
+    { half: beside, slope: narrowing * beside },
+    ROUND * gonion[0],
+  );
   /** Half the breadth of the side at a height, which the skin before it and behind it share. It never lies in the neck. */
-  const sideAt = (height: number): number => {
-    if (height >= reached) return breadth(height);
-    const [neck]: AutoMovieVector3Tuple = neckAt(height, 0, beneath);
-    if (height <= leave || extra === 0) return neck;
-    // Interpolate clearance above the moving neck. Clipping the jaw
-    // against each section changes slope where their widths cross.
-    // The clearance starts flat and takes up the part of the neck
-    // slope that the upper jaw does not carry on.
-    const t = (height - leave) / span;
-    const s = 1 - t;
-    return neck + t * t * (extra * t + s * (3 * extra + change));
-  };
+  const sideAt = (height: number): number => height >= tragion[1]
+    ? skull(height)
+    : outline(height);
+  /** Half the breadth at the angle of the jaw, which the face before it keeps down to the border. */
+  const wide: number = sideAt(reached);
   const sideNeck: AutoMovieVector3Tuple = neckAt(hollow.up, 0, beneath);
   const deepNeck: number = sideNeck[2] -
     neckAt(hollow.up, -90, heightsAt(-90))[2];
@@ -288,12 +263,7 @@ export function closeHumanHead(
     }
     // A place runs over both folds as fast as before them, so that each round lies as much on the floor as beside it.
     const way: number = (place - end) / (over - end);
-    const back: number = 1 - way;
-    const share: number = way *
-      (way * (3 -
-      2 * way) +
-      back * (first * back -
-      last * way));
+    const share: number = shareOf(way, first, last);
     const on: AutoMovieVector3Tuple = V.combine([
       [1 - share, neck],
       [share, border],
@@ -310,16 +280,17 @@ export function closeHumanHead(
     const arc: AutoMovieVector3Tuple = [radius * ray[0], on[1], sideNeck[2] + radius * ray[2]];
     return V.combine([[median, on], [1 - median, arc]]);
   };
-  /** Replace a corner of two rays by the circle tangent to both. The tangent
-   * distance is radius times the tangent of half the turn. Offset the skin
-   * along the bisector only, preserving its curvature outside the round. */
+  /** Replace the corner of the neck and the floor by the circle tangent to both. The
+   * tangent distance is radius times the tangent of half the turn. Offset the skin
+   * along the bisector only, preserving its curvature outside the round. The skin over
+   * the border bends on its own, so that round replaces it instead. */
   const prepareFloor = (
     direction: number,
     own: IHeights,
     carry: ICarry,
   ): ISection => {
     const floor: IFloor = floorOf(direction, own, carry);
-    const { places: [end, over], neck, border, start } = floor;
+    const { places: [end, over], neck, border, start, slopes: [first, last] } = floor;
     const read: ISection = (place) => under(
       place,
       direction,
@@ -327,18 +298,14 @@ export function closeHumanHead(
       carry,
       floor,
     );
-    const rounding: number = 1 - U.smoothstepBetween(...ROUND_FRONT, direction);
-    if (!rounding) return read;
     const way = V.sub(border, neck);
     const length = V.norm(way);
     const entering = V.unit(V.sub(read(end + TANGENT), neck));
     const exiting = V.unit(V.sub(border, read(over - TANGENT)));
     const before = V.sub(neck, neckAt(start, direction, own));
-    const after = V.sub(floor.past, border);
-    // A chord over the full neck or cheek leaves a corner on curved skin.
+    // A chord over the full neck leaves a corner on curved skin.
     const rising = V.unit(V.sub(neck, read(end - TANGENT)));
-    const leaving = V.unit(V.sub(read(over + TANGENT), border));
-    if (!entering || !exiting || !rising || !leaving) return read;
+    if (!entering || !exiting || !rising) return read;
     // Half the squared chord on the unit sphere gives 1 - cos(turn).
     const fold = (
       from: AutoMovieVector3Tuple,
@@ -348,18 +315,23 @@ export function closeHumanHead(
       const cos: number = AutoMovieGeometryMath.clamp(V.dot(from, to), -1, 1);
       return cos === -1
         ? length
-        : rounding * radius * Math.sqrt((1 - cos) / (1 + cos));
+        : radius * Math.sqrt((1 - cos) / (1 + cos));
     };
+    // In a short floor the rounds of both its ends can meet but cannot cross.
     const low: number = Math.min(
       V.norm(before),
       fold(rising, entering, ROUND * gonion[0]),
+      length / 2,
     );
-    const high: number = Math.min(
-      V.norm(after) * 2 * BORDER / NEXT,
-      fold(exiting, leaving, EDGE * gonion[0]),
+    const rise: number = V.norm(V.sub(floor.past, border)) / NEXT;
+    const edge: ReturnType<typeof roundHumanJaw> = rise === 0 ? undefined : roundHumanJaw(
+      read, [over, over + Math.min(BORDER, EDGE * gonion[0] / rise)], {
+        border, way: exiting, room: length - low,
+        back: (far) => far <= 0 ? over : end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
+          (way) => shareOf(way, first, last) - 1 + far / length, 0, 1, TANGENT,
+        ),
+      },
     );
-    // In a short floor the two tangencies can meet but cannot cross.
-    const scale: number = low + high > length ? length / (low + high) : 1;
     const arc = (
       point: AutoMovieVector3Tuple, corner: AutoMovieVector3Tuple, first: AutoMovieVector3Tuple, last: AutoMovieVector3Tuple, half: number,
     ): AutoMovieVector3Tuple => {
@@ -377,18 +349,12 @@ export function closeHumanHead(
       );
     };
     return (place) => {
+      if (edge && place > edge.from && place < edge.to) return edge.at(place);
       const point = read(place);
-      if (place <= LEAVE * end) return point;
-      if (
-        place <= end ||
-        (place < over &&
-        V.norm(V.sub(point, neck)) < low * scale)
-      )
-        return arc(point, neck, rising, entering, low * scale);
-      return arc(point, border, exiting, leaving, high * scale);
+      return place <= LEAVE * end || place >= over ? point : arc(point, neck, rising, entering, low);
     };
   };
-  /** Skin before and beside the ears, using one continuous floor law from the side to the midline. */
+  /** Skin before and beside the ears. Behind the gonial angle the floor shelf fades smoothly to the side/neck profile so anterior and posterior halves meet C¹ at `direction = 0`. */
   const before = (
     place: number,
     direction: number,
@@ -396,8 +362,21 @@ export function closeHumanHead(
     carry: ICarry,
     section: ISections,
   ): AutoMovieVector3Tuple => {
-    if (place >= jaw.place + 2 * BORDER) return carry(faced(place, direction));
-    return section(direction, own)(place);
+    if (place >= jaw.place + BORDER) return carry(faced(place, direction));
+    const shelf: number = U.smoothstepBetween(0, BESIDE, direction);
+    if (shelf >= 1) return section(direction, own)(place);
+    const side = (): AutoMovieVector3Tuple => {
+      const point: AutoMovieVector3Tuple = faced(place, direction);
+      const y: number = point[1];
+      const base: AutoMovieVector3Tuple = belowHollow(y, direction, own);
+      const rise: number = U.smoothstepBetween(leave, reached, y);
+      if (rise <= 0) return base;
+      const top: AutoMovieVector3Tuple = carry(point);
+      if (rise >= 1) return top;
+      return V.combine([[1 - rise, base], [rise, top]]);
+    };
+    if (shelf <= 0) return side();
+    return V.combine([[1 - shelf, side()], [shelf, section(direction, own)(place)]]);
   };
   /** How much farther aside the skin lies than the form so that the side has its breadth. */
   const widen = (place: number, direction: number): number => {
@@ -405,9 +384,18 @@ export function closeHumanHead(
     const [aside, height]: AutoMovieVector3Tuple = side;
     // The vault closes to a point, which has no breadth to share.
     if (aside <= 0) return 1;
-    const ratio: number = (height >= up ? close(side)[0] : breadth(height)) /
+    // Under the angle the side runs in to the neck, and the border of the jaw before it does not.
+    const breadth = (): number => {
+      const own: number = sideAt(height);
+      return height >= reached
+        ? own
+        : own + (wide - own) * U.smoothstepBetween(0, BESIDE, direction);
+    };
+    const ratio: number = (height >= up ? close(side)[0] : breadth()) /
       aside;
-    return 1 + (ratio - 1) * (1 - U.smoothstepBetween(0, BEFORE, direction));
+    // Up to where the floor has taken over from the side, the skin keeps the whole breadth. An own section of the face showing through
+    // beside the ear would go in and out once more there.
+    return 1 + (ratio - 1) * (1 - U.smoothstepBetween(BESIDE, BEFORE, direction));
   };
   const belowHollow = (
     y: number,
@@ -470,7 +458,10 @@ export function closeHumanHead(
     const t = (y - hollow.up) / span;
     let change = slopes.get(direction);
     if (!change) {
-      const step = TANGENT * span;
+      // One-sided finite difference on coordinates near 1700 mm: a step of
+      // `1e-4 * span` (~0.006 mm) keeps truncation error ~1e-4 while reducing
+      // float64 cancellation by 10^4x relative to `sqrt(EPSILON) * span`.
+      const step = 1e-4 * span;
       const here = belowHollow(hollow.up, direction, own);
       const lower = V.sub(here, belowHollow(hollow.up - step, direction, own));
       // The centre of the upper section leaves the neck with zero slope.
@@ -553,6 +544,12 @@ export function closeHumanHead(
         : left(place, turn, carry, section);
     };
   };
+}
+
+/** Share of the floor passed at a share of its places, which begins and ends with the two given speeds against an even one. */
+function shareOf(way: number, first: number, last: number): number {
+  const back: number = 1 - way;
+  return way * (way * (3 - 2 * way) + back * (first * back - last * way));
 }
 
 /** Steps in degrees at which the heights of both ends are read. Between them they run straight, which only slides a place along the skin. */

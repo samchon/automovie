@@ -53,14 +53,20 @@ test("the median floor meets the actual throat once and stays on its line", () =
   const before = reads();
   const line = V.sub(menton, cervical);
   let last = -Infinity;
+  const found: { readonly along: number; readonly off: number }[] = [];
   for (let i = 0; i <= 40; ++i) {
     const point = at(start.place + (end.place - start.place) * i / 40, 90);
-    assert.ok(V.norm(V.cross(V.sub(point, cervical), line)) < 1e-9);
+    const from = V.sub(point, cervical);
+    found.push({ along: V.dot(from, V.unit(line)!) / V.norm(line), off: V.norm(V.cross(from, V.unit(line)!)) });
     assert.ok(point[2] > last);
     last = point[2];
-    if (i === 0) assert.ok(V.norm(V.sub(point, cervical)) < 1e-10);
-    if (i === 40) assert.ok(V.norm(V.sub(point, menton)) < 1e-10);
   }
+  // The throat point is where the neck and the floor would meet, and no throat has an edge there. A round of 10 mm in a corner of about 50
+  // degrees passes that point by a millimetre. This form also stands upright over the chin, where the round of 11 mm of the border passes
+  // the other corner by 1.7. On a person the chin leaves the floor in its own round, and nothing is left to cut.
+  assert.ok(found.every(({ off }) => off < 1.8), JSON.stringify(found));
+  assert.ok(found.some(({ off }) => off < 1e-9), JSON.stringify(found));
+  assert.ok(found[0]!.along < 0.05 && found.at(-1)!.along > 0.9, JSON.stringify(found));
   // Each query places the throat once. Only its endpoint also reads
   // the rising neck. No inverse search per sample or projected midline.
   assert.ok(reads() - before <= 42);
@@ -107,7 +113,9 @@ test.each([50, 65])("the jaw joins a neck of half width %i and the skull with th
     const b = V.sub(skin(station + 1e-6, -45), here);
     assert.ok(V.norm(V.sub(V.unit(a)!, V.unit(b)!)) < 1e-3, String(station));
     if (station === 1.42) {
-      const expected = radius > 60 ? 0.1 * Math.SQRT1_2 : 0;
+      // A broader neck goes on with its own lean. A clear jaw leans out along its chord to the skull, 10 mm over 48.
+      // Arriving level there, it would stand out round the neck as a ring.
+      const expected = (radius > 60 ? 0.1 : 10 / 48) * Math.SQRT1_2;
       assert.ok(Math.abs(b[0] / b[1] - expected) < 1e-4);
     }
   }

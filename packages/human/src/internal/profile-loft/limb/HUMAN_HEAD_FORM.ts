@@ -44,15 +44,22 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
   swellings: {
     // Orbital and supraorbital reliefs in shares of section radius (vertical
     // half-widths in bone-station units, horizontal half-widths in degrees).
-    // Holds for adults of both sexes; individual brow prominence and nasal
-    // root depth follow each person's measured landmarks in `measureHumanHead`.
+    // Source: PMC12459598 (male supraorbital torus projects ~1.6 mm further
+    // forward than female with a deeper upper orbital recess); ESTIMATE: sex
+    // multipliers scale the base relief across adults while individual brow
+    // height and nasal root depth follow `measureHumanHead`.
+    // A relief of height H and half-width w has a crest with the radius w^2 / 2H. ESTIMATE: skin over the brow and in the orbit bends by
+    // no less than 10 mm, so w is at least the root of 2 |H| 10 mm: 0.43 stations times the root of the share, by 84 mm of radius
+    // and 95 mm from one station to the next. The socket is no deeper than that rule leaves it under the rim, whose lower margin lies
+    // 17.5 mm over the pupil in women and 15.8 in men (Ju et al. 2024, PMC11588936). Deeper, it is so wide that it takes the brow away.
     // The root of the nose lies 2.0 mm behind the glabella in women and 2.7 in men (Gordon et al. 1989), hardly a hollow.
-    nasion: { place: 2.073, direction: 90, height: 0.015, above: 0.07, below: 0.08, width: 9 },
-    browRidge: { place: 2.192, direction: 73.3, height: 0.022, above: 0.12, below: 0.09, width: 18, paired: true },
-    browTail: { place: 2.119, direction: 55.5, height: 0.024, above: 0.11, below: 0.08, width: 15, paired: true },
-    eyeSocket: { place: 2.058, direction: 62.2, height: -0.075, above: 0.075, below: 0.095, width: 20, paired: true },
+    nasion: { place: 2.073, direction: 90, height: 0.015, above: 0.06, below: 0.075, width: 8.5 },
+    // The source prints the difference between the sexes only, 1.6 mm on 84. The mean of both is the relief fitted to the skin.
+    browRidge: { place: 2.192, direction: 73.3, height: 0.022, above: 0.12, below: 0.095, width: 18, paired: true, sex: { female: 0.57, male: 1.43 } },
+    browTail: { place: 2.119, direction: 55.5, height: 0.024, above: 0.11, below: 0.095, width: 15, paired: true, sex: { female: 0.6, male: 1.4 } },
+    eyeSocket: { place: 2.058, direction: 62.2, height: -0.045, above: 0.092, below: 0.095, width: 20, paired: true, sex: { female: 0.9, male: 1.15 } },
     // Under the inner corner of the eye it runs out over the root of the cheek, which is no hollow.
-    innerSocket: { place: 2.036, direction: 76.9, height: -0.03, above: 0.07, below: 0.065, width: 11, paired: true },
+    innerSocket: { place: 2.036, direction: 76.9, height: -0.03, above: 0.075, below: 0.075, width: 11, paired: true, sex: { female: 0.9, male: 1.15 } },
     lidFold: { place: 2.183, direction: 58.6, height: 0.01, above: 0.07, below: 0.07, width: 12, paired: true },
     // The base on which the nose stands. `drawHumanNose` draws the nose itself.
     noseBridge: { place: 2.002, direction: 90, height: 0.03, above: 0.103, below: 0.113, width: 6.9 },
@@ -65,16 +72,15 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     // Vermilion red is sculpted as a separate part by `drawHumanLips` and sunk behind it by `drawHumanHead`;
     // keeping a base-tube vermilion mound between `labraleInferius` and `labraleSuperius` causes TPS overhang
     // folds across the lower lip border whenever a person's vermilion height is smaller than the reference.
-    chin: { place: 1.467, direction: 90, height: 0.062, above: 0.104, below: 0.11, width: 8.5 },
+    // ESTIMATE: stronger male mental prominence (`sex: { female: 0.92, male: 1.15 }`); lateral chin width and
+    // paired tubercles follow `CHIN` in `measureHumanHead` (Lin et al. 2026, PMC13840080).
+    chin: { place: 1.467, direction: 90, height: 0.062, above: 0.104, below: 0.11, width: 8.5, sex: { female: 0.92, male: 1.15 } },
     // The cheek and the border of the jaw have no swelling. `measureHumanHead` holds their places by published depths and breadths.
     temple: { place: 2.191, direction: 24.6, height: -0.022, above: 0.126, below: 0.084, width: 26.8, paired: true },
-    nuchalHollow: { place: 1.412, direction: 267.3, height: -0.06, above: 0.242, below: 0.218, width: 24.1 },
-    trapezius: { place: 1.012, direction: 304.7, height: 0.05, above: 0.224, below: 0.357, width: 29.8, paired: true },
+    // Under the skull and the border of the jaw the skin is that of the person's neck, so the form states no muscle and no hollow there.
     mastoid: { place: 1.649, direction: 332.5, height: 0.149, above: 0.145, below: 0.341, width: 13.6, paired: true },
     retromandibularHollow: { place: 1.612, direction: 340.1, height: -0.06, above: 0.24, below: 0.24, width: 28.0, paired: true },
     submentalHollow: { place: 1.158, direction: 90, height: -0.15, above: 0.18, below: 0.15, width: 34.0 },
-    sternomastoid: { place: 0.815, direction: 22.4, height: 0.02, above: 0.294, below: 0.45, width: 20.9, paired: true },
-    scm: { place: 0.233, direction: 335.8, height: 0.04, above: 0.261, below: 0.309, width: 21.8, paired: true },
   },
   reach: { from: -0.12, root: -0.12, to: 3, depth: 0, round: [{ from: 2.306, to: 3, power: 2 }] },
 };
