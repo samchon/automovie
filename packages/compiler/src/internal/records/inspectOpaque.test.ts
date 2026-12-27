@@ -44,8 +44,12 @@ test("an opaque answer costs its values, and no collection is probed for a buffe
   assert.equal(measure([1, true, null, undefined, "ab", 12n]), 8 + 6 * 8 + 4 + 4);
   assert.equal(measure(new Map<string, unknown>([["a", 1], ["bc", new Set([2, 3])]])), 8 + 4 * 8 + 6 + 2 * 8);
   assert.deepEqual(probes, []);
+  // A record with a field is none, but an empty one may be a buffer under the prototype of a record.
   assert.equal(measure({ near: 1 }), 16);
-  assert.equal(probes.length, 1);
+  assert.deepEqual(probes, []);
+  const hidden: object = Object.setPrototypeOf(new ArrayBuffer(8), Object.prototype) as object;
+  assert.equal(measure([hidden]), 16);
+  assert.deepEqual(probes, [hidden]);
 
   // A typed array costs its reference and that of its buffer, and each name beside its numbers.
   const numbers: Float64Array = new Float64Array(5);

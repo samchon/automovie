@@ -44,21 +44,27 @@ export function inspectOpaque(
   };
   visit(root);
   for (let obj: object | undefined = stack.pop(); obj !== undefined; obj = stack.pop()) {
+    const met: number = seen.size;
+    if (seen.add(obj).size === met) continue;
     if (store.handles.has(obj))
       throw new Error("A query handle escaped its request");
-    if (seen.has(obj)) continue;
-    seen.add(obj);
     const kept: IKept | undefined = store.kept.get(obj);
     if (kept !== undefined) {
       for (const [owner, size] of kept.owners) retain(owner, size);
       continue;
     }
-    // Arrays, functions, views and collections that iterate cannot be buffers. An
-    // object with a plain prototype can still be a buffer whose prototype was replaced.
     const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     const array: boolean = Array.isArray(obj);
+    const prototype: unknown = Object.getPrototypeOf(obj);
+    const record: boolean = !array && view === null && (prototype === Object.prototype || prototype === null);
+    const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
     let first: number = 0;
-    if (obj instanceof Map) {
+    if (array) {
+      // Its parts are its properties.
+    } else if (record) {
+      // Only a record without a field can still be a buffer whose prototype was replaced.
+      if (keys.length === 0) retain(obj);
+    } else if (obj instanceof Map) {
       for (const [k, v] of obj) {
         visit(k);
         visit(v);
@@ -77,10 +83,9 @@ export function inspectOpaque(
             ? TYPED_ARRAY_LENGTH.call(view)
             : (view as { readonly length?: number }).length ?? 0;
       }
-    } else if (!array && typeof obj !== "function") {
+    } else if (typeof obj !== "function") {
       retain(obj);
     }
-    const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
     for (let i: number = first; i < keys.length; ++i)
       if (!array || keys[i] !== "length") visitProperty(obj, keys[i]!);
   }
