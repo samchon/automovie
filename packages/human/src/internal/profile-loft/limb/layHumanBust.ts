@@ -1,7 +1,6 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { carryHumanForm } from "./carryHumanForm";
@@ -16,24 +15,35 @@ const LEVEL: number = 1e-3;
 const TAPE: number = 0.1;
 const ROUNDS: number = 30;
 
+/** The bust of a laid trunk. */
+interface IBust {
+  /** Its place. */
+  readonly place: number;
+  /** Tape from the side neck point over the laid skin to the bust point, in millimetres. */
+  readonly drawn: number;
+  /** The form with its bust nearer to the person's tape. `null` where the tape is met already, or the bust can go no farther. */
+  readonly next: IHumanLimbForm | null;
+}
+
 /**
- * Take the bust of a trunk's form to the level at which the tape from the side neck point over
+ * Take the bust of a trunk's form towards the level at which the tape from the side neck point over
  * the skin to the bust point has the person's length.
  *
  * The bust point stands half the person's bust point width beside the median: on a woman at the
  * level of her breasts and on a man at that of his chest. On its way the chest keeps its depth from the back, whose
- * curve stays, and the skin between it and the notch of the breastbone stretches or shortens with the way.
+ * curve stays, and the skin between it and the notch of the breastbone stretches or shortens with the way. The skin
+ * that is fitted there differs a little, so the caller lays the next form and reads its tape in turn.
  *
  * @param form Trunk before `layHumanNeckBase` has laid its neck.
  * @param way Points between which the places of the trunk are counted, in millimetres.
- * @param laid The same trunk with its neck laid, and its skin from the waist up.
- * @param miss Told where the base of the breast would reach the waist or the notch. The bust then stays between them.
+ * @param laid The same trunk with its neck laid, and its skin.
+ * @returns `undefined` for a trunk or a person without such a tape.
  */
 export function layHumanBust(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], laid: { readonly form: IHumanLimbForm; readonly tube: IHumanLimbTube },
   { sex, sideNeckToBustPoint: asked, bustPointWidth, sideNeckPointHeight }: Pick<IAutoMovieHumanBodyMeasures, "sex" | "sideNeckPointHeight">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sideNeckToBustPoint" | "bustPointWidth">>, miss?: HumanGirthMiss,
-): IHumanLimbForm {
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sideNeckToBustPoint" | "bustPointWidth">>,
+): IBust | undefined {
   const { stations, breast } = form;
   const [waist, chest, notch]: (number | undefined)[] = [
     stations.find(({ section }) => section === "waist"), stations.find(({ section }) => section === "chest"), stations.find(({ level }) => level === "suprasternale"),
@@ -41,20 +51,20 @@ export function layHumanBust(
   const low: number | undefined = laid.form.stations.find(({ level }) => level === "suprasternale")?.place;
   const { reach, at, frame }: IHumanLimbTube = laid.tube;
   if (asked === undefined || bustPointWidth === undefined || !breast || waist === undefined || chest === undefined || notch === undefined
-    || low === undefined || reach.tip === undefined) return form;
+    || low === undefined || reach.tip === undefined) return undefined;
 
   const from: number = sex === "female" ? breast.place : chest;
   const neck: AutoMovieVector3Tuple = findHumanNeckSide(at, { sideNeck: sideNeckPointHeight, low, high: reach.tip }, [0, sideNeckPointHeight, 0]);
   const turn: number | null = AutoMovieGeometryIllinois.root((one) => at(from, one)[0] - bustPointWidth / 2, 0, 90, LEVEL, ROUNDS);
-  if (turn === null) return form;
+  if (turn === null) return undefined;
   const apex: AutoMovieVector3Tuple = at(from, turn);
-  const [across, down]: AutoMovieVector3Tuple = V.sub(apex, neck);
+  const [across, down, ahead]: AutoMovieVector3Tuple = V.sub(apex, neck);
   // The whole base of the breast lies between the waist and the notch.
   const [lowest, highest]: [number, number] = [waist + breast.fold, notch - breast.upper];
-  if (down >= 0 || !(lowest < highest)) return form;
+  if (down >= 0 || !(lowest < highest)) return undefined;
 
-  // The tape lies in the plane through both points and straight ahead.
-  const off = ([x, y]: AutoMovieVector3Tuple): number => (x - neck[0]) * down - (y - neck[1]) * across;
+  // The tape lies in the upright plane through both points.
+  const off = ([x, , z]: AutoMovieVector3Tuple): number => (x - neck[0]) * ahead - (z - neck[2]) * across;
   const skin: AutoMovieVector3Tuple[] = [apex];
   for (let i: number = 1; i <= SECTIONS; ++i) {
     // A section leans, so the skin before the side neck point lies on a higher one.
@@ -75,23 +85,28 @@ export function layHumanBust(
   const top: number = at(low, 90)[1];
   /** Length of the tape with the bust farther up by a rise. */
   const tape = (rise: number): number => {
-    const wide: number = Math.sqrt(across * across + (down + rise) * (down + rise));
-    const points: [number, number][] = skin.map(([x, y, z]) => {
+    const points: AutoMovieVector3Tuple[] = skin.map(([x, y, z]) => {
       // Nothing moves above the notch.
       const height: number = y < top ? y + rise * (top - y) / (top - apex[1]) : y;
-      return [((x - neck[0]) * across + (height - neck[1]) * (down + rise)) / wide, z - neck[2] + backAt(height) - backAt(y)];
+      return V.sub([x, height, z + backAt(height) - backAt(y)], neck);
     });
-    const deep: number = points[0]![1];
+    const [side, deep, fore]: AutoMovieVector3Tuple = points[0]!;
+    const out: number = Math.sqrt(side * side + fore * fore);
     // The tape spans the hollows behind its straight way.
-    const over: [number, number][] = points.filter(([along, ahead], i) => !i || (along > 0 && along < wide && ahead * wide > along * deep));
-    return tapeHumanPoints([[0, 0], ...over]) - Math.sqrt(wide * wide + deep * deep);
+    const over: [number, number][] = points.slice(1).map(([x, y, z]): [number, number] => [(x * side + z * fore) / out, y])
+      .filter(([along, up]) => up < 0 && up > deep && along * deep < out * up);
+    return tapeHumanPoints([[0, 0], [out, deep], ...over]) - Math.sqrt(out * out + deep * deep);
   };
+  const drawn: number = tape(0);
+  if (Math.abs(drawn - asked) <= TAPE) return { place: from, drawn, next: null };
   const height: number = frame(from).origin[1];
   const riseTo = (place: number): number => frame(place).origin[1] - height;
   const [least, most]: [number, number] = [riseTo(lowest), riseTo(highest)];
-  const rise: number = AutoMovieGeometryIllinois.root((one) => tape(one) - asked, least, most, TAPE, ROUNDS) ?? (asked < tape(most) ? most : least);
-  if (Math.abs(tape(rise) - asked) > 1) miss?.("sideNeckToBustPoint", from, asked, tape(rise));
+  const rise: number = AutoMovieGeometryIllinois.root((one) => tape(one) - asked, least, most, TAPE / 10, ROUNDS) ?? (asked < tape(most) ? most : least);
   const bust: number | null = placeHumanHeight(way, height + rise);
   // What lies below the waist stays, and the notch lies on the person already.
-  return bust === null ? form : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]);
+  return {
+    place: from, drawn,
+    next: bust === null || Math.abs(rise) < LEVEL ? null : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]),
+  };
 }

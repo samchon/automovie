@@ -1,8 +1,11 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
+import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { frameHumanLimb } from "./frameHumanLimb";
+import { lineHumanShoulder } from "./lineHumanShoulder";
 
 /** The arm's front axis starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
@@ -47,8 +50,8 @@ type IMeasures = Partial<Pick<IAutoMovieHumanBodyMeasures,
  *
  * The sections have the proportions of the person's sex, where a station states them.
  *
- * Before the joint the arm lies under the shoulder, whose upper line falls straight from the side of
- * the neck to the acromion. A thick arm stands out over that line nowhere.
+ * Before the joint the arm lies under the shoulder, whose upper line falls from the side of the neck to the acromion as
+ * `lineHumanShoulder` says. A thick arm stands out over that line nowhere.
  *
  * @param form Arm whose stations are, in turn, that over the joint, that of the deltoid, that of the axillary girth, one between and that of the upper arm's girth.
  * @param joints The clavicle's joint with the breastbone, the shoulder, the elbow and the wrist, in millimetres: left, up and forward.
@@ -69,9 +72,12 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
     ({ ...station, ratio: station.ratio * (sex && body.sex ? sex[body.sex] : 1) }));
   const upper: IHumanLimbForm.IStation = stations[middle]!;
   if (body.axillaHeight !== undefined) {
-    const place: number = placeOf(V.add(shoulder, V.scale(along, shoulder[1] - body.axillaHeight)), ARMPIT);
+    const { point }: IHumanMeasurePlane = HUMAN_MEASURE_PLANES.axillaryArmCircumference(
+      { joints: { leftUpperArm: shoulder, leftLowerArm: elbow } }, { axillaHeight: body.axillaHeight });
+    const place: number = placeOf(point, ARMPIT);
     stations[armpit - 1] = { ...stations[armpit - 1]!, place: (stations[armpit - 2]!.place + place) / 2 };
-    stations[armpit] = { ...stations[armpit]!, place };
+    // The place counts on the middle line, which leaves the bone, and the tape lies where the armpit does on the bone.
+    stations[armpit] = { ...stations[armpit]!, place, across: 1 + V.dot(along, V.sub(point, shoulder)) / V.norm(V.sub(elbow, shoulder)) };
     stations[armpit + 1] = { ...stations[armpit + 1]!, place: (place + upper.place) / 2 };
   }
   const { acromialHeight, biacromialBreadth, bideltoidBreadth, axillaryArmCircumference, upperArmCircumference, sideNeckPointHeight, neckCircumference } = body;
@@ -107,12 +113,15 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
   for (let i: number = armpit - 2; i < middle; ++i) stations[i] = { ...stations[i]!, outside: outside(stations[i]!.place) };
   if (sideNeckPointHeight === undefined || neckCircumference === undefined) return { ...form, stations };
 
-  /** Upwards from the line between the acromion and the side of the neck. */
-  const above: AutoMovieVector3Tuple = [sideNeckPointHeight - acromialHeight, biacromialBreadth / 2 - neckCircumference / (2 * Math.PI), 0];
+  /** Point of the line from the acromion to the side of the neck at a share of its height. */
+  const lineAt = (rise: number): AutoMovieVector3Tuple => V.combine([[1, shoulder], [1, acromion],
+    [1, [lineHumanShoulder(rise) * (neckCircumference / (2 * Math.PI) - biacromialBreadth / 2), rise * (sideNeckPointHeight - acromialHeight), 0]]]);
   for (let i: number = 0; i < armpit - 2; ++i) {
     const { place, girth, ratio, side: aside }: IHumanLimbForm.IStation = stations[i]!;
     const { origin, side: inner } = frame(place);
-    const line: number = V.dot(above, V.sub(V.add(shoulder, acromion), origin)) / -V.dot(above, inner);
+    const rise: number = AutoMovieGeometryIllinois.root((one) => frame.ahead(lineAt(one), place), 0, 1, LEVEL, SEARCHES)
+      ?? (frame.ahead(lineAt(0), place) < 0 ? 0 : 1);
+    const line: number = -V.dot(inner, V.sub(lineAt(rise), origin));
     const radius: number = (girth.axillaryArmCircumference ?? 0) * axillaryArmCircumference / (2 * Math.PI);
     if (radius * (2 / (1 + ratio) - aside) > line) stations[i] = { ...stations[i]!, outside: line };
   }

@@ -4,6 +4,7 @@ import type { IHumanChinFloor } from "../face/IHumanChinFloor";
 import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
+import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -19,9 +20,9 @@ import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 
 /** The front axis of the trunk starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
-/** A bust that moves farther than this, in bones, comes to lie on another part of the ribs, so its tape is read there again. */
-const FAR: number = 0.1;
-const ROUNDS: number = 3;
+/** A tape down to the bust that is farther off than this, in millimetres, is told. */
+const BUST: number = 1;
+const ROUNDS: number = 6;
 
 type IMeasures = IHumanGirths
   & Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature" | "acromialHeight" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">
@@ -44,26 +45,25 @@ export function layHumanTrunk(
     [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips, root), placeHumanNeckMiddle(root, atlas)];
   const hip: IHumanLimbForm = adaptTrunkForm(form, way, humanHipHeightsOf(foot[1], body), notes);
-  let busted: IHumanLimbForm = hip;
-  for (let round: number = 1; ; ++round) {
-    // The neck needs the chest under it, and the tape down to the bust starts at the neck.
-    const necked: IHumanLimbForm = layHumanNeckBase(busted, way, body, undefined, floor);
-    const waist: number = necked.stations.findIndex(({ section }) => section === "waist");
-    const told: IAutoMovieConstructionDiagnostic[] = [];
-    const next: IHumanLimbForm = layHumanBust(busted, way, {
-      form: necked, tube: prepareHumanLimbTube(necked, way, AHEAD, body, undefined, undefined, true, Math.max(0, waist)),
-    }, body, noteHumanGirths(told, "trunk"));
-    const moved: number = Math.abs((next.breast?.place ?? 0) - (busted.breast?.place ?? 0));
-    busted = next;
-    if (moved > FAR && round < ROUNDS) continue;
-    notes.push(...told);
-    break;
-  }
-  const laid: IHumanLimbForm = layHumanNeckBase(busted, way, body, noteHumanGirths(notes, "trunk"), floor);
   const joint: number = way.length - 2;
-  // The nape runs freely from the chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
-  const tube: IHumanLimbTube = prepareHumanLimbTube(laid, way, AHEAD, body, noteHumanGirths(notes, "trunk"), undefined, true);
-  return { form: laid, way, neck: { at: (place, direction) => tube.at(joint + place, direction) }, tube };
+  let busted: IHumanLimbForm = hip;
+  let earlier: IHumanLimbForm | undefined;
+  for (let round: number = 1; ; ++round) {
+    const told: IAutoMovieConstructionDiagnostic[] = [];
+    const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
+    // The neck needs the chest under it, and the tape down to the bust starts at the neck. The nape runs freely from the
+    // chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
+    const laid: IHumanLimbForm = layHumanNeckBase(busted, way, body, miss, floor, earlier);
+    const tube: IHumanLimbTube = prepareHumanLimbTube(laid, way, AHEAD, body, miss, undefined, true);
+    const bust: ReturnType<typeof layHumanBust> = layHumanBust(busted, way, { form: laid, tube }, body);
+    if (bust?.next && round < ROUNDS) {
+      [busted, earlier] = [bust.next, laid];
+      continue;
+    }
+    if (bust && Math.abs(bust.drawn - body.sideNeckToBustPoint!) > BUST) miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);
+    notes.push(...told);
+    return { form: laid, way, neck: { at: (place, direction) => tube.at(joint + place, direction) }, tube };
+  }
 }
 
 /** Lay the levels of the hip on the person, where the heights allow it. */

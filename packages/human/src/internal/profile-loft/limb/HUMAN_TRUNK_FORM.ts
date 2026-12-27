@@ -24,7 +24,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 0.196, girth: { hipCircumference: 1 }, ratio: 0.8, square: 0, side: 0, front: -0.1, section: "hip", calipers: ["hipBreadth", "buttockDepth"] },
     { place: 0.773, girth: { hipCircumference: 0.45, waistCircumference: 0.55 }, ratio: 0.78, square: -0.019, side: 0, front: 0.039, own: "highHipCircumference" },
     { place: 1.346, girth: { waistCircumference: 1 }, ratio: 0.823, square: 0.02, side: 0, front: 0.083, section: "waist" },
-    { place: 1.804, girth: { underbustCircumference: 1 }, ratio: 0.79, square: 0.026, side: 0, front: 0.096 },
+    // No measure tells how far the lowest ribs stand ahead. The front runs over them from the belly to the chest in one round.
+    { place: 1.804, girth: { underbustCircumference: 1 }, ratio: 0.79, square: 0.026, side: 0, front: 0.096, median: { front: null } },
     { place: 2.018, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
     // From here on no measure tells how square a section is, so each is an ellipse. Values that differed would swell and fall
     // between the axes from station to station, where no point of the person holds the skin.
@@ -45,7 +46,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.277, width: 10 },
     belly: { place: 0.67, direction: 90, tissue: "fat", height: 0.30, above: 0.45, below: 0.7, width: 45 },
     navel: { place: 1.057, direction: 90, tissue: "fold", height: 0.724, above: 0.089, below: 0.1, width: 8.6 },
-    rectus: { place: 1.42, direction: 68.4, tissue: "muscle", height: 0.096, above: 0.251, below: 0.999, width: 17, paired: true },
+    // ESTIMATE: under the fat of an average belly the seam between both muscles is a hollow of about 2 mm with no edge. So the two bells meet broadly.
+    rectus: { place: 1.42, direction: 68.4, tissue: "muscle", height: 0.096, above: 0.251, below: 0.999, width: 24, paired: true },
     // The margin of the ribs ends over the hollow of the belly, and upwards the ribs run on to the chest. The angle between both margins stays free.
     costalArch: { place: 1.56, direction: 41.5, tissue: "bone", bone: "biacromialBreadth", height: 0.03, above: 0.213, below: 0.495, width: 25, paired: true },
     // The furrow ends below the seventh cervical vertebra, whose spine stands out under the skin. ESTIMATE: 4 to 7 mm deep
@@ -53,15 +55,16 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     spinalFurrow: { place: 1.607, direction: 270, tissue: "fold", height: 0.65, above: 1.107, below: 1, width: 18.7 },
     latissimus: { place: 1.98, direction: 343, tissue: "muscle", height: 0.16, above: 0.374, below: 0.362, width: 18.5, paired: true },
     // ESTIMATE: the skin over the blade lies 8 to 13 mm behind that over the spine on a woman and 9 to 15 on a man, farthest
-    // 70 to 90 mm beside it, and falls by 5 to 9 under the lower angle. The angles lie 151 and 186 mm apart (PMC8557038, PMC6078251).
-    scapula: { place: 2.25, direction: 308, tissue: "bone", bone: "biacromialBreadth", height: 0.038, above: 0.22, below: 0.35, width: 14, paired: true },
+    // 70 to 90 mm beside it, and falls by 5 to 9 within 30 to 50 under the lower angle. The angles lie 151 and 186 mm apart (PMC8557038, PMC6078251).
+    scapula: { place: 2.25, direction: 308, tissue: "bone", bone: "biacromialBreadth", height: 0.038, above: 0.3, below: 0.35, width: 14, paired: true },
     // ESTIMATE: the muscle is thickest between the spine and the blade. On the edge of the shoulder it would bend the back in one corner.
     trapezius: { place: 2.703, direction: 302, tissue: "muscle", height: 0.08, above: 0.4, below: 0.35, width: 22, paired: true },
     // `layHumanNeckBase` lays the sides over the acromion and the edge of the trapezius from the person's own points.
     pectoral: { place: 2.425, direction: 20, tissue: "muscle", height: 0.105, above: 0.24, below: 0.36, width: 41.6, paired: true },
     // The muscle is 11.9 mm thick in untrained young men (https://intjexersci.com/files/ijes/vol13/iss6/12.pdf), and it lifts the skin by no more.
     pectoralMajor: { place: 2.02, direction: 58, tissue: "muscle", height: 0.09, above: 0.28, below: 0.18, width: 32, paired: true, sex: { female: 0.05, male: 1 } },
-    sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.26, above: 0.28, below: 0.18, width: 10, sex: { female: 0.05, male: 1 } },
+    // ESTIMATE: as broad as the breastbone between both muscles, whose own bells already leave most of the hollow over it.
+    sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.16, above: 0.28, below: 0.28, width: 20, sex: { female: 0.05, male: 1 } },
     clavicle: { place: 2.876, direction: 41.3, tissue: "bone", bone: "biacromialBreadth", height: 0.026, above: 0.133, below: 0.068, width: 25.1, paired: true },
     clavicularHollow: { place: 2.999, direction: 30, tissue: "fold", height: 0.20, above: 0.18, below: 0.18, width: 24, paired: true },
     // Suprasternale is the lowest place of the jugular notch.

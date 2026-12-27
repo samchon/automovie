@@ -12,6 +12,7 @@ import { layHumanNeckBase } from "./layHumanNeckBase";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
+import { tapeHumanPlane } from "./tapeHumanPlane";
 
 /** An upright trunk, so that a level of the body is a section of it. */
 const WAY: readonly AutoMovieVector3Tuple[] = [[0, 850, 0], [0, 980, 0], [0, 1190, 0], [0, 1370, 0], [0, 1420, 0]];
@@ -22,6 +23,8 @@ const BODY: IAutoMovieHumanBodyMeasures = {
 };
 /** The final skin's budget for a length, in millimetres. */
 const BUDGET: number = 2;
+/** ESTIMATE: this far under the end of the throat the round of the chin has run out, in radii of the neck. */
+const UNDER: number = 0.1;
 /** A calliper reads a tenth of a millimetre. */
 const CALLIPER: number = 0.1;
 
@@ -168,9 +171,29 @@ describe("layHumanNeckBase", (): void => {
     const { at }: IHumanLimbTube = prepareHumanLimbTube(under(z - 6), WAY, AHEAD, body, undefined, undefined, true);
     const throat: number = at(place, 90)[2];
     assert.ok(throat <= z - 6 + 0.5 + CALLIPER, `${throat} before ${z - 6}`);
-    const ring: AutoMovieVector3Tuple[] = Array.from({ length: 73 }, (_, i) => at(place, 5 * i));
-    const girth: number = ring.slice(1).reduce((sum, [x, , ahead], i) => sum + Math.hypot(x - ring[i]![0], ahead - ring[i]![2]), 0);
-    assert.ok(Math.abs(girth - body.neckCircumference) <= BUDGET, `${girth} for ${body.neckCircumference}`);
+  });
+
+  test("has the stated girth round the neck, under a high chin and under a low one", (): void => {
+    const { body, form, tube } = lay();
+    const [, y, z]: AutoMovieVector3Tuple = tube.at(neckOf(form), 90);
+    // Along the throat, which leans forward from the notch.
+    const [, low, notch]: AutoMovieVector3Tuple = tube.at(placeOf(form, "suprasternale"), 90);
+    const down: number = UNDER * body.neckCircumference / (2 * Math.PI) * (y - low) / Math.hypot(y - low, z - notch);
+    const stated: readonly [number, IHumanLimbForm][] = [[y, form], ...[y + 20, y - 10, y - 20].map((chin): [number, IHumanLimbForm] =>
+      [chin - down, layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, { way: [0, 0, -1], end: [0, chin, z + 20] })])];
+    for (const [height, laid] of stated) {
+      // Behind the jaw the head carries the skin on where the trunk dives, so the trunk is read without its dive.
+      const neck: IHumanLimbTube = prepareHumanLimbTube(
+        { ...laid, reach: { ...laid.reach, tipDepth: 0 } }, WAY, AHEAD, body, undefined, undefined, true);
+      const front: number = Math.min(height, neck.at(neckOf(laid), 90)[1]);
+      const point: AutoMovieVector3Tuple = [0, front, median(neck, front, 90)];
+      // The planes of a tailor are tried one by one, a degree apart.
+      const girth: number = Math.min(...Array.from({ length: 46 }, (_, degree) => {
+        const normal: AutoMovieVector3Tuple = [0, Math.cos(degree * Math.PI / 180), Math.sin(degree * Math.PI / 180)];
+        return tapeHumanPlane(neck, { point, normal }, neck.placeOf([0, front + point[2] * normal[2] / normal[1], 0])!, 0.08);
+      }));
+      assert.ok(Math.abs(girth - body.neckCircumference) <= 0.5, `${girth} for ${body.neckCircumference} at ${front}`);
+    }
   });
 
   test("has the neck's own section under the end of the throat, and over cervicale however low the chin hangs", (): void => {
@@ -181,8 +204,8 @@ describe("layHumanNeckBase", (): void => {
       const laid: IHumanLimbForm = layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, { way: [0, -0.2, -0.98], end: [0, chin, z + 8 * 0.98 / 0.2] });
       const { at }: IHumanLimbTube = prepareHumanLimbTube(laid, WAY, AHEAD, body, undefined, undefined, true);
       const own: number = at(neckOf(laid), 90)[1];
-      // ESTIMATE: 10 mm under the end of the throat the round of the chin has run out.
-      if (meets - 10 > body.cervicaleHeight) assert.ok(Math.abs(own - (meets - 10)) < BUDGET, `${own} for ${meets - 10}`);
+      const taped: number = meets - UNDER * body.neckCircumference / (2 * Math.PI);
+      if (taped > body.cervicaleHeight + 10) assert.ok(Math.abs(own - taped) < BUDGET, `${own} for ${taped}`);
       assert.ok(own > body.cervicaleHeight, `${own} over ${body.cervicaleHeight}`);
       // The head still leaves the neck behind the jaw, and up to there the neck is no wider than at its tape.
       assert.equal(laid.reach.tip, form.reach.tip);

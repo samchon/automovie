@@ -64,8 +64,8 @@ export function shapeHumanLimb(
   const [inner, outer]: ((place: number) => number)[] = [1, -1].map((way) =>
     line(({ ratio, alone, side }, radius) => (alone && alone !== "side" ? null : (2 / (1 + ratio) + way * side) * radius), undefined, true));
   const breadth = (place: number): number => (inner!(place) + outer!(place)) / 2;
-  const before = ({ front, ratio, alone }: IHumanLimbForm.IStation, radius: number): number | null =>
-    (alone && alone !== "front" ? null : (front + 2 * ratio / (1 + ratio)) * radius);
+  const before = ({ front, ratio, alone, median }: IHumanLimbForm.IStation, radius: number): number | null =>
+    ((alone && alone !== "front") || median?.front === null ? null : (front + 2 * ratio / (1 + ratio)) * radius);
   // The front half bends where the front does, so the middle runs on through the bend.
   const depth: (place: number) => number = line((station, radius) => {
     const skin: number | null = before(station, radius);

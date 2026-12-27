@@ -40,8 +40,12 @@ export namespace IHumanLimbForm {
     readonly own?: "highHipCircumference";
     /** The girth of a person of the usual weight, as a share of the stature. With it `padHumanStation` lays any other flesh beside and behind the bones. */
     readonly usual?: number;
-    /** The girth is taped square to the bone, though the section still leans from the bend of a joint beside it. */
-    readonly across?: true;
+    /**
+     * The girth, the one measure of this station, is taped square to the bone, though the section still leans from the bend of a joint beside
+     * it. Every station with a share of the measure gives way with it. A number is the place of the tape on the bone. Beside a joint it differs
+     * from the place of the section, which counts along the middle line.
+     */
+    readonly across?: true | number;
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
     /** Multiplies the ratio where the sexes differ. `layHumanNeckBase` applies that of the neck, `layHumanShoulder` that of the arm and `padHumanStation` that of the leg. */
@@ -92,13 +96,13 @@ export namespace IHumanLimbForm {
     /**
      * Skin of the median from the bone, in millimetres to the front, where the person's
      * own points set it. Only a form that is laid on a person has it. With `null` behind,
-     * the skin of the back runs on between the neighbours. With both given, `null`
-     * among them, the station has no tape and gives its breadth. Without `behind` the
+     * the skin of the back runs on between the neighbours, and with `null` in front that of the front. With a front
+     * and either of the two behind, the station has no tape and gives its breadth. Without `behind` the
      * whole section moves with its front. Without `front` the front goes by its share,
-     * and the tape still sizes the section. `middle` is where the section is broadest, and its
+     * and the tape still sizes the section, as it does with `null`. `middle` is where the section is broadest, and its
      * front and its back part there. Without it the depth of the form lies behind the front.
      */
-    readonly median?: { readonly front?: number; readonly behind?: number | null; readonly middle?: number };
+    readonly median?: { readonly front?: number | null; readonly behind?: number | null; readonly middle?: number };
   }
 
   /** Share of the section's area that is fat, for each hundredth of the body that is. */

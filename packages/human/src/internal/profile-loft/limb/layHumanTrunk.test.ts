@@ -1,12 +1,16 @@
-import { AutoMovieGeometryIllinois } from "@automovie/geometry";
+import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanChinFloor } from "../face/IHumanChinFloor";
+import { floorHumanChin } from "../face/floorHumanChin";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -22,6 +26,11 @@ const CALLIPER: number = 0.1;
 /** The final skin's budget for a length, in millimetres. */
 const BUDGET: number = 2;
 const TURNS: readonly number[] = [-90, -45, 0, 45, 90];
+/**
+ * Own limit: a median that turns by more degrees within this way, in millimetres, shows as a level line in the shading. The curve of
+ * `layHumanBack` turns by nine at most, and one of twelve showed.
+ */
+const EDGE: { readonly way: number; readonly turn: number } = { way: 35, turn: 10 };
 
 /** The average people, the widest neck base on a heavy trunk, and the narrowest on a slight one. */
 const PEOPLE: readonly (readonly [string, IAutoMovieHumanParameters])[] = [
@@ -73,6 +82,29 @@ function turnsOf(from: number, to: number, read: (place: number) => number): num
   }
   return turns;
 }
+
+// The net of the skin is cut on one person and carried to the next by the places and directions of the trunk.
+describe.each([
+  ["averageWoman", HUMAN_TEST_PEOPLE.averageWoman.params], ["hana", HUMAN_CAST.hana!.parameters], ["F1", F1_PARAMETERS],
+  ["averageMan", HUMAN_TEST_PEOPLE.averageMan.params], ["heavyMan", HUMAN_TEST_PEOPLE.heavyMan.params],
+] as const)("layHumanTrunk before the neck of %s", (_, params): void => {
+  test("turns no face over from the notch up to the end of the throat", (): void => {
+    const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
+    const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = humanCanonicalJointsOf(params);
+    const floor: IHumanChinFloor = floorHumanChin(joints.leftEye!, body, humanHeadAnatomyResolve(params));
+    const { tube, form } = layHumanTrunk(joints, body, [], undefined, floor);
+    const low: number = form.stations.find(({ level }) => level === "suprasternale")!.place;
+    const rows: AutoMovieVector3Tuple[][] = rowsOf(tube, low, form.reach.tip!);
+    const turned: string[] = rows.slice(1).flatMap((far, i) => far.slice(1).flatMap((next, k) => {
+      const [a, b, c]: AutoMovieVector3Tuple[] = [rows[i]![k]!, rows[i]![k + 1]!, far[k]!];
+      // Upwards by onwards from the left side to the front is outwards.
+      const out: AutoMovieVector3Tuple = V.cross(V.sub(c!, a!), V.sub(next, c!));
+      const inside: AutoMovieVector3Tuple = V.scale(V.add(rows[i]![(k + 36) % 72]!, far[(k + 36) % 72]!), 0.5);
+      return V.dot(out, V.sub(V.scale(V.add(a!, b!), 0.5), inside)) > 0 ? [] : [`${5 * k} degrees at ${a!.map((one) => one.toFixed(1)).join(", ")}`];
+    }));
+    assert.deepEqual(turned, [], `${turned.length} faces, stations at ${form.stations.map(({ place }) => place.toFixed(3)).join(", ")}`);
+  });
+});
 
 describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
@@ -126,6 +158,26 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     assert.deepEqual(found, []);
   });
 
+  test("turns its median nowhere in an edge between the waist and the shoulders", (): void => {
+    const { trunk: { form }, whole } = lay();
+    const [waist, notch]: [number, number] = [form.stations.find(({ section }) => section === "waist")!.place, form.stations.find(({ level }) => level === "suprasternale")!.place];
+    // The breasts of a woman hang over the front in a fold.
+    const edges: string[] = (body.sex === "female" ? [-90] : [-90, 90]).flatMap((turn) => {
+      const course: AutoMovieVector3Tuple[] = Array.from({ length: 201 }, (__, i) => whole.at(waist + (notch - waist) * i / 200, turn));
+      const leanAt = (height: number): number => {
+        const next: number = course.findIndex(([, y]) => y >= height);
+        const [[, low, near], [, high, far]] = [course[next - 1]!, course[next]!];
+        return Math.atan2(far - near, high - low) * 180 / Math.PI;
+      };
+      const [from, to]: [number, number] = [course[2]![1], course.at(-3)![1] - EDGE.way];
+      return Array.from({ length: Math.floor((to - from) / 5) + 1 }, (__, i) => from + 5 * i).flatMap((height) => {
+        const turned: number = Math.abs(leanAt(height + EDGE.way) - leanAt(height));
+        return turned > EDGE.turn ? [`${turn} by ${turned.toFixed(1)} degrees over ${height.toFixed(0)}`] : [];
+      });
+    });
+    assert.deepEqual(edges, []);
+  });
+
   test("has no shelf on its back behind the hanging shoulder", (): void => {
     const { trunk: { form }, whole } = lay();
     const { tube: arm } = layArm();
@@ -169,14 +221,14 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     const turn: number = AutoMovieGeometryIllinois.root((one) => whole.at(bust, one)[0] - body.bustPointWidth / 2, 0, 90, 1e-3, 40)!;
     const [x, y, z]: AutoMovieVector3Tuple = whole.at(bust, turn);
     const [side, up, before]: AutoMovieVector3Tuple = findHumanNeckSide(whole.at, { sideNeck: body.sideNeckPointHeight, low: notch!, high: whole.reach.tip! }, [0, 0, 0]);
-    const way: number = Math.hypot(x - side, y - up);
-    // Seen in the plane that runs straight ahead through both points: out of it, along it and forward.
+    const [way, down]: [number, number] = [Math.hypot(x - side, z - before), y - up];
+    // Seen in the upright plane through both points, as `findHumanBustLevel` lays the tape: out of it, along it and up.
     const flat: AutoMovieVector3Tuple[][] = rowsOf(whole, bust - 0.1, whole.reach.tip!).map((row) => row.map(([px, py, pz]) =>
-      [((px - side) * (y - up) - (py - up) * (x - side)) / way, ((px - side) * (x - side) + (py - up) * (y - up)) / way, pz - before]));
+      [((px - side) * (z - before) - (pz - before) * (x - side)) / way, ((px - side) * (x - side) + (pz - before) * (z - before)) / way, py - up]));
     const met: (readonly [number, number])[] = flat.slice(1).flatMap((row, i) => row.slice(1).flatMap((__, k) =>
-      cut([flat[i]![k]!, flat[i]![k + 1]!, row[k + 1]!, row[k]!], 0, 0).map(([, along, forward]) => [along, forward] as const)))
-      .filter(([along, forward]) => along > 0 && along < way && forward > along / way * (z - before));
-    const tape: number = tapeHumanPoints([[0, 0], [way, z - before], ...met]) - Math.hypot(way, z - before);
+      cut([flat[i]![k]!, flat[i]![k + 1]!, row[k + 1]!, row[k]!], 0, 0).map(([, along, height]) => [along, height] as const)))
+      .filter(([along, height]) => height < 0 && height > down && along * down < way * height);
+    const tape: number = tapeHumanPoints([[0, 0], [way, down], ...met]) - Math.hypot(way, down);
     // A breast whose base would reach the waist or the notch goes no farther.
     const free: boolean = bust - waist! > form.breast!.fold + 0.01 && notch! - bust > form.breast!.upper + 0.01;
     assert.ok(!free || Math.abs(tape - body.sideNeckToBustPoint) <= BUDGET, `${tape} for ${body.sideNeckToBustPoint} at ${bust.toFixed(2)}`);
