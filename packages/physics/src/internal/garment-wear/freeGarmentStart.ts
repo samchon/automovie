@@ -15,6 +15,7 @@ import { untangleGarmentStart } from "./untangleGarmentStart";
  * @param points World `XYZ` triples per particle, moved in place.
  * @param surfaces The body, then the garments worn on it, the innermost first.
  * @param gap Metres to keep off each.
+ * @param begins Receives the edge piercings after clearing the supports, before untangling.
  * @returns Where the cloth still crosses itself, as `untangleGarmentStart` gives it.
  */
 export function freeGarmentStart(
@@ -23,6 +24,7 @@ export function freeGarmentStart(
   surfaces: readonly ReturnType<typeof prepareGarmentDistance>[],
   thickness: number,
   gap: number,
+  begins?: (crossings: number) => void,
 ): ReturnType<typeof untangleGarmentStart> {
   const faces: readonly number[] = topology.indices.map((draw) => topology.particles[draw]!);
   const spots: (GarmentPoint | null)[] = topology.masses.map((_, i) => read(i));
@@ -33,6 +35,7 @@ export function freeGarmentStart(
     points,
     faces,
     thickness,
+    begins,
     clear: (moved): void => {
       if (moved.size === 0) return;
       for (const i of moved) spots[i] = read(i);

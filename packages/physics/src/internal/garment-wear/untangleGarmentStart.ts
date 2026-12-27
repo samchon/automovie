@@ -26,6 +26,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  * @param faces Particle triples.
  * @param thickness Metres that the cloth keeps from itself.
  * @param clear Move the particles that a round moved back out of the body.
+ * @param begins Receives the number of edge piercings before the first separating move.
  * @returns Where the cloth still crosses itself: the two particles of an edge, then the three of the face it goes through.
  * @reference [Newton](https://github.com/newton-physics/newton): intersection contour
  *   untangling and proximity repulsion for self-crossing cloth
@@ -35,6 +36,7 @@ export function untangleGarmentStart(props: {
   faces: readonly number[];
   thickness: number;
   clear: (moved: ReadonlySet<number>) => void;
+  begins?: (crossings: number) => void;
 }): (readonly number[])[] {
   const { points, faces, thickness, clear } = props;
   const count: number = points.length / 3;
@@ -68,9 +70,10 @@ export function untangleGarmentStart(props: {
   }
   const moves: Float64Array = new Float64Array(points.length);
   const shares: Float64Array = new Float64Array(count);
-  const freshFlags: boolean[] = Array.from({ length: count }, () => false);
+  const freshFlags: boolean[] = new Array<boolean>(count).fill(true);
   /** Where the last round read the particles. A pair of which none has moved since lies as it did. */
-  const seen: Float64Array = new Float64Array(points.length).fill(NaN);
+  let seen: Float64Array | undefined;
+  let all: boolean = true;
   const move = (
     i: number,
     share: number,
@@ -91,15 +94,21 @@ export function untangleGarmentStart(props: {
   for (let round: number = 0; round < ROUNDS; ++round) {
     moves.fill(0);
     shares.fill(0);
-    const fresh: readonly boolean[] = readFresh();
+    // The tree already encloses the first pose. Until a point moves
+    // there is neither a previous pose to compare nor a tree to refit.
+    if (seen) readFresh(seen);
     torn.fill(false);
-    const crossed: boolean = shorten(fresh).length > 0;
-    const close: boolean = separate(fresh);
+    const crossed: number = shorten(freshFlags).length;
+    if (round === 0) props.begins?.(crossed);
+    const close: boolean = separate(freshFlags);
     if (!close && !crossed) {
       // The first round has read all of it.
       if (round === 0) return [];
-      break;
+      all = true;
+      return shorten(freshFlags.fill(true));
     }
+    if (!seen) seen = points.slice();
+    else seen.set(points);
     const moved: Set<number> = new Set();
     for (let i: number = 0; i < count; ++i) {
       const share: number = shares[i]!;
@@ -113,22 +122,25 @@ export function untangleGarmentStart(props: {
     if (moved.size > 0) clear(moved);
   }
   // A pair that was moved back to where it was crosses still, though no round reads it again.
-  seen.fill(NaN);
-  return shorten(readFresh());
+  if (seen) readFresh(seen);
+  all = true;
+  return shorten(freshFlags.fill(true));
 
-  /** Tell which particles have moved since the last round, note where all lie now and fit the boxes to them. */
-  function readFresh(): readonly boolean[] {
+  /** Mark particles that have moved since the last round and fit the boxes to them. */
+  function readFresh(previous: Float64Array): void {
+    let changed: number = 0;
     for (let i: number = 0; i < count; ++i) {
       const base: number = 3 * i;
       freshFlags[i] =
-        points[base] !== seen[base] ||
-        points[base + 1] !== seen[base + 1] ||
-        points[base + 2] !== seen[base + 2];
+        points[base] !== previous[base] ||
+        points[base + 1] !== previous[base + 1] ||
+        points[base + 2] !== previous[base + 2];
+      if (freshFlags[i]) ++changed;
     }
-    seen.set(points);
+    all = changed === count;
+    if (!changed) return;
     boxes = boundPoints([points], triangles, margins);
     refitBoxTree(tree, boxes);
-    return freshFlags;
   }
   /** Move an edge and a face that cross toward the end of their crossing. */
   function shorten(fresh: readonly boolean[]): (readonly number[])[] {
@@ -137,6 +149,7 @@ export function untangleGarmentStart(props: {
       if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
         near(edge.ends, 0, (slot) => part(edge, triangles[slot]!));
     // What stood still meets only the faces that moved.
+    if (all) return found;
     for (const face of triangles)
       if (face.some((i) => fresh[i])) {
         const met: Set<string> = new Set();
@@ -199,7 +212,7 @@ export function untangleGarmentStart(props: {
     const weights: Float64Array = new Float64Array(3);
     for (let i: number = 0; i < count; ++i) if (fresh[i]) near([i], wide, (slot) => raise(i, triangles[slot]!));
     // What stood still meets only the faces that moved.
-    for (const face of triangles)
+    if (!all) for (const face of triangles)
       if (face.some((i) => fresh[i])) {
         const met: Set<number> = new Set();
         near(face, wide, (slot): void => {

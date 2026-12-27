@@ -35,6 +35,27 @@ function box([x, y, z]: GarmentPoint, [a, b, c]: GarmentPoint): { positions: num
   };
 }
 
+test("reads a free triangle once for its boxes and never searches for stationary neighbours on the first round", () => {
+  let reads: number = 0;
+  const start = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+  const points = new Proxy(start, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const first: number[] = [];
+  const result = untangleGarmentStart({
+    points, faces: [0, 1, 2], thickness: 0.001,
+    clear: () => assert.fail("No point is near a separate feature."),
+    begins: (count) => first.push(count),
+  });
+  assert.deepEqual(first, [0]);
+  assert.deepEqual(result, []);
+  // One face, three edges for piercing, three points and three edges for proximity.
+  assert.equal(reads, 3 * (3 + 3 * 2 + 3 + 3 * 2));
+});
+
 test("a corner of a cloth that passes through another sheet comes back out, and the cloth ends apart", () => {
   // The upper sheet leans, so that its first corner lies below the lower one.
   const lower = sheet((x, y) => [x, 0, y]);
@@ -51,7 +72,10 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
     });
   };
   assert.equal(new Set(side()).size, 2);
-  assert.deepEqual(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), []);
+  const first: number[] = [];
+  assert.deepEqual(untangleGarmentStart({ points, faces, thickness, clear: () => {}, begins: (n) => first.push(n) }), []);
+  assert.equal(first.length, 1);
+  assert.ok(first[0]! > 0);
   assert.equal(new Set(side()).size, 1);
 });
 
@@ -158,7 +182,11 @@ function checkHeldCrossing(points: Float64Array, faces: number[], thickness: num
   const crossings = checked.filter(({ reason }) => reason.includes("go through each other in"));
   assert.deepEqual(crossings.map(({ value }) => value), count ? [[0, count]] : []);
   const laid = points.slice();
-  const crossed = untangleGarmentStart({ points, faces, thickness, clear: () => points.set(laid) });
+  const first: number[] = [];
+  const crossed = untangleGarmentStart({
+    points, faces, thickness, clear: () => points.set(laid), begins: (n) => first.push(n),
+  });
+  assert.deepEqual(first, [crossed.length]);
   assert.deepEqual(points, laid);
   assert.equal(crossed.length > 0, count > 0, `clearance found ${count} crossings at ${laid}`);
 }
@@ -380,73 +408,47 @@ test("Rank #3: sparse round 0 dynamic frontier visits later neighbors in the sam
   for (const pt of reversePoints) assert.ok(pt![2] > 0.022);
 });
 
-test("Rank #4: deferred winding skips 100+ smaller negative-sign leaves, resolves a contender once, and matches eager bit-for-bit", () => {
-  const dummyMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
-  const runCase = (withContender: boolean) => {
-    let smallNegLeaves: number = 0;
-    let smallNegWindingCalls: number = 0;
-    let contenderWindingCalls: number = 0;
-    // Root centroid is at (0.0833, 0.0833) which establishes existing penetration (distance = 0.05);
-    // all leaves with x > 0.1 || y > 0.1 have negative pseudo-sign with smaller magnitude (0.005 < 0.05).
-    const isSmallNeg = (p: readonly number[]): boolean =>
-      p[0]! > 0.1 || p[1]! > 0.1;
-    // Rightmost depth-4 centroid is at x ~= 0.2396; rightmost depth-5 leaf is at x ~= 0.2448, y ~= 0.0026.
-    const isContender = (p: readonly number[]): boolean =>
-      withContender && p[0]! > 0.243;
-    const dist = prepareGarmentDistance(dummyMesh, false, {
-      createSignedMeshQuery: () =>
-        Object.assign(
-          (point: readonly number[]) => {
-            const isVertex: boolean =
-              (point[0] === 0 && point[1] === 0) ||
-              (point[0] === 0.25 && point[1] === 0) ||
-              (point[0] === 0 && point[1] === 0.25);
-            if (isVertex) {
-              return { point: [point[0]!, point[1]!, -0.02], normal: [0, 0, 1], distance: 0.02, signedDistance: 0.02, triangle: 0, feature: "face" as const, boundary: false };
-            }
-            if (isContender(point)) {
-              return { point: [point[0]!, point[1]!, 0.08], normal: [0, 0, 1], distance: 0.08, signedDistance: -0.08, triangle: 0, feature: "face" as const, boundary: false };
-            }
-            if (isSmallNeg(point)) {
-              ++smallNegLeaves;
-              return { point: [point[0]!, point[1]!, 0.005], normal: [0, 0, 1], distance: 0.005, signedDistance: -0.005, triangle: 0, feature: "face" as const, boundary: false };
-            }
-            return { point: [point[0]!, point[1]!, 0.05], normal: [0, 0, 1], distance: 0.05, signedDistance: -0.05, triangle: 0, feature: "face" as const, boundary: false };
+test("deferred winding resolves a deeper contender once and skips smaller negative readings", () => {
+  // The first centroid lies at x = 1/12. It either faces the upper face
+  // or is nearer the left wall, so a later interior point wins instead.
+  for (const left of [0.01, 0.081]) {
+    const depth = 0.014;
+    const surface = prepareGarmentDistance(box(
+      [left + 0.125, 0.135, -depth], [0.125, 0.125, 2 * depth],
+    ), false);
+    const pts: GarmentPoint[] = [[0, 0, 0], [0.25, 0, 0], [0, 0.25, 0]];
+    const eager = pts.slice();
+    let smaller = 0;
+    let unnecessary = 0;
+    let deepest = 0;
+    let earlier = 0;
+    const observed = Object.assign((p: GarmentPoint) => surface(p), {
+      [garmentProbe]: (p: GarmentPoint) => {
+        const raw = surface[garmentProbe]!(p);
+        if (p[2] !== 0 || raw.signedDistance >= 0) return raw;
+        const shallower = raw.distance < depth - 1e-12;
+        const dominated = deepest > 0 && shallower;
+        if (dominated) ++smaller;
+        return {
+          ...raw,
+          resolveGap() {
+            if (dominated) ++unnecessary;
+            else if (shallower) ++earlier;
+            else ++deepest;
+            return raw.resolveGap();
           },
-          { flat: [] as readonly number[] },
-        ),
-      createMeshWindingQuery: () => (point) => {
-        if (isContender(point)) ++contenderWindingCalls;
-        else if (isSmallNeg(point)) ++smallNegWindingCalls;
-        return { inside: true, winding: 1, surface: false };
+        };
       },
     });
-    // Triangle of side 0.25 m with gap = 0.004 -> limit = 0.016 -> maxDepth = 5 (1024 leaves).
-    // Pass single round via only = new Set([0]) and check round-0 lifting.
-    const pts: (GarmentPoint | null)[] = [[0, 0, 0], [0.25, 0, 0], [0, 0.25, 0]];
-    // Make vertices stay above surface on round 1 by returning positive gap when z > 0.02.
-    const raw = dist[garmentProbe]!;
-    const wrapped = Object.assign(
-      (p: GarmentPoint) => (p[2] > 0.02 ? { gap: 1, at: p, normal: [0, 0, 1] as GarmentPoint, out: [0, 0, 1] as GarmentPoint } : dist(p)),
-      {
-        [garmentProbe]: (p: GarmentPoint) =>
-          p[2] > 0.02
-            ? { distance: 1, signedDistance: 1, resolveGap: () => 1, resolveOut: () => [0, 0, 1] as GarmentPoint }
-            : raw(p),
-      },
-    );
-    clearGarmentStart(pts, [0, 1, 2], [wrapped], 0.004, new Set([0]));
-    return { smallNegLeaves, smallNegWindingCalls, contenderWindingCalls, pts };
-  };
-
-  const withoutContender = runCase(false);
-  assert.ok(withoutContender.smallNegLeaves >= 100, `expected >= 100 negative-sign leaves, got ${withoutContender.smallNegLeaves}`);
-  assert.equal(withoutContender.smallNegWindingCalls, 0, "smaller negative-sign leaves must trigger 0 winding calls");
-
-  const withContender = runCase(true);
-  assert.ok(withContender.smallNegLeaves >= 100);
-  assert.equal(withContender.smallNegWindingCalls, 0);
-  assert.equal(withContender.contenderWindingCalls, 1, "contender leaf must trigger exactly 1 winding call");
+    clearGarmentStart(pts, [0, 1, 2], [observed], 0.004, new Set([0]));
+    clearGarmentStart(eager, [0, 1, 2], [(p) => surface(p)], 0.004, new Set([0]));
+    assert.deepEqual(pts, eager);
+    assert.ok(pts.some((point) => point[2] > depth));
+    assert.equal(earlier > 0, left === 0.081);
+    assert.equal(deepest, 1);
+    assert.ok(smaller >= 100, String(smaller));
+    assert.equal(unnecessary, 0);
+  }
 
   // Bit-exact parity against eager (non-deferred) nearest on closed box and open sheet.
   for (const open of [false, true] as const) {

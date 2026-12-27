@@ -1,7 +1,5 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshCrossingQuery,
-  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryMeshSeparationOperations,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
@@ -9,9 +7,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import { test } from "vitest";
 
-import type { IGarmentGapFactories } from "./IGarmentGapFactories";
 import { prepareGarmentGap } from "./prepareGarmentGap";
-import { prepareGarmentGapWith } from "./prepareGarmentGapWith";
 
 function measureGarmentGap({ outer, inner, solid }: {
   outer: IAutoMovieGarmentSolver.ISurface; inner: IAutoMovieGarmentSolver.ISurface; solid: boolean;
@@ -353,86 +349,65 @@ test("exploded closed boxes weld exact coordinates, while open, doubled, and non
   }
 });
 
-test("regression guard D: prepares crossing once, skips closed-distance on open/non-solid/crossing calls, and caches inner surface", (): void => {
-  const counts = {
-    crossingPrepare: 0,
-    signedPrepare: 0,
-    windingPrepare: 0,
-    windingEval: 0,
-    surfacePrepare: 0,
-  };
-  const factories: IGarmentGapFactories = {
-    prepareCrossing: (mesh) => {
-      ++counts.crossingPrepare;
-      return AutoMovieGeometryMeshCrossingQuery.prepare(mesh);
-    },
-    prepareSurface: (mesh, label) => {
-      ++counts.surfacePrepare;
-      return AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface(mesh, label);
-    },
-    createSignedMeshQuery: (mesh, options) => {
-      ++counts.signedPrepare;
-      return AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(mesh, options);
-    },
-    createMeshWindingQuery: (mesh) => {
-      ++counts.windingPrepare;
-      const inner = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery(mesh);
-      return (point) => {
-        ++counts.windingEval;
-        return inner(point);
-      };
+/** Every position and index must be snapshotted exactly once per supplied surface. */
+function countedSurface(source: IAutoMovieGarmentSolver.ISurface) {
+  const reads: number[] = [];
+  function count(values: ArrayLike<number>): number[] {
+    const result: number[] = [];
+    for (let k = 0; k < values.length; ++k) {
+      const i = reads.push(0) - 1;
+      Object.defineProperty(result, k, {
+        get() {
+          ++reads[i]!;
+          return values[k]!;
+        },
+      });
+    }
+    return result;
+  }
+  const surface = { positions: count(source.positions), indices: count(source.indices) };
+  return {
+    surface,
+    expectCopies(copies: number): void {
+      assert.deepEqual(reads, new Array<number>(reads.length).fill(copies));
     },
   };
-  const reset = (): void => {
-    counts.crossingPrepare = 0;
-    counts.signedPrepare = 0;
-    counts.windingPrepare = 0;
-    counts.windingEval = 0;
-    counts.surfacePrepare = 0;
-  };
+}
 
-  // 1. Non-solid closed box: 1 crossing query, 0 closed-distance preparations.
-  reset();
-  const nonSolid = prepareGarmentGapWith({ inner: box(1), solid: false }, factories);
-  near(nonSolid(sheet(0.4, () => 2)).distance, 1);
-  assert.equal(counts.crossingPrepare, 1);
-  assert.equal(counts.signedPrepare, 0);
-  assert.equal(counts.windingPrepare, 0);
-
-  // 2. Open surface with solid=true: 0 closed-distance preparations.
-  reset();
-  const open = prepareGarmentGapWith({ inner: sheet(1, () => 0), solid: true }, factories);
-  near(open(sheet(0.4, () => 0.1)).distance, 0.1);
-  assert.equal(counts.crossingPrepare, 1);
-  assert.equal(counts.signedPrepare, 0);
-  assert.equal(counts.windingPrepare, 0);
-
-  // 3. Single-component crossing cloth on solid closed box: 0 closed-distance preparations.
-  reset();
-  const crossingOnly = prepareGarmentGapWith({ inner: box(1), solid: true }, factories);
-  const dipper: IAutoMovieGarmentSolver.ISurface = {
+test("one snapshot serves open, crossed and enclosed pieces in either order", (): void => {
+  const crossing = {
     positions: [-0.2, 0, 1.05, 0.2, 0, 1.05, 0, 0, 0.95],
     indices: [0, 1, 2],
   };
-  near(crossingOnly(dipper).distance, -0.05);
-  assert.equal(counts.crossingPrepare, 1);
-  assert.equal(counts.signedPrepare, 0);
-  assert.equal(counts.windingPrepare, 0);
-
-  // 4. Closed solid box with clear outer A -> B -> A: 1 signed + 1 winding prep total,
-  // 0 winding evaluations on positive signed queries, and inner separation surface cached once (3 outer + 1 inner = 4).
-  reset();
-  const closedMeasure = prepareGarmentGapWith({ inner: box(1), solid: true }, factories);
-  const outerA = sheet(0.2, () => 2);
-  const outerB = sheet(0.2, () => 3);
-  near(closedMeasure(outerA).distance, 1);
-  near(closedMeasure(outerB).distance, 2);
-  near(closedMeasure(outerA).distance, 1);
-  assert.equal(counts.crossingPrepare, 1);
-  assert.equal(counts.signedPrepare, 1);
-  assert.equal(counts.windingPrepare, 1);
-  assert.equal(counts.windingEval, 0);
-  assert.equal(counts.surfacePrepare, 4);
+  for (const side of [0.2, 0.4]) {
+    for (const solid of [false, true]) {
+      const inner = countedSurface(box(1));
+      const read = prepareGarmentGap({ inner: inner.surface, solid });
+      inner.expectCopies(1);
+      const a = countedSurface(sheet(side, () => 2));
+      const b = countedSurface(sheet(side, () => 3));
+      a.expectCopies(0);
+      b.expectCopies(0);
+      const first = read(a.surface);
+      near(first.distance, 1);
+      near(read(b.surface).distance, 2);
+      assert.deepEqual(read(a.surface), first);
+      a.expectCopies(2);
+      b.expectCopies(1);
+      near(read(crossing).distance, -0.05);
+      for (const z of [0.5, 0.75]) {
+        const cloth = sheet(side, () => z);
+        near(read(cloth).distance, solid ? z - 1 : 1 - z);
+      }
+      assert.deepEqual(read(a.surface), first);
+      a.expectCopies(3);
+      inner.expectCopies(1);
+    }
+    const plane = countedSurface(sheet(1, () => 0));
+    const open = prepareGarmentGap({ inner: plane.surface, solid: true });
+    for (const z of [0.1, -0.1, 0.1]) near(open(sheet(side, () => z)).distance, 0.1);
+    plane.expectCopies(1);
+  }
 });
 
 test("keeps disconnected far-offset shells closed, snapshots inner buffer, preserves Float64 precision, and reuses inner surface on buried/crossing reads", (): void => {
@@ -489,107 +464,55 @@ test("keeps disconnected far-offset shells closed, snapshots inner buffer, prese
   assert.ok(Math.abs(resArr.distance - -eps26) < 1e-12, `arr=${resArr.distance}`);
   assert.ok(Math.abs(resF64.distance - -eps26) < 1e-12, `f64=${resF64.distance}`);
 
-  // 4. Repeated buried and crossing reads construct inner separation surface exactly once.
-  let innerSurfaceBuilds: number = 0;
-  const innerBox = box(1);
-  const factories: IGarmentGapFactories = {
-    prepareCrossing: (mesh) => AutoMovieGeometryMeshCrossingQuery.prepare(mesh),
-    prepareSurface: (mesh, label) => {
-      if (mesh.positions.length === innerBox.positions.length && mesh.indices!.length === innerBox.indices.length)
-        ++innerSurfaceBuilds;
-      return AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface(mesh, label);
-    },
-    createSignedMeshQuery: AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery,
-    createMeshWindingQuery: AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery,
-  };
+  // 4. Alternating burial and crossing keep the same snapshot and the same witnesses.
+  const inner = countedSurface(b0);
   const crossingTri: IAutoMovieGarmentSolver.ISurface = {
     positions: [-0.1, 0, 1.05, 0.1, 0, 1.05, 0, 0, 0.95],
     indices: [0, 1, 2],
   };
-  const reused = prepareGarmentGapWith({ inner: innerBox, solid: true }, factories);
-  near(reused(triAt09).distance, -0.1);
-  near(reused(triAt09).distance, -0.1);
-  near(reused(crossingTri).distance, -0.05);
-  near(reused(crossingTri).distance, -0.05);
-  assert.equal(innerSurfaceBuilds, 1, `expected inner surface to be built once, got ${innerSurfaceBuilds}`);
+  const reused = prepareGarmentGap({ inner: inner.surface, solid: true });
+  const buried = reused(triAt09);
+  near(buried.distance, -0.1);
+  const crossed = reused(crossingTri);
+  near(crossed.distance, -0.05);
+  assert.deepEqual(reused(triAt09), buried);
+  assert.deepEqual(reused(crossingTri), crossed);
+  inner.expectCopies(1);
 });
 
-test("Rank #10: point-to-prepared-mesh probe causes zero one-triangle BVH builds and matches one-triangle locateMeshGap bit-for-bit", (): void => {
-  let oneTriSurfaceBuilds: number = 0;
-  let locatePointCalls: number = 0;
-  const factories: IGarmentGapFactories = {
-    prepareCrossing: (mesh) => AutoMovieGeometryMeshCrossingQuery.prepare(mesh),
-    prepareSurface: (mesh, label) => {
-      if (mesh.indices !== null && mesh.indices.length === 3 && mesh.positions.length === 9) {
-        const p0x = mesh.positions[0];
-        const p0y = mesh.positions[1];
-        const p0z = mesh.positions[2];
-        if (
-          p0x === mesh.positions[3] &&
-          p0y === mesh.positions[4] &&
-          p0z === mesh.positions[5] &&
-          p0x === mesh.positions[6] &&
-          p0y === mesh.positions[7] &&
-          p0z === mesh.positions[8]
-        )
-          ++oneTriSurfaceBuilds;
-      }
-      return AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface(mesh, label);
-    },
-    createSignedMeshQuery: AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery,
-    createMeshWindingQuery: AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery,
-    locatePointGap: (point, surface, probe) => {
-      ++locatePointCalls;
-      return AutoMovieGeometryMeshSeparationOperations.locatePointMeshGap(point, surface, probe);
-    },
-  };
+test("the deepest point at an open rim projects onto the slope, while an enclosed sheet faces the box lid", (): void => {
+  const inner = sheet(0.6, () => 0);
+  const outer = sheet(1, (x) => -0.1 * (x + 0.05));
+  const read = prepareGarmentGap({ inner, solid: false });
+  const rim = read(outer);
+  // The lip at x = 0.3 projects orthogonally onto x + 10z = -0.05.
+  near(rim.distance, -0.35 / Math.sqrt(101));
+  near(rim.at.x, 0.3 - 0.35 / 101);
+  near(rim.at.z, -3.5 / 101);
+  const { prepareMeshGapSurface, locateMeshGap } = AutoMovieGeometryMeshSeparationOperations;
+  const slope = prepareMeshGapSurface({
+    positions: Array.from(outer.positions), indices: Array.from(outer.indices), normals: null, uvs: null, skin: null,
+  }, "slope");
+  // Independently project every vertex of the lower lip as a degenerate triangle.
+  const projections = [];
+  for (let i = 0; i < inner.positions.length; i += 3) {
+    if (inner.positions[i]! < 0.29) continue;
+    const point = [inner.positions[i]!, inner.positions[i + 1]!, 0];
+    const spot = prepareMeshGapSurface({
+      positions: [...point, ...point, ...point], indices: [0, 1, 2], normals: null, uvs: null, skin: null,
+    }, "point");
+    projections.push(locateMeshGap(spot, slope));
+  }
+  assert.ok(projections.some(({ distance, second }) => Object.is(-distance, rim.distance) &&
+    Object.is(second[0], rim.at.x) && Object.is(second[1], rim.at.y) && Object.is(second[2], rim.at.z)));
+  near(read(sheet(0.4, () => 0.2)).distance, 0.2);
+  assert.deepEqual(read(outer), rim);
 
-  // 1. Crossing sheet overhanging an open inner rim (tests both surface and rim reads).
-  const innerRim = sheet(0.6, () => 0);
-  const outerSlope = sheet(1.0, (x) => -0.1 * (x + 0.05));
-  const measureRim = prepareGarmentGapWith({ inner: innerRim, solid: false }, factories);
-  const resRim = measureRim(outerSlope);
-  assert.equal(oneTriSurfaceBuilds, 0, "must perform zero one-triangle BVH builds");
-  assert.ok(locatePointCalls >= 10, `expected repeated point-gap reads across visited vertices, got ${locatePointCalls}`);
-
-  // Compare against cold one-triangle locateMeshGap on the exact same open-rim geometry.
-  const coldFactories: IGarmentGapFactories = {
-    ...factories,
-    locatePointGap: (point, surface) => {
-      const spot = AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface(
-        {
-          positions: [
-            point[0]!, point[1]!, point[2]!,
-            point[0]!, point[1]!, point[2]!,
-            point[0]!, point[1]!, point[2]!,
-          ],
-          indices: [0, 1, 2],
-          normals: null,
-          uvs: null,
-          skin: null,
-        },
-        "cold-spot",
-      );
-      return AutoMovieGeometryMeshSeparationOperations.locateMeshGap(spot, surface);
-    },
-  };
-  const coldRim = prepareGarmentGapWith({ inner: innerRim, solid: false }, coldFactories)(outerSlope);
-  assert.equal(Object.is(resRim.distance, coldRim.distance), true);
-  assert.equal(Object.is(resRim.at.x, coldRim.at.x), true);
-  assert.equal(Object.is(resRim.at.y, coldRim.at.y), true);
-  assert.equal(Object.is(resRim.at.z, coldRim.at.z), true);
-
-  // 2. Buried sheet inside closed box (equidistant corners) and coplanar grazing triangles.
-  oneTriSurfaceBuilds = 0;
-  locatePointCalls = 0;
-  const buriedSheet = sheet(0.4, () => 0.9);
-  const closedBox = box(1);
-  const fastBuried = prepareGarmentGapWith({ inner: closedBox, solid: true }, factories)(buriedSheet);
-  const coldBuried = prepareGarmentGapWith({ inner: closedBox, solid: true }, coldFactories)(buriedSheet);
-  assert.equal(oneTriSurfaceBuilds, 0);
-  assert.equal(locatePointCalls, buriedSheet.positions.length / 3);
-  assert.equal(Object.is(fastBuried.distance, coldBuried.distance), true);
-  assert.equal(Object.is(fastBuried.at.x, coldBuried.at.x), true);
-  assert.equal(Object.is(fastBuried.at.y, coldBuried.at.y), true);
-  assert.equal(Object.is(fastBuried.at.z, coldBuried.at.z), true);
+  const closed = prepareGarmentGap({ inner: box(1), solid: true });
+  const cloth = sheet(0.4, () => 0.9);
+  const buried = closed(cloth);
+  near(buried.distance, -0.1);
+  near(buried.at.z, 0.9);
+  near(closed(sheet(0.4, () => 1)).distance, 0);
+  assert.deepEqual(closed(cloth), buried);
 });
