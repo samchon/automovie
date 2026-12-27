@@ -14,8 +14,14 @@ export interface IMotionWorkload<Source = unknown> {
   /** What `--workload` and every row call it. No two workloads share one. */
   readonly name: string;
 
+  /** For pure optimizations, require every finding in order, including repeats. */
+  readonly exact?: boolean;
+
   /** Blocks of arguments. A block runs every combination of its values. */
   readonly inputs: readonly IMotionWorkload.IInputs[];
+
+  /** The labels expected for an input. Omit for one row without a label. */
+  cases?(input: IMotionWorkload.IInput): readonly string[];
 
   /** Read the modules the work needs from the version under test. */
   load(read: IMotionWorkload.IRead): Source;
@@ -59,10 +65,16 @@ export declare namespace IMotionWorkload {
     /** Give this to every session, so that its work is counted. `undefined` when nobody asks. */
     readonly observe: IAutoMovieCompilerExecution.Observe | undefined;
 
+    /** Take the counts since the previous call, for work reported later. */
+    workSinceLast?(): Readonly<Record<string, number>>;
+
+    /** Mark a deferred request just before starting it, then null before teardown. */
+    enter?(label: string | null): void;
+
     /** Hand over the row of one case. */
     report(row: IReport): void;
   }
 
   /** A row without what the runner knows. */
-  export type IReport = Pick<IMotionRow, "case" | "outcome" | "inputHash"> & Readonly<Record<string, unknown>>;
+  export type IReport = Pick<IMotionRow, "case" | "outcome" | "inputHash" | "work"> & Readonly<Record<string, unknown>>;
 }
