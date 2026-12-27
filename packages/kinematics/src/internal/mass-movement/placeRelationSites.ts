@@ -107,18 +107,18 @@ export function placeRelationSites(
   if (!bearing.success) return bearing;
 
   // A number that is held is taken. Every other one stays unknown until it is read.
-  const values: number[] = Reading.DIRECTION_NAMES.map((name) => {
+  const values: (number | null)[] = Reading.DIRECTION_NAMES.map((name) => {
     const direction = hold[name];
     if (!direction) return 0;
     return direction.type === "held" && typeof direction.value === "number"
       ? direction.value
-      : NaN;
+      : null;
   });
   if (surfaces) {
-    for (const slip of [0, 1, 2, 4]) if (values[slip] === 0) values[slip] = NaN;
+    for (const slip of [0, 1, 2, 4]) if (values[slip] === 0) values[slip] = null;
     rests?.forEach((rest, index) => { if (rest !== null) values[2 * index] = rest; });
   }
-  if (values.some(Number.isNaN)) {
+  if (values.includes(null)) {
     const known: boolean = fixed ||
       (findBodyPieces(pieces, moving.body, interval)?.place ??
       null) !== null;
@@ -133,8 +133,9 @@ export function placeRelationSites(
       // What is not met by a place is told by the pass that places the contacts.
       const place: Float64Array | undefined = source.resting?.(relation);
       if (place)
-        values.forEach((value, index) => { if (Number.isNaN(value))
-        values[index] = place[index]!; });
+        values.forEach((value, index) => {
+          if (value === null) values[index] = place[index]!;
+        });
     }
     const begins: boolean = stated &&
       start !== null &&
@@ -166,12 +167,12 @@ export function placeRelationSites(
         3,
       );
       values.forEach((value, index) => {
-        if (Number.isNaN(value))
+        if (value === null)
           values[index] = index < 3 ? read[index]! : read[index]! * Rotation.RAD2DEG;
       });
     }
     const unknown: number = values.findIndex(
-      (value, index) => Number.isNaN(value) && !(surfaces && index === 1),
+      (value, index) => value === null && !(surfaces && index === 1),
     );
     if (unknown >= 0)
       return refuseMass(producer, "missing", relation, `A movement of ${id}`, `Relation ${relation} does not state where ${id} is along \`${Reading.DIRECTION_NAMES[unknown]!}\`, and no movement of ${id} is known at that second.`, `Give the movement of ${id}, or hold \`${Reading.DIRECTION_NAMES[unknown]!}\` at a number.`);
@@ -188,7 +189,7 @@ export function placeRelationSites(
   const between: IAutoMovieRigidTransform = {
     position: {
       x: values[0]!,
-      y: Number.isNaN(values[1]) ? 0 : values[1]!,
+      y: values[1] ?? 0,
       z: values[2]!,
     },
     rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! },

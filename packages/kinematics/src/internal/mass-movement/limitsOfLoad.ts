@@ -25,8 +25,8 @@ export function limitsOfLoad(
 ): readonly IAutoMovieStagingOpponentLimit[] {
   const normal: Vector | null | undefined = contacts[0]?.normal;
   if (!normal || contacts.some((one) => !one.normal || one.friction === null || V.dot(one.normal, normal) < ALONG)) return [];
-  const limit = (field: string, value: number, asked: number, unit: "N" | "N*m" | "1"): readonly IAutoMovieStagingOpponentLimit[] =>
-    [{ type: "limit", body, part, field, limit: { value, unit }, ...(Number.isFinite(asked) && { asked: { value: asked, unit } }) }];
+  const limit = (field: string, value: number, asked: number | null, unit: "N" | "N*m" | "1"): readonly IAutoMovieStagingOpponentLimit[] =>
+    [{ type: "limit", body, part, field, limit: { value, unit }, ...(asked !== null && { asked: { value: asked, unit } }) }];
 
   const push: number = V.dot(force, normal);
   let pull = 0;
@@ -42,8 +42,11 @@ export function limitsOfLoad(
   const room = push + pull;
   const across: Vector = V.addScaled(force, normal, -push);
   const shear = V.length(across);
-  if (friction < Infinity && shear > friction * room)
-    return limit("friction", friction, shear / room, "1");
+  if (friction < Infinity && room !== Infinity && shear > friction * room) {
+    // The friction ratio can overflow at vanishing pressure.
+    const ratio = room === 0 ? null : shear / room;
+    return limit("friction", friction, ratio === Infinity ? null : ratio, "1");
+  }
 
   const corners = contacts.flatMap((one) => one.corners);
   if (!corners.length) return [];
@@ -56,16 +59,20 @@ export function limitsOfLoad(
   // The centre of pressure need not be inside the hull under tension.
   // Only a pure couple has a known bound there without a separate solve.
   if (pull > 0 || push === 0) {
-    if (shear > 0 || !Number.isFinite(room)) return [];
+    if (shear > 0 || room === Infinity) return [];
     const turn = Math.abs(V.dot(normal, moment));
+    if (turn === 0 || friction === Infinity) return [];
+    if (room === 0) return limit("friction", friction, null, "1");
+    // The moment per unit of compression can overflow.
     const needed = turn * Math.sqrt(3) / (room * wide);
-    return needed > friction ? limit("friction", friction, needed, "1") : [];
+    return needed > friction ? limit("friction", friction, needed === Infinity ? null : needed, "1") : [];
   }
   const height: number = V.dot(V.subtract(centre, corners[0]!), normal);
   const away: Vector = V.addScaled(V.scale(V.cross(normal, moment), -1 / push), across, height / push);
   const twist: number = Math.abs(V.dot(normal, V.add(moment, V.cross(away, across))));
+  // The moment per unit of compression can overflow.
   const asked: number = (twist * Math.sqrt(3)) / (push * wide);
-  return asked > friction && asked < Infinity ? limit("friction", friction, asked, "1") : [];
+  return asked > friction && asked !== Infinity ? limit("friction", friction, asked, "1") : [];
 }
 
 /** Cosine of the angle between two normals up to which contacts press along one direction. */

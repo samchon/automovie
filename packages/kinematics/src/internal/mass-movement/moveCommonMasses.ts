@@ -50,7 +50,7 @@ export function moveCommonMasses(
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer, AutoMovieKinematicsMassMovement.IAnswer> {
   const findings: StagedFinding[] = [];
   const moves: readonly boolean[] = groups.map(({ phases }, group) => {
-    const light = phases.find(({ mass }) => !(mass > 0));
+    const light = phases.find(({ mass }) => mass <= 0);
     if (!light && phases.some(({ interval }) => interval.end > interval.start))
       return true;
     findings.push(
@@ -127,7 +127,7 @@ export function moveCommonMasses(
     for (const group of changing)
       for (const { begin } of courses[group]!.stretches) {
         const depth = graph!(begin).depth[group]!;
-        if (!depth || !Number.isFinite(depth)) continue;
+        if (depth === 0 || depth === Infinity) continue;
         const levels = turns.get(begin) ?? new Map<number, Set<number>>();
         const layer = levels.get(depth) ?? new Set<number>();
         layer.add(group);
