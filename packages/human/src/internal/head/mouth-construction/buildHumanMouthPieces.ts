@@ -9,10 +9,10 @@ import type {
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import type { IHumanSkinPiece } from "../../skin-rig/IHumanSkinPiece";
 import { checkHumanTuskSpace } from "./checkHumanTuskSpace";
+import { meshHumanCrowns } from "./meshHumanCrowns";
 import { reflectHumanTooth } from "./reflectHumanTooth";
 import { sketchHumanGum } from "./sketchHumanGum";
 import { sketchHumanTongue } from "./sketchHumanTongue";
-import { sketchHumanTooth } from "./sketchHumanTooth";
 import { sketchHumanTusk } from "./sketchHumanTusk";
 
 /**
@@ -20,8 +20,8 @@ import { sketchHumanTusk } from "./sketchHumanTusk";
  * metres, +X forward, +Y up and +Z right.
  *
  * Each tooth is meshed alone, because neighbours stand closer together than a
- * mesh cell. A left tooth is meshed as its reflection, so the two of a pair that
- * reflect each other share one mesh.
+ * mesh cell. All teeth of a kind share one mesh (`meshHumanCrowns`). A left tooth is
+ * laid as its reflection, so a pair reflects each other to the point.
  *
  * The skull carries the upper teeth and gum, and the jaw the lower ones and the tongue.
  *
@@ -42,9 +42,9 @@ export function buildHumanMouthPieces(
   );
   const selected: Parameters<typeof checkHumanTuskSpace>[0][number][] = [];
   const share: number = humanMouthAccuracy(accuracy);
+  const meshOf: ReturnType<typeof meshHumanCrowns> = meshHumanCrowns(teeth.filter(({ crown }) => !crown.missing), share);
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
     const row: IAutoMovieHumanToothPlacement[] = teeth.filter((tooth): boolean => tooth.jaw === name);
-    const meshes: Map<string, AutoMovieGeometryLoftAssembly.IMesh> = new Map();
     const joint: string = name === "upper" ? "head" : "jaw";
     const crowns: IHumanMouthPiece = {
       name: `mouth.teeth.${name}`,
@@ -69,13 +69,7 @@ export function buildHumanMouthPieces(
         }
       }
       const left: boolean = tooth.side === "left";
-      const placed: IAutoMovieHumanToothPlacement = left ? reflectHumanTooth(tooth) : tooth;
-      const { crown, neck, axis, along, out } = placed;
-      const key: string = JSON.stringify([crown, neck, axis, along, out]);
-      const mesh: AutoMovieGeometryLoftAssembly.IMesh = meshes.get(key) ??
-        AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(placed, share));
-      meshes.set(key, mesh);
-      append(crowns, mesh, left);
+      append(crowns, meshOf(left ? reflectHumanTooth(tooth) : tooth), left);
     }
     return [
       crowns,
