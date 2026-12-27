@@ -1,4 +1,5 @@
-import type { IViewerClockStep } from "../playback/IViewerClockStep";
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
+
 import { readViewerClock } from "../playback/readViewerClock";
 import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { pauseInspectorPlayhead } from "./pauseInspectorPlayhead";
@@ -15,7 +16,7 @@ export function advanceInspectorPlayhead(
     );
   const { clock }: IInspectorPlayheadState = state;
   if (!clock.transport.playing || wallSeconds === 0) return;
-  let step: IViewerClockStep;
+  let step: IAutoMovieCompilerFilm.IPlayback;
   try {
     step = readViewerClock(clock, wallSeconds);
   } catch (error: unknown) {
