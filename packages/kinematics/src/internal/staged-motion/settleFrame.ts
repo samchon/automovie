@@ -2,10 +2,13 @@ import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geo
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieFrameReference,
+  IAutoMovieNumberSum,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { PlainFrame } from "../staging-reading/PlainFrame";
+import { evaluateSum } from "../staging-reading/evaluateSum";
 import { orientOffset } from "../staging-reading/orientOffset";
 import { readMoment } from "../staging-reading/readMoment";
 import { readSum } from "../staging-reading/readSum";
@@ -147,35 +150,46 @@ type RangeOf = (
   segments: Reading.ReadingPath,
 ) => readonly [least: number, most: number] | null;
 
-/** Take the axes of a shift that have a number: a plain one, or a place in the range of a coordinate. */
+/** Take the axes of a shift that have a number: a plain one, a sum or a place in the range of a coordinate. */
 function settleShift(
   report: Reading.IReadingReport, segments: Reading.ReadingPath, shift: NonNullable<Extract<IAutoMovieFrameReference, { readonly type: "offset" }>["shift"]>, rangeOf: RangeOf,
 ): { readonly x?: number; readonly y?: number; readonly z?: number } {
+  const settleNumber = (
+    value: IAutoMovieStagingNumber,
+    path: Reading.ReadingPath,
+  ): number | null => {
+    if (typeof value === "number") return value;
+    if (value.type === "sum")
+      return evaluateSum(
+        value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
+        settleNumber,
+        path,
+      );
+    if (value.type === "range") {
+      const range = rangeOf(value.coordinate, [...path, "coordinate"]);
+      if (range === null) return null;
+      const share: number | null = settleNumber(
+        value.share as IAutoMovieStagingNumber,
+        [...path, "share"],
+      );
+      return share === null ? null : range[0] + share * (range[1] - range[0]);
+    }
+    Reading.addFinding(report, {
+      kind: "unsupported",
+      segments: path,
+      expected: "A number",
+      reason: `The shift is stated by a ${value.type}, which a written motion does not have. The frame is read without it.`,
+      fix: "State the number of metres.",
+    });
+    return null;
+  };
   return Object.fromEntries(
     (["x", "y", "z"] as const).flatMap(
       (axis): readonly (readonly [string, number])[] => {
         const value = shift[axis];
         if (value === undefined) return [];
-        if (typeof value === "number" || value.type === "sum")
-          return [[axis, readSum(value)]];
-        if (value.type === "range") {
-          const range = rangeOf(value.coordinate, [
-            ...segments,
-            axis,
-            "coordinate",
-          ]);
-          return range
-            ? [[axis, range[0] + value.share * (range[1] - range[0])]]
-            : [];
-        }
-        Reading.addFinding(report, {
-          kind: "unsupported",
-          segments: [...segments, axis],
-          expected: "A number",
-          reason: `The shift is stated by a ${value.type}, which a written motion does not have. The frame is read without it.`,
-          fix: "State the number of metres.",
-        });
-        return [];
+        const settled: number | null = settleNumber(value, [...segments, axis]);
+        return settled === null ? [] : [[axis, settled]];
       },
     ),
   );
