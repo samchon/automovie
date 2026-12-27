@@ -48,6 +48,7 @@ import { looseCoordinates } from "./looseCoordinates";
 import { moverOfLoose } from "./moverOfLoose";
 import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
+import { releaseWindows } from "./releaseWindows";
 import { strandsOfLoose } from "./strandsOfLoose";
 
 type IContact = AutoMoviePhysicsLooseSimulation.IContact;
@@ -127,7 +128,10 @@ export function simulateLoose(
   };
   const borders: readonly number[] = isStill
     ? [life.start, life.end]
-    : secondsWithin(life, bordersOf(timed, request));
+    : secondsWithin(life, [
+        ...bordersOf(timed, request),
+        ...releaseWindows(timed, request.members, life).slice(1).map(({ start }) => start),
+      ]);
   for (const [index, end] of borders.slice(1).entries()) {
     const stage: IAutoMovieMotionInterval = { start: borders[index]!, end };
     if (

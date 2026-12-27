@@ -209,6 +209,29 @@ describe("Loose things over a time", (): void => {
     });
   });
 
+  test("a cut in the second release uses its own request in either order", () => {
+    run(placeBody("post", HANGER, {}, true), (timed, pieces, request) => {
+      const middle = timed.schedule.seconds.indexOf(0.5);
+      assert.ok(middle >= 0);
+      const part = request.members[0]!.part;
+      const span = (from: number, to: number): ILooseRequest =>
+        ({ ...request, from, to, members: [{ part, from, to }] });
+      const first = span(request.from, middle);
+      const last = span(middle, request.to);
+      const whole = valueOf(simulateLoose(timed, { pieces }, last, 1, null));
+      const direct = valueOf(simulateLoose(timed, { pieces }, last, 0.75, null));
+      assert.deepEqual(direct.interval, { start: 0.5, end: 0.75 });
+      const course = {
+        before: null, members: looseKey(timed.staging, last), bodies: Int32Array.of(0),
+        leaders: last.leaders, runs: [whole], stopped: [],
+      };
+      for (const requests of [[first, last], [last, first]]) {
+        const [cut] = AutoMovieKinematicsLooseStopping.stop(timed, { pieces }, [course], requests, 0.75, null);
+        assert.deepEqual(cut!.stopped, [direct]);
+      }
+    });
+  });
+
   test("a cut keeps the direct simulation's distinct errors, warning and fallback motion", (): void => {
     run(placeBody("stone", BLOCK), (timed, pieces, request) => {
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));

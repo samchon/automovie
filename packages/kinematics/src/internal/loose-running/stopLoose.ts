@@ -30,10 +30,13 @@ export function stopLoose(
     const ended: readonly ILooseRun[] = course.runs.filter(({ interval }) => interval.end <= second);
     const across: ILooseRun | undefined = course.runs.find(({ interval }) => interval.start < second && second < interval.end);
     if (across === undefined) return { ...course, stopped: ended };
-    // Who runs together with others than before begins anew with them, so the request is the same one here.
+    // The same members can be released again. Only their request across
+    // this cut can have produced the crossing run.
     if (byMembers === undefined) {
       byMembers = new Map();
       for (const one of requests) {
+        const { seconds } = timed.schedule;
+        if (!(seconds[one.from]! < second && second < seconds[one.to]!)) continue;
         const key: string = looseKey(timed.staging, one);
         if (!byMembers.has(key)) byMembers.set(key, one);
       }
