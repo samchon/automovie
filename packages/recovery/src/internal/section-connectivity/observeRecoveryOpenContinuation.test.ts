@@ -30,9 +30,9 @@ const rectangle: IAutoMovieRecoveryInput = {
 function saved(
   input: IAutoMovieRecoveryInput,
   matchesSourceOrder: boolean,
+  stations: readonly number[] = [1 / 2, 3 / 2],
 ): IAutoMovieRecoveryMeshSections {
   const { verticesMm: _vertices, triangles: _triangles, ...policy } = input;
-  const stations: readonly number[] = [1 / 2, 3 / 2];
   const reports = stations.map((z): IAutoMovieRecoverySectionReport => {
     const span: AutoMovieCubicBezierControls3 = [[2, 0, z], [4 / 3, 0, z], [2 / 3, 0, z], [0, 0, z]];
     const controls: AutoMovieCubicBezierControls3 = matchesSourceOrder
@@ -73,9 +73,60 @@ function saved(
     topologyGaps: [],
     unconsumedEvents: [],
     policy,
-    summary: { observations: 4, spans: 2, sections: 2, events: 0, aliases: 0 },
+    summary: { observations: 2 * stations.length, spans: stations.length, sections: stations.length, events: 0, aliases: 0 },
   };
 }
+
+for (const count of [2, 4])
+  test(`reuses the upper cut while matching ${count} saved stations`, (): void => {
+    let reads: number = 0;
+    const source: IAutoMovieRecoveryInput = {
+      ...rectangle,
+      triangles: rectangle.triangles.map((triangle) => new Proxy(triangle, {
+        get(target, key, receiver): unknown {
+          if (key === "map") ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      })),
+    };
+    const bundle = saved(rectangle, true,
+      count === 2 ? [0.5, 1.5] : [0.25, 0.5, 1.5, 1.75],
+    );
+    const matched = requireRecoveryValue(observeRecoveryOpenContinuation(source, bundle));
+    assert.deepEqual(matched.orientations, Array.from({ length: count }, () => [-1]));
+    const initial: number = reads;
+    reads = 0;
+    const shifted: IAutoMovieRecoveryMeshSections = {
+      ...bundle,
+      reports: bundle.reports.map((report) => ({
+        ...report,
+        open: report.open.map((fit) => ({
+          ...fit,
+          curve: {
+            ...fit.curve,
+            spans: fit.curve.spans.map((span): AutoMovieCubicBezierControls3 =>
+              [[3, 0, report.coordinateMm], span[1], span[2], span[3]],
+            ),
+          },
+        })),
+      })),
+    };
+    const recovery = observeRecoveryOpenContinuation(source, shifted);
+    assert.deepEqual(recovery, observeRecoveryOpenContinuation(rectangle, shifted));
+    const unresolved = requireRecoveryValue(recovery);
+    assert.deepEqual(unresolved.orientations, Array.from({ length: count }, () => [null]));
+    assert.equal(unresolved.intervals.length, count - 1);
+    // The neighbouring height needs one more face projection per triangle.
+    assert.ok(reads - initial <= count * rectangle.triangles.length,
+      `${reads - initial} extra face projections`);
+  });
+
+test("keeps an inexact endpoint unresolved between two exact cuts", (): void => {
+  // At 0.75 mm the crossing on the rising side rounds below the saved endpoint.
+  const bundle = saved(rectangle, true, [0.25, 0.75, 1.25, 1.75]);
+  const result = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, bundle));
+  assert.deepEqual(result.orientations, [[-1], [null], [-1], [-1]]);
+});
 
 test("pairs the two open section lines and applies the registered material-side sign", (): void => {
   const progress: [number, number][] = [];
