@@ -970,5 +970,72 @@ describe("resolvePartSpace", () => {
       const fresh = resolvePartSpace({ space: movedTrain });
       assert.deepEqual(incremental, fresh);
     }
+
+    // 10. Path-dependent `assembleUse` across two copies of the same child space + resolver change with `previous`:
+    // Two copies (`left`, `right`) of one child exposing port `base -> ["desk", "foot"]`, with `assembleUse`
+    // placing `foot` at x = 1 for `["left", "desk"]` and x = 2 for `["right", "desk"]`. `place.by: ["base"]`
+    // must subtract 1 and 2 respectively; changing only `assembleUse` with `previous: cold.value` must recompute
+    // (never reuse stale `by`), while keeping the same `assembleUse` stays warm!
+    const sharedRoom: IAutoMoviePartSpace = {
+      type: "space",
+      id: "shared-room",
+      places: [{
+        name: "desk",
+        frame: origin,
+        use: unitCube({ foot: { frame: origin, accepts: "base" } }),
+      }],
+      ports: {
+        base: { anchor: ["desk", "foot"], accepts: "base" },
+      },
+    };
+    const makePairSpace = (): IAutoMoviePartSpace => ({
+      type: "space",
+      id: "pair-rooms",
+      places: [],
+      children: [
+        { name: "left", place: { offset: { x: 10, y: 0, z: 0 }, by: ["base"] }, space: sharedRoom },
+        { name: "right", place: { offset: { x: 20, y: 0, z: 0 }, by: ["base"] }, space: sharedRoom },
+      ],
+    });
+    const makeResolver = (leftFootX: number, rightFootX: number) => {
+      const seenPaths: string[][] = [];
+      const assembleUse = (
+        _root: IAutoMoviePartSpace["places"][number]["use"],
+        path: readonly string[],
+      ) => {
+        seenPaths.push([...path]);
+        const footX = path[0] === "left" ? leftFootX : rightFootX;
+        return assemblePartModel({
+          id: path.join("/"),
+          root: unitCube({
+            foot: { frame: { xyz: [footX, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" },
+          }),
+        });
+      };
+      return { seenPaths, assembleUse };
+    };
+
+    const pairSpace = makePairSpace();
+    const res1 = makeResolver(1, 2);
+    const pairCold = resolvePartSpace({ space: pairSpace, assembleUse: res1.assembleUse });
+    assert.ok(pairCold.success);
+    assert.deepEqual(res1.seenPaths, [["left", "desk"], ["right", "desk"]]);
+    near(byPath(pairCold, ["left", "desk"]).translation.x, 9);
+    near(byPath(pairCold, ["right", "desk"]).translation.x, 18);
+
+    // Warm run with same `assembleUse` and `previous`: matches cold exactly!
+    const pairWarm = resolvePartSpace({ space: pairSpace, assembleUse: res1.assembleUse, previous: pairCold.value });
+    assert.ok(pairWarm.success);
+    assert.deepEqual(pairWarm, pairCold);
+
+    // Second run changing ONLY `assembleUse` (foot x: 1->3, 2->5) with `previous: pairCold.value`:
+    // MUST invalidate `by` and produce x = 7 and x = 15 (matching a fresh cold run)!
+    const res2 = makeResolver(3, 5);
+    const pairUpdated = resolvePartSpace({ space: pairSpace, assembleUse: res2.assembleUse, previous: pairCold.value });
+    assert.ok(pairUpdated.success);
+    near(byPath(pairUpdated, ["left", "desk"]).translation.x, 7);
+    near(byPath(pairUpdated, ["right", "desk"]).translation.x, 15);
+    const pairFresh2 = resolvePartSpace({ space: pairSpace, assembleUse: makeResolver(3, 5).assembleUse });
+    assert.deepEqual(pairUpdated, pairFresh2);
   });
 });

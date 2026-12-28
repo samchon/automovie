@@ -109,9 +109,11 @@ interface IRootMemo {
   readonly root: ISpaceMemo;
   readonly bindings: IAutoMovieGeometryPartSpaceInput["bindings"];
   readonly units: IAutoMovieGeometryPartSpaceInput["units"];
+  readonly detail: IAutoMovieGeometryPartSpaceInput["detail"];
   readonly resolve: IAutoMovieGeometryPartSpaceInput["resolve"];
   readonly resolveCompiled: IAutoMovieGeometryPartSpaceInput["resolveCompiled"];
   readonly resolveCopy: IAutoMovieGeometryPartSpaceInput["resolveCopy"];
+  readonly formsOf: IAutoMovieGeometryPartSpaceInput["formsOf"];
   readonly assembleUse: IAutoMovieGeometryPartSpaceInput["assembleUse"];
 }
 
@@ -164,9 +166,11 @@ function resolve(
     prevRoot !== undefined &&
     prevRoot.bindings === input.bindings &&
     prevRoot.units === input.units &&
+    prevRoot.detail === input.detail &&
     prevRoot.resolve === input.resolve &&
     prevRoot.resolveCompiled === input.resolveCompiled &&
     prevRoot.resolveCopy === input.resolveCopy &&
+    prevRoot.formsOf === input.formsOf &&
     prevRoot.assembleUse === input.assembleUse;
 
   const asked: ReadonlySet<string> = new Set(
@@ -195,8 +199,8 @@ function resolve(
     > | null;
     readonly faults: readonly ILaidPartSpace.IFault[];
   }>();
-  /** Independent local contexts cached per space for parent-free `by`/port queries. */
-  const independentScopes = new Map<IAutoMoviePartSpace, ILocalSpaceContext>();
+  /** Occurrence-scoped local contexts keyed by occurrence path so path-dependent resolvers see exact paths. */
+  const occurrenceScopes = new Map<string, ILocalSpaceContext>();
   const active: Set<IAutoMoviePartSpace> = new Set();
 
   const rootMemo = visit(input.space, [], [], identity(), prevRoot?.root);
@@ -216,9 +220,11 @@ function resolve(
       root: rootMemo,
       bindings: input.bindings,
       units: input.units,
+      detail: input.detail,
       resolve: input.resolve,
       resolveCompiled: input.resolveCompiled,
       resolveCopy: input.resolveCopy,
+      formsOf: input.formsOf,
       assembleUse: input.assembleUse,
     });
   }
@@ -236,7 +242,12 @@ function resolve(
       return undefined;
     }
     active.add(space);
-    const ctx = createContext(space, spacePath, source, prevMemo, true);
+    const scopeKey: string = JSON.stringify(spacePath);
+    const prebuilt = occurrenceScopes.get(scopeKey);
+    const ctx = prebuilt && prebuilt.space === space
+      ? adoptOccurrenceScope(prebuilt, prevMemo)
+      : createContext(space, spacePath, source, prevMemo, true);
+    occurrenceScopes.set(scopeKey, ctx);
     // Resolve placements and emit static/compiled occurrences in authored order.
     emitPlaces(ctx, world);
     install(space, spacePath, source, world);
@@ -326,6 +337,22 @@ function resolve(
     };
   }
 
+  /** Report duplicate/empty names on an occurrence context pre-created for a `by`/`on` port query. */
+  function adoptOccurrenceScope(
+    existing: ILocalSpaceContext,
+    prevMemo: ISpaceMemo | undefined,
+  ): ILocalSpaceContext {
+    const placeNames = new Set<string>();
+    for (const [i, item] of existing.space.places.entries()) {
+      named(placeNames, item.name, [...existing.source, "places", i]);
+    }
+    const childNames = new Set<string>();
+    for (const [i, child] of (existing.space.children ?? []).entries()) {
+      named(childNames, child.name, [...existing.source, "children", i]);
+    }
+    return prevMemo === existing.prevMemo ? existing : { ...existing, prevMemo };
+  }
+
   /**
    * Check if a cached child/place frame from `prevMemo` can be reused without re-reading
    * its `frame` or `place` declaration.
@@ -339,6 +366,8 @@ function resolve(
     for (const dep of deps) {
       if (dep === "$layout") {
         if (ctx.space.layout !== ctx.prevMemo.layout) return false;
+      } else if (dep === "$assembler") {
+        if (!sameAssemblers) return false;
       } else if (dep.startsWith("child:")) {
         const name = dep.slice(6);
         const idx = ctx.childIndexByName.get(name);
@@ -616,7 +645,8 @@ function resolve(
     }
     const offsetFrame: IAutoMovieTransform = of(translation, rotation);
 
-    // 3. Resolve `by` on the child space itself (in the child's OWN local frame, parent-free).
+    // 3. Resolve `by` on the child space itself (in the child's OWN local frame, parent-free,
+    // while carrying the exact occurrence path and source path for path-dependent assemblers).
     let byFrame: IAutoMovieTransform = identity();
     if (placeSpec.by !== undefined) {
       if (active.has(child.space)) {
@@ -625,11 +655,16 @@ function resolve(
         }
         return undefined;
       }
+      const childOccurrencePath: readonly string[] = [...ctx.spacePath, child.name];
+      const childSourcePath: Path = [...at, "space"];
       const resolvedBy = resolveExternalOnSpace(
         child.space,
+        childOccurrencePath,
+        childSourcePath,
         placeSpec.by,
         "base",
         [...at, "place", "by"],
+        deps,
         reportErrors,
       );
       if (!resolvedBy) return undefined;
@@ -730,12 +765,18 @@ function resolve(
       const siblingLocal = resolveChildLocal(ctx, head, reportErrors);
       if (!siblingLocal) return undefined;
       if (tail.length === 0) return siblingLocal;
-      const sibling = ctx.space.children![ctx.childIndexByName.get(head)!]!;
+      const siblingIndex = ctx.childIndexByName.get(head)!;
+      const sibling = ctx.space.children![siblingIndex]!;
+      const siblingOccurrencePath: readonly string[] = [...ctx.spacePath, sibling.name];
+      const siblingSourcePath: Path = [...ctx.source, "children", siblingIndex, "space"];
       const sub = resolveExternalOnSpace(
         sibling.space,
+        siblingOccurrencePath,
+        siblingSourcePath,
         [tail[0]!, ...tail.slice(1)],
         role,
         errorAt,
+        deps,
         reportErrors,
       );
       if (!sub) return undefined;
@@ -745,6 +786,7 @@ function resolve(
     // 2. Placed part in this space?
     if (ctx.placeIndexByName.has(head)) {
       deps?.add(`place:${head}`);
+      deps?.add("$assembler");
       const partLocal = resolvePlaceLocal(ctx, head, reportErrors);
       if (!partLocal) return undefined;
       if (tail.length === 0) return partLocal;
@@ -787,13 +829,24 @@ function resolve(
    */
   function resolveExternalOnSpace(
     targetSpace: IAutoMoviePartSpace,
+    occurrencePath: readonly string[],
+    sourcePath: Path,
     relPath: readonly [string, ...string[]],
     role: PortRole,
     errorAt: Path,
+    callerDeps: Set<string> | undefined,
     reportErrors: boolean,
   ): IAutoMovieTransform | undefined {
     const ports = targetSpace.ports;
     const portNames = ports ? Object.keys(ports) : [];
+    const subDeps = callerDeps ? new Set<string>() : undefined;
+    const propagateDeps = (): void => {
+      if (!callerDeps || !subDeps) return;
+      if (subDeps.has("$assembler")) callerDeps.add("$assembler");
+      for (const d of subDeps) {
+        if (d.startsWith("place:")) callerDeps.add("$assembler");
+      }
+    };
     if (portNames.length > 0) {
       const portName = relPath.length === 1 ? relPath[0] : undefined;
       if (portName === undefined || !Object.hasOwn(ports!, portName)) {
@@ -819,21 +872,31 @@ function resolve(
         }
         return undefined;
       }
-      // Resolve the port's internal anchor inside `targetSpace`'s own local frame (parent-free).
-      const innerCtx = getIndependentScope(targetSpace);
-      return resolveTargetInContext(innerCtx, port.anchor, "internal", errorAt, undefined, reportErrors);
+      // Resolve the port's internal anchor inside `targetSpace`'s own local frame (parent-free),
+      // using this occurrence's path and source path so path-dependent assemblers see exact paths.
+      const innerCtx = getOccurrenceScope(targetSpace, occurrencePath, sourcePath);
+      const resolved = resolveTargetInContext(innerCtx, port.anchor, "internal", errorAt, subDeps, reportErrors);
+      propagateDeps();
+      return resolved;
     }
 
     // Portless child space: inner paths continue to resolve.
-    const innerCtx = getIndependentScope(targetSpace);
-    return resolveTargetInContext(innerCtx, relPath, role, errorAt, undefined, reportErrors);
+    const innerCtx = getOccurrenceScope(targetSpace, occurrencePath, sourcePath);
+    const resolved = resolveTargetInContext(innerCtx, relPath, role, errorAt, subDeps, reportErrors);
+    propagateDeps();
+    return resolved;
   }
 
-  function getIndependentScope(targetSpace: IAutoMoviePartSpace): ILocalSpaceContext {
-    let scope = independentScopes.get(targetSpace);
-    if (!scope) {
-      scope = createContext(targetSpace, [], [], undefined, false);
-      independentScopes.set(targetSpace, scope);
+  function getOccurrenceScope(
+    targetSpace: IAutoMoviePartSpace,
+    occurrencePath: readonly string[],
+    sourcePath: Path,
+  ): ILocalSpaceContext {
+    const scopeKey: string = JSON.stringify(occurrencePath);
+    let scope = occurrenceScopes.get(scopeKey);
+    if (!scope || scope.space !== targetSpace) {
+      scope = createContext(targetSpace, occurrencePath, sourcePath, undefined, false);
+      occurrenceScopes.set(scopeKey, scope);
     }
     return scope;
   }
