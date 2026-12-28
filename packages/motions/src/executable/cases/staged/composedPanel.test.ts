@@ -632,24 +632,28 @@ test("keeps fixed and released occurrences distinct", (): void => {
       bodies: [hubBody, tyreBody],
       bindings: [],
       attachments: [AutoMovieMotionControl.attach({
-        from: { type: "instant", id: "variable/begin" },
-        to: open ? null : { type: "instant", id: "variable/end" },
+        from: { type: "instant", id: "cue/variable/begin" },
+        to: open ? null : { type: "instant", id: "cue/variable/end" },
         support: { body: "hubBody", port: supportPort },
         base: { body: "tyreBody", port: "seat" },
       })],
-      statements: [
-        { type: "instant", id: "start", at: { type: "second", second: 0 } },
-        AutoMovieMotionControl.turn({
-          id: "variable", body: "hubBody", control: "spin", from: 0, to: 90, start: 0,
-          duration: { type: "table", by: "pace", rows: [{ at: 0, value: 1 }, { at: 1, value: 1.5 }] },
-          ramp: 0.1,
-        }),
-        AutoMovieMotionVariation.manner({
-          id: "pace", body: "hubBody", of: ["variable"],
-          during: { from: { type: "instant", id: "start" }, to: null },
-          values: [{ name: "pace", value: level }],
-        }),
-      ],
+      statements: [{
+        type: "group",
+        id: "cue",
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          AutoMovieMotionControl.turn({
+            id: "variable", body: "hubBody", control: "spin", from: 0, to: 90, start: 0,
+            duration: { type: "table", by: "pace", rows: [{ at: 0, value: 1 }, { at: 1, value: 1.5 }] },
+            ramp: 0.1,
+          }),
+          AutoMovieMotionVariation.manner({
+            id: "pace", body: "hubBody", of: ["variable"],
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+            values: [{ name: "pace", value: level }],
+          }),
+        ],
+      }],
       body: "hubBody",
       seconds: 2,
       request: { ports: ["mount"], controls: ["spin"] },
