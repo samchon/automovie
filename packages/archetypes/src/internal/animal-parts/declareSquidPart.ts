@@ -75,8 +75,10 @@ export function declareSquidPart(input: {
     },
     ports: {
       opening: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
-      leftFinRoot: partPort([mantleR, scaled(0.75, mantleLength), 0], "support", PART_FRAMES.IDENTITY),
-      rightFinRoot: partPort([scaled(-1, mantleR), scaled(0.75, mantleLength), 0], "support", PART_FRAMES.Y_TO_NEG_Y),
+      // The two half-spans meet along the mantle axis. Rotate the right fin about
+      // the normal to its face so both its reach and its hinge change direction.
+      leftFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support"),
+      rightFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support", [0, 0, 1, 0]),
     },
     drawing:
       input.drawing ??
@@ -126,7 +128,8 @@ export function declareSquidPart(input: {
         weight: { type: "allocated", share: 0.05 },
       },
       ports: {
-        root: partPort([scaled(-0.5, finWidth), 0, 0], "base", PART_FRAMES.IDENTITY),
+        root: partPort([scaled(-0.5, finWidth), 0, 0], "base"),
+        tip: partPort([scaled(0.5, finWidth), 0, 0], "support"),
       },
       drawing: APPARATUS_DRESSES.sheetZ,
     });
@@ -178,6 +181,8 @@ export function declareSquidPart(input: {
 
   const ports: Record<string, IAutoMoviePartRef> = {
     base: A.ref("root", "base"),
+    leftFinTip: A.ref("leftFin", "tip"),
+    rightFinTip: A.ref("rightFin", "tip"),
     leftTentacleTip: A.ref("leftTentacle", "tip"),
     rightTentacleTip: A.ref("rightTentacle", "tip"),
   };
@@ -185,13 +190,16 @@ export function declareSquidPart(input: {
     ["leftFin", "rightFin"],
     ["leftTentacle", "rightTentacle"],
   ];
+  let paired = true;
   for (let i: number = 1; i <= armCount; i += 1) {
     const key: string = `arm${i}`;
     uses[key] = A.use(makeLimb(armLength, scaled(0.14, mantleDiameter), 0.16 / Math.max(1, armCount)));
     joins[key] = A.hinge(A.ref("head", `${key}Root`), A.ref(key, "root"), "endless");
     controls[key] = { joint: key };
     ports[`${key}Tip`] = A.ref(key, "tip");
-    if (armRing[(i - 1) % armRing.length]![0] < 0) pairs.push([`arm${i - 1}`, key]);
+    const [across] = armRing[(i - 1) % armRing.length]!;
+    if (across < 0) pairs.push([`arm${i - 1}`, key]);
+    else if (across > 0 && i === armCount) paired = false;
   }
 
   return A.assemble({
@@ -205,7 +213,7 @@ export function declareSquidPart(input: {
       channels: [
         { id: "contraction", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
       ],
-      symmetries: [declareMirrorSymmetry(pairs)],
+      ...(paired ? { symmetries: [declareMirrorSymmetry(pairs)] } : {}),
     },
   });
 }
