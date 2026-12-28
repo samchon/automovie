@@ -63,7 +63,7 @@ export function transferAttitudes(
     ? linkOf(map.carrier) : links.findIndex(({ id }) => id === map.carrier);
   const poses: readonly IClipPose[] = frames.map((frame, second) => {
     const moved: IAutoMovieVector3 = V.subtract(
-      vectorAt(frame.places, 3 * carrier),
+      vectorAt(frame.places, frame.carrierOnly ? 0 : 3 * carrier),
       vectorAt(compared.places, 3 * carrier),
     );
     const { x, y, z } = V.addScaled(

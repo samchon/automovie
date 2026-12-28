@@ -36,6 +36,7 @@ import { clipFinding } from "./clipFinding";
 import { compareClipPoses } from "./compareClipPoses";
 import { compareClipSizes } from "./compareClipSizes";
 import { compareRigValues } from "./compareRigValues";
+import { declaredTravel } from "./declaredTravel";
 import { findContactSpans } from "./findContactSpans";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { fitContactPlaces } from "./fitContactPlaces";
@@ -589,52 +590,6 @@ export function fitClip(
     },
     findings,
   );
-}
-
-/**
- * Translation of an unparented carrier is already a sequence of Hermite
- * pieces after the rigid change of axes and uniform scaling. Its native
- * velocities (including both sides of a corner) enter key reduction in
- * readCarrierTravel. No other motion here needs an interior source sample.
- */
-function declaredTravel(
-  props: AutoMovieKinematicsClipFitting.IProps,
-  links: readonly IClipLink[],
-  compared: IClipFrame,
-  joints: number,
-): readonly IClipFrame[] | undefined {
-  const { clip, map } = props;
-  if (joints !== 1 || map.slides.length || map.channels.length || map.contacts.length ||
-      map.ends.length || clip.loop === "repeat" || !Number.isFinite(clip.duration)) return undefined;
-  const index = map.carrier === undefined ? 0 : links.findIndex(({ id }) => id === map.carrier);
-  const link = links[index]!;
-  if (link.parent >= 0 || link.rotation || link.scale || links.some((other) => other.used && other !== link))
-    return undefined;
-  const track = link.translation;
-  if (track && (track.times[0] !== 0 || track.times.at(-1) !== clip.duration ||
-      !track.values.every(Number.isFinite) || !track.times.every(Number.isFinite))) return undefined;
-  const posture = link.compare === link.rest.rotation ? compared : sweepClipLinks(links, (one) => one.rest);
-  const frame = (time: number, jumps: boolean, key: number): IClipFrame => {
-    const places = track ? new Float64Array(compared.places.length) : compared.places;
-    if (track) {
-      const at = track.interpolation === "cubicspline" ? 9 * key + 3 : 3 * key;
-      for (let c = 0; c < 3; ++c) places[3 * index + c] = track.values[at + c]!;
-    }
-    return { time, jumps, places, turns: posture.turns, mirrors: posture.mirrors, numbers: compared.numbers };
-  };
-  if (!track) return clip.duration ? [frame(0, false, 0), frame(clip.duration, false, 0)] : [frame(0, false, 0)];
-  if (track.interpolation !== "step") return track.times.map((t, i) => frame(t, false, i));
-  // Preserve the same pre-cut anchors and duplicated clocks as mixed
-  // clips. The incoming side still owns the previous stored value.
-  const seconds = listClipSeconds(props, links, []);
-  const frames: IClipFrame[] = [];
-  let key = 0;
-  for (const [i, { time, jumps }] of seconds.entries()) {
-    while (key + 1 < track.times.length && track.times[key + 1]! <= time) ++key;
-    frames.push(frame(time, false, key));
-    if (jumps) frames.push(frame(seconds[i + 1]!.time, true, key));
-  }
-  return frames;
 }
 
 /** The first and the last pose, both seen from their root, because the way of a pass is no error. */

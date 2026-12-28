@@ -9,6 +9,9 @@ export interface IClipFrame {
   /** Three numbers for each link: the place of its joint, metres. */
   readonly places: Float64Array;
 
+  /** When true, `places` holds only the three coordinates of the carrier link at offset 0. */
+  readonly carrierOnly?: true;
+
   /** Four numbers for each link: its attitude. */
   readonly turns: Float64Array;
 
