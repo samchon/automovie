@@ -14,6 +14,7 @@ import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { stateHumanSkinRig } from "../skin-rig/stateHumanSkinRig";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import type { IHumanLidRig } from "./IHumanLidRig";
@@ -23,7 +24,7 @@ import { listHumanLidStops } from "./listHumanLidStops";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
 import { readHumanLidChannels } from "./readHumanLidChannels";
 
-test("a face at rest wakes none of its driven shapes, while active lid poses wake them", (): void => {
+test("Limit eyelid scratch storage and gain validation to the active support — a face at rest wakes none of its driven shapes, while active lid poses wake them", (): void => {
   const rig: IHumanDerivedSkinRig = deriveHumanTubeRig();
   const radius: number = 0.012;
   const upperMargin: number = 12;
@@ -191,9 +192,9 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
     weights,
     carried: [],
     gaze: humanGazeJoints(),
-    shape: (shift, moved, pose) => {
+    shape: (...args) => {
       shading = true;
-      const result = shape(shift, moved, pose);
+      const result = shape(...args);
       shading = false;
       return result;
     },
@@ -309,4 +310,48 @@ test("a face at rest wakes none of its driven shapes, while active lid poses wak
     assert.ok(farthest(({ positions: shifts }) => shifts) < 1e-9);
     assert.ok(farthest(({ normals: turned }) => turned!) < 1e-6);
   }
+
+  // A disconnected prefix forces a nonidentity row map even for the
+  // first moved vertex. No normal neighbour lies on the remote patch.
+  const work: number[] = [];
+  for (const blocks of [16, 32]) {
+    const remote = blocks * vertexCount;
+    const remotePositions = Array.from({ length: remote }, (_, i) => [0, -1, i / remote]).flat();
+    const padded = [...remotePositions, ...positions];
+    const paddedNormals = [...new Array<number>(3 * remote).fill(0), ...normals];
+    const paddedIndices = indices.map((v) => v + remote);
+    const paddedSkin = prepareHumanTargetShape({
+      positions: padded, normals: paddedNormals, indices: paddedIndices,
+    });
+    const pad = (values: number[]): Float64Array => {
+      const result = new Float64Array(remote + vertexCount);
+      result.set(values, remote);
+      return result;
+    };
+    const movedRig = deriveHumanLidRig({
+      positions: padded, upper: pad(upper), lower: pad(lower), eyes,
+    });
+    assert.ok(movedRig);
+    const remoteWeights = new Array<number>(4 * remote).fill(0);
+    for (let i = 0; i < remote; ++i) remoteWeights[4 * i] = 1;
+    let bytes = 0;
+    const offset = prepareHumanLidTargets({
+      accuracy: HUMAN_SKIN_ACCURACY, rig: movedRig, skin, positions: padded, palette,
+      boneIndices: [...new Array<number>(4 * remote).fill(0), ...boneIndices],
+      weights: [...remoteWeights, ...weights],
+      carried: [], gaze: humanGazeJoints(),
+      shape: (...args) => {
+        bytes = Math.max(bytes, args[0].byteLength);
+        return paddedSkin(...args);
+      },
+    });
+    assert.deepEqual(offset.map((target) => ({
+      ...target,
+      indices: Array.from(target.indices!, (v) => v - remote),
+    })), targets);
+    assert.ok(bytes > 0);
+    work.push(bytes);
+  }
+  assert.ok(work.every((bytes) => bytes <= 3 * vertexCount * Float64Array.BYTES_PER_ELEMENT),
+    JSON.stringify({ vertexCount, work }));
 });

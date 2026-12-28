@@ -1285,6 +1285,20 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
+  // Position-only controls read the same global or packed rows that
+  // the normal fan would read. Every moved point must have a slot.
+  const storeShifts: ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape> =
+    (shift, moved, _pose, slot) => ({
+      indices: [...moved],
+      positions: moved.flatMap((v: number): number[] => {
+        const row = slot ? slot(v) : v;
+        assert.ok(row !== undefined);
+        const start = 3 * row;
+        return [shift[start]!, shift[start + 1]!, shift[start + 2]!];
+      }),
+      normals: new Array<number>(3 * moved.length).fill(0),
+    });
+
   /**
    * Exercise the band with and without a posterior edge beyond its reach.
    */
@@ -1343,19 +1357,9 @@ describe("deriveHumanLidRig", (): void => {
       weights,
       carried: [],
       gaze: humanGazeJoints(),
-      // Store sparse shifts directly. These checks read positions only.
-      shape: (
-        shift: Float64Array,
-        moved: readonly number[],
-      ): ReturnType<ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>> => {
+      shape: (...args) => {
         ++stored;
-        return {
-          indices: [...moved],
-          positions: moved.flatMap((v: number): number[] => [
-            shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
-          ]),
-          normals: new Array<number>(3 * moved.length).fill(0),
-        };
+        return storeShifts(...args);
       },
     });
     assert.ok(stored > 0);
@@ -1440,17 +1444,7 @@ describe("deriveHumanLidRig", (): void => {
       accuracy: HUMAN_SKIN_ACCURACY,
       rig: lids, skin: rigOfSkin, positions, palette, boneIndices, weights,
       carried, gaze: humanGazeJoints(),
-      // Store sparse shifts directly. These checks read positions only.
-      shape: (
-        shift: Float64Array,
-        moved: readonly number[],
-      ): ReturnType<ReturnType<typeof AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape>> => ({
-        indices: [...moved],
-        positions: moved.flatMap((v: number): number[] => [
-          shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
-        ]),
-        normals: new Array<number>(3 * moved.length).fill(0),
-      }),
+      shape: storeShifts,
     });
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
       AutoMovieGeometrySkinning.prepareSkinMeshInto(

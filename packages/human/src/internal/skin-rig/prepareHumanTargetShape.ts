@@ -11,7 +11,7 @@ export function prepareHumanTargetShape(
   observe?: IHumanSkinStageObserver["onSubStage"],
 ): ReturnType<typeof Mesh.prepareMorphTargetShape> {
   let shape: ReturnType<typeof Mesh.prepareMorphTargetShape> | undefined;
-  return (shift, moved, pose) => {
+  return (shift, moved, pose, slot) => {
     if (shape === undefined) {
       const start: number = observe === undefined ? 0 : performance.now();
       shape = Mesh.prepareMorphTargetShape(surface);
@@ -25,6 +25,6 @@ export function prepareHumanTargetShape(
         },
       });
     }
-    return shape(shift, moved, pose);
+    return shape(shift, moved, pose, slot);
   };
 }
