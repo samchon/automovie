@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieConicApproximation } from "../contracts";
 
+import { AutoMovieRecoveryConicApproximation } from "../../index";
 import { approximateRecoveryConicsAhn } from "./approximateRecoveryConicsAhn";
 import { approximateRecoveryConicsGhosh } from "./approximateRecoveryConicsGhosh";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
@@ -19,6 +20,41 @@ describe("validateRecoveryConicApproximation", (): void => {
     evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, 2 * t + 3],
     derivative: (_t: number, order: 1 | 2 | 3 | 4 | 5): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [1, 2] : [0, 0]),
   };
+
+  test("both public fits refuse a broken chart without sampling and reproduce each straight span", (): void => {
+    for (const [dx, dy] of [[0, -8], [0.125, 0]] as const) {
+      let reads = 0;
+      const source: IAutoMoviePlanarCurveSource = {
+        ...line,
+        evaluate: (t) => { ++reads; return [5 + dx * t, -7 + dy * t]; },
+        derivative: (_, order) => { ++reads; return order === 1 ? [dx, dy] : [0, 0]; },
+      };
+      const broken = { ...source, breaks: [2] };
+      const reason = "Every supplied break must lie strictly inside the source domain.";
+      assert.deepEqual(AutoMovieRecoveryConicApproximation.validate(source, options), []);
+      assert.deepEqual(AutoMovieRecoveryConicApproximation.validate(broken, options), [reason]);
+      assert.equal(reads, 0);
+      for (const fit of [AutoMovieRecoveryConicApproximation.approximateAhn,
+        AutoMovieRecoveryConicApproximation.approximateGhosh]) {
+        reads = 0;
+        const refused = fit(broken, options);
+        assert.ok(!refused.success);
+        assert.deepEqual(refused.errors.map((error) => error.reason), [reason]);
+        assert.deepEqual([reads, refused.value.queries, refused.value.coverage, refused.value.arcs],
+          [0, 0, "unavailable", []]);
+        const fitted = fit(source, options);
+        assert.ok(fitted.success);
+        assert.equal(fitted.value.coverage, "complete");
+        assert.ok(reads > 0);
+        // One straight primitive per hard interval is the fewest allowed.
+        const at = (t: number) => [5 + dx * t, -7 + dy * t];
+        assert.deepEqual(fitted.value.arcs, [0, 1].map((t) => ({
+          domain: [t, t + 1], controls: [at(t), at(t + 0.5), at(t + 1)],
+          weight: 1, maximumSampleErrorMm: 0,
+        })));
+      }
+    }
+  });
 
   test("admits an increasing chart with an interior break and the 52-bit depth limit", (): void => {
     assert.deepEqual(validateRecoveryConicApproximation(line, options), []);
