@@ -837,4 +837,37 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
       fresh.close();
     }
   });
+
+  test("statelessFilm and statelessMotion expose pure operations without opening a session", (): void => {
+    const film = AutoMovieCompiler.statelessFilm();
+    const motion = AutoMovieCompiler.statelessMotion();
+    assert.ok(Object.isFrozen(motion));
+    assert.ok(Object.isFrozen(motion.audit.inspection));
+    assert.equal(typeof motion.audit.inspection.continuity, "function");
+    assert.equal(typeof film.clock.rate, "function");
+    assert.equal(typeof film.playback, "function");
+    assert.equal(typeof film.audioStarts, "function");
+
+    const compiler = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const rate = film.clock.rate(24);
+      const compilerRate = compiler.film.clock.rate(24);
+      assert.ok(rate.success && compilerRate.success);
+      assert.deepEqual(rate.value, compilerRate.value);
+      assert.deepEqual(
+        film.clock.frameCount(2, rate.value),
+        compiler.film.clock.frameCount(2, compilerRate.value),
+      );
+      assert.deepEqual(
+        Object.keys(motion.physics).sort(),
+        Object.keys(compiler.motion.physics).sort(),
+      );
+      assert.deepEqual(
+        Object.keys(motion.audit.inspection).sort(),
+        Object.keys(compiler.motion.audit.inspection).sort(),
+      );
+    } finally {
+      compiler.close();
+    }
+  });
 });

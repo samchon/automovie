@@ -1,6 +1,7 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
   IAutoMovieCompilerParts,
   IAutoMovieCompilerSharedStore,
   IAutoMovieError,
@@ -22,6 +23,7 @@ import { createSharedStore } from "./internal/records/createSharedStore";
 import { AutoMovieCompilerModule } from "./internal/session";
 import type { modelProviders } from "./internal/session/modelProviders";
 import { statelessFilm } from "./internal/session/statelessFilm";
+import { statelessMotion } from "./internal/session/statelessMotion";
 import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
@@ -156,6 +158,15 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    */
   public static statelessFilm(): ReturnType<typeof statelessFilm> {
     return statelessFilm();
+  }
+
+  /**
+   * Return the operations of motion that read their input alone (`audit.inspection`,
+   * `physics`, face/rig/fluid/effect readers). No compiler session is created and no query
+   * is registered.
+   */
+  public static statelessMotion(): IAutoMovieCompilerMotion {
+    return statelessMotion();
   }
 
   /**
