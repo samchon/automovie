@@ -6,7 +6,10 @@ import type { IAutoMovieColor, IAutoMovieLightPattern } from "@automovie/interfa
 
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
 import { fillLightPattern } from "./fillLightPattern";
-import { readLightPatternGrid } from "./readLightPatternGrid";
+import {
+  buildLightPatternGrid,
+  readLightPatternGrid,
+} from "./readLightPatternGrid";
 
 /** Colours of a map by the angle to the axis and the turn about it, in degrees. */
 function map(pattern: IAutoMovieLightPattern, reach: number): (polar: number, turn: number) => number[] {
@@ -68,20 +71,53 @@ describe("fillLightPattern", (): void => {
     near(read(30, 0), [0.7, 0.35, 0], (0.6 / 60) * step + 1e-3);
   });
 
-  test("reuses precomputed grid polar radius and azimuth trig tables across fills", (): void => {
+  test("reuses precomputed grid polar radius and azimuth trig tables across fills within 0.5 deg policy", (): void => {
     const gridA = readLightPatternGrid();
     const gridB = readLightPatternGrid();
     assert.strictEqual(gridA, gridB);
     assert.equal(gridA.radius.length, LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE);
-    // Verify precomputed grid values match direct deterministic trig on representative pixels.
-    for (const [row, col] of [[0, 0], [17, 43], [128, 128], [255, 255]] as const) {
-      const idx: number = row * LIGHT_PATTERN_EDGE + col;
-      const x: number = (2 * col + 1) / LIGHT_PATTERN_EDGE - 1;
-      const y: number = (2 * row + 1) / LIGHT_PATTERN_EDGE - 1;
-      const turn: number = AutoMovieGeometryMath.atan2(y, x);
-      assert.equal(gridA.radius[idx], AutoMovieGeometryMath.hypot(x, y));
-      assert.equal(gridA.cosTurn[idx], AutoMovieGeometryMath.cos(turn));
-      assert.equal(gridA.sinTurn[idx], AutoMovieGeometryMath.sin(turn));
+
+    // Verify octant-symmetric build reduces hypot calls ~8x and uses 0 atan2/cos/sin at N=16 and 2N=32.
+    for (const edge of [16, 32]) {
+      let hypotCalls: number = 0;
+      const grid = buildLightPatternGrid(edge, {
+        hypot(x: number, y: number): number {
+          ++hypotCalls;
+          return AutoMovieGeometryMath.hypot(x, y);
+        },
+      });
+      const half: number = edge >> 1;
+      const octantPixels: number = (half * (half + 1)) / 2;
+      assert.equal(hypotCalls, octantPixels, `edge=${edge} hypotCalls=${hypotCalls} vs full ${edge * edge}`);
+      assert.ok(hypotCalls * 7 < edge * edge);
+
+      let maxAngleErrDeg: number = 0;
+      let maxCosErr: number = 0;
+      for (let row: number = 0; row < edge; ++row) {
+        const y: number = (2 * row + 1) / edge - 1;
+        for (let col: number = 0; col < edge; ++col) {
+          const x: number = (2 * col + 1) / edge - 1;
+          const idx: number = row * edge + col;
+          const refR: number = AutoMovieGeometryMath.hypot(x, y);
+          const refTurn: number = AutoMovieGeometryMath.atan2(y, x);
+          const refDeg: number = ((refTurn * 180) / Math.PI + 360) % 360;
+          assert.ok(Math.abs(grid.radius[idx]! - refR) < 1e-14);
+          maxCosErr = Math.max(
+            maxCosErr,
+            Math.abs(grid.cosTurn[idx]! - AutoMovieGeometryMath.cos(refTurn)),
+            Math.abs(grid.sinTurn[idx]! - AutoMovieGeometryMath.sin(refTurn)),
+          );
+          // Shortest angular error modulo 360 deg.
+          let diff: number = Math.abs(grid.aroundDeg[idx]! - refDeg);
+          if (diff > 180) diff = 360 - diff;
+          if (diff > maxAngleErrDeg) maxAngleErrDeg = diff;
+        }
+      }
+      assert.ok(maxCosErr < 1e-14, `edge=${edge} maxCosErr=${maxCosErr}`);
+      assert.ok(
+        maxAngleErrDeg > 0 && maxAngleErrDeg <= 0.5,
+        `edge=${edge} maxAngleErrDeg=${maxAngleErrDeg} deg`,
+      );
     }
 
     const texels: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4);
