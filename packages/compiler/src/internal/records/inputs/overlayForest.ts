@@ -13,7 +13,50 @@ export function overlayForest(
   stamp: number,
 ): IForest {
   const prior: IRoot | undefined = base.roots.get(root.key);
-  const roots = overlayRoots(base.roots, root);
+  const roots = overlayMap(base.roots, root.key, root);
+  const collections = root.children.length === 0 && !prior?.children.length &&
+    (!prior || prior.node.type === root.node.type)
+    ? replaceMember(base, root.node)
+    : replaceTree(base, roots, root, prior);
+  return {
+    kinds: base.kinds,
+    ...(base.brands && { brands: base.brands }),
+    stamp,
+    changedAt: advanceDurability(
+      base.changedAt,
+      prior ? [prior, root] : [root],
+      stamp,
+      base.kinds,
+    ),
+    revision: base.revision,
+    roots,
+    collections,
+    bytes: base.bytes + root.bytes - (prior?.bytes ?? 0),
+    overlays: new Map(),
+    used: 0,
+  };
+}
+
+/** Replacing an existing name in place preserves the digest of the ordered ids. */
+function replaceMember(base: IForest, node: IMember): IForest["collections"] {
+  const key = collectionKey(node.type);
+  const old = base.collections.get(key);
+  if (!old) return overlayMap(base.collections, key, { members: new Map([[node.id, node]]) });
+  const before = old.members.get(node.id);
+  if (before === node) return base.collections;
+  const members = overlayMap(old.members, node.id, node);
+  return overlayMap(base.collections, key, before && old.ids !== undefined
+    ? { members, ids: old.ids }
+    : { members });
+}
+
+/** Changing kind or child membership can also move declarations between collections. */
+function replaceTree(
+  base: IForest,
+  roots: IForest["roots"],
+  root: IRoot,
+  prior: IRoot | undefined,
+): IForest["collections"] {
   const edited: Map<string, Map<string, IMember>> = new Map();
   function edit(collection: string): Map<string, IMember> {
     let members: Map<string, IMember> | undefined = edited.get(collection);
@@ -45,36 +88,20 @@ export function overlayForest(
         collection,
         reviseCollection(base.collections.get(collection), members),
       );
-  return {
-    kinds: base.kinds,
-    ...(base.brands && { brands: base.brands }),
-    stamp,
-    changedAt: advanceDurability(
-      base.changedAt,
-      prior ? [prior, root] : [root],
-      stamp,
-      base.kinds,
-    ),
-    revision: base.revision,
-    roots,
-    collections,
-    bytes: base.bytes + root.bytes - (prior?.bytes ?? 0),
-    overlays: new Map(),
-    used: 0,
-  };
+  return collections;
 }
 
 /** Look up a single name directly. Only a request for the ordered list needs the full map. */
-function overlayRoots(base: ReadonlyMap<string, IRoot>, root: IRoot): ReadonlyMap<string, IRoot> {
-  let ordered: Map<string, IRoot> | undefined;
-  const all = (): ReadonlyMap<string, IRoot> => {
-    ordered ??= new Map(base).set(root.key, root);
+function overlayMap<T>(base: ReadonlyMap<string, T>, name: string, value: T): ReadonlyMap<string, T> {
+  let ordered: Map<string, T> | undefined;
+  const all = (): ReadonlyMap<string, T> => {
+    ordered ??= new Map(base).set(name, value);
     return ordered;
   };
   return {
-    size: base.size + (base.has(root.key) ? 0 : 1),
-    has: (key) => key === root.key || base.has(key),
-    get: (key) => key === root.key ? root : base.get(key),
+    size: base.size + (base.has(name) ? 0 : 1),
+    has: (key) => key === name || base.has(key),
+    get: (key) => key === name ? value : base.get(key),
     entries: () => all().entries(),
     keys: () => all().keys(),
     values: () => all().values(),

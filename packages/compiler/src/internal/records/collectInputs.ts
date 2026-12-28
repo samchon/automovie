@@ -28,6 +28,7 @@ export function collectInputs(
     readonly hidden: ReadonlySet<string>;
   }[] = [];
   const seen = new Map<ReadonlySet<string>, Set<IRecord>>();
+  let scopes: Map<string, ReadonlySet<string>> | undefined;
   enter(record, new Set());
   while (pending.length) {
     const { next, hidden } = pending[pending.length - 1]!;
@@ -39,7 +40,20 @@ export function collectInputs(
     const [key, read] = step.value;
     if (read === null) return null;
     if ("record" in read) {
-      enter(read.record, read.roots.length ? new Set([...hidden, ...read.roots]) : hidden);
+      if (!read.roots.length || read.roots.every((root) => hidden.has(root))) {
+        enter(read.record, hidden);
+        continue;
+      }
+      // Two calls can hide the same roots in different orders. The graph
+      // below them then contributes exactly the same declaration reads.
+      scopes ??= new Map();
+      const roots = hidden.size === 0 && read.roots.length === 1
+        ? read.roots
+        : [...new Set([...hidden, ...read.roots])].sort();
+      const key = JSON.stringify(roots);
+      let scope = scopes.get(key);
+      if (!scope) scopes.set(key, (scope = new Set(roots)));
+      enter(read.record, scope);
       continue;
     }
     if (read.mode === "index" && hidden.size) return null;

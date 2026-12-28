@@ -20,10 +20,14 @@ export function matchLocalRoot(
   let after: IForest | undefined = base;
   for (const root of bound) {
     if (after.roots.get(root.key) === root) continue;
-    after = after.overlays.get(root.content);
+    const latest: IForest | undefined = after.overlays.get(root.key);
+    const prior: IRoot | undefined = latest?.roots.get(root.key);
+    after = prior === root || (prior && prior.content === root.content)
+      ? latest
+      : latest && after.overlays.get("#" + root.content);
     if (!after) break;
   }
-  const forest = after?.latest?.get(key) ?? base.latest?.get(key) ?? after ?? base;
+  const forest = after?.overlays.get(key) ?? base.overlays.get(key) ?? after ?? base;
   let nearest: IRoot | undefined;
   for (let i = bound.length - 1; i >= 0; --i)
     if (bound[i]!.key === key) {

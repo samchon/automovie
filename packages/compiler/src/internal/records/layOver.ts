@@ -1,6 +1,5 @@
 import type { IPlace } from "./IPlace";
 import type { IRequest } from "./IRequest";
-import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
 import { overlayForest } from "./inputs/overlayForest";
 
@@ -20,14 +19,27 @@ export function layOver(
   for (const root of roots) {
     view += `|${root.key}`;
     const existing: IRoot | undefined = forest.roots.get(root.key);
-    if (existing === root || existing?.content === root.content) continue;
-    let next: IForest | undefined = forest.overlays.get(root.content);
+    if (existing === root || (existing && existing.content === root.content)) continue;
+    const versions = forest.overlays;
+    let next = versions.get(root.key);
+    if (next) {
+      const prior = next.roots.get(root.key)!;
+      if (prior !== root && prior.content !== root.content) {
+        // Root keys begin with a length. Only competing versions need digest keys.
+        versions.set("#" + prior.content, next);
+        const key = "#" + root.content;
+        next = versions.get(key);
+        if (next) {
+          versions.delete(key);
+          versions.set(root.key, next);
+        }
+      }
+    }
     if (!next) {
       next = overlayForest(forest, root, ++request.store.stamps);
-      forest.overlays.set(root.content, next);
+      versions.set(root.key, next);
     }
     next.used = request.number;
-    (forest.latest ??= new Map()).set(root.key, next);
     forest = next;
   }
   return {

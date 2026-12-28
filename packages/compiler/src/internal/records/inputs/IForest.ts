@@ -31,11 +31,8 @@ export interface IForest {
   readonly collections: ReadonlyMap<string, ICollection>;
   readonly bytes: number;
 
-  /** Forests that lie over this one, by the content of what was added. */
+  /** Latest overlay by root key, earlier versions by a hash prefixed with #. */
   readonly overlays: Map<string, IForest>;
-
-  /** Most recently used overlay of each root, while that overlay lives. */
-  latest?: Map<string, IForest>;
 
   /** Number of the last request that used this forest as an overlay. */
   used: number;

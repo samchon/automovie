@@ -6,9 +6,14 @@ import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { sequence } from "../../test/sequence";
 import { stillBall } from "../../test/stillBall";
+import type { IRequest } from "../IRequest";
+import { createDatabase } from "../createDatabase";
+import { layOver } from "../layOver";
 import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
+import { advanceDurability } from "./advanceDurability";
+import { collectionKey } from "./collectionKey";
 import { emptyForest } from "./emptyForest";
 import { indexForest } from "./indexForest";
 import { overlayForest } from "./overlayForest";
@@ -49,6 +54,98 @@ function expectEquivalent(base: IForest, nodes: readonly IAutoMovieDeclaration[]
     assert.deepEqual([...got.members.entries()], [...expected.members.entries()]);
   }
 }
+
+test.each([8, 16])("Keep single root overlay reads independent of untouched siblings (%i)", (n) => {
+  const base = stage(emptyForest(DECLARATION_KINDS, 1),
+    Array.from({ length: n }, (_, i) => sequence(String(i))), 2).value;
+  const key = collectionKey("sequence");
+  const before = base.collections.get(key)!;
+  let walks = 0;
+  for (const map of [base.collections, before.members]) {
+    const iterate = map.entries.bind(map);
+    for (const method of [Symbol.iterator, "entries"])
+      Object.defineProperty(map, method, { value: function* () {
+        for (const item of iterate()) {
+          ++walks;
+          yield item;
+        }
+      } });
+  }
+  const last = String(n - 1);
+  const snapshots: IForest[] = [];
+  for (let i = 0; i < n; ++i) {
+    const root = snapshotRoot(DECLARATION_KINDS, base.collections, sequence(last, String(i)), [], []);
+    const next = overlayForest(base, root, 3 + i);
+    snapshots.push(next);
+    assert.equal(next.collections.get(key)!.members.get(last), root.node);
+    assert.equal(next.collections.get(key)!.members.get("0"), before.members.get("0"));
+    assert.equal(next.collections.get(key)!.members.get("absent"), undefined);
+  }
+  const pointReads = walks;
+  const order = Array.from({ length: n }, (_, i) => String(i));
+  for (const [i, next] of snapshots.entries()) {
+    assert.deepEqual([...next.collections.get(key)!.members.keys()], order);
+    assert.equal(next.collections.get(key)!.members.get(last)!.data["name"], String(i));
+  }
+  assert.equal(before.members.get(last)!.data["name"], null);
+  assert.equal(pointReads, 0);
+});
+
+test.each([8, 16])("the first %i inline names need no content hashes", (n) => {
+  const db = createDatabase();
+  try {
+    const base = db.snapshot("")!;
+    const request: IRequest = {
+      store: db.store, number: 1, base, bases: new Set(), running: new Map(),
+      aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
+    };
+    const place = { entry: "", view: "0::", base, forest: base, chain: [], owner: undefined };
+    const make = (id: string, name: string) =>
+      snapshotRoot(DECLARATION_KINDS, base.collections, sequence(id, name), [], []);
+    let reads = 0;
+    const roots = Array.from({ length: n }, (_, i) => new Proxy(make(String(i), "first"), {
+      get(target, key, receiver) {
+        if (key === "content") ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    }));
+    const laid = roots.map((root) => layOver(request, place, [root]));
+    for (const [i, root] of roots.entries()) assert.equal(layOver(request, place, [root]).forest, laid[i]!.forest);
+    const initial = reads;
+    const first = laid[0]!.forest;
+    assert.equal(layOver(request, place, [make("0", "first")]).forest, first);
+    assert.notEqual(layOver(request, place, [make("0", "next")]).forest, first);
+    assert.equal(layOver(request, place, [make("0", "first")]).forest, first);
+    assert.equal(initial, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([0, 1, 2, 8, 16])("maximum durability stops before %i irrelevant children", (n) => {
+  const kinds = new Map(DECLARATION_KINDS);
+  const model = snapshotRoot(kinds, new Map(), box(), [], []);
+  const low = snapshotRoot(kinds, new Map(), sequence("low"), [], []);
+  let reads = 0;
+  const get = kinds.get.bind(kinds);
+  kinds.get = (type) => {
+    ++reads;
+    return get(type);
+  };
+  const children = Array.from({ length: n }, () => low.node);
+  const costs: number[] = [];
+  for (const root of [
+    { ...model, children },
+    { ...low, children: [model.node, ...children] },
+    { ...low, children: [...children, model.node] },
+  ]) {
+    reads = 0;
+    assert.deepEqual(advanceDurability([1, 1, 1], [root], 2, kinds), [2, 2, 2]);
+    costs.push(reads);
+  }
+  assert.deepEqual(advanceDurability([1, 1, 1], [low], 3, kinds), [3, 1, 1]);
+  assert.deepEqual(costs, [1, 2, n + 2]);
+});
 
 test.each([16, 32])("an overlay or single edit does not copy or regroup %i unrelated roots", (count) => {
   const base = stage(emptyForest(DECLARATION_KINDS, 1), [

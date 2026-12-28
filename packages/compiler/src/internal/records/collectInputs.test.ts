@@ -35,6 +35,24 @@ const link = (to: IRecord, laid?: string): IRecordEdge => ({
 const idsOf = (reads: readonly IRead[] | null): readonly (string | undefined)[] | null =>
   reads && reads.map(({ id }) => id);
 
+test.each([8, 16])("equal sets of hidden roots visit each of %i dependencies once", (n) => {
+  const known = new Map<IRecord, IBasis>();
+  let visits = 0;
+  const get = known.get.bind(known);
+  known.get = (key) => {
+    ++visits;
+    return get(key);
+  };
+  let last = record(input("hidden", "a"), input("other", "b"), input("visible"));
+  for (let i = 1; i < n; ++i) last = record(link(last));
+  const calls = record(...Array.from({ length: n }, () => link(last, "a")));
+  assert.deepEqual(idsOf(collectInputs(calls, known)), ["other", "visible"]);
+  const count = visits;
+  const different = record(link(last, "a"), link(last, "b"));
+  assert.deepEqual(idsOf(collectInputs(different, known)), ["other", "visible", "hidden"]);
+  assert.equal(count, n + 1);
+});
+
 test.each([128, 256])("a chain of %i additions keeps only direct reads at each level", (length) => {
   const known: Map<IRecord, IBasis> = new Map();
   let last = record(input("0"));
