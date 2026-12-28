@@ -92,8 +92,9 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
           Array.prototype.indexOf = indexOf;
         }
         assert.equal(graph.entries.length, 1);
-        assert.deepEqual(graph.entries[0]!.aliases, aliases.map((name) => name + ".part").sort());
-        assert.deepEqual(graph.entries[0]!.variants, labels.map((name) => "finishKind=" + name).sort());
+        const order = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+        assert.deepEqual(graph.entries[0]!.aliases, aliases.map((name) => name + ".part").sort(order));
+        assert.deepEqual(graph.entries[0]!.variants, labels.map((name) => "finishKind=" + name).sort(order));
         assert.deepEqual({ prefixCopies, searches }, { prefixCopies: 0, searches: 0 });
       });
 

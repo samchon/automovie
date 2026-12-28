@@ -68,7 +68,7 @@ for (const count of [8, 16]) {
       assert.equal(forms, 1);
       assert.deepEqual(high.properties, low.properties);
       assert.ok(low.properties);
-      assertNear(low.properties.mass, 925 * count * 0.002 ** 2 * 0.02, "teeth mass");
+      assertNear(low.properties.mass, 925 * count * (0.002 * 0.002) * 0.02, "teeth mass");
       const explicit = compile({
         ...leaf,
         drawing: Sketch.group<string>(Array.from({ length: count }, (_, index) => ({
