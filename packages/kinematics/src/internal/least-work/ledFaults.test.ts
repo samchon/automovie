@@ -36,7 +36,7 @@ describe("repeating table and ring coupling requirements", (): void => {
     const result = reqs[0]!.test(
       {
         props: { staging, schedule } as never,
-        pieces: [],
+        pieces: () => [],
         joints: () => [{
           start: 0,
           end: 2,
@@ -55,7 +55,7 @@ describe("repeating table and ring coupling requirements", (): void => {
     const ok = reqs[0]!.test(
       {
         props: { staging, schedule } as never,
-        pieces: [],
+        pieces: () => [],
         joints: () => [
           { start: 0, end: 1, read: () => ({ start: 0, seconds: 1, curves: [Float64Array.of(0, 360, 0, 0), Float64Array.of(0, 180, 0, 0)] }) },
           { start: 1, end: 2, read: () => ({ start: 1, seconds: 1, curves: [Float64Array.of(360, 180, 0, 0), Float64Array.of(180, 180, 0, 0)] }) },

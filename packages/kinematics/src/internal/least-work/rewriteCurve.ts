@@ -94,5 +94,5 @@ export function rewriteCurve(
       }
     }
   }
-  return { kind: curve.kind, width, times, coefficients };
+  return { kind: curve.kind, width: curve.width, times, coefficients };
 }

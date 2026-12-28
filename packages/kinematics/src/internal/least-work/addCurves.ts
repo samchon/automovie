@@ -81,7 +81,7 @@ export function addCurves(
         coefficients[at + 2] = original;
     }
   }
-  return { kind: first.kind, width, times, coefficients };
+  return { kind: first.kind, width: first.width, times, coefficients };
 }
 
 function createCursor(curve: IAutoMovieStagedCurve): {
