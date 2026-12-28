@@ -96,6 +96,8 @@ describe("A body that comes apart", (): void => {
       Float64Array.of(1, 1, 0, 1e-8, 0, 0),
       // Ambiguous tiny negative yz minor (1e-17 - 1e-16 = -9e-17) caught by exact dyadic fallback.
       Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0),
+      // Finding 7: yz = Number.MIN_VALUE underflows to 0 when divided by scale=3, but exact triangle tensor has negative yz minor.
+      Float64Array.of(1, 2, 3, Number.MIN_VALUE, 0, 0.5),
     ]) {
       const invalidWhole: AutoMoviePhysicsBodyParting.IWhole = {
         mass: 2,

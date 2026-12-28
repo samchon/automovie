@@ -278,17 +278,23 @@ function isValidInertia(inertia: Float64Array): boolean {
   const e: number = zx / scale;
   const f: number = xy / scale;
   if (Math.abs(d) > 1 || Math.abs(e) > 1 || Math.abs(f) > 1) return false;
+  // If any nonzero entry underflows to zero upon scaling, defer to exact dyadic arithmetic.
+  if (
+    (xx !== 0 && a === 0) || (yy !== 0 && b === 0) || (zz !== 0 && c === 0) ||
+    (yz !== 0 && d === 0) || (zx !== 0 && e === 0) || (xy !== 0 && f === 0)
+  )
+    return isExactInertiaPsdAndTriangle(inertia);
   const err: number = 16 * Number.EPSILON;
   const psdFast: -1 | 0 | 1 = classifySymmetricPsdFast(a, b, c, d, e, f, err, true);
   if (psdFast < 0) return false;
   const halfTrace: number = 0.5 * (a + b + c);
-  // Single-plane plate (`I_a + I_b >= I_c` exact via FastTwoSum when the third axis has zero off-diagonals).
+  // Single-plane plate (`I_a + I_b >= I_c` exact via FastTwoSum when the third axis has true zero off-diagonals).
   if (psdFast > 0) {
-    if (d === 0 && e === 0 && exactSumAtLeast(Math.min(xx, yy), Math.max(xx, yy), zz) && classify2x2BlockPsd(halfTrace - a, halfTrace - b, -f, err) > 0)
+    if (yz === 0 && zx === 0 && exactSumAtLeast(Math.min(xx, yy), Math.max(xx, yy), zz) && classify2x2BlockPsd(halfTrace - a, halfTrace - b, -f, err) > 0)
       return true;
-    if (d === 0 && f === 0 && exactSumAtLeast(Math.min(xx, zz), Math.max(xx, zz), yy) && classify2x2BlockPsd(halfTrace - a, halfTrace - c, -e, err) > 0)
+    if (yz === 0 && xy === 0 && exactSumAtLeast(Math.min(xx, zz), Math.max(xx, zz), yy) && classify2x2BlockPsd(halfTrace - a, halfTrace - c, -e, err) > 0)
       return true;
-    if (e === 0 && f === 0 && exactSumAtLeast(Math.min(yy, zz), Math.max(yy, zz), xx) && classify2x2BlockPsd(halfTrace - b, halfTrace - c, -d, err) > 0)
+    if (zx === 0 && xy === 0 && exactSumAtLeast(Math.min(yy, zz), Math.max(yy, zz), xx) && classify2x2BlockPsd(halfTrace - b, halfTrace - c, -d, err) > 0)
       return true;
   }
   const triFast: -1 | 0 | 1 = classifySymmetricPsdFast(

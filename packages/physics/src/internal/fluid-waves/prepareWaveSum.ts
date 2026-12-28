@@ -151,14 +151,27 @@ export function prepareWaveSum(
   // Boyd and Vandenberghe, Convex Optimization (2004), §10.3. The
   // horizontal Jacobian is symmetric with eigenvalues >= 1 - steepness.
   // Return only when the computed residual meets that inverse bound.
+  let invXX: number = 1;
+  let invXZ: number = 0;
+  let invZZ: number = 1;
   function invert(phases: Float64Array): IFluidWavesPlanPoint {
     let offset: IFluidWavesPlanPoint = { x: 0, z: 0 };
-    if (displacedCount === 0) return offset;
+    if (displacedCount === 0) {
+      invXX = 1;
+      invXZ = 0;
+      invZZ = 1;
+      return offset;
+    }
     let state: IFluidWavesHorizontal = horizontal(offset, phases);
     let residual: number = AutoMovieGeometryMath.hypot(state.x, state.z);
     // The Newton iterates can overflow, and an overflowed residual ends the search.
     search: for (let iter: number = 0; iter < MAX_NEWTON && residual < Infinity; ++iter) {
-      if (residual <= target) return offset;
+      if (residual <= target) {
+        invXX = state.xx;
+        invXZ = state.xz;
+        invZZ = state.zz;
+        return offset;
+      }
       const determinant: number = state.xx * state.zz - state.xz * state.xz;
       if (determinant > 0) {
         const stepX: number =
@@ -249,35 +262,56 @@ export function prepareWaveSum(
     let height: number = level;
     let hx: number = 0;
     let hz: number = 0;
-    let xx: number = 1;
-    let xz: number = 0;
-    let zz: number = 1;
+    let xx: number;
+    let xz: number;
+    let zz: number;
     let vx: number = 0;
     let vy: number = 0;
     let vz: number = 0;
-    for (let i: number = 0; i < count; ++i) {
-      let sine: number;
-      let cosine: number;
-      if (shiftXArr[i] === 0 && shiftZArr[i] === 0) {
-        const angle: number = checkedWavePhase(
-          phases[i]! + kxArr[i]! * offset.x + kzArr[i]! * offset.z,
-        );
-        writeSineCosine(angle, trig, 0);
-        sine = trig[0]!;
-        cosine = trig[1]!;
-      } else {
-        sine = sineAt[i]!;
-        cosine = cosineAt[i]!;
+    if (displacedCount === count) {
+      // Every wave was evaluated by the last accepted `horizontal` step inside `invert`,
+      // so `invXX`, `invXZ`, `invZZ` are bit-identical and need not be recomputed.
+      xx = invXX;
+      xz = invXZ;
+      zz = invZZ;
+      for (let i: number = 0; i < count; ++i) {
+        const sine: number = sineAt[i]!;
+        const cosine: number = cosineAt[i]!;
+        height += ampArr[i]! * cosine;
+        hx -= slopeXArr[i]! * sine;
+        hz -= slopeZArr[i]! * sine;
+        vx += travelXArr[i]! * cosine;
+        vy += riseRateArr[i]! * sine;
+        vz += travelZArr[i]! * cosine;
       }
-      height += ampArr[i]! * cosine;
-      hx -= slopeXArr[i]! * sine;
-      hz -= slopeZArr[i]! * sine;
-      xx -= xxArr[i]! * cosine;
-      xz -= xzArr[i]! * cosine;
-      zz -= zzArr[i]! * cosine;
-      vx += travelXArr[i]! * cosine;
-      vy += riseRateArr[i]! * sine;
-      vz += travelZArr[i]! * cosine;
+    } else {
+      xx = 1;
+      xz = 0;
+      zz = 1;
+      for (let i: number = 0; i < count; ++i) {
+        let sine: number;
+        let cosine: number;
+        if (shiftXArr[i] === 0 && shiftZArr[i] === 0) {
+          const angle: number = checkedWavePhase(
+            phases[i]! + kxArr[i]! * offset.x + kzArr[i]! * offset.z,
+          );
+          writeSineCosine(angle, trig, 0);
+          sine = trig[0]!;
+          cosine = trig[1]!;
+        } else {
+          sine = sineAt[i]!;
+          cosine = cosineAt[i]!;
+        }
+        height += ampArr[i]! * cosine;
+        hx -= slopeXArr[i]! * sine;
+        hz -= slopeZArr[i]! * sine;
+        xx -= xxArr[i]! * cosine;
+        xz -= xzArr[i]! * cosine;
+        zz -= zzArr[i]! * cosine;
+        vx += travelXArr[i]! * cosine;
+        vy += riseRateArr[i]! * sine;
+        vz += travelZArr[i]! * cosine;
+      }
     }
     // Scale the cross product before multiplying by the horizontal
     // Jacobian. Finite slopes can otherwise overflow the unnormalized normal.
