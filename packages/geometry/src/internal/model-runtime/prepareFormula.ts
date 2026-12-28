@@ -383,7 +383,7 @@ function encloseBinary(
         const pLo: number = powBinary64(a.lo, k);
         const pHi: number = powBinary64(a.hi, k);
         let lo: number = Math.min(pLo, pHi);
-        let hi: number = Math.max(pLo, pHi);
+        const hi: number = Math.max(pLo, pHi);
         if (k > 0 && k % 2 === 0 && a.lo <= 0 && a.hi >= 0) lo = 0;
         const loOut: number = adjacentFloat64(lo, false);
         const hiOut: number = adjacentFloat64(hi, true);
@@ -392,7 +392,7 @@ function encloseBinary(
         const dp0: number = powBinary64(a.lo, k - 1);
         const dp1: number = powBinary64(a.hi, k - 1);
         let qLo: number = Math.min(dp0, dp1);
-        let qHi: number = Math.max(dp0, dp1);
+        const qHi: number = Math.max(dp0, dp1);
         if (k - 1 > 0 && (k - 1) % 2 === 0 && a.lo <= 0 && a.hi >= 0) qLo = 0;
         const [kLo, kHi] = mulI(k, k, adjacentFloat64(qLo, false), adjacentFloat64(qHi, true));
         const [dLo, dHi] = mulI(kLo, kHi, a.dLo, a.dHi);
