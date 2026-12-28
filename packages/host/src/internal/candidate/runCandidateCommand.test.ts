@@ -2,10 +2,11 @@ import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHost
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import fsPromises, * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { runCandidateCommand } from "./runCandidateCommand";
 
@@ -38,6 +39,59 @@ describe("runCandidateCommand", () => {
       await fs.rm(root, { recursive: true });
     }
   }
+
+  const guarded = "Preserve candidate and production destinations through races and failed publication";
+  test.each(["occupied", "changed", "linked"])(guarded + " for %s", async (mode) => {
+    await withRoot(async (root) => {
+      const file = path.join(root, RECORD);
+      const parent = path.dirname(file);
+      const saved = path.join(root, "original");
+      const other = path.join(root, "other");
+      const open = () => runCandidateCommand({
+        root, args: ["open", "--output", "first", "--commission", "direct-film", "--production", "independent"],
+        now: "2026-03-01T09:00:00Z",
+      });
+      if (mode !== "occupied") {
+        await open();
+        await fs.writeFile(path.join(root, "film.mp4"), "abc");
+      }
+      const original = mode === "occupied" ? undefined : await fs.readFile(file, "utf8");
+      const write = fsPromises.writeFile;
+      let staged = 0;
+      let foreign: string | undefined;
+      const spy = vi.spyOn(fsPromises, "writeFile").mockImplementation(async (target, data, options) => {
+        await write(target, data, options);
+        if (path.basename(String(target)) !== path.basename(file)) return;
+        staged++;
+        if (mode === "linked") {
+          await fs.rename(parent, saved);
+          await fs.mkdir(other);
+          await fs.symlink(other, parent, process.platform === "win32" ? "junction" : "dir");
+          foreign = path.join(other, path.basename(path.dirname(String(target))));
+          await fs.mkdir(foreign);
+          await write(path.join(foreign, path.basename(file)), "foreign stage");
+        }
+        await write(file, "competing ledger");
+      });
+      syncBuiltinESMExports();
+      try {
+        await assert.rejects(mode === "occupied" ? open() : runCandidateCommand({
+          root, args: PRESENT, now: "2026-03-01T10:00:00Z",
+        }), /changed since staging|linked/u);
+        assert.equal(staged, 1);
+        assert.equal(await fs.readFile(file, "utf8"), "competing ledger");
+        if (mode === "linked") {
+          assert.ok(foreign);
+          assert.equal(await fs.readFile(path.join(foreign, path.basename(file)), "utf8"), "foreign stage");
+          assert.equal(await fs.readFile(path.join(saved, path.basename(file)), "utf8"), original);
+        } else assert.deepEqual(await fs.readdir(parent), [path.basename(file)]);
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+        if (foreign !== undefined) await fs.unlink(parent);
+      }
+    });
+  });
 
   test("records intake and presentation in the output's ledger and reports each outcome", async () => {
     await withRoot(async (root: string): Promise<void> => {

@@ -1,10 +1,11 @@
 import { AutoMovieCompilerMotionLayout, AutoMovieCompilerMotionLoading } from "@automovie/compiler";
 import type { IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import fsPromises, * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { writeStagedSimulation } from "./writeStagedSimulation";
@@ -184,6 +185,13 @@ describe("The archive of a staging", () => {
 
       const manifestError: Error = new Error("Simulated manifest rename failure");
       const restoreError: Error = new Error("Simulated restore failure");
+      const rename = fsPromises.rename;
+      const spy = vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        if (to === `${output}.json`) throw manifestError;
+        if (String(from).endsWith(".previous") && to === output) throw restoreError;
+        await rename(from, to);
+      });
+      syncBuiltinESMExports();
       let rejected: unknown;
       try {
         await writeStagedSimulation({
@@ -191,21 +199,17 @@ describe("The archive of a staging", () => {
           program: "one",
           maximumBytes: 1e9,
           output,
-          renameFile: async (from, to): Promise<void> => {
-            const fromText = String(from);
-            const toText = String(to);
-            if (toText === `${output}.json`) throw manifestError;
-            if (fromText.endsWith(".previous") && toText === output)
-              throw restoreError;
-            await fs.rename(from, to);
-          },
         });
       } catch (error) {
         rejected = error;
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
       }
       assert.ok(rejected instanceof AggregateError);
       assert.equal(rejected.cause, manifestError);
       assert.deepEqual(rejected.errors, [manifestError, restoreError]);
+      await assert.rejects(fs.access(output), { code: "ENOENT" });
       const entries: string[] = await fs.readdir(outDir);
       const stagingName: string | undefined = entries.find((name) =>
         name.startsWith(".physics-"),

@@ -1,14 +1,71 @@
 import type { IAutoMoviePlayback } from "@automovie/interface";
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import fsPromises, * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { recordReviewPlayback } from "./recordReviewPlayback";
 
 describe("recordReviewPlayback", () => {
+  const paired = "Publish playback metadata and movie bytes together or report recovery";
+  test.each(["missing", "empty", "stale", "report", "restore", "success"])(paired + " for %s", async (mode) => {
+    await withOutput(async (out) => {
+      const video = path.join(out, "playback.webm");
+      const report = path.join(out, "playback.json");
+      const prior = mode !== "missing" && mode !== "empty";
+      if (prior) {
+        await fs.writeFile(video, "old movie");
+        await fs.writeFile(report, "old report");
+      }
+      const browser = recordingBrowser({
+        playback: playback([0, 1 / 24]), failOn: null, error: null,
+        bytes: mode === "missing" || mode === "stale" ? null : mode === "empty" ? "" : "new movie",
+      });
+      const install = new Error("report install");
+      const restore = new Error("movie restore");
+      const rename = fsPromises.rename;
+      const spy = vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        if (to === report && (mode === "report" || mode === "restore")) throw install;
+        if (to === video && mode === "restore" && path.basename(String(from)) === "previous.webm") throw restore;
+        await rename(from, to);
+      });
+      syncBuiltinESMExports();
+      try {
+        const run = AutoMovieHostReview.recordPlayback({ chromium: browser.chromium, url: URL, seconds: 0, out, env: {} });
+        if (mode === "success") {
+          const receipt = await run;
+          assert.equal(receipt.video, video);
+          assert.equal(await fs.readFile(video, "utf8"), "new movie");
+          assert.equal(await fs.readFile(report, "utf8"), JSON.stringify(receipt, null, 2));
+        } else if (mode === "restore") {
+          const failure: unknown = await run.catch((error: unknown) => error);
+          assert.ok(failure instanceof AggregateError);
+          assert.equal(failure.cause, install);
+          assert.deepEqual(failure.errors, [install, restore]);
+          const stages = (await fs.readdir(out)).filter((name) => name.startsWith(".playback-"));
+          assert.equal(stages.length, 1);
+          const original = path.join(out, stages[0]!, "previous.webm");
+          assert.ok(failure.message.includes(original));
+          assert.equal(await fs.readFile(original, "utf8"), "old movie");
+          await assert.rejects(fs.access(video), { code: "ENOENT" });
+        } else {
+          await assert.rejects(run, mode === "report" ? (error: unknown) => error === install : /playback\.webm/u);
+          if (prior) assert.equal(await fs.readFile(video, "utf8"), "old movie");
+          else assert.deepEqual(await fs.readdir(out), []);
+        }
+        if (prior && mode !== "success") assert.equal(await fs.readFile(report, "utf8"), "old report");
+        assert.equal(browser.closed(), 1);
+        assert.equal((await fs.readdir(out)).filter((name) => name.startsWith(".")).length, mode === "restore" ? 1 : 0);
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
   test("rejects with a startup script error as its cause and closes the browser", async () => {
     await withOutput(async (out: string): Promise<void> => {
       const original: Error = new Error("startup script failed");
@@ -248,6 +305,7 @@ function recordingBrowser(props: {
   failOn: "goto" | "play" | null;
   error: Error | null;
   closeError?: Error;
+  bytes?: string | null;
 }): { chromium: unknown; closed: () => number; recorded: unknown[] } {
   let closed: number = 0;
   const recorded: unknown[] = [];
@@ -275,7 +333,7 @@ function recordingBrowser(props: {
     screencast: {
       start: async (options: { path: string; size: unknown }): Promise<void> => {
         recorded.push(options);
-        await fs.writeFile(options.path, "recorded-webm");
+        if (props.bytes !== null) await fs.writeFile(options.path, props.bytes ?? "recorded-webm");
         if (props.failOn === "play") for (const listener of listeners) listener(props.error!);
       },
       stop: async (): Promise<void> => {

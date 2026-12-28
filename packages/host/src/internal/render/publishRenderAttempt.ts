@@ -25,6 +25,7 @@ export async function publishRenderAttempt(
   paths: IPublishRenderAttemptPaths,
   retained: string[] = [],
   guard?: IPublicationGuard,
+  signal?: AbortSignal,
 ): Promise<void> {
   if (guard !== undefined) {
     await verifyPublicationGuard(guard);
@@ -44,6 +45,7 @@ export async function publishRenderAttempt(
         return false;
       });
   }
+  signal?.throwIfAborted();
   const kept: boolean = await keep(paths.video, paths.previous);
   let keptControls: boolean = false;
   let installedFilm: boolean = false;

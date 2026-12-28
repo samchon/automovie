@@ -8,9 +8,11 @@ import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
 import { checkInterruption } from "../command/checkInterruption";
 import { closeOnAbort } from "../command/closeOnAbort";
-import { readErrorCode } from "../file/readErrorCode";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { TIMER_LIMIT } from "../page/TIMER_LIMIT";
+import { readPublicationTargetStat } from "../publication/readPublicationTargetStat";
+import { withPublication } from "../publication/withPublication";
+import { publishRenderAttempt } from "../render/publishRenderAttempt";
 import type { ISilenceLimit } from "./ISilenceLimit";
 import { createSilenceLimit } from "./createSilenceLimit";
 
@@ -47,8 +49,39 @@ export async function recordReviewPlayback(
   const silence: ISilenceLimit = createSilenceLimit(timeout);
   const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch("gpu", props.env);
-  await fs.mkdir(props.out, { recursive: true });
-  const staging: string = await fs.mkdtemp(path.join(props.out, ".playback-"));
+  const video: string = path.join(props.out, "playback.webm");
+  const report: string = path.join(props.out, "playback.json");
+  return withPublication({
+    output: video, report, prefix: ".playback-", reservation: path.join(props.out, ".playback.lock"),
+  }, async ({ staging, guard, retained, checkStage }) => {
+    const candidate: string = path.join(staging, "playback.webm");
+    const recorded = await capturePlayback(props, chromium, silence, plan, wait, candidate, video);
+    await checkStage();
+    const movie = await readPublicationTargetStat(candidate);
+    if (!movie?.isFile || movie.size === 0n)
+      throw new Error(`Expected a nonempty playback.webm recording at ${candidate}.`);
+    const pendingReport: string = path.join(staging, "playback.json");
+    await fs.writeFile(pendingReport, JSON.stringify(recorded, null, 2), { flag: "wx" });
+    await checkInterruption(signal);
+    await checkStage();
+    await publishRenderAttempt({
+      candidate, video, pendingReport, report, previous: path.join(staging, "previous.webm"),
+    }, retained, guard, signal);
+    return recorded;
+  });
+}
+
+/** Finish writing the private movie and release the browser before publishing either file. */
+async function capturePlayback(
+  props: AutoMovieHostReview.IPlaybackProps,
+  chromium: IRecordingChromium,
+  silence: ISilenceLimit,
+  plan: AutoMovieHostCapture.IChromiumLaunchPlan,
+  wait: number,
+  stagedVideo: string,
+  video: string,
+): Promise<AutoMovieHostReview.IPlaybackRecord> {
+  const { signal } = props;
   let closeBrowser: (() => Promise<void>) | undefined;
   let recorded: AutoMovieHostReview.IPlaybackRecord | undefined;
   let primary: unknown;
@@ -123,8 +156,6 @@ export async function recordReviewPlayback(
       film.size,
       silence,
     );
-    const video: string = path.join(props.out, "playback.webm");
-    const stagedVideo: string = path.join(staging, "playback.webm");
     await silence.wait(
       "Starting playback screencast",
       page.screencast.start({ path: stagedVideo, size: window }),
@@ -148,11 +179,6 @@ export async function recordReviewPlayback(
       throw recordError;
     }
     await checkInterruption(signal);
-    try {
-      await fs.rename(stagedVideo, video);
-    } catch (renameError) {
-      if (readErrorCode(renameError) !== "ENOENT") throw renameError;
-    }
     recorded = {
       version: 2,
       video,
@@ -171,11 +197,6 @@ export async function recordReviewPlayback(
       } catch (closeError) {
         cleanupErrors.push(closeError);
       }
-    }
-    try {
-      await fs.rm(staging, { recursive: true, force: true });
-    } catch (rmError) {
-      cleanupErrors.push(rmError);
     }
   }
   if (hasPrimary) {
