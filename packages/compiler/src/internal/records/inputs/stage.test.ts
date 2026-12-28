@@ -68,6 +68,31 @@ test("buffers are copied and map keys are ordered without a change of what was h
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 
+test("replacing transferred bytes with an empty view revises the field and its digest", () => {
+  const input = (payload: Float32Array) => ({ ...sequence, payload });
+  const start = emptyForest(DECLARATION_KINDS, 1);
+  const first = stage(start, [input(Float32Array.of(1, 2, 3))], 2);
+  assert.ok(first.success);
+  const before = [...first.value.roots.values()][0]!;
+  const original = before.node.fields.get("payload")!;
+  const digest = original.digest;
+  const saved = before.node.data.payload;
+  assert.ok(saved instanceof Float32Array);
+  const moved = structuredClone(saved, { transfer: [saved.buffer] });
+  assert.deepEqual(moved, Float32Array.of(1, 2, 3));
+  const empty = input(new Float32Array(0));
+  const edited = stage(first.value, { update: [empty] }, 3);
+  const fresh = stage(start, [empty], 3);
+  assert.ok(edited.success && fresh.success);
+  const revised = [...edited.value.roots.values()][0]!;
+  const field = revised.node.fields.get("payload")!;
+  assert.notEqual(revised, before);
+  assert.notEqual(field, original);
+  assert.notEqual(field.digest, digest);
+  assert.equal(field.digest, [...fresh.value.roots.values()][0]!.node.fields.get("payload")!.digest);
+  assert.equal(stage(edited.value, [empty], 4).value, edited.value);
+});
+
 test("an edit leaves the collections of every other kind, and the ids of its own", (): void => {
   const edit = (prior: IForest, change: Parameters<typeof stage>[1]): IForest => {
     const next: ReturnType<typeof stage> = stage(prior, change, prior.stamp + 1);

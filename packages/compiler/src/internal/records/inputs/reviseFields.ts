@@ -11,8 +11,7 @@ import { samePlainValue } from "./samePlainValue";
  * until a reader actually asks for `field.digest`.
  *
  * Both `previous.data` and `data` are canonical snapshots created by `snapshotRoot`,
- * so structural equality passes `canonical: true` to `samePlainValue` for zero
- * brand-getter throws even without host brand checks.
+ * so their prototypes identify their kinds without probing each record for internal slots.
  *
  * @param equal What was compared so far. An object may stand in several fields, and a declaration
  *   around this one takes its verdict from here instead of going into it again.
@@ -29,7 +28,7 @@ export function reviseFields(
     if (
       prior !== undefined &&
       Object.hasOwn(previous!.data, name) &&
-      samePlainValue(previous!.data[name], value, equal, undefined, true)
+      samePlainValue(previous!.data[name], value, equal)
     ) {
       fields.set(name, prior);
       ++kept;

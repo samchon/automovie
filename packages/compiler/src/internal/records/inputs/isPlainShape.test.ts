@@ -83,7 +83,7 @@ test("injected host brand tests and canonical field revision incur zero intrinsi
     assert.ok(staged.success);
     const root = [...staged.value.roots.values()][0]!;
     assert.equal(matchesRoot(root, plain(), types), true);
-    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data), undefined, types), true);
+    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
   }), 0);
   assert.ok(countRefusals(() => {
     assert.equal(stage(emptyForest(DECLARATION_KINDS, 1, types), [declare({ when: new Date(0) })], 2).success, false);
