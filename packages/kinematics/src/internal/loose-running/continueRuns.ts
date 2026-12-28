@@ -17,10 +17,17 @@ export function continueRuns(
   { members }: Pick<ILooseRequest, "members">,
   second: number,
 ): ILooseRun | null {
+  const askedByBody: Map<number, Set<number | null>> = new Map();
+  for (const { part } of members) {
+    let set = askedByBody.get(part.body);
+    if (set === undefined) {
+      set = new Set();
+      askedByBody.set(part.body, set);
+    }
+    set.add(part.loose);
+  }
   const isAsked = ({ part }: ILooseRun["end"][number]): boolean =>
-    members.some(
-      (one) => one.part.body === part.body && one.part.loose === part.loose,
-    );
+    askedByBody.get(part.body)?.has(part.loose) ?? false;
   const last: readonly ILooseRun[] = loose
     .flatMap(({ runs }) => runs.slice(-1))
     .filter(({ interval, end }) => interval.end === second && end.some(isAsked));

@@ -60,9 +60,16 @@ export function movesOfLoose(props: {
     bends.push(!isLoose && parent !== -1 && (bends[parent]! || count > 0));
   }
   const moved: Map<number, number[]> = new Map();
-  for (const link of rig.links.keys())
-    if (bends[link] && carriers[link] !== -1)
-      moved.set(carriers[link]!, [...(moved.get(carriers[link]!) ?? []), link]);
+  for (let link: number = 0; link < rig.links.length; ++link) {
+    if (!bends[link] || carriers[link] === -1) continue;
+    const carrier: number = carriers[link]!;
+    let list: number[] | undefined = moved.get(carrier);
+    if (list === undefined) {
+      list = [];
+      moved.set(carrier, list);
+    }
+    list.push(link);
+  }
   const moves: (IRootCurves | null)[] = rig.links.map(() => null);
   if (moved.size === 0) return moves;
 

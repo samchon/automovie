@@ -39,16 +39,27 @@ export function changesOfLoose(
   const { distance } = staging.staging.tolerance;
   const changes: AutoMoviePhysicsLooseSimulation.IChange[] = [];
   const findings: IPasses.IFinding[] = [];
-  for (const [statement, resolved] of staging.statements.entries()) {
+  const partsByBody: Map<number, Set<number>> = new Map();
+  for (const one of parts) {
+    let set = partsByBody.get(one.body);
+    if (set === undefined) {
+      set = new Set();
+      partsByBody.set(one.body, set);
+    }
+    for (const loose of one.loose) set.add(loose);
+  }
+  for (let statement: number = 0; statement < staging.statements.length; ++statement) {
+    const resolved = staging.statements[statement]!;
     const change = resolved.statement;
     if (change.type !== "cut" && change.type !== "shape") continue;
     const body: number = resolved.bodies[0]!;
+    const asked: Set<number> | undefined = partsByBody.get(body);
+    if (asked === undefined) continue;
     const { rig, from, to } = staging.bodies[body]!;
     const loose: number = (rig.rig.loose ?? []).findIndex(
       ({ id }) => id === change.loose,
     );
-    if (!parts.some((one) => one.body === body && one.loose.includes(loose)))
-      continue;
+    if (!asked.has(loose)) continue;
     const tell = (finding: IPasses.IFinding): void => {
       findings.push(placeFinding(staging, statement, finding));
     };

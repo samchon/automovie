@@ -53,6 +53,9 @@ export function endsOfLoose(props: {
   const { staging, schedule: { seconds } } = timed;
   const led: ILed[] = [];
   const known: IFollowed[] = [];
+  const moveToBody: Map<IRootCurves, number> = new Map();
+  let madeCount: number = 0;
+  let hasGround: boolean = false;
 
   /** Follow a frame that nothing in the simulation carries. */
   function follow(
@@ -87,17 +90,18 @@ export function endsOfLoose(props: {
 
   /** Give the number of the body that stands for a finished movement. */
   function standFor(move: IRootCurves): number {
-    const same: ILed | undefined = led.find((one) => one.move === move);
-    if (same !== undefined) return same.body;
-    const body: number =
-      staging.bodies.length + led.filter((one) => one.body !== -1).length;
+    const same: number | undefined = moveToBody.get(move);
+    if (same !== undefined) return same;
+    const body: number = staging.bodies.length + madeCount++;
+    moveToBody.set(move, body);
     led.push({ body, link: 0, solid: null, material: null, move });
     return body;
   }
 
   /** Give the link that stands for the world. */
   function ground(): number {
-    if (!led.some((one) => one.body === -1))
+    if (!hasGround) {
+      hasGround = true;
       led.push({
         body: -1,
         link: GROUND,
@@ -108,6 +112,7 @@ export function endsOfLoose(props: {
           attitude: standCurve("attitude", [0, 0, 0, 1], interval),
         },
       });
+    }
     return GROUND;
   }
 

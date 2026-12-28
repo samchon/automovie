@@ -55,4 +55,34 @@ describe("What an author states about touches of loose things", (): void => {
     const [other] = read({ ...whole, b: { bodies: ["blade"], only: [{ body: "blade", part: "plainBody" }] }, law }, [1]);
     assert.deepEqual(other?.b, [{ body: 1, link: 0, loose: null }]);
   });
+
+  test("C106: contactsOfLoose skips interval lookup for non-relation and non-meeting statements", (): void => {
+    const instants = Array.from({ length: 24 }, (_, i) => momentAt(`m${i}`, i * 0.04));
+    withTimed({
+      ...TRIAL_SETTING, id: "skip-instants", end: atMoment("end"),
+      bodies: [placeBody("hand", PLAIN), placeBody("blade", RIDGED)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        ...instants,
+        { type: "meeting", id: "touch", during: spanOf(atMoment("begin"), atMoment("end")), ...whole, law: { type: "pass" } },
+      ],
+    }, (timed) => {
+      let fromReads: number = 0;
+      const instrumented = {
+        ...timed,
+        staging: {
+          ...timed.staging,
+          statements: timed.staging.statements.map((one) => new Proxy(one, {
+            get(target, prop, receiver) {
+              if (prop === "from" && target.statement.type === "instant") ++fromReads;
+              return Reflect.get(target, prop, receiver);
+            },
+          })),
+        },
+      };
+      const contacts = contactsOfLoose(instrumented, ({ body }) => body === 1);
+      assert.equal(contacts.length, 1);
+      assert.equal(fromReads, 0);
+    });
+  });
 });
