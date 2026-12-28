@@ -12,6 +12,6 @@ When a target lies beyond a chain's reach, extend the chain toward it and move t
 
 Keep the declared or base root unless contacts cannot bear the load. For each supported body, check whether its contacts can bear the load from weight, acceleration and turning of the mass. At rest the mass must lie over the contact area. It may move outside during a walk. Flight has no contact to test.
 
-Check every knot, each midpoint between knots and at least every 1/30 s. Check only the endpoints if the body and its supports stay at rest and neither load nor contacts change. A body fixed to a moving carrier can still accelerate. Report a miss as a finding and continue.
+Check every knot, each midpoint between knots and any further subdivisions derived from the motion and its tolerance, never from an output frame rate. Check only the endpoints if the body and its supports stay at rest and neither load nor contacts change. A body fixed to a moving carrier can still accelerate. Report a miss as a finding and continue.
 
 If contacts cannot bear the load, key the root at each contact change to place the mass over the support. Ease between keys and report any remaining miss. Add no margin in meters. A margin measured on one body does not hold for other sizes.

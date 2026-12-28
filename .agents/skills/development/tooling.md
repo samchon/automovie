@@ -14,4 +14,4 @@ Set `"types": ["*"]` in every tsconfig outside `website/`.
 
 Use only the editor, git, search tools, TypeScript and repository scripts for repository work, and run shell commands only in PowerShell. Keep repository scripts in TypeScript, including bulk edits.
 
-For profiling, judging HEAD, bisection and CI artifact comparisons, you may run an in-memory Node or TypeScript harness from standard input. Write no file.
+For judging HEAD, bisection and CI artifact comparisons, you may run an in-memory Node or TypeScript harness from standard input. Write no file.

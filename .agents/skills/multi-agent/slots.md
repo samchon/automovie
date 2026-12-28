@@ -15,7 +15,7 @@ The coordinator asks the supervisor to start an owner as soon as all four condit
 
 Assign work to an existing owner that holds the outcome or shares its cause, contract or files. If that owner is idle, the coordinator asks the supervisor to resume that owner when a slot is free.
 
-Never split an outcome or start an agent only to fill a slot.
+Never split an outcome, backfill automatically or start an agent only to fill a slot. Treat the cap as a ceiling and keep only independent ready work active.
 
 If the user orders another owner when all slots are taken, the supervisor asks which order holds.
 

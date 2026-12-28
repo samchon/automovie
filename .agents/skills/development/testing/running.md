@@ -2,11 +2,11 @@
 
 ## Type checking
 
-Reuse this checkout's single test ttsc watch for local package and test types. If absent, start `pnpm test:types:watch` at the root. Leave one-shot compiler checks and builds to CI except for `website/`, which the watch excludes.
+Reuse this checkout's single shared `pnpm tsc --watch` in `test/` for local package and test types, never `ttsc`. If absent, start `pnpm test:types:watch` at the root. Read lint diagnostics from CI. Leave one-shot compiler checks and builds to CI except for `website/`, which the watch excludes.
 
 Verify the checkout and log path. Read the active watch's output for a completed pass begun after the last relevant edit. It covers a commit only if no uncommitted change affects its files. Use CI for pushed heads.
 
-Check separately what the [test program](../../../../test/tsconfig.json) does not reach, such as CLI binaries, checkout tools and Markdown examples, and report what stays unchecked.
+Check separately what the [test program](../../../../test/tsconfig.json) does not reach, such as unimported package modules, CLI binaries, checkout tools and Markdown examples, and report what stays unchecked.
 
 ## Local runs
 

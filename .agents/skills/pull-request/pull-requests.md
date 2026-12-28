@@ -15,7 +15,7 @@ Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMEN
 Prepare and commit the next batch locally while workflows run. Push only when all conditions hold.
 
 - All remote head workflows except `website.yml` have finished with full logs available, unless the user orders immediate pushes of verified batches during earlier CI runs.
-- The latest completed test ttsc watch pass shows no errors in the range's code.
+- The latest completed test `tsc --watch` pass shows no errors in the range's code, and unimported package modules in the range have been checked.
 - Every commit in the range [resolves at HEAD](commits.md#check-before-committing).
 
 Push Markdown-only ranges immediately, skipping the first two conditions.
