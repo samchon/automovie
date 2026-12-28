@@ -216,7 +216,7 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
       // A thin printed layer on each outside face turns with its own panel.
       const ink = M.times(0.01, panel);
       const offset = M.times(0.5, M.plus(panel, ink));
-      const scale = ({ x, y }: Floor.IMark) => ({ x: M.times(x, width), y: M.times(y, width) });
+      const scale = ({ x, y }: FloorHazard.IMark) => ({ x: M.times(x, width), y: M.times(y, width) });
       const mark = {
         type: "extrusion",
         outer: warning.outline.map(scale),
