@@ -66,8 +66,8 @@ const APART: number = 0.02;
 const WIDER: number = 0.1;
 /** ESTIMATE: no neck gives up more than half of its depth over its breadth to the chin. */
 const FLATTEST: number = 0.5;
-/** A place is found to this distance of its section, in millimetres. */
-const LEVEL: number = 1e-6;
+/** Derived from 0.1 mm skin accuracy: a hundredth of it places each neck landmark section to a micrometre. */
+const LEVEL: number = 1e-3;
 const SEARCHES: number = 60;
 /** The trunk's front axis starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];

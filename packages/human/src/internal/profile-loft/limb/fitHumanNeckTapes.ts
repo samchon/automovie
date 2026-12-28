@@ -49,15 +49,14 @@ export function fitHumanNeckTapes<T extends ITrial>(
     const [girth, base]: readonly [number, number] = errorsOf(now);
     const whole: number = a * d - b * c;
     if (whole === 0 || a === 0) return result("singular");
-    const move = (one: number): number => Math.max(
-      -reach,
-      Math.min(reach, one),
-    );
-    const wider: number = move((a * base - c * girth) / whole);
+    const rawWider: number = (a * base - c * girth) / whole;
+    const pinned: boolean = now.end * rawWider > 0;
     // A base that can go no farther leaves its tape as it is, and the neck has its own beside it.
-    const size: number = move(
-      now.end * wider > 0 ? girth / a : (d * girth - b * base) / whole,
-    );
+    const rawSize: number = pinned ? girth / a : (d * girth - b * base) / whole;
+    const span: number = pinned ? Math.abs(rawSize) : Math.max(Math.abs(rawSize), Math.abs(rawWider));
+    const scale: number = span > reach ? reach / span : 1;
+    const size: number = rawSize * scale;
+    const wider: number = Math.max(-reach, Math.min(reach, rawWider * scale));
     const next: T = draw(
       Math.max(SHARE[0] * radius, Math.min(SHARE[1] * radius, now.size + size)),
       now.wide + wider,
