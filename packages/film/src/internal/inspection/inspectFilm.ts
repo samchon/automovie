@@ -194,10 +194,11 @@ export function inspectFilm(
         }
       : {}),
   };
+  const seenFindings: Set<string> = new Set();
   for (const instant of times)
-    samples.push(inspectSample(check, reader, instant, prepared));
+    samples.push(inspectSample(check, reader, instant, prepared, found, seenFindings));
   if (check.terminal) samples.push(inspectSample(check, reader,
-    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }, prepared));
+    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }, prepared, found, seenFindings));
   return publish<IAutoMovieCompilerFilm.IReport>(
     conclude<IAutoMovieCompilerFilm.IReport | null>(
       {

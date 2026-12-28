@@ -326,6 +326,29 @@ test("a question that has no answer is refused at its own field", (): void => {
   }
 });
 
+test("partial subject faults preserve valid subject spans alongside original errors and return null on total refusal", (): void => {
+  const mixedStill: ReturnType<typeof observe> = observe(post(0), { subjects: ["post", "cart"] });
+  assert.ok(!mixedStill.success);
+  assert.deepEqual(mixedStill.errors.map((error) => [error.severity, error.path]), [["error", "$input.subjects[1]"]]);
+  assert.ok(mixedStill.value !== null);
+  assert.equal(mixedStill.value.length, 1);
+  assert.equal(mixedStill.value[0]!.subject, "post");
+
+  const mixedMoving: ReturnType<typeof observe> = observe(post(0.5), { subjects: ["post", "cart"] });
+  assert.ok(!mixedMoving.success);
+  assert.deepEqual(mixedMoving.errors.map((error) => [error.severity, error.path]), [["error", "$input.subjects[1]"]]);
+  assert.deepEqual(mixedMoving.value, []);
+
+  const allMissing: ReturnType<typeof observe> = observe(post(0), { subjects: ["cart"] });
+  assert.ok(!allMissing.success);
+  assert.equal(allMissing.value, null);
+  assert.deepEqual(allMissing.errors.map((error) => error.path), ["$input.subjects[0]"]);
+
+  const badInterval: ReturnType<typeof observe> = observe(post(0), { interval: { start: 0, end: 1 } });
+  assert.ok(!badInterval.success);
+  assert.equal(badInterval.value, null);
+});
+
 test("multi-subject attention combines static-curve skipping and shared sampling across still, moving and cloth bodies", (): void => {
   const stillBody = post(0).bodies[0]!;
   const movingMotion = post(0.5);

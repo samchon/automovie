@@ -12,6 +12,8 @@ import { pixelSize } from "../camera/pixelSize";
 import { prepareAxialDepth } from "../camera/prepareAxialDepth";
 import { preparePicturePoint } from "../camera/preparePicturePoint";
 import { regionPoints } from "../camera/regionPoints";
+import type { IFindings } from "../diagnostics/IFindings";
+import { gather } from "../diagnostics/gather";
 import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
 import type { ICameraLinks } from "../staged/ICameraLinks";
@@ -34,7 +36,31 @@ export function inspectSample(
   reader: IShotReader,
   instant: Pick<IAutoMovieCompilerFilm.ISample, "filmSecond" | "productionSecond" | "origin">,
   prepared?: IPreparedInspectionContext,
+  found?: IFindings,
+  seenFindings?: Set<string>,
 ): IAutoMovieCompilerFilm.ISample {
+  const collectRead = <T>(
+    readResult: Parameters<typeof gather<T>>[1],
+  ): T | null => {
+    if (found === undefined) return readResult.value;
+    const local: IFindings = { errors: [], warnings: [] };
+    const value: T | null = gather(local, readResult);
+    for (const err of local.errors) {
+      const key: string = JSON.stringify([err.severity, err.kind, err.path, err.reason]);
+      if (seenFindings === undefined || !seenFindings.has(key)) {
+        seenFindings?.add(key);
+        found.errors.push(err);
+      }
+    }
+    for (const warn of local.warnings) {
+      const key: string = JSON.stringify([warn.severity, warn.kind, warn.path, warn.reason]);
+      if (seenFindings === undefined || !seenFindings.has(key)) {
+        seenFindings?.add(key);
+        found.warnings.push(warn);
+      }
+    }
+    return value;
+  };
   const { filmSecond, productionSecond, origin } = instant;
   const side: AutoMovieCompilerSide = origin.type === "terminal"
     ? "left"
@@ -60,16 +86,13 @@ export function inspectSample(
     check.check === "framing" ||
     check.check === "accuracy"
   ) {
-    const camResult: Pick<
-      ReturnType<IShotReader["camera"]>,
-      "value"
-    > =
+    const camResult =
       typeof reader.camera === "function"
         ? reader.camera(filmSecond, side)
         : reader.read(filmSecond, side);
-    if (!camResult.value) return sample;
-    const camView: Pick<IAutoMovieFilmView, "camera" | "projection"> =
-      camResult.value;
+    const camView: Pick<IAutoMovieFilmView, "camera" | "projection"> | null =
+      collectRead(camResult);
+    if (!camView) return sample;
     if (check.check === "exposure")
       return {
         ...sample,
@@ -140,8 +163,8 @@ export function inspectSample(
   }
 
   const result: ReturnType<typeof reader.read> = reader.read(filmSecond, side);
-  if (!result.value) return sample;
-  const view: IAutoMovieFilmView = result.value;
+  const view: IAutoMovieFilmView | null = collectRead(result);
+  if (!view) return sample;
   const bodies: IAutoMovieStagedSample = view.staged.sample;
   const points: IAutoMovieVector3[] | null = check.check === "clearance"
     ? [view.camera.position]

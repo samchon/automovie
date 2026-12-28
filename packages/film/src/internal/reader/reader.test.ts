@@ -9,6 +9,7 @@ import { test } from "vitest";
 
 import type { IBinding } from "../binding/IBinding";
 import type { filmQueries } from "../binding/filmQueries";
+import { sequenceOperations } from "../binding/sequenceOperations";
 import { exposure } from "../camera/exposure";
 import { placeCamera } from "../camera/placeCamera";
 import { projection } from "../camera/projection";
@@ -361,4 +362,66 @@ test("clock planning and presentation keep identical partial and absent layers a
   }
   assert.deepEqual(visits, ["right", "left"].flatMap((side) =>
     ["probe", "read"].flatMap((kind) => [`${kind}/a/2/${side}`, `${kind}/b/1/${side}`])));
+});
+
+test("retained ProductionReader preserves preparation findings across reused prepare, layout and events", (): void => {
+  const play = {
+    type: "play",
+    id: "a",
+    shot: { type: "reference", target: "shot", id: "s" },
+    trim: { type: "seconds", start: 0, duration: 1 },
+    playbackRate: 1,
+    transition: null,
+  } as const;
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film",
+    name: null,
+    type: "sequence",
+    rate: { numerator: 24, denominator: 1 },
+    entries: [play],
+  };
+  const source = { start: exactSeconds(0), end: exactSeconds(2), events: [] };
+  const edit = layoutEdit(sequence, new Map([["a", source]]));
+  assert.ok(edit.success);
+  const missingEvent = filmFinding(
+    "film.events",
+    "edit",
+    ["entries", 0, "requiredEvents", 0],
+    "cue-1",
+    "One visible shot event",
+    "The event is missing or ambiguous in this play.",
+    "Check this occurrence's trim and event id.",
+  );
+  const advice = {
+    ...missingEvent,
+    severity: "warning" as const,
+    reason: "Trim clamped to source end.",
+  };
+  const reader = new ProductionReader(
+    { edit: edit.value, sequence, bindings: new Map() },
+    new Map(),
+    [],
+    [],
+    [],
+    { errors: [missingEvent], warnings: [advice] },
+  );
+  assert.deepEqual(
+    reader.preparationFindings.errors.map(({ path }) => path),
+    [missingEvent.path],
+  );
+  assert.deepEqual(
+    reader.preparationFindings.warnings.map(({ reason }) => reason),
+    ["Trim clamped to source end."],
+  );
+  const ops = sequenceOperations(
+    {} as unknown as IAutoMovieCompilerRequest,
+    {} as unknown as ReturnType<typeof filmQueries>,
+  );
+  for (const res of [ops.prepare(reader), ops.layout(reader), ops.events(reader)] as const) {
+    assert.ok(res.success);
+    assert.deepEqual(
+      res.warnings?.map(({ severity, path }) => [severity, path]),
+      [["error", missingEvent.path], ["warning", advice.path]],
+    );
+  }
 });

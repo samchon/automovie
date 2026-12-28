@@ -163,7 +163,10 @@ export function prepareProduction(
     ): number => a.productionSecond - b.productionSecond,
   );
   return conclude<ProductionReader | null>(
-    new ProductionReader(bound, plays, events, continued, cuts),
+    new ProductionReader(bound, plays, events, continued, cuts, {
+      errors: [...found.errors],
+      warnings: [...found.warnings],
+    }),
     found,
   );
 }

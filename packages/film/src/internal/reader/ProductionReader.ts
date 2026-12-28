@@ -107,6 +107,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly events: readonly IAutoMovieCompilerFilm.IEvent[],
     public readonly continuity: readonly IAutoMovieProductionReader.IContinuity[] = [],
     public readonly cuts: readonly IAutoMovieFilmCutMeasure[] = [],
+    public readonly preparationFindings: IFindings = { errors: [], warnings: [] },
   ) {
     this.sequenceId = bound.edit.display.id;
     for (

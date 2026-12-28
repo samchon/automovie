@@ -265,3 +265,98 @@ test("Keep terminal camera sweeps on the same side as exact push placement", () 
   });
   assert.ok(counts[0]! <= 8 && counts[1]! <= 10);
 });
+
+test("inspectSample gathers usable-sample warnings and null-read error causes once", (): void => {
+  const motion = postMotion({ x: 0, y: 0, z: -4 }, ORIGIN);
+  const subjects: readonly IAutoMovieShotRegion[] = [
+    { id: "hero", hard: null, dead: null, frames: [{ type: "body", body: "post", frame: "base" }] },
+  ];
+  const staged = prepareTestScene(motion, { subjects, radius: 0.1 });
+  assert.ok(staged.success);
+  const shot = {
+    subjects,
+    clearance: { type: "refuse", radius: 0.1 },
+    focus: { type: "distance", metres: 4 },
+    placement: { type: "fixed" },
+  };
+  const instant = { filmSecond: 1, productionSecond: null, origin: { type: "start" as const } };
+  const sampleWarning = {
+    producer: "film.optics",
+    domain: "compiler" as const,
+    kind: "optics" as const,
+    severity: "warning" as const,
+    path: "$input.focus",
+    segments: ["focus"],
+    sources: [],
+    iterations: [],
+    value: -1,
+    expected: "Positive focus depth",
+    reason: "Focus clamped to near plane.",
+    fix: "Adjust focus.",
+  };
+  const readError = {
+    producer: "film.placement",
+    domain: "compiler" as const,
+    kind: "clearance" as const,
+    severity: "error" as const,
+    path: "$input.camera",
+    segments: ["camera"],
+    sources: [],
+    iterations: [],
+    value: 1,
+    expected: "A valid camera",
+    reason: "Camera placement unavailable at instant.",
+    fix: "Inspect camera keyframes.",
+  };
+  const found = { errors: [] as typeof readError[], warnings: [] as typeof sampleWarning[] };
+  const seen = new Set<string>();
+  const warningReader = {
+    binding: { shot },
+    inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]),
+    pushes: [],
+    pushAt: prepareCameraPush([]),
+    staged: staged.value,
+    read: () => ({
+      success: true as const,
+      value: {
+        camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } },
+        projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 10 },
+        staged: { motion, sample: staged.value.read(1) },
+        focus: 4,
+        lens: { focalLength: 50 },
+        settings: { circleOfConfusion: 0.03 },
+        pupilDiameter: 20,
+      },
+      warnings: [sampleWarning],
+    }),
+  };
+  for (let i: number = 0; i < 2; ++i) {
+    const ok = inspectSample(
+      { target: "hero", check: "visibility" } as unknown as Parameters<typeof inspectSample>[0],
+      warningReader as unknown as Parameters<typeof inspectSample>[1],
+      instant,
+      undefined,
+      found as unknown as Parameters<typeof inspectSample>[4],
+      seen,
+    );
+    assert.equal(ok.result, "passed");
+  }
+  assert.equal(found.warnings.length, 1);
+  assert.equal(found.warnings[0]!.reason, "Focus clamped to near plane.");
+
+  const failingReader = {
+    ...warningReader,
+    read: () => ({ success: false as const, value: null, errors: [readError] }),
+  };
+  const refused = inspectSample(
+    { target: "hero", check: "visibility" } as unknown as Parameters<typeof inspectSample>[0],
+    failingReader as unknown as Parameters<typeof inspectSample>[1],
+    instant,
+    undefined,
+    found as unknown as Parameters<typeof inspectSample>[4],
+    seen,
+  );
+  assert.equal(refused.result, "undecided");
+  assert.equal(found.errors.length, 1);
+  assert.equal(found.errors[0]!.reason, "Camera placement unavailable at instant.");
+});

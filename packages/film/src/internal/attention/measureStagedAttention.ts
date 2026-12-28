@@ -42,7 +42,10 @@ const PERIOD: number = 1 / 24;
  */
 export function measureStagedAttention(
   input: IAutoMovieCompilerFilm.IAttention,
-): IFilmResult<IAutoMovieCompilerFilm.IAttentionSpan[]> {
+): IFilmResult<
+  readonly IAutoMovieCompilerFilm.IAttentionSpan[],
+  readonly IAutoMovieCompilerFilm.IAttentionSpan[] | null
+> {
   const { motion, subjects, interval, holds = [], shortest = 1.5, relativeSpeed = 24 /
     1080 } = input;
   const { start, end } = interval;
@@ -318,6 +321,7 @@ export function measureStagedAttention(
   }
 
   // Phase 3: extract still spans and findings in exact subject order.
+  let answered: number = 0;
   for (const entry of entries) {
     if (entry.kind === "error") {
       pushSubjectFault(
@@ -331,6 +335,7 @@ export function measureStagedAttention(
     }
     const task: IAttentionSubjectTask = tasks[entry.taskIndex]!;
     let open: boolean = false;
+    const subjectSpans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
     for (const freeTask of task.freeTasks) {
       const { free, staticStill, speeds } = freeTask;
       let still: readonly IAutoMovieMotionInterval[];
@@ -351,14 +356,15 @@ export function measureStagedAttention(
         still[0]!.start > free.start ||
         still[0]!.end < free.end;
       for (const span of still) {
-        const whole: IAutoMovieStagedBound = volumeOf(
+        const whole: IAutoMovieStagedBound | undefined = volumeOf(
           task.number,
           span.start + (span.end - span.start) / 2,
           (reason): void => {
             task.failed = reason;
           },
-        )!;
-        spans.push({
+        );
+        if (!whole) continue;
+        subjectSpans.push({
           subject: task.subject,
           start: span.start,
           end: span.end,
@@ -390,9 +396,13 @@ export function measureStagedAttention(
         "Some part of this body moves, and without the masses nobody can tell whether the body as a whole does.",
         "State the mass of every link of its rig.",
       );
+    else {
+      ++answered;
+      spans.push(...subjectSpans);
+    }
   }
   return errors.length
-    ? { success: false, value: null, errors }
+    ? { success: false, value: answered > 0 ? spans : null, errors }
     : { success: true, value: spans };
 }
 

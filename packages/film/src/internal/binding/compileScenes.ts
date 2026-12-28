@@ -120,10 +120,23 @@ function compileScene(
     let cachedReport: Pick<IAutoMovieStagingReport, "statements"> | null | undefined;
     const readReport = (): Pick<IAutoMovieStagingReport, "statements"> | null => {
       if (cachedReport !== undefined) return cachedReport;
-      cachedReport =
-        typeof request.staging.report === "function"
-          ? (request.staging.report(asked).value ?? null)
-          : null;
+      if (typeof request.staging.report !== "function") {
+        cachedReport = null;
+        return cachedReport;
+      }
+      const reported = request.staging.report(asked);
+      for (const finding of [
+        ...(reported.success ? [] : reported.errors),
+        ...(reported.warnings ?? []),
+      ]) {
+        faults.push({
+          value: finding.value,
+          expected: finding.expected,
+          reason: finding.reason,
+          fix: finding.fix,
+        });
+      }
+      cachedReport = reported.value ?? null;
       return cachedReport;
     };
     return {
