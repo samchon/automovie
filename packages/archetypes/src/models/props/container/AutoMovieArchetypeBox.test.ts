@@ -19,6 +19,24 @@ const SIDES = [
 const BASE = { width: 0.44, height: 0.4, depth: 0.4, kg: 0.6 } as const;
 
 describe("AutoMovieArchetypeBox", (): void => {
+test("leaves clearance between the inner flap edges of a deep carton", () => {
+  const deep = { ...BASE, width: 0.16, depth: 0.5, board: 0.005 };
+  readObjects({
+    deep: AutoMovieArchetypeBox.part(deep),
+    short: AutoMovieArchetypeBox.part({ ...deep, minorReach: 0.06 }),
+    broad: AutoMovieArchetypeBox.part(BASE),
+  }, ({ site }) => {
+    for (const [id, gap] of [["deep", 0.01], ["short", 0.04], ["broad", 0.04]] as const)
+      for (const [side, sign] of SIDES)
+        near(site(id, `${side}FlapEdge`).at[0], sign * gap / 2, `${id} ${side}`);
+  });
+});
+
+test("refuses overlapping inner flaps without shortening a stated reach", () => {
+  const box = AutoMovieArchetypeBox.part({ ...BASE, width: 0.16, minorReach: 0.09 });
+  assert.throws(() => readObjects({ box }, ({ extent }) => extent("box")), /inner flaps/);
+});
+
 test("honors authored carton mass and refuses impossible board or negative mass", (): void => {
   readObjects(
     {

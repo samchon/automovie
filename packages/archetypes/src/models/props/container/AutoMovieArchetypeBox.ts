@@ -216,7 +216,10 @@ export namespace AutoMovieArchetypeBox {
     /** Thickness of the board, metres; that of {@link BUILD} when absent. */
     readonly board?: PartMeasure;
 
-    /** How far the side flaps reach over the top, metres; half the depth when absent. */
+    /**
+     * Reach of each inner flap in metres. By default each reaches half the depth or stops
+     * one board thickness short of the centre line, whichever comes first.
+     */
     readonly minorReach?: PartMeasure;
 
     /** Mounts the bar of {@link BUILD} on each side that has no handle of its own. */
