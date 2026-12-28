@@ -81,6 +81,7 @@ export function stagePartScene(
     attached: { relations: [], metadataById: new Map() },
   };
   const compiledByBody: Map<string, IAutoMovieGeometryPartCompiled> = new Map();
+  const rootLinkByBody: Map<string, string> = new Map();
   const warnings: IAutoMovieError[] = [];
   const stated = request.run<IAutoMovieStaging, string, null>(
     shown.rig.type === "reference" && shown.rig.target === "part-model"
@@ -92,7 +93,23 @@ export function stagePartScene(
       const told: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const known = new Map<string, IAutoMovieGeometryPartCompiled | null>();
       for (const { id, rig } of bodies) {
+        if (rig.type === "rig") {
+          const root: string | undefined = rootLinkOfRig(rig.links, rig.joints);
+          if (root !== undefined) rootLinkByBody.set(id, root);
+          continue;
+        }
+        if (rig.type === "reference" && rig.target === "rig") {
+          const member = context.member("rig", rig.id, rig.scope);
+          const root: string | undefined = rootLinkOfRig(
+            member?.field("links")?.value,
+            member?.field("joints")?.value,
+          );
+          if (root !== undefined) rootLinkByBody.set(id, root);
+          continue;
+        }
         if (rig.type !== "reference" || rig.target !== "part-model") continue;
+        // `partModelRig` always sets `entity: null`, so `modelTree` names the root link `"root"`.
+        rootLinkByBody.set(id, "root");
         const { id: model, scope } = rig;
         const key = scopedDeclarationKey(model, scope ?? []);
         const prior = known.get(key);
@@ -252,9 +269,7 @@ export function stagePartScene(
     barePose && placed.openings.length === 0 && (input.clearance === null || input.clearance === undefined)
       ? stated.value.bodies.map((body) => {
           if (body.id === target) return { body: target };
-          const rootLink: string | undefined =
-            compiledByBody.get(body.id)?.joints.root ??
-            (body.rig.type === "rig" ? body.rig.links[0]?.id : undefined);
+          const rootLink: string | undefined = rootLinkByBody.get(body.id);
           return {
             body: body.id,
             ...(rootLink !== undefined ? { links: [rootLink] } : {}),
@@ -313,6 +328,17 @@ export function stagePartScene(
       ...(warnings.length > 0 ? { warnings } : {}),
     };
   }
+}
+
+/** Resolve a rig's actual root link id (the link not referenced as any joint's child). */
+function rootLinkOfRig(
+  links: readonly { readonly id: string }[] | undefined,
+  joints: readonly { readonly child: string }[] | undefined,
+): string | undefined {
+  if (!links || links.length === 0) return undefined;
+  if (!joints || joints.length === 0) return links[0]!.id;
+  const children: Set<string> = new Set(joints.map(({ child }) => child));
+  return links.find(({ id }) => !children.has(id))?.id;
 }
 
 /** Records of the snapshot that the playback goes on to use. */
