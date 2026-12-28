@@ -155,11 +155,17 @@ export function prepareLayerGeometryUpdater(
         const nx: number = normArray[o]!;
         const ny: number = normArray[o + 1]!;
         const nz: number = normArray[o + 2]!;
-        const len: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
+        // Match Three's Vector3.normalize (multiply by 1 / (length || 1)).
+        const lenSq: number = nx * nx + ny * ny + nz * nz;
+        const len: number =
+          lenSq < Infinity
+            ? Math.sqrt(lenSq)
+            : AutoMovieGeometryMath.hypot(nx, ny, nz);
         if (len > 0) {
-          normArray[o] = nx / len;
-          normArray[o + 1] = ny / len;
-          normArray[o + 2] = nz / len;
+          const invLen: number = 1 / len;
+          normArray[o] = nx * invLen;
+          normArray[o + 1] = ny * invLen;
+          normArray[o + 2] = nz * invLen;
         }
       }
       if (!positionFullPending)

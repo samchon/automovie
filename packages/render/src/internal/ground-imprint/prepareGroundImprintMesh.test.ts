@@ -311,3 +311,64 @@ test("queues partial GPU update ranges for dirty ground imprint cells instead of
     material.dispose();
   }
 });
+
+test("coalesces overlapping normal halos of adjacent ground prints in the first pending batch", () => {
+  const material = new THREE.MeshBasicMaterial();
+  const bounds = { minX: 0, maxX: 16, minZ: 0, maxZ: 16 };
+  // Two prints on adjacent rows (z=7 and z=8 at x=6) whose +/-1 normal halos overlap on rows z=7 and z=8
+  // in the very first batch: overlapping halo rows must coalesce immediately into strictly disjoint rows.
+  const imprint: AutoMovieGeometryGroundImprint.IPrepared = {
+    prints: [
+      { contact: 0, time: 1, depth: 0.25 },
+      { contact: 1, time: 1, depth: 0.25 },
+    ],
+    affected: {
+      spacing: 1,
+      bounds: [
+        { minX: 6, maxX: 6, minZ: 7, maxZ: 7 },
+        { minX: 6, maxX: 6, minZ: 8, maxZ: 8 },
+      ],
+    },
+    sunk: () => () => 0,
+    at: (time) => ({
+      height: (x, z) => (time >= 1 && x === 6 && (z === 7 || z === 8) ? -0.25 : 0),
+    }),
+  };
+  const mesh = AutoMovieRenderGroundImprint.prepare({ imprint, material, spacing: 1, bounds });
+  try {
+    mesh.apply(0);
+    const position = mesh.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normal = mesh.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    position.onUploadCallback();
+    normal.onUploadCallback();
+    const beforePos = Float32Array.from(position.array);
+    const beforeNorm = Float32Array.from(normal.array);
+
+    mesh.apply(1);
+    // Ranges must be strictly disjoint and sorted even on the very first batch (no unmerged overlap).
+    for (const attr of [position, normal]) {
+      assert.ok(attr.updateRanges.length > 0);
+      for (let i: number = 1; i < attr.updateRanges.length; ++i) {
+        const prev = attr.updateRanges[i - 1]!;
+        const curr = attr.updateRanges[i]!;
+        assert.ok(prev.start + prev.count < curr.start, `unmerged or overlapping range ${i}`);
+      }
+    }
+    // 2 dirty position rows (z=7..8) and 6 raw halo rows coalesce into 4 disjoint normal rows (z=6..9).
+    assert.equal(position.updateRanges.length, 2);
+    assert.equal(normal.updateRanges.length, 4);
+    for (let i: number = 0; i < position.array.length; ++i) {
+      if (!Object.is(position.array[i], beforePos[i]))
+        assert.ok(position.updateRanges.some((r) => i >= r.start && i < r.start + r.count));
+      if (!Object.is(normal.array[i], beforeNorm[i]))
+        assert.ok(normal.updateRanges.some((r) => i >= r.start && i < r.start + r.count));
+    }
+    const reference = mesh.mesh.geometry.clone();
+    reference.computeVertexNormals();
+    assert.deepEqual(normal.array, reference.getAttribute("normal").array);
+    reference.dispose();
+  } finally {
+    mesh.dispose();
+    material.dispose();
+  }
+});

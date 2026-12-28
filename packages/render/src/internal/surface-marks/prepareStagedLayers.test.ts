@@ -18,6 +18,7 @@ import { readVertexDeformations } from "../vertex-deformation/readVertexDeformat
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
 import { advanceStampEpoch } from "./advanceStampEpoch";
 import { listPassingSolids } from "./listPassingSolids";
+import { mergeAttributeUpdateRanges } from "./mergeAttributeUpdateRanges";
 import { prepareLayerGeometryUpdater } from "./prepareLayerGeometryUpdater";
 import { prepareStagedLayers } from "./prepareStagedLayers";
 import { prepareStagedMarks } from "./prepareStagedMarks";
@@ -638,14 +639,22 @@ describe("the drawn matter over a link", (): void => {
     // Alternating edits on vertex 5 before upload must match computeVertexNormals bit-for-bit
     // and coalesce pending GPU ranges instead of growing linearly with edit count.
     for (const rounds of [8, 16]) {
+      const beforeNormal: Float32Array = Float32Array.from(normal.array);
       for (let r: number = 0; r < rounds; ++r) {
         positions[5 * 3] = r % 2 === 0 ? -2 * d : -d;
         updater.commit([5], false);
       }
       assert.equal(position.updateRanges.length, 1);
       assert.deepEqual(position.updateRanges[0], { start: 15, count: 3 });
-      assert.ok(normal.updateRanges.length <= 2);
+      assert.ok(normal.updateRanges.length >= 1 && normal.updateRanges.length <= 2);
       const partial: Float32Array = Float32Array.from(normal.array);
+      for (let i: number = 0; i < partial.length; ++i) {
+        if (!Object.is(partial[i], beforeNormal[i]))
+          assert.ok(
+            normal.updateRanges.some((r) => i >= r.start && i < r.start + r.count),
+            `uncovered changed normal[${i}]`,
+          );
+      }
       const reference = geometry.clone();
       reference.computeVertexNormals();
       const expected = reference.getAttribute("normal").array as Float32Array;
@@ -659,6 +668,40 @@ describe("the drawn matter over a link", (): void => {
       normal.onUploadCallback();
     }
 
+    // Reciprocal normalization parity counterexample: u = 2^-149, triangle (0,0,0), (0,0,1), (98,-147u,0).
+    // Direct division gives 1.5u -> 2u in binary32, whereas Three's Vector3.normalize (multiply by 1/98) gives u.
+    const u: number = Math.fround(1.401298464324817e-45);
+    const subnormalPositions = new Float32Array([
+      0, 0, 0,
+      0, 0, 1,
+      98, -146 * u, 0,
+      500, 0, 0,
+      501, 0, 0,
+      500, 1, 0,
+    ]);
+    const subnormalIndices = new Uint16Array([0, 1, 2, 3, 4, 5]);
+    const subnormalGeo = new THREE.BufferGeometry();
+    const subnormalPosAttr = new THREE.BufferAttribute(subnormalPositions, 3);
+    subnormalGeo.setAttribute("position", subnormalPosAttr);
+    subnormalGeo.setIndex(new THREE.BufferAttribute(subnormalIndices, 1));
+    const subnormalUpdater = prepareLayerGeometryUpdater(subnormalGeo, subnormalPosAttr, subnormalIndices, 6);
+    subnormalUpdater.commit([0, 1, 2, 3, 4, 5], true);
+    const subnormalNormAttr = subnormalGeo.getAttribute("normal") as THREE.BufferAttribute;
+    subnormalPosAttr.onUploadCallback();
+    subnormalNormAttr.onUploadCallback();
+    subnormalPositions[2 * 3 + 1] = -147 * u;
+    subnormalUpdater.commit([2], false);
+    const subnormalRef = subnormalGeo.clone();
+    subnormalRef.computeVertexNormals();
+    const subnormalExpected = subnormalRef.getAttribute("normal").array as Float32Array;
+    const subnormalActual = subnormalNormAttr.array as Float32Array;
+    for (let i: number = 0; i < subnormalActual.length; ++i)
+      assert.ok(
+        Object.is(subnormalActual[i], subnormalExpected[i]),
+        `subnormal[${i}] actual=${subnormalActual[i]} expected=${subnormalExpected[i]}`,
+      );
+    subnormalRef.dispose();
+
     // Epoch wrap guard: advancing from 0xffffffff resets both Uint32 arrays and restarts at 1.
     const bentStamp = Uint32Array.of(0xffffffff, 42);
     const triStamp = Uint32Array.of(0xffffffff, 7);
@@ -668,5 +711,44 @@ describe("the drawn matter over a link", (): void => {
     assert.equal(wrapped, 1);
     assert.deepEqual(Array.from(bentStamp), [0, 0]);
     assert.deepEqual(Array.from(triStamp), [0, 0]);
+  });
+
+  test("coalesces first-batch overlapping GPU ranges and appends disjoint rising ranges linearly", (): void => {
+    for (const count of [8, 16]) {
+      const attr = new THREE.BufferAttribute(new Float32Array(count * 30), 3);
+      let adds: number = 0;
+      let clears: number = 0;
+      const origAdd = attr.addUpdateRange.bind(attr);
+      const origClear = attr.clearUpdateRanges.bind(attr);
+      attr.addUpdateRange = (start: number, len: number): void => {
+        ++adds;
+        origAdd(start, len);
+      };
+      attr.clearUpdateRanges = (): void => {
+        ++clears;
+        origClear();
+      };
+      // First batch with overlapping ranges must merge immediately (zero duplicate halos).
+      mergeAttributeUpdateRanges(attr, [
+        { start: 0, count: 9 },
+        { start: 3, count: 9 },
+        { start: 6, count: 9 },
+      ]);
+      assert.deepEqual(attr.updateRanges, [{ start: 0, count: 15 }]);
+      assert.equal(adds, 1);
+      assert.equal(clears, 0);
+
+      // Repeating an already-contained range does zero work.
+      mergeAttributeUpdateRanges(attr, [{ start: 3, count: 6 }]);
+      assert.equal(adds, 1);
+      assert.equal(clears, 0);
+
+      // Appending N disjoint rising ranges does O(N) appends and zero clears/resorts.
+      for (let i: number = 1; i <= count; ++i)
+        mergeAttributeUpdateRanges(attr, [{ start: i * 24, count: 6 }]);
+      assert.equal(attr.updateRanges.length, count + 1);
+      assert.equal(adds, count + 1);
+      assert.equal(clears, 0);
+    }
   });
 });
