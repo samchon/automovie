@@ -16,7 +16,7 @@ Grip, support, times and carry are inputs; keeping the carried place while the t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `pickUp` with closing members (`closes`), `support: null`, `carry: null`, `stays: 0` and kept `stays`, and stated `stance` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `pickUp` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required support, grip and carry met. Broken: "a holder comes at the asked second, whether or not a member closes behind it, it carries the thing on and its begin is free" in `AutoMovieMotionCollaboration.test.ts`, which plays `pickUp` in its eight combinations of closing, carry and free begin, fails in CI job 161680065583 on `33a710d4480`. Repair: the failing combination in kinematics.
+`AutoMovieMotionHandling.test.ts` plays `pickUp` with closing members (`closes`), `support: null`, `carry: null`, `stays: 0` and kept `stays`, and stated `stance` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `pickUp` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required support, grip and carry met. Broken: "a holder comes at the asked second, whether or not a member closes behind it, it carries the thing on and its begin is free" in `AutoMovieMotionCollaboration.test.ts`, which plays `pickUp` in its eight combinations of closing, carry and free begin, fails in CI job 161700063547 on `b21a7ccde6f`. Repair: the failing combination in kinematics.
 
 - satisfied: false
 

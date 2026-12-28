@@ -14,7 +14,7 @@ Each step states its own beats, its own contact and the frames of the footfall b
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionRun.test.ts` reads the declaration: the beats in order, what bears the runner at each of them on whole feet and in a sprint, the stated seconds, the clear feet of a flight and the first lean, and "a sprint flies from pad to pad with both feet clear of the floor" plays `run`. Broken: no case plays `run` under a manner, and both plays of the sprint failed in CI job 161680065583 on `33a710d4480`.
+`AutoMovieMotionRun.test.ts` reads the declaration: the beats in order, what bears the runner at each of them on whole feet and in a sprint, the stated seconds, the clear feet of a flight and the first lean, and "a sprint flies from pad to pad with both feet clear of the floor" plays `run`. Broken: no case plays `run` under a manner, and both plays of the sprint failed in CI job 161700063547 on `b21a7ccde6f`.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ It appends the fixed closing beats of the action to the authored footfalls. The 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionRun.test.ts` reads the declaration of `runAndStop` for both first feet: the beats, the feet that bear at each of them, both whole feet at `stands`, and the second within which it stops, and "a run landing on the … foot stops on both feet" plays `runAndStop`. Broken: no case plays `runAndStop` under a manner, and four of the plays failed in CI job 161680065583 on `33a710d4480`: the landing on the left foot after 1 step and on the right foot after 1 and 3 steps without a ground, and on the right foot after 3 steps with one.
+`AutoMovieMotionRun.test.ts` reads the declaration of `runAndStop` for both first feet: the beats, the feet that bear at each of them, both whole feet at `stands`, and the second within which it stops, and "a run landing on the … foot stops on both feet" plays `runAndStop`. Broken: no case plays `runAndStop` under a manner, and four of the plays failed in CI job 161700063547 on `b21a7ccde6f`: the landing on the left foot after 1 step and on the right foot after 1 and 3 steps without a ground, and on the right foot after 3 steps with one.
 
 - satisfied: false
 

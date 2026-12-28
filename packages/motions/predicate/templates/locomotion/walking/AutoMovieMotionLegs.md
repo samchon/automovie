@@ -14,6 +14,6 @@ Footholds, leaving shares and the O(1) trunk waypoints are stated as sums of the
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionLegs.test.ts` plays `go` through the SDK on a walker with six legs: successive plants in the starting frame of the trunk, `sinks`, `near`, `lift`, two values of `duty`, the order of the feet and the continuity of the trunk across a pass. It reads from the declaration that every foot stands until its first swing or `leaves` and from its last pass until the end, that the trunk goes evenly and that a longer period moves every moment. Broken: "a manner draws the period of a legged gait, and a pass advances by its stride" in `AutoMovieMotionLocomotion.manner.test.ts` fails in CI job 161680065583 on `33a710d4480`.
+`AutoMovieMotionLegs.test.ts` plays `go` through the SDK on a walker with six legs: successive plants in the starting frame of the trunk, `sinks`, `near`, `lift`, two values of `duty`, the order of the feet and the continuity of the trunk across a pass. It reads from the declaration that every foot stands until its first swing or `leaves` and from its last pass until the end, that the trunk goes evenly and that a longer period moves every moment. Broken: "a manner draws the period of a legged gait, and a pass advances by its stride" in `AutoMovieMotionLocomotion.manner.test.ts` fails in CI job 161700063547 on `b21a7ccde6f`.
 
 - satisfied: false

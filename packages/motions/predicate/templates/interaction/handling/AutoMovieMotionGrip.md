@@ -14,6 +14,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/interaction/handling/AutoMovieMotionGrip.test.ts` checks both hands, `opposes`, `depth`, `spread`, `parts`, `digits`, `later`, `open` and `closed` shapes through the public SDK, and `src/internal/handling/grip.bar.test.ts` and `AutoMovieMotionGrip.ball.test.ts` passed with it in CI job 161680065583 on `33a710d4480`. No manner test plays `closes`.
+`src/templates/interaction/handling/AutoMovieMotionGrip.test.ts` checks both hands, `opposes`, `depth`, `spread`, `parts`, `digits`, `later`, `open` and `closed` shapes through the public SDK, and `src/internal/handling/grip.bar.test.ts` and `AutoMovieMotionGrip.ball.test.ts` passed with it in CI job 161700063547 on `b21a7ccde6f`. The case "a manner changes when one grip closes and keeps the selected finger shape on both hands" of `AutoMovieMotionGrip.test.ts` plays `closes` under a manner with two seeds and two table rows (`fafbd5cb5cc`) and passed in the owner's local run on `42342e3fe93` with the case added, which is not a CI run.
 
-- satisfied: false
+- satisfied: true

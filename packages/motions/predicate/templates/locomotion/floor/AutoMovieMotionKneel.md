@@ -16,7 +16,7 @@ The depths are authored data of the action chosen by `low`; nothing is solved fr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`, and both passed for it in CI job 161680065583 on `33a710d4480`. Every case states `ground`, and none reads what it changes, so the effect of `ground` is unobserved.
+`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`, and both passed for it in CI job 161700063547 on `b21a7ccde6f`. Every case states `ground`, and none reads what it changes, so the effect of `ground` is unobserved.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@ The beats are authored data of the action, and `internal/whole-body/kneelWays.ts
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionKneel.test.ts` reads from the declaration the order of the knees and feet on both knees and on the heels, the seconds of every beat, how a slower step moves the later ones, and the lean. `AutoMovieMotionKneel.bodies.test.ts` plays `kneel`. Broken: that case did not finish in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
+`AutoMovieMotionKneel.test.ts` reads from the declaration the order of the knees and feet on both knees and on the heels, the seconds of every beat, how a slower step moves the later ones, and the lean. `AutoMovieMotionKneel.bodies.test.ts` plays `kneel`. Broken: that case did not finish in CI job 161700063547 on `b21a7ccde6f`, and no passing run on the current revision is established.
 
 - satisfied: false

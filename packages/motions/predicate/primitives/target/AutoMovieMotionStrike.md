@@ -14,7 +14,7 @@ The turning place is declared as a shift of the target held at the contact momen
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, cancellation, `hold`, `approach`, and several bodies, and `AutoMovieMotionStrike.manner.test.ts` passes `strike` under a manner (`9dffc642a8a`). Broken: five cases of `AutoMovieMotionStrike.bodies.test.ts` fail in CI job 161680065583 on `33a710d4480`: a blow from a front foot 0 m and 0.4 m ahead, the kick of a horse, two speeds of one touch and something in between.
+`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, cancellation, `hold`, `approach`, and several bodies, and `AutoMovieMotionStrike.manner.test.ts` passes `strike` under a manner (`9dffc642a8a`). Broken: five cases of `AutoMovieMotionStrike.bodies.test.ts` fail in CI job 161700063547 on `b21a7ccde6f`: a blow from a front foot 0 m and 0.4 m ahead, the kick of a horse, two speeds of one touch and something in between.
 
 - satisfied: false
 

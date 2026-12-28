@@ -16,7 +16,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionReaction.test.ts` reads from the declaration that both feet stay and that the hips, the chest and the hand recover on one clock. `AutoMovieMotionReaction.bodies.test.ts` and `AutoMovieMotionReaction.manner.test.ts` play `give`. Broken: cases of the body file failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
+`AutoMovieMotionReaction.test.ts` reads from the declaration that both feet stay and that the hips, the chest and the hand recover on one clock. `AutoMovieMotionReaction.bodies.test.ts` and `AutoMovieMotionReaction.manner.test.ts` play `give`. Broken: cases of the body file failed in CI job 161700063547 on `b21a7ccde6f`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -36,7 +36,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionReaction.test.ts` reads from the declaration that the foot which left the ground catches each step. `AutoMovieMotionReaction.bodies.test.ts` plays `stagger`. Broken: cases of that file failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
+`AutoMovieMotionReaction.test.ts` reads from the declaration that the foot which left the ground catches each step. `AutoMovieMotionReaction.bodies.test.ts` plays `stagger`. Broken: cases of that file failed in CI job 161700063547 on `b21a7ccde6f`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -58,6 +58,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionReaction.test.ts` reads from the declaration which parts come to the ground in turn, onto the back and onto the front. `AutoMovieMotionReaction.bodies.test.ts` and `AutoMovieMotionReaction.contacts.test.ts` play `fall`. Broken: cases of both files failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
+`AutoMovieMotionReaction.test.ts` reads from the declaration which parts come to the ground in turn, onto the back and onto the front. `AutoMovieMotionReaction.bodies.test.ts` and `AutoMovieMotionReaction.contacts.test.ts` play `fall`. Broken: cases of both files failed in CI job 161700063547 on `b21a7ccde6f`, and no passing run on the current revision is established.
 
 - satisfied: false

@@ -16,7 +16,7 @@ The half-way place and the leaning are declared data of the action and the autho
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration that both feet bear throughout and the seat from the sitting on, and how far the chest is ahead of it. `AutoMovieMotionSeat.bodies.test.ts` plays `sit`. Broken: cases of that file failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
+`floorSupports.test.ts` reads from the declaration that both feet bear throughout and the seat from the sitting on, and how far the chest is ahead of it. `AutoMovieMotionSeat.bodies.test.ts` plays `sit`. Broken: cases of that file failed in CI job 161700063547 on `b21a7ccde6f`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@ The forward leans for gathering and for rising are the required inputs `gatherLe
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration that the seat bears until the body has gathered itself and both feet throughout, and how the stated seconds are shared. `AutoMovieMotionSeat.bodies.test.ts` plays `rise`. Broken: cases of that file failed in CI job 161680065583 on `33a710d4480`, and no passing run on the current revision is established.
+`floorSupports.test.ts` reads from the declaration that the seat bears until the body has gathered itself and both feet throughout, and how the stated seconds are shared. `AutoMovieMotionSeat.bodies.test.ts` plays `rise`. Broken: cases of that file failed in CI job 161700063547 on `b21a7ccde6f`, and no passing run on the current revision is established.
 
 - satisfied: false

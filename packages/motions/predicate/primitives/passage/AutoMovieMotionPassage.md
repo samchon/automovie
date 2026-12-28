@@ -54,7 +54,7 @@ The moment of the air pose is declared as a share `between` `leave` and `land`. 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met, and `AutoMovieMotionPassage.manner.test.ts` passes `jump` under a manner after `34ed4975e13`. Both files passed in CI job 161680065583 on `33a710d4480`. No case reads an effect of `named` or `joints` of a pose: the stated place of `named` is that of `root`, and the stated key of `joints` is the rest of its coordinate.
+`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met, and `AutoMovieMotionPassage.manner.test.ts` passes `jump` under a manner after `34ed4975e13`. Both files passed in CI job 161700063547 on `b21a7ccde6f`. No case reads an effect of `named` or `joints` of a pose: the stated place of `named` is that of `root`, and the stated key of `joints` is the rest of its coordinate.
 
 - satisfied: false
 
@@ -74,9 +74,9 @@ Each beat counts from the one before by name. The builder maps beats, contacts a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met. No case plays `course` under a manner.
+`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met. `AutoMovieMotionPassage.manner.test.ts` plays `course` under a manner with two seeds and two table rows (`fafbd5cb5cc`); that case, "a manner sets both the length and the lift of one course and leaves its neighbour alone", passed in the owner's local run on `42342e3fe93` with the case added, which is not a CI run.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.turn
 
