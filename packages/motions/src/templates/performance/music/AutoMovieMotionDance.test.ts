@@ -167,7 +167,44 @@ test.each([0, 8, 16])("a sway with %i passes resolves leg frames only for distin
   assert.equal(x.share, 0.05);
   // Three axes per pose and one shared spread. Only a repeated sway
   // needs the two poses on the opposite side.
-  assert.ok(reads <= (passes === 0 ? 10 : 16), JSON.stringify({ passes, reads }));
+  assert.equal(reads, passes === 0 ? 10 : 16);
+});
+
+test("sway reads opposite poses only for a crossing and skips the parts freed from support", () => {
+  for (const kind of ["still", "vertical", "far"] as const) {
+    const reads = { leg: 0, heel: 0, pads: 0 };
+    const body = {
+      id: "a",
+      names: {
+        get leftSole() { ++reads.leg; return "sole"; },
+        get rightHeel() { ++reads.heel; return "rightHeel"; },
+        get rightToePads() { ++reads.pads; return "rightToePads"; },
+      },
+    };
+    const dance = AutoMovieMotionDance.sway({
+      id: "sway", from: STAGE_START, body, opens: 0.5, seconds: 0.5, closes: 0.25,
+      ...(kind === "far" ? { passes: 0, aside: 0.06, ends: "far" as const }
+        : kind === "vertical" ? { passes: 8, sinks: 0.02 } : { passes: 0 }),
+      free: kind === "still" ? FEET : ["rightToePads"],
+    });
+    const way = findStatement(dance, "way");
+    assert.ok(way.type === "group");
+    assert.deepEqual(reads, { leg: kind === "still" ? 0 : kind === "far" ? 16 : 10, heel: kind === "still" ? 0 : 1, pads: 0 });
+    if (kind === "still") {
+      assert.deepEqual(way.statements, []);
+      continue;
+    }
+    const stands = findStatement(way, "stands");
+    assert.ok(stands.type === "group");
+    assert.deepEqual(readSupports(stands, "a").sites("contact"), ["leftHeel", "leftToePads", "rightHeel"]);
+    if (kind === "far") {
+      const root = findStatement(way, "closes", "way", "rootAt1");
+      assert.ok(root.type === "goal" && root.aim.type === "frame" && root.aim.in.type === "offset");
+      const x = root.aim.in.shift?.x;
+      assert.ok(x && typeof x === "object" && x.type === "length");
+      assert.deepEqual(x.share, { type: "sum", terms: [{ value: 0.06, factor: -1 }] });
+    }
+  }
 });
 
 test("the last rise keeps the stated trail until the return to standing", () => {

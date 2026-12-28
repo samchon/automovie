@@ -42,6 +42,18 @@ describe("Dancing under a manner", (): void => {
         const restY = played.frame(who, null, 0).position.y;
         const beat1 = secondOf(played, who, "beat1");
         const stood = secondOf(played, who, "stood");
+        const up = secondOf(played, who, "up1");
+        assertNear(secondOf(played, who, "still"), beat1 / 2, "the first half of the opening", 0.001);
+        assertNear(secondOf(played, who, "end"), stood, "the sway closes at rest", 0.001);
+        for (const second of [beat1, up]) {
+          const left = played.pose(who, second, "left");
+          const right = played.pose(who, second, "right");
+          assertNear(distanceOf(left(null).position, right(null).position), 0, "continuous sway", 0.001);
+          for (const foot of ["leftHeel", "rightHeel", "leftToePads", "rightToePads"]) {
+            const start = played.frame(who, foot, 0).position;
+            for (const pose of [left, right]) assertNear(distanceOf(pose(foot).position, start), 0, foot, 0.001);
+          }
+        }
         assert.ok(played.frame(who, null, beat1).position.x > restX + 0.01, `${who} sways left on beat1`);
         assert.ok(played.frame(who, null, beat1).position.y < restY - 0.005, `${who} sinks on beat1`);
         for (const side of ["left", "right"] as const) {

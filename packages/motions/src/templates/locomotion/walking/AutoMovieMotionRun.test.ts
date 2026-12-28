@@ -95,14 +95,17 @@ describe("Running and running to a stop", (): void => {
 
   test.each([8, 16])("each of %i strides supplies its timing and place once through the final stop", (count) => {
     for (const halt of [false, true]) {
-      const reads = { x: 0, z: 0, turn: 0, stands: 0 };
-      const step = (i: number) => ({
-        get x() { ++reads.x; return 0; },
-        get z() { ++reads.z; return i; },
-        get turn() { ++reads.turn; return i === count ? 20 : 0; },
-        get stands() { ++reads.stands; return i === count ? 0.5 : 0.25; },
-        flies: 0.125,
-      });
+      const reads = Array.from({ length: count }, () => ({ x: 0, z: 0, turn: 0, stands: 0 }));
+      const step = (i: number) => {
+        const row = reads[i - 1]!;
+        return {
+          get x() { ++row.x; return 0; },
+          get z() { ++row.z; return i; },
+          get turn() { ++row.turn; return i === count ? 20 : 0; },
+          get stands() { ++row.stands; return i === count ? 0.5 : 0.25; },
+          flies: 0.125,
+        };
+      };
       const props = { ...START, id: "runs", steps: [step(1), ...Array.from({ length: count - 1 }, (_, i) => step(i + 2))] as const };
       const act = halt ? AutoMovieMotionRun.runAndStop({ ...props, halt: HALT }) : AutoMovieMotionRun.run(props);
       const { beats, delay, sites } = readSupports(act, "a");
@@ -110,7 +113,27 @@ describe("Running and running to a stop", (): void => {
       assert.deepEqual(sites("land" + count), ["leftHeel", "leftToePads"]);
       const half = { type: "sum", terms: [{ value: 0.5, factor: 0.5 }] };
       assert.deepEqual([delay("mid" + (count - 1)), delay("leaves" + count)], [half, half]);
-      for (const value of Object.values(reads)) assert.ok(value <= count, JSON.stringify(reads));
+      for (const row of reads) assert.deepEqual(row, { x: 1, z: 1, turn: 1, stands: 1 });
+    }
+  });
+
+  test("only the displaced stride moves its midstance or stop in the starting frame", () => {
+    for (const changed of [1, 2, 3, 4]) {
+      const step = (i: number) => ({
+        x: changed === i ? 0.125 : 0, z: changed === i ? i + 0.25 : i,
+        turn: changed === i ? 15 : 0, stands: 0.25, flies: 0.125,
+      });
+      const run = runHelpers.parts({
+        ...FORM, body: "a", stood: STAGE_START, by: "scene", steps: [step(1), step(2), step(3), step(4)],
+      });
+      const beats = [...run.beats, ...run.halted(HALT).beats];
+      for (const [name, index] of [["mid1", 1], ["mid2", 2], ["mid3", 3], ["slows", 4], ["closes", 4], ["stands", 4]] as const) {
+        const root = beats.find((beat) => beat.name === name)?.root;
+        assert.ok(root && root.in.type === "offset", name);
+        assert.deepEqual(root.in.from, { type: "held", frame: { type: "body", body: "a" }, at: STAGE_START });
+        assert.deepEqual(root.in.shift, index === changed ? { x: 0.125, z: index + 0.25 } : { x: 0, z: index });
+        assert.equal(root.facing, index === changed ? 15 : 0);
+      }
     }
   });
 

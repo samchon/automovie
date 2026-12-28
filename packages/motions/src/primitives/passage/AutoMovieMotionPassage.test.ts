@@ -343,10 +343,10 @@ describe("A body that goes from place to place", (): void => {
           name: "arrives", arrives: 0.5, sets: null, turns: null, joints: [],
           root: null, named: [],
           free: [
-            measured("position", when, { type: "distance", from: origin, to: site }, zero, spread.distance),
+            { ...measured("position", when, { type: "distance", from: origin, to: site }, zero, spread.distance), required: true },
             measured("yaw", when, { type: "angle", a: origin, b: site, axisA: ahead, axisB: ahead, about: { x: 0, y: 1, z: 0 } }, zero, spread.angle),
-            measured("height", when, { type: "distance", from: onPart("panel", "bottom"), to: onPart("panel", "top") },
-              { least: 3.125, most: 3.125 }, spread.distance),
+            { ...measured("height", when, { type: "distance", from: onPart("panel", "bottom"), to: onPart("panel", "top") },
+              { least: 3.125, most: 3.125 }, spread.distance), required: true },
           ],
         }],
       })],
@@ -372,7 +372,25 @@ describe("A body that goes from place to place", (): void => {
         for (const { outcome } of row.answers) assert.equal(outcome.type, "met", JSON.stringify({ path, outcome }));
       }
     }
-    if (accepted) assert.deepEqual(result.errors, []);
+    const source = ["statements", 2, "statements", 3, "statements"];
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), accepted ? [] : [
+      ["missed", [...source, 0, "required"]], ["missed", [...source, 2, "required"]],
+    ]);
+    assert.deepEqual(result.warnings.map(({ kind, segments }) => [kind, segments]), accepted ? [] : [
+      ["missed", [...source, 1]],
+    ]);
+    if (!accepted) {
+      for (const [name, actual, finding] of [
+        ["position", shift, result.errors[0]], ["height", height - 3.125, result.errors[1]], ["yaw", angle, result.warnings[0]],
+      ] as const) {
+        const path = "check/way/" + name;
+        const answer = played.report.statements.find(({ statement }) => statement.path.join("/") === path)?.answers[0];
+        assert.ok(answer && answer.outcome.type === "nearest" && finding, JSON.stringify({ path, answer, finding }));
+        assert.ok(finding.reason.includes(path));
+        assert.equal(finding.value, answer.outcome.remains.value);
+        assertNear(answer.outcome.remains.value, actual, path, name === "yaw" ? 0.005 : 0.0001);
+      }
+    }
   });
 
   test("contacts before, after and beside the passes cover different intervals while a hanging tip waits for its pass", () => {
@@ -779,17 +797,37 @@ describe("A body that goes from place to place", (): void => {
   });
 
   test("steps reports the unreachable tip contact", (): void => {
+    const target = { x: 2, y: 0.6, z: 0.65 };
+    const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...target, y: 0.3 } });
     const missed = drawActs({
-      seconds: 1.5, bodies: [ground, placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
+      seconds: 1.5, bodies: [ground, placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), table,
+        placeReacher({ id: "other", length: 0.5, at: { ...ORIGIN, x: 2 } })],
       statements: [AutoMovieMotionPassage.steps({
         id: "farStep", from: STAGE_START, period: { least: 1, most: 1 }, count: 1, balanced: [], shift: null, beside: [], carrier: null,
         ends: [{
           id: "tip", phase: 0, limb: null, hangs: true,
           contacts: [{ a: spot(0, 3), b: onPart("arm", "tip"), from: 0.3, to: 0.6, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
         }],
+      }), AutoMovieMotionPassage.steps({
+        id: "nearStep", from: STAGE_START, period: { least: 1, most: 1 }, count: 1, balanced: [], shift: null, beside: [], carrier: null,
+        ends: [{
+          id: "tip", phase: 0, limb: null, hangs: true,
+          contacts: [{ a: onPart("table", "top"), b: onPart("other", "tip"), from: 0.8, to: 1,
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+        }],
       })],
     });
     assertMissed(missed, "m", "farStep/way/pass/tip0");
+    const { played } = missed;
+    const far = played.frame("arm", "tip", 0.45).position;
+    // The two 0.4 m links start at a fixed pivot 0.6 m above the floor.
+    assert.ok(distanceOf(far, { x: 0, y: 0, z: 3 }) >= AutoMovieGeometryMath.hypot(3, 0.6) - 0.8);
+    assert.ok(missed.errors.some(({ kind, reason }) => kind === "missed" && reason.includes("farStep/way/pass/tip0")));
+    for (const side of ["left", "right"] as const) {
+      assertNear(distanceOf(played.frame("other", "tip", 0.9, side).position, target), 0, "independent contact", 0.001);
+      assert.ok(played.frame("other", "tip", 0, side).position.z > target.z + 0.1);
+    }
+    assert.deepEqual([...missed.errors, ...missed.warnings].filter(({ reason }) => reason.includes("nearStep")), []);
   });
 
   test("repeat covers part symmetries and named frames of a position", (): void => {
