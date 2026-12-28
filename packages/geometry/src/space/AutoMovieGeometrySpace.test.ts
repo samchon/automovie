@@ -85,6 +85,14 @@ describe("AutoMovieGeometrySpace", (): void => {
 
     const pieces = AutoMovieGeometrySpace.footprintConvexPieces(preparedSurf.footprint);
     assert.ok(pieces.length >= 4);
+    let area = 0;
+    for (const piece of pieces)
+      area += Math.abs(piece.reduce((sum, a, i) => {
+        const b = piece[(i + 1) % piece.length]!;
+        return sum + a.x * b.z - a.z * b.x;
+      }, 0)) / 2;
+    assert.equal(area, 10 * 10 - 4 * 4);
+
     const pt = AutoMovieGeometrySpace.footprintInteriorPoint(preparedSurf.footprint);
     assert.ok(pt !== null && contains(pt.x, pt.z));
   });

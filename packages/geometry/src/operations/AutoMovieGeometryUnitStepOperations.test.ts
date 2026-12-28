@@ -24,6 +24,9 @@ describe("AutoMovieGeometryUnitStepOperations", () => {
       expect(U.smoothstepBetween(-3, 5, 8 * u - 3)).toBe(share);
       expect(U.smoothstepBetween(5, -3, 5 - 8 * u)).toBe(share);
     }
+    expect(U.smoothstepBetween(-3, 5, -1)).toBe(0.15625);
+    expect(U.smoothstepBetween(5, -3, 3)).toBe(0.15625);
+
     for (const u of [0.125, 0.25, 0.75, 0.875])
       expect(U.smootherstepClamped(u)).toBeCloseTo(U.smootherstep(u), 15);
     // Beside the end the step stays within its bounds.

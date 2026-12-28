@@ -78,6 +78,15 @@ describe("AutoMovieGeometrySparseQuadratic", (): void => {
       assert.ok(second.success);
       assert.ok(Math.abs(second.value.x[0]! - 2 * scale) <= 1e-6 * scale);
       assert.ok(Math.abs(second.value.x[1]! - 1 * scale) <= 1e-6 * scale);
+
+      // Changing just the active bound must move the optimum.
+      const moved = solver.solve({
+        hessian, linear: [-2 * scale, -6 * scale], constraints,
+        lower: [3 * scale, scale], upper: [3 * scale, Infinity],
+      });
+      assert.ok(moved.success);
+      assert.ok(Math.abs(moved.value.x[0]! - scale) <= 1e-6 * scale);
+      assert.ok(Math.abs(moved.value.x[1]! - 2 * scale) <= 1e-6 * scale);
     }
 
     // Refuses infeasible bounds (lower > upper and NaN).

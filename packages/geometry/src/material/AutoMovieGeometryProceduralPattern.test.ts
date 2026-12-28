@@ -63,6 +63,18 @@ describe("AutoMovieGeometryProceduralPattern", (): void => {
       );
     }
 
+    // Stretching along X multiplies only the transverse frequencies.
+    const sample = (ratio: number, y: number, z: number): number =>
+      AutoMovieGeometryMaterial.proceduralPattern({
+        pattern: AutoMovieGeometryProceduralPattern.fractal({
+          ...BASE_FRACTAL, stretch: { axis: { x: 1, y: 0, z: 0 }, ratio },
+        }),
+        seed: 11, scale: 1,
+      }, [0.2, y, z]);
+    const value = sample(8, -0.03, 0.07);
+    assert.equal(value, sample(1, -0.24, 0.56));
+    assert.notEqual(value, sample(1, -0.03, 0.07));
+
     for (const axis of AXES) {
       for (const ratio of [1, 8, 50]) {
         const stretched: IAutoMovieProceduralPattern =

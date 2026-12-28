@@ -204,6 +204,26 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       for (const ch of irr) assert.ok(Math.abs(ch - Math.PI) < 0.05, `${ch} vs pi`);
     }
 
+    // The cube integrates the first moments of 1 + z by symmetry, up to
+    // Float32 radiance storage and the spherical basis constants.
+    const faces = cubeFaces(false);
+    for (const { forward, right, up, radiance } of faces)
+      for (let j = 0; j < size; ++j)
+        for (let i = 0; i < size; ++i) {
+          const u = (2 * i + 1) / size - 1;
+          const v = (2 * j + 1) / size - 1;
+          const z = (forward.z + u * right.z + v * up.z) / Math.hypot(1, u, v);
+          const offset = 4 * (j * size + i);
+          radiance.fill(1 + z, offset, offset + 3);
+        }
+    const gradient = AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({ size, faces });
+    for (const z of [-1, 1]) {
+      const light = AutoMovieGeometryFilmShading.autoMovieIrradianceOf(gradient, { x: 0, y: 0, z });
+      for (const channel of light) assert.ok(Math.abs(channel - Math.PI * (1 + 2 * z / 3)) < 1e-5);
+    }
+    const quarter = Math.PI / 4;
+    assert.ok(Math.abs(AutoMovieGeometryFilmShading.autoMovieSliceVisibility(0, 1, -quarter, quarter) - 0.5) < 1e-12);
+
     const insideProbe = AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
       size,
       faces: cubeFaces(true),
