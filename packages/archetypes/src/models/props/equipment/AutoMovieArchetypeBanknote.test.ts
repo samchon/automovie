@@ -1,10 +1,9 @@
-import { BANKNOTE } from "../../../internal/handheld-accessories/BANKNOTE";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
-import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { BANKNOTE } from "../../../internal/handheld-accessories/BANKNOTE";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBanknote } from "./AutoMovieArchetypeBanknote";
 
 /**
@@ -13,22 +12,40 @@ import { AutoMovieArchetypeBanknote } from "./AutoMovieArchetypeBanknote";
  */
 describe("AutoMovieArchetypeBanknote", (): void => {
   test("lays a US note flat and centred: 156 mm along X, 66.3 mm along Z, 0.11 mm thick, 1 g", (): void => {
-    const { reader, model: note } = prepareStationery(AutoMovieArchetypeBanknote.create({ }));
-    for (const [axis, low, high] of [
-      ["x", -0.078, 0.078],
-      ["y", 0, 0.00011],
-      ["z", -0.03315, 0.03315],
-    ] satisfies ["x" | "y" | "z", number, number][]) {
-      const extent = archetypeExtent(reader, axis);
-      assert.ok(Math.abs(extent.low - low) <= 1e-12 && Math.abs(extent.high - high) <= 1e-12, axis);
+    const fixture = openPartFixture({ note: AutoMovieArchetypeBanknote.part({}) });
+    try {
+      const extent = fixture.extent("note");
+      for (const [axis, low, high] of [
+        ["x", -0.078, 0.078],
+        ["y", 0, 0.00011],
+        ["z", -0.03315, 0.03315],
+      ] satisfies ["x" | "y" | "z", number, number][]) {
+        assert.ok(
+          Math.abs(extent.min[axis] - low) <= 1e-12 &&
+            Math.abs(extent.max[axis] - high) <= 1e-12,
+          axis,
+        );
+      }
+      assert.equal(fixture.weigh("note").mass, BANKNOTE.mass);
+    } finally {
+      fixture.close();
     }
-    assert.equal(note.properties?.mass, BANKNOTE.mass);
   });
 
-  test("stacks one note's base on another's top face under its scene id", (): void => {
-    const { reader, model: note } = prepareStationery(AutoMovieArchetypeBanknote.create({ id: "note" }));
-    assert.equal(note.id, "note");
-    assert.ok(Math.abs(stationerySite(note, "top").frame.translation.y - archetypeExtent(reader, "y").high) <= 1e-12);
-    assert.equal(stationerySite(note, "rest").frame.translation.y, 0);
+  test("stacks one note's base on another's top face under its model id", (): void => {
+    const fixture = openPartFixture({ note: AutoMovieArchetypeBanknote.part({}) });
+    try {
+      const ref = { type: "reference", target: "part-model", id: "note" } as const;
+      const affordances = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "affordances" }),
+      );
+      const top = affordances.find((a) => a.id === "top");
+      const rest = affordances.find((a) => a.id === "rest");
+      assert.ok(top !== undefined && rest !== undefined);
+      assert.ok(Math.abs(top.frame.translation.y - fixture.extent("note").max.y) <= 1e-12);
+      assert.equal(rest.frame.translation.y, 0);
+    } finally {
+      fixture.close();
+    }
   });
 });

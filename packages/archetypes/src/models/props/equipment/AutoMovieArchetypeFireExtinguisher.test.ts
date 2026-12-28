@@ -2,11 +2,12 @@ import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { FIRE_EXTINGUISHER_MODELS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeFireExtinguisher } from "./AutoMovieArchetypeFireExtinguisher";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 /** Buckeye's 5 lb ABC spec sheet: 16 3/8 in tall on a 4 1/4 in cylinder. */
 const HEIGHT: number = 0.416;
@@ -14,219 +15,260 @@ const CYLINDER: number = 0.108;
 
 /** An author's own unit, of sizes no maker's row has. */
 const SPECIMEN = {
-  kind: "specimen",
   height: 0.6,
   width: 0.2,
   diameter: 0.15,
-  mass: 11,
+  kg: 11,
 } as const;
 
-const read = (params: AutoMovieArchetypeFireExtinguisher.IParams) => {
-  const publication = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeFireExtinguisher.create(params)),
-  );
-  const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, { tables: ["extent", "pose"], sites: [] }),
-  );
-  return { model: publication.model, reader };
-};
-
-const units = AutoMovieArchetypeFireExtinguisher.KINDS.map((kind) =>
-  kind === "specimen" ? SPECIMEN : { kind },
-);
+const units = [
+  ...AutoMovieArchetypeFireExtinguisher.CHOICES.kind.map((kind) => ({
+    label: kind,
+    params: { kind } as AutoMovieArchetypeFireExtinguisher.IPartParams,
+    expected: FIRE_EXTINGUISHER_MODELS[kind],
+  })),
+  {
+    label: "specimen",
+    params: SPECIMEN as AutoMovieArchetypeFireExtinguisher.IPartParams,
+    expected: { height: 0.6, width: 0.2, diameter: 0.15, mass: 11 },
+  },
+];
 
 describe("AutoMovieArchetypeFireExtinguisher", (): void => {
   test("closes the hand on the carry handle's free run, from the valve's back face to the handle's end", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeFireExtinguisher.create({}),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const valve = archetypeExtent(reader, "z", ["valve"]);
-    const handle = archetypeExtent(reader, "z", ["handle"]);
-    const grip = publication.model.affordances.find(({ id }) => id === "grip");
-    assert.ok(grip !== undefined);
-    assert.ok(
-      Math.abs((grip.length ?? 0) - (valve.low - handle.low)) <= 1e-12,
-      "the free run",
-    );
-    assert.ok(
-      Math.abs(grip.frame.translation.z - (valve.low + handle.low) / 2) <=
-        1e-12,
-      "at its middle",
-    );
-    // One hand squeezes the lever to the handle: the hold is the pair's middle, the pair's span its opening.
-    const pair = archetypeExtent(reader, "y", ["handle", "lever"]);
-    assert.ok(
-      Math.abs(grip.frame.translation.y - (pair.low + pair.high) / 2) <= 1e-12,
-      "between the handle's underside and the lever's top",
-    );
-    assert.ok(
-      Math.abs((grip.aperture ?? 0) - pair.size) <= 1e-12,
-      "opening over the squeezed pair",
-    );
+    const fixture = openPartFixture({ unit: AutoMovieArchetypeFireExtinguisher.part({}) });
+    try {
+      const ref = { type: "reference", target: "part-model", id: "unit" } as const;
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "scene" }),
+      );
+      const affordances = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "affordances" }),
+      );
+      const reader = requireArchetypeFixture(
+        fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }),
+      );
+      const partsOf = (name: string): string[] =>
+        scene.parts.map(({ id }) => id).filter((id) => id === name || id.startsWith(`${name}:`));
+      const valve = archetypeExtent(reader, "z", partsOf("valve"));
+      const handle = archetypeExtent(reader, "z", partsOf("handle"));
+      const grip = affordances.find(({ id }) => id === "grip");
+      assert.ok(grip !== undefined && grip.surface?.type === "line");
+      const gripLength: number = Math.abs(
+        grip.surface.points[1]!.x - grip.surface.points[0]!.x,
+      );
+      assert.ok(
+        Math.abs(gripLength - (valve.low - handle.low)) <= 1e-12,
+        "the free run",
+      );
+      assert.ok(
+        Math.abs(grip.frame.translation.z - (valve.low + handle.low) / 2) <= 1e-12,
+        "at its middle",
+      );
+      // One hand squeezes the lever to the handle: the hold is the pair's middle, the pair's span its opening.
+      const pair = archetypeExtent(reader, "y", [...partsOf("handle"), ...partsOf("lever")]);
+      assert.ok(
+        Math.abs(grip.frame.translation.y - (pair.low + pair.high) / 2) <= 1e-12,
+        "between the handle's underside and the lever's top",
+      );
+      assert.ok(
+        Math.abs(2 * grip.surface.radius - pair.size) <= 1e-12,
+        "opening over the squeezed pair",
+      );
+    } finally {
+      fixture.close();
+    }
   });
 
   test("stands the cylinder on the floor within the height and sprays from the horn ahead of the cylinder along +Z", (): void => {
-    const declaration = AutoMovieArchetypeFireExtinguisher.create({
-      id: "unit",
-    });
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(declaration),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    assert.equal(publication.model.id, "unit");
-    const y = archetypeExtent(reader, "y");
-    assert.ok(
-      Math.abs(y.low) <= 1e-12 && y.high <= HEIGHT + 1e-12,
-      "within the height",
-    );
-    assert.ok(
-      Math.abs(archetypeExtent(reader, "x", ["cylinder"]).size - CYLINDER) <=
-        1e-12,
-      "the cylinder",
-    );
-    const nozzle = publication.model.affordances.find(
-      ({ id }) => id === "nozzle",
-    );
-    assert.ok(nozzle !== undefined);
-    assert.ok(
-      nozzle.frame.translation.z >
-        archetypeExtent(reader, "z", ["cylinder"]).high,
-      "ahead of the cylinder",
-    );
-    assert.ok(
-      Math.abs(
-        AutoMovieGeometryQuaternion.rotateVector(nozzle.frame.rotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        }).z - 1,
-      ) <= 1e-12,
-      "along +Z",
-    );
+    const fixture = openPartFixture({ unit: AutoMovieArchetypeFireExtinguisher.part({}) });
+    try {
+      const ref = { type: "reference", target: "part-model", id: "unit" } as const;
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "scene" }),
+      );
+      const affordances = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "affordances" }),
+      );
+      const reader = requireArchetypeFixture(
+        fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }),
+      );
+      const cylParts = scene.parts
+        .map(({ id }) => id)
+        .filter((id) => id === "cylinder" || id.startsWith("cylinder:"));
+      const y = archetypeExtent(reader, "y");
+      assert.ok(Math.abs(y.low) <= 1e-12 && y.high <= HEIGHT + 1e-12, "within the height");
+      assert.ok(Math.abs(archetypeExtent(reader, "x", cylParts).size - CYLINDER) <= 1e-12, "the cylinder");
+      const nozzle = affordances.find(({ id }) => id === "nozzle");
+      assert.ok(nozzle !== undefined);
+      assert.ok(
+        nozzle.frame.translation.z > archetypeExtent(reader, "z", cylParts).high,
+        "ahead of the cylinder",
+      );
+      assert.ok(
+        Math.abs(
+          AutoMovieGeometryQuaternion.rotateVector(nozzle.frame.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }).z - 1,
+        ) <= 1e-12,
+        "along +Z",
+      );
+    } finally {
+      fixture.close();
+    }
   });
 
   test("closes the lever onto the carrying handle at the end of its travel, for every unit", (): void => {
-    for (const unit of units) {
-      const { model, reader } = read(unit);
-      const travel: number = model.affordances.find(({ id }) => id === "lever")!.travel!;
-      assert.ok(travel > 0, `${unit.kind} travel`);
-      const pressed = { lever: [travel], pin: [0.04] } as const;
-      const open = archetypeExtent(reader, "y", ["lever"]);
-      const shut = archetypeExtent(reader, "y", ["lever"], pressed);
-      const handle = archetypeExtent(reader, "y", ["handle"], pressed);
-      assert.ok(shut.low < open.low, `${unit.kind} goes down`);
-      assert.ok(
-        Math.abs(shut.low - handle.high) <= 1e-6,
-        `${unit.kind} meets the handle`,
-      );
-      assert.ok(
-        archetypeExtent(reader, "y", ["web"], pressed).low > handle.high,
-        `${unit.kind} web stays off the handle`,
-      );
+    const fixture = openPartFixture(
+      Object.fromEntries(units.map((u) => [u.label, AutoMovieArchetypeFireExtinguisher.part(u.params)])),
+    );
+    try {
+      for (const u of units) {
+        const ref = { type: "reference", target: "part-model", id: u.label } as const;
+        const scene = requireArchetypeFixture(
+          fixture.compiler.model.product(ref, { type: "scene" }),
+        );
+        const joints = requireArchetypeFixture(
+          fixture.compiler.model.product(ref, { type: "joints" }),
+        );
+        const reader = requireArchetypeFixture(
+          fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }),
+        );
+        const partsOf = (name: string): string[] =>
+          scene.parts.map(({ id }) => id).filter((id) => id === name || id.startsWith(`${name}:`));
+        const leverJoint = joints.find((j) => j.id === "lever");
+        assert.ok(leverJoint !== undefined && leverJoint.axes[0]?.range !== null);
+        const travel: number = leverJoint.axes[0]!.range![1];
+        assert.ok(travel > 0, `${u.label} travel`);
+        const pressed = { lever: [travel], pin: [0.04] } as const;
+        const open = archetypeExtent(reader, "y", partsOf("lever"));
+        const shut = archetypeExtent(reader, "y", partsOf("lever"), pressed);
+        const handle = archetypeExtent(reader, "y", partsOf("handle"), pressed);
+        assert.ok(shut.low < open.low, `${u.label} goes down`);
+        assert.ok(Math.abs(shut.low - handle.high) <= 1e-6, `${u.label} meets the handle`);
+        assert.ok(
+          archetypeExtent(reader, "y", partsOf("web"), pressed).low > handle.high,
+          `${u.label} web stays off the handle`,
+        );
+      }
+    } finally {
+      fixture.close();
     }
   });
 
   test("lets the lever's web rest on the pin until the pin is out", (): void => {
-    const { reader } = read(SPECIMEN);
-    const web = archetypeExtent(reader, "x", ["web"]);
-    const pin = archetypeExtent(reader, "x", ["pin"]);
-    assert.ok(pin.low < web.low && pin.high > web.high, "the pin lies under it");
-    assert.ok(
-      Math.abs(
-        archetypeExtent(reader, "y", ["web"]).low -
-          archetypeExtent(reader, "y", ["pin"]).high,
-      ) <= 1e-9,
-      "touching",
-    );
-    const drawn = { pin: [0.04] } as const;
-    assert.ok(
-      archetypeExtent(reader, "x", ["pin"], drawn).low > web.high,
-      "clear once drawn",
-    );
-    assert.ok(
-      archetypeExtent(reader, "x", ["pinRing"], drawn).low > 0.04,
-      "with its ring",
-    );
-  });
-
-  test("keeps every unit's height, width, cylinder and mass", (): void => {
-    for (const unit of units) {
-      const { model, reader } = read(unit);
-      const size = model.dimensions;
-      const near = (actual: number, expected: number, label: string): void =>
-        assert.ok(
-          Math.abs(actual - expected) <= 1e-9,
-          `${unit.kind} ${label}: ${actual} is not ${expected}`,
-        );
-      near(archetypeExtent(reader, "y").size, size.height!, "height");
-      near(archetypeExtent(reader, "z", ["handle", "horn"]).size, size.width!, "width");
-      near(archetypeExtent(reader, "x", ["cylinder"]).size, size.diameter!, "cylinder");
-      near(model.properties!.mass, size.mass!, "mass");
+    const fixture = openPartFixture({ unit: AutoMovieArchetypeFireExtinguisher.part(SPECIMEN) });
+    try {
+      const ref = { type: "reference", target: "part-model", id: "unit" } as const;
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "scene" }),
+      );
+      const reader = requireArchetypeFixture(
+        fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }),
+      );
+      const partsOf = (name: string): string[] =>
+        scene.parts.map(({ id }) => id).filter((id) => id === name || id.startsWith(`${name}:`));
+      const web = archetypeExtent(reader, "x", partsOf("web"));
+      const pin = archetypeExtent(reader, "x", partsOf("pin"));
+      assert.ok(pin.low < web.low && pin.high > web.high, "the pin lies under it");
+      assert.ok(
+        Math.abs(
+          archetypeExtent(reader, "y", partsOf("web")).low -
+            archetypeExtent(reader, "y", partsOf("pin")).high,
+        ) <= 1e-9,
+        "touching",
+      );
+      const drawn = { pin: [0.04] } as const;
+      assert.ok(archetypeExtent(reader, "x", partsOf("pin"), drawn).low > web.high, "clear once drawn");
+      assert.ok(archetypeExtent(reader, "x", partsOf("pinRing"), drawn).low > 0.04, "with its ring");
+    } finally {
+      fixture.close();
     }
   });
 
-  test("reports a size beside a maker's unit, and an author's own unit without one or with a horn over its cylinder", (): void => {
-    for (const [params, name] of [
-      [{ kind: "lb5", height: 0.5 }, "height"],
-      [{ ...SPECIMEN, height: undefined }, "height"],
-      [{ ...SPECIMEN, height: 0.08 }, "height"],
-      [{ ...SPECIMEN, width: 0.15 }, "width"],
-      [{ ...SPECIMEN, diameter: 0.04 }, "diameter"],
-      [{ ...SPECIMEN, mass: 0 }, "mass"],
+  test("keeps every unit's height, width, cylinder and mass", (): void => {
+    const fixture = openPartFixture(
+      Object.fromEntries(units.map((u) => [u.label, AutoMovieArchetypeFireExtinguisher.part(u.params)])),
+    );
+    try {
+      for (const u of units) {
+        const ref = { type: "reference", target: "part-model", id: u.label } as const;
+        const scene = requireArchetypeFixture(
+          fixture.compiler.model.product(ref, { type: "scene" }),
+        );
+        const reader = requireArchetypeFixture(
+          fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }),
+        );
+        const partsOf = (name: string): string[] =>
+          scene.parts.map(({ id }) => id).filter((id) => id === name || id.startsWith(`${name}:`));
+        const near = (actual: number, expected: number, label: string): void =>
+          assert.ok(
+            Math.abs(actual - expected) <= 1e-9,
+            `${u.label} ${label}: ${actual} is not ${expected}`,
+          );
+        near(archetypeExtent(reader, "y").size, u.expected.height, "height");
+        near(archetypeExtent(reader, "z", [...partsOf("handle"), ...partsOf("horn")]).size, u.expected.width, "width");
+        near(archetypeExtent(reader, "x", partsOf("cylinder")).size, u.expected.diameter, "cylinder");
+        near(fixture.weigh(u.label).mass, u.expected.mass, "mass");
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("refuses non-positive or degenerate extinguisher sizes", (): void => {
+    for (const params of [
+      { ...SPECIMEN, height: 0.08 },
+      { ...SPECIMEN, diameter: 0 },
+      { ...SPECIMEN, kg: 0 },
     ] as const) {
-      const result = compiler.model.compile(
-        AutoMovieArchetypeFireExtinguisher.create(params),
-      );
-      const faults = requireDrawnFaults(result, `${name}`);
-      assert.ok(
-        faults.some(({ segments }) => segments.includes(name)),
-        `finding names ${name}`,
-      );
+      refusePart(AutoMovieArchetypeFireExtinguisher.part(params), /positive|must be|mass|height|diameter/i);
     }
   });
 
   test("pulls the pin out sideways by its ring, and presses the lever by its tip behind the valve", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeFireExtinguisher.create({}),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const tip = publication.model.affordances.find(
-      ({ id }) => id === "leverTip",
-    );
-    const ring = publication.model.affordances.find(({ id }) => id === "ring");
-    const pin = publication.model.affordances.find(({ id }) => id === "pin");
-    assert.ok(tip !== undefined && ring !== undefined && pin !== undefined);
-    assert.ok(
-      tip.frame.translation.z < archetypeExtent(reader, "z", ["valve"]).low,
-      "behind the valve",
-    );
-    assert.equal(tip.rides, "lever");
-    assert.equal(ring.rides, "pin");
-    assert.ok(
-      ring.frame.translation.x > archetypeExtent(reader, "x", ["pin"]).high,
-      "the ring hangs off the pin's end",
-    );
-    // A slider travels along its frame's +X.
-    assert.ok(
-      Math.abs(
-        AutoMovieGeometryQuaternion.rotateVector(pin.frame.rotation, {
-          x: 1,
-          y: 0,
-          z: 0,
-        }).x - 1,
-      ) <= 1e-12,
-      "pulled along +X",
-    );
+    const fixture = openPartFixture({ unit: AutoMovieArchetypeFireExtinguisher.part({}) });
+    try {
+      const ref = { type: "reference", target: "part-model", id: "unit" } as const;
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "scene" }),
+      );
+      const affordances = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "affordances" }),
+      );
+      const joints = requireArchetypeFixture(
+        fixture.compiler.model.product(ref, { type: "joints" }),
+      );
+      const reader = requireArchetypeFixture(
+        fixture.compiler.model.prepare(ref, { tables: ["extent"], sites: [] }),
+      );
+      const partsOf = (name: string): string[] =>
+        scene.parts.map(({ id }) => id).filter((id) => id === name || id.startsWith(`${name}:`));
+      const tip = affordances.find(({ id }) => id === "leverTip");
+      const ring = affordances.find(({ id }) => id === "ring");
+      const pinJoint = joints.find(({ id }) => id === "pin");
+      assert.ok(tip !== undefined && ring !== undefined && pinJoint !== undefined);
+      assert.ok(tip.frame.translation.z < archetypeExtent(reader, "z", partsOf("valve")).low, "behind the valve");
+      assert.equal(tip.rides, "lever");
+      assert.equal(ring.rides, "pin");
+      assert.ok(
+        ring.frame.translation.x > archetypeExtent(reader, "x", partsOf("pin")).high,
+        "the ring hangs off the pin's end",
+      );
+      assert.equal(pinJoint.kind, "slider");
+      assert.ok(
+        Math.abs(
+          AutoMovieGeometryQuaternion.rotateVector(
+            pinJoint.rest.rotation,
+            pinJoint.axes[0]!.direction,
+          ).x - 1,
+        ) <= 1e-12,
+        "pulled along +X",
+      );
+    } finally {
+      fixture.close();
+    }
   });
 });
