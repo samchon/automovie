@@ -515,7 +515,7 @@ test("the solver carries a sewn garment over a skin that bends, and without one 
   assert.ok(placed.success);
   // A garment of two pieces is sewn.
   const sewn = placed.value.map((layer) => ({
-    ...layer, cut: { ...layer.cut, pattern: { ...layer.cut.pattern, panels: [{}, {}] as never } },
+    ...layer, cut: { ...layer.cut, pattern: { ...layer.cut.pattern, panels: [linedPanel("panel", 1 / 8, 1), linedPanel("other", 3 / 8, 1)] } },
   }));
   const bent: number[] = Array.from(skin.positions, (value, i) => i === 2 ? value + 0.01 : value);
   const update = (solver?: typeof AutoMoviePhysicsGarment): IAutoMovieGarmentStretchFit.IReport => {
@@ -871,11 +871,15 @@ test("a failed skin or layer is tried once per bending request and keeps its fin
 test("a carried panel keeps its own friction and reports an unfinished settle before retrying", (): void => {
   const layer = layers[0]!;
   const own = { ...layer.fabric, id: "smooth", friction: 0 };
-  const placed = placedPieces(layer, [
+  const grain = { x: -3, y: 4 };
+  const pieces = placedPieces(layer, [
     [linedPanel("plain", 1 / 8, 1), 1 / 16],
-    [{ ...linedPanel("smooth", 3 / 8, 1), fabric: own }, 1 / 16],
-    [linedPanel("plainEnd", 5 / 8, 1), 1 / 16],
+    [{ ...linedPanel("smooth", 3 / 8, 1), grain, fabric: own }, 1 / 16],
+    [{ ...linedPanel("plainEnd", 5 / 8, 1), grain: { x: 2, y: 0 } }, 1 / 16],
   ]);
+  // The order of declarations need not be the order of the triangles.
+  const pattern = { ...pieces.cut.pattern, panels: [...pieces.cut.pattern.panels].reverse() };
+  const placed = { ...pieces, cut: { ...pieces.cut, pattern } };
   const seen: IAutoMovieGarmentSolver.ICarried[] = [];
   let calls: number = 0;
   const solver: IAutoMovieGarmentSolver = {
@@ -896,6 +900,7 @@ test("a carried panel keeps its own friction and reports an unfinished settle be
   assert.ok(fit.success);
   // The bound law belongs to the fit, including when binding waits for a bend.
   own.friction = 1;
+  grain.x = 3;
   const bent = Float64Array.from(skin.positions);
   bent[2] = 1 / 128;
   const buffers = [new Float32Array(27)];
@@ -903,12 +908,14 @@ test("a carried panel keeps its own friction and reports an unfinished settle be
   const second = fit.value.update(bent, buffers);
   assert.deepEqual({
     panels: seen[0]!.panels,
+    thread: seen[0]!.thread,
     attempts: calls,
     bindings: seen.length,
     findings: first.findings,
     success: [first.success, second.success],
   }, {
     panels: [{ from: 1, count: 1, fabric: { ...own, friction: 0 } }],
+    thread: Float64Array.of(0, 1, 0, -0.6, 0.8, 0, 1, 0, 0),
     attempts: 2,
     bindings: 1,
     findings: [layer.id + ": settling left 0.002 m of movement above the 0.000001 m tolerance."],

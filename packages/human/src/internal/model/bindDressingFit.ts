@@ -127,7 +127,7 @@ export function bindDressingFit(
       layer.fabric.thickness,
     ),
     fabric: structuredClone(layer.fabric),
-    panels: carriedPanelFabrics(cut.pattern, cut.topology!),
+    material: carriedPanelFabrics(cut.pattern, cut.topology!),
     sewn: requiresGarmentDrape(cut, cut.topology!),
     flat: structuredClone(cut.topology!),
     held: AutoMovieGeometryGarment.heldParticles(cut, cut.topology!).map(
@@ -175,10 +175,10 @@ export function bindDressingFit(
       bindingErrors[index] = carrier.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const { clearance, thickness, stretch, fabric, panels, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
+    const { clearance, thickness, stretch, fabric, material, flat: { flat, particles, closures = [], overlays = [] }, fastened, held } = limits[index]!;
     const bound = carrier.value.bind({
       positions: gather(resting, index), indices: indices[index]!, clearance, thickness, fabric,
-      ...(panels && { panels }),
+      ...material,
       flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
       held,
       ties: [
