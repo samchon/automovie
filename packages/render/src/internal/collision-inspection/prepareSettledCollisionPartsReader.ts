@@ -1,4 +1,3 @@
-import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
@@ -9,10 +8,10 @@ import { collectCollisionParts } from "./collectCollisionParts";
 import { readCollisionInstances } from "./readCollisionInstances";
 
 /**
- * Shares rigid instance parts between readers of one settled stock placement.
+ * Shares drawn boxes and their surfaces between readers of one settled stock placement.
  *
  * Replay each admitted part through the receiving reader's budget and leave
- * live surfaces and later placements to their normal readers.
+ * surfaces that a budget pays for and later placements to their normal readers.
  */
 export function prepareSettledCollisionPartsReader(
   readings: ICollisionGeometryReadings = {
@@ -39,10 +38,10 @@ export function prepareSettledCollisionPartsReader(
     const allowance: number | null | undefined = budget.parts;
     const receipt: ISettledCollisionInstances | undefined = receipts.get(mesh);
     if (receipt?.identity === identity && receipt.allowance === allowance) {
-      for (const part of receipt.parts) add(part);
+      for (const { part, surface } of receipt.parts) add(part, surface);
       return receipt.truncated;
     }
-    let parts: IAutoMovieSceneCollision.IPart[] | null = [];
+    let parts: ISettledCollisionInstances["parts"][number][] | null = [];
     const truncated: boolean = readCollisionInstances(
       mesh,
       identity,
@@ -51,10 +50,9 @@ export function prepareSettledCollisionPartsReader(
         if (
           part.geometry?.kind === "shape" &&
           part.geometry.basis === "displayed" &&
-          surface === undefined &&
           reason === undefined
         )
-          parts?.push(part);
+          parts?.push({ part, surface });
         else parts = null;
         add(part, surface, reason);
       },

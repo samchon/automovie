@@ -17,6 +17,7 @@ import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudge
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IInstanceSurface } from "./IInstanceSurface";
+import { UNBOUNDED_COLLISION_BUDGET } from "./UNBOUNDED_COLLISION_BUDGET";
 import { affordsCollisionWork } from "./affordsCollisionWork";
 import { cycleBounds } from "./cycleBounds";
 import { cyclePose } from "./cyclePose";
@@ -31,7 +32,8 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * Read each drawn instance of a batch, named by the generator's slot when it
  * recorded one.
  *
- * A static stock box instance is an exact displayed solid. Any other admitted
+ * A static stock box instance is an exact displayed solid, whose twelve triangles
+ * cost no posed vertex. Any other admitted
  * instance is a world envelope over its static geometry or every baked sample
  * of its playing cycle, with a surface posed by the vertex stage's own law. A
  * zero-scale instance draws nothing and is skipped.
@@ -132,7 +134,7 @@ export function readCollisionInstances(
           },
           topology === null
             ? undefined
-            : prepareRigidCollisionSurface(budget, topology, placement),
+            : prepareRigidCollisionSurface(UNBOUNDED_COLLISION_BUDGET, topology, placement),
         );
         continue;
       }
