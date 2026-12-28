@@ -141,6 +141,26 @@ function hubAndWheel(): readonly [IAutoMovieStagingBody, IAutoMovieStagingBody] 
 }
 
 describe("AutoMovieMotionControl", (): void => {
+  test.each([90, -90])("a linear turn of %i degrees follows its signed secant between the endpoints", (degrees): void => {
+    const played = playActs({
+      seconds: 2, gravity: 0,
+      bodies: [dualControlPanel("panel")],
+      statements: [AutoMovieMotionControl.turn({
+        id: "sweep", body: "panel", control: "lhs", from: 0, to: degrees, start: 0, duration: 2,
+      })],
+    });
+    for (const second of [0, 0.25, 0.5, 1, 1.5, 1.75, 2]) {
+      assertNear(played.value("panel", "lhs", second), degrees * second / 2, `turn at ${second} s`, 0.01);
+      assertNear(played.value("panel", "rhs", second), 0, `sibling at ${second} s`, 0.01);
+    }
+    // Each end cubic covers 0.1 s and joins the secant with its own slope.
+    for (const [second, speed] of [[0, 0], [0.1, degrees / 2], [1.9, degrees / 2], [2, 0]] as const) {
+      const sample = played.reader.read({ second, rates: true, side: second === 2 ? "left" : "right" }).bodies[0];
+      assert.ok(sample?.type === "present" && sample.rates);
+      assertNear(sample.rates[0]!, speed, `rate at ${second} s`, 0.001);
+    }
+  });
+
   test("publishes scoped turn moments and named attachment intervals", (): void => {
     const forward: IAutoMovieStagingGroup = AutoMovieMotionControl.turn({
       id: "forward",
@@ -177,6 +197,11 @@ describe("AutoMovieMotionControl", (): void => {
     assertNear(played.value("panel", "lhs", 1), 90, "lhs at forward/end", 0.5);
     assertNear(played.value("panel", "lhs", 1.5), 45, "lhs at return midpoint", 0.5);
     assertNear(played.value("panel", "lhs", 2), 0, "lhs at back/end", 0.5);
+    for (const side of ["left", "right"] as const) {
+      const panel = played.reader.read({ second: 1, side, rates: true }).bodies[0];
+      assert.ok(panel?.type === "present" && panel.rates);
+      assertNear(panel.rates[0]!, 0, `no jump at the reversal from the ${side}`, 0.001);
+    }
     for (const second of [0, 0.5, 1, 1.5, 2])
       assertNear(played.value("panel", "rhs", second), 0, `rhs stays at rest at ${second} s`, 0.5);
 
@@ -266,6 +291,7 @@ describe("AutoMovieMotionControl", (): void => {
       ],
     });
     assert.ok(!missingControl.success && missingControl.errors.length > 0, "missing control role must be rejected");
+    assert.match(JSON.stringify(missingControl.errors), /noSuchControl/);
 
     const missingBody = compileActs({
       seconds: 1,
@@ -284,6 +310,7 @@ describe("AutoMovieMotionControl", (): void => {
       ],
     });
     assert.ok(!missingBody.success && missingBody.errors.length > 0, "missing body role must be rejected");
+    assert.match(JSON.stringify(missingBody.errors), /noSuchBody/);
   });
 
   test("supports open-ended attachments with null release and relative starts from another scope", (): void => {

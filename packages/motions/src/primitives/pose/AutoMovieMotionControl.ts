@@ -50,6 +50,10 @@ export namespace AutoMovieMotionControl {
   /**
    * Drive one exposed control from `from` to `to` over `[begin, end)`.
    *
+   * The central span follows the signed line between the two values. The control
+   * starts and finishes at rest so two turns can reverse at their shared instant.
+   * Each end joins the line over 0.1 seconds or a quarter of the duration, whichever is shorter.
+   *
    * Publishes scoped `begin` and `end` instants under `input.id` so later turns and
    * attachment intervals can reference `${input.id}/begin` and `${input.id}/end`.
    */
