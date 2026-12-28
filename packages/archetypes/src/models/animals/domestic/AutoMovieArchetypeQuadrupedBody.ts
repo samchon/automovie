@@ -408,7 +408,10 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     readonly build?: IBuild;
 
     /** Tack made to this animal's own body. */
-    readonly tack?: Omit<AutoMovieArchetypeEquid.ITack, "colors">;
+    readonly tack?: AutoMovieArchetypeEquid.ITack;
+
+    /** What differs from the colors of its kind, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<IQuadrupedProportionsColors>>;
 
     /** The saddle's middle behind the shoulder joints, metres; estimated when absent. */
     readonly saddleBehind?: PartMeasure;

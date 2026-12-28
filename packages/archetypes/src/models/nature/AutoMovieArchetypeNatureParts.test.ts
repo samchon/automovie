@@ -11,6 +11,7 @@ import { quantity } from "../../internal/authored-measures/quantity";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeFireRing as FireRing } from "./AutoMovieArchetypeFireRing";
 import { AutoMovieArchetypeFlower as Flower } from "./AutoMovieArchetypeFlower";
@@ -383,6 +384,36 @@ test("takes the middle and both ends of every drawn size", () => {
 // A part session reads the unit of neither a band nor a drawn size yet, so a height in
 // kilograms passes for one in metres.
 test.todo("refuses a size of a tree in another unit");
+
+test("colors every piece of a natural thing or a tent", () => {
+  const own: string = "#0a141e";
+  withParts(
+    {
+      oak: Tree.part({ branches: 2 }),
+      fir: Tree.part({ kind: "douglasFir", colors: { bark: own }, branches: 1 }),
+      ring: FireRing.part({ color: own }),
+      rock: Rock.part(),
+      moss: Rock.part({ color: own }),
+      flower: Flower.part(),
+      grass: Grass.part(),
+      shrub: Shrub.part(),
+      tent: Tent.part({ colors: { pegs: own } }),
+    },
+    (fixture) => {
+      const paint = (id: string) => tallyPartColors(fixture, id);
+      // A trunk and two branches in bark, and one crown.
+      assert.deepEqual(paint("oak"), { "#6b4a2b": 3, "#4f6b3a": 1 });
+      assert.deepEqual(paint("fir"), { [own]: 2, "#35503a": 1 });
+      assert.deepEqual(paint("ring"), { [own]: 1 });
+      assert.deepEqual(paint("rock"), { "#7d7a74": 1 });
+      assert.deepEqual(paint("moss"), { [own]: 1 });
+      const tent = paint("tent");
+      assert.ok(tent[own]! > 0 && tent["#c9c2a8"]! > 0 && tent["#6d7468"]! > 0, "tent");
+      for (const id of ["flower", "grass", "shrub", "tent"])
+        assert.equal(paint(id).none, undefined, id);
+    },
+  );
+});
 
 test("keeps every mass and place in high detail", () => {
   const parts: Readonly<Record<string, IAutoMoviePartAssembly>> = {

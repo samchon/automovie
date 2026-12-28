@@ -132,7 +132,7 @@ export namespace AutoMovieArchetypeDog {
     readonly cohort?: DogCohort;
 
     /** Its collar and lead, which is stiff; a bare dog when absent. */
-    readonly collar?: Omit<ICollar, "leadCord" | "colors">;
+    readonly collar?: Omit<ICollar, "leadCord">;
   }
 
   /**

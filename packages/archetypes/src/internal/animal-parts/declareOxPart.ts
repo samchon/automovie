@@ -7,6 +7,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
+import { OX_COLORS } from "../quadruped-anatomy/OX_COLORS";
 import { OX_EARS } from "../quadruped-anatomy/OX_EARS";
 import { OX_HORNS } from "../quadruped-anatomy/OX_HORNS";
 import { OX_LIMB_SEGMENTS } from "../quadruped-anatomy/OX_LIMB_SEGMENTS";
@@ -20,6 +21,7 @@ import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { IQuadrupedFitting } from "./IQuadrupedFitting";
 import { declareSpeciesPart } from "./declareSpeciesPart";
 import { pointAgainst } from "./pointAgainst";
+import { tintedFitting } from "./tintedFitting";
 import { turnAgainst } from "./turnAgainst";
 
 type Measure = IStandingBodies.Measure;
@@ -30,6 +32,7 @@ export function declareOxPart(
 ): IAutoMoviePartAssembly {
   const { rig = OX_LIMB_SEGMENTS, horns, ears, equipment, lead } = params;
   const { digit = OX_LIMB_SEGMENTS.digit } = rig;
+  const colors = { ...OX_COLORS, ...params.colors };
   return declareSpeciesPart({
     row: {
       ...OX_SPECIES.cohorts["kathani-working-bullock"],
@@ -57,26 +60,32 @@ export function declareOxPart(
             root: [M.less(head.radius, radius), 0, 0],
             lean: 0,
             splay: 90,
-            solid: { shape: roundRod(grown(OX_EARS.length, ears?.length), radius) },
+            solid: {
+              shape: roundRod(grown(OX_EARS.length, ears?.length), radius),
+              color: colors.ears,
+            },
           };
         },
         fittings: (figure) => [
           declareTargets(figure),
           ...(horns !== false
             ? [
-                declareHorns(figure, {
-                  ...OX_HORNS,
-                  ...horns,
-                  length: grown(OX_HORNS.length, horns?.length),
-                  radius: grown(OX_HORNS.radius, horns?.radius),
-                }),
+                tintedFitting(
+                  declareHorns(figure, {
+                    ...OX_HORNS,
+                    ...horns,
+                    length: grown(OX_HORNS.length, horns?.length),
+                    radius: grown(OX_HORNS.radius, horns?.radius),
+                  }),
+                  colors.horns,
+                ),
               ]
             : []),
           ...(equipment?.yoke !== undefined
-            ? [declareYokeFitting(figure, equipment.yoke)]
+            ? [declareYokeFitting(figure, equipment.yoke, equipment.colors)]
             : []),
           ...(equipment?.pack !== undefined
-            ? [declarePackFrameFitting(figure, equipment.pack, 0)]
+            ? [declarePackFrameFitting(figure, equipment.pack, equipment.colors, 0)]
             : []),
           ...(lead !== undefined ? [declareCollarFitting(figure, lead)] : []),
         ],

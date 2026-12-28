@@ -128,13 +128,13 @@ export namespace AutoMovieArchetypeCamel {
     readonly cohort?: CamelCohortsName;
 
     /** The humps along the back, {@link HUMPS} when absent. */
-    readonly humps?: readonly Readonly<Omit<IHump, "color">>[];
+    readonly humps?: readonly Readonly<IHump>[];
 
     /** A side pack, whose crossbars pass over every hump. */
-    readonly equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack">;
+    readonly equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack" | "colors">;
 
     /** Its collar and lead, which is stiff. */
-    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord" | "colors">;
+    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord">;
   }
 
   /**

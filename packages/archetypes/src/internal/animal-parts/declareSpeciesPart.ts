@@ -71,6 +71,7 @@ export function declareSpeciesPart(props: {
     },
     material: props.material,
     footMaterial: props.footMaterial,
+    colors: { ...row.body.colors, ...params.colors },
     drawing: params.drawing,
     ...(own?.ears !== undefined ? { ears: own.ears } : {}),
     fittings: (figure) => [

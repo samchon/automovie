@@ -6,12 +6,14 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { strutBetween } from "../part-templates/strutBetween";
 import { DEER_ANTLER_FORM } from "../quadruped-anatomy/DEER_ANTLER_FORM";
+import { DEER_COLORS } from "../quadruped-anatomy/DEER_COLORS";
 import { DEER_SPECIES } from "../quadruped-anatomy/DEER_SPECIES";
 import { declareCollarFitting } from "../tack-parts/declareCollarFitting";
 import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { IQuadrupedFitting } from "./IQuadrupedFitting";
 import { declareSpeciesPart } from "./declareSpeciesPart";
 import { pointAgainst } from "./pointAgainst";
+import { tintedFitting } from "./tintedFitting";
 
 type Measure = IStandingBodies.Measure;
 type Point = IStandingBodies.Point;
@@ -31,7 +33,14 @@ export function declareDeerPart(
     footMaterial: "hoof",
     own: ({ scale }) => ({
       fittings: (figure) => [
-        ...(antlers ? [declareAntlers(figure, scale, params.antlerForm)] : []),
+        ...(antlers
+          ? [
+              tintedFitting(
+                declareAntlers(figure, scale, params.antlerForm),
+                params.colors?.antlers ?? DEER_COLORS.antlers,
+              ),
+            ]
+          : []),
         ...(lead !== undefined ? [declareCollarFitting(figure, lead)] : []),
       ],
     }),

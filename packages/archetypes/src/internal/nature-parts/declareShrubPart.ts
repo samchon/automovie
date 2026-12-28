@@ -12,6 +12,7 @@ import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { leaningFrame } from "../part-templates/leaningFrame";
 import { roundRod } from "../part-templates/roundRod";
 import { SHRUB_BANDS } from "../plant-geometry/SHRUB_BANDS";
+import { SHRUB_COLORS } from "../plant-geometry/SHRUB_COLORS";
 import { SHRUB_PROPORTIONS } from "../plant-geometry/SHRUB_PROPORTIONS";
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 
@@ -39,6 +40,7 @@ export function declareShrubPart(
     ...SHRUB_PROPORTIONS,
     ...input.form,
   };
+  const colors = { ...SHRUB_COLORS, ...input.colors };
   const height = input.height ?? bandMiddle(SHRUB_BANDS.height);
   const width = input.width ?? bandMiddle(SHRUB_BANDS.width);
   const across = scaled(0.5, width);
@@ -72,6 +74,7 @@ export function declareShrubPart(
           at,
           turn: leaningFrame(bearing, lean),
           material: input.material ?? "wood",
+          color: colors.stem,
           share: 1,
           ...(k === 0 ? { drawing: input.drawing } : {}),
         },
@@ -94,6 +97,7 @@ export function declareShrubPart(
           },
           at: [0, middle, 0],
           material: "plant",
+          color: colors.crown,
           share: 2,
         },
       },

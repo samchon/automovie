@@ -12,6 +12,7 @@ import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { leaningFrame } from "../part-templates/leaningFrame";
 import { roundRod } from "../part-templates/roundRod";
 import { GRASS_BANDS } from "../plant-geometry/GRASS_BANDS";
+import { GRASS_COLORS } from "../plant-geometry/GRASS_COLORS";
 import { GRASS_PROPORTIONS } from "../plant-geometry/GRASS_PROPORTIONS";
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { kiteOutline } from "./kiteOutline";
@@ -32,6 +33,7 @@ export function declareGrassPart(
   const blade = input.blade ?? bandMiddle(GRASS_BANDS.blade);
   const bladeWidth = input.bladeWidth ?? bandMiddle(GRASS_BANDS.bladeWidth);
   const material: string = input.material ?? "plant";
+  const colors = { ...GRASS_COLORS, ...input.colors };
   const crown = scaled(0.5 * form.crown, width);
   // A culm stands halfway out in the crown and ends over the edge of the clump.
   const foot = scaled(0.5, crown);
@@ -83,6 +85,7 @@ export function declareGrassPart(
           at,
           turn,
           material,
+          color: colors.blade,
           share: 1,
           drawing: kiteOutline(blade, bladeWidth, form.bladeThickness, 0),
         },
@@ -101,6 +104,7 @@ export function declareGrassPart(
           at,
           turn,
           material,
+          color: colors.culm,
           share: 4,
           ...(k === 0 ? { drawing: input.drawing } : {}),
         },
@@ -110,6 +114,7 @@ export function declareGrassPart(
           at,
           turn,
           material,
+          color: colors.raceme,
           share: 2,
         },
       },

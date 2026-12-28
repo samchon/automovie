@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import type { IQuadrupedProportionsColors } from "../quadruped-anatomy/IQuadrupedProportionsColors";
 import type { QuadrupedJoints } from "../quadruped-anatomy/QuadrupedJoints";
 import type { IQuadrupedEar } from "./IQuadrupedEar";
 import type { IQuadrupedFigure } from "./IQuadrupedFigure";
@@ -62,6 +63,9 @@ export interface IQuadrupedPartInput {
 
   readonly material?: string;
   readonly footMaterial?: string;
+
+  /** Of its own bars, where a fitting states none. */
+  readonly colors: Readonly<IQuadrupedProportionsColors>;
 
   /** Surface that takes the place of the barrel's middle bar in high detail. */
   readonly drawing?: IAutoMoviePartLeaf["drawing"];

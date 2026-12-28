@@ -1,10 +1,12 @@
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
+import { tintedFitting } from "../animal-parts/tintedFitting";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { strutBetween } from "../part-templates/strutBetween";
+import { QUADRUPED_EQUIPMENT_COLORS } from "../quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
 import { declareOpenHook } from "./declareOpenHook";
 import { measureBarrelBend } from "./measureBarrelBend";
 
@@ -18,6 +20,7 @@ type Point = IStandingBodies.Point;
  * The pads keep their clearance from the flanks, and the crossbars theirs from the back and
  * from the highest hump.
  *
+ * @param stated What differs from the stock colors.
  * @param hump Highest point of the humps over the back, metres; zero without any.
  */
 export function declarePackFrameFitting(
@@ -30,8 +33,10 @@ export function declarePackFrameFitting(
     clearance,
     hook,
   }: Readonly<AutoMovieArchetypeQuadrupedEquipment.IPack>,
+  stated: AutoMovieArchetypeQuadrupedEquipment.IParams["colors"],
   hump: Measure,
 ): IQuadrupedFitting {
+  const colors = { ...QUADRUPED_EQUIPMENT_COLORS, ...stated };
   const { barrel, back } = figure;
   const wood = {
     material: "wood",
@@ -93,7 +98,7 @@ export function declarePackFrameFitting(
       ],
     };
   });
-  return {
+  const pack: IQuadrupedFitting = {
     on: {
       trunk: {
         solids: {
@@ -109,4 +114,5 @@ export function declarePackFrameFitting(
       },
     },
   };
+  return tintedFitting(pack, colors.frame, colors.hook);
 }

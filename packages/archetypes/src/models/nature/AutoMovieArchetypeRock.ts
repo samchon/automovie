@@ -179,6 +179,9 @@ export namespace AutoMovieArchetypeRock {
     readonly densityKgPerM3?: PartMeasure;
     readonly material?: string;
 
+    /** `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
     /** Surface in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

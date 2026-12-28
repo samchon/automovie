@@ -2,12 +2,14 @@ import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { pointAgainst } from "../animal-parts/pointAgainst";
+import { tintedFitting } from "../animal-parts/tintedFitting";
 import { turnAgainst } from "../animal-parts/turnAgainst";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { roundRod } from "../part-templates/roundRod";
+import { QUADRUPED_EQUIPMENT_COLORS } from "../quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
 import { declareOpenHook } from "./declareOpenHook";
 
 type Measure = IStandingBodies.Measure;
@@ -21,7 +23,9 @@ type Measure = IStandingBodies.Measure;
 export function declareYokeFitting(
   { neck }: IQuadrupedFigure,
   { width, radius, neckAt, clearance, hook }: Readonly<AutoMovieArchetypeQuadrupedEquipment.IYoke>,
+  stated: AutoMovieArchetypeQuadrupedEquipment.IParams["colors"],
 ): IQuadrupedFitting {
+  const colors = { ...QUADRUPED_EQUIPMENT_COLORS, ...stated };
   /** From the neck's axis out to the beam's, over the crest. */
   const over: Measure = M.plus(neck.radius, clearance + radius);
   const place = (point: IStandingBodies.Point): IStandingBodies.Point => {
@@ -40,7 +44,7 @@ export function declareYokeFitting(
     material: "wood",
     weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.oak },
   } as const;
-  return {
+  const yoke: IQuadrupedFitting = {
     on: {
       neck: {
         solids: {
@@ -72,4 +76,5 @@ export function declareYokeFitting(
       },
     },
   };
+  return tintedFitting(yoke, colors.frame, colors.hook);
 }

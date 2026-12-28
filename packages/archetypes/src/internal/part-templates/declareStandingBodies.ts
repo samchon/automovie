@@ -42,6 +42,9 @@ export function declareStandingBodies(
     }
     for (const [key, mount] of Object.entries(input.mounts ?? {}))
       if (mount.body === name) own[`mount/${key}`] = placedPort(mount);
+    // A surface tells each of its places from the model's own axes, which the body stands in.
+    if (Object.values(input.webs ?? {}).some(({ lines }) => lines.flat().some(({ on }) => on === name)))
+      own["web"] = placedPort({});
     const laid = layBody(name, body, own);
     Object.assign(uses, laid.uses);
     Object.assign(joins, laid.joins);
@@ -76,6 +79,20 @@ export function declareStandingBodies(
     sites: { ...sites, ...input.exports?.sites },
     controls: { ...controls, ...input.exports?.controls },
     ...(input.exports?.bands !== undefined ? { bands: input.exports.bands } : {}),
+    ...(input.webs !== undefined
+      ? {
+          webs: Object.fromEntries(
+            Object.entries(input.webs).map(([name, { lines, ...web }]) => [
+              name,
+              {
+                ...web,
+                lines: lines.map((line) =>
+                  line.map(({ on, at }) => ({ at: A.ref(on, "web"), offset: at }))),
+              },
+            ]),
+          ),
+        }
+      : {}),
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
   });

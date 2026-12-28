@@ -134,6 +134,9 @@ export namespace AutoMovieArchetypeFireRing {
     readonly massKg?: PartMeasure;
     readonly material?: string;
 
+    /** `#rrggbb`; that of {@link COLORS} when absent. */
+    readonly color?: string;
+
     /** Surface of the wall in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

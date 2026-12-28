@@ -14,7 +14,7 @@ import { placeOnBack } from "./placeOnBack";
  * behind it, which a vaulter kneels, stands and sits astride on.
  */
 export function declareSurcingleFitting(
-  { figure, fit }: ITackBearer,
+  { figure, fit, colors }: ITackBearer,
   { pad, handle, radius, spread, ahead, seatSize }: AutoMovieArchetypeEquid.IVault,
 ): IQuadrupedFitting {
   const own = fit.surcingle;
@@ -35,6 +35,7 @@ export function declareSurcingleFitting(
             shape: { type: "box", width: pad.width, height: pad.thick, depth: pad.length },
             at: placeOnBack(figure, 0, pad.thick / 2, back - pad.length / 2),
             material: "foam",
+            color: colors.vaultingPad,
             ...looks,
           },
           ...declareBarrelBand(figure, {

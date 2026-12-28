@@ -10,6 +10,7 @@ import { followingJoint } from "../part-templates/followingJoint";
 import { leaningFrame } from "../part-templates/leaningFrame";
 import { roundRod } from "../part-templates/roundRod";
 import { FLOWER_BANDS } from "../plant-geometry/FLOWER_BANDS";
+import { FLOWER_COLORS } from "../plant-geometry/FLOWER_COLORS";
 import { FLOWER_PROPORTIONS } from "../plant-geometry/FLOWER_PROPORTIONS";
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { kiteOutline } from "./kiteOutline";
@@ -35,6 +36,7 @@ export function declareFlowerPart(
   const bloom = input.bloom ?? bandMiddle(FLOWER_BANDS.bloom);
   const leaf = input.leaf ?? bandMiddle(FLOWER_BANDS.leaf);
   const green: string = input.material ?? "plant";
+  const colors = { ...FLOWER_COLORS, ...input.colors };
   const radius = scaled(0.5, bloom);
   const leafWidth = scaled(form.leafWidth, leaf);
   // The upper edge of the tilted bloom's back reaches the height.
@@ -61,6 +63,7 @@ export function declareFlowerPart(
             origin: [0, scaled(-0.5, leaf), 0] as const,
             turn: leaningFrame((360 * k) / form.leaves, 90 - form.leafRise),
             material: green,
+            color: colors.leaf,
             share: 1,
             drawing: kiteOutline(
               leaf,
@@ -90,6 +93,7 @@ export function declareFlowerPart(
           shape: roundRod(link, form.stemRadius),
           at: [0, scaled(k, link), 0],
           material: green,
+          color: colors.stem,
           share: 1,
           ...(k === 0 ? { drawing: input.drawing } : {}),
         },
@@ -100,6 +104,7 @@ export function declareFlowerPart(
                 at: [0, stem, 0],
                 turn: tilted,
                 material: "petal",
+                color: colors.rays,
                 share: 2,
               },
               disc: {
@@ -108,6 +113,7 @@ export function declareFlowerPart(
                 origin: [0, -form.rayThickness, 0],
                 turn: tilted,
                 material: "plant",
+                color: colors.disc,
                 share: 2,
               },
             }

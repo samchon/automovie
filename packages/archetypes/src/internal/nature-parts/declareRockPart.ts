@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { scaled } from "../authored-measures/scaled";
 import { ROCK_BANDS } from "../rock-geometry/ROCK_BANDS";
+import { ROCK_COLOR } from "../rock-geometry/ROCK_COLOR";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -59,6 +60,7 @@ export function declareRockPart(
                   },
             at: [0, middle, 0],
             material: input.material ?? "stone",
+            color: input.color ?? ROCK_COLOR,
             weight: {
               type: "density",
               kgPerM3:

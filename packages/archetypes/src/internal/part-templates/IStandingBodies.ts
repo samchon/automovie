@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartPort,
   IAutoMoviePartSurface,
   IAutoMoviePartUse,
+  IAutoMoviePartWeb,
 } from "@automovie/interface";
 
 /**
@@ -32,6 +33,9 @@ export interface IStandingBodies {
     IAutoMoviePartAssembly,
     "ports" | "sites" | "controls" | "bands"
   >;
+
+  /** Drawn surfaces between bodies that move against each other, by name. */
+  readonly webs?: Readonly<Record<string, IStandingBodies.IWeb>>;
 
   /** Mass of the whole in kilograms, of which each solid with a `share` takes its part. */
   readonly totalKg?: IStandingBodies.Measure;
@@ -82,6 +86,15 @@ export namespace IStandingBodies {
     readonly origin?: Point;
 
     readonly material?: string;
+
+    /** Its color, `#rrggbb`; that of its material when absent. */
+    readonly color?: string;
+
+    /** From 0 for a mirror to 1 for matt cloth; 0.8 when absent. */
+    readonly roughness?: number;
+
+    /** The wall that alone is there, metres, or `true` for a skin too thin to count. */
+    readonly hollow?: true | Measure;
 
     /** Surface that takes its place in high detail, in the shape's own frame. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
@@ -140,6 +153,18 @@ export namespace IStandingBodies {
     readonly range: IAutoMoviePartAxis["range"];
     readonly home?: IAutoMoviePartAxis["home"];
     readonly drive?: IAutoMoviePartAxis["drive"];
+  }
+
+  /** A surface stretched between lines of places, each fast to a body. */
+  export interface IWeb extends Omit<IAutoMoviePartWeb, "lines"> {
+    /** The lines in order over the surface, all with the same number of places. */
+    readonly lines: readonly (readonly {
+      /** The body that the place goes along with. */
+      readonly on: string;
+
+      /** Where it lies at rest. */
+      readonly at: Point;
+    }[])[];
   }
 
   /** A whole part fixed on a body. */

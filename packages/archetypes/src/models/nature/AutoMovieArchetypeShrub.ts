@@ -129,6 +129,9 @@ export namespace AutoMovieArchetypeShrub {
     /** Material of the stems. */
     readonly material?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Surface of the first stem in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

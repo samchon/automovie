@@ -8,6 +8,7 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { composedTurn } from "../part-templates/composedTurn";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
+import { QUADRUPED_LEAD_COLORS } from "../quadruped-anatomy/QUADRUPED_LEAD_COLORS";
 
 /**
  * A collar round the neck and a straight lead from one side of it, which goes with the neck.
@@ -24,8 +25,10 @@ export function declareCollarFitting(
     along = 0.5,
     side = "left",
     handHeight,
-  }: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord" | "colors">,
+    colors: own,
+  }: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord">,
 ): IQuadrupedFitting {
+  const colors = { ...QUADRUPED_LEAD_COLORS, ...own };
   const { neck, neckRoot } = figure;
   const sign: 1 | -1 = side === "left" ? 1 : -1;
   const outer: IStandingBodies.Measure = M.plus(neck.radius, thickness);
@@ -58,6 +61,7 @@ export function declareCollarFitting(
             shape: roundRod(width, outer, outer, neck.radius),
             at: [0, M.less(station, width / 2), 0],
             material: "leather",
+            color: colors.collar,
             weight: { type: "drawing" },
           },
           lead: {
@@ -65,6 +69,7 @@ export function declareCollarFitting(
             at: ring,
             turn: rope,
             material: "leather",
+            color: colors.lead,
             weight: { type: "drawing" },
           },
         },

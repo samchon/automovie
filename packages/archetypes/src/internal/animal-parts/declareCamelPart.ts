@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { CAMEL_COLORS } from "../quadruped-anatomy/CAMEL_COLORS";
 import { CAMEL_HUMPS } from "../quadruped-anatomy/CAMEL_HUMPS";
 import { CAMEL_SPECIES } from "../quadruped-anatomy/CAMEL_SPECIES";
 import { declareCollarFitting } from "../tack-parts/declareCollarFitting";
@@ -34,7 +35,7 @@ export function declareCamelPart(
             trunk: {
               solids: Object.fromEntries(
                 humps.map(
-                  ({ radius, behind, rise = 0 }, k): [string, IStandingBodies.Solid] => [
+                  ({ radius, behind, rise = 0, color }, k): [string, IStandingBodies.Solid] => [
                     k === 0 ? "hump" : `hump${k + 1}`,
                     {
                       shape: { type: "sphere", radius: M.times(radius, withers) },
@@ -44,6 +45,7 @@ export function declareCamelPart(
                         M.times(-behind, figure.barrel.trunk),
                       ],
                       material: "skin",
+                      color: color ?? params.colors?.coat ?? CAMEL_COLORS.coat,
                       weight: { type: "density", kgPerM3: ANIMAL_FLESH_DENSITY },
                     },
                   ],
@@ -57,6 +59,7 @@ export function declareCamelPart(
               declarePackFrameFitting(
                 figure,
                 equipment.pack,
+                equipment.colors,
                 M.times(
                   humps.reduce(
                     (top, { radius, rise = 0 }) => Math.max(top, rise + radius),

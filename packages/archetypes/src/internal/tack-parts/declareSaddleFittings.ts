@@ -113,7 +113,7 @@ export function declareSaddleFittings(
 
 /** A passenger's pad on the loins behind the saddle's cantle. */
 function declarePillion(
-  { figure }: ITackBearer,
+  { figure, colors }: ITackBearer,
   { depth, width, thick, gap }: AutoMovieArchetypeEquid.IPillion,
   seatSize: number,
 ): IQuadrupedFitting {
@@ -126,6 +126,7 @@ function declarePillion(
             shape: { type: "box", width, height: thick, depth },
             at: placeOnBack(figure, 0, thick / 2, front - depth / 2),
             material: "leather",
+            color: colors.pillion,
             weight: { type: "drawing" },
           },
         },

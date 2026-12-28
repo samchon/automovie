@@ -156,6 +156,9 @@ export namespace AutoMovieArchetypeGrass {
     /** Material of the blades and the culms. */
     readonly material?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Surface of the first culm in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

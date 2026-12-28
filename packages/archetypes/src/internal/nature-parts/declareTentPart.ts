@@ -7,6 +7,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { TENT_BANDS } from "../outdoor-structures/TENT_BANDS";
 import { TENT_BUILD } from "../outdoor-structures/TENT_BUILD";
+import { TENT_COLORS } from "../outdoor-structures/TENT_COLORS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -42,6 +43,8 @@ export function declareTentPart(
   };
   const cloth: string = input.material ?? "canvas";
   const canvas: Measure = input.canvas ?? CANVAS;
+  const colors = { ...TENT_COLORS, ...input.colors };
+  const inner = { color: colors.inner } as const;
   const [width, ridge, centre, wall] = [
     size("width"),
     size("ridge"),
@@ -78,6 +81,7 @@ export function declareTentPart(
     },
     at,
     material: cloth,
+    color: colors.outer,
     share,
     ...more,
   });
@@ -87,11 +91,13 @@ export function declareTentPart(
     at: IStandingBodies.Point,
     turn: IStandingBodies.Turn,
     share: number,
+    paint: AutoMovieArchetypeTent.Colored = "poles",
   ): IStandingBodies.Solid => ({
     shape: roundRod(length, radius),
     at,
     turn,
     material: "steel",
+    color: colors[paint],
     share,
   });
 
@@ -113,7 +119,7 @@ export function declareTentPart(
       ],
       [0, halfCanvas, 0],
       6,
-      { material: "tarp" },
+      { material: "tarp", color: colors.groundsheet },
     ),
     poleRidge: rod(
       ridge,
@@ -135,6 +141,7 @@ export function declareTentPart(
     side: number,
     [wide, high, low, long]: readonly [Measure, Measure, Measure, Measure],
     share: number,
+    color: string,
   ): IStandingBodies.Solid => {
     const across = half(wide);
     const drop = difference(high, low);
@@ -143,6 +150,7 @@ export function declareTentPart(
       [scaled(0.5 * side, across), half(sum(high, low)), 0],
       share,
       {
+        color,
         turn: turnedFrame(
           "z",
           scaled(-side, { function: "atan", of: quotient(drop, across) }),
@@ -156,16 +164,18 @@ export function declareTentPart(
       [scaled(x, difference(half(width), halfCanvas)), half(wall), 0],
       3,
     );
-    solids[`roof${name}`] = fall(x, [width, centre, wall, ridge], 5);
+    solids[`roof${name}`] = fall(x, [width, centre, wall, ridge], 5, colors.outer);
     solids[`innerWall${name}`] = sheet(
       [canvas, cabinWall, difference(cabinLength, scaled(2, canvas))],
       [scaled(x, difference(half(cabinWidth), halfCanvas)), half(cabinWall), 0],
       2,
+      inner,
     );
     solids[`innerRoof${name}`] = fall(
       x,
       [cabinWidth, cabinCentre, cabinWall, cabinLength],
       4,
+      colors.inner,
     );
     for (const [row, z] of ROWS) {
       const along = half(ridge, z);
@@ -178,6 +188,7 @@ export function declareTentPart(
         [stake, 0, along],
         PART_FRAMES.IDENTITY,
         0.1,
+        "pegs",
       );
       // From the top of its peg to the eaves.
       solids[`line${row}${name}`] = rod(
@@ -189,6 +200,7 @@ export function declareTentPart(
           of: quotient(out, rise),
         }),
         0.1,
+        "lines",
       );
     }
   }
@@ -238,6 +250,7 @@ export function declareTentPart(
       [innerWidth, difference(cabinCentre, innerHeight), canvas],
       [0, half(sum(cabinCentre, innerHeight)), back],
       0.5,
+      inner,
     );
     for (const [name, x] of SIDES) {
       const narrowing = half(difference(width, endWidth));
@@ -269,6 +282,7 @@ export function declareTentPart(
         [gable, cabinWall, canvas],
         [scaled(0.25 * x, sum(cabinWidth, innerWidth)), half(cabinWall), back],
         1,
+        inner,
       );
       solids[`pole${end}${name}`] = rod(
         wall,

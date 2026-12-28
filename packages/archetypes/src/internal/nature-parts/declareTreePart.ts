@@ -16,6 +16,7 @@ import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { TREE_BANDS } from "../vegetation-geometry/TREE_BANDS";
 import { TREE_BREAST_HEIGHT } from "../vegetation-geometry/TREE_BREAST_HEIGHT";
+import { TREE_FORMS } from "../vegetation-geometry/TREE_FORMS";
 import { TREE_JENKINS } from "../vegetation-geometry/TREE_JENKINS";
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 
@@ -50,6 +51,7 @@ export function declareTreePart(
   const radius = scaled(0.5, dbh);
   const crown = scaled(0.5, difference(height, base));
   const wood: string = input.material ?? "wood";
+  const colors = { ...TREE_FORMS[kind].colors, ...input.colors };
 
   const { b0, b1, stemWood, stemBark } = TREE_JENKINS[kind];
   // The equations read the number of centimetres, not a length.
@@ -90,6 +92,7 @@ export function declareTreePart(
         trunk: {
           shape: roundRod(base, radius),
           material: wood,
+          color: colors.bark,
           weight: { type: "measured", kg: trunkMass },
           drawing: input.drawing,
         },
@@ -97,6 +100,7 @@ export function declareTreePart(
           shape: { type: "sphere", radius: crown },
           at: [0, sum(base, crown), 0],
           material: "plant",
+          color: colors.leaf,
           weight: { type: "measured", kg: difference(mass, trunkMass) },
         },
       },
@@ -127,6 +131,7 @@ export function declareTreePart(
           at: root,
           turn: leaningFrame(bearing, 90),
           material: wood,
+          color: colors.bark,
           weight: { type: "density", kgPerM3: green },
         },
       },

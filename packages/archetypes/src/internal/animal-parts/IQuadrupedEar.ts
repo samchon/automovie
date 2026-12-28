@@ -11,6 +11,6 @@ export interface IQuadrupedEar {
   /** Degrees out to the side, in the plane that the lean has turned. */
   readonly splay: IStandingBodies.Measure;
 
-  /** Its form, along `+Y` from the root. */
-  readonly solid: Pick<IStandingBodies.ISolid, "shape" | "at">;
+  /** Its form, along `+Y` from the root; in the color of the coat unless it states one. */
+  readonly solid: Pick<IStandingBodies.ISolid, "shape" | "at" | "color">;
 }

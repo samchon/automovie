@@ -157,10 +157,13 @@ export namespace AutoMovieArchetypeOx {
     readonly rig?: Readonly<IOxLimbSegments>;
 
     /** A yoke on the neck, a pack frame on the trunk, or both. */
-    readonly equipment?: Omit<AutoMovieArchetypeQuadrupedEquipment.IParams, "colors">;
+    readonly equipment?: AutoMovieArchetypeQuadrupedEquipment.IParams;
 
     /** Its collar and lead, which is stiff. */
-    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord" | "colors">;
+    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

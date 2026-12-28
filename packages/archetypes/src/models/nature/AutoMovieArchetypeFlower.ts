@@ -179,6 +179,9 @@ export namespace AutoMovieArchetypeFlower {
     /** Material of the stem and the leaves. */
     readonly material?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Surface of the stem's lowest link in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

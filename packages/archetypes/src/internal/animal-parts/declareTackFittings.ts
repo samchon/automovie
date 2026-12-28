@@ -11,10 +11,12 @@ import { declareSaddleFittings } from "../tack-parts/declareSaddleFittings";
 import { declareSideSaddleFittings } from "../tack-parts/declareSideSaddleFittings";
 import { declareSurcingleFitting } from "../tack-parts/declareSurcingleFitting";
 import { placeOnBack } from "../tack-parts/placeOnBack";
+import { TACK_COLORS } from "../tack/TACK_COLORS";
 import { fitTack } from "../tack/fitTack";
 import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { IQuadrupedFitting } from "./IQuadrupedFitting";
 import type { IQuadrupedPartInput } from "./IQuadrupedPartInput";
+import { tintedFitting } from "./tintedFitting";
 
 /** Every piece of tack that a four-legged animal wears, made to its own figure. */
 export function declareTackFittings(
@@ -23,10 +25,20 @@ export function declareTackFittings(
   tack: AutoMovieArchetypeEquid.ITack,
 ): readonly IQuadrupedFitting[] {
   const { saddle, sideSaddle, bareback, surcingle, reins, lead, mane, harness, pack } = tack;
-  const bearer: ITackBearer = { figure, body, fit: fitTack(tack.fittings) };
+  const colors = { ...TACK_COLORS, ...tack.colors };
+  const bearer: ITackBearer = { figure, body, fit: fitTack(tack.fittings), colors };
+  const painted = (
+    color: string,
+    ...fittings: readonly IQuadrupedFitting[]
+  ): readonly IQuadrupedFitting[] =>
+    fittings.map((fitting) => tintedFitting(fitting, color, colors.metal));
   return [
-    ...(saddle !== undefined ? declareSaddleFittings(bearer, saddle) : []),
-    ...(sideSaddle !== undefined ? declareSideSaddleFittings(bearer, sideSaddle) : []),
+    ...(saddle !== undefined
+      ? painted(colors.saddle, ...declareSaddleFittings(bearer, saddle))
+      : []),
+    ...(sideSaddle !== undefined
+      ? painted(colors.sideSaddle, ...declareSideSaddleFittings(bearer, sideSaddle))
+      : []),
     ...(bareback !== undefined
       ? [
           {
@@ -44,9 +56,15 @@ export function declareTackFittings(
           },
         ]
       : []),
-    ...(surcingle !== undefined ? [declareSurcingleFitting(bearer, surcingle)] : []),
-    ...(harness !== undefined ? [declareHarnessFitting(bearer, harness)] : []),
-    ...(pack !== undefined ? [declarePackSaddleFitting(bearer, pack)] : []),
+    ...(surcingle !== undefined
+      ? painted(colors.surcingle, declareSurcingleFitting(bearer, surcingle))
+      : []),
+    ...(harness !== undefined
+      ? painted(colors.harness, declareHarnessFitting(bearer, harness))
+      : []),
+    ...(pack !== undefined
+      ? painted(colors.pack, declarePackSaddleFitting(bearer, pack))
+      : []),
     ...(reins !== undefined
       ? [
           declareReinsFitting(
@@ -57,6 +75,6 @@ export function declareTackFittings(
         ]
       : []),
     ...(lead !== undefined ? [declareLeadFitting(bearer, lead)] : []),
-    ...(mane !== undefined ? [declareManeFitting(bearer, mane)] : []),
+    ...(mane !== undefined ? painted(colors.mane, declareManeFitting(bearer, mane)) : []),
   ];
 }

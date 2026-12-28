@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { FIRE_RING_BANDS } from "../outdoor-structures/FIRE_RING_BANDS";
+import { FIRE_RING_COLORS } from "../outdoor-structures/FIRE_RING_COLORS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
 
@@ -39,7 +40,8 @@ export function declareFireRingPart(
                 : {}),
             },
             material: input.material ?? "steel",
-            share: 1,
+            color: input.color ?? FIRE_RING_COLORS.wall,
+            weight: { type: "allocated" },
             drawing: input.drawing,
           },
         },

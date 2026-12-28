@@ -6,6 +6,7 @@ import { quantity } from "../../../internal/authored-measures/quantity";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import { AutoMovieArchetypeFoal as Foal } from "../equid/AutoMovieArchetypeFoal";
@@ -534,6 +535,46 @@ test("crowns a stag to the measured width and leaves a hind bare", () => {
       const { min, max } = fixture.extent("wide");
       near(max.x, 0.3, "half the tip width", 0.02);
       near(min.x, -max.x, "even");
+    },
+  );
+});
+
+test("tells coat, tail, horns and tack apart by color", () => {
+  const [coat, tail, horns, leather, steel] =
+    ["#0a141e", "#0a141f", "#0a1420", "#0a1421", "#0a1422"] as const;
+  const collar = { width: 0.03, thickness: 0.004, leadLength: 1.2, leadRadius: 0.005 };
+  withParts(
+    {
+      horse: Horse.part({ colors: { coat, tail } }),
+      ridden: Horse.part({
+        colors: { coat, tail },
+        tack: { saddle: RIDING, colors: { saddle: leather, metal: steel } },
+      }),
+      ox: Ox.part({ colors: { coat, tail, horns, ears: coat } }),
+      polled: Ox.part({ colors: { coat, tail, ears: coat }, horns: false }),
+      stag: Deer.part({ colors: { coat, tail, antlers: horns } }),
+      dog: Dog.part({ colors: { coat, tail }, collar: { ...collar, colors: { collar: leather, lead: steel } } }),
+      plain: Horse.part(),
+    },
+    (fixture) => {
+      const paint = (id: string) => tallyPartColors(fixture, id);
+      const horse = paint("horse");
+      // Each of the three bars of the tail, and a coat over all the rest.
+      assert.equal(horse[tail], 3);
+      assert.deepEqual(Object.keys(horse).sort(), [coat, tail]);
+      const ridden = paint("ridden");
+      assert.equal(ridden[coat], horse[coat], "the same coat under the saddle");
+      assert.ok(ridden[leather]! > 0 && ridden[steel]! > 0, "leather and steel");
+      assert.deepEqual(Object.keys(ridden).sort(), [coat, tail, leather, steel]);
+      assert.equal(paint("ox")[horns], 2);
+      assert.equal(paint("polled")[horns], undefined);
+      // A beam and its tines on each side.
+      const antlers: number = paint("stag")[horns]!;
+      assert.ok(antlers > 2 && antlers % 2 === 0, `${antlers} pieces of antler`);
+      const dog = paint("dog");
+      assert.ok(dog[leather]! > 0 && dog[steel]! > 0, "collar and lead");
+      const plain = Object.keys(paint("plain"));
+      assert.ok(plain.length === 2 && !plain.includes("none"), plain.join());
     },
   );
 });

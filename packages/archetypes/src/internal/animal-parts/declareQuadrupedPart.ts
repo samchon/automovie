@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import { declareBoneTree } from "../part-templates/declareBoneTree";
+import { tinted } from "../part-templates/tinted";
 import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { IQuadrupedFitting } from "./IQuadrupedFitting";
 import type { IQuadrupedPartInput } from "./IQuadrupedPartInput";
@@ -24,7 +25,7 @@ export function declareQuadrupedPart(
 ): IAutoMoviePartAssembly {
   const figure: IQuadrupedFigure = measureQuadrupedFigure(input);
   const fittings: readonly IQuadrupedFitting[] = input.fittings?.(figure) ?? [];
-  const bones: Record<string, IBoneTree.IBone> = {
+  const body: Readonly<Record<string, IBoneTree.IBone>> = {
     ...declareQuadrupedBarrel(figure, input),
     ...declareQuadrupedHeadBones(figure, input),
     ...Object.assign(
@@ -34,6 +35,14 @@ export function declareQuadrupedPart(
       ),
     ),
   };
+  const { coat, tail } = input.colors;
+  const tails: ReadonlySet<string> = new Set(AutoMovieArchetypeQuadrupedBody.TAIL);
+  const bones: Record<string, IBoneTree.IBone> = Object.fromEntries(
+    Object.entries(body).map(([name, bone]) => [
+      name,
+      { ...bone, solids: tinted(bone.solids ?? {}, tails.has(name) ? tail : coat) },
+    ]),
+  );
   // A whole part goes on at the port that waits for it.
   for (const [port, bone] of MOUNTS) {
     const part = input.attachments?.[port];

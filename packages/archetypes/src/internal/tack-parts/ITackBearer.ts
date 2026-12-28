@@ -9,4 +9,7 @@ export interface ITackBearer {
 
   /** The tack's own sizes. */
   readonly fit: AutoMovieArchetypeEquid.IFittings;
+
+  /** Its colors, `#rrggbb`. */
+  readonly colors: Readonly<Record<AutoMovieArchetypeEquid.Colored, string>>;
 }

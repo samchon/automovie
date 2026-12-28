@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import type { IStandingBodies } from "./IStandingBodies";
 import { placedPort } from "./placedPort";
 
@@ -45,6 +46,9 @@ export function layBody(
         element: {
           shape: solid.shape,
           ...(solid.material !== undefined ? { material: solid.material } : {}),
+          ...(solid.color !== undefined ? { color: solid.color } : {}),
+          roughness: solid.roughness ?? STOCK_ROUGHNESS,
+          ...(solid.hollow !== undefined ? { hollow: solid.hollow } : {}),
           weight:
             "share" in solid
               ? { type: "allocated", share: solid.share }

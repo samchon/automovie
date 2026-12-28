@@ -333,6 +333,9 @@ export namespace AutoMovieArchetypeTree {
     /** Material of the trunk and the branches. */
     readonly material?: string;
 
+    /** What differs from the colors of its kind in {@link FORMS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Surface of the trunk in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
@@ -342,8 +345,9 @@ export namespace AutoMovieArchetypeTree {
    *
    * A size without a figure is the middle of its band. The trunk, the ball of the crown, their
    * masses and the sites are as in {@link create}, which also draws the limbs and the leaves.
-   * The lower branches weigh what their green wood does, over `massKg`. Each gives on its hinge `branch<k>Bend`, positive down, and the first of
-   * them points toward `+Z`. The port `branch<k>Tip` is its end and `crownTop` the tree's.
+   * The lower branches weigh what their green wood does, over `massKg`. Each gives on its hinge
+   * `branch<k>Bend`, positive down, and the first of them points toward `+Z`. The port
+   * `branch<k>Tip` is its end and `crownTop` the tree's.
    *
    * @param params The kind, the branches and the sizes.
    */

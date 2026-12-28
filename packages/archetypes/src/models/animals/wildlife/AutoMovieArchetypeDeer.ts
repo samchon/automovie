@@ -159,7 +159,10 @@ export namespace AutoMovieArchetypeDeer {
     readonly cohort?: DeerCohortsName;
 
     /** Its collar and lead, which is stiff. */
-    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord" | "colors">;
+    readonly lead?: Omit<AutoMovieArchetypeQuadrupedLead.IParams, "leadCord">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

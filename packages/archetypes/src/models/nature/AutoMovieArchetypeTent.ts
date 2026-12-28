@@ -206,6 +206,9 @@ export namespace AutoMovieArchetypeTent {
 
     /** Material of the outer and the inner tent. */
     readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**
