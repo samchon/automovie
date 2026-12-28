@@ -54,7 +54,7 @@ test("drops either rail of a hospital bed level with its mattress", (): void =>
       bed.shifts(`${other}RailGrip`, state, [0, 0, 0]);
       bed.refuses({ ...state, [`${side}RailDrop`]: 0.221 });
     }
-    bed.refuses({ brake: 1, caster1Roll: 10 });
+    bed.locks({ brake: 1 }, { brake: 1, caster1Roll: 10 });
   }));
 
 // Open until a staging tells that its keys pull a joint out of a catch that has not let go.

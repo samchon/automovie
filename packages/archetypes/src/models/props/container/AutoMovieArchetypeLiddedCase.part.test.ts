@@ -32,7 +32,7 @@ test("raises the lid about its back edge only with both latches down", () =>
     for (const loose of ["leftLatch", "rightLatch"]) {
       const reader = compiler.parts.prepare("box", { ports: [], controls: ["lid", loose] });
       assert.ok(reader.success);
-      assert.ok(!reader.value.pose({ [loose]: 120, lid: 30 }).success);
+      assert.ok(!reader.value.pose({ [loose]: 120, lid: 30 }, { [loose]: 120 }).success);
       reader.value.close();
     }
   }));

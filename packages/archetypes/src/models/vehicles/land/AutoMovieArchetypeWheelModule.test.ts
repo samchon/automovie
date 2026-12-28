@@ -226,8 +226,8 @@ test("swivels and rolls a caster until its brake holds both", (): void => {
         [-0.09, -0.085, 0],
       );
       assert.equal(reader.pose({ brake: 1 }).success, true);
-      assert.equal(reader.pose({ brake: 1, swivel: 10 }).success, false);
-      assert.equal(reader.pose({ brake: 1, roll: 10 }).success, false);
+      assert.equal(reader.pose({ brake: 1, swivel: 10 }, { brake: 1 }).success, false);
+      assert.equal(reader.pose({ brake: 1, roll: 10 }, { brake: 1 }).success, false);
     },
   );
   reading(W.caster({ braked: false }), ["mark"], ["swivel", "roll"], (reader) =>

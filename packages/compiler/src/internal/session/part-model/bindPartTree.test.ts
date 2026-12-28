@@ -26,6 +26,8 @@ const POST: IAutoMoviePartLeaf = {
       depth: 0.1,
     },
     weight: { type: "measured", kg: 1 },
+    color: "#808080",
+    roughness: 0.5,
   },
   ports: {
     foot: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },

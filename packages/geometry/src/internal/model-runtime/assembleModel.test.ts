@@ -2578,8 +2578,8 @@ test("preserves empty pivots and transforms each mass once", (): void => {
     controls: ["lhs", "lhsBrake", "rhs"],
   });
   assert.ok(instReader.success);
-  // Brake engaged (brake = 1 > 0.5) holds lhs locked without destroying its coordinate.
-  const locked = instReader.value.pose({ lhs: 90, lhsBrake: 1 });
+  // A brake that stays engaged (1 > 0.5) keeps lhs where the move finds it.
+  const locked = instReader.value.pose({ lhs: 90, lhsBrake: 1 }, { lhsBrake: 1 });
   assert.ok(!locked.success && locked.value !== null);
   assert.equal(locked.value.values.lhs, 0);
   // Releasing brake (brake = 0) allows lhs = 90 to move leftMark to (-0.15, 0.08, -0.05).

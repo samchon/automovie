@@ -45,7 +45,8 @@ test("turns and rolls each caster of a stretcher until the brake holds it", (): 
       // The upright stands 3 cm inside the axle.
       const reach = 0.1 + 0.03 * z;
       gurney.shifts(mark, { [`caster${caster}Swivel`]: 90 }, [reach, 0, -reach]);
-      gurney.refuses(
+      gurney.locks(
+        { brake: 1 },
         { brake: 1, [`caster${caster}Roll`]: 10 },
         { brake: 1, [`caster${caster}Swivel`]: 10 },
       );
