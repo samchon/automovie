@@ -502,4 +502,98 @@ describe("resolvePartSpace", () => {
       assert.ok(leafBuilds <= 2, `expected <= 2 leaf form builds across ${copies} copies, got ${leafBuilds}`);
     }
   });
+
+  it("rebases cached leaf material warnings per occurrence across repeated spaces", () => {
+    const makeBox = (): IAutoMoviePartSpace["places"][number]["use"] => ({
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          weight: { type: "measured", kg: 2 },
+          material: "wood",
+        },
+        ports: {},
+      },
+    });
+    for (const count of [2, 4]) {
+      const sharedUses = Array.from({ length: count }, () => makeBox());
+      const sharedPlan: IAutoMoviePartSpace = {
+        type: "space",
+        id: `plan-${count}`,
+        places: sharedUses.map((use, i) => ({
+          name: `box${i}`,
+          frame: { xyz: [i, 0, 0], xyzw: [0, 0, 0, 1] },
+          use,
+        })),
+      };
+      // Independent uncached baseline with distinct leaf objects per room.
+      const distinctRooms = [0, 1].map((roomIdx): IAutoMoviePartSpace => ({
+        type: "space",
+        id: `plan-${count}-${roomIdx}`,
+        places: Array.from({ length: count }, (_, i) => ({
+          name: `box${i}`,
+          frame: { xyz: [i, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: makeBox(),
+        })),
+      }));
+      let formBuilds: number = 0;
+      const reused = resolvePartSpace({
+        space: row([sharedPlan, sharedPlan]),
+        formsOf: (request) => {
+          ++formBuilds;
+          return AutoMovieGeometryModel.buildForms(request);
+        },
+      });
+      const uncached = resolvePartSpace({ space: row(distinctRooms) });
+      assert.ok(reused.success && uncached.success);
+      // Forms build once per distinct leaf (count), not once per room copy (2 * count).
+      assert.equal(formBuilds, count);
+      // Warnings must match fresh uncached assembly verbatim, including per-occurrence r0/box* and r1/box* ids.
+      assert.deepEqual(reused.warnings, uncached.warnings);
+      const r1Warnings = (reused.warnings ?? []).filter(
+        (w) => w.segments[0] === "children" && w.segments[1] === 1,
+      );
+      assert.equal(r1Warnings.length, 2 * count);
+      for (const w of r1Warnings) {
+        assert.match(String(w.value), /^r1\/box\d+$/);
+        assert.match(w.reason, /of r1\/box\d+\./);
+      }
+    }
+    // Failed leaf with unstated look warnings must also rebase warnings per room while reusing forms.
+    const brokenNoLook = (): IAutoMoviePartSpace["places"][number]["use"] => ({
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          weight: { type: "measured", kg: -1 },
+          material: "wood",
+        },
+        ports: {},
+      },
+    });
+    const sharedBroken = brokenNoLook();
+    const sharedBrokenRoom: IAutoMoviePartSpace = {
+      type: "space",
+      id: "broken-room",
+      places: [{ name: "bad", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, use: sharedBroken }],
+    };
+    const distinctBrokenRooms = [0, 1].map((idx): IAutoMoviePartSpace => ({
+      type: "space",
+      id: `broken-room-${idx}`,
+      places: [{ name: "bad", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, use: brokenNoLook() }],
+    }));
+    let brokenBuilds: number = 0;
+    const reusedBroken = resolvePartSpace({
+      space: row([sharedBrokenRoom, sharedBrokenRoom]),
+      formsOf: (request) => {
+        ++brokenBuilds;
+        return AutoMovieGeometryModel.buildForms(request);
+      },
+    });
+    const uncachedBroken = resolvePartSpace({ space: row(distinctBrokenRooms) });
+    assert.ok(!reusedBroken.success && !uncachedBroken.success);
+    assert.equal(brokenBuilds, 1);
+    assert.deepEqual(reusedBroken.errors, uncachedBroken.errors);
+    assert.deepEqual(reusedBroken.warnings, uncachedBroken.warnings);
+  });
 });

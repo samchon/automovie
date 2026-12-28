@@ -448,7 +448,10 @@ function extractAffine(node: FoldedExpr): readonly [slope: number, intercept: nu
           slope = a1 / b2;
           intercept = b1 / b2;
           break;
-        default:
+        case ">":
+        case "^":
+        case "max":
+        case "min":
           return null;
       }
       // Intermediate affine folding can overflow binary64.

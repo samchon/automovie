@@ -29,7 +29,9 @@ import { layPartSpace } from "./layPartSpace";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { resolvePartWays } from "./resolvePartWays";
 import { scopePartAssembly } from "./scopePartAssembly";
+import { scopePartResult } from "./scopePartResult";
 import { transformToPartFrame } from "./transformToPartFrame";
+import { unstatedPartLook } from "./unstatedPartLook";
 
 /**
  * Resolve a space with the spaces in it: place its parts, install what fills the openings
@@ -77,9 +79,8 @@ function resolve(
   const routes = new Map<IAutoMoviePartSpace, ReturnType<typeof resolvePartWays>>();
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
   const assemblies = new Map<IAutoMoviePartUse, {
-    readonly value: IAutoMovieGeometryPartCompiled | null;
-    readonly errors?: readonly Finding[];
-    readonly warnings?: readonly Finding[];
+    readonly id: string;
+    readonly result: ReturnType<typeof assemblePartModel>;
   }>();
   const fits = new Map<IAutoMoviePartOpening, {
     readonly compiled: IAutoMovieGeometryPartCompiled;
@@ -342,12 +343,15 @@ function resolve(
     }
     const cached = assemblies.get(root);
     if (cached) {
-      if (cached.errors) issues.errors.push(...cached.errors.map(from));
-      if (cached.warnings) issues.warnings.push(...cached.warnings.map(from));
-      return {
-        value: cached.value ? scopePartAssembly(cached.value, id) : null,
-        source: cached.value,
-      };
+      const rebased = rebaseCachedResult(cached.result, cached.id, id);
+      if (rebased) {
+        if (!rebased.success) issues.errors.push(...rebased.errors.map(from));
+        if (rebased.warnings) issues.warnings.push(...rebased.warnings.map(from));
+        return {
+          value: rebased.value,
+          source: cached.result.value,
+        };
+      }
     }
     // A caller may bind a reference or a keyed copy differently for each occurrence.
     let pathDependent = false;
@@ -369,12 +373,8 @@ function resolve(
       units,
       detail,
     });
-    if (!pathDependent)
-      assemblies.set(root, {
-        value: result.value,
-        ...(result.success ? {} : { errors: result.errors }),
-        ...(result.warnings ? { warnings: result.warnings } : {}),
-      });
+    if (!pathDependent && !cached)
+      assemblies.set(root, { id, result });
     if (!result.success) issues.errors.push(...result.errors.map(from));
     if (result.warnings) issues.warnings.push(...result.warnings.map(from));
     return { value: result.value, source: !pathDependent ? result.value : null };
@@ -591,4 +591,47 @@ function passageRing(
   const area: number = measurePlanarArea(corners);
   if (area === 0) return null;
   return ring(area < 0 ? corners.reverse() : corners);
+}
+
+/**
+ * Rebase a cached path-independent assembly result onto another occurrence id,
+ * rewriting root-leaf material warnings and falling back to a fresh build when
+ * any error or warning depends on the original occurrence id.
+ */
+function rebaseCachedResult(
+  source: ReturnType<typeof assemblePartModel>,
+  sourceId: string,
+  targetId: string,
+): ReturnType<typeof assemblePartModel> | undefined {
+  if (source.success) return scopePartResult(source, targetId);
+  for (const error of source.errors) {
+    if (error.value === sourceId || error.reason.includes(sourceId))
+      return undefined;
+  }
+  const warnings: Finding[] = [];
+  for (const warning of source.warnings ?? []) {
+    const path = warning.segments;
+    const field = path.at(-1);
+    if (
+      warning.producer !== "model.material" ||
+      warning.kind !== "unsupported" ||
+      (field !== "color" && field !== "roughness") ||
+      path[0] !== "root"
+    )
+      return undefined;
+    if (path.length === 3 && path[1] === "element") {
+      if (warning.value !== sourceId) return undefined;
+      const placed = unstatedPartLook(field, path, [targetId]);
+      warnings.push({ ...warning, value: placed.value, reason: placed.reason });
+    } else if (path.length > 3) {
+      warnings.push(warning);
+    } else {
+      return undefined;
+    }
+  }
+  return {
+    ...source,
+    value: source.value ? scopePartAssembly(source.value, targetId) : null,
+    ...(warnings.length ? { warnings } : {}),
+  };
 }

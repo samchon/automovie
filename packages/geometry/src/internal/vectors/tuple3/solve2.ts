@@ -39,8 +39,8 @@ export function solve2(
   let sb: number = b * sr0a * sr0b;
   let sc: number = c * sr1a * sr1b;
   let sd: number = d * sr1a * sr1b;
-  let c0: number = Math.max(Math.abs(sa), Math.abs(sc));
-  let c1: number = Math.max(Math.abs(sb), Math.abs(sd));
+  const c0: number = Math.max(Math.abs(sa), Math.abs(sc));
+  const c1: number = Math.max(Math.abs(sb), Math.abs(sd));
   let sc0a: number = 1;
   let sc0b: number = 1;
   let sc1a: number = 1;

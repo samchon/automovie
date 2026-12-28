@@ -166,6 +166,12 @@ test("clearTravel handles huge pure-translation closing speed without quadratic 
   const [turnedReached, turnedReads] = countReads(normalize({ x: 0, y: 0, z: 0.001, w: 1 }));
   assert.ok(stillReached > 0.29 && stillReached < 0.31, `expected ~0.3, got ${stillReached}`);
   assert.ok(turnedReached > 0.29 && turnedReached < 0.31, `expected ~0.3, got ${turnedReached}`);
-  // On pure translation (`turnA === 0`), each look reuses `endA` instead of calling `end()` twice.
-  assert.ok(stillReads < turnedReads, `expected zero-turn reads (${stillReads}) < rotating reads (${turnedReads})`);
+  // Exact justified count on pure translation (`turnA === 0`): 1 `spot` + 3 `readFacing` + 4 `end` on `now`
+  // with 0 `then`-side `end` reads (8 total vs 12 without zero-turn reuse).
+  assert.equal(stillReads, 8, `expected exactly 8 zero-turn position reads, got ${stillReads}`);
+  // Restored-cost control: non-zero rotation must incur the extra `then`-side `end` reads.
+  assert.ok(
+    turnedReads >= stillReads + 4,
+    `expected rotating reads (${turnedReads}) >= zero-turn reads (${stillReads}) + 4`,
+  );
 });
