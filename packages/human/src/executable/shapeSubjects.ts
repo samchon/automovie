@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieConstructionDiagnostic, IAutoMovieHumanError, IAutoMovieHumanParameters, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart,
+  IAutoMovieConstructionDiagnostic, IAutoMovieHumanError, IAutoMovieHumanParameters, IAutoMovieMark,
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@automovie/render";
 
@@ -26,9 +26,9 @@ import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
+import { buildHumanShapeModel } from "./capture/buildHumanShapeModel";
 import { describeHumanShape } from "./capture/describeHumanShape";
 import { markHumanShape } from "./capture/markHumanShape";
-import { ownHumanShapeFace } from "./capture/ownHumanShapeFace";
 import { HUMAN_CAST } from "./capture/people/HUMAN_CAST";
 import { selectHumanShape } from "./capture/selectHumanShape";
 import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
@@ -47,7 +47,8 @@ interface IDrawing {
  * `hana.shape.head`, or omit it for F1 or the supplied parameters.
  * `shape.skull.beforeSeat` draws the head before seating it on the neck.
  * `shape.head.slit` cuts the slit, `shape.head.lined` also cuts the oral lining
- * and `shape.head` seals the lips. The mask names each triangle's first corner.
+ * and `shape.head` seals the lips. The mask uses the majority of each
+ * triangle's corners, breaking ties by the unmirrored part name.
  *
  * World axes are left, up and forward in metres, so a sketch coordinate is a
  * camera coordinate. `sketch` draws the section control polygons as
@@ -140,37 +141,11 @@ function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { 
   const label: string = `${count} sketch points, ${describeHumanShape(surface)}`;
   tellHumanSkinStage(id, label);
   return {
-    ...buildExplicitModelScene(modelOf(id, surface)),
+    ...buildExplicitModelScene(buildHumanShapeModel(id, surface)),
     markKinds: ["sketch", "sketch/point"],
     prepareMarks,
     marks: (seconds) => prepareMarks(() => true)(seconds),
     instants: [{ seconds: 0, label }],
-  };
-}
-
-/** One object per part, which holds the faces whose symmetric majority owner is that part. */
-function modelOf(id: string, { positions, normals, indices, owners, parts }: IHumanSurface): IAutoMovieModel {
-  const drawn: IAutoMovieModelPart[] = parts.flatMap((name, owner) => {
-    const places: Map<number, number> = new Map();
-    const own: number[] = [];
-    for (let t = 0; t < indices.length; t += 3)
-      if (ownHumanShapeFace(owners, indices, parts, t) === owner)
-        for (const v of indices.subarray(t, t + 3)) {
-          if (!places.has(v)) places.set(v, places.size);
-          own.push(places.get(v)!);
-        }
-    const pick = (source: Float64Array): number[] => [...places.keys()].flatMap((v) => [...source.subarray(3 * v, 3 * v + 3)]);
-    return own.length ? [{
-      id: name, name: null, material: "clay", attachedBone: null, transform: null,
-      geometry: { type: "mesh", mesh: { positions: pick(positions), normals: pick(normals), uvs: null, indices: own, skin: null } },
-    }] : [];
-  });
-  return {
-    id, name: null, origin: "generated", asset: null, body: null, parts: drawn,
-    materials: [{
-      id: "clay", name: null, baseColor: { r: 0.62, g: 0.58, b: 0.55, a: 1, hex: null },
-      opacity: 1, metallic: 0, roughness: 0.8, emissive: null, baseColorTexture: null,
-    }],
   };
 }
 
