@@ -48,6 +48,57 @@ export function deriveSkinFolds(
   },
   given: { has(bone: string): boolean },
 ): IAutoMovieMeshSkinCorrectives {
+  const resolved: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
+    rest.map((one): [string, IAutoMovieResolvedBone] => [one.bone, one]),
+  );
+  // Each child contributes once, in declared order. Calculate the turns
+  // before indexing a mesh that may have no active folds.
+  const children = new Map<string, string[]>();
+  for (const { bone, parent } of bones) {
+    if (parent === null || given.has(bone)) continue;
+    let group = children.get(parent);
+    if (!group) children.set(parent, group = []);
+    group.push(bone);
+  }
+  const turns: Parameters<typeof press>[] = [];
+  for (const { bone, parent, constraint } of bones) {
+    if (parent === null || constraint === null || given.has(bone)) continue;
+    const { worldPosition: joint, worldRotation }: IAutoMovieResolvedBone =
+      resolved.get(bone)!;
+    const above: IAutoMovieResolvedBone = resolved.get(parent)!;
+    const axes: IHumanJointAxes = joints.axes[bone] ?? DEFAULT_JOINT_AXES;
+    // The line of the bone is its twist axis, on the side away from its parent.
+    const line: IAutoMovieVector3 = Q.rotateVector(
+      worldRotation,
+      V.normalize(axes.twist),
+    );
+    const away: IAutoMovieVector3 = V.subtract(joint, above.worldPosition);
+    const along: IAutoMovieVector3 = V.scale(
+      line,
+      V.dot(line, onward(bone) ?? away) < 0 ? -1 : 1,
+    );
+    for (const name of ["flexion", "abduction"] as const) {
+      const range: IHumanAngleRange | null = constraint[name];
+      if (range === null) continue;
+      const { sign = 1, neutral = 0 } = joints.rests[bone]?.[name] ?? {};
+      const about: IAutoMovieVector3 = Q.rotateVector(
+        worldRotation,
+        V.normalize(axes[name]),
+      );
+      for (const end of [range.min, range.max]) {
+        const turn: number = (sign * (end - neutral) * Math.PI) / 180;
+        if (Math.abs(turn) <= ONSET) continue;
+        const toward: IAutoMovieVector3 = V.scale(
+          V.cross(about, along),
+          Math.sign(turn),
+        );
+        if (V.length(toward) <= 0) continue;
+        turns.push([bone, parent, joint, along, V.normalize(toward)]);
+      }
+    }
+  }
+  if (turns.length === 0) return { moved: new Uint32Array(0), folds: [] };
+
   const { positions, indices } = skin;
   const vertexCount: number = positions.length / 3;
   const cornerCount: number = indices.length;
@@ -112,47 +163,9 @@ export function deriveSkinFolds(
   const heapEnd: Int32Array = new Int32Array(vertexCount);
   const heapKey: Int32Array = new Int32Array(vertexCount);
 
-  const resolved: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
-    rest.map((one): [string, IAutoMovieResolvedBone] => [one.bone, one]),
-  );
   const folds: IAutoMovieMeshSkinCorrectives.IFold[] = [];
   const moved: Uint8Array = new Uint8Array(vertexCount);
-  for (const { bone, parent, constraint } of bones) {
-    if (parent === null || constraint === null || given.has(bone)) continue;
-    const { worldPosition: joint, worldRotation }: IAutoMovieResolvedBone =
-      resolved.get(bone)!;
-    const above: IAutoMovieResolvedBone = resolved.get(parent)!;
-    const axes: IHumanJointAxes = joints.axes[bone] ?? DEFAULT_JOINT_AXES;
-    // The line of the bone is its twist axis, on the side away from its parent.
-    const line: IAutoMovieVector3 = Q.rotateVector(
-      worldRotation,
-      V.normalize(axes.twist),
-    );
-    const away: IAutoMovieVector3 = V.subtract(joint, above.worldPosition);
-    const along: IAutoMovieVector3 = V.scale(
-      line,
-      V.dot(line, onward(bone) ?? away) < 0 ? -1 : 1,
-    );
-    for (const name of ["flexion", "abduction"] as const) {
-      const range: IHumanAngleRange | null = constraint[name];
-      if (range === null) continue;
-      const { sign = 1, neutral = 0 } = joints.rests[bone]?.[name] ?? {};
-      const about: IAutoMovieVector3 = Q.rotateVector(
-        worldRotation,
-        V.normalize(axes[name]),
-      );
-      for (const end of [range.min, range.max]) {
-        const turn: number = (sign * (end - neutral) * Math.PI) / 180;
-        if (Math.abs(turn) <= ONSET) continue;
-        const toward: IAutoMovieVector3 = V.scale(
-          V.cross(about, along),
-          Math.sign(turn),
-        );
-        if (V.length(toward) <= 0) continue;
-        press(bone, parent, joint, along, V.normalize(toward));
-      }
-    }
-  }
+  for (const turn of turns) press(...turn);
   let movedCount: number = 0;
   for (let v: number = 0; v < vertexCount; ++v)
     if (moved[v] === 1) ++movedCount;
@@ -167,10 +180,8 @@ export function deriveSkinFolds(
 
   /** The way from a joint to the middle of the joints that ride it. */
   function onward(bone: string): IAutoMovieVector3 | null {
-    const riders: IAutoMovieVector3[] = bones
-      .filter((one) => one.parent === bone && !given.has(one.bone))
-      .map((one) => resolved.get(one.bone)!.worldPosition);
-    return riders.length === 0
+    const riders = children.get(bone)?.map((child) => resolved.get(child)!.worldPosition);
+    return !riders
       ? null
       : V.subtract(V.mean(riders), resolved.get(bone)!.worldPosition);
   }

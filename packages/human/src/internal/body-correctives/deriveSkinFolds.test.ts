@@ -197,3 +197,43 @@ describe("deriveSkinFolds", (): void => {
     assert.deepEqual(result.moved, sortedExpectedMoved);
   });
 });
+
+for (const count of [32, 64])
+  for (const active of [false, true])
+    test(`${count} joints share one search for their children, active bend ${active}`, (): void => {
+      const rest: IAutoMovieResolvedBone[] = [REST[0]!];
+      const bones: Pick<IHumanBone, "bone" | "parent" | "constraint">[] = [
+        { bone: "root", parent: null, constraint: null },
+      ];
+      let parents = 0;
+      for (let i = 0; i < count; ++i) {
+        const bone = i === 0 ? "hock" : `link${i}`;
+        rest.push({ ...REST[1]!, bone });
+        bones.push({
+          bone,
+          get parent(): string {
+            ++parents;
+            return "root";
+          },
+          constraint: {
+            flexion: { min: 0, max: active && i === 0 ? 120 : 1 },
+            abduction: null, twist: null,
+          },
+        });
+      }
+      let reads = 0;
+      const countRows = (source: number[]) => new Proxy(source, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      const result = deriveSkinFolds({
+        positions: countRows(POSITIONS), indices: countRows(INDICES),
+      }, rest, bones, { axes: { hock: AXES }, rests: {} }, new Set());
+      const expected = derive({ min: 0, max: active ? 120 : 1 });
+      assert.deepEqual(result, expected);
+      // One visit to index children and one to enumerate the requested turns.
+      assert.ok(parents <= 2 * count && reads <= (active ? POSITIONS.length + INDICES.length : 0),
+        `${parents} parent reads and ${reads} mesh reads`);
+    });
