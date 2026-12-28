@@ -255,9 +255,15 @@ function markCover(
       const y0: number = (paths[at - 3]! + paths[at - 1]!) / 2;
       const x1: number = (paths[at]! + paths[at + 2]!) / 2;
       const y1: number = (paths[at + 1]! + paths[at + 3]!) / 2;
-      const h0: number = Math.hypot(paths[at - 2]! - paths[at - 4]!, paths[at - 1]! - paths[at - 3]!) / 2;
-      const h1: number = Math.hypot(paths[at + 2]! - paths[at]!, paths[at + 3]! - paths[at + 1]!) / 2;
-      const length: number = Math.hypot(x1 - x0, y1 - y0);
+      const dx0: number = paths[at - 2]! - paths[at - 4]!;
+      const dy0: number = paths[at - 1]! - paths[at - 3]!;
+      const h0: number = Math.sqrt(dx0 * dx0 + dy0 * dy0) / 2;
+      const dx1: number = paths[at + 2]! - paths[at]!;
+      const dy1: number = paths[at + 3]! - paths[at + 1]!;
+      const h1: number = Math.sqrt(dx1 * dx1 + dy1 * dy1) / 2;
+      const sx: number = x1 - x0;
+      const sy: number = y1 - y0;
+      const length: number = Math.sqrt(sx * sx + sy * sy);
       if (length === 0) continue;
       const dx: number = (x1 - x0) / length;
       const dy: number = (y1 - y0) / length;
