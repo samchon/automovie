@@ -54,6 +54,9 @@ export function prepareHumanSections(
         ? [selection.side]
         : ["left", "right"];
     const builder = humanSectionFactory(selection.factory, factories)!;
+    // The admitted anatomical builder returns its measured input unchanged.
+    // Custom forms may contain empty or damaged regions and still need validation.
+    if (!forms && selection.factory === "anatomical" && selection.revision === builder.revision) continue;
     for (const side of targets) {
       const source: IHumanSkinForms = sides[side ?? "left"];
       const digits = owner === "fingers" || owner === "toes"
@@ -86,8 +89,13 @@ export function prepareHumanSections(
         const next = rows[i]!;
         // The superellipse exponent is positive only below the box diagonal.
         // Both normalized semi-axes must survive the split of their sum.
-        return row.place === next.place && next.ratio > 0 && 2 / (1 + next.ratio) < 2 &&
-          2 * (next.ratio / (1 + next.ratio)) < 2 && next.square > -1 && 1 + next.square < Math.SQRT2 &&
+        const across: number = 2 / (1 + next.ratio);
+        const deep: number = 2 * (next.ratio / (1 + next.ratio));
+        // The translated endpoints must still define two ordered diameters
+        // in mean radii before any spline uses this section.
+        return row.place === next.place && next.ratio > 0 && across < 2 && deep < 2 &&
+          next.side - across < next.side + across && next.front - deep < next.front + deep &&
+          next.square > -1 && 1 + next.square < Math.SQRT2 &&
           (owner !== "trunk" || row.side === next.side);
       })) {
         notes.push({

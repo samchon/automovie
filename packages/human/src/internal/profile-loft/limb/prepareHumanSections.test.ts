@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieConstructionDiagnostic, IAutoMovieHumanParts } from "@automovie/interface";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { AutoMovieHumanModel, AutoMovieHumanParameters, type IAutoMovieHumanPartFactories } from "../../../index";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_SECTION_PARTS } from "./HUMAN_SECTION_PARTS";
 import { prepareHumanSections } from "./prepareHumanSections";
 
@@ -16,6 +17,54 @@ const REGIONS = [
   "palm", "thumb", "index", "middle", "ring", "pinky", "foot", "bigtoe", "indextoe",
   "middletoe", "ringtoe", "littletoe",
 ] as const;
+
+test("Reject nonfinite registered sections before spline preparation", () => {
+  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+  const body = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const studio: IAutoMovieHumanPartFactories.ISections = {
+    revision: "a",
+    prepare: ({ stations, selection }) => ({
+      stations: stations.map((row) => {
+        if (selection.region === "chest") return { ...row, front: NaN };
+        if (selection.region === "upperArm") return { ...row, side: Infinity };
+        return { ...row, front: row.front + 0.1 };
+      }),
+    }),
+  };
+  const sections = [
+    { region: "chest", factory: "studio", revision: "a" },
+    { region: "upperArm", side: "right", factory: "studio", revision: "a" },
+    { region: "lowerArm", side: "right", factory: "studio", revision: "a" },
+  ] as const;
+  const factories = { sections: { studio } };
+  const kept = prepareHumanSections(joints, body, undefined, [sections[2]], factories, 0.25, []);
+  assert.ok(kept.right!.arm!.stations.some((row, i) => row.front !== HUMAN_ARM_FORM.stations[i]!.front));
+  const counts = [16, 32].map((n) => {
+    let bad = 0;
+    let lost = 0;
+    const selection = [{ region: "upperArm", factory: "anatomical", revision: "1" }] as const;
+    const freeze = vi.spyOn(Object, "freeze");
+    let copies: number;
+    try {
+      for (let i = 0; i < n; ++i) prepareHumanSections(joints, body, undefined, selection, factories, 0.25, []);
+      copies = freeze.mock.calls.filter(([row]) => row && typeof row === "object" && "place" in row).length;
+    } finally {
+      freeze.mockRestore();
+    }
+    for (let i = 0; i < n; ++i) {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const result = prepareHumanSections(joints, body, undefined, sections, factories, 0.25, notes);
+      if (notes.map(({ node }) => node).join(",") !== "chest,upperArm.right" ||
+        notes.some(({ contract }) => contract !== "ordered section joins")) ++bad;
+      if (result.left.trunk || result.right?.arm?.stations.some((row, i) =>
+        row.side !== kept.right!.arm!.stations[i]!.side || row.front !== kept.right!.arm!.stations[i]!.front)) ++lost;
+      else assert.deepEqual(result, kept);
+    }
+    return [copies, bad, lost];
+  });
+  assert.deepEqual(counts, [[0, 0, 0], [0, 0, 0]]);
+});
 
 test.each(["smallWoman", "largeMan"] as const)("section builders compose independent drawings once on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
