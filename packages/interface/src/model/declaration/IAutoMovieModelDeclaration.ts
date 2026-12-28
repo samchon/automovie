@@ -288,11 +288,13 @@ export namespace IAutoMovieModelDeclaration {
    * it may be a rate, such as 180 degrees for each half turn. Two lengths multiply to an area in `m2`, and
    * an area and a length to a volume in `m3`. Division reverses both. A power `^`
    * takes a plain number as its exponent and multiplies the exponents of the unit by it.
+   * The comparison `>` takes operands of the same dimension and gives a plain number,
+   * 1 when the left is strictly greater than the right and 0 otherwise.
    * Both operands are read even when an extremum takes one. Incompatible units, a zero
    * divisor and a value that is not finite are told.
    */
   export interface IArithmetic<Dimension extends string> {
-    readonly operator: "+" | "-" | "*" | "/" | "^" | "min" | "max";
+    readonly operator: "+" | "-" | "*" | "/" | "^" | "min" | "max" | ">";
     readonly left: IAutoMovieModelDeclaration.IExpression<Dimension>;
     readonly right: IAutoMovieModelDeclaration.IExpression<Dimension>;
     readonly location?: IAutoMovieCompilerLocation;
