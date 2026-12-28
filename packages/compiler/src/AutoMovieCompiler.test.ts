@@ -778,7 +778,7 @@ test("incremental environment repaint, move, held reader, undo and multi-entry i
   const sdk: typeof import("./index") = await import("./index");
   const makePlaza = (
     count: number,
-    overrides?: Readonly<Record<number, { readonly x?: number; readonly color?: string }>>,
+    overrides?: Readonly<Record<number, { readonly x?: number; readonly color?: string; readonly height?: number }>>,
     extra: readonly IAutoMovieEnvironmentDeclaration["entries"][number][] = [],
   ): IAutoMovieEnvironmentDeclaration => ({
     type: "environment",
@@ -792,7 +792,7 @@ test("incremental environment repaint, move, held reader, undo and multi-entry i
           place: { offset: { x: ov?.x ?? i * 3, y: 0, z: 0 } },
           content: {
             type: "mass" as const,
-            height: 2,
+            height: ov?.height ?? 2,
             finish: { color: ov?.color ?? "#224488" },
             outline: { type: "rectangle" as const, x: -0.5, z: -0.5, width: 1, depth: 1 },
           },
@@ -890,6 +890,20 @@ test("incremental environment repaint, move, held reader, undo and multi-entry i
       assert.equal(undone.value.placements[0]!.frame.position.x, 0);
       checkFresh(repaintedDecl);
       executed.splice(0);
+
+      // Actual localized geometry edit on block-0 (`height: 2 -> 3.5`) runs once, matches fresh at N=20 and N=40,
+      // and repeating the query performs zero extra element runs.
+      const resizedDecl = makePlaza(n, { 0: { color: "#cc4422", height: 3.5 } });
+      assert.ok(compiler.update(resizedDecl).success);
+      const resized = compiler.environment.compile("plaza");
+      assert.ok(resized.success);
+      assert.equal(executed.filter((name) => name === "environment.elements").length, 1);
+      assert.equal(resized.value.placements[0]!.bounds!.max.y, 3.5);
+      checkFresh(resizedDecl);
+      executed.splice(0);
+      const resizedWarm = compiler.environment.compile("plaza");
+      assert.ok(resizedWarm.success);
+      assert.equal(executed.filter((name) => name === "environment.elements").length, 0);
 
       // Second independent entry with the same environment id `"plaza"` stays isolated.
       const second = compiler.open("second");

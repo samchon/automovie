@@ -60,6 +60,7 @@ import { groundShape } from "./groundShape";
 import { jointClearances } from "./jointClearances";
 import { layGround } from "./layGround";
 import { mechanismMoves } from "./mechanismMoves";
+import { planLinkRoute } from "./planLinkRoute";
 import { readEnvironmentSource } from "./readEnvironmentSource";
 import type { readEnvironmentSpace } from "./readEnvironmentSpace";
 import { roomFaces } from "./roomFaces";
@@ -425,6 +426,54 @@ export function installEnvironment(
         return request.run({}, (context) => navigation(context, { input }));
       }),
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
+      linkRoute({ environment, from, to, body, resolveSite, fluidDepth, onLinkOpened }) {
+        const resolved = resolve(environment);
+        if (resolved.value === null) return unanswered(resolved);
+        const { state } = resolved.value;
+        let anchorPositions: Map<string, IAutoMovieVector3> | undefined;
+        const lookupSite =
+          resolveSite ??
+          ((ref): IAutoMovieVector3 | null => {
+            if (!anchorPositions) {
+              anchorPositions = new Map();
+              for (const anchor of state.anchors)
+                anchorPositions.set(JSON.stringify(anchor.path), anchor.frame.position);
+            }
+            return anchorPositions.get(JSON.stringify([...ref.thing, ref.site])) ?? null;
+          });
+        const planned = planLinkRoute({
+          graph: { portals: state.portals, links: state.links },
+          from,
+          to,
+          body,
+          resolveSite: lookupSite,
+          ...(fluidDepth ? { fluidDepth } : {}),
+          ...(onLinkOpened ? { onLinkOpened } : {}),
+        });
+        const envErrors = resolved.success ? [] : resolved.errors;
+        const envWarnings = resolved.warnings;
+        if (!envErrors.length && !envWarnings?.length) return planned;
+        if (planned.success) {
+          return envErrors.length
+            ? {
+                success: false,
+                value: planned.value,
+                errors: envErrors,
+                ...(envWarnings?.length ? { warnings: envWarnings } : {}),
+              }
+            : {
+                success: true,
+                value: planned.value,
+                ...(envWarnings?.length ? { warnings: envWarnings } : {}),
+              };
+        }
+        return {
+          success: false,
+          value: planned.value,
+          errors: [...envErrors, ...planned.errors],
+          ...(envWarnings?.length ? { warnings: envWarnings } : {}),
+        };
+      },
       route({ environment, at = 0, states = [], ...asked }) {
         const result = resolve(environment);
         if (result.value === null) return unanswered(result);

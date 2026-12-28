@@ -1980,7 +1980,7 @@ test("reuses untouched environment elements through installEnvironment on move, 
 
   const makeBlocks = (
     count: number,
-    overrides?: Readonly<Record<number, { readonly x?: number; readonly color?: string }>>,
+    overrides?: Readonly<Record<number, { readonly x?: number; readonly color?: string; readonly height?: number }>>,
     extra: readonly IAutoMovieEnvironmentEntry[] = [],
   ): readonly IAutoMovieEnvironmentEntry[] => [
     ...Array.from({ length: count }, (_, i) => {
@@ -1991,7 +1991,7 @@ test("reuses untouched environment elements through installEnvironment on move, 
         place: { offset: { x: ov?.x ?? i * 3, y: 0, z: 0 } },
         content: {
           type: "mass" as const,
-          height: 2,
+          height: ov?.height ?? 2,
           finish: { color: ov?.color ?? "#8899aa" },
           outline: { type: "rectangle" as const, x: -0.5, z: -0.5, width: 1, depth: 1 },
         },
@@ -2103,9 +2103,28 @@ test("reuses untouched environment elements through installEnvironment on move, 
     assert.equal(h.elementExecutions, 4);
     assert.equal(h.snapshots[3]!.counts.elementsLowered, 0);
     assert.equal(h.snapshots[3]!.counts.appearancesEvaluated, 1);
+
+    // 7. Actual localized geometry edit on block-0 (`height: 2 -> 3.5`) lowers ONLY 1 element (not N),
+    //    reuses all N-1 untouched drawings/placements by reference, and matches fresh oracle; repeating
+    //    the identical geometry edit hits cache with 0 extra element runs!
+    const resizedEntries = makeBlocks(n, { 0: { height: 3.5 } });
+    h.edit(resizedEntries);
+    const resized = h.env.compile("plaza");
+    assertMatchesFresh(resized, resizedEntries, h.env.display(resized.value!));
+    assert.equal(h.elementExecutions, 5);
+    assert.equal(h.snapshots[4]!.counts.elementsLowered, 1, `only block-0 should re-lower at N=${n}`);
+    assert.equal(resized.value!.placements[0]!.bounds!.max.y, 3.5);
+    const resizedState = h.states[h.states.length - 1]!;
+    for (let i: number = 1; i < n; ++i) {
+      assert.strictEqual(resizedState.drawings[i], coldState.drawings[i], `untouched block-${i} drawing must be reused on localized geometry edit`);
+      assert.strictEqual(resizedState.layout.placements[i], coldState.layout.placements[i], `untouched block-${i} placement must be reused on localized geometry edit`);
+    }
+    const resizedRepeat = h.env.compile("plaza");
+    assert.ok(resizedRepeat.success);
+    assert.equal(h.elementExecutions, 5, "repeat compile after geometry edit must perform 0 element runs");
   }
 
-  // 7. Ordered findings parity on an environment containing a faulty entry across cold -> repaint -> move -> undo.
+  // 8. Ordered findings parity on an environment containing a faulty entry across cold -> repaint -> move -> undo.
   const faultyEntry: IAutoMovieEnvironmentEntry = {
     type: "place",
     id: "orphan",
@@ -2126,4 +2145,79 @@ test("reuses untouched environment elements through installEnvironment on move, 
   const fRepaint = fh.env.compile("plaza");
   assertMatchesFresh(fRepaint, faultyRepainted, fh.env.display(fRepaint.value!), 1);
   assert.equal(fh.snapshots[1]!.counts.elementsLowered, 0);
+});
+
+test("routes across compiled environment links via installEnvironment.linkRoute (#8784)", () => {
+  const mat = { color: "#778899" };
+  const decl: IAutoMovieEnvironmentDeclaration = {
+    type: "environment",
+    id: "hall",
+    entries: [{
+      type: "place",
+      id: "bldg",
+      content: {
+        type: "building",
+        wallThickness: 0.2,
+        slabThickness: 0.2,
+        finish: mat,
+        levels: [{
+          id: "ground",
+          height: 2.8,
+          rooms: [
+            { id: "a", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } },
+            { id: "b", outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 } },
+          ],
+          openings: [{
+            id: "door",
+            kind: "door",
+            wall: { from: "a", to: "b" },
+            fill: { type: "void", width: 1.0, height: 2.1 },
+          }],
+        }],
+      },
+    }],
+  };
+  const ctx = {
+    digest: digestTestContent,
+    member: (_t: string, id: string) =>
+      id === "hall"
+        ? { id: "hall", field: (name: string) => (name === "entries" ? { value: decl.entries } : undefined) }
+        : undefined,
+  };
+  type Def = { name: string; execute: (c: unknown, asked: { input: unknown }) => { readonly value: unknown } };
+  const registry = {
+    register: (def: Def) => (_c: unknown, asked: { input: unknown }) => def.execute(ctx, asked),
+  } as unknown as IAutoMovieCompilerRegistry;
+  const req = {
+    run: (_s: unknown, ask: (c: unknown) => unknown) => ask(ctx),
+  } as unknown as IAutoMovieCompilerRequest;
+  const env = installEnvironment(registry)(req);
+  const compiled = env.compile("hall");
+  assert.ok(compiled.success, JSON.stringify(compiled.success ? null : compiled.errors));
+  const body = {
+    shapes: [{
+      id: "body",
+      material: "",
+      kind: "capsule" as const,
+      radius: 0.2,
+      halfLength: 0.65,
+      transform: { position: { x: 0, y: 0.85, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }],
+    contacts: [{ x: 0, z: 0 }],
+    turning: { radius: 0, courses: [0] },
+    slope: 0.7,
+    step: 0.3,
+    gap: 0.1,
+  };
+  const opened: string[] = [];
+  const res = env.linkRoute({
+    environment: compiled.value,
+    from: "hall/bldg/ground/a",
+    to: "hall/bldg/ground/b",
+    body,
+    onLinkOpened: (link) => opened.push(link.connectorId),
+  });
+  assert.ok(res.success, JSON.stringify(res.success ? null : res.errors));
+  assert.ok(res.value.pieces.length >= 1);
+  assert.ok(opened.length >= 1);
 });
