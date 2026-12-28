@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDumbbell, AutoMovieArchetypeWall } from "@automovie/archetypes";
+import { AutoMovieArchetypeDumbbell, AutoMovieArchetypePart, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieBodySide } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -57,7 +57,12 @@ describe("Exercises of a person", (): void => {
   test("a curl goes on from another stand with a weight in its hand", (): void => {
     const body = placeAthlete("a", "f-average", "grip");
     const dumbbell = placeModel({
-      declaration: AutoMovieArchetypeDumbbell.create({ id: "weight", handle: 0.13, diameter: 0.034, squat: 0.9, mass: 1 }, 1), at: ORIGIN,
+      // The steel handle leaves less than the minimum head radius of 17 mm.
+      // Retain that radius and the original head thickness of 0.9 radii.
+      declaration: AutoMovieArchetypePart.model("weight", AutoMovieArchetypePart.use(
+        AutoMovieArchetypeDumbbell.part({ handle: 0.13, diameter: 0.034, headDiameter: 0.034, headWidth: 0.0153, massKg: 1 }),
+        { seed: 1 },
+      )), at: ORIGIN,
     });
     const { start: _weightStart, ...looseDumbbell } = dumbbell.body;
     const floor = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
@@ -97,7 +102,7 @@ describe("Exercises of a person", (): void => {
   test("the back of a person who sits at a wall stays there until it is let go", (): void => {
     const body = placeAthlete("a", "f-average", "floor");
     const wall = placeModel({
-      declaration: AutoMovieArchetypeWall.create({ id: "wall", kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 }),
+      declaration: AutoMovieArchetypePart.model("wall", AutoMovieArchetypePart.use(AutoMovieArchetypeWall.part({ kind: "full", height: 2.4, length: 1.6, thickness: 0.12, mass: 200 }))),
       at: { x: 0, y: 0, z: -0.62 }, fixed: true,
     });
     const onThing = playActs({
