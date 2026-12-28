@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -12,6 +13,7 @@ import { checkManner } from "../../internal/test/staging/checkManner";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
@@ -208,28 +210,30 @@ describe("AutoMovieMotionContact under a manner", (): void => {
     });
   });
 
-  test("a manner draws how long a wheel rolls, and it turns by way over radius", (): void => {
+  test.each([1, -1])("a manner draws how long a wheel rolls, and it turns by way over radius (direction %i)", (direction): void => {
+    const turn = rotatedBy("x", direction * 1.5 / AutoMovieGeometryQuaternion.DEG2RAD);
     checkManner({
       seconds: 2.2, props: TABLES,
       body: (who) => ({
         id: who, rig: { ...WHEEL, id: `wheel of ${who}` },
-        start: { in: { type: "world" as const }, place: { position: beside(who, { x: 0, y: 0.7, z: 0.55 }), rotation: LEVEL } },
+        start: { in: { type: "world" as const }, place: { position: beside(who, { x: 0, y: 0.7, z: 0.65 - direction * 0.1 }), rotation: LEVEL } },
       }),
       drawn: { lasts: { mean: 1, spread: 0.2, error: SECOND } },
       act: (who, { lasts }) => [AutoMovieMotionContact.roll({
         id: `${who} rolls`, from: STAGE_START, a: onPart(`table of ${who}`, "top"), b: onPart(who, "roll"), lasts,
-        way: { points: [{ place: { x: 0, y: 0.1, z: -0.1 } }, { place: { x: 0, y: 0.1, z: 0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+        way: { points: [{ place: { x: 0, y: 0.1, z: -direction * 0.1 } }, { place: { x: 0, y: 0.1, z: direction * 0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
       })],
       read: (played, who) => ({ lasts: played.second(`${who} rolls/end`) - played.second(`${who} rolls/begin`) }),
       holds: (played, who) => {
         const end = played.second(`${who} rolls/end`);
-        const { position, rotation } = played.frame(who, null, end, "left");
         const start = played.frame(who, null, played.second(`${who} rolls/begin`)).position;
-        assertNear(position.z - start.z, 0.15, `${who} rolls along +Z`);
-        assertNear(position.z, 0.7, `${who} reaches the end of the way`);
-        assertNear(position.y, 0.7, `${who} stays on table`);
-        // 0.15 m travel on a 0.1 m radius wheel turns by 1.5 radians about +X.
-        assertNear(2 * Math.atan2(rotation.x, rotation.w), 1.5, `${who} turns by way over radius`, 0.01);
+        for (const side of ["left", "right"] as const) {
+          const { position, rotation } = played.frame(who, null, end, side);
+          assertNear(position.z - start.z, direction * 0.15, `${who} signed travel on the ${side}`);
+          assertNear(position.z, 0.65 + direction * 0.05, `${who} reaches the end of the way`);
+          assertNear(position.y, 0.7, `${who} stays on table`);
+          assertNear(AutoMovieGeometryQuaternion.angle(rotation, turn), 0, `${who} full orientation on the ${side}`, 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
+        }
       },
     });
   });

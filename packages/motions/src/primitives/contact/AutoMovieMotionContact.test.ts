@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -179,7 +180,35 @@ describe("Frames that meet and stay together", (): void => {
     const { position, rotation } = played.frame("wheel", null, 1);
     assertNear(position.z, 0.7, "way");
     assertNear(position.y, 0.7, "height");
-    assertNear(2 * Math.atan2(rotation.x, rotation.w), 0.15 / 0.1, "turn in radians", 0.01);
+    const expected = rotatedBy("x", 0.15 / 0.1 / AutoMovieGeometryQuaternion.DEG2RAD);
+    assertNear(AutoMovieGeometryQuaternion.angle(rotation, expected), 0, "turn in radians", 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
+  });
+
+  test("an unpushed wheel without a prescribed way rests on its table under gravity", (): void => {
+    const initial = { x: 0, y: 0.7, z: 0.55 };
+    const played = playActs({
+      seconds: 1, bodies: [table, { id: "wheel", rig: WHEEL, start: { in: { type: "world" }, place: { position: initial, rotation: STILL } } }],
+      statements: [AutoMovieMotionContact.roll({
+        id: "rests", from: STAGE_START, a: onPart("table", "top"), b: onPart("wheel", "roll"), lasts: null, way: null,
+      })],
+    });
+    for (const second of [0, 0.5, 1]) {
+      const { position, rotation } = played.frame("wheel", null, second);
+      assertNear(distanceOf(position, initial), 0, "the wheel stays on its contact");
+      assertNear(AutoMovieGeometryQuaternion.angle(rotation, STILL), 0, "no spin", 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
+    }
+  });
+
+  test("a slide beyond the reach of the arm reports its missed path", (): void => {
+    const { played } = drawActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
+      statements: [AutoMovieMotionContact.slide({
+        id: "far", from: STAGE_START, a: onPart("table", "top"), b: tip, arrives: 1, lasts: 1, stance: UNSTATED,
+        hold: { ...OPEN, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
+        way: { points: [{ place: ORIGIN }, { place: { x: 3, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+      })],
+    });
+    assert.ok(listMissed(played).includes("far/way/way"), JSON.stringify(listMissed(played)));
   });
 
   test("an end touches several places in turn and leaves each", (): void => {
@@ -234,9 +263,13 @@ describe("Frames that meet and stay together", (): void => {
   });
 
   test("the relation of every contact has the load, the friction and the tolerance that its author states", (): void => {
-    const said = { load: { type: "force" as const, normal: 3 }, friction: 0.7, tolerance: { distance: 0.005, angle: 1 } };
+    const said = {
+      load: { type: "force", normal: 3 }, friction: 0.7, tolerance: { distance: 0.005, angle: 1 },
+      lead: 0.25, closes: 0.08, cord: { at: 0.32 }, end: { over: 0.1, clear: 0.03 },
+      except: [{ type: "interval", from: { ...STAGE_START, offset: 0.3 }, to: { ...STAGE_START, offset: 0.4 } }],
+    } as const;
     const start = { id: "act", from: STAGE_START };
-    const join = { a: onPart("table", "top"), b: tip, ...said };
+    const join = { a: onPart("table", "top"), b: tip, begin: { over: 0.05, clear: 0.02 }, ...said };
     const way: IAutoMovieMotionWay = { points: [{ place: ORIGIN }, { place: { x: 0.1, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } };
     const contacts: readonly (readonly [act: IAutoMovieStagingGroup, relation: string])[] = [
       [AutoMovieMotionContact.hold({ ...start, ...join, lasts: null, stance: UNSTATED }), "way/holds"],
@@ -251,11 +284,45 @@ describe("Frames that meet and stay together", (): void => {
       }), "way/holds"],
     ];
     for (const [act, path] of contacts) {
-      const { load, friction, tolerance } = findStatement(act, path, "relation");
-      assert.deepEqual({ load, friction, tolerance }, said);
+      const { load, friction, tolerance, lead, closes, cord, end, except, begin } = findStatement(act, path, "relation");
+      assert.deepEqual({ load, friction, tolerance, lead, closes, cord, end, except }, said);
+      assert.deepEqual({ over: begin?.over, clear: begin?.clear }, join.begin);
     }
     const pressed = AutoMovieMotionContact.press({ ...start, end: tip, force: 4, clear: 0.02, sites: [{ on: onPart("table", "top"), when: 0.5, lasts: 0.2 }] });
     assert.deepEqual(findStatement(pressed, "way/touch0", "relation").load, { type: "force", normal: 4 });
+  });
+
+  test("bearing, handing over, sliding and driving keep a named stance and the handover place", (): void => {
+    const start = { id: "act", from: STAGE_START };
+    const join = { a: onPart("table", "top"), b: tip };
+    const frame = onPart("arm", "elbow");
+    const target = worldAt({ x: 0.2, y: 0.6, z: 0.1 });
+    const stance = { ...UNSTATED, named: [{ frame, in: target, facing: 15, spread: { distance: 0.003, angle: 0.4 } }] };
+    const hold = { ...OPEN, turnX: { type: "held", value: 5 } } as const;
+    const tolerance = { distance: 0.002, angle: 0.3 };
+    const exchange = AutoMovieMotionContact.handOver({
+      ...start, giver: null, receiver: join, arrives: 1, overlap: 0.2, lasts: null, stance, place: { frame: tip, target, hold, tolerance },
+    });
+    const { aim } = findStatement(exchange, "way/place", "goal");
+    assert.deepEqual(aim, { type: "frame", frame: tip, in: target, hold, tolerance });
+    for (const act of [
+      exchange,
+      AutoMovieMotionContact.bear({ ...start, ends: [join], lasts: null, balanced: [], pose: stance }),
+      AutoMovieMotionContact.slide({
+        ...start, ...join, hold: OPEN, lasts: 1, stance,
+        way: { points: [{ place: ORIGIN }, { place: { x: 0.1, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+      }),
+      AutoMovieMotionContact.drive({
+        ...start, ...join, lasts: null, stance, coordinate: { body: "door", of: "hinge" }, values: [{ value: 20, when: 1 }], pace: { type: "eased" },
+      }),
+    ]) {
+      const named = findStatement(act, "way/named0", "goal").aim;
+      assert.ok(named.type === "frame");
+      assert.deepEqual(named.frame, frame);
+      assert.deepEqual(named.in, target);
+      assert.deepEqual(named.hold?.turnY, { type: "held", value: 15 });
+      assert.deepEqual(named.tolerance, stance.named[0]!.spread);
+    }
   });
 
   test("a thing falls when the hold on it is cut", (): void => {
