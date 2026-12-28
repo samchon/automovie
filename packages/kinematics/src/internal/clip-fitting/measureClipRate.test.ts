@@ -37,6 +37,22 @@ describe("Three-point parabolic clip rate estimation (measureClipRate)", (): voi
     assert.ok(Math.abs(atEnd[1]! - 2) < 1e-12);
   });
 
+  test("rates stay on the resolved side when two samples have indistinguishable offsets", () => {
+    const samples = [0, 1, 1].map((x) => Float64Array.of(x));
+    for (const direction of [1, -1]) {
+      const rate = measureClipRate((i) => samples[i]!, 1, [
+        { index: 0, from: 1, seconds: -direction * 1e-110 },
+        { index: 2, from: 1, seconds: direction },
+      ]);
+      assert.equal(rate[0], 0);
+      const end = measureClipRate((i) => samples[i]!, 1, [
+        { index: 1, from: 2, seconds: -direction },
+        { index: 0, from: 2, seconds: -direction },
+      ]);
+      assert.equal(end[0], 0);
+    }
+  });
+
   test("preserves non-zero parabolic slope at stance extrema so foot cancellation stays exact", (): void => {
     // At t = 0 for f(t) = (t - 0.5)^2, f(0)=0.25, f(0.5)=0, f(1)=0.25 => exact f'(0) = -1, f'(0.5) = 0, f'(1) = 1.
     const samples: readonly Float64Array[] = [

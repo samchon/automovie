@@ -192,15 +192,24 @@ export function findContactSpans(
         const lo: number = stopped ?? open;
         const hi: number = stopped === undefined ? second : stopEnd;
         const edge: number = lo + (hi - lo) / 2;
-        if (stopped !== undefined || hit === prior || second - open > 2 * time)
-          undecided(lo, hi);
-        if (prior !== hit) {
+        if (!prior && !hit && line && line.delta[1] !== 0 && sign !== undefined && sign <= 0) {
+          // The whole crossing can fit inside a single clock interval. Two
+          // ordered, disjoint level enclosures prove a positive duration.
+          const first = crossing(piece, open, second, true, distance, speed, at);
+          const last = crossing(piece, open, second, false, distance, speed, at);
+          if (first[1] < last[0]) {
+            enter(first[0] + (first[1] - first[0]) / 2, first);
+            append(last[0] + (last[1] - last[0]) / 2, last);
+          } else undecided(open, second);
+        } else if (prior !== hit) {
+          if (stopped !== undefined || second - open > 2 * time) undecided(lo, hi);
           const root = crossing(piece, lo, hi, hit, distance, speed, at);
           if (hit) enter(edge, root);
           else append(edge, root);
-        } else if (inside === undefined) {
+        } else {
+          undecided(lo, hi);
           // Two endpoint hits with no certified interior cannot establish a hold.
-          enter(second);
+          if (inside === undefined) enter(second);
         }
         open = undefined;
         stopped = undefined;

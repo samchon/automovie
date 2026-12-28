@@ -820,6 +820,37 @@ describe("A recorded chain on a chain", (): void => {
       assert.deepEqual(result.value.report.contacts[0]!.spans, [{ start: 1e-110, end: 2 }]);
       assert.deepEqual(result.warnings?.map(({ kind, segments }) => [kind, segments]),
         [["undecided", ["map", "contacts", 0, "when"]]]);
+      for (const t of [0.001, 0.0015, 0.5, 1.5]) {
+        const x = playClipFit(result.value, rig, t)("base").position.x;
+        assert.ok(Math.abs(x - 1) <= TOLERANCE.distance, `root x at ${t} was ${x}`);
+      }
+    });
+    test("repeated and distinct probe pairs keep every finding in map order", () => {
+      const tracks = curve((t) => [t === 0 ? 0 : 1, 0, 0, 0], [0, 1e-110, 2]);
+      const request = (contacts: IAutoMovieClipContact[]) => AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, tracks }, links: source.links, rig, body: "chain",
+        from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root", contacts }),
+      });
+      const contacts = [ground, { ...ground, id: "other", point: { ...ground.point, link: "root" } },
+        { ...ground, id: "again" }];
+      const single = request([ground]);
+      assert.ok(single.success && single.warnings?.length === 1);
+      const all = request(contacts);
+      assert.ok(all.success);
+      assert.deepEqual(all.warnings, contacts.map((_, index) => ({
+        ...single.warnings![0]!, segments: ["map", "contacts", index, "when"],
+      })));
+      assert.deepEqual(all.value.report.contacts.map(({ id }) => id), contacts.map(({ id }) => id));
+    });
+    test("an entire affine plant inside one clock interval keeps both true edges", () => {
+      const centre = 1365 / 4096;
+      const course = linear([-centre, 1 - centre, 2 - centre]);
+      const value = check(fit([course], { ...ground, when: {
+        type: "found", speed: 2, distance: 0.00001, gap: 0, least: 0.000019,
+      } }), [[centre - 0.00001, centre + 0.00001]]);
+      const { start, end } = value.report.contacts[0]!.spans[0]!;
+      assert.ok(Math.abs(start - (centre - 0.00001)) < 1e-12 && Math.abs(end - (centre + 0.00001)) < 1e-12);
     });
     test.each([
       { heights: [0, 1, 0], gap: 0.9995, least: 1.5 },
