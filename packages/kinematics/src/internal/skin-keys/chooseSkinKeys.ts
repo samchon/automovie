@@ -82,6 +82,15 @@ export function chooseSkinKeys(
   const linkNumbers: ReadonlyMap<string, number> = new Map(
     links.map(({ id }, index) => [id, index]),
   );
+  const stated = coordinates.some((curve) => curve >= 0);
+  // A held value may be written as many pieces. Equal ends alone
+  // cannot rule out a fold between them or a rise on a later pass.
+  const constant = coordinates.every((number) => {
+    const curve = motion.curves[number];
+    return !curve || (!(curve.repeats?.rise[0]) && curve.coefficients.every(
+      (value, index) => value === (index % 4 === 0 ? curve.coefficients[0] : 0),
+    ));
+  });
   const parts: readonly IPictures[] = cutSkinSteps({
     motion, body: 0, interval, longest: AutoMovieGeometryMotionSampling.FRAME_STEP,
   }).map(readPictures);
@@ -158,19 +167,25 @@ export function chooseSkinKeys(
   /** Pose the rig of the model once at each second of an interval without a jump, for all skins that follow it. */
   function readPictures({ start, end, count }: ISkinSteps): IPictures {
     const pictures: Map<number, IPicture> = new Map();
+    if (constant && stated) count = 1;
     return {
-      count: coordinates.some((curve) => curve >= 0) ? count : 0,
+      count: stated ? count : 0,
       pictureAt: (pose) => {
         const known: IPicture | undefined = pictures.get(pose);
         if (known !== undefined) return known;
         const second: number = pose === count
           ? end
           : start + (pose * (end - start)) / count;
-        const values: Float64Array = valuesAt(
+        const previous = pictures.get(pose - 1);
+        const values: Float64Array = constant && previous ? previous.values : valuesAt(
           second,
           pose === count && end > start ? "left" : "right",
         );
-        const picture: IPicture = { second, values, posed: drawn.pose(values) };
+        const posed = previous && (previous.values === values ||
+          values.every((value, i) => Object.is(value, previous.values[i])))
+          ? previous.posed
+          : drawn.pose(values);
+        const picture: IPicture = { second, values, posed };
         pictures.set(pose, picture);
         return picture;
       },

@@ -70,6 +70,38 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
     assert.ok([...solved[1]!.poses].every((posed) => solved[0]!.poses.has(posed)));
   });
 
+  test.each([1, 2])("one pose serves a constant fold over %i seconds per piece", (seconds) => {
+    const { motion, model } = foldTube(["lower", "upper"], seconds);
+    const [body] = motion.bodies;
+    const [curve, ...others] = motion.curves;
+    let reads = 0;
+    const still = body!.still.slice();
+    const copy = still.slice.bind(still);
+    still.slice = (...args) => {
+      ++reads;
+      return copy(...args);
+    };
+    const counted = { ...body!, still };
+    const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
+    const poses = new Set<unknown>();
+    const skins = prepared.skins.map((skin) => ({
+      ...skin, solve: (posed) => (poses.add(posed), skin.solve(posed)),
+    } satisfies typeof skin));
+    const play = (coefficients: Float64Array) => acceptStaged(AutoMovieKinematicsSkinKeys.choose({
+      motion: { ...motion, bodies: [counted], curves: [{ ...curve!, coefficients }, ...others] },
+      body: 0, model, prepared: { ...prepared, skins }, interval: motion.interval,
+    }))[0]!;
+    const held = play(Float64Array.of(120, 0, 0, 0, 120, 0, 0, 0));
+    assert.deepEqual(held.keys.map(({ second }) => second), [0, 2 * seconds]);
+    assert.deepEqual(held.keys[0]!.surface, held.keys[1]!.surface);
+    assert.equal(poses.size, 1);
+    assert.equal(reads, 1);
+    poses.clear();
+    const moving = play(curve!.coefficients);
+    assert.ok(poses.size > 1);
+    assert.ok(moving.keys.some(({ second }) => second > 0 && second < 2 * seconds));
+  });
+
   test("finds a fold that comes and goes inside one frame", (): void => {
     const { motion, model } = foldTube(["lower", "upper"], 0.01);
     const [track] = choose(motion, model);
