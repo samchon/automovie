@@ -24,11 +24,11 @@ export function meshHumanSurface(
 ): IHumanSurface;
 export function meshHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
-  use: "registration" | undefined,
+  use: "deferNormals" | undefined,
 ): Omit<IHumanSurface, "normals">;
 export function meshHumanSurface(
   assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
-  use?: "registration",
+  use?: "deferNormals",
 ): Omit<IHumanSurface, "normals"> {
   const { tree, mirror, used } = composeHumanSkin(assembly, sketches);
   const { turned, crumbs, positions, normals, indices, owners, parts, charts } = AutoMovieGeometryLoftAssembly.mesh(
@@ -71,7 +71,7 @@ export function meshHumanSurface(
     indices, owners, parts, charts,
     notes,
     positions: turn(positions, 0.001),
-    // Registration seals and trims the mesh before computing its normals.
-    ...(use !== "registration" && { normals: turn(normals, 1) }),
+    // Sealing changes the surface. Its final normals come from the moved triangles.
+    ...(use !== "deferNormals" && { normals: turn(normals, 1) }),
   };
 }

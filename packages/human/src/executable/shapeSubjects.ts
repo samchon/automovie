@@ -11,15 +11,11 @@ import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHead
 import { resolveHumanDesign } from "../internal/parameter-resolution/resolveHumanDesign";
 import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../internal/profile-loft/IHumanSkinSketch";
-import type { IHumanSurface } from "../internal/profile-loft/IHumanSurface";
-import { buildHumanSurface } from "../internal/profile-loft/buildHumanSurface";
 import type { IHumanMouth } from "../internal/profile-loft/face/IHumanMouth";
 import { sketchHumanOralLining } from "../internal/profile-loft/face/sketchHumanOralLining";
-import { meshHumanSurface } from "../internal/profile-loft/meshHumanSurface";
 import { sketchHumanSkin } from "../internal/profile-loft/sketchHumanSkin";
 import { HUMAN_SKIN_ACCURACY } from "../internal/skin-rig/HUMAN_SKIN_ACCURACY";
 import { registerHumanSkinFace } from "../internal/skin-rig/registerHumanSkinFace";
-import { smoothSkinNormals } from "../internal/skin-rig/smoothSkinNormals";
 import type { IAutoMovieHumanPartFactories } from "../model";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
@@ -29,6 +25,7 @@ import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { buildHumanShapeModel } from "./capture/buildHumanShapeModel";
 import { describeHumanShape } from "./capture/describeHumanShape";
 import { markHumanShape } from "./capture/markHumanShape";
+import { meshHumanShape } from "./capture/meshHumanShape";
 import { HUMAN_CAST } from "./capture/people/HUMAN_CAST";
 import { selectHumanShape } from "./capture/selectHumanShape";
 import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
@@ -121,18 +118,10 @@ function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { 
   const assembly = selection === HUMAN_SHAPE_REGIONS.shape
     ? HUMAN_SKIN_ASSEMBLY
     : selectHumanShape(HUMAN_SKIN_ASSEMBLY, selection.parts);
-  // Isolated paired parts have no common outer sheet until they meet their carrier.
-  const surface: IHumanSurface = typeof assembly !== "string" && assembly.type === "pair"
-    ? meshHumanSurface(assembly, sketches)
-    : buildHumanSurface(assembly, sketches);
+  const surface = meshHumanShape(assembly, sketches, mouth, selection.finish);
   for (const { node, contract, detail } of surface.notes)
     if (!Object.hasOwn(sketches, node) || kept.has(node.replace(/\.right$/u, "")))
       console.error(node, contract, detail);
-  if (selection.finish) {
-    selection.finish(mouth, surface.positions);
-    // Average across owner boundaries before splitting the display meshes.
-    surface.normals.set(smoothSkinNormals(surface.positions, surface.indices));
-  }
   const prepareMarks: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = (asks) => {
     const { marks } = markHumanShape(surface.parts, sketches, asks);
     return (): readonly IAutoMovieMark[] => marks;

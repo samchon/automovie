@@ -4,7 +4,10 @@ import type { IHumanSurface } from "../../internal/profile-loft/IHumanSurface";
 import { ownHumanShapeFace } from "./ownHumanShapeFace";
 
 /** One object per part, which holds the faces whose symmetric majority owner is that part. */
-export function buildHumanShapeModel(id: string, { positions, normals, indices, owners, parts }: IHumanSurface): IAutoMovieModel {
+export function buildHumanShapeModel(
+  id: string,
+  { positions, normals, indices, owners, parts }: Omit<IHumanSurface, "normals"> & { readonly normals: ArrayLike<number> },
+): IAutoMovieModel {
   // Append in source order. The output indices double as the source vertex
   // list until that part is numbered, so only one remapping is live at once.
   const faces: number[][] = parts.map(() => []);

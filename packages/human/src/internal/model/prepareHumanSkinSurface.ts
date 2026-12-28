@@ -96,7 +96,7 @@ export function prepareHumanSkinSurface(
     const surface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
       ...sketches,
       "mouth.sac": sketchHumanOralLining(face.mouth, construction.accuracy),
-    }, "registration");
+    }, "deferNormals");
     sealHumanMeshLips(drawn.mouth, surface.positions);
     const tusks = input.parameters.design?.parts?.tusks;
     let preparedMouth: Parameters<typeof registerHumanSurface>[0]["preparedMouth"];

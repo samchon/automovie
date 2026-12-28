@@ -100,7 +100,7 @@ test("separate arms both appear for inspection and only the larger sheet survive
   const skin: IHumanSurface = buildHumanSurface(pair, sketches);
   const { normals, ...outer } = skin;
   assert.equal(normals.length, skin.positions.length);
-  assert.deepEqual(buildHumanSurface(pair, sketches, "registration"), outer);
+  assert.deepEqual(buildHumanSurface(pair, sketches, "deferNormals"), outer);
   assert.equal(skin.indices.length, 3 * left);
   assert.ok(skin.positions.every((v, i) => i % 3 !== 2 || v < 0));
   assert.deepEqual(skin.notes.slice(0, raw.notes.length), raw.notes);
@@ -164,7 +164,7 @@ for (const count of [16, 32])
     assert.equal(drawn.normals.byteLength, 8 * drawn.positions.length);
     assert.ok(drawn.normals.some((x) => x !== 0));
     const { normals, ...expected } = drawn;
-    const registered: Omit<IHumanSurface, "normals"> & Partial<Pick<IHumanSurface, "normals">> = buildHumanSurface("arm", parts, "registration");
+    const registered: Omit<IHumanSurface, "normals"> & Partial<Pick<IHumanSurface, "normals">> = buildHumanSurface("arm", parts, "deferNormals");
     const { normals: discarded, ...actual } = registered;
     assert.deepEqual(actual, expected);
     assert.deepEqual(buildHumanSurface("arm", parts).normals, normals);

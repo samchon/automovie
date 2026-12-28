@@ -12,12 +12,12 @@ export function buildHumanSurface(
 export function buildHumanSurface(
   assembly: IHumanSkinNode,
   sketches: Readonly<Record<string, IHumanSkinSketch>>,
-  use: "registration",
+  use: "deferNormals",
 ): Omit<IHumanSurface, "normals">;
 export function buildHumanSurface(
   assembly: IHumanSkinNode,
   sketches: Readonly<Record<string, IHumanSkinSketch>>,
-  use?: "registration",
+  use?: "deferNormals",
 ): Omit<IHumanSurface, "normals"> {
   return keepOuterSkin(meshHumanSurface(assembly, sketches, use));
 }
