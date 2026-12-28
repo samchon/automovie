@@ -43,6 +43,7 @@ export function listSlidingLinks(
   const led: ReadonlyMap<string, IAutoMovieRigJoint> = jointsByLink(
     whole.rig.joints ?? [],
   );
+  const standsMemo: Map<string, boolean> = new Map();
   for (const { id, child } of joints)
     if (chained.has(id) || (led.has(child) &&
       !hangsAlike(child)))
@@ -58,9 +59,14 @@ export function listSlidingLinks(
   }
   /** Whether the frames of a link in both rigs are one. The root of both is where the body stands. */
   function standsAlike(link: string): boolean {
+    const cached: boolean | undefined = standsMemo.get(link);
+    if (cached !== undefined) return cached;
     const [a, b] = [own.get(link), led.get(link)];
-    if (!a || !b) return !a && !b;
-    return hangsAlike(link) && sameTurn(a.frame.rotation, b.frame.rotation);
+    const same: boolean = !a || !b
+      ? !a && !b
+      : hangsAlike(link) && sameTurn(a.frame.rotation, b.frame.rotation);
+    standsMemo.set(link, same);
+    return same;
   }
 }
 

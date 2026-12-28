@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionReader, IAutoMovieStagingCompilation, IAutoMovieStagingReportPair } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { collectStagedAllowances } from "./collectStagedAllowances";
@@ -90,5 +90,33 @@ describe("contacts of staged bodies", (): void => {
     assert.deepEqual(found.map(({ maxPenetration }) => maxPenetration),
       [0.002, 0.002, 0]);
     assert.ok(found.every(({ startSeconds, endSeconds }): boolean => startSeconds === 0 && endSeconds === 1));
+  });
+
+  test("collects staged allowances without intermediate flatMap or slice allocations", (): void => {
+    const root: THREE.Scene = new THREE.Scene();
+    const group: THREE.Group = new THREE.Group();
+    group.name = "crate";
+    for (let i: number = 0; i < 8; ++i) {
+      const mesh: THREE.Mesh = new THREE.Mesh();
+      mesh.name = `part-${i}`;
+      group.add(mesh);
+    }
+    root.add(group);
+    const contacts = [
+      { a: "crate", b: "crate", depth: 0.01, drawn: 0.002, start: 0, end: 1, endInclusive: true },
+    ];
+    const flatMapSpy = vi.spyOn(Array.prototype, "flatMap");
+    const sliceSpy = vi.spyOn(Array.prototype, "slice");
+    let found: ReturnType<typeof collectStagedAllowances>;
+    try {
+      found = collectStagedAllowances(root, contacts, (id) => (id === "crate" ? group : undefined));
+      assert.equal(flatMapSpy.mock.calls.length, 0);
+      assert.equal(sliceSpy.mock.calls.length, 0);
+    } finally {
+      flatMapSpy.mockRestore();
+      sliceSpy.mockRestore();
+    }
+    // 8 choose 2 = 28 unique self-contact pairs.
+    assert.equal(found.length, 28);
   });
 });

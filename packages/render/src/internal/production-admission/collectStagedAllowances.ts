@@ -31,22 +31,28 @@ export function collectStagedAllowances(
     }
     return known;
   }
-  return contacts.flatMap(
-    (
-      { a, b, depth, drawn, start, end, endInclusive },
-    ): readonly IAutoMovieSceneCollision.IAllowance[] =>
-      pathsOf(a).flatMap(
-        (first, i): readonly IAutoMovieSceneCollision.IAllowance[] =>
-          (a === b ? pathsOf(b).slice(i + 1) : pathsOf(b)).map(
-            (second): IAutoMovieSceneCollision.IAllowance => ({
-              first,
-              second,
-              startSeconds: start,
-              endSeconds: end,
-              endInclusive,
-              maxPenetration: Math.max(0, depth + drawn),
-            }),
-          ),
-      ),
-  );
+  const result: IAutoMovieSceneCollision.IAllowance[] = [];
+  for (let c: number = 0; c < contacts.length; ++c) {
+    const { a, b, depth, drawn, start, end, endInclusive } = contacts[c]!;
+    const pathsA: readonly string[] = pathsOf(a);
+    if (pathsA.length === 0) continue;
+    const same: boolean = a === b;
+    const pathsB: readonly string[] = same ? pathsA : pathsOf(b);
+    if (pathsB.length === 0) continue;
+    const maxPenetration: number = Math.max(0, depth + drawn);
+    for (let i: number = 0; i < pathsA.length; ++i) {
+      const first: string = pathsA[i]!;
+      const jStart: number = same ? i + 1 : 0;
+      for (let j: number = jStart; j < pathsB.length; ++j)
+        result.push({
+          first,
+          second: pathsB[j]!,
+          startSeconds: start,
+          endSeconds: end,
+          endInclusive,
+          maxPenetration,
+        });
+    }
+  }
+  return result;
 }

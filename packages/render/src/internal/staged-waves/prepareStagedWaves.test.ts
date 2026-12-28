@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { describe, test, vi } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { divideEdges } from "./divideEdges";
 import { prepareStagedWaves } from "./prepareStagedWaves";
 
 /** The positions of a shape are single precision numbers of a few metres. */
@@ -171,5 +172,20 @@ describe("prepareStagedWaves", () => {
     normal.onUploadCallback();
     assert.deepEqual(position.updateRanges, []);
     assert.deepEqual(normal.updateRanges, []);
+  });
+
+  test("subdivides edges in divideEdges without per-triangle Array.prototype.map allocations", (): void => {
+    const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 4, 2, 2);
+    const mapSpy = vi.spyOn(Array.prototype, "map");
+    let divided: THREE.BufferGeometry;
+    try {
+      divided = divideEdges(plane, (a, b): number => a.distanceTo(b), 0.5);
+      assert.equal(mapSpy.mock.calls.length, 0);
+    } finally {
+      mapSpy.mockRestore();
+    }
+    assert.ok(divided.index !== null && divided.index.count > plane.index!.count);
+    divided.dispose();
+    plane.dispose();
   });
 });

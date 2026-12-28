@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureLayoutProps,
@@ -117,6 +117,25 @@ describe("planCaptureLayout", (): void => {
     assert.equal(layout.sheets, 1);
     assert.deepEqual(layout.cell, { width: 355, height: 200 });
     assertWithinBudget(layout, 710, 710 * 710);
+  });
+
+  test("skips infeasible font bands instead of decrementing cell height one pixel at a time", (): void => {
+    const floorSpy = vi.spyOn(Math, "floor");
+    let found: IAutoMovieCaptureLayout;
+    try {
+      found = plan({
+        width: 3840,
+        height: 2160,
+        count: 1,
+        budget: { longest: 4096, pixels: 1176000, smallest: 200, reduction: "area" },
+        captions: ["f001 0.042s"],
+      });
+      // Band skipping keeps Math.floor calls far below pixel-by-pixel iteration (~1,300+ calls).
+      assert.ok(floorSpy.mock.calls.length < 150, `expected < 150 Math.floor calls, got ${floorSpy.mock.calls.length}`);
+    } finally {
+      floorSpy.mockRestore();
+    }
+    assertWithinBudget(found, 4096, 1176000);
   });
 
   test("counts the blank end of a captioned row before choosing the sheet count", (): void => {

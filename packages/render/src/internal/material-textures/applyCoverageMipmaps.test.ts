@@ -1,11 +1,12 @@
 import type { IAutoMovieMaterial } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { ICoverageMipmap } from "./ICoverageMipmap";
 import { buildRenderMaterial } from "./buildRenderMaterial";
 import { createCoverageMipmaps } from "./createCoverageMipmaps";
+import { halveCoverageMipmap } from "./halveCoverageMipmap";
 
 const SIZE: number = 64;
 
@@ -85,4 +86,22 @@ test("only a cutout replaces the mipmaps of its decoded image", (): void => {
   const solid: THREE.DataTexture = build("opaque");
   assert.equal(solid.generateMipmaps, true);
   assert.equal(solid.mipmaps.length, 0);
+});
+
+test("halveCoverageMipmap encodes pixels directly without per-pixel THREE.Color.setRGB calls", (): void => {
+  const data: Uint8Array = Uint8Array.from(
+    { length: 4 * 32 * 32 },
+    (_, i): number => (i * 53) % 256,
+  );
+  const base: ICoverageMipmap = { data, width: 32, height: 32 };
+  const setRgbSpy = vi.spyOn(THREE.Color.prototype, "setRGB");
+  try {
+    const srgbHalf = halveCoverageMipmap(base, true);
+    const linearHalf = halveCoverageMipmap(base, false);
+    assert.equal(setRgbSpy.mock.calls.length, 0);
+    assert.deepEqual([srgbHalf.width, srgbHalf.height], [16, 16]);
+    assert.deepEqual([linearHalf.width, linearHalf.height], [16, 16]);
+  } finally {
+    setRgbSpy.mockRestore();
+  }
 });

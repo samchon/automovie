@@ -1,7 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigJoint, IAutoMovieSkinRig } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { listSlidingLinks } from "./listSlidingLinks";
 
@@ -43,4 +44,22 @@ test("lists what both rigs hold from unlike places, and nothing that only the dr
   // The arms stand apart, so the equal offsets of the hands are taken in unlike frames.
   assert.deepEqual(list([joint("mast", "arm", 1.5), hand], [arm, hand]), ["arm", "hand"]);
   assert.deepEqual(list([arm, joint("arm", "wrist", 0.5), joint("wrist", "hand", 0.5)], [arm, hand]), ["hand"]);
+});
+
+test("memoizes ancestor frame comparisons across a deep chain in linear time", (): void => {
+  const depth: number = 40;
+  const joints: IAutoMovieRigJoint[] = Array.from({ length: depth }, (_, i): IAutoMovieRigJoint =>
+    joint(i === 0 ? "mast" : `link-${i - 1}`, `link-${i}`, 0.25),
+  );
+  const drawnRig: IAutoMovieSkinRig = drawn(joints);
+  const stagedRig: IAutoMovieResolvedRig = staged(joints);
+  const hypotSpy = vi.spyOn(AutoMovieGeometryMath, "hypot");
+  try {
+    const result = listSlidingLinks(drawnRig, stagedRig);
+    assert.deepEqual([...result], []);
+    // Linear memoization checks each link at most once (~80 hypot calls), not O(L^2) (~1,600+).
+    assert.ok(hypotSpy.mock.calls.length <= 160, `expected <= 160 hypot calls, got ${hypotSpy.mock.calls.length}`);
+  } finally {
+    hypotSpy.mockRestore();
+  }
 });
