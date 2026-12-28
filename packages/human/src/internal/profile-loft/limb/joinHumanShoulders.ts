@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { swapSkinJointSide } from "../../skin-rig/swapSkinJointSide";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
-import { reflectHumanJoints } from "../reflectHumanJoints";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { readHumanShoulderWall } from "./readHumanShoulderWall";
 import { seatHumanShoulder } from "./seatHumanShoulder";
@@ -52,9 +52,19 @@ export namespace joinHumanShoulders {
     const joints = source.shoulderJoints;
     const half = tautHumanShoulder.radius(body);
     if (!joints || !half || !("over" in source.tube) || !BONES.every((name) => joints[name])) return source;
-    const other = reflectHumanJoints(joints);
-    const sides = other && BONES.every((name) => other[name]) ? [joints, other] : [joints];
-    return joinHumanShoulders(source as IHumanTrunk, sides.map((own) => ({ rows: [], joints: own, half })), body).trunk;
+    if (body.axillaHeight === undefined || body.acromialHeight === undefined || body.acromialHeight <= body.axillaHeight)
+      return source;
+    // The support depends only on the clavicle and humerus. The same
+    // comparison in the join handles both identical and independent arms.
+    const arms: IArm[] = [{ rows: [], joints, half }];
+    const other: Record<string, AutoMovieVector3Tuple> = {};
+    for (const name of BONES) {
+      const point = joints[swapSkinJointSide(name)];
+      if (!point) return joinHumanShoulders(source as IHumanTrunk, arms, body).trunk;
+      other[name] = [0 - point[0], point[1], point[2]];
+    }
+    arms.push({ rows: [], joints: other, half });
+    return joinHumanShoulders(source as IHumanTrunk, arms, body).trunk;
   }
 
   export interface IArm {

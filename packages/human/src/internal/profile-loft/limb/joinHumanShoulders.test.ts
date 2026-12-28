@@ -39,6 +39,87 @@ test("one reading of the trunk serves both arms", () => {
   assert.deepEqual(counts, [1924, 1924]);
 });
 
+test("the shoulder wall shares bearings and keeps the same points where no layer covers the ribs", () => {
+  const work = [2, 4].map((span) => {
+    const { trunk } = createHumanTestShoulder();
+    const form = { ...trunk.form, stations: trunk.form.stations.map((one) =>
+      one.level === "sideNeck" ? { ...one, place: 2 + span } : one) };
+    const cos = vi.spyOn(M, "cos");
+    const sin = vi.spyOn(M, "sin");
+    try {
+      const wall = readHumanShoulderWall({ ...trunk, form })!;
+      const n = wall.columns.length * wall.columns[0]!.length;
+      const points = wall.columns.flat();
+      const counted = [cos.mock.calls.length - n, sin.mock.calls.length - n, points.filter((p) => p.skin !== p.ribs).length];
+      assert.equal(n, 37 * (span / 0.04 + 2));
+      for (const [k, column] of wall.columns.entries()) {
+        const angle = (5 * k - 90) * Math.PI / 180;
+        for (const point of column) {
+          assert.deepEqual(point.skin, point.ribs);
+          assert.deepEqual(point.out, [M.cos(angle), 0, M.sin(angle)]);
+        }
+      }
+      const layer = readHumanShoulderWall.at({ ...trunk.tube, bust: () => 4 }, trunk.tube.frame(2), 2, 0);
+      assert.equal(layer.ribs[0], layer.skin[0] - 4);
+      for (const turn of [-405, -180, -17.5, 0, 71.25, 270, 360]) {
+        const angle = turn * Math.PI / 180;
+        const one = readHumanShoulderWall.at(trunk.tube, trunk.tube.frame(2), 2, turn);
+        assert.deepEqual(one.out, [M.cos(angle), 0, M.sin(angle)]);
+        assert.deepEqual(one.skin, trunk.tube.at(2, turn));
+      }
+      return counted;
+    } finally {
+      cos.mockRestore();
+      sin.mockRestore();
+    }
+  });
+  // The fixture reads one sine and cosine per point. The same directions already exist on the tape.
+  assert.deepEqual(work, [[0, 0, 0], [0, 0, 0]]);
+});
+
+test("standing shoulders read only the three joint pairs and reuse each cut frame", () => {
+  const work = [1, 2].map((factor) => {
+    const { trunk, joints, body, half } = createHumanTestShoulder();
+    let frames = 0;
+    let unrelated = 0;
+    const skeleton: Record<string, AutoMovieVector3Tuple> = { ...joints };
+    for (const [name, [x, y, z]] of Object.entries(joints)) skeleton[name.replace("left", "right")] = [-x, y, z];
+    for (let i = 0; i < 16 * factor; ++i)
+      Object.defineProperty(skeleton, "helper" + i, { enumerable: true, get: () => {
+        ++unrelated;
+        return [i, 0, 0];
+      } });
+    const measures = { ...body, axillaryArmCircumference: 2 * Math.PI * half };
+    const source = {
+      ...trunk,
+      shoulderJoints: skeleton,
+      tube: { ...trunk.tube, frame: Object.assign((place: number) => {
+        ++frames;
+        return trunk.tube.frame(place);
+      }, trunk.tube.frame) },
+    };
+    const raised = joinHumanShoulders.standing(source, measures);
+    const reads = [unrelated, frames];
+    const left = { rows: [], joints, half };
+    const reference = joinHumanShoulders(trunk, [left], measures).trunk;
+    const right: typeof joints = { ...joints, leftUpperArm: [120, 120, 18] };
+    const changed = joinHumanShoulders.standing({ ...source, shoulderJoints: {
+      ...joints, rightShoulder: [0, 120, 0], rightUpperArm: [-120, 120, 18], rightLowerArm: [-120, -180, 0],
+    } }, measures);
+    const separate = joinHumanShoulders(trunk, [left, { ...left, joints: right }], measures).trunk;
+    let different = false;
+    for (const turn of [30, 45, 135, 150]) {
+      assert.deepEqual(raised.tube.at(3, turn), reference.tube.at(3, turn));
+      assert.deepEqual(changed.tube.at(3, turn), separate.tube.at(3, turn));
+      if (turn > 90 && changed.tube.at(3, turn)[2] !== raised.tube.at(3, turn)[2]) different = true;
+    }
+    assert.ok(different);
+    return reads;
+  });
+  // Fifty intervals between 2 and 4, both ends and one row below. The bust is already on the chest.
+  assert.deepEqual(work, [[0, 52], [0, 52]]);
+});
+
 test("the trunk below the chest and a person without an armpit stay as they are", () => {
   const { trunk, rows, joints, half, body } = createHumanTestShoulder();
   const joined = joinHumanShoulders(trunk, [{ rows, joints, half }], body);
@@ -155,6 +236,50 @@ test("a sloping breastbone and spine stay on the skin between shoulder cuts", ()
       const drawn = joined.trunk.tube.at(place, turn);
       assert.ok(Math.abs(drawn[2] - own[2]) < 1e-9, `${drawn} for ${own}`);
     }
+  }
+});
+
+test("a bend at the notch stays on both medians between the horizontal cuts", () => {
+  const { trunk, rows, joints, half, body } = createHumanTestShoulder();
+  const notch = 122;
+  const bent = {
+    ...trunk,
+    tube: {
+      ...trunk.tube,
+      at: (place: number, turn: number): AutoMovieVector3Tuple => {
+        const [x, y, z] = trunk.tube.at(place, turn);
+        const rise = y - notch;
+        return [x, y, z * (1 + Math.max(-rise, rise / 4) / 45)];
+      },
+    },
+  };
+  const joined = joinHumanShoulders(bent, [{ rows, joints, half }], body);
+  for (const factor of [1, 2]) for (const sign of [-1, 1]) {
+    for (let i = -6 * factor; i <= 6 * factor; ++i) {
+      const place = 2 + (notch + i / factor - 40) / 70;
+      const own = bent.tube.at(place, sign * 90);
+      const point = joined.trunk.tube.at(place, sign * 90);
+      assert.ok(Math.abs(point[2] - own[2]) < 1e-9, `${point} for ${own}`);
+    }
+  }
+});
+
+test("the inclined shoulder releases no faster than the round descent at the cap", () => {
+  const { trunk, rows, joints, half, body } = createHumanTestShoulder();
+  const form = { ...trunk.form, shoulder: { half: 40, turn: 0.5 } };
+  const wall = readHumanShoulderWall({ ...trunk, form })!;
+  const measures = { ...body, biacromialBreadth: 240, sideNeckPointHeight: 180 };
+  const skin = tautHumanShoulder(wall, rows, joints, measures, half)!;
+  // The round cap loses about 0.3 radii over its first 45 degrees.
+  const fall = 0.3 * half;
+  for (const steps of [24, 48]) {
+    const descent = 2 * fall / steps;
+    const weights = Array.from({ length: steps + 1 }, (_, i) =>
+      skin.weight([100, body.acromialHeight - i * descent, 0], half));
+    assert.equal(weights[0], 0);
+    assert.equal(weights.at(-1), 1);
+    const slopes = weights.slice(1).map((value, i) => (value - weights[i]!) / descent);
+    assert.ok(slopes.every((slope) => slope >= 0 && slope <= 1 / fall), String(Math.max(...slopes)));
   }
 });
 

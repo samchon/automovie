@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { IHumanTrunk } from "./IHumanTrunk";
 
 type Point = AutoMovieVector3Tuple;
@@ -19,10 +20,11 @@ export function readHumanShoulderWall({ tube, form }: Pick<IHumanTrunk, "tube" |
   // One row below the chest closes the cut at its own height.
   const places: number[] = Array.from({ length: count + 1 }, (_, i) => chest + (neck - chest) * (i - 1) / (count - 1));
   const frames = places.map((place) => tube.frame(place));
+  const bust = Math.max(chest, form.breast?.place ?? chest);
   return {
     chest,
     ...(form.shoulder && { shoulder: form.shoulder }),
-    bust: tube.frame(Math.max(chest, form.breast?.place ?? chest)).origin[1],
+    bust: (bust === chest ? frames[1]! : tube.frame(bust)).origin[1],
     columns: TURNS.map((turn) => places.map((place, i) => readHumanShoulderWall.at(tube, frames[i]!, place, turn))),
   };
 }
@@ -47,9 +49,13 @@ export namespace readHumanShoulderWall {
   }
 
   export function at(tube: Pick<IHumanTrunk["tube"], "at" | "bust">, { side, front }: ReturnType<IHumanTrunk["tube"]["frame"]>, place: number, turn: number): IPoint {
-    const angle: number = turn * Math.PI / 180;
-    const [skin, out]: [Point, Point] = [tube.at(place, turn), V.combine([[M.cos(angle), side], [M.sin(angle), front]])];
-    return { skin, out, ribs: V.sub(skin, V.scale(out, tube.bust?.(place, turn) ?? 0)) };
+    const direction = Number.isInteger(turn) ? HUMAN_TAPE_DIRECTIONS[Math.abs(turn)] : undefined;
+    const out = direction
+      ? V.combine([[direction.cos, side], [turn < 0 || Object.is(turn, -0) ? -direction.sin : direction.sin, front]])
+      : V.combine([[M.cos(turn * Math.PI / 180), side], [M.sin(turn * Math.PI / 180), front]]);
+    const skin = tube.at(place, turn);
+    const height = tube.bust?.(place, turn) ?? 0;
+    return { skin, out, ribs: height === 0 ? skin : V.sub(skin, V.scale(out, height)) };
   }
 }
 

@@ -153,10 +153,12 @@ export function tautHumanShoulder(
       const front = meetCourse(lower[0]!, upper[0]!, at - level, x, depth, out, ahead);
       return front > 0 ? Math.min(front, meetCourse(lower[1]!, upper[1]!, at - level, x, -depth, out, -ahead)) : 0;
     },
-    // On an inclined shoulder the last support ends at the deltoid,
-    // below the neck. Release there once. The arm already fits the
-    // inclined ridge on the inside. A level shoulder has only its ridge.
-    weight: (point, above) => (high > base ? U.smoothstepBetween(0, fall / 2, base - point[1]) : ridge(point))
+    // The deltoid ends below an inclined ridge. Smoothstep has maximum
+    // slope 1.5, so this release is no steeper than the round cap.
+    // The shoulder cannot pull the measured breastbone or spine. Carry
+    // the pull out from that line over the breadth of the neck beside it.
+    weight: (point, above) => (high > base ? U.smoothstepBetween(0, 1.5 * fall, base - point[1]) : ridge(point))
+      * U.smoothstepBetween(0, shoulder?.half ?? half, point[0])
       * U.smoothstepBetween(0, axillaHeight - low, point[1] - low)
       * U.smoothstepBetween(0, half, above ?? V.dot(V.sub(pit.point, point), pit.normal)),
   };
