@@ -31,6 +31,6 @@ description: Defines film ownership, exclusions, target boundaries, import layer
 
 ## Algorithmic strategy
 
-- [Calculate as little as the picture and the sound need](../../../../../.agents/skills/optimization/work.md#method). Follow the declared path, framing, light and cue, and calculate only what decides what is seen and heard, such as visibility. Give light falloff and room sound by the simplest standard method.
-- Compute frame clocks in exact rational arithmetic and round to display seconds last, prepare shared filter and band kernels once per request, and replay saved takes when bytes, anchor and replay inputs match.
-- After a local edit, recompute only affected shots, intervals and sound tails, and verify counts under [Film composition](../composition/SKILL.md#verify) and [measurement rules](../../../../../.agents/skills/optimization/measurement.md#judge-the-change).
+- Derive [demand](../../../../../.agents/skills/optimization/work.md#demand) from the declared path, framing, light and cues. Evaluate only shots, alternatives and intervals affecting the picture, sound or checks.
+- Use the simplest light falloff and room response that reproduce the requested effects.
+- After an edit, recompute only affected shots, intervals and sound tails. [Verify](../composition/SKILL.md#verify) take reuse and kernel preparation.

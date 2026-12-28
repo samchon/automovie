@@ -13,5 +13,7 @@
 
 ## Clearance
 
-- The `clearance` findings cover only building openings. Request compiler clearance checks for other moving parts only when their played motion approaches something visible.
+<!-- @reference IAutoMovieCompilerEnvironment.clearances and IAutoMovieStagingClearance in @automovie/interface. -->
+
+- Compare reported obstructions with the joint travel the shot uses. Request compiler checks for other required clearances and approaches that could affect the shot or an interaction, even offscreen.
 - Keep furnishing out of a path with a `keepClear` area.

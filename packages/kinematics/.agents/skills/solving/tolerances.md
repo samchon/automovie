@@ -1,6 +1,6 @@
 # Pose tolerances
 
-Use the statement's [tolerance](../../../../../.agents/skills/optimization/solving.md#tolerance) for solving, stopping and checking. If absent, use the staging's tolerance. Never add your own.
+Use the statement's [tolerance](../../../../../.agents/skills/optimization/solving.md#tolerance) or, if absent, the staging's. Apply it at the declared scale without adding any allowance.
 
 - Hold rig laws and stated couplings to one tenth of that tolerance. Leave the rest for contacts.
 - Use distance tolerance for a slide beyond its range and time tolerance for an instant.
@@ -10,7 +10,7 @@ When a target lies beyond a chain's reach, extend the chain toward it and move t
 
 ## Hold balance
 
-Keep the declared or base root unless contacts cannot bear the load. For each supported body, check whether its contacts can bear the load from weight, acceleration and turning of the mass. At rest the mass must lie over the contact area. It may move outside during a walk. Flight has no contact to test.
+Check balance only over required intervals. For each supported body, test the load from weight, acceleration and rotation against its contacts. Keep the declared or base root unless the contacts cannot bear that load. At rest the mass must lie over the contact area. It may move outside during a walk. Flight has no contact to test.
 
 Check every knot, each midpoint between knots, at least every 1/30 s and any further subdivisions derived from the motion and its tolerance, never from an output frame rate. Check only the endpoints if the body and its supports stay at rest and neither load nor contacts change. A body fixed to a moving carrier can still accelerate. Report a miss as a finding and continue.
 

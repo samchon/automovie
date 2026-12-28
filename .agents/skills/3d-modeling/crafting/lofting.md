@@ -11,9 +11,11 @@ Loft parts separately, then join and cut them as solids.
 
 ## Joins and cuts
 
+<!-- @reference IAutoMovieConstructionRealization.IMesh in @automovie/interface. -->
+
 - Give each join and cut one blend radius. Use zero where the edge must stay sharp.
 - Keep rounds wider than local mesh spacing but narrower than the nearest fold or gap, such as between fingers.
-- Let skins cross or keep them farther apart than both the blend radius and a few cells of the finer mesh. Closer parallel skins produce ripples or grooves.
+- Let skins cross or separate them beyond the blend radius. Verify the finer mesh resolves the gap without ripples or grooves.
 - Keep facing skins distinct, including lips, lids and adjacent fingers.
 - Draw a thin feature with cells smaller than its thickness.
 

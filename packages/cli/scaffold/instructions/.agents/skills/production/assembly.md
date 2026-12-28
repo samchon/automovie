@@ -16,7 +16,7 @@ On a new host or changed export, decode one shot across a join before scaling up
 
 Render the full hint or direct 3D film with `pnpm run render --subject <name>` after [passage review](../motion/playback.md#passage-review). For a generated film, assemble finished takes and [composited elements](../video/diffusion/finishing.md#compositing).
 
-Leave the production untouched during rendering. Finish edits before resuming with `--checkpoint-dir`. Any file change restarts frame rendering.
+Leave the production untouched during rendering. Finish edits before resuming with `--checkpoint-dir`. Changed checkpoint inputs restart frame rendering.
 
 ### Required contact checks
 

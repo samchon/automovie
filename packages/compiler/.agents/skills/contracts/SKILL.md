@@ -11,11 +11,10 @@ Trace helpers, aliases, bundles, inherited and proxy members, registrations and 
 
 For Compiler and engines, write one JSDoc `@evidence` tag per clause. Cite its local path and anchor, implementation, public test and observed result.
 
-- Compose public APIs. Add and optimize algorithms at their owner. Justify the [method](../../../../../.agents/skills/optimization/work.md#method) by demand, including checks and findings.
-- Prove accuracy and [work bounds](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) on the same path and inputs. Check results and ordered findings independently. Explain missing results.
-- Justify constants, tolerances and limits by source, unit, scale and outcome. Include rounding in error bounds.
-- Compare simpler formulas and approximations including preparation and fallback. Verify ordinary inputs skip unnecessary precision. Prepare each distinct input once. Recompute only affected spans and compare with fresh results.
-- Count nested starts and group sizes before and after coupling. Count evaluations, copies and storage at N and 2N. Cite the failing control and passing revision and run.
+- Compose public APIs. Add and optimize algorithms at their owner. Justify the [method](../../../../../.agents/skills/optimization/work.md#method) by demand.
+- Give the source, unit, scale and effect of each constant, tolerance and limit. Explain missing results.
+- Cite the [accuracy and work checks](../../../../../.agents/skills/optimization/measurement.md#judge-the-change), failing control, passing revision and run. Show when ordinary inputs skip refinement. Compare edited spans with fresh results.
+- Count nested starts and group sizes before and after coupling. For growth or shape-dependent costs, count evaluations, copies and storage at N and 2N.
 
 End proven tags with `(satisfied: true)`. Otherwise locate the gap, name the repair and end with `(satisfied: false)`.
 

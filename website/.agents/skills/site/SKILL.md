@@ -9,7 +9,7 @@ Lead with the screenplay, its staged performance and deterministic frame generat
 
 - State only what the repository does and a release ships. Verify each command, path, option, diagnostic and number against the source or a run.
 - Show real output. Label abridged excerpts and say whose numbers they show.
-- Show people only as the polygon man.
+- Use the polygon man for people except on the [People page](../../../DESIGN.md#people). Load its prebuilt figures.
 - Tell the filmmaker what to do, what happens and why. Link to the owning package's rule, API or format instead of restating it.
 
 ## Browser behavior
@@ -26,4 +26,4 @@ Use the pull request's [website workflow](../../../../.github/workflows/website.
 
 For local visual inspection, build and serve the export. Capture the changed page with `pnpm run shots` at 1440 and 390 px in both themes with reduced motion. Judge the pictures under [visual debugging](../../../../.agents/skills/visual-debugging/SKILL.md) and [Design](../../../DESIGN.md).
 
-Measure browser work on the exported site with its real worker and backend. A development server cannot verify the export.
+[Measure](../../../../.agents/skills/optimization/measurement.md#find-the-cause) browser work on the exported site with its real worker and backend.

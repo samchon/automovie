@@ -4,7 +4,7 @@
 
 <!-- @reference Published @automovie/motions action design and @automovie/archetypes construction skills. AutoMovieCompiler.staging in @automovie/compiler. -->
 
-Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic may relate authored dimensions of a model. Keep calculations out of motion declarations, including helpers and callbacks. The compiler tracks dependencies and reuses results. The engine performs the remaining calculations.
+Compose scenes, films and catalog cases from SDK declarations. Declare arithmetic relations between authored dimensions for the compiler to evaluate. Keep calculations out of motion and model declarations, including helpers and callbacks.
 
 Define each subject or action once and vary it by parameters or seed. Use the same definition and parameters in catalog cases and scenes.
 

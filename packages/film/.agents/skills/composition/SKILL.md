@@ -11,7 +11,7 @@ description: Preserves the intended action, optics, sound, take admission and de
 - Compute frame clocks in exact rational arithmetic and round to display seconds last.
 - At a cut, identify which side owns each event and which sound or movement continues across it. Preserve intentional delays between a visible cause and its audible effect.
 - Use one reverb bus and tail per room with a separate send level for each sound. Trace one reflection unless the room specifies more. The tail covers later reflections.
-- Prepare shared filter and band kernels once per mix request rather than per source or chunk. Apply one master gain, limit the signal and measure loudness, adjusting gain only while loudness falls outside the plan's tolerance.
+- Prepare filter and band kernels once per distinct set of inputs across sources and chunks in a mix. Apply one master gain, limit the signal and adjust gain only while measured loudness falls outside the plan's tolerance.
 - For a contact without a declared sound, derive sound from its materials. Leave other events without declared sounds silent and name each in a finding. Never choose sounds for them.
 - Replay a saved take only if its bytes, anchor and replay inputs match the original. Otherwise recompile from current inputs and name each change.
 
@@ -21,4 +21,4 @@ description: Preserves the intended action, optics, sound, take admission and de
 - Include an occluder outside the selected cast, a loose part before the lens and a camera move that clips only between two keys.
 - Compare an isolated shot with the same interval in context, including the sound tails that reach into it, and verify parity with `@automovie/render` tone and look math where shared.
 - Require upstream findings to survive take admission and delivery.
-- Guard shot evaluation, alternative selection, visibility interval checks, shared kernel preparation and take reuse after local edits with permanent [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) under [measurement rules](../../../../../.agents/skills/optimization/measurement.md#judge-the-change), including a control that fails on the unoptimized path. Run no local wall-clock timing or benchmark, and report any unverified time gain as not proven.
+- [Count](../../../../../.agents/skills/optimization/measurement.md) shot evaluations, alternatives, visibility checks, kernel preparations and take replays before and after a local edit.

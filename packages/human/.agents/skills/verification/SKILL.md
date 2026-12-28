@@ -34,6 +34,6 @@ Check the actual diff for all three conditions.
 
 - Each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has a recorded [basis](../research/SKILL.md#basis).
 - Unrelated regions are unchanged and failed trials are gone.
-- No stage takes longer at fixed detail and accuracy, judged by [matched measurements and run variation](../../../../../.agents/skills/optimization/measurement.md#judge-the-change).
+- Compare [work by stage](../../../../../.agents/skills/optimization/measurement.md#judge-the-change) at fixed detail and accuracy. Reject a measured slowdown in any stage. Report unmeasured timings as unverified.
 
 A law that replaces hardcoded values must preserve the accepted features of the reference person. For an optimization alone, preserve the accepted form under the [comparison rules](../../../../../.agents/skills/development/testing/unit.md#expectations). Any other change to the form needs a measured, visible improvement without regression elsewhere.

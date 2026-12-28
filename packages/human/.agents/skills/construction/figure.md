@@ -5,10 +5,10 @@ Resolve each person's measurements and appearance parameters once. Use the same 
 Supply parameters, measurements, form, joint limits, strengths, masses, contact sites, face channels, skin, binding, color, hair and garment-wearer queries. Leave photographic likeness and photographed skin textures out of the generator.
 
 - Correct the [law, join or binding for everyone](../contracts/clauses.md#one-parametric-law-for-every-person).
-- [Limit calculation](../../../../../.agents/skills/optimization/work.md#method) to what the picture needs. Shape muscles and folds from measures and joint angles. Lay hair once at rest. Simulate neither tissue nor moving strands.
+- [Limit calculation](../../../../../.agents/skills/optimization/work.md#method) to the requested features, measurements and checks. Shape muscles and folds from measures and joint angles. Lay hair once at rest. Simulate neither tissue nor moving strands.
 - Solve a fit, infer a joint center or select a contact only in a registered query with every input explicit.
 - Join parts under [Regions and seams](regions.md) to form a closed manifold.
-- Keep [preparation stateless](../contracts/clauses.md#deterministic-stateless-and-honest) across requests, with [no module-level cache or `WeakMap`](../../../../../.agents/skills/optimization/reuse.md#decide). Refuse only a damaged archive or a request that describes no person.
+- Keep [preparation stateless](../contracts/clauses.md#deterministic-stateless-and-honest) across requests. Refuse only a damaged archive or a request that describes no person.
 
 ## Package boundaries
 

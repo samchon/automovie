@@ -26,23 +26,23 @@ Cover distinct decisions, boundaries and interactions. Omit redundant combinatio
 
 ## Expectations
 
-Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Check approximation error against the [tolerance](../../optimization/solving.md#tolerance), never by deep equality. When correcting a tolerance, keep the regression inputs and all independent assertions.
+Derive expectations independently by hand, from a closed form, invariant or conservation law, or from a published reference. Check approximation error against the [tolerance](../../optimization/solving.md#tolerance), never by deep equality. Check the required quality in the final result. Keep regression inputs and independent assertions when correcting a tolerance.
 
-Require exact agreement for exact contracts, repeated runs and optimizations that preserve the algebra. For unchanged floating-point calculations, check bit identity with `Object.is`.
+Require exact agreement for exact contracts, repeated runs and unchanged calculations, including after skips, reuse, repacking or stage moves. Compare unchanged floating-point results with `Object.is`.
 
 ## Work-count guards
 
-Test each optimization through the consumer's path. Check the result, ordered findings and a deterministic upper bound on work derived from the input and requested result. Verify that the bound rejects restored unnecessary work and allows cheaper algorithms.
+Test each optimization through the consumer. Check the result, ordered findings and a deterministic upper bound on work derived from the input and requested result. Run the unoptimized path as a control and require it to exceed the bound. Allow cheaper algorithms.
 
 Count reads, probes, evaluations, cache hits or allocated bytes at an existing boundary, such as a getter or typed reader. Never substitute a test implementation or judge cost by elapsed time. Never raise a timeout to pass.
 
-Where the operation selects inputs, count visits per input. Require zero executions for work the request must skip and a positive count after a change requires it. For [reuse](../../optimization/reuse.md#test), count recomputations across requests and edits.
+On the first call, count method selection and each alternative's preparation separately. Count visits per input. Require zero work exclusive to skipped inputs and unselected methods, including on early returns. Vary the request, model or context to require the skipped work and verify it runs, including for validation. For [reuse](../../optimization/reuse.md#test), count recomputations across requests and edits.
 
 For growth guarantees or shape-dependent costs, check the bound at N and 2N. Compare shapes that affect cost, such as balanced and skewed trees or distinct and tied keys. Hold output size fixed where possible. Count extra visits, depth and temporary storage separately from the work of producing the output.
 
-For [pending work](../../optimization/work.md#pending-work), stall or fail a consumer and complete requests out of order. Check peak live bytes and handles, buffer lifetime and publication order. Where one request can supersede another, do so with and without a remaining reader. Count stages started after cancellation and require no stale publication.
+For pending work, stall or fail a consumer and complete requests out of order. Check peak live bytes and handles, buffer lifetime and publication order. Where one request can supersede another, do so with and without a remaining reader. Count stages started after cancellation and require no stale publication.
 
-When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample a late instant first, forward, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
+When a prepared reader is sampled over time, compare with a fresh reader. Require zero preparation, solution searches, solves and integrations during reads. Sample a late instant first, forward, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
 
 ## Suites
 

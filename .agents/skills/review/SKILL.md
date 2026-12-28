@@ -9,7 +9,7 @@ description: Reviews AutoMovie changes, including self-reviews.
 
 Each round, read the entire declared scope in the current checkout, including completed features. Trace consumers, tests and generated output. For document- or skill-only changes, review only the diff.
 
-- Judge accuracy and deterministic [work-count guards](../development/testing/unit.md#work-count-guards) under [measurement](../optimization/measurement.md#judge-the-change). Reject calculations serving neither picture nor check, wall-clock timing tests, raised timeouts and unjustified tolerances.
+- Trace [demand](../optimization/work.md#demand) and [judge each optimization](../optimization/measurement.md#judge-the-change). Reject unjustified tolerances.
 - Check package layering, public entry-point imports, single-export files, generality and determinism under [conventions](../development/convention.md) and [implementation](../development/implementation.md).
 - Trace derived values through helpers to the deciding operation. Check what its package's `AGENTS.md` and skills allow it to compute. Reject physical acceptance verdicts or widened penetration allowances driven by display or GPU rounding or by mesh-vs-solid draw excess.
 - For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.

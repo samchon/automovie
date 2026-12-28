@@ -19,6 +19,6 @@ Trace every helper against [what a primitive or template never holds](../place-d
 | Close one opening | Routes through it stop, and the others remain |
 | Open the same door in one of two occurrences | The other door stays closed |
 
-Count the work of repetition at N and 2N occurrences of one definition. The declaration must hold one definition, and the compiler must prepare it once. Changing one occurrence must not prepare the others again. Include a control that repeats the work and exceeds the bound.
+At N and 2N occurrences, require one declaration and one preparation per demanded definition. Edit one occurrence and require no preparation for independent occurrences. Include a control that repeats the work and exceeds the bound.
 
 In this repository, prove these checks by focused unit tests and report the appearance as unverified. In a production, then inspect the place under the project's visual debugging instructions.

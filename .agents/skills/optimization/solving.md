@@ -3,7 +3,7 @@
 ## Simplify
 
 - Prepare common coefficients once. Use analytic derivatives where they replace finite differences at lower cost.
-- Try a simpler formula or a recurrence for successive terms. Check accumulated error against the [tolerance](#tolerance).
+- Try simpler formulas, recurrences and bounded approximations before nested searches or iterative refinement. Check accumulated error against the [tolerance](#tolerance).
 
 ## Search
 
@@ -19,7 +19,7 @@
 - Split at jumps and changes of law. Check boundaries separately. On each continuous piece, isolate only roots that can affect the answer. Equal endpoint signs can hide a tangency or two crossings.
 - For first contact, check the initial gap. If an earlier span remains unresolved, report first contact as undecided.
 - When several conditions must hold together, intersect their feasible time intervals. Keep a shared endpoint only if every condition includes it. Recheck each original condition at the chosen time.
-- Keep each root enclosed during refinement and reuse evaluations. Stop when the bound on the output error meets the [tolerance](#tolerance). A small gap alone cannot bound the error in contact time.
+- Keep each root enclosed during refinement and reuse evaluations. Stop when the bound on the output error meets the tolerance. A small gap alone cannot bound the error in contact time.
 
 ## Linear systems
 
@@ -30,15 +30,16 @@
 
 ## Tolerance
 
-- Set the tolerance before optimizing or writing tests. Honor any limit the user or contract specifies. Otherwise derive it from the intended use and scale or from an established engine under equivalent conditions.
-- For visual approximations, allow differences viewers cannot discern in the closest view, at rest and in motion.
-- Replace a test threshold that demands unjustified precision with the derived tolerance. Never set a tolerance to fit a failing result.
-- Minimize work within that tolerance. Never demand greater accuracy. Use the same tolerance for solving, checking and time subdivision. If errors accumulate, allocate each stage a share and check the final result against the whole.
+- Honor exact requirements and stated limits. For approximations, set the tolerance in the final result's units before choosing a method or writing tests. Derive any missing limit from the intended use and scale or an established engine under equivalent conditions.
+- For visual approximations, allow differences viewers cannot discern in matched views at the closest intended scale, at rest and in motion. A small angular error can move a distant tip visibly.
+- Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding.
+- Replace an unjustified test threshold with the derived tolerance. Never choose a tolerance to fit a failing result.
+- Minimize work within the tolerance. Require no precision beyond each stage's share for solving, checking and time subdivision.
 - A miss within the tolerance splits nothing, starts no round and is no finding.
-- Each correction loop must reduce its largest miss. If equal misses keep appearing, repair the method. Never lower the round limit to compensate.
-- Limit iterations to prevent hangs. On exhaustion return the best solution with its remaining error.
+- After a full correction pass, the largest miss must shrink or stay equal with fewer ties. Fix a stall without lowering the round limit.
+- Bound iterations. On exhaustion return the best available result with its residual and mark unresolved decisions as undecided.
 
 ## Accept
 
 - Measure the error and every original limit on the values you publish. Prefer a candidate that meets every required limit to one with a smaller total error that misses a limit.
-- Require proof of infeasibility. Report failed starts and exhausted budgets as undecided.
+- Require proof of infeasibility. Report a failed start as undecided.

@@ -16,6 +16,6 @@ Read the diff before committing. Redo fixes that add code around unchanged defec
 
 ## Verification
 
-Before committing, run each new or changed regression test on the unrepaired code. Revise any passing test until it fails. Record the failure with verification results, such as in the pull request or commit message.
+Before committing, run each new or changed regression test on the unrepaired code. Require failure on the defect it guards. Record the failure with verification results. A corrected expectation alone need not fail on a conforming implementation.
 
 Check the corrected and preserved behavior of every affected case in the next round.

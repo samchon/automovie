@@ -4,7 +4,7 @@ Return only declaration nodes and references from every public function. In ship
 
 A primitive declares goals, contacts, paths, cycles, constraints, freedoms and timing dependencies. A template composes primitives, other templates or both on a shared clock. Write each for every body it accepts without changing a number.
 
-Start with a path, cycle, constraint or base motion with a target. A flight needs only a wing beat on a path. The compiler combines declarations and tracks dependencies for reuse. Leave only the remaining joint, contact and partner requirements to the engine.
+Start with a path, cycle, constraint or base motion with a target. Declare the remaining joint, contact and partner requirements.
 
 - Use one function for declarations that differ only in values. Keep the other names as search terms in its documentation.
 - Expose a missing design choice as an authored parameter. A value that a study found for some bodies is an input with its source, never a default. Never substitute a provisional value for a missing law or coefficient.

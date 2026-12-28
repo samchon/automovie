@@ -48,7 +48,9 @@ Put all passage performers and props in one staging. Compile it with `compiler.s
 
 ### Findings
 
-Compilation returns motion alongside findings. When a beat misses a target or limit, format the finding with `AutoMovieCompiler.describe(finding)` and choose a value for the scene inside any reported range. If that value misses too, [report the failure](custom-actions.md#missing-capability).
+<!-- @reference AutoMovieCompiler.describe and production motion preflight. -->
+
+For a missed target or limit, format the finding with `AutoMovieCompiler.describe(finding)`. Adjust only free values within reported ranges. If the beat still fails, [report the failure](custom-actions.md#missing-capability).
 
 ## Physical response
 

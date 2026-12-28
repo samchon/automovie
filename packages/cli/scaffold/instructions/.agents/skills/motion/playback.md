@@ -14,7 +14,7 @@ Read each cue's staging-clock time in seconds from the compiled motion's `instan
 
 Run `pnpm exec automovie doctor --subject <name>` on the registered film. Unrun checks and omitted frames prove nothing. For a missed reach, use the reported range to move a free mark or add a step toward a fixed one, then recheck affected joins.
 
-When a long staging slows a page, prepare it under the `"use prepared"` notes of `pnpm exec automovie render --help`. Save an exact edit instant or branch a continuation with `pnpm run motion:take`. A take opens only if source and packages match the saved versions.
+When a long staging slows a page, prepare it under the `"use prepared"` notes of `pnpm exec automovie render --help`. Save an exact edit instant or branch a continuation with `pnpm run motion:take`. When reopening a take, inspect warnings about changed inputs and recheck the current motion.
 
 ## Passage review
 

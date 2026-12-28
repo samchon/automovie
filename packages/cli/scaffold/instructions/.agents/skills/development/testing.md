@@ -1,6 +1,8 @@
 # Testing
 
-Test new and affected production logic in real code with small typed inputs. Derive expectations from intended behavior or independent references.
+<!-- @reference Root unit test expectations and optimization tolerances. -->
+
+Test new and affected production logic with small typed inputs. Derive expectations from intended behavior or independent references. Preserve exact requirements. Before testing a visual approximation, set a limit on accumulated error that viewers cannot discern in the closest intended view, at rest and in motion. Never fit a tolerance to a failing result.
 
 - Check scripted outcomes across seeds and state hashes across repeated runs.
 - Test custom models and their bands under [construction](../3d-modeling/crafting/construction.md#tests).
@@ -22,4 +24,6 @@ Reuse a running `pnpm run watch` or start it once at the workspace or standalone
 
 ## Finishing a change
 
-Verify changed and preserved behavior in the actual consumer. Check affected stills when pictures change. Finish with a clean watch and passing `pnpm test`.
+<!-- @reference Production passage review and delivery review. -->
+
+Verify changed and preserved behavior in the actual consumer. Inspect affected views at rest and in motion. Finish with a clean watch and passing `pnpm test`.

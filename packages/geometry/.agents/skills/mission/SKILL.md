@@ -34,10 +34,8 @@ description: Defines geometry ownership, exclusions, target boundaries, stateles
 
 ## Algorithmic strategy
 
-- [Calculate as little as the picture needs](../../../../../.agents/skills/optimization/work.md#method). Take stated dimensions as given, build a form to the accuracy that is seen or touched, and certify a [sign](../numerics/SKILL.md#certify-a-sign) only where topology, contact or admission depends on it. Never build or measure what no view, contact or query reads.
-- Demand a property of a shape only in the calculation that needs it: a volume needs a closed solid, while a drawn surface does not.
-- Skip mass aggregation for geometry or joints alone. Compute total mass, center of mass, inertia and loads only when a property query, balance or required check demands them, and reuse mass-independent shapes after mass-only edits.
-- Prefer closed forms, recurrences, shared factorizations, basis reuse and error-bounded piecewise approximation over iterative search, and stop at the consumer's tolerance rather than machine precision.
-- Share one topology and part-frame geometry across symmetric or repeated occurrences, prune with certified outward-rounded bounds before exact queries, and traverse active frontiers through compact adjacency.
+Build to the detail that views, contacts and queries require. Take stated dimensions as given.
 
-Prove geometry laws, numerical certificates and operation counts under [Verification](../verification/SKILL.md).
+- Require a shape property only for operations that depend on it. A volume needs a closed solid. A drawing can use an open surface.
+- Compute only the mass properties and loads each query, balance or check needs, down to the affected parts. Reuse mass-independent shapes after a mass edit.
+- [Verify](../verification/SKILL.md) which queries run and which measurements change.

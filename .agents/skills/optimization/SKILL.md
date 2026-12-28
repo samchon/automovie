@@ -11,4 +11,4 @@ description: Reduces calculation cost at equal quality.
 | Simplify calculations, solve for unknowns, allocate tolerance or judge solutions | [Solving](solving.md) |
 | Share data, recompute after an edit or precompute a table | [Store a result](reuse.md) |
 | Check a limit over time or approximate a function | [Accuracy](accuracy.md) |
-| Profile a request, consider instancing or GPU acceleration, or judge a change | [Measurement](measurement.md) |
+| Count work, judge an optimization, profile a request or consider GPU acceleration or instancing | [Measurement](measurement.md) |

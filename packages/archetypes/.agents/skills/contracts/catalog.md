@@ -10,4 +10,4 @@ Group by the promise shared by the operations. For each group name the reusable 
 
 Map each published dimension, option, seed and supported override to the use it changes and those it preserves. Name the public tests that distinguish them, including a control that fails when a choice is ignored, a required relation is lost or an impossible request is silently accepted. Explain any fixed or absent control from the declared role.
 
-Show where authors state dimensions, repetition and symmetry once and where the compiler expands them. Count stored declarations at two repetition counts and the work avoided when optional detail or an occurrence is absent. Separate requested output size from intermediate work. Check results and ordered findings against an independent construction.
+Show where authors state dimensions, repetition and symmetry once. At N and 2N occurrences, count stored declarations and work separately from output size. Require zero work exclusive to omitted detail or occurrences and a control that exceeds the bound. Check results and ordered findings against an independent construction.

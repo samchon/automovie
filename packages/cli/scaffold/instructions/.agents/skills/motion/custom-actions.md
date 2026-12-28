@@ -1,6 +1,6 @@
 # Write an action
 
-Write a custom action only when no combination of installed actions expresses the beat. Declare paths, cycles, constraints or base motions with overlaid targets first. Leave only what they cannot show to the compiler.
+Write a custom action only when no combination of installed actions expresses the beat.
 
 ## What the source may hold
 

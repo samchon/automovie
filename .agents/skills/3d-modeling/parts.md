@@ -7,7 +7,9 @@
 
 ## Level of detail
 
-- Drop relief only below two pixels in the closest view. Preserve it in a normal map or roughness.
+<!-- @reference Coarse forms, Image scale. Visual debugging, Comparison. -->
+
+- Drop relief only below two pixels in the closest view. Preserve it in a normal map or roughness. Check matched views at rest and in motion for visible changes in silhouette or shading.
 - Never drop a moving part, pivot, support, contact surface or clearance.
 
 ## Materials

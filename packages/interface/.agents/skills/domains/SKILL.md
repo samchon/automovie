@@ -9,7 +9,7 @@ description: Specifies units, frames, clocks, demand, ordering, missing-value me
 - Where a value or rate can differ on the two sides of an instant, let the reader name the side.
 - Document separately what an absent field, `null` and an empty list mean. Never let one of them stand for both "none" and "not measured".
 - Describe an authored operation by its intent, parameters and references, never by solver steps, optimization decisions, callbacks or stores.
-- Separate demand options that preserve exact values on read outputs (such as horizon, output selection and report selection) from options that relax accuracy (such as coarser tolerance), and represent uncomputed outputs explicitly so downstream continuations never mistake a rest pose for a computed state.
+- Separate options that select outputs, intervals or reports from those that change accuracy. Selection must preserve every retained value. Mark uncomputed outputs so a continuation cannot mistake a rest pose for computed state.
 - When a contract breaks conflicts or ties by list order, state that order rule explicitly; never claim order independence where list position decides the outcome.
 - Carry every state required across a staging join (such as engagement state or continuation history) in the join contract, keeping structural rig identity separate from optional drawing measurements.
 - Never expose untyped `object` fields or private diagnostic ledgers in a published contract.

@@ -33,11 +33,10 @@ When a valid declaration cannot play, add the missing general law to the owning 
 
 ## Context-driven planning
 
-[Calculate as little as the picture needs](../../../../../.agents/skills/optimization/work.md#method). Trace the whole declaration, request, model and context across query boundaries before registering families, preparing inputs, digesting or invoking downstream solvers.
+Propagate [demand](../../../../../.agents/skills/optimization/work.md#demand) for fields, intervals, checks and effects through query dependencies before registering families or preparing solver inputs.
 
-- Prefer a declared path, cycle, constraint or base motion with a target over a solve, and a solve over simulation. A force that the picture does not show, such as flight lift, is no missing law.
-- Gate optional work by demand, including unrequested families, reports, drawing measurements and mass aggregation, while preserving required validation and diagnostics.
-- Say in the result what was not calculated, never as zero or full success. Distinguish a target capability that an owner must still supply from a completed query, and propagate upstream errors, warnings and storage findings across composed queries.
-- Report damaged or refused stored entries as storage findings instead of rebuilding in silence.
+- Follow dependencies beyond the requested bodies and intervals when validation, contacts or reports require them.
+- Skip unrequested reports, drawing measurements and mass aggregation unless another result or check depends on them.
+- Distinguish uncomputed outputs, unsupported operations and completed queries. Carry upstream and storage findings through [incremental queries](../incremental/SKILL.md).
 
-Verify planning, lazy loading, incremental reuse and operation bounds under [Verification](../verification/SKILL.md) and [Incremental queries](../incremental/SKILL.md).
+[Verify](../verification/SKILL.md) what runs on first use and after edits.

@@ -2,10 +2,10 @@
 
 ## Test a pass for generality
 
-Compile every combination the authoring types allow. Report a missing law only when no path, cycle, constraint or base motion gives the picture. Test each new or changed pass, constant and table.
+Compile every combination the authoring types allow. Report a missing law only when no path, cycle, constraint or base motion gives the picture. Test new or changed passes, constants and tables through their consumers.
 
 - Rename the action, the bodies and their joints in a declaration and its rigs. Only the names in the result may change.
-- Reorder alternatives and independent statements. Require the same result. Choose by a measure and break ties by geometry or time, never list position.
+- Where order carries no meaning, reorder alternatives and independent statements. Require the same result. Choose by a measure and break ties by geometry or time.
 - Trace each number to a declared value, the rig or a cited law. A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/implementation.md#design).
 
 ## Add an operation

@@ -32,10 +32,6 @@ description: Defines kinematics ownership, exclusions, target boundaries, purity
 
 ## Algorithmic strategy
 
-- [Calculate as little as the picture needs](../../../../../.agents/skills/optimization/work.md#method). Inspect the whole staging and demand before preparing solver inputs, prune unread bodies and intervals, and never simulate force, balance or momentum when a declared path, cycle or base motion already shows the motion.
-- Play the declared path, cycle or base motion first, lay targets on it, and solve only the instants, joints and coupled components that joints, contacts, supports and partners require. Solve independent bodies, demands and spans separately.
-- Share pose evaluations across probes of the same body, second and cut side, pass solve proofs directly to reports instead of replaying motion, and recompute only affected pieces between knots after local edits.
-- Prepare minimal curves and indexes once so prepared playback readers only locate and evaluate segments, with zero solving, searching or integration during reads.
-- Stop at the declared [tolerance](../solving/tolerances.md): a miss within tolerance adds no key, no round and no finding.
-
-Verify compiled motion, edit reuse and measured operation bounds under [Verification](../verification/SKILL.md).
+- Trace [demand](../compiler/SKILL.md#track-the-reads) across the staging. Never simulate force, balance or momentum to reproduce a prescribed path, cycle or base motion.
+- [Solve](../solving/SKILL.md#poses) only the joints and instants that miss their targets. Stop at the [declared tolerance](../solving/tolerances.md).
+- Prepare the curves and indexes before playback. [Verify](../verification/SKILL.md) edit reuse and time queries through compiled readers.

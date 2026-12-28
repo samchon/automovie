@@ -9,10 +9,10 @@ To test a pass for generality, add an operation or bind a declaration, read [Dec
 
 ## Track the reads
 
-- Plan from the whole staging and request demand before preparing solver inputs. Skip unread outputs and independent bodies while preserving required checks, and mark uncomputed outputs explicitly rather than silently emitting rest poses as computed state.
-- Couple only mutually constraining demands, bodies and time spans; solve independent components at their own size without forcing artificial order.
-- After an edit or correction, play only the [affected pieces](../../../../../.agents/skills/optimization/reuse.md#change-an-input) of changed bodies and their dependents, including links through holders, supports and partners. Keep unchanged curves and pass prior report proofs where inputs match.
-- [Share a pose](../../../../../.agents/skills/optimization/work.md#demand) across probes of the same body and motion at the same second and side of a cut. Include the carrier, corrections and requested rates in that decision.
+- Trace [demand](../../../../../.agents/skills/optimization/work.md#demand) through holders, supports and partners before preparing inputs. Skip only bodies, spans and outputs unused by results and checks. Mark uncomputed states explicitly.
+- Treat a known trajectory as a one-way input. Solve together only the bodies and spans that constrain one another.
+- After an edit or correction, replay only [affected pieces](../../../../../.agents/skills/optimization/reuse.md#change-an-input) and their dependents. Keep unaffected curves and pass valid proofs directly to reports.
+- Share a pose across probes when body, motion, second, cut side, carrier, corrections and requested rates agree.
 - A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs.
 
 ## Agree on a clock

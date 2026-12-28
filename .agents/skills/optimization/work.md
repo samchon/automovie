@@ -2,41 +2,34 @@
 
 ## Method
 
-Calculate only what the picture needs. Start with [demand](#demand) and choose the first sufficient method.
+Determine [demand](#demand) and [accuracy](solving.md#tolerance) first. Skip work that affects no picture, sound, requested result, effect or check.
 
-1. Skip work that changes no picture, sound, required output, effect or check.
+1. Declare a path, cycle, constraint or base motion with a target. Keep the requested pose or motion wherever it meets the target. Correct only the parts and instants that miss, staying as close as possible to the base.
+2. Evaluate a closed form where its conditions hold.
+3. Solve only the remaining unknowns, such as joints reaching a target or the [time of first contact](solving.md#root-finding).
+4. Simulate only responses these methods cannot show, limited to the affected parts and times. If only final rest matters, solve for it.
 
-   For geometry or joints alone, skip mass aggregation. A property query, automatic balance or a required check may need total mass or the center of mass. Compute inertia and loads only when used. Never report an uncomputed value as zero. After a mass-only edit, reuse shapes independent of mass.
-
-2. Declare a path, cycle, constraint or base motion with a target.
-3. Evaluate a closed form whose conditions hold.
-4. Solve only unknowns without closed forms, such as joints reaching a target or the [time of first contact](solving.md#root-finding).
-5. Simulate only responses the preceding methods cannot show, limited to affected parts and times. If only final rest matters, solve for it.
-
-For the work that remains, compare all applicable methods by [total work](measurement.md#judge-the-change). Consider [simpler arithmetic](solving.md#simplify), [pruning](solving.md#search), [approximation](accuracy.md#approximate), [reuse](reuse.md#decide) and [representation](#representation).
-
-## Start from the base
-
-- Keep any requested base, such as a motion or pose. Solve only parts and instants where it misses the request, staying as close as possible.
+Choose the sufficient method with the least [total work](measurement.md#judge-the-change). Compare simpler formulas, pruning, [approximation](accuracy.md#approximate), [reuse](reuse.md#decide) and changes of representation.
 
 ## Stage
 
-- Compute each field at the first stage with all its inputs. A moving prop can have fixed dimensions.
-- Prepare the minimal curve or index once from stage inputs. Reading at a time only locates and evaluates the segment, without solving, searching, integrating or preparing again.
-- Defer preparation until first use only if it cannot produce findings.
+- Compute each required field at the earliest stage that knows its inputs and demand. A moving prop can have fixed dimensions.
+- Prepare required curves and indexes once before playback. A time query only locates and evaluates its segment.
+- Defer other preparation to first use only if it cannot delay a finding.
 - Derive keys, splits and steps from the motion and its tolerance, never from the output frame rate.
 
 ## Demand
 
-- Identify the outputs each reader needs, including witnesses and findings. Distinguish an unrequested value from a requested value that is missing.
-- Trace what the whole declaration means for the request, model and context. Follow the dependencies of the result, validation and observable effects across function boundaries. Derive the simplest sufficient computation from those dependencies before preparing inputs specific to any method.
-- Choose by total cost. If the choice needs more information, compute only what decides it. Count that work too.
-- Prepare only what the chosen method and required checks use. Preserve required diagnostics even for alternatives ruled out before execution.
+- Identify the outputs, witnesses and findings each reader needs. Distinguish unrequested values from missing ones. Never report an uncomputed value as zero or success.
+- Trace dependencies through the whole declaration AST, model and context across calls. Include validation and observable effects.
+- Before method-specific preparation, compute only what decides the method and count that work.
+- Prepare only what the selected method and checks use. Preserve required findings for rejected alternatives. A prescribed path alone needs no mass aggregation. A balance check may need it.
 - Describe costly work as data before execution so planners can skip or share it. Never invoke a callback to discover its needs.
-- Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered. Never propose, test or use JavaScript workers to parallelize a calculation.
-- Answer each distinct question once per request, even in recursion. Send the answer and findings directly to every reachable consumer.
-- Give reports the proofs that hold for the published result. Never replay a motion to check what a solve already proved.
-- Preserve each use's events, random draws and findings when sharing values. Skipping a value may remove only its own findings.
+- Solve demands, bodies and time spans together only where they constrain one another. Run each calculation after its inputs. Leave independent work unordered.
+- Never propose, test or use JavaScript workers to parallelize a calculation.
+- Compute each shared result once per request, even in recursion. Pass it directly to consumers with its findings.
+- Pass valid proofs to reports. Never replay a motion to check what a solve already proved.
+- Preserve each use's events, random draws and findings when sharing results. Omit only optional findings exclusive to a skipped value.
 
 ## Pending work
 

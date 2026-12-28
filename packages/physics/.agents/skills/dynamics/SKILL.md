@@ -8,10 +8,10 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 ## Contact and clearance
 
 - Never report a prescribed attachment as proof that friction carries the load.
-- Prepare collision hierarchies and broadphase frontiers once per request, and defer exact winding or inside-outside checks until a certified outward-rounded bound (including binary64 error) cannot exclude the pair.
+- Prepare collision hierarchies and broadphase frontiers once per request for the required bodies. Reject a pair only when an outward-rounded bound including binary64 error excludes contact over the whole interval. Defer winding and inside tests until that bound cannot decide.
 - [Reuse a clearance proof](../../../../../.agents/skills/optimization/work.md#demand) for the same moving surfaces only over the interval it covers and for a gap it proves. A bound that excludes contact supplies no exact distance.
 - Check requested clearance under the [accuracy rules](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), including surface deformation and cloth wholly inside a closed obstacle. Report each collision's pair, time and witnesses. Never relax a requested tolerance or drop an active contact to clear a failure.
-- Judge drawn contacts by the solver's tolerance. Use the requested tolerance or, if absent, the values below.
+- Judge drawn contacts by the solver's tolerance. Use each default below only when the request omits that quantity. Never add the detection offset to the allowed penetration.
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 - Evaluate a curved constraint and its gradient at the corrected position. Otherwise every pass projects onto the first tangent plane.
 - Settle a loose part once on its holders and supports. Save the shape with the asset and start each run from it to prevent initial jerks. Resettle for a run only at the author's request.
 - Advance coupled bodies, cloth and moving colliders in one deterministic step schedule. Report an unresolved contact or inverted element instead of clipping or damping it.
-- [Separate groups](../../../../../.agents/skills/optimization/work.md#demand) that share only a prescribed support. Join them when a reaction can pass between them.
+- Separate groups sharing only a prescribed support. Couple them when a reaction can pass between them.
 - Solve the contacts, friction, joints and holds that act on one body together, because a repair of one alone breaks the next. Within one solve, the order of the parts may change the answer by no more than the tolerance.
 - When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity.
 - Save all state carried between steps. A display frame alone cannot resume a run. If a supplied state conflicts with the request, report the conflict and continue from its positions and speeds alone.
