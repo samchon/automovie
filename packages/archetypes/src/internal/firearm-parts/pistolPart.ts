@@ -9,7 +9,7 @@ import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { heldAt } from "../stage-prop-parts/heldAt";
 import type { IHandgunSizes } from "./IHandgunSizes";
-import { handgunTrigger } from "./handgunTrigger";
+import { gunTrigger } from "./gunTrigger";
 
 type Measure = IObjectPart.Measure;
 
@@ -45,7 +45,11 @@ export function pistolPart(
   const breech: number = slide.face - slide.behind;
   const half: Measure = times(0.5, width);
   const barrelLength: Measure = less(length, slide.face);
-  const trigger = handgunTrigger(size.triggerReach, tall, size.triggerTravel, build.trigger);
+  const trigger = gunTrigger(
+    { y: less(tall, build.trigger.drop), z: size.triggerReach },
+    size.triggerTravel,
+    build.trigger,
+  );
 
   const inner: number = grip - 2 * well;
   const deep: Measure = less(gripDepth, 2 * well);

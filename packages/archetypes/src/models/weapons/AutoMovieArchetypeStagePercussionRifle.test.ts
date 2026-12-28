@@ -1,10 +1,7 @@
 import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
-
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
@@ -44,25 +41,4 @@ test("starts the fore-stock under the barrel's rear, the barrel its length to th
     archetypeExtent(READER, "y", ["fore-stock"]).high <
       archetypeExtent(READER, "y", ["barrel"]).high,
   );
-});
-
-test("declares pure part variants", () => {
-  const session: AutoMovieCompiler = new AutoMovieCompiler();
-  const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("percussion-part", root)));
-  const make = (params?: AutoMovieArchetypeStagePercussionRifle.IPartParams): IAutoMoviePartUse =>
-    A.use(AutoMovieArchetypeStagePercussionRifle.part(params));
-  try {
-    requireArchetypeFixture(session.add(A.model("percussion-part", make())));
-    assert.equal(changes(make()), false);
-    for (const next of [
-      () => make({ cap: true }),
-      () => make({ cap: false, cockTravel: 70 }),
-    ]) {
-      assert.equal(changes(next()), true);
-      assert.equal(changes(next()), false);
-    }
-  } finally {
-    session.close();
-  }
 });

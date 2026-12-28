@@ -7,25 +7,27 @@ import type { IFirearmFlintlock } from "../stage-mechanisms/IFirearmFlintlock";
 import type { IPropPieces } from "../stage-prop-parts/IPropPieces";
 import { caughtBy } from "../stage-prop-parts/caughtBy";
 
-const { plus } = MEASURE;
+const { plus, less } = MEASURE;
 
 /**
  * A flintlock on the right of a gun's breech, its muzzle toward `+Z`.
  *
- * The pan stands still beside the touch hole under the frizzen, which opens forward. The cock
- * rests with its jaw on the frizzen and is drawn back by its spur, until the sear catches it.
+ * Its plate lies on the stock's flank. The pan stands still beside the touch hole under the
+ * frizzen, which opens forward. The cock rests with its jaw on the frizzen and is drawn back by
+ * its spur, until the sear catches it.
  *
  * @param lock Its sizes, metres and degrees.
- * @param hole The touch hole: the height of the barrel's line and the breech along `Z`.
+ * @param hole The touch hole: the height of the barrel's line and the breech along `Z`, with
+ *   `flank`, the stock's side off that line.
  * @param freed The last travel of the gun's `trigger` at which the sear holds, metres.
  */
 export function flintlockPieces(
   lock: Readonly<IFirearmFlintlock>,
-  hole: { readonly y: IObjectPart.Measure; readonly z: IObjectPart.Measure },
+  hole: Readonly<Record<"y" | "z" | "flank", IObjectPart.Measure>>,
   freed: number,
 ): IPropPieces {
   const { side, jaw, spur, height, plate, depth, steel } = lock;
-  const at = (x: number, y: number, z: number): IObjectPart.Point => [
+  const at = (x: IObjectPart.Measure, y: number, z: number): IObjectPart.Point => [
     x,
     plus(hole.y, y),
     plus(hole.z, z),
@@ -42,7 +44,7 @@ export function flintlockPieces(
     pieces: {
       "lock-plate": boxPiece([plate, height, lock.cock + lock.frizzen], {
         matter: "steel",
-        at: at(-side - plate, 0, 0.5 * (lock.frizzen - lock.cock)),
+        at: at(less(-0.5 * plate, hole.flank), 0, 0.5 * (lock.frizzen - lock.cock)),
       }),
       pan: boxPiece([lock.pan, depth, lock.pan], {
         matter: "steel",

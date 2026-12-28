@@ -5,19 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { scaled } from "../../internal/authored-measures/scaled";
-import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
-import { partFrame } from "../../internal/part-templates/partFrame";
-import { partPort } from "../../internal/part-templates/partPort";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
-
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareCarrierPart } from "../../internal/carrier-parts/declareCarrierPart";
 import { CARTRIDGE_BOX_BUILD } from "../../internal/costume-fittings/CARTRIDGE_BOX_BUILD";
 import { HOLSTER_COLORS } from "../../internal/costume-fittings/HOLSTER_COLORS";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
@@ -595,125 +586,116 @@ export namespace AutoMovieArchetypeHolster {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Pure declarative part parameters for a belt holster, scabbard, sheath, quiver or pouch. */
-  export interface IPartParams {
-    /** Carrier kind; defaults to `"holster"`. */
-    readonly kind?: Kind;
+  /** The sizes of one kind that differ from its {@link REFERENCE}. */
+  export type CarrierPartSizes<Size extends Dimension> = Readonly<
+    Partial<Record<Size, PartMeasure>>
+  >;
 
-    /** Ride model for holsters. */
-    readonly model?: "highRide" | "lowRide" | "midRide";
+  /** The kind of a carrier, and its mass. */
+  export interface ICarrierPartParams<K extends Kind> {
+    readonly kind: K;
 
-    /** Optional blade preset for scabbard or sheath. */
-    readonly blade?: string;
-
-    /** Published or specimen sizing tag. */
-    readonly sizes?: "published" | "specimen";
-
-    /** Carrier height along Y in metres; defaults to `0.2`. */
-    readonly length?: PartMeasure;
-
-    /** Carrier width along X in metres; defaults to `0.05`. */
-    readonly width?: PartMeasure;
-
-    /** Carrier depth along Z in metres; defaults to `0.12`. */
-    readonly depth?: PartMeasure;
-
-    /** Measured mass in kilograms when `weight` is omitted; defaults to `0.25`. */
-    readonly kg?: PartMeasure;
-
-    /** Structural material; defaults to `"leather"`. */
-    readonly material?: string;
-
-    /** Whether a hinged retention flap or snap strap closes the mouth. */
-    readonly flap?: boolean;
-
-    /** Flap opening angle in degrees; defaults to `150`. */
-    readonly flapOpen?: PartMeasure;
-
-    /** Explicit weight rule overriding measured `kg`. */
-    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+    /**
+     * Its mass, kilograms. Absent, the carrier of {@link REFERENCE} has its own mass and any
+     * other one weighs by its matter.
+     */
+    readonly kg?: number;
   }
 
-  /** Declare a pure reusable weapon carrier exposing `belt`, `mount`/`mouth`, optional `strap` and `lid`/`snap`. */
+  /** A belt holster. */
+  export interface IHolsterPartParams
+    extends
+      Omit<ICarrierPartParams<"holster">, "kind">,
+      CarrierPartSizes<
+        | "ride"
+        | "exposed"
+        | "depth"
+        | "width"
+        | "thickness"
+        | "wall"
+        | "loopThickness"
+        | "loopHeight"
+        | "loopWidth"
+      > {
+    readonly kind?: "holster";
+
+    /** Its ride; `midRide` when absent. */
+    readonly model?: Ride;
+
+    /** A retention strap over {@link STRAP}; an open top when absent. */
+    readonly strap?: Readonly<Partial<IStrap>>;
+  }
+
+  /** The sizes of a scabbard and a sheath. */
+  export type BladeCarrierSize = "length" | "width" | "thickness" | "wall" | "throat" | "throatLip";
+
+  /** A scabbard. */
+  export interface IScabbardPartParams
+    extends ICarrierPartParams<"scabbard">, CarrierPartSizes<BladeCarrierSize> {
+    /** The blade of `AutoMovieArchetypeSword.part` it is made to; the `knight`'s when absent. */
+    readonly blade?: ScabbardBlade;
+  }
+
+  /** A sheath. */
+  export interface ISheathPartParams
+    extends ICarrierPartParams<"sheath">, CarrierPartSizes<BladeCarrierSize> {
+    /**
+     * The blade of `AutoMovieArchetypeSword.part` it is made to; the sheath of {@link REFERENCE}
+     * when absent.
+     */
+    readonly blade?: SheathBlade;
+  }
+
+  /** A quiver. */
+  export interface IQuiverPartParams
+    extends ICarrierPartParams<"quiver">, CarrierPartSizes<"length" | "diameter" | "wall"> {
+    /**
+     * How many arrows it holds.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly slots?: number;
+  }
+
+  /** A cartridge box, that of the 1841 manual where its author says nothing. */
+  export interface IPouchPartParams
+    extends
+      ICarrierPartParams<"pouch">,
+      CarrierPartSizes<
+        "length" | "thickness" | "depth" | "width" | "wall" | "flapThickness" | "flapOpen"
+      > {
+    /**
+     * How many cartridges it holds, up to the places of its tins.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly slots?: number;
+
+    /** The inside and back of the box, over {@link BOX_BUILD}. */
+    readonly build?: Readonly<Partial<IBoxBuild>>;
+  }
+
+  /** The kind of carrier and what differs from its reference; a holster when absent. */
+  export type IPartParams =
+    | IHolsterPartParams
+    | IScabbardPartParams
+    | ISheathPartParams
+    | IQuiverPartParams
+    | IPouchPartParams;
+
+  /**
+   * Declare a carrier with the wearer's body on its `-X` side and its front toward `+Z`.
+   *
+   * A holster has the middle of its belt loop at the origin, and any other one stands on its
+   * tip or its bottom there. It carries every place of {@link Affordance} that its kind has. The
+   * move `lid` opens a cartridge box, and `snap` swings a holster's strap off the pistol. The
+   * weapon or the ammunition is another object.
+   *
+   * @param params What differs from the reference of the kind.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const kind: Kind = params.kind ?? "holster";
-    const length: PartMeasure = params.length ?? (kind === "scabbard" ? 0.85 : kind === "quiver" ? 0.5 : 0.2);
-    const width: PartMeasure = params.width ?? 0.05;
-    const depth: PartMeasure = params.depth ?? 0.12;
-    const material: string = params.material ?? "leather";
-    const hasFlap: boolean = params.flap ?? (kind === "pouch" || kind === "holster");
-
-    const body: IAutoMoviePartLeaf = declareSolidPart({
-      shape:
-        kind === "quiver"
-          ? { type: "tube", stations: [{ y: 0, outer: width, inner: scaled(0.85, width) }, { y: length, outer: width, inner: scaled(0.85, width) }] }
-          : { type: "box", width, height: length, depth },
-      material,
-      weight: params.weight ?? { type: "measured", kg: params.kg ?? 0.25 },
-      ports: {
-        base: partPort([0, kind === "quiver" ? 0 : scaled(-0.5, length), 0], "base"),
-        flapHinge: partPort(
-          [scaled(-0.5, width), kind === "quiver" ? length : scaled(0.5, length), 0],
-          "support",
-          PART_FRAMES.Y_TO_POS_Z,
-        ),
-        mouthPort: partPort([0, kind === "quiver" ? length : scaled(0.5, length), 0], "support"),
-      },
-      sites: {
-        belt: {
-          frame: partFrame([scaled(-0.5, width), 0, 0], PART_FRAMES.Y_TO_NEG_X),
-          surface: { type: "rectangle", width: 0.04, depth: 0.06 },
-          material,
-        },
-        mount: {
-          frame: partFrame([0, kind === "quiver" ? length : scaled(0.5, length), 0]),
-          surface: { type: "rectangle", width, depth },
-          material,
-        },
-        mouth: {
-          frame: partFrame([0, kind === "quiver" ? length : scaled(0.5, length), 0]),
-          surface: { type: "rectangle", width, depth },
-          material,
-        },
-        strap: {
-          frame: partFrame([scaled(-0.5, width), scaled(-0.2, length), 0], PART_FRAMES.Y_TO_NEG_X),
-          surface: { type: "rectangle", width: 0.03, depth: 0.05 },
-          material,
-        },
-      },
-    });
-
-    const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = { body };
-    const joins: Record<string, ReturnType<typeof Part.hinge>> = {};
-    const controls: Record<string, { readonly joint: string }> = {};
-
-    if (hasFlap) {
-      const controlId: string = kind === "holster" ? "snap" : "lid";
-      parts["flap"] = declareSolidPart({
-        shape: { type: "box", width, height: 0.005, depth },
-        material,
-        weight: { type: "allocated", share: 0.15 },
-        ports: { hinge: partPort([scaled(-0.5, width), 0, 0], "base", PART_FRAMES.Y_TO_POS_Z) },
-      });
-      joins[controlId] = Part.hinge(Part.ref("body", "flapHinge"), Part.ref("flap", "hinge"), [0, params.flapOpen ?? 150]);
-      controls[controlId] = { joint: controlId };
-    }
-
-    return declareArticulatedPart({
-      base: "body",
-      parts,
-      joins,
-      ports: {
-        base: Part.ref("body", "base"),
-        mouth: Part.ref("body", "mouthPort"),
-      },
-      sites: {
-        belt: Part.ref("body", "belt"),
-        mount: Part.ref("body", "mount"),
-        mouth: Part.ref("body", "mouth"),
-        strap: Part.ref("body", "strap"),
-      },
-      ...(Object.keys(controls).length > 0 ? { controls } : {}),
-    });
+    return declareCarrierPart(params, REFERENCE);
   }
 }

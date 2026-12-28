@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { CANNON_FIGURES } from "./CANNON_FIGURES";
 
 /**
  * Each cannon kind's read models whole: the 10-inch siege mortar and the
@@ -13,14 +14,14 @@ export const CANNON_MODELS = {
       length: 28 * AutoMovieArchetypeUnits.INCH,
       bedLength: 51.8 * AutoMovieArchetypeUnits.INCH,
       bedWidth: 40 * AutoMovieArchetypeUnits.INCH,
-      mass: (1852 + 1830) * AutoMovieArchetypeUnits.POUND,
+      mass: CANNON_FIGURES.siege10.piece + CANNON_FIGURES.siege10.carriage,
     },
     coehorn24: {
       bore: 5.82 * AutoMovieArchetypeUnits.INCH,
       length: 16.32 * AutoMovieArchetypeUnits.INCH,
       bedLength: 31 * AutoMovieArchetypeUnits.INCH,
       bedWidth: 15 * AutoMovieArchetypeUnits.INCH,
-      mass: (164 + 132) * AutoMovieArchetypeUnits.POUND,
+      mass: CANNON_FIGURES.coehorn24.piece + CANNON_FIGURES.coehorn24.carriage,
     },
   },
 } satisfies Readonly<

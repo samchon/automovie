@@ -2,16 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMoviePartLeaf,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { scaled } from "../../internal/authored-measures/scaled";
-import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
-import { partFrame } from "../../internal/part-templates/partFrame";
-import { partPort } from "../../internal/part-templates/partPort";
-
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareCasingPart } from "../../internal/projectile-parts/declareCasingPart";
 import { STAGE_CASING_COLORS } from "../../internal/stage-prop-geometry/STAGE_CASING_COLORS";
 import { STAGE_CASING_DRESS } from "../../internal/stage-prop-geometry/STAGE_CASING_DRESS";
 import { STAGE_CASING_REFERENCE } from "../../internal/stage-prop-geometry/STAGE_CASING_REFERENCE";
@@ -127,63 +122,24 @@ export namespace AutoMovieArchetypeStageCasing {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Pure declarative part parameters for an inert spent stage casing. */
-  export interface IPartParams {
-    /** Casing model preset; defaults to `"springfield"`. */
-    readonly model?: "springfield" | "specimen";
-
-    /** Casing length from rim to mouth in metres; defaults to `0.06335`. */
-    readonly length?: PartMeasure;
-
-    /** Outer body diameter in metres; defaults to `0.01196`. */
-    readonly diameter?: PartMeasure;
-
-    /** Inner neck radius in metres; defaults to `0.0039`. */
-    readonly innerRadius?: PartMeasure;
-
-    /** Measured mass in kilograms; defaults to `0.013`. */
-    readonly kg?: PartMeasure;
-
-    /** Material; defaults to `"brass"`. */
-    readonly material?: string;
-
-    /** Explicit weight rule overriding measured `kg`. */
-    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+  /** What differs from the catalogued .30-06 case and from {@link REFERENCE}, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /**
+     * Its mass, kilograms. Absent, the catalogued case has its own mass and any other one weighs
+     * as brass.
+     */
+    readonly kg?: number;
   }
 
-  /** Declare a pure reusable spent stage casing leaf exposing `grip` and `mouth`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartLeaf {
-    const length: PartMeasure = params.length ?? 0.06335;
-    const outerRadius: PartMeasure = scaled(0.5, params.diameter ?? 0.01196);
-    const innerRadius: PartMeasure = params.innerRadius ?? 0.0039;
-    const material: string = params.material ?? "brass";
-
-    return declareSolidPart({
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: outerRadius, inner: 0 },
-          { y: length, outer: outerRadius, inner: innerRadius },
-        ],
-      },
-      material,
-      weight: params.weight ?? { type: "measured", kg: params.kg ?? 0.013 },
-      ports: {
-        base: partPort([0, 0, 0], "base"),
-        mouth: partPort([0, length, 0], "support"),
-      },
-      sites: {
-        grip: {
-          frame: partFrame([0, scaled(0.45, length), 0], PART_FRAMES.Y_TO_POS_Z),
-          surface: { type: "round", radius: outerRadius, thickness: scaled(0.7, length) },
-          material,
-        },
-        mouth: {
-          frame: partFrame([0, length, 0]),
-          surface: { type: "round", radius: innerRadius },
-          material,
-        },
-      },
-    });
+  /**
+   * Declare an empty casing upright on its rim at the origin, its mouth open on top.
+   *
+   * It carries every place of {@link Affordance}.
+   *
+   * @param params What differs from the catalogued case.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCasingPart(params);
   }
 }

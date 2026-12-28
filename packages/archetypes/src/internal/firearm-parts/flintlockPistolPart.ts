@@ -8,7 +8,7 @@ import { boxPiece } from "../object-parts/boxPiece";
 import type { IHandgunSizes } from "./IHandgunSizes";
 import { boredBarrel } from "./boredBarrel";
 import { flintlockPieces } from "./flintlockPieces";
-import { handgunTrigger } from "./handgunTrigger";
+import { gunTrigger } from "./gunTrigger";
 import { stockChannel } from "./stockChannel";
 
 type Measure = IObjectPart.Measure;
@@ -33,18 +33,24 @@ export function flintlockPistolPart(
   const breech: Measure = less(size.length, barrel);
   const tall: Measure = less(line, build.bore);
   const hand: Measure = times(0.5, gripDepth);
+  const calibre: Measure = plus(ball, build.windage);
+  const radius: Measure = plus(times(0.5, calibre), build.wall);
   const tube = boredBarrel({
-    calibre: plus(ball, build.windage),
-    wall: build.wall,
+    calibre,
+    radius,
     plug: build.plug,
     length: barrel,
     y: line,
     z: breech,
   });
-  const trigger = handgunTrigger(size.triggerReach, tall, size.triggerTravel, build.trigger);
+  const trigger = gunTrigger(
+    { y: less(tall, build.trigger.drop), z: size.triggerReach },
+    size.triggerTravel,
+    build.trigger,
+  );
   const lock = flintlockPieces(
     build.lock,
-    { y: line, z: breech },
+    { y: line, z: breech, flank: times(0.5, width) },
     build.release * size.triggerTravel,
   );
   return {
@@ -61,7 +67,7 @@ export function flintlockPistolPart(
         width,
         height: build.stock,
         length: times(build.fore, barrel),
-        clear: tube.outer,
+        clear: radius,
         y: line,
         z: breech,
       }),
@@ -84,12 +90,12 @@ export function flintlockPistolPart(
       ...lock.sites,
       grip: bodyGrip([0, times(0.5, tall), hand], "y-z", tall, hand, { matter: "wood" }),
       sight: {
-        at: [0, plus(line, tube.outer), breech],
+        at: [0, plus(line, radius), breech],
         surface: { type: "point" },
         matter: "steel",
       },
       frontSight: {
-        at: [0, plus(line, tube.outer), plus(breech, size.sightRadius)],
+        at: [0, plus(line, radius), plus(breech, size.sightRadius)],
         surface: { type: "point" },
         matter: "steel",
       },

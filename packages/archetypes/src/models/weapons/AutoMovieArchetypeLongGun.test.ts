@@ -1,11 +1,8 @@
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
-
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -159,28 +156,5 @@ test("carries a carbine's butt and a shotgun's fore-end on their slides", (): vo
       ),
       kind,
     );
-  }
-});
-
-test("declares pure part variants", () => {
-  const session: AutoMovieCompiler = new AutoMovieCompiler();
-  const changes = (root: IAutoMoviePartUse): boolean =>
-    requireArchetypeFixture(session.update(A.model("longgun-part", root)));
-  const make = (params?: AutoMovieArchetypeLongGun.IPartParams): IAutoMoviePartUse =>
-    A.use(AutoMovieArchetypeLongGun.part(params));
-  try {
-    requireArchetypeFixture(session.add(A.model("longgun-part", make())));
-    assert.equal(changes(make()), false);
-    for (const next of [
-      () => make({ kind: "shotgun" }),
-      () => make({ kind: "rifle" }),
-      () => make({ kind: "leverAction" }),
-      () => make({ kind: "musket" }),
-    ]) {
-      assert.equal(changes(next()), true);
-      assert.equal(changes(next()), false);
-    }
-  } finally {
-    session.close();
   }
 });

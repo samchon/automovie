@@ -4,18 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
-
-import { scaled } from "../../internal/authored-measures/scaled";
-import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
-import { partFrame } from "../../internal/part-templates/partFrame";
-import { partPort } from "../../internal/part-templates/partPort";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_BUILD } from "../../internal/firearm-geometry/LONG_GUN_BUILD";
@@ -23,6 +12,7 @@ import { LONG_GUN_CALIBRES } from "../../internal/firearm-geometry/LONG_GUN_CALI
 import { LONG_GUN_COLORS } from "../../internal/firearm-geometry/LONG_GUN_COLORS";
 import { LONG_GUN_FORMS } from "../../internal/firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
+import { declareLongGunPart } from "../../internal/firearm-parts/declareLongGunPart";
 import type { ILongGunLockSizes } from "../../internal/stage-mechanisms/ILongGunLockSizes";
 import { LONG_GUN_KINDS } from "../../internal/stage-mechanisms/LONG_GUN_KINDS";
 import { LONG_GUN_LOCK_SIZES } from "../../internal/stage-mechanisms/LONG_GUN_LOCK_SIZES";
@@ -429,9 +419,10 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** Reference measurements for each kind, in metres and kilograms. */
   export const REFERENCE = {
-    carbine: { lengthOfPull: 0.28, sightHeight: 0.06604 },
+    carbine: { model: "r0977hb", lengthOfPull: 0.28, sightHeight: 0.06604 },
     shotgun: { travel: 0.09, sightHeight: 0.02, mass: 3.18 },
     musket: {
+      model: "shortLand",
       lengthOfPull: 0.34,
       sightHeight: 0.02,
       mass: 4.54,
@@ -444,152 +435,63 @@ export namespace AutoMovieArchetypeLongGun {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Pure declarative part parameters for a stage long-gun prop. */
-  export interface IPartParams {
-    /** Long gun kind; defaults to `"carbine"`. */
-    readonly kind?: Kind;
+  /** The measures of the build that a part reads. It weighs by matter, so it takes no densities. */
+  export type IPartBuild = Readonly<
+    Omit<IBuild, "stockDensity" | "foreEndDensity" | "wristEnd">
+  >;
 
-    /** Published or specimen sizing tag. */
-    readonly sizes?: "published" | "specimen";
+  /** One kind's gun as a part, with only the models that this kind reads. */
+  export interface IKindPartParams<K extends Kind>
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "travel" | "ball">, PartMeasure>>> {
+    /**
+     * The read gun that gives the sizes its author leaves out; that of {@link REFERENCE} when
+     * absent. What its own record leaves out is that of the reference.
+     */
+    readonly model?: IKindModels[K];
 
-    /** Overall length along Z in metres; defaults to `0.95`. */
-    readonly length?: PartMeasure;
+    /**
+     * Its mass, kilograms. Absent, an unchanged model has its own mass and any other gun weighs
+     * by its matter.
+     */
+    readonly kg?: number;
 
-    /** Measured mass in kilograms when `weight` is omitted; defaults to `3.4`. */
-    readonly kg?: PartMeasure;
+    /** Measures of the build that differ from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IPartBuild>>;
 
-    /** Explicit weight rule for the receiver and barrel. */
-    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
-
-    /** Optional assembly total mass budget in kilograms. */
-    readonly totalKg?: number;
+    /** Sizes of the mechanisms that differ from {@link LOCK}. */
+    readonly lock?: { readonly [M in keyof ILock]?: Partial<ILock[M]> };
   }
 
-  /** Declare a pure reusable stage long-gun assembly with kind-appropriate controls and bayonet/magazine ports. */
+  /** How far a stock or a pump slides, metres. */
+  export interface IPartTravel {
+    readonly travel?: PartMeasure;
+  }
+
+  /** The ball's diameter, metres, which gives the bore where the build states no calibre. */
+  export interface IPartBall {
+    readonly ball?: PartMeasure;
+  }
+
+  /** The kind, its read gun and what differs from it; a carbine when absent. */
+  export type IPartParams =
+    | ({ readonly kind?: "carbine" } & IKindPartParams<"carbine"> & IPartTravel)
+    | ({ readonly kind: "shotgun" } & IKindPartParams<"shotgun"> & IPartTravel)
+    | ({ readonly kind: "musket" } & IKindPartParams<"musket"> & IPartBall)
+    | ({ readonly kind: "rifle" } & IKindPartParams<"rifle">)
+    | ({ readonly kind: "leverAction" } & IKindPartParams<"leverAction">);
+
+  /**
+   * Declare a long gun along `+Z` from its butt plate, its barrel's line through the origin.
+   *
+   * It carries every place of {@link Affordance} that its kind has, and its moves have the names
+   * that they have there. The channel `stockRelease` lets a carbine's stock slide. A pump and a
+   * lever draw the breech block, and a cocked hammer or cock waits for the trigger. A musket is
+   * aimed over the stud that its bayonet's slot takes, and its port `bayonet` holds the bayonet
+   * at the muzzle.
+   *
+   * @param params What differs from the read gun.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const kind: Kind = params.kind ?? "carbine";
-    const length: PartMeasure = params.length ?? (kind === "musket" ? 1.45 : 0.95);
-    const halfLen: PartMeasure = scaled(0.5, length);
-    const body: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: 0.05, height: 0.14, depth: length },
-      material: kind === "carbine" ? "steel" : "wood",
-      weight: params.weight ?? { type: "measured", kg: params.kg ?? 3.4 },
-      ports: {
-        base: partPort([0, -0.07, 0], "base"),
-        triggerPivot: partPort([0, -0.03, scaled(-0.15, length)], "support", PART_FRAMES.Y_TO_POS_X),
-        actionRail: partPort([0, 0.03, 0], "support", PART_FRAMES.Y_TO_NEG_Z),
-        actionPivot: partPort([0, -0.02, scaled(-0.1, length)], "support", PART_FRAMES.Y_TO_POS_X),
-        bayonetMount: partPort([0, 0.04, halfLen], "support", PART_FRAMES.Y_TO_POS_Z),
-      },
-      sites: {
-        grip: { frame: partFrame([0, -0.04, scaled(-0.22, length)], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "rectangle", width: 0.04, depth: 0.1 } },
-        foreEnd: { frame: partFrame([0, -0.04, scaled(0.2, length)], PART_FRAMES.Y_TO_NEG_Y), surface: { type: "rectangle", width: 0.045, depth: 0.2 } },
-        butt: { frame: partFrame([0, 0, scaled(-0.5, length)], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "rectangle", width: 0.045, depth: 0.12 } },
-        mouth: { frame: partFrame([0, 0.04, halfLen], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius: 0.009 } },
-        sight: { frame: partFrame([0, 0.07, scaled(-0.05, length)]), surface: { type: "point" } },
-        frontSight: { frame: partFrame([0, 0.07, scaled(0.45, length)]), surface: { type: "point" } },
-        ejection: { frame: partFrame([-0.025, 0.04, 0], PART_FRAMES.Y_TO_NEG_X), surface: { type: "rectangle", width: 0.02, depth: 0.05 } },
-        magazine: { frame: partFrame([0, -0.07, 0], PART_FRAMES.Y_TO_NEG_Y), surface: { type: "rectangle", width: 0.03, depth: 0.06 } },
-        chamber: { frame: partFrame([0, 0.04, 0]), surface: { type: "point" } },
-        bayonet: { frame: partFrame([0, 0.04, halfLen], PART_FRAMES.Y_TO_POS_Z), surface: { type: "round", radius: 0.011 } },
-      },
-    });
-
-    const triggerLeaf: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: 0.008, height: 0.024, depth: 0.008 },
-      material: "steel",
-      weight: { type: "allocated", share: 0.05 },
-      ports: { pivot: partPort([0, 0.012, 0], "base", PART_FRAMES.Y_TO_POS_X) },
-    });
-
-    const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = {
-      body,
-      trigger: triggerLeaf,
-    };
-    const joins: Record<string, IAutoMoviePartAxis> = {
-      trigger: Part.hinge(Part.ref("body", "triggerPivot"), Part.ref("trigger", "pivot"), [0, 22]),
-    };
-    const controls: Record<string, { readonly joint: string }> = {
-      trigger: { joint: "trigger" },
-    };
-
-    if (kind === "carbine") {
-      parts["stock"] = declareSolidPart({
-        shape: { type: "box", width: 0.045, height: 0.12, depth: 0.22 },
-        material: "polymer",
-        weight: { type: "allocated", share: 0.25 },
-        ports: { rail: partPort([0, 0, 0.11], "base", PART_FRAMES.Y_TO_NEG_Z) },
-      });
-      joins["stock"] = Part.slide(Part.ref("body", "actionRail"), Part.ref("stock", "rail"), [0, 0.08]);
-      controls["stock"] = { joint: "stock" };
-    } else if (kind === "shotgun") {
-      parts["pump"] = declareSolidPart({
-        shape: { type: "box", width: 0.05, height: 0.05, depth: 0.18 },
-        material: "wood",
-        weight: { type: "allocated", share: 0.2 },
-        ports: { rail: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Z) },
-      });
-      joins["pump"] = Part.slide(Part.ref("body", "actionRail"), Part.ref("pump", "rail"), [0, 0.09]);
-      controls["pump"] = { joint: "pump" };
-    } else if (kind === "rifle") {
-      parts["bolt"] = declareSolidPart({
-        shape: { type: "box", width: 0.025, height: 0.025, depth: 0.14 },
-        material: "steel",
-        weight: { type: "allocated", share: 0.2 },
-        ports: { rail: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Z) },
-      });
-      joins["boltSlide"] = Part.slide(Part.ref("body", "actionRail"), Part.ref("bolt", "rail"), [0, 0.09]);
-      controls["boltSlide"] = { joint: "boltSlide" };
-    } else if (kind === "leverAction") {
-      parts["lever"] = declareSolidPart({
-        shape: { type: "box", width: 0.014, height: 0.04, depth: 0.12 },
-        material: "steel",
-        weight: { type: "allocated", share: 0.15 },
-        ports: { pivot: partPort([0, 0.02, 0.06], "base", PART_FRAMES.Y_TO_POS_X) },
-      });
-      joins["lever"] = Part.hinge(Part.ref("body", "actionPivot"), Part.ref("lever", "pivot"), [0, 55]);
-      controls["lever"] = { joint: "lever" };
-    } else {
-      parts["cock"] = declareSolidPart({
-        shape: { type: "box", width: 0.014, height: 0.045, depth: 0.02 },
-        material: "steel",
-        weight: { type: "allocated", share: 0.1 },
-        ports: { pivot: partPort([0, -0.022, 0], "base", PART_FRAMES.Y_TO_POS_X) },
-      });
-      parts["ramrod"] = declareSolidPart({
-        shape: { type: "tube", stations: [{ y: 0, outer: 0.004, inner: 0 }, { y: 0.9, outer: 0.004, inner: 0 }] },
-        material: "steel",
-        weight: { type: "allocated", share: 0.1 },
-        ports: { rail: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Z) },
-      });
-      joins["cock"] = Part.hinge(Part.ref("body", "actionPivot"), Part.ref("cock", "pivot"), [0, 60]);
-      joins["ramrod"] = Part.slide(Part.ref("body", "actionRail"), Part.ref("ramrod", "rail"), [0, 0.85]);
-      controls["cock"] = { joint: "cock" };
-      controls["ramrod"] = { joint: "ramrod" };
-    }
-
-    return declareArticulatedPart({
-      base: "body",
-      parts,
-      joins,
-      ports: {
-        base: Part.ref("body", "base"),
-        bayonet: Part.ref("body", "bayonetMount"),
-      },
-      controls,
-      sites: {
-        grip: Part.ref("body", "grip"),
-        foreEnd: Part.ref("body", "foreEnd"),
-        butt: Part.ref("body", "butt"),
-        mouth: Part.ref("body", "mouth"),
-        sight: Part.ref("body", "sight"),
-        frontSight: Part.ref("body", "frontSight"),
-        ejection: Part.ref("body", "ejection"),
-        magazine: Part.ref("body", "magazine"),
-        chamber: Part.ref("body", "chamber"),
-        bayonet: Part.ref("body", "bayonet"),
-      },
-      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
-    });
+    return declareLongGunPart(params, REFERENCE);
   }
 }

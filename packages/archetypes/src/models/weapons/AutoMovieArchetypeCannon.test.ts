@@ -2,12 +2,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { FIELD_GUN_CARRIAGE } from "../../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type {
-  IAutoMoviePartUse,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeStageCarriage } from "./AutoMovieArchetypeStageCarriage";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
@@ -365,34 +360,5 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
       state: { screw: [0], elevation: [1] },
     });
     requireDrawnFaults(conflict);
-  });
-
-  test("declares pure part variants", () => {
-    const session: AutoMovieCompiler = new AutoMovieCompiler();
-    const changes = (root: IAutoMoviePartUse): boolean =>
-      requireArchetypeFixture(session.update(A.model("cannon-part", root)));
-    const make = (params?: AutoMovieArchetypeCannon.IPartParams): IAutoMoviePartUse =>
-      A.use(AutoMovieArchetypeCannon.part(params));
-    const heavyWheel = AutoMovieArchetypeStageCarriage.wheel({
-      radius: 0.72,
-      boreRadius: 0.04,
-      width: 0.08,
-      kg: 105,
-    });
-    try {
-      requireArchetypeFixture(session.add(A.model("cannon-part", make())));
-      assert.equal(changes(make()), false);
-      for (const next of [
-        () => make({ kind: "fieldGun", leftWheel: heavyWheel, totalKg: 900 }),
-        () => make({ kind: "navalGun" }),
-        () => make({ kind: "mortar" }),
-        () => make({ kind: "swivelGun" }),
-      ]) {
-        assert.equal(changes(next()), true);
-        assert.equal(changes(next()), false);
-      }
-    } finally {
-      session.close();
-    }
   });
 });

@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -6,39 +5,34 @@ import { boxPiece } from "../object-parts/boxPiece";
 import type { IPropPieces } from "../stage-prop-parts/IPropPieces";
 
 /**
- * The trigger of a handgun, whose face is pulled back toward the hand.
+ * The trigger of a gun whose muzzle points to `+Z`. Its face is pulled back toward the hand.
  *
- * @param reach From the backstrap at `z = 0` to its face, metres.
- * @param top The height of the grip's top, below which it hangs, metres.
+ * @param face The height of the middle of its face and its place along `Z`, metres.
  * @param travel How far it is pulled, metres.
+ * @param size Its size, metres.
  */
-export function handgunTrigger(
-  reach: IObjectPart.Measure,
-  top: IObjectPart.Measure,
+export function gunTrigger(
+  face: { readonly y: IObjectPart.Measure; readonly z: IObjectPart.Measure },
   travel: number,
-  { width, height, depth, drop }: AutoMovieArchetypeHandgun.IBuild["trigger"],
+  size: Readonly<Record<"width" | "height" | "depth", number>>,
 ): Omit<IPropPieces, "couplings"> {
-  const face: IObjectPart.Point = [0, MEASURE.less(top, drop), reach];
+  const { width, height, depth } = size;
+  const at: IObjectPart.Point = [0, face.y, face.z];
   return {
     pieces: {
       trigger: boxPiece([width, height, depth], {
         matter: "steel",
         on: "trigger",
-        at: [0, face[1], MEASURE.less(reach, 0.5 * depth)],
+        at: [0, face.y, MEASURE.less(face.z, 0.5 * depth)],
       }),
     },
     moves: {
-      trigger: {
-        type: "slide",
-        at: face,
-        turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        range: [0, travel],
-      },
+      trigger: { type: "slide", at, turn: OBJECT_TURNS.Y_TO_NEG_Z, range: [0, travel] },
     },
     sites: {
       trigger: {
         on: "trigger",
-        at: face,
+        at,
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         surface: { type: "rectangle", width, depth: height },
         matter: "steel",

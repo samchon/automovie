@@ -9,7 +9,7 @@ import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { caughtBy } from "../stage-prop-parts/caughtBy";
 import type { IHandgunSizes } from "./IHandgunSizes";
-import { handgunTrigger } from "./handgunTrigger";
+import { gunTrigger } from "./gunTrigger";
 
 type Measure = IObjectPart.Measure;
 
@@ -42,7 +42,11 @@ export function revolverPart(
   const axle: Measure = less(line, chamber);
   const tall: Measure = less(line, build.bore);
   const hand: Measure = times(0.5, gripDepth);
-  const trigger = handgunTrigger(size.triggerReach, tall, size.triggerTravel, build.trigger);
+  const trigger = gunTrigger(
+    { y: less(tall, build.trigger.drop), z: size.triggerReach },
+    size.triggerTravel,
+    build.trigger,
+  );
 
   /** A chamber's middle, the next one on the right. */
   const chamberAt = (k: number, z: Measure): IObjectPart.Point => {

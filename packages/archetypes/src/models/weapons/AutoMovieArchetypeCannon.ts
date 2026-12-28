@@ -6,30 +6,18 @@ import type {
   IAutoMovieModelValue,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartFixed,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { scaled } from "../../internal/authored-measures/scaled";
-import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareCarriageWheelPart } from "../../internal/part-templates/declareCarriageWheelPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
-import { declareStageCarriagePart } from "../../internal/part-templates/declareStageCarriagePart";
-import { partFrame } from "../../internal/part-templates/partFrame";
-import { partPort } from "../../internal/part-templates/partPort";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
-
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHARES";
+import { declareCannonPart } from "../../internal/gun-carriage-parts/declareCannonPart";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_COLORS } from "../../internal/stage-mechanisms/CANNON_COLORS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
+import { NAVAL_GUN_SIZES } from "../../internal/stage-mechanisms/NAVAL_GUN_SIZES";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -512,7 +500,7 @@ export namespace AutoMovieArchetypeCannon {
   /** The stock builds: all of them are estimates but the 6-pdr's measures. */
   export const BUILDS: Readonly<{ [K in Kind]: Readonly<IKindBuilds[K]> }> = {
     fieldGun: FIELD_GUN_SHARES,
-    navalGun: CANNON_PIECES_SIZES,
+    navalGun: NAVAL_GUN_SIZES,
     mortar: CANNON_PIECES_SIZES,
     swivelGun: CANNON_PIECES_SIZES,
   };
@@ -540,203 +528,113 @@ export namespace AutoMovieArchetypeCannon {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Pure declarative part parameters for a cannon assembly reusing `AutoMovieArchetypeStageCarriage`. */
-  export interface IPartParams {
-    /** Cannon kind; defaults to `"fieldGun"`. */
-    readonly kind?: Kind;
+  /** What the part of each kind takes beside its sizes. */
+  export interface IPartOptions<K extends Kind> {
+    /** Sizes in place of the kind's in {@link BUILDS}. */
+    readonly build?: IOwnBuild<K>;
 
-    /** Published or specimen sizing tag. */
-    readonly sizes?: "published" | "specimen";
+    /** What differs from the kind's in {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
-    /** Tube length in metres; defaults to `1.66`. */
-    readonly tubeLength?: PartMeasure;
-
-    /** Bore diameter in metres; defaults to `0.093`. */
-    readonly bore?: PartMeasure;
-
-    /** Tube measured mass in kilograms; defaults to `400`. */
-    readonly tubeKg?: PartMeasure;
-
-    /** Recoil slider travel in metres for field or naval guns; defaults to `1.6`. */
-    readonly recoil?: PartMeasure;
-
-    /** Closed `[depression, elevation]` range in degrees; defaults to `[-8, 12]`. */
-    readonly elevationRange?: readonly [PartMeasure, PartMeasure];
-
-    /** Replaceable left wheel occurrence for a field gun carriage. */
-    readonly leftWheel?: IAutoMoviePart | IAutoMoviePartUse;
-
-    /** Replaceable right wheel occurrence for a field gun carriage. */
-    readonly rightWheel?: IAutoMoviePart | IAutoMoviePartUse;
-
-    /** Optional assembly total mass budget in kilograms allocated after actual child weights. */
-    readonly totalKg?: number;
+    /**
+     * Mass of the gun with its carriage, kilograms. Absent, the read gun has the read mass, and
+     * a gun of other sizes weighs by its matter.
+     */
+    readonly kg?: number;
   }
 
-  /** Declare a pure reusable cannon assembly composing `StageCarriage` with tube, recoil and service controls. */
+  /** A field gun, the 6-pdr where its author states nothing else; metres. */
+  export interface IFieldGunPartParams extends IPartOptions<"fieldGun"> {
+    readonly kind?: "fieldGun";
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+
+    /** The trunnions' axis above the ground. */
+    readonly trunnionHeight?: PartMeasure;
+
+    /** The wheels' height, and how far apart their middles are. */
+    readonly wheelDiameter?: PartMeasure;
+    readonly track?: PartMeasure;
+
+    /** How far the gun runs back; 1.6 m when absent. */
+    readonly recoil?: PartMeasure;
+
+    /**
+     * Wheels in place of its own, each a part of its own mass whose port `base` is its middle
+     * with its axle along `+Y`, and which has the site `rim`. The gun then has no read mass.
+     */
+    readonly leftWheel?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly rightWheel?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /**
+     * False leaves off what the crew serves it with: the handspike behind the trail, and the
+     * lanyard drawn straight from the primer. Neither weighs anything.
+     */
+    readonly served?: false;
+  }
+
+  /** A naval gun, the 32-pounder where its author states nothing else; metres. */
+  export interface INavalGunPartParams extends IPartOptions<"navalGun"> {
+    readonly kind: "navalGun";
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+
+    /** Diameters of the fore and the hind trucks. */
+    readonly frontWheelDiameter?: PartMeasure;
+    readonly wheelDiameter?: PartMeasure;
+
+    /** How far the gun runs back; 9 ft when absent. */
+    readonly recoil?: PartMeasure;
+  }
+
+  /** A mortar on its bed; metres. */
+  export interface IMortarPartParams extends IPartOptions<"mortar"> {
+    readonly kind: "mortar";
+
+    /** Which read mortar; the 10-inch siege mortar when absent. */
+    readonly model?: IKindModels["mortar"];
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+
+    /** The bed's length and its width over its bolts. */
+    readonly bedLength?: PartMeasure;
+    readonly bedWidth?: PartMeasure;
+  }
+
+  /** A swivel gun in its socket; metres. */
+  export interface ISwivelGunPartParams extends IPartOptions<"swivelGun"> {
+    readonly kind: "swivelGun";
+
+    /** The tube's whole length and its bore's diameter. */
+    readonly length?: PartMeasure;
+    readonly bore?: PartMeasure;
+  }
+
+  /** The parameters of {@link part}: the kind, a field gun when absent, and its own sizes. */
+  export type IPartParams =
+    | IFieldGunPartParams
+    | INavalGunPartParams
+    | IMortarPartParams
+    | ISwivelGunPartParams;
+
+  /**
+   * Declare a cannon on level ground or a deck, its muzzle toward `+Z`.
+   *
+   * Every kind has the openings `mouth` and `vent`. A field gun has its axle over the origin and
+   * the places and controls that {@link Affordance} names. Its `screw` leads `screwRise` and
+   * `elevation`, and its wheels are parts that can be replaced. A naval gun stands under the
+   * middle of its carriage and rolls on four trucks by its `recoil`. A mortar is fixed on its
+   * bed, and a swivel gun turns by its `tiller` on a pin in a socket at the origin.
+   *
+   * @param params The kind and what differs from the read gun.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const kind: Kind = params.kind ?? "fieldGun";
-    const tubeLength: PartMeasure = params.tubeLength ?? 1.66;
-    const bore: PartMeasure = params.bore ?? 0.093;
-    const outerRadius: PartMeasure = scaled(1.2, bore);
-    const innerRadius: PartMeasure = scaled(0.5, bore);
-    const tubeKg: PartMeasure = params.tubeKg ?? 400;
-    const elevationRange = params.elevationRange ?? ([-8, 12] as const);
-
-    const tube: IAutoMoviePartLeaf = declareSolidPart({
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: outerRadius, inner: innerRadius },
-          { y: tubeLength, outer: outerRadius, inner: innerRadius },
-        ],
-      },
-      material: "bronze",
-      weight: { type: "measured", kg: tubeKg },
-      ports: {
-        base: partPort([0, scaled(0.45, tubeLength), 0], "base", PART_FRAMES.Y_TO_POS_Z),
-      },
-      sites: {
-        mouth: {
-          frame: partFrame([0, tubeLength, 0]),
-          surface: { type: "round", radius: innerRadius },
-          material: "bronze",
-        },
-        vent: {
-          frame: partFrame([0, scaled(0.08, tubeLength), scaled(-1, outerRadius)], PART_FRAMES.Y_TO_NEG_Z),
-          surface: { type: "point" },
-        },
-        primer: {
-          frame: partFrame([0, scaled(0.08, tubeLength), scaled(-1, outerRadius)], PART_FRAMES.Y_TO_NEG_Z),
-          surface: { type: "point" },
-        },
-        ...(kind === "swivelGun"
-          ? {
-              tiller: {
-                frame: partFrame([0, -0.35, 0], PART_FRAMES.Y_TO_NEG_Y),
-                surface: { type: "round", radius: 0.02 },
-                material: "wood",
-              },
-            }
-          : {}),
-      },
-    });
-
-    if (kind === "fieldGun") {
-      const wheel = (): IAutoMoviePartLeaf =>
-        declareCarriageWheelPart({ radius: 0.72, boreRadius: 0.04, width: 0.08, kg: 80 });
-      const carriage = declareStageCarriagePart({
-        track: 1.52,
-        chassisWidth: 0.32,
-        chassisHeight: 0.24,
-        chassisLength: 2.1,
-        cradleHeight: 0.16,
-        cradleLength: 0.6,
-        cradleKg: 40,
-        elevationRange,
-        wheelRadius: 0.72,
-        wheelWidth: 0.08,
-        leftWheel: params.leftWheel ?? wheel(),
-        rightWheel: params.rightWheel ?? wheel(),
-        ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
-      });
-      const groundTrack = Part.frame({
-        base: partPort([0, 0, 0], "base"),
-        recoilSlide: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_NEG_Z),
-        lanyardAnchor: partPort([0, 0.9, -2.0], "support", PART_FRAMES.Y_TO_NEG_Z),
-      });
-      const lanyardToggle = declareSolidPart({
-        shape: { type: "box", width: 0.02, height: 0.08, depth: 0.02 },
-        material: "wood",
-        weight: { type: "drawing" },
-        ports: { slide: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Z) },
-        sites: {
-          lanyard: {
-            frame: partFrame([0, 0, 0]),
-            surface: { type: "rectangle", width: 0.02, depth: 0.08 },
-          },
-        },
-      });
-      return declareArticulatedPart({
-        base: "ground",
-        parts: { ground: groundTrack, carriage, tube, lanyard: lanyardToggle },
-        joins: {
-          recoil: Part.slide(Part.ref("ground", "recoilSlide"), Part.ref("carriage", "base"), [0, params.recoil ?? 1.6]),
-          mountTube: Part.fixed(Part.ref("carriage", "propMount"), Part.ref("tube", "base")),
-          lanyard: Part.slide(Part.ref("ground", "lanyardAnchor"), Part.ref("lanyard", "slide"), [0, 0.2]),
-        },
-        ports: { base: Part.ref("ground", "base") },
-        controls: {
-          recoil: { joint: "recoil" },
-          lanyard: { joint: "lanyard" },
-          elevation: Part.ref("carriage", "elevation"),
-          leftSpin: Part.ref("carriage", "leftSpin"),
-          rightSpin: Part.ref("carriage", "rightSpin"),
-        },
-        sites: {
-          mouth: Part.ref("tube", "mouth"),
-          vent: Part.ref("tube", "vent"),
-          primer: Part.ref("tube", "primer"),
-          lanyard: Part.ref("lanyard", "lanyard"),
-          trail: Part.ref("carriage", "trailGrip"),
-          handspike: Part.ref("carriage", "elevatingGrip"),
-          leftWheel: Part.ref("carriage", "leftRim"),
-          rightWheel: Part.ref("carriage", "rightRim"),
-        },
-        bands: {
-          leftRoad: Part.ref("carriage", "leftRoad"),
-          rightRoad: Part.ref("carriage", "rightRoad"),
-        },
-      });
-    }
-
-    const baseBlock: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: 0.8, height: 0.4, depth: 1.2 },
-      material: kind === "mortar" ? "iron" : "wood",
-      weight: { type: "allocated", share: 1 },
-      ports: {
-        base: partPort([0, -0.2, 0], "base"),
-        mount: partPort([0, 0.2, 0], "support", kind === "swivelGun" ? PART_FRAMES.IDENTITY : PART_FRAMES.Y_TO_NEG_X),
-      },
-      sites: {
-        axle: { frame: partFrame([0, 0, 0]), surface: { type: "rectangle", width: 0.8, depth: 0.2 } },
-      },
-    });
-    const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
-    const controls: Record<string, { readonly joint: string }> = {};
-    const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = { baseBlock, tube };
-    const sites: Record<string, IAutoMoviePartRef> = {
-      mouth: Part.ref("tube", "mouth"),
-      vent: Part.ref("tube", "vent"),
-      axle: Part.ref("baseBlock", "axle"),
-    };
-
-    if (kind === "mortar") {
-      joins["mountTube"] = Part.fixed(Part.ref("baseBlock", "mount"), Part.ref("tube", "base"));
-    } else if (kind === "swivelGun") {
-      const yoke = Part.frame({
-        pin: partPort([0, 0, 0], "base"),
-        trunnion: partPort([0, 0.25, 0], "support", PART_FRAMES.Y_TO_NEG_X),
-      });
-      parts["yoke"] = Part.use(yoke);
-      joins["traverse"] = Part.hinge(Part.ref("baseBlock", "mount"), Part.ref("yoke", "pin"), "endless");
-      joins["elevation"] = Part.hinge(Part.ref("yoke", "trunnion"), Part.ref("tube", "base"), elevationRange);
-      controls["traverse"] = { joint: "traverse" };
-      controls["elevation"] = { joint: "elevation" };
-      sites["tiller"] = Part.ref("tube", "tiller");
-    } else {
-      joins["elevation"] = Part.hinge(Part.ref("baseBlock", "mount"), Part.ref("tube", "base"), elevationRange);
-      controls["elevation"] = { joint: "elevation" };
-    }
-
-    return declareArticulatedPart({
-      base: "baseBlock",
-      parts,
-      joins,
-      ports: { base: Part.ref("baseBlock", "base") },
-      ...(Object.keys(controls).length > 0 ? { controls } : {}),
-      sites,
-      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
-    });
+    return declareCannonPart(params, REFERENCE);
   }
 }

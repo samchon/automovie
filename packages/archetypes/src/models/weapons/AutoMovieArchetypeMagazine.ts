@@ -5,19 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
-
-import { scaled } from "../../internal/authored-measures/scaled";
-import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
-import { partFrame } from "../../internal/part-templates/partFrame";
-import { partPort } from "../../internal/part-templates/partPort";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareMagazinePart } from "../../internal/magazine-parts/declareMagazinePart";
 import { MAGAZINE_BANDS } from "../../internal/stage-prop-geometry/MAGAZINE_BANDS";
 import { MAGAZINE_BUILD } from "../../internal/stage-prop-geometry/MAGAZINE_BUILD";
 import { MAGAZINE_COLORS } from "../../internal/stage-prop-geometry/MAGAZINE_COLORS";
@@ -235,105 +227,37 @@ export namespace AutoMovieArchetypeMagazine {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Pure declarative part parameters for a detachable box magazine prop. */
-  export interface IPartParams {
-    /** Magazine kind; defaults to `"pistol"`. */
+  /** The kind and what differs from its published magazine and from {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "rounds">, PartMeasure>>> {
+    /** Which magazine; a pistol's when absent. */
     readonly kind?: Kind;
 
-    /** Whether a dummy top round is seated; defaults to `false`. */
+    /** Whether it is full, which shows its topmost round and adds the rounds' mass. */
     readonly loaded?: boolean;
 
-    /** Published or specimen model selection. */
-    readonly model?: "published" | "specimen";
+    /**
+     * The empty magazine's mass, kilograms. Absent, the published one has its own mass and any
+     * other one weighs by its matter.
+     */
+    readonly kg?: number;
 
-    /** Magazine body height along Y in metres; defaults to `0.12` (pistol) or `0.19` (rifle). */
-    readonly length?: PartMeasure;
+    /** The mass of all the rounds of a full one, kilograms; that of {@link ROUNDS} when absent. */
+    readonly rounds?: number;
 
-    /** Body width along X in metres; defaults to `0.024`. */
-    readonly width?: PartMeasure;
-
-    /** Body depth along Z in metres; defaults to `0.034` (pistol) or `0.062` (rifle). */
-    readonly depth?: PartMeasure;
-
-    /** Measured mass in kilograms; defaults to `0.08` (pistol) or `0.15` (rifle). */
-    readonly kg?: PartMeasure;
-
-    /** Explicit weight rule for the shell. */
-    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
   }
 
-  /** Declare a pure reusable magazine part with sliding `follower` and `feed`/`grip`/`rest`/`column` sites. */
+  /**
+   * Declare a box magazine on its base plate at the origin, its front toward `+Z`.
+   *
+   * It carries every place of {@link Affordance}. The move `follower` goes down under the rounds
+   * that are pressed in, with the topmost round of a full magazine.
+   *
+   * @param params What differs from the published magazine.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const kind: Kind = params.kind ?? "pistol";
-    const length: PartMeasure = params.length ?? (kind === "rifle" ? 0.19 : 0.12);
-    const width: PartMeasure = params.width ?? 0.024;
-    const depth: PartMeasure = params.depth ?? (kind === "rifle" ? 0.062 : 0.034);
-    const halfLen: PartMeasure = scaled(0.5, length);
-
-    const shell: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width, height: length, depth },
-      material: "polymer",
-      weight: params.weight ?? { type: "measured", kg: params.kg ?? (kind === "rifle" ? 0.15 : 0.08) },
-      ports: {
-        base: partPort([0, scaled(-0.5, length), 0], "base"),
-        followerTrack: partPort([0, scaled(0.45, length), 0], "support", PART_FRAMES.Y_TO_NEG_Y),
-      },
-      sites: {
-        rest: {
-          frame: partFrame([0, scaled(-0.5, length), 0], PART_FRAMES.Y_TO_NEG_Y),
-          surface: { type: "rectangle", width, depth },
-        },
-        feed: {
-          frame: partFrame([0, halfLen, 0]),
-          surface: { type: "rectangle", width, depth },
-        },
-        grip: {
-          frame: partFrame([scaled(-0.5, width), 0, 0], PART_FRAMES.Y_TO_NEG_X),
-          surface: { type: "rectangle", width: depth, depth: length },
-        },
-      },
-    });
-
-    const followerLeaf: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: scaled(0.85, width), height: 0.008, depth: scaled(0.85, depth) },
-      material: "polymer",
-      weight: { type: "drawing" },
-      ports: { track: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Y) },
-      sites: {
-        column: {
-          frame: partFrame([0, 0.004, 0]),
-          surface: { type: "rectangle", width: scaled(0.85, width), depth: scaled(0.85, depth) },
-        },
-      },
-    });
-
-    const parts: Record<string, IAutoMoviePartLeaf> = { shell, follower: followerLeaf };
-    const joins: Record<string, ReturnType<typeof Part.slide> | ReturnType<typeof Part.fixed>> = {
-      follower: Part.slide(Part.ref("shell", "followerTrack"), Part.ref("follower", "track"), [0, halfLen]),
-    };
-
-    if (params.loaded) {
-      parts["topRound"] = declareSolidPart({
-        shape: { type: "tube", stations: [{ y: 0, outer: 0.0045, inner: 0 }, { y: scaled(0.8, depth), outer: 0.0045, inner: 0 }] },
-        material: "brass",
-        weight: { type: "measured", kg: 0.012 },
-        ports: { seat: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Y) },
-      });
-      joins["seatRound"] = Part.fixed(Part.ref("follower", "track"), Part.ref("topRound", "seat"));
-    }
-
-    return declareArticulatedPart({
-      base: "shell",
-      parts,
-      joins,
-      ports: { base: Part.ref("shell", "base") },
-      controls: { follower: { joint: "follower" } },
-      sites: {
-        rest: Part.ref("shell", "rest"),
-        feed: Part.ref("shell", "feed"),
-        grip: Part.ref("shell", "grip"),
-        column: Part.ref("follower", "column"),
-      },
-    });
+    return declareMagazinePart(params);
   }
 }

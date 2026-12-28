@@ -11,11 +11,9 @@ import { FIELD_GUN_CARRIAGE } from "../firearm-geometry/FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SERVICE } from "../firearm-geometry/FIELD_GUN_SERVICE";
 import { FIELD_GUN_SOURCE } from "../firearm-geometry/FIELD_GUN_SOURCE";
 import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
+import { CANNON_FIGURES } from "./CANNON_FIGURES";
 import { CANNON_GRIFFITHS } from "./CANNON_GRIFFITHS";
 import { CANNON_SWIVEL } from "./CANNON_SWIVEL";
-
-/** Griffiths' hundredweight, kilograms. */
-const CWT: number = 112 * AutoMovieArchetypeUnits.POUND;
 
 /** The cited band of each dimension a model leaves, by kind. */
 export const CANNON_BANDS: Readonly<
@@ -73,12 +71,12 @@ export const CANNON_BANDS: Readonly<
   navalGun: {
     length: AutoMovieArchetypeBand.value(
       "m",
-      114 * AutoMovieArchetypeUnits.INCH,
+      CANNON_FIGURES.navalGun.length,
       CANNON_GRIFFITHS,
     ),
     bore: AutoMovieArchetypeBand.value(
       "m",
-      6.41 * AutoMovieArchetypeUnits.INCH,
+      CANNON_FIGURES.navalGun.bore,
       CANNON_GRIFFITHS,
     ),
     ball: AutoMovieArchetypeBand.metres(
@@ -88,7 +86,7 @@ export const CANNON_BANDS: Readonly<
     ),
     mass: AutoMovieArchetypeBand.value(
       "kg",
-      (56 + 13.75) * CWT,
+      CANNON_FIGURES.navalGun.piece + CANNON_FIGURES.navalGun.carriage,
       noted(CANNON_GRIFFITHS, "the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight"),
     ),
   },
@@ -96,7 +94,7 @@ export const CANNON_BANDS: Readonly<
   swivelGun: {
     bore: AutoMovieArchetypeBand.value(
       "m",
-      2.25 * AutoMovieArchetypeUnits.INCH,
+      CANNON_FIGURES.swivelGun.bore,
       noted(CANNON_SWIVEL, "calibre 2.25 in"),
     ),
   },

@@ -2,126 +2,130 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartPort,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { declareCarriageWheelPart } from "../../internal/part-templates/declareCarriageWheelPart";
-import { declareStageCarriagePart } from "../../internal/part-templates/declareStageCarriagePart";
+import { declareStageCarriagePart } from "../../internal/gun-carriage-parts/declareStageCarriagePart";
+import { declareStageWheelPart } from "../../internal/gun-carriage-parts/declareStageWheelPart";
+import type { IObjectPart } from "../../internal/object-parts/IObjectPart";
 
-/**
- * Pure part templates for a wheeled stage carriage with replaceable wheels and residual load budgets.
- */
+/** Declares a wheeled carriage that carries a stage prop, on wheels that can be replaced. */
 export namespace AutoMovieArchetypeStageCarriage {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Bound weight specification for a carriage or wheel leaf. */
-  export type Weight = IAutoMovieModelDeclaration.IBind<
-    IAutoMoviePartLeaf.Weight,
-    string
-  >;
+  /** What a body is made of. */
+  export type Matter = IObjectPart.Matter;
 
-  /** Parameters declaring one carriage wheel leaf. */
+  /** The sizes of a spoked wheel, metres. */
   export interface IWheelParams {
-    /** Outer rolling radius of the wheel in metres. */
+    /** Its rolling radius. */
     readonly radius: Measure;
 
-    /** Inner axle bore radius in metres. */
+    /** Radius of the hole for the axle. */
     readonly boreRadius: Measure;
 
-    /** Axial tread width of the wheel in metres. */
+    /** Width of its tread. */
     readonly width: Measure;
 
-    /** Measured mass of this wheel in kilograms when `weight` is omitted. */
-    readonly kg: Measure;
+    /** The nave's radius; three times the bore's when absent. */
+    readonly naveRadius?: Measure;
 
-    /** Named material; defaults to `"wood"`. */
-    readonly material?: string;
+    /** The nave's length along the axle; three times the tread's width when absent. */
+    readonly naveLength?: Measure;
 
-    /** Explicit weight rule overriding measured `kg`. */
-    readonly weight?: Weight;
+    /** A spoke's radius; a quarter of the tread's width when absent. */
+    readonly spokeRadius?: Measure;
 
-    /** Optional radial mating fit on the `bore` port. */
-    readonly fit?: IAutoMoviePartPort["fit"];
+    /**
+     * How many spokes it has; 14 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly spokes?: number;
 
-    /** Optional high-detail replacement form in the wheel's local frame. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+    /** Its measured mass, kilograms; by its matter when absent. */
+    readonly kg?: number;
   }
 
-  /** Parameters declaring a two-wheel stage carriage with bounded elevation and detachable prop slot. */
+  /** A two-wheeled carriage with a cradle that tilts and carries a detachable prop; metres. */
   export interface ICarriageParams {
-    /** Distance between left and right wheel centres along X in metres. */
+    /** Between the middles of the wheels. */
     readonly track: Measure;
 
-    /** Chassis width along X in metres. */
+    /** Radius of the axle, which a wheel's bore takes. */
+    readonly axleRadius: Measure;
+
+    /** The chassis across, upright and along `Z`, its middle at the axle. */
     readonly chassisWidth: Measure;
-
-    /** Chassis height along Y in metres. */
     readonly chassisHeight: Measure;
-
-    /** Chassis length along Z in metres. */
     readonly chassisLength: Measure;
 
-    /** Elevating cradle height along Y in metres. */
+    /** The cradle upright and along `Z`, as wide as the chassis. */
     readonly cradleHeight: Measure;
-
-    /** Elevating cradle length along Z in metres. */
     readonly cradleLength: Measure;
 
-    /** Measured mass of the elevating cradle in kilograms when `cradleWeight` is omitted. */
-    readonly cradleKg: Measure;
+    /** The cradle's measured mass, kilograms; one part of the rest of `kg` when absent. */
+    readonly cradleKg?: Measure;
 
-    /** Closed `[depression, elevation]` angular limits of the cradle hinge in degrees. */
+    /** How far the cradle's front sinks, below 0, and rises, degrees. */
     readonly elevationRange: readonly [Measure, Measure];
 
-    /** Nominal rolling radius of the mounted wheels in metres. */
+    /** Rolling radius and tread width of both wheels. */
     readonly wheelRadius: Measure;
-
-    /** Axial width of the mounted wheels in metres. */
     readonly wheelWidth: Measure;
 
-    /** Independent left wheel occurrence exposing `bore`, `tread` and `rim`. */
+    /**
+     * The two wheels, each a part of its own mass whose port `base` is its middle with its axle
+     * along `+Y`, and which has the site `rim`. {@link wheel} declares one.
+     */
     readonly leftWheel: IAutoMoviePart | IAutoMoviePartUse;
-
-    /** Independent right wheel occurrence exposing `bore`, `tread` and `rim`. */
     readonly rightWheel: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Named material of the chassis; defaults to `"wood"`. */
-    readonly chassisMaterial?: string;
+    /** Matter of the chassis; wood when absent. */
+    readonly chassisMatter?: Matter;
 
-    /** Chassis weight rule; defaults to `{ type: "allocated", share: 1 }`. */
-    readonly chassisWeight?: Weight;
+    /** Matter of the cradle; steel when absent. */
+    readonly cradleMatter?: Matter;
 
-    /** Named material of the cradle; defaults to `"steel"`. */
-    readonly cradleMaterial?: string;
+    /** Matter of both treads; iron when absent. */
+    readonly treadMatter?: Matter;
 
-    /** Explicit cradle weight rule overriding measured `cradleKg`. */
-    readonly cradleWeight?: Weight;
+    /** How far the rolling tread stays from each edge of a wheel; 1 cm when absent. */
+    readonly shoulder?: Measure;
 
-    /** Optional radial mating fit on both axle ports. */
-    readonly axleFit?: IAutoMoviePartPort["fit"];
-
-    /** Axial shoulder margin on each side of the wheel tread in metres; defaults to `0.01`. */
-    readonly treadShoulder?: Measure;
-
-    /** Rolling contact material on both wheel bands; defaults to `"iron"`. */
-    readonly treadMaterial?: string;
-
-    /** Optional display-only trim leaf (e.g. `weight: { type: "drawing" }`) exposing `base`. */
+    /**
+     * A thing shown on top of the chassis's front end, such as a plaque that weighs nothing. Its
+     * port `base` comes there.
+     */
     readonly displayTrim?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Optional assembly total mass budget in kilograms allocated after actual child weights. */
-    readonly totalKg?: number;
+    /**
+     * Mass of the whole, kilograms. The chassis takes what the measured parts leave of it.
+     * Absent, what has no mass of its own weighs by its matter.
+     */
+    readonly kg?: number;
   }
 
-  /** Declare one carriage wheel leaf exposing `bore`, `tread` and `rim`. */
-  export function wheel(params: IWheelParams): IAutoMoviePartLeaf {
-    return declareCarriageWheelPart(params);
+  /**
+   * Declare a spoked wheel about its own middle, its axle along `+Y`, with the grip `rim`.
+   *
+   * @param params Its sizes.
+   */
+  export function wheel(params: IWheelParams): IAutoMoviePartAssembly {
+    return declareStageWheelPart(params);
   }
 
-  /** Declare a stage carriage with independent wheel occurrences, elevation cradle and residual budget. */
+  /**
+   * Declare a carriage on the ground under its axle, its front toward `+Z`.
+   *
+   * `leftSpin` and `rightSpin` roll each wheel forward on its band `leftRoad` or `rightRoad`, and
+   * `elevation` raises the cradle's front. The port `propMount` on the cradle takes a prop. A
+   * crew takes it at `trailGrip`, `elevatingGrip`, `leftRim` and `rightRim`.
+   *
+   * @param params Its sizes, its wheels and what it carries.
+   */
   export function create(params: ICarriageParams): IAutoMoviePartAssembly {
     return declareStageCarriagePart(params);
   }
