@@ -136,6 +136,85 @@ describe("Stagings of a session", (): void => {
     assert.ok(Math.abs(read.velocities[1]! + 9.81 / 2) <= 0.001 * (9.81 / 2), `${read.velocities[1]} m/s`);
   });
 
+  test("two paths to one join keep their own picture history across playback and archive hits", async () => {
+    let played = 0;
+    using compiler = new AutoMovieCompiler({
+      identity: () => ({ productionDigest: "p", compilerDigest: "c", runtime: "r", platform: "p", architecture: "a" }),
+      observe({ type, name }) {
+        if (type === "execute" && name === "stagingCompilation.played") ++played;
+      },
+    });
+    assert.ok(compiler.replace([ball]).success);
+    const path = (x: number) => {
+      const first = falls("first");
+      const answer = compiler.staging.motion({
+        staging: {
+          ...first,
+          bodies: [{
+            ...first.bodies[0]!, fixed: true,
+            start: { in: { type: "world" }, place: { ...origin, position: { x, y: 0, z: 0 } } },
+          }],
+          statements: [
+            ...first.statements,
+            { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+            { type: "instant", id: "rest", at: { type: "second", second: 0.5 } },
+            {
+              type: "path", id: "arrive", pace: { type: "keyed" },
+              during: { type: "interval", from: { type: "instant", id: "begin" }, to: { type: "instant", id: "stop" } },
+              course: {
+                type: "points", frame: { type: "body", body: "ball" }, in: { type: "world" },
+                // Both paths finish with the same constant piece, even under exact state comparison.
+                points: ["begin", "rest", "stop"].map((id) => ({
+                  at: { type: "instant", id },
+                  place: { x: id === "begin" ? x : 0, y: 0, z: 0 },
+                  velocity: origin.position,
+                })),
+                attitude: { type: "free" },
+              },
+            },
+          ],
+        },
+      });
+      assert.ok(answer.success, JSON.stringify(answer.success ? [] : answer.errors));
+      return answer.value;
+    };
+    const left = path(-1);
+    const right = path(1);
+    assert.notEqual(left.digest, right.digest);
+    const { start: _start, ...continued } = falls("on").bodies[0]!;
+    const staging = { ...falls("on"), bodies: [continued] };
+    const storage = createStorage();
+    played = 0;
+    const digests = new Set<string>();
+    const storageReads: string[] = [];
+    for (const motion of [left, right]) {
+      const props = { staging, continues: { motion, second: 1 } };
+      const only = compiler.staging.motion(props);
+      const compiled = compiler.staging.compile(props);
+      const kept = await compiler.staging.keep(props, storage);
+      assert.ok(only.success && compiled.success && kept.success);
+      storageReads.push(kept.value.type);
+      for (const next of [only.value, compiled.value.motion, kept.value.compilation.motion]) {
+        digests.add(next.digest);
+        assert.equal(next.history?.motion, motion);
+        assert.equal(next.history?.second, 1);
+        assert.deepEqual(next.history?.bodies, [0]);
+      }
+    }
+    const state = (motion: typeof left) =>
+      AutoMovieKinematicsMotionPlaying.state({ motion, second: 1, side: "left" });
+    assert.deepEqual(state(left), state(right));
+    assert.deepEqual({ played, storageReads, digests: digests.size }, {
+      played: 1, storageReads: ["rebuilt", "restored"], digests: 1,
+    });
+    const late = compiler.staging.motion({ staging, continues: { motion: left, second: 2 } });
+    assert.equal(late.success, false);
+    assert.equal(late.value?.history?.second, 1);
+    const reset = compiler.staging.motion({ staging: falls("on"), continues: { motion: left, second: 1 } });
+    assert.ok(reset.success);
+    assert.equal(reset.value.history, undefined);
+  });
+
   test("every question that goes on from one second of a motion reads its join once, and tells the same of it", async (): Promise<void> => {
     let joins: number = 0;
     const compiler = new AutoMovieCompiler({

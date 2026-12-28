@@ -7,6 +7,8 @@ import type {
   IAutoMovieCompilerStaging,
   IAutoMovieStagedLoad,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingCompilation,
+  IAutoMovieStagingContinuation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -152,7 +154,7 @@ export function installStaging(
     };
     return {
       compile(props) {
-        return lay(props).run({ selection: select(props.staging) }, (
+        const answer = lay(props).run({ selection: select(props.staging) }, (
           context,
         ) => {
           const { input, told } = open(context, props);
@@ -161,14 +163,18 @@ export function installStaging(
             told,
           );
         });
+        if (!answer.value || !props.continues) return answer;
+        return { ...answer, value: continuedCompilation(answer.value, props.continues) };
       },
       motion(props) {
-        return lay(props).run({ selection: select(props.staging) }, (
+        const answer = lay(props).run({ selection: select(props.staging) }, (
           context,
         ) => {
           const { input, told } = open(context, props);
           return tellBeside(askMotion(context, input), told);
         });
+        if (!answer.value || !props.continues) return answer;
+        return { ...answer, value: continuedMotion(answer.value, props.continues) };
       },
       report(props) {
         return lay(props).run({ selection: select(props.staging) }, (
@@ -200,9 +206,9 @@ export function installStaging(
           return tellBeside(prepared, told);
         });
       },
-      keep(props, storage) {
+      async keep(props, storage) {
         const { id, scope = [] } = select(props.staging);
-        return keepCompilation({
+        const answer = await keepCompilation({
           database,
           identity,
           request: lay(props),
@@ -211,6 +217,9 @@ export function installStaging(
           compile: ask,
           storage,
         });
+        if (!answer.value || !props.continues) return answer;
+        const compilation = continuedCompilation(answer.value.compilation, props.continues);
+        return { ...answer, value: { ...answer.value, compilation } };
       },
       loads(props) {
         const { second, side } = props;
@@ -258,6 +267,32 @@ export function installStaging(
         );
       },
     };
+  };
+}
+
+/** Attach the caller's picture history after reading the answer, including a restored one. */
+function continuedCompilation(
+  compilation: IAutoMovieStagingCompilation,
+  from: IAutoMovieStagingContinuation,
+): IAutoMovieStagingCompilation {
+  const motion = continuedMotion(compilation.motion, from);
+  return motion === compilation.motion ? compilation : { ...compilation, motion };
+}
+
+/** Use the same effective second as the left-hand state read by the join. */
+function continuedMotion(
+  current: IAutoMovieStagedMotion,
+  { motion, second }: IAutoMovieStagingContinuation,
+): IAutoMovieStagedMotion {
+  if (!current.carried) return current;
+  const { start, end } = motion.interval;
+  return {
+    ...current,
+    history: {
+      motion,
+      second: second >= start ? Math.min(second, end) : start,
+      bodies: current.carried,
+    },
   };
 }
 
