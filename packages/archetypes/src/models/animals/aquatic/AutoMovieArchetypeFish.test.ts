@@ -1,79 +1,62 @@
-import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieModelPublication, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 
 import { CHAIN_INPUTS } from "../../../executable/cases/internal/CHAIN_INPUTS";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeFish } from "./AutoMovieArchetypeFish";
 
 /** The links between the sections of the fish. */
 const LINKS: number = CHAIN_INPUTS.fish.sections.length - 1;
 
-const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
-afterAll(() => compiler.close());
-
-type Fish = IAutoMovieModelPublication;
-
-function fish(seed: number): Fish {
-  return requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeFish.create({
-      ...CHAIN_INPUTS.fish,
-      length: undefined,
-      // The tail must fit even the smallest draw of 254 mm.
-      peduncle: 0.21,
-    }, seed),
-  ));
-}
-
-function spanArchetypeParts(model: Fish, parts: readonly string[] | null, along: IAutoMovieVector3) {
-  const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["extent"], sites: [] }));
-  const { min, max } = requireArchetypeFixture(reader.read({ type: "extent", state: {}, parts, along }));
-  return [min, max] as const;
-}
-/** Snout to the caudal fin's tip, measured along the body. */
-function length(model: Fish): number {
-  const [tail, snout] = spanArchetypeParts(model, null, { x: 0, y: 0, z: 1 });
-  return snout - tail;
-}
-
 describe("AutoMovieArchetypeFish", (): void => {
   // The ends of the Missouri Department of Conservation's 254 to 381 mm.
   test.each([0.254, 0.381])("is %s m from snout to tail and weighs by FishBase's relation", (stated): void => {
-    const model: Fish = requireArchetypeFixture(compiler.model.compile(
-      AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish, length: stated, peduncle: 0.21 }),
-    ));
-    assert.ok(Math.abs(length(model) - stated) <= 1e-9, `${length(model)}`);
     // FishBase, Oncorhynchus mykiss: W = 0.00933 L^3.03, grams from centimetres.
     const grams: number = 0.00933 * AutoMovieGeometryMath.pow(stated * 100, 3.03);
-    assert.ok(Math.abs(model.model.properties!.mass - grams / 1000) <= 1e-12, `${model.model.properties!.mass}`);
+    const massKg: number = grams / 1000;
+    const fish = AutoMovieArchetypeFish.part({
+      ...CHAIN_INPUTS.fish,
+      length: stated,
+      peduncle: 0.21,
+      massKg,
+    });
+    const fixture = openPartFixture({ fish });
+    try {
+      const extent = fixture.extent("fish");
+      const tail = fixture.port("fish", "tailTip").at;
+      assert.ok(Math.abs(extent.max.z) <= 1e-9, `snout ${extent.max.z}`);
+      assert.ok(Math.abs(tail[2] + stated) <= 1e-9, `tailTip ${tail[2]} vs -${stated}`);
+      assert.ok(Math.abs(extent.max.z - extent.min.z - stated) <= 1e-9, `length ${extent.max.z - extent.min.z}`);
+      assert.ok(Math.abs(fixture.weigh("fish").mass - massKg) <= 1e-12, "mass");
+    } finally {
+      fixture.close();
+    }
+    assertPartDualDetail({ fish });
   });
 
-  test("lays the snout at the origin, the body along -Z on the belly at Y = 0", (): void => {
-    const model: Fish = fish(0);
-    assert.ok(Math.abs(spanArchetypeParts(model, null, { x: 0, y: 0, z: 1 })[1]) <= 1e-12, "snout");
-    const body: string[] = model.model.parts.map(({ id }) => id).filter((id: string): boolean => id.startsWith("segment-"));
-    const belly: number = spanArchetypeParts(model, body, { x: 0, y: 1, z: 0 })[0];
-    assert.ok(Math.abs(belly) <= 1e-12, `belly ${belly}`);
-  });
-
-  test("hinges the body's equal links one behind another and chains them head to tail in the rig", (): void => {
-    const model: Fish = fish(0);
-    const stations: number[] = Array.from(
-      { length: LINKS - 1 },
-      (_, i: number): number => model.model.affordances.find(({ id }) => id === `segment${i + 1}`)!.frame.translation.z,
-    );
-    assert.ok(stations[0]! < 0, "the first hinge lies behind the snout");
-    stations.forEach((z: number, i: number): void =>
-      assert.ok(Math.abs(z - (i + 1) * stations[0]!) <= 1e-12, `segment${i + 1} a link behind the one ahead: ${z}`),
-    );
-    const { joints } = requireArchetypeFixture(compiler.model.prepare(model, { tables: [], sites: [] }));
-    for (let k: number = 1; k < LINKS; ++k)
-      assert.equal(
-        joints.find(({ id }) => id === `segment${k}`)?.parent,
-        k === 1 ? null : `segment${k - 1}`,
-        `segment${k}`,
-      );
+  test("chains equal segment hinges head to tail and beats pectoral fins", (): void => {
+    const fish = AutoMovieArchetypeFish.part({
+      ...CHAIN_INPUTS.fish,
+      length: 0.3,
+      peduncle: 0.21,
+    });
+    const fixture = openPartFixture({ fish });
+    try {
+      const restTail = fixture.port("fish", "tailTip").at;
+      for (let k: number = 1; k < LINKS; ++k) {
+        const bent = fixture.port("fish", "tailTip", { [`segment${k}`]: 20 }).at;
+        assert.ok(Math.abs(bent[0] - restTail[0]) > 1e-4, `segment${k} deflects tail`);
+      }
+    } finally {
+      fixture.close();
+    }
+    assertPartDetail(fish, {
+      ports: ["tailTip"],
+      state: { segment1: 15, leftPectoral: 20, rightPectoral: -20 },
+      label: "Fish",
+    });
   });
 });

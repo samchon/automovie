@@ -83,16 +83,17 @@ export function declareFishPart(input: {
   });
 
   const tailLength = difference(length, peduncle);
+  // Attached to `body.tail` whose local +Y runs along world -Z and +Z along world +Y.
   const caudalFin = A.leaf({
     element: {
-      shape: { type: "box", width: finThickness, height: caudalSpread, depth: tailLength },
+      shape: { type: "box", width: finThickness, height: tailLength, depth: caudalSpread },
       material,
       color: FISH_COLORS.fins,
       weight: { type: "allocated", share: 0.08 },
     },
     ports: {
-      base: partPort([0, 0, scaled(0.5, tailLength)], "base", PART_FRAMES.IDENTITY),
-      tip: partPort([0, 0, scaled(-0.5, tailLength)], "support", PART_FRAMES.IDENTITY),
+      base: partPort([0, scaled(-0.5, tailLength), 0], "base", PART_FRAMES.IDENTITY),
+      tip: partPort([0, scaled(0.5, tailLength), 0], "support", PART_FRAMES.IDENTITY),
     },
     drawing: APPARATUS_DRESSES.sheetX,
   });

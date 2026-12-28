@@ -43,7 +43,7 @@ test("keeps paired loads independently bound", () => {
     >,
   ): IAutoMoviePartUse =>
     A.use(
-      AutoMovieArchetypeLoadMount.create({
+      AutoMovieArchetypeLoadMount.part({
         halfSpan: options.halfSpan ?? 0.28,
         padLength: 0.55,
         leftLoad: options.leftLoad,
