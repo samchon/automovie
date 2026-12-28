@@ -80,6 +80,42 @@ const degreesOf = (radians: number): number => radians * 180 / Math.PI;
 const GROUND = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
 describe("Bodies that travel, follow and are towed", (): void => {
+  test.each([false, true])("turns and keys select different axes on the same joint (swapped %s)", (swapped) => {
+    const rig: IAutoMovieRig = {
+      ...CRAFT,
+      joints: CRAFT.joints!.map((joint) => joint.id === "rotor" ? {
+        ...joint, motion: { type: "axes", axes: [
+          { id: "tilt", motion: "turn", direction: { ...ORIGIN, x: 1 }, range: { least: -180, most: 180 }, rest: 0 },
+          { id: "spin", motion: "turn", direction: { ...ORIGIN, y: 1 }, range: { least: -180, most: 180 }, rest: 0 },
+        ] },
+      } : joint),
+    };
+    const turns = swapped ? "tilt" : "spin";
+    const keyed = swapped ? "spin" : "tilt";
+    const drive = (select: boolean) => AutoMovieMotionTravel.go({
+      id: "drives", from: STAGE_START, body: "craft", frame: onPart("craft"),
+      marks: [{ at: 0 }], faces: "keyed", lasts: 2,
+      turns: [{ joint: select ? { of: "rotor", axis: turns } : { of: "rotor" }, rate: 45 }],
+      keys: [{ joint: select ? { of: "rotor", axis: keyed } : { of: "rotor" }, pace: { type: "eased" }, values: [[0, 0], [1, -30], [2, 0]] }],
+    });
+    const stage = {
+      gravity: 0, seconds: 2,
+      bodies: [{ id: "craft", rig, start: { in: { type: "world" as const }, place: { position: ORIGIN, rotation: STILL } } }],
+    };
+    if (!swapped) {
+      const omitted = drawActs({ ...stage, statements: [drive(false)] });
+      assert.deepEqual(omitted.errors.filter(({ kind }) => kind === "reference").map(({ path }) => path.split("].").at(-1)), [
+        "course.coordinate.axis", "axis", "axis", "axis",
+      ]);
+    }
+    const played = playActs({ ...stage, statements: [drive(true)] });
+    for (const second of [0.5, 1, 1.5, 2]) {
+      assertNear(played.value("craft", "rotor", second, turns), 45 * second, "selected rate axis", 0.5);
+      assertNear(played.value("craft", "rotor", second, keyed), -30 * (1 - Math.abs(second - 1)), "selected keyed axis", 0.5);
+    }
+    assert.throws(() => played.value("craft", "rotor", 1), /2 coordinates/);
+  });
+
   test("the keyed hull tilts on all three axes while the other hull follows its diagonal", () => {
     const bodies = ["marked", "along"].map((id, i) => placeBox({
       id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, x: 4 * i },
