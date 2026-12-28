@@ -1111,6 +1111,7 @@ function frameOf({ at: [x, y, z], along, out }: ICorrected): Frame {
       y: a.z * b.x - a.x * b.z,
       z: a.x * b.y - a.y * b.x,
     }),
+    scale: { x: 1, y: 1, z: 1 },
   };
 }
 
