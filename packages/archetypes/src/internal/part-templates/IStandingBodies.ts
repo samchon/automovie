@@ -98,6 +98,9 @@ export namespace IStandingBodies {
 
     /** Surface that takes its place in high detail, in the shape's own frame. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
+
+    /** How this solid yields under load; rigid when absent. */
+    readonly yields?: IAutoMoviePartLeaf["yields"];
   }
 
   /** A solid that takes a relative share of the whole mass. */

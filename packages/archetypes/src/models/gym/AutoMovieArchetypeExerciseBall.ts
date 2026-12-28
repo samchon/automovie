@@ -122,14 +122,18 @@ export namespace AutoMovieArchetypeExerciseBall {
     readonly diameter?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
+    /** How deep the ball sinks under a measured load; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+    /** A measured drop and the height it comes back to; sets restitution when restitution is absent. */
+    readonly rebound?: IRebound;
   }
 
   /**
    * Declare a ball to train with as one part that rests with its lowest point on `base`.
    *
    * The sites are those of the ball that {@link create} makes. `seat` begins at the middle of
-   * its front edge, half the ball's radius ahead of the crown. The ball does not give under a
-   * body.
+   * its front edge, half the ball's radius ahead of the crown. A `squeeze` lets it give under
+   * a body, and a `rebound` sets its restitution.
    *
    * @param params What fills it and the sizes; those of {@link REFERENCE} when absent.
    */

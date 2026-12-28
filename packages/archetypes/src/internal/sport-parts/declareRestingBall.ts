@@ -25,6 +25,9 @@ export function declareRestingBall(input: IBallTraits & {
   /** Whether it is a skin round air; solid all through when absent. */
   readonly hollow?: boolean;
 
+  /** How the ball yields under a load; rigid when absent. */
+  readonly yields?: IStandingBodies.ISolid["yields"];
+
   /** Sites of one family, beside the shared ones or in place of them. */
   readonly sites?: IStandingBodies.IBody["sites"];
   readonly rig?: IStandingBodies["rig"];
@@ -54,6 +57,7 @@ export function declareRestingBall(input: IBallTraits & {
             color: input.color,
             hollow: input.hollow === true ? (input.wall ?? true) : undefined,
             weight: { type: "measured", kg: input.massKg },
+            ...(input.yields !== undefined ? { yields: input.yields } : {}),
             drawing: input.drawing,
           },
         },

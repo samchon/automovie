@@ -140,6 +140,11 @@ export namespace AutoMovieArchetypeLandingMat {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     readonly kind?: Kind;
     readonly frontPads?: boolean;
+    /**
+     * How the foam sinks, from an indentation test of this mat. Absent, the mat
+     * does not give way.
+     */
+    readonly foam?: Omit<IAutoMovieModelYieldSqueeze, "type">;
     readonly massKg?: PartMeasure;
     readonly color?: string;
   }

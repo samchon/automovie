@@ -55,7 +55,10 @@ export function layBody(
               : solid.weight,
         },
         ports: { origin: placedPort({ at: solid.origin, accepts: "base" }) },
-        ...(solid.drawing !== undefined ? { drawing: solid.drawing } : {}),
+        ...(solid.yields === undefined && solid.drawing !== undefined
+          ? { drawing: solid.drawing }
+          : {}),
+        ...(solid.yields !== undefined ? { yields: solid.yields } : {}),
       }),
     );
     joins[use] = A.fixed(A.ref(name, `solid/${key}`), A.ref(use, "origin"));

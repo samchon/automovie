@@ -32,7 +32,11 @@ export function declareLandingMatPart(
 
   const halfH: Measure = M.times(0.5, height);
   const bedZ: Measure = frontPads ? M.times(0.5, padLength) : 0;
-  const dress = dressOf(SPORT_DRESSES.landingMat, "bed");
+  const yields =
+    input.foam === undefined
+      ? undefined
+      : ({ type: "squeeze", ...input.foam } as const);
+  const dress = yields === undefined ? dressOf(SPORT_DRESSES.landingMat, "bed") : undefined;
 
   const solids: Record<string, IStandingBodies.Solid> = {
     bed: {
@@ -41,7 +45,8 @@ export function declareLandingMatPart(
       weight: { type: "allocated" },
       shape: { type: "box", width, height, depth: length },
       at: [0, halfH, bedZ],
-      drawing: dress,
+      ...(dress !== undefined ? { drawing: dress } : {}),
+      ...(yields !== undefined ? { yields } : {}),
     },
   };
 
@@ -55,7 +60,8 @@ export function declareLandingMatPart(
       weight: { type: "allocated" },
       shape: { type: "box", width: padWidth, height, depth: padLength },
       at: [padX, halfH, padZ],
-      drawing: dress,
+      ...(dress !== undefined ? { drawing: dress } : {}),
+      ...(yields !== undefined ? { yields } : {}),
     };
     solids["rightPad"] = {
       material: "composite",
@@ -63,7 +69,8 @@ export function declareLandingMatPart(
       weight: { type: "allocated" },
       shape: { type: "box", width: padWidth, height, depth: padLength },
       at: [M.times(-1, padX), halfH, padZ],
-      drawing: dress,
+      ...(dress !== undefined ? { drawing: dress } : {}),
+      ...(yields !== undefined ? { yields } : {}),
     };
   }
 

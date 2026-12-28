@@ -24,9 +24,14 @@ export function declareExerciseBallPart({
   material = "plastic",
   color = EXERCISE_BALL_COLORS[fill],
   drawing = dressOf(EXERCISE_BALL_DRESSES[fill], "ball"),
+  squeeze,
+  rebound,
   ...traits
 }: AutoMovieArchetypeExerciseBall.IPartParams = {}): IAutoMoviePartAssembly {
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
+  const restitution: number | undefined =
+    traits.restitution ??
+    (rebound !== undefined ? Math.sqrt(rebound.rise / rebound.drop) : undefined);
   const palm = (turn: IStandingBodies.Turn): IStandingBodies.ISite => ({
     at: [0, radius, 0],
     turn,
@@ -34,13 +39,15 @@ export function declareExerciseBallPart({
   });
   return declareRestingBall({
     ...traits,
+    ...(restitution !== undefined ? { restitution } : {}),
+    ...(squeeze !== undefined ? { yields: squeeze } : {}),
     shape: "sphere",
     diameter,
     massKg,
     material,
     hollow: fill === "air",
     color,
-    drawing,
+    drawing: squeeze === undefined ? drawing : undefined,
     sites: {
       leftGrip: palm(PART_FRAMES.Y_TO_POS_X),
       rightGrip: palm(PART_FRAMES.Y_TO_NEG_X),

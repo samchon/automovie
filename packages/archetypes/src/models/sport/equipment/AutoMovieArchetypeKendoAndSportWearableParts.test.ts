@@ -79,6 +79,24 @@ test("declares baseball glove, ice skate, flag, landing mat, lariat, pogo stick 
     assert.deepEqual(mat.sites(), ["top"]);
   });
 
+  const foamMat = LandingMat.part({
+    kind: "highJump",
+    foam: {
+      area: 0.25,
+      readings: [{ load: 700, depth: 0.22 }],
+      greatest: 0.45,
+      source: "high-jump mat compression test",
+    },
+  });
+  readPart(foamMat, (mat) => {
+    near(mat.weigh().mass, 450, "foam mat mass");
+    assert.deepEqual(mat.sites(), ["top"]);
+  });
+  const bedUse = foamMat.uses["mat/bed"];
+  assert.ok(bedUse !== undefined && "type" in bedUse.part && bedUse.part.type === "leaf");
+  assert.equal(bedUse.part.yields?.type, "squeeze");
+  assert.equal(bedUse.part.drawing, undefined);
+
   readPart(Lariat.part({ turns: 3 }), (rope) => {
     near(rope.weigh().mass, 0.6, "lariat mass");
     assert.deepEqual(rope.sites(), ["coils", "eye", "hondo", "loop", "spoke", "tail"]);
