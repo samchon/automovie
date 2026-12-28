@@ -44,23 +44,24 @@ export function turnControl(
     location,
     bounds: [{ after: at("begin"), least: duration, most: duration }],
   });
+  // Each ramp contributes half its duration at cruise speed. Together
+  // they remove one ramp duration from the area under the speed curve.
+  const ramp = input.ramp === undefined || input.ramp === 0 ? undefined : sum({
+    value: { type: "least", terms: [{ value: input.ramp }, { value: duration, factor: 0.25 }] },
+  });
   const rate: IAutoMovieNumberSum<IAutoMovieStagingNumber> = {
     type: "sum",
     terms: [{ value: to }, { value: from, factor: -1 }],
-    by: [{ terms: [{ value: duration }], power: -1 }],
+    by: [{ terms: ramp === undefined ? [{ value: duration }] : [{ value: duration }, { value: ramp, factor: -1 }], power: -1 }],
   };
   let points: IAutoMovieStagingKeys["keys"];
-  if (input.ramp === undefined) {
+  if (ramp === undefined) {
     points = [
       { at: at("begin"), values: [{ of: control, value: from, rate }] },
       { at: at("end"), values: [{ of: control, value: to, rate }] },
     ];
   } else {
-    // Keep the middle half straight even when the authored ramp is long.
-    const ramp = sum({
-      value: { type: "least", terms: [{ value: input.ramp }, { value: duration, factor: 0.25 }] },
-    });
-    const advance = sum({ value: rate, factor: ramp });
+    const advance = sum({ value: rate, factor: [ramp, 0.5] });
     points = [
       { at: at("begin"), values: [{ of: control, value: from, rate: 0 }] },
       { at: at("begin", ramp), values: [{ of: control, value: sum(from, advance), rate }] },

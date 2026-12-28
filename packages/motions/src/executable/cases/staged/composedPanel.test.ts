@@ -714,9 +714,10 @@ test("keeps fixed and released occurrences distinct", (): void => {
       for (const { kind, reason } of trial.warnings ?? []) notices.add(kind + " " + reason);
       const reader = requireValue(trial);
       try {
-        // At half a second the ramp is over. The straight section gives the
-        // turn duration independently of the change in support at release.
-        const end = 45 / requireValue(reader.sample(0.5)).values.spin!;
+        // The first 0.1 s at half the cruise speed on average accounts
+        // for 0.05 s of travel. The two ramps together cost 0.1 s.
+        const speed = requireValue(reader.sample(0.5)).values.spin! / (0.5 - 0.05);
+        const end = 90 / speed + 0.1;
         const final = requireValue(reader.world("tyreBody", 2, "left"));
         assert.equal(final.support, undefined);
         flights.push({ end, gravity, y: final.frame.xyz[1], speed: final.metresPerSecond[1] });

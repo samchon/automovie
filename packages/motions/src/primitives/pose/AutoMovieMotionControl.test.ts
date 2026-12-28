@@ -145,6 +145,39 @@ function hubAndWheel(): readonly [IAutoMovieStagingBody, IAutoMovieStagingBody] 
 }
 
 describe("AutoMovieMotionControl", (): void => {
+  test.each([
+    [2, 0.1, 90], [2, 0.1, -90], [0.2, 0.1, 10], [0.2, 0.1, -10],
+  ] as const)("Bound the entire control ramp by its declared speed and acceleration, %s s with %s s and %s degrees", (duration, ramp, to) => {
+    const turn = AutoMovieMotionControl.turn({ id: "turn", body: "panel", control: "lhs", from: 0, to, start: 0, duration, ramp });
+    const keys = turn.statements.find((row) => row.type === "keys");
+    assert.equal(keys?.keys.length, 4);
+    const play = playActs({ seconds: duration, gravity: 0, bodies: [dualControlPanel("panel")], statements: [turn] });
+    const span = Math.min(ramp, duration / 4);
+    const speed = to / (duration - span);
+    for (const count of [8, 16]) {
+      for (const end of [false, true]) {
+        let previous = 0;
+        for (let i = 0; i <= count; ++i) {
+          const offset = span * i / count;
+          const second = end ? duration - offset : offset;
+          const sample = play.reader.read({ second, rates: true, side: end ? "left" : "right" }).bodies[0];
+          assert.ok(sample?.type === "present" && sample.rates);
+          const rate = sample.rates[0]!;
+          const angle = speed * offset * offset / (2 * span);
+          assertNear(play.value("panel", "lhs", second), end ? to - angle : angle, "angle", 0.001);
+          assertNear(rate, speed * i / count, "rate", 0.001);
+          assert.ok(Math.abs(rate) <= 720);
+          if (i !== 0) {
+            const acceleration = (rate - previous) * count / span;
+            assertNear(acceleration, speed / span, "acceleration toward the middle", 0.001);
+            assert.ok(Math.abs(acceleration) <= 7200);
+          }
+          previous = rate;
+        }
+      }
+    }
+  });
+
   test("a seeded start and duration move the named turn and wheel release together", (): void => {
     const [hub, wheel] = hubAndWheel();
     const copy = (who: checkVaried.Who, body: IAutoMovieStagingBody, id: string) => {
@@ -257,7 +290,9 @@ describe("AutoMovieMotionControl", (): void => {
         id: "short", body: "panel", control: "lhs", from: 0, to: 10, start: 0, duration: 0.2, ramp: 0.1,
       })],
     });
-    for (const [second, value, speed] of [[0, 0, 0], [0.05, 2.5, 50], [0.15, 7.5, 50], [0.2, 10, 0]] as const) {
+    const cruise = 10 / 0.15;
+    const advance = cruise * 0.05 / 2;
+    for (const [second, value, speed] of [[0, 0, 0], [0.05, advance, cruise], [0.15, 10 - advance, cruise], [0.2, 10, 0]] as const) {
       assertNear(play.value("panel", "lhs", second), value, "angle", 0.001);
       const sample = play.reader.read({ second, rates: true, side: second === 0.2 ? "left" : "right" }).bodies[0];
       assert.ok(sample?.type === "present" && sample.rates);
@@ -277,6 +312,18 @@ describe("AutoMovieMotionControl", (): void => {
     assertNear(played.value("panel", "lhs", 1), 90, "reversal", 0.001);
   });
 
+  test("a short ramp reports both infeasible limits and keeps its stated duration", () => {
+    const { played, errors } = drawActs({
+      seconds: 0.2, gravity: 0, bodies: [dualControlPanel("panel")],
+      statements: [AutoMovieMotionControl.turn({
+        id: "fast", body: "panel", control: "lhs", from: 0, to: 120, start: 0, duration: 0.2, ramp: 0.05,
+      })],
+    });
+    for (const limit of ["speed", "acceleration"])
+      assert.ok(errors.some(({ reason }) => reason.includes("lhs") && reason.includes(limit)), JSON.stringify(errors));
+    assertNear(played.second("fast/end"), 0.2, "duration", 1e-9);
+  });
+
   test("an out-of-range turn reports the named control beside the nearest motion", (): void => {
     const { played, errors } = drawActs({
       seconds: 2, gravity: 0, bodies: [dualControlPanel("panel")],
@@ -294,12 +341,14 @@ describe("AutoMovieMotionControl", (): void => {
         id: "sweep", body: "panel", control: "lhs", from: 0, to: degrees, start: 0, duration: 2, ramp: 0.1,
       })],
     });
+    const cruise = degrees / 1.9;
     for (const second of [0, 0.25, 0.5, 1, 1.5, 1.75, 2]) {
-      assertNear(played.value("panel", "lhs", second), degrees * second / 2, `turn at ${second} s`, 0.01);
+      const angle = second === 0 ? 0 : second === 2 ? degrees : (second - 0.05) * cruise;
+      assertNear(played.value("panel", "lhs", second), angle, `turn at ${second} s`, 0.01);
       assertNear(played.value("panel", "rhs", second), 0, `sibling at ${second} s`, 0.01);
     }
-    // Each end cubic covers 0.1 s and joins the secant with its own slope.
-    for (const [second, speed] of [[0, 0], [0.1, degrees / 2], [1.9, degrees / 2], [2, 0]] as const) {
+    // Each end parabola joins the straight section at its cruise speed.
+    for (const [second, speed] of [[0, 0], [0.1, cruise], [1.9, cruise], [2, 0]] as const) {
       const sample = played.reader.read({ second, rates: true, side: second === 2 ? "left" : "right" }).bodies[0];
       assert.ok(sample?.type === "present" && sample.rates);
       assertNear(sample.rates[0]!, speed, `rate at ${second} s`, 0.001);
