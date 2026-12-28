@@ -19,7 +19,7 @@ const LN10: number = AutoMovieGeometryMath.log(10);
  * @param neckGirth Neck girth below the larynx, mm.
  * @param waist Natural waist girth, mm.
  * @param hip Hip (buttock) girth, mm.
- * @param notes Optional diagnostic sink recording when the estimate is clamped to `[3, 70]` percent.
+ * @param notes Optional diagnostic sink for unusable measurements and estimates outside `[3, 70]` percent.
  * @returns Body fat percentage, held inside the typed field's bounds, 3 to 70.
  */
 export function humanBodyFatNavy(
@@ -44,27 +44,26 @@ export function humanBodyFatNavy(
             HUMAN_BODY_FAT_MEN_NATURAL_WAIST.omphalion,
         ) - neck;
   // The sum of the tapes or the conversion to omphalion may overflow before the logarithm.
-  const measured: boolean = spread > 0 &&
-    !AutoMovieGeometryMath.overflowsBinary64(spread) &&
-    stature > 0;
-  const percent: number = measured
-      ? sex === "female"
-        ? 495 /
-            (1.29579 -
-              0.35004 * log10(spread) +
-              0.221 * log10(cm(stature))) -
-          450
-        : 495 /
-            (1.0324 -
-              0.19077 * log10(spread) +
-              0.15456 * log10(cm(stature))) -
-          450
-      : 3;
+  const height = cm(stature);
+  const usable = spread > 0 && !AutoMovieGeometryMath.overflowsBinary64(spread);
+  if (!usable || !(height > 0) || AutoMovieGeometryMath.overflowsBinary64(height)) {
+    notes?.push({
+      node: "body",
+      contract: "bodyFatPercentage",
+      detail: usable
+        ? "US Navy body-fat estimate unavailable because the stature has no usable logarithm. Used the lower bound of 3.0%."
+        : "US Navy body-fat estimate unavailable because the measurement spread has no usable logarithm. Used the lower bound of 3.0%.",
+    });
+    return 3;
+  }
+  const percent: number = sex === "female"
+    ? 495 / (1.29579 - 0.35004 * log10(spread) + 0.221 * log10(height)) - 450
+    : 495 / (1.0324 - 0.19077 * log10(spread) + 0.15456 * log10(height)) - 450;
 
   // The typed field's bounds hold the estimate: a tape set no adult shows
   // would otherwise leave them.
   const clamped: number = Math.min(70, Math.max(3, percent));
-  if (measured && 3 <= percent && percent <= 70) return percent;
+  if (3 <= percent && percent <= 70) return percent;
   notes?.push({
     node: "body",
     contract: "bodyFatPercentage",
