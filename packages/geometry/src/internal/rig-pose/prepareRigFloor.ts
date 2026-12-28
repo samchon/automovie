@@ -13,6 +13,7 @@ import {
   atan2Binary64,
   hypotBinary64,
 } from "../binary64/binary64Operations";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import { multiplyTurns } from "../rotation-vector/multiplyTurns";
 import { turnOfVector } from "../rotation-vector/turnOfVector";
 import { turnVector } from "../rotation-vector/turnVector";
@@ -46,7 +47,7 @@ import { roomInSums } from "./roomInSums";
  * Under a ceiling the links move from rest toward their pose, lying on the floor, and halt at the
  * last share of the way at which each point stays clear, or no deeper than the link under it alone
  * puts it. A point that the chain carries by less than half goes with that link, and halting would
- * not hold it. Steps back from the full pose bracket that share and halving narrows it.
+ * not hold it. Steps back from the full pose bracket that share, and a root search on the room narrows it.
  *
  * The floor is continuous in the pose, and the rig at rest is unchanged. A halt is continuous
  * while its opening stays the last one on the way.
@@ -95,13 +96,11 @@ export function prepareRigFloor(
   // The links are placed in the frame of the one that carries the floor.
   const frames: Float64Array = new Float64Array(7 * links.length);
   frames[7 * carrier + 6] = 1;
-  const place = (values: ArrayLike<number>, lifts: Float64Array | null): void =>
-    placeLinks(rig, values, frames, start, last, lifts);
   const heightOf = (point: IAutoMovieVector3): number => V.dot(normal, point) -
     floor.offset;
   const heightAt = (link: number): number => heightOf(linkPlace(frames, link));
 
-  place(rest.values, null);
+  placeLinks(rig, rest.values, frames, start, last);
   const chain: readonly IChainLink[] = floor.chain.map(
     ({ clearance }, index): IChainLink => {
       const coordinate: number = turns[index]!;
@@ -172,33 +171,40 @@ export function prepareRigFloor(
     lie(laidScratch, liftsScratch);
     let finalLaid: Float64Array = laidScratch;
     let finalLifts: Float64Array = liftsScratch;
-    if (over && passes(posed.frames)) {
-      const share = (part: number): void => {
+    const room: (() => number) | null = over && prepareRoom(over, posed.frames);
+    let spare: number = room === null ? 0 : room();
+    if (room !== null && spare < 0) {
+      /** Lay the pose at a share of the way. One that stays clear is kept until a later one does. */
+      const share = (part: number): number => {
         laidScratch.set(values);
         for (const one of governed)
           laidScratch[one] =
             rest.values[one]! + part * (values[one]! -
             rest.values[one]!);
         lie(laidScratch, liftsScratch);
-      };
-      let [blocked, open]: [number, number] = [1, 1];
-      do {
-        blocked = open;
-        open = Math.max(0, open - 1 / STEPS);
-        share(open);
-      } while (open > 0 && passes(posed.frames));
-      haltedLaid.set(laidScratch);
-      haltedLifts.set(liftsScratch);
-      for (let index: number = 0; index < HALVINGS; ++index) {
-        const middle: number = (open + blocked) / 2;
-        share(middle);
-        if (passes(posed.frames)) blocked = middle;
-        else {
-          open = middle;
+        const left: number = room();
+        if (left >= 0 || part === 0) {
           haltedLaid.set(laidScratch);
           haltedLifts.set(liftsScratch);
         }
-      }
+        return left;
+      };
+      let [blocked, open]: [number, number] = [1, 1];
+      let beyond: number = spare;
+      do {
+        [blocked, beyond] = [open, spare];
+        open = Math.max(0, open - 1 / STEPS);
+        spare = share(open);
+      } while (open > 0 && spare < 0);
+      if (spare >= 0)
+        searchBracketedCrossing<never>({
+          f: (part) => ({ success: true, value: share(part) }),
+          low: open,
+          high: blocked,
+          known: { low: spare, high: beyond },
+          past: (left) => left < 0,
+          tolerance: WIDTH,
+        });
       finalLaid = haltedLaid;
       finalLifts = haltedLifts;
     }
@@ -305,6 +311,14 @@ export function prepareRigFloor(
   /** Lay values on the floor in place, place the points, and write the lifts that it took. */
   function lie(values: Float64Array, lifts: Float64Array): void {
     lifts.fill(0);
+    /** The last link that stands where the values so far put it. Those behind it wait until they are read. */
+    let placed: number = start - 1;
+    const placeTo = (link: number): void => {
+      if (link <= placed) return;
+      placeLinks(rig, values, frames, placed + 1, link, lifts);
+      placed = link;
+    };
+    /** Move a link with all that hangs on it along the normal, which turns none of them. */
     const raise = (link: number, rise: number): void => {
       const { x, y, z } = V.scale(
         rotateVector(inverse(linkTurn(frames, links[link]!.parent)), normal),
@@ -313,13 +327,20 @@ export function prepareRigFloor(
       lifts[3 * link] = lifts[3 * link]! + x;
       lifts[3 * link + 1] = lifts[3 * link + 1]! + y;
       lifts[3 * link + 2] = lifts[3 * link + 2]! + z;
-      place(values, lifts);
+      const end: number = 7 * Math.min(placed, links[link]!.last);
+      for (let at: number = 7 * link; at <= end; at += 7) {
+        frames[at] = frames[at]! + rise * normal.x;
+        frames[at + 1] = frames[at + 1]! + rise * normal.y;
+        frames[at + 2] = frames[at + 2]! + rise * normal.z;
+      }
     };
-    place(values, lifts);
     chain.forEach(({ link, coordinate, clearance }, index): void => {
+      placeTo(link);
       const height: number = heightAt(link);
       if (height < clearance) raise(link, clearance - height);
       const need: number = chain[index + 1]?.clearance ?? endClearance;
+      const carried: number = chain[index + 1]?.link ?? tip;
+      placeTo(carried);
       const target: IAutoMovieVector3 = targetPointAfter(index);
       if (heightOf(target) >= need) return;
       const asked: number = values[coordinate]!;
@@ -363,7 +384,8 @@ export function prepareRigFloor(
         // Fallback for non-single-axis ball swing coordinates.
         const [level, quarter, back] = [0, 90, 180].map((angle): number => {
           values[coordinate] = angle;
-          place(values, lifts);
+          placed = Math.min(placed, link - 1);
+          placeTo(carried);
           return heightAfter(index);
         }) as [number, number, number];
         middle = (level + back) / 2;
@@ -382,8 +404,9 @@ export function prepareRigFloor(
         const stopped: number = asked - away + (away < 0 ? -half : half);
         values[coordinate] = Math.min(most, Math.max(least, stopped));
       }
-      place(values, lifts);
+      placed = Math.min(placed, link - 1);
     });
+    placeTo(last);
     skin(points);
     let rise: number = 0;
     points.forEach(({ share, limit }, index): void => {
@@ -435,8 +458,16 @@ export function prepareRigFloor(
     };
   }
 
-  /** Whether a point that the chain carries passes the ceiling deeper than it does from rest. */
-  function passes(world: ArrayLike<number>): boolean {
+  /**
+   * Prepare the room under the ceiling, which stands still while the chain is laid.
+   *
+   * @returns The least room of a point that the chain carries, below 0 where one passes the ceiling
+   *   deeper than it does from rest.
+   */
+  function prepareRoom(
+    ceiling: (places: ArrayLike<number>, at: number) => number,
+    world: ArrayLike<number>,
+  ): () => number {
     const now = seatOf(world);
     const back: IAutoMovieQuaternion = inverse(seatAtRest.turn);
     const turn: IAutoMovieQuaternion = multiply(back, now.turn);
@@ -452,21 +483,24 @@ export function prepareRigFloor(
       ceilingPoint[0] = x;
       ceilingPoint[1] = y;
       ceilingPoint[2] = z;
-      return over!(ceilingPoint, 0);
+      return ceiling(ceilingPoint, 0);
     };
-    return points.some(({ share }, index): boolean => {
-      if (share < HELD) return false;
-      const gap: number = clear(places, index);
-      return gap < 0 && gap < clear(resting, index);
-    });
+    const held = points.flatMap(({ share }, index) => share < HELD
+      ? []
+      : [{ index, limit: Math.min(0, clear(resting, index)) }]);
+    return () =>
+      held.reduce(
+        (least, { index, limit }) => Math.min(least, clear(places, index) - limit),
+        Infinity,
+      );
   }
 }
 
 /** Steps back from the full pose, each 1/16 of the way, that look for an opening. */
 const STEPS: number = 16;
 
-/** Halvings of the last step. They leave 1/4,096 of the way. */
-const HALVINGS: number = 8;
+/** Share of the way to which the halt is told. */
+const WIDTH: number = 1 / 4_096;
 
 /** Least share of the links of the chain in a point that the ceiling stops. */
 const HELD: number = 0.5;
