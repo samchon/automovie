@@ -8,6 +8,7 @@ import type {
   IAutoMovieStaging,
 } from "@automovie/interface";
 
+import type { IBindCache } from "./IBindCache";
 import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
@@ -25,6 +26,7 @@ export function projectShot(
   context: IAutoMovieCompilerQueryContext,
   selection: IAutoMovieCompilerSelection<"shot">,
   mode: "full" | "clock" = "full",
+  cache?: IBindCache,
 ): IAutoMovieResult<IBinding.IProjected, IAutoMovieCompilerRegistry.IRelative<"edit">, IBinding.IProjected | null> {
   const clockOnly: boolean = mode === "clock";
   type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;
@@ -101,14 +103,38 @@ export function projectShot(
     scene,
     stage,
     missing,
+    staging,
+    cache,
   );
   errors.push(...earlier.errors);
+  const stagingKey: string | undefined =
+    cache === undefined
+      ? undefined
+      : `${mode}\0${JSON.stringify(eachOwner(staging))}\0${
+          environment === null ? "" : JSON.stringify(eachOwner(environment))
+        }`;
+  let projectedStaging: Pick<IBinding.IProjected, "staging" | "models"> | undefined =
+    stagingKey === undefined ? undefined : cache?.stagings.get(stagingKey);
+  if (projectedStaging === undefined) {
+    projectedStaging = projectStaging(
+      context,
+      staging,
+      source,
+      environment,
+      clockOnly,
+    );
+    if (stagingKey !== undefined) cache?.stagings.set(stagingKey, projectedStaging);
+  }
   const value: IBinding.IProjected = {
     selection,
     scene,
     sceneName: clockOnly ? null : stage.field("name")!.value,
-    ...projectStaging(context, staging, source, environment, clockOnly),
-    before: earlier.before,
+    staging: projectedStaging.staging,
+    models: projectedStaging.models,
+    chain: earlier.chain,
+    get before(): IBinding["before"] {
+      return earlier.before;
+    },
     environment,
     shot: {
       type: "shot",

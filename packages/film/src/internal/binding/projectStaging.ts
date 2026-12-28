@@ -11,14 +11,14 @@ import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
 
 /** Structural non-model declaration kinds that carry no body picture. */
-const STRUCTURAL: Readonly<Record<string, true>> = {
-  rig: true,
-  environment: true,
-  staging: true,
-  scene: true,
-  shot: true,
-  sequence: true,
-};
+const STRUCTURAL: ReadonlySet<string> = new Set([
+  "rig",
+  "environment",
+  "staging",
+  "scene",
+  "shot",
+  "sequence",
+]);
 
 /**
  * Read the bodies of a staging as the subjects of a shot.
@@ -78,6 +78,6 @@ function isDrawn(
   return (
     rig.type === "reference" &&
     rig.target !== undefined &&
-    !(rig.target in STRUCTURAL)
+    !STRUCTURAL.has(rig.target)
   );
 }

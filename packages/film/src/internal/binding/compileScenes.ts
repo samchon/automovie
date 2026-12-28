@@ -31,14 +31,19 @@ const EMPTY_REPORT: IAutoMovieStagingReport = {
  */
 export function compileScenes(
   request: Pick<IAutoMovieCompilerRequest, "staging">,
-  shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before"> | null)[],
+  shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before" | "chain"> | null)[],
   modes?: readonly ("full" | "clock")[],
 ): readonly (ICompiledScene | null)[] {
   // Record which full scene-chain paths require an eager staging report.
+  const fullNodes: Set<IBinding.IEarlierNode> = new Set();
   const fullPaths: Set<string> = new Set();
   for (let s: number = 0; s < shots.length; ++s) {
     const shot = shots[s];
     if (!shot || (modes?.[s] ?? "full") !== "full") continue;
+    if (shot.chain !== undefined) {
+      fullNodes.add(shot.chain);
+      continue;
+    }
     let chainKey: string = "";
     for (let i: number = shot.before.length - 1; i >= 0; --i)
       chainKey = `${chainKey}\0${JSON.stringify(eachOwner(shot.before[i]!.scene))}`;
@@ -47,8 +52,33 @@ export function compileScenes(
   }
   // The scenes that went before decide how a scene begins, so its place in the tree is known by the whole row.
   const first: Map<string, INode> = new Map();
+  const compiledByNode: Map<IBinding.IEarlierNode, INode> = new Map();
+  function compileLinked(node: IBinding.IEarlierNode): INode {
+    const hit: INode | undefined = compiledByNode.get(node);
+    if (hit !== undefined) return hit;
+    const earlier: INode | null =
+      node.earlier === null ? null : compileLinked(node.earlier);
+    const known: Map<string, INode> = earlier ? earlier.later : first;
+    let compiled: INode | undefined = known.get(node.key);
+    if (!compiled) {
+      compiled = {
+        ...compileScene(
+          request,
+          node.staging,
+          earlier,
+          node.at,
+          fullNodes.has(node),
+        ),
+        later: new Map(),
+      };
+      known.set(node.key, compiled);
+    }
+    compiledByNode.set(node, compiled);
+    return compiled;
+  }
   return shots.map((shot): ICompiledScene | null => {
     if (!shot) return null;
+    if (shot.chain !== undefined) return compileLinked(shot.chain);
     const row: readonly Pick<IBinding.IEarlier, "scene" | "staging">[] = [
       { scene: shot.scene, staging: shot.staging.selection },
       ...shot.before,

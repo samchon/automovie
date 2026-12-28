@@ -21,6 +21,8 @@ export interface IBinding {
   readonly staging: IBinding.IPlayed;
   /** The scenes that went before, the one right before it first. Empty where nothing went before. */
   readonly before: readonly IBinding.IEarlier[];
+  /** Linked continuation prefix node rooted at this shot's own scene. */
+  readonly chain?: IBinding.IEarlierNode;
   readonly environment: IAutoMovieCompilerSelection<"environment"> | null;
   /** Every body of the staging that has a picture. */
   readonly models: readonly {
@@ -44,6 +46,16 @@ export namespace IBinding {
     readonly staging: IAutoMovieCompilerSelection<"staging">;
     /** The moment of this scene at which the later one begins. */
     readonly at: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotBound>;
+  }
+
+  /** Shared linked continuation prefix node for one scene in a bound edit. */
+  export interface IEarlierNode {
+    readonly key: string;
+    readonly scene: IAutoMovieCompilerSelection<"scene">;
+    readonly staging: IAutoMovieCompilerSelection<"staging">;
+    /** Moment of `earlier` at which this scene begins, when `earlier` is non-null. */
+    readonly at?: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotBound>;
+    readonly earlier: IEarlierNode | null;
   }
 
   /** What film reads of a staging beside its compilation. */

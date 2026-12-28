@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
+import type { IBinding } from "./IBinding";
 import { bindEdit } from "./bindEdit";
 
 interface IMember {
@@ -408,5 +409,281 @@ describe("bindEdit", (): void => {
     assert.equal(unreachedMotions, 1);
     assert.equal(unreachedReports, 1);
     assert.ok(unreachedRes.errors.some((e) => e.reason.includes("blocked")));
+  });
+
+  test("usable partial sequence projection binds edit alongside admission findings instead of leaking raw sequence", (): void => {
+    const { request } = sceneInputs(1, 1);
+    const wrapped = {
+      ...request,
+      run: (site: { readonly selection?: { readonly target?: string } }, read: (ctx: unknown) => unknown) => {
+        const res = request.run(site as Parameters<IAutoMovieCompilerRequest["run"]>[0], read as Parameters<IAutoMovieCompilerRequest["run"]>[1]);
+        if (site.selection?.target === "sequence" && res.success) {
+          return {
+            success: false,
+            value: res.value,
+            errors: [{
+              domain: "compiler",
+              producer: "compiler.stage",
+              kind: "edit",
+              severity: "error",
+              path: "$input.entries[1].id",
+              segments: ["entries", 1, "id"],
+              sources: [],
+              iterations: [],
+              value: "shot0.0",
+              expected: "A unique entry id",
+              reason: "Repeated entry id in inline sequence.",
+              fix: "Give each entry a distinct id.",
+            }],
+          };
+        }
+        return res;
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const bound = bindEdit(wrapped, "film", { mode: "clock" });
+    assert.ok(!bound.success && bound.value !== null);
+    assert.equal(bound.value.edit.display.entries.length, 1);
+    assert.ok(bound.errors.some((e) => e.reason.includes("Repeated entry id")));
+  });
+
+  test("continuation chain visits each predecessor once across N chained scenes (#7883)", (): void => {
+    for (const count of [8, 16]) {
+      let continuesReads: number = 0;
+      const members: IMember[] = [];
+      const entries: object[] = [];
+      const motions: IAutoMovieStagedMotion[] = [];
+      for (let scene: number = 0; scene < count; ++scene) {
+        motions.push({ interval: { start: 0, end: 5 }, instants: [], events: [], bodies: [] } as unknown as IAutoMovieStagedMotion);
+        members.push(
+          { type: "staging", id: act(scene), bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } } as IMember,
+          {
+            type: "scene",
+            id: `scene${scene}`,
+            name: null,
+            staging: reference("staging", act(scene)),
+            environment: null,
+            continues: scene === 0
+              ? undefined
+              : { scene: reference("scene", `scene${scene - 1}`), at: { type: "second", seconds: 1 } },
+          } as IMember,
+          {
+            type: "shot",
+            id: `shot${scene}.0`,
+            name: null,
+            scene: reference("scene", `scene${scene}`),
+            subjects: [],
+            source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } },
+            solve: { type: "continuous" },
+            clearance: { type: "refuse", radius: 0.1 },
+          } as IMember,
+        );
+        entries.push({
+          type: "play",
+          id: `play-${scene}`,
+          shot: reference("shot", `shot${scene}.0`),
+          trim: { type: "seconds", start: 0, duration: 2 },
+          playbackRate: 1,
+          transition: null,
+        });
+      }
+      members.push({ type: "sequence", id: "film", name: null, rate: { numerator: 24, denominator: 1 }, entries } as IMember);
+      const asked: IAutoMovieCompilerStaging.IRequest[] = [];
+      const context = {
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length ? undefined : members.find((item) => item.type === target && item.id === id);
+          return found && {
+            field: (name: string) => {
+              if (target === "scene" && name === "continues") ++continuesReads;
+              return { value: (found as unknown as Record<string, unknown>)[name] };
+            },
+          };
+        },
+      };
+      const request = {
+        run: (_site: unknown, read: (ctx: unknown) => unknown) => read(context),
+        staging: {
+          compile(input: IAutoMovieCompilerStaging.IRequest) {
+            asked.push(input);
+            const { id } = input.staging as IMember;
+            const motion = motions.find((_, scene) => act(scene) === id);
+            return { success: true, value: { motion, report: { statements: [] } } };
+          },
+        },
+      } as unknown as IAutoMovieCompilerRequest;
+
+      const bound = bindEdit(request, "film", { mode: "full" });
+      assert.ok(bound.success);
+      assert.equal(bound.value.bindings.size, count);
+      // Exactly N continues reads (8/16 instead of 36/136) and N staging starts.
+      assert.equal(continuesReads, count);
+      assert.equal(asked.length, count);
+      // Count unique linked predecessor nodes created across the chain: exactly N - 1 links.
+      const seenLinks: Set<IBinding.IEarlierNode> = new Set();
+      for (const entry of bound.value.bindings.values()) {
+        for (
+          let cur: IBinding.IEarlierNode | null | undefined = entry.chain;
+          cur && cur.earlier !== null;
+          cur = cur.earlier
+        )
+          seenLinks.add(cur);
+      }
+      assert.equal(seenLinks.size, count - 1);
+      // Verify chain integrity: every scene continues from the prior scene's exact motion at 1 s.
+      assert.equal(asked[0]!.continues, undefined);
+      for (let i: number = 1; i < count; ++i) {
+        assert.equal(asked[i]!.continues!.motion, motions[i - 1]);
+        assert.equal(asked[i]!.continues!.second, 1);
+      }
+    }
+
+    // Ring & missing-predecessor controls still emit exact per-shot findings and read continues once per scene.
+    let ringReads: number = 0;
+    const ringMembers: IMember[] = [
+      { type: "staging", id: "st0", bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } } as IMember,
+      { type: "scene", id: "a", name: null, staging: reference("staging", "st0"), environment: null, continues: { scene: reference("scene", "b"), at: { type: "second", seconds: 1 } } } as IMember,
+      { type: "scene", id: "b", name: null, staging: reference("staging", "st0"), environment: null, continues: { scene: reference("scene", "a"), at: { type: "second", seconds: 1 } } } as IMember,
+      { type: "shot", id: "sa", name: null, scene: reference("scene", "a"), subjects: [], source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } }, solve: { type: "continuous" }, clearance: { type: "refuse", radius: 0.1 } } as IMember,
+      { type: "shot", id: "sb", name: null, scene: reference("scene", "b"), subjects: [], source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } }, solve: { type: "continuous" }, clearance: { type: "refuse", radius: 0.1 } } as IMember,
+      { type: "sequence", id: "ring", name: null, rate: { numerator: 24, denominator: 1 }, entries: [
+        { type: "play", id: "pa", shot: reference("shot", "sa"), trim: null, playbackRate: 1, transition: null },
+        { type: "play", id: "pb", shot: reference("shot", "sb"), trim: null, playbackRate: 1, transition: null },
+      ] } as IMember,
+    ];
+    const ringReq = {
+      run: (_site: unknown, read: (ctx: unknown) => unknown) => read({
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length ? undefined : ringMembers.find((m) => m.type === target && m.id === id);
+          return found && {
+            field: (name: string) => {
+              if (target === "scene" && name === "continues") ++ringReads;
+              return { value: (found as unknown as Record<string, unknown>)[name] };
+            },
+          };
+        },
+      }),
+      staging: {
+        compile() {
+          return { success: true, value: { motion: { interval: { start: 0, end: 2 }, instants: [], events: [], bodies: [] }, report: { statements: [] } } };
+        },
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const ringRes = bindEdit(ringReq, "ring", { mode: "full" });
+    assert.ok(!ringRes.success && ringRes.value !== null);
+    assert.equal(ringReads, 2);
+    assert.deepEqual(ringRes.errors.map((e) => [e.segments, e.value]), [
+      [["entries", 0, "shot", "scene", "continues", "scene", "continues", "scene"], "a"],
+      [["entries", 1, "shot", "scene", "continues", "scene", "continues", "scene"], "b"],
+    ]);
+  });
+
+  test("shares projected staging bodies once per resolved staging and environment across N shots (#8753)", (): void => {
+    for (const count of [8, 16]) {
+      let bodyRowVisits: number = 0;
+      let playLookups: number = 0;
+      const bodies = Array.from({ length: count }, (_, i) => {
+        const row = { id: `body-${i}`, rig: reference("model", `model-${i}`), replaces: null };
+        return new Proxy(row, {
+          get(target, prop, receiver) {
+            if (prop === "id") ++bodyRowVisits;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+      });
+      const members: IMember[] = [
+        { type: "environment", id: "env-a" },
+        { type: "environment", id: "env-b" },
+        { type: "staging", id: "st-shared", bodies, tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } } as IMember,
+        { type: "scene", id: "sc-a", name: null, staging: reference("staging", "st-shared"), environment: reference("environment", "env-a") } as IMember,
+        { type: "scene", id: "sc-b", name: null, staging: reference("staging", "st-shared"), environment: reference("environment", "env-b") } as IMember,
+      ];
+      const entries: object[] = [];
+      for (let i: number = 0; i < count; ++i) {
+        members.push({
+          type: "shot",
+          id: `shot-${i}`,
+          name: null,
+          scene: reference("scene", "sc-a"),
+          subjects: [],
+          source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } },
+          solve: { type: "continuous" },
+          clearance: { type: "refuse", radius: 0.1 },
+          lens: { focalLength: 35 + i, sensorWidth: 36 },
+        } as IMember);
+        entries.push({
+          type: "play",
+          id: `play-${i}`,
+          shot: reference("shot", `shot-${i}`),
+          trim: { type: "seconds", start: 0, duration: 2 },
+          playbackRate: 1,
+          transition: null,
+        });
+      }
+      members.push({ type: "sequence", id: "seq-shared", name: null, rate: { numerator: 24, denominator: 1 }, entries } as IMember);
+      members.push({
+        type: "sequence",
+        id: "seq-two-envs",
+        name: null,
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "p0", shot: reference("shot", "shot-0"), trim: null, playbackRate: 1, transition: null },
+          { type: "play", id: "p1", shot: reference("shot", "shot-b"), trim: null, playbackRate: 1, transition: null },
+        ],
+      } as IMember);
+      members.push({
+        type: "shot",
+        id: "shot-b",
+        name: null,
+        scene: reference("scene", "sc-b"),
+        subjects: [],
+        source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } },
+        solve: { type: "continuous" },
+        clearance: { type: "refuse", radius: 0.1 },
+      } as IMember);
+
+      let compiles: number = 0;
+      const request = {
+        run: (_site: unknown, read: (ctx: unknown) => unknown) => read({
+          index: () => [],
+          member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+            const found = scope.length ? undefined : members.find((m) => m.type === target && m.id === id);
+            if (target === "shot" && found !== undefined) ++playLookups;
+            return found && { field: (name: string) => ({ value: (found as unknown as Record<string, unknown>)[name] }) };
+          },
+        }),
+        staging: {
+          compile() {
+            ++compiles;
+            return { success: true, value: { motion: { interval: { start: 0, end: 2 }, instants: [], events: [], bodies: [] }, report: { statements: [] } } };
+          },
+        },
+      } as unknown as IAutoMovieCompilerRequest;
+
+      const full = bindEdit(request, "seq-shared", { mode: "full" });
+      assert.ok(full.success);
+      assert.equal(full.value.bindings.size, count);
+      assert.equal(compiles, 1);
+      assert.equal(playLookups, count);
+      // Exactly N body row visits (8/16 instead of 64/256) in full mode, while per-shot lens stays distinct!
+      assert.equal(bodyRowVisits, count);
+      for (let i: number = 0; i < count; ++i) {
+        const boundEntry: IBinding = full.value.bindings.get(`play-${i}`)!;
+        assert.equal(boundEntry.models.length, count);
+        assert.equal(boundEntry.shot.lens.focalLength, 35 + i);
+      }
+
+      // Clock mode visits zero body rows.
+      bodyRowVisits = 0;
+      const clock = bindEdit(request, "seq-shared", { mode: "clock" });
+      assert.ok(clock.success);
+      assert.equal(bodyRowVisits, 0);
+
+      // Different environments produce two separate projections (2 * N body row visits).
+      bodyRowVisits = 0;
+      const twoEnvs = bindEdit(request, "seq-two-envs", { mode: "full" });
+      assert.ok(twoEnvs.success);
+      assert.equal(bodyRowVisits, 2 * count);
+    }
   });
 });

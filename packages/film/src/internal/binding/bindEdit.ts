@@ -17,6 +17,7 @@ import { refuse } from "../diagnostics/refuse";
 import type { IEdit } from "../edit-clock/IEdit";
 import type { ISourceRange } from "../edit-clock/ISourceRange";
 import { layoutEdit } from "../edit-clock/layoutEdit";
+import type { IBindCache } from "./IBindCache";
 import type { IBinding } from "./IBinding";
 import type { IBoundEdit } from "./IBoundEdit";
 import type { IFilmResult } from "./IFilmResult";
@@ -147,19 +148,25 @@ export function bindEdit(
         ...(profile ? { propagationProfile: profile } : {}),
         rate: member.field("rate")!.value, entries, ...(layers ? { layers } : {}) } };
     });
-  if (!projection.success) return projection;
-  const sequence: IBoundEdit["sequence"] | null = projection.value;
-  if (!sequence) return refuse("film.edit", "edit", ["sequence"], selection.id,
-    "An existing sequence", "The selected edit is absent.", "Choose a sequence in this scope.");
-  const found: IFindings = {
-    errors: [],
-    warnings: [...(projection.warnings ?? [])],
-  };
+  const found: IFindings = { errors: [], warnings: [] };
+  const sequence: IBoundEdit["sequence"] | null = gather(found, projection);
+  if (!sequence) {
+    if (!found.errors.length)
+      return refuse("film.edit", "edit", ["sequence"], selection.id,
+        "An existing sequence", "The selected edit is absent.", "Choose a sequence in this scope.");
+    return conclude<IBoundEdit | null>(null, found);
+  }
   const bindings: Map<string, IBinding> = new Map();
   const ranges: Map<string, ISourceRange | null> = new Map();
   const failures: Map<number, IAutoMovieResult.IFailure<null, IFilmFinding>> = new Map();
+  const cache: IBindCache = {
+    shots: new Map(),
+    stagings: new Map(),
+    sceneSteps: new Map(),
+    acyclicChains: new Map(),
+  };
   const reads: readonly ReturnType<typeof readShot>[] = selected.map(
-    ({ shot, mode }) => readShot(request, shot, mode),
+    ({ shot, mode }) => readShot(request, shot, mode, cache),
   );
   const scenes: ReturnType<typeof compileScenes> = compileScenes(
     request,
