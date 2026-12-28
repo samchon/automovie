@@ -8,6 +8,7 @@ import type { IAutoMoviePartPoseRequest } from "../part-model/IAutoMoviePartPose
 import type { IAutoMoviePartReader } from "../part-model/IAutoMoviePartReader";
 import type { IAutoMoviePartScene } from "../part-model/IAutoMoviePartScene";
 import type { IAutoMoviePartSpace } from "../part-model/IAutoMoviePartSpace";
+import type { IAutoMovieStagedMotion } from "../staging/compiled/IAutoMovieStagedMotion";
 
 /**
  * Compiler service managing registered part-model declarations, pose readers,
@@ -52,7 +53,7 @@ export interface IAutoMovieCompilerParts {
    */
   stage(
     input: IAutoMoviePartPerformance,
-  ): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null>;
+  ): IAutoMovieCompilerParts.PlayResult;
 
   /**
    * Compile and prepare a scene playback handle over a composed space, fixed or moving
@@ -62,7 +63,7 @@ export interface IAutoMovieCompilerParts {
    */
   scene(
     input: IAutoMoviePartScene,
-  ): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null>;
+  ): IAutoMovieCompilerParts.PlayResult;
 
   /**
    * Compute remaining passable polygons in wall-plane metres (`+X` across, `+Y` up)
@@ -91,4 +92,16 @@ export interface IAutoMovieCompilerParts {
   appearance(
     id: string,
   ): IAutoMovieResult<IAutoMovieModel, IAutoMovieError, IAutoMovieModel | null>;
+}
+export namespace IAutoMovieCompilerParts {
+  /** A prepared performance or the findings that prevented its admission. */
+  export type PlayResult =
+    | IAutoMovieResult.ISuccess<IAutoMoviePartPlay>
+    | IPlayFailure;
+
+  /** A failed stage or scene never supplies a live playback handle. */
+  export interface IPlayFailure extends IAutoMovieResult.IFailure<null> {
+    /** The motion already compiled for the report. Absent when compilation produced none. */
+    readonly motion?: IAutoMovieStagedMotion;
+  }
 }
