@@ -26,6 +26,46 @@ test("a level waist and chest chord shares the turn towards the notch over both 
   }
 });
 
+test("the trunk meets both sides of the waist tangentially and reads each slope once", () => {
+  const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const form: IHumanLimbForm = {
+    hip: { crotch: -3, seat: -2, highHip: -1, waist: 0, end: 2 },
+    stations: [
+      { ...station, place: -1 }, { ...station, place: 0, section: "waist", median: { behind: -120 } },
+      { ...station, place: 2, section: "chest" },
+      { ...station, place: 3, corner: "front" }, { ...station, place: 3.5, corner: "behind" },
+    ],
+    reach: { from: -1, root: -1, to: 5, tip: 4, depth: 0 }, swellings: {},
+  };
+  for (const count of [40, 80]) {
+    let reads = 0;
+    const skin: IHumanLimbSkin = {
+      middle: () => [0, 0],
+      radius: (place) => {
+        if (place > 0 && place < 1) ++reads;
+        return place <= 2 ? 120 : 60;
+      },
+    };
+    const drawn = guideHumanTrunk(skin, form, frame, 0, false);
+    for (const turn of [90, -90]) {
+      assert.equal(drawn.radius(-1, turn), 120);
+      assert.equal(drawn.radius(0, turn), 120);
+    }
+    assert.equal(reads, 0);
+    for (let i = 1; i < count; ++i) for (const turn of [90, -90]) drawn.radius(-i / count, turn);
+    assert.equal(reads, 4);
+    for (const turn of [90, -90]) {
+      const delta = 1e-4;
+      const below = (120 - drawn.radius(-delta, turn)) / delta;
+      const above = (drawn.radius(delta, turn) - 120) / delta;
+      assert.ok(Math.abs(below - above) < 0.01, `${turn}: ${below} to ${above}`);
+      assert.ok(Math.abs(drawn.radius(-1 + delta, turn) - 120) < 1e-6);
+      assert.equal(drawn.radius(-0.5, 0), 120);
+    }
+  }
+});
+
 test("a projecting abdomen crosses the parabolic limit without a jump or a lost chest landmark", () => {
   const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
   const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };

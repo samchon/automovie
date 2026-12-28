@@ -76,8 +76,21 @@ export function guideHumanTrunk(
           );
     let last: number | undefined;
     let lift: number = 0;
+    let slope: number | undefined;
     const offset = (place: number): number => {
       if (place === corner || place === tip) return 0;
+      if (place < waist) {
+        if (!lower || !hip || from > hip.highHip || place <= hip.highHip || knots[0] !== waist) return 0;
+        // The guide meets the fitted waist in position. Carry its change
+        // in slope into the unmeasured span below, leaving the high hip
+        // and both of its tangents alone. Only this span needs the slope.
+        if (slope === undefined) {
+          const step = Math.min(0.001, (corner - waist) / 4);
+          slope = (4 * offset(waist + step) - offset(waist + 2 * step)) / (2 * step);
+        }
+        const share = (place - hip.highHip) / (waist - hip.highHip);
+        return (place - waist) * slope * share * share;
+      }
       const { origin, front, along } = frame(place);
       if (place > corner) {
         const across: number = V.dot(line, along);
