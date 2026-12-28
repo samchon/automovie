@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightCase } from "./IFlightCase";
 import { solveInertia } from "./solveInertia";
@@ -9,8 +10,8 @@ export function pushBody(
   { body, mass, outside }: Pick<IFlightCase, "body" | "mass" | "outside">,
   state: Float64Array,
   second: number,
+  pushes: readonly AutoMoviePhysicsInfluencePreparing.IPush[] = outside?.pushes.filter((push) => push.second === second) ?? [],
 ): Float64Array {
-  const pushes = outside?.pushes.filter((push) => push.second === second) ?? [];
   if (pushes.length === 0) return state;
   const root: Float64Array = writeRoot(body, second, state, 1);
   const shape: Float64Array = new Float64Array(15);

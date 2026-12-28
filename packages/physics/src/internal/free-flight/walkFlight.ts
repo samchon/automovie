@@ -15,6 +15,7 @@ import { bounceBall } from "./bounceBall";
 import { findMeeting } from "./findMeeting";
 import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
+import { prepareFlightEvents } from "./prepareFlightEvents";
 import { pushBody } from "./pushBody";
 import { readGap } from "./readGap";
 import { readPassing } from "./readPassing";
@@ -58,6 +59,8 @@ export function walkFlight(
   const still: number = distance / (end - start);
   /** The case with the influences that still act. */
   let current: IFlightCase = given;
+  let events = prepareFlightEvents(given.outside);
+  const patches = new Map<number, (press: number) => number>();
   let state: Float64Array = begin;
   let now: number = start;
   let support: number = -1;
@@ -210,10 +213,7 @@ export function walkFlight(
       break;
     }
     const { outside } = current;
-    const room: number = Math.min(
-      end,
-      outside?.jumps.find((jump) => jump > now) ?? end,
-    );
+    const room: number = events?.until(now, end) ?? end;
     let way: IFlightWay;
     let kind: AutoMoviePhysicsFlight.IStretch["kind"] = "flies";
     if (ride >= 0) {
@@ -222,7 +222,7 @@ export function walkFlight(
     } else if (support >= 0) {
       need("mass");
       need("inertia");
-      const roll = rollBall(current, support, state, now, room, still);
+      const roll = rollBall(current, support, state, now, room, still, patches);
       if (!roll) {
         // It leaves the surface.
         held.set(support, 0);
@@ -246,7 +246,7 @@ export function walkFlight(
         continue;
       }
       way = slowed;
-    } else way = stepFreely(current, state, now, end);
+    } else way = stepFreely(current, state, now, room);
 
     // The step ends where a tie gives way, where the body leaves what it passes, or at a touch.
     const path: IFlightWay = way;
@@ -376,7 +376,7 @@ export function walkFlight(
       const own: Float64Array = new Float64Array(STATE);
       way.read(last, own);
       now = last;
-      state = ride < 0 && now < end ? pushBody(current, own, now) : own;
+      state = ride < 0 && now < end && events ? pushBody(current, own, now, events.pushes(now)) : own;
     }
     if (now < end)
       for (const solid of [...held.keys()])
@@ -386,6 +386,7 @@ export function walkFlight(
     if (gives !== null) {
       parted.push({ second: now, statement: gives });
       current = { ...current, outside: current.outside!.release(gives) };
+      events = prepareFlightEvents(current.outside);
       continue;
     }
     if (left >= 0) {

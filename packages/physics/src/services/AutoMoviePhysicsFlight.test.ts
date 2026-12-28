@@ -8,6 +8,7 @@ import type { IAutoMovieQuaternion, IAutoMovieRigFlow, IAutoMovieRigSolid, IAuto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { fallFreely } from "../internal/free-flight/fallFreely";
 import { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 
@@ -74,6 +75,43 @@ describe("A free body", (): void => {
   });
   const open = (place: IAutoMovieVector3 = vector(0, 1)): AutoMoviePhysicsFlight.IState => ({ place, attitude: still, velocity: null, turning: zero });
   const closed = (place: IAutoMovieVector3, velocity: IAutoMovieVector3, turning: IAutoMovieVector3 = zero): AutoMoviePhysicsFlight.IState => ({ place, attitude: still, velocity, turning });
+
+  test("a flight walks jumps once and applies simultaneous pushes in law order", (): void => {
+    for (const count of [16, 32]) {
+      let visits: number = 0;
+      const times = Array.from({ length: count }, (_, i) => (i + 1) / 256);
+      const jumps = new Proxy(times, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key);
+        },
+      });
+      const order: number[] = [];
+      const outside: AutoMoviePhysicsInfluencePreparing.IReader = {
+        even: true, jumps, limits: [], release: () => outside, read: (_second, _state, out) => { out.fill(0); },
+        pushes: [1, 0, 1].map((slot, statement) => ({
+          statement,
+          get second() {
+            ++visits;
+            return times[slot];
+          },
+          read: (_root, out) => {
+            order.push(statement);
+            out.set([1, 0, 0, 0, 0, 0]);
+          },
+        })),
+      };
+      const ways = fallFreely({
+        mass: 1, gravity: zero, outside, body: {
+          firm: true, stands: () => true,
+          read: (_second, out) => out.set([0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0]),
+        },
+      }, Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0), 0, count / 256);
+      assert.deepEqual(ways.map(({ end }) => end), times);
+      assert.deepEqual(order, [1, 0, 2]);
+      assert.ok(visits <= 2 * count + 3, String(visits));
+    }
+  });
 
   test("a place at a second fixes the begin", (): void => {
     const { start } = fly({ interval: { start: 0, end: 1 }, wishes: [{ type: "place", statement: 3, second: 1, at: line("place", [4, 1, 0], [0, 0, 0]) }] });

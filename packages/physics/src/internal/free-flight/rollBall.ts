@@ -52,6 +52,7 @@ export function rollBall(
   start: number,
   end: number,
   still: number,
+  patches: Map<number, (press: number) => number>,
 ): IRoll | null {
   const { body, mass, solids, outside, near } = given;
   const other: AutoMoviePhysicsFlight.ISolid = solids[solid];
@@ -79,7 +80,9 @@ export function rollBall(
     );
     if (level) return level;
   }
-  const wide: (press: number) => number = preparePatch(response, radius);
+  const cached = patches.get(solid);
+  const wide = cached ?? preparePatch(response, radius);
+  if (!cached) patches.set(solid, wide);
   const frame: Float64Array = new Float64Array(FRAME);
 
   /** Speed of the lowest point against the solid, and that of the solid there. */

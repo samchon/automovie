@@ -92,6 +92,27 @@ function makePlate(
 }
 
 describe("free-flight optimization guards (R11, W29, W48)", (): void => {
+  test("a grazing ball meets a thin edge at the first root for each sampling phase", (): void => {
+    for (const radius of [0.1, 0.2])
+      for (const phase of [0.4, 0.5, 0.6]) {
+        const edge = radius / 1000;
+        const start = { x: -phase * radius - edge, y: 0.95 * radius + edge, z: 0 };
+        const end = 2 * radius;
+        const given = prepareFlightCase(createFindingReport("edge"), {
+          body: makeBall(radius, 1), gravity: ZERO,
+          tolerance: { distance: radius / 10000, angle: 0.1, time: 0.001 },
+          outside: null, solids: [makePlate(ZERO, { x: edge, y: edge, z: 1 })],
+        }, 0, end);
+        const way = prepareArc({
+          state: Float64Array.of(start.x, start.y, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0),
+          start: 0, end, pull: [0, 0, 0], twist: [0, 0, 0],
+        });
+        const hit = findMeeting(given, way, 0, 0, end, null, false);
+        const expected = radius * (phase - Math.sqrt(1 - 0.95 * 0.95));
+        assert.ok(hit && Math.abs(hit.second - expected) < 1e-6, JSON.stringify({ radius, phase, hit }));
+      }
+  });
+
   test("findMeeting uses Illinois secant to hit the analytic touch in far fewer reads than bisection (R11)", (): void => {
     const props: AutoMoviePhysicsFlight.IProps = {
       body: makeBall(0.1, 1),

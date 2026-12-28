@@ -15,9 +15,9 @@ import { writeRoot } from "./writeRoot";
 /**
  * Find the first touch of a body with a solid on its way, or where it comes out of it.
  *
- * Each step is as long as the gap lets both sides move without a touch, and at least as long as the body is
- * thick. So nothing is passed over, and a solid far away costs one step. The second of the touch is then
- * found by halving, up to the error of a distance.
+ * Propose a step by the gap and body thickness. A grazing overlap can be
+ * shorter than that step. Reject the interval only if its two endpoint gaps
+ * and the speed bound exclude a penetration deeper than the slack.
  *
  * @param way Movement of the centre of mass.
  * @param held Gap that both had when they began within each other, else `null`. They touch then only once
@@ -101,10 +101,17 @@ export function findMeeting(
   for (;;) {
     if (!parted && last.gap > near) [parted, floor] = [true, 0];
     if (last.second >= to) return null;
-    const step: number = Math.max(room(last), thick) / passes(last);
-    const next: IFlightTouch = sample(
-      Math.min(to, last.second + (stands ? step : Math.min(step, PICTURE))),
-    );
+    const speed = passes(last);
+    const step = Math.max(room(last), thick) / speed;
+    let next = sample(Math.min(to, last.second + (stands ? step : Math.min(step, PICTURE))));
+    // The distance is Lipschitz in the relative travel. A missed negative
+    // minimum between two positive samples is no deeper than (travel-a-b)/2.
+    while (room(next) > 0 && (next.second - last.second) * speed >
+      room(last) + room(next) + 2 * distance) {
+      const middle = last.second + (next.second - last.second) / 2;
+      if (middle <= last.second || middle >= next.second) break;
+      next = sample(middle);
+    }
     if (room(next) > 0) {
       last = next;
       continue;

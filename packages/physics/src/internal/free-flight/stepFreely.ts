@@ -20,12 +20,9 @@ export function stepFreely(
     Partial<Pick<IFlightCase, "report">>,
   state: Float64Array,
   start: number,
-  end: number,
+  room: number,
 ): IFlightWay {
   const { outside, sway, report } = given;
-  const room: number = outside
-    ? Math.min(end, outside.jumps.find((jump) => jump > start) ?? end)
-    : end;
   const { length, pull, twist, stiffError } = readPull(
     given,
     state,
