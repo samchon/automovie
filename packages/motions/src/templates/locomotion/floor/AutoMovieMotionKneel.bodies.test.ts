@@ -9,11 +9,36 @@ import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
 
 useStageCompiler();
 
 describe("Crouching and kneeling of a person", (): void => {
+  test.each([0.9, 0.3 + 0.6])("both heels and toe pads ride the lifting deck throughout a half crouch ending at %s", (stop) => {
+    const played = playActs({
+      seconds: 1.2, bodies: [GROUND, placeAthlete("rider", "f-average", "floor")],
+      statements: [
+        AutoMovieMotionTravel.go({
+          id: "lift", body: "ground", frame: onPart("ground"), from: STAGE_START, faces: "keyed", lasts: null,
+          marks: [{ at: 0 }, { at: 0.3 }, { at: stop, y: 0.025 }, { at: 1.2, y: 0.025 }],
+        }),
+        AutoMovieMotionKneel.crouch({
+          id: "dip", from: STAGE_START, body: "rider", ground: onPart("ground", "top"), low: "half", braced: false,
+          seconds: { lowers: 0.6, holds: 0.3, rises: null },
+        }),
+      ],
+    });
+    assertNear(played.frame("ground", "top", 0.9).position.y, 0.025, "deck rises");
+    for (const site of ["leftHeel", "rightHeel", "leftToePads", "rightToePads"]) {
+      const start = played.frame("rider", site, 0).position;
+      for (const t of [0.3, 0.6, 0.9, 1.1]) {
+        const y = played.frame("ground", "top", t).position.y;
+        assertNear(distanceOf(played.frame("rider", site, t).position, { ...start, y }), 0, site, 0.001);
+      }
+    }
+  });
+
   test("a crouch ends low or rises again, and brings the palms to the thighs where it is braced", (): void => {
     const body = placeAthlete("a", "f-average", "floor");
     const stayDown = playActs({

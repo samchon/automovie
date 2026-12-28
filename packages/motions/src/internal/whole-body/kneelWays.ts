@@ -64,6 +64,19 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
     { low, braced = true, seconds: { lowers, holds, rises } }: kneelWays.ICrouch,
   ): kneelWays.IWay => {
     const { flat, knee, leans } = LOWS[low];
+    // Keep the footprint in the support frame as the deck moves. A heel
+    // that comes back down returns to the same mark as at the stand.
+    const mark = { type: "kept", at: stood } as const;
+    const onDeck = (
+      side: AutoMovieBodySide,
+      part: "Heel" | "ToePads",
+      to: string | null = null,
+      from: string = "begin",
+      sets: string | null = null,
+    ): IContact => ({
+      a: ground, b: onPart(body, side + part), from, to, sets,
+      hold: { ...foothold.HOLDS[part], x: mark, z: mark },
+    });
     const down: IPose = {
       hips: null,
       leans,
@@ -74,10 +87,9 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
     return {
       positions: [{ ...down, name: "lowest", arrives: lowers }, ...(holds === 0 ? [] : [{ ...down, name: "kept", arrives: holds }]), ...(rises === null ? [] : [{ name: "stood", arrives: rises, hips: {}, arms: HANGING }])],
       contacts: SIDES.flatMap((side): readonly IContact[] => [
-        footing(`${side}ToePads`, {}, { from: "begin", to: null, sets: null }),
-        ...(flat ? [footing(`${side}Heel`, {}, { from: "begin", to: null, sets: null })] : [
-          footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), ...(rises === null ? [] : [footing(`${side}Heel`, {}, { from: "stood", to: null, sets: holds === 0 ? "lowest" : "kept" })]),
-        ]),
+        onDeck(side, "ToePads"),
+        onDeck(side, "Heel", flat ? null : "still"),
+        ...(flat || rises === null ? [] : [onDeck(side, "Heel", null, "stood", holds === 0 ? "lowest" : "kept")]),
       ]),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
     };

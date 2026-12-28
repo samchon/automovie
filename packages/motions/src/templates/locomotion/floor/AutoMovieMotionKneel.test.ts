@@ -15,6 +15,23 @@ const WHO = { from: STAGE_START, body: "a", ground: onPart("ground", "top") } as
 const TOES = ["leftToePads", "rightToePads"];
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
+test.each(["half", "deep"] as const)("a %s crouch holds every support in the declared deck frame, including the returning heels", (low) => {
+  const ground = onPart("lift", "deck");
+  const { way } = readSupports(AutoMovieMotionKneel.crouch({
+    ...WHO, ground, id: "dips", low, seconds: { lowers: 0.6, holds: 0.3, rises: 0.7 },
+  }), "a");
+  const feet = way.statements.filter((one) => one.type === "relation" && one.b.type === "offset" &&
+    one.b.from.type === "body" && FEET.includes(one.b.from.frame ?? ""));
+  assert.equal(feet.length, low === "half" ? 4 : 6);
+  for (const contact of feet) {
+    assert.ok(contact.type === "relation");
+    assert.deepEqual(contact.a, ground);
+    assert.deepEqual(contact.hold?.x, { type: "kept", at: STAGE_START });
+    assert.deepEqual(contact.hold?.z, { type: "kept", at: STAGE_START });
+    assert.deepEqual(contact.hold?.y, { type: "held", value: 0 });
+  }
+});
+
 /** The frame of the first body that a goal asks for a place. */
 const placedOf = (one: IAutoMovieStagingStatement): string | undefined =>
   one.type === "goal" && one.aim.type === "frame" && one.aim.frame.type === "body" ? one.aim.frame.frame : undefined;
