@@ -829,7 +829,10 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       new ModelIssues(),
     );
     assert.equal(sample.type, "cavity");
-    assert.ok(sample.room.width > 0);
+    // Room reports the remaining clearance beside and above the load.
+    assert.equal(sample.room.width, 0.4 / 2 - 0.05);
+    assert.equal(sample.room.depth, 0.4 / 2 - 0.05);
+    assert.equal(sample.room.height, 0.4 - (0.1 + 0.05));
     // Old modelCavity read posed.affordances.find, eagerly posing all 12 sites;
     // resolving via posed.site(index) avoids touching posed.affordances (0 reads).
     assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
@@ -885,6 +888,16 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       to: { from: { part: "p_0" }, to: { site: "s_1" } },
     });
     assert.equal(dir.type, "direction");
+    assert.deepEqual(dir.unit, { x: 0, y: 1, z: 0 });
+    assert.equal(dir.angleDegrees, 90);
+    // The slide leaves 0.7 metre to the second site along +X. Lifting
+    // the target by one metre makes a stale rest placement observable.
+    const raised = modelDirection(record, trackedPose, siteSet, {
+      type: "direction", state, from: { site: "s_0", axis: "y" },
+      to: { from: { part: "p_0" }, to: { at: { x: 1, y: 1 } } },
+    });
+    assert.ok(raised.angleDegrees !== null);
+    assert.ok(Math.abs(raised.angleDegrees - Math.atan(0.7) * 180 / Math.PI) < 1e-10);
     assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
     assert.equal(fullPartsRead, 0, `expected 0 full parts reads, got ${fullPartsRead}`);
   });

@@ -684,6 +684,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
   });
 
   it("verifies reflection, turns, prepareDistance, reduce and mesh across scales and refusals", () => {
+    let first: readonly [number, number] | undefined;
     for (const scale of [0.1, 1, 10]) {
       const refl = Assembly.reflection({ point: [scale, 0, 0], normal: [1, 0, 0] });
       expect(refl.origin[0]).toBeCloseTo(2 * scale, 10);
@@ -714,6 +715,11 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       const dist = Assembly.prepareDistance(smallBall);
       expect(dist([0, 0, 0])).toBeLessThan(0);
       expect(dist([3 * r, 0, 0])).toBeGreaterThan(0);
+
+      const relative = [dist([0, 0, 0]) / r, dist([3 * r, 0, 0]) / r] as const;
+      first ??= relative;
+      expect(relative[0]).toBeCloseTo(first[0], 10);
+      expect(relative[1]).toBeCloseTo(first[1], 10);
 
       const reduced = Assembly.reduce(smallBall, 0.2 * r);
       expect(reduced.rows.length).toBeGreaterThanOrEqual(2);

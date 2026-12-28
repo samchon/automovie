@@ -480,96 +480,109 @@ test("skips unused waves, preserves welded closing membership at radius 0, bound
 });
 
 test("bounds hash collisions, avoids quadratic high-valence pole scans, and propagates radius-0 closing membership across shared poles", () => {
-  // 1. Adversarial collision pattern: 4,096 collinear points spaced by 65537 * 2^-52 plus
-  //    deliberate duplicates + signed zeros, sharing a high-valence fan pole of degree 2,048.
-  //    Bounded chain fallback + O(1) rawTwin pairing keeps this strictly O(N log N) + O(E).
-  const ringCount: number = 2048;
-  const extraCount: number = 2048;
-  const totalVerts: number = 2 + ringCount + extraCount;
-  const positions: Float64Array = new Float64Array(totalVerts * 3);
-  const normals: Float64Array = new Float64Array(totalVerts * 3);
-  const charts: Float64Array = new Float64Array(totalVerts * 2);
-  // Vertex 0: closing pole at (0, 0, 0); Vertex 1: coincident non-closing pole at (-0, 0, -0).
-  positions[0] = 0; positions[1] = 0; positions[2] = 0;
-  positions[3] = -0; positions[4] = 0; positions[5] = -0;
-  normals[1] = -1; normals[4] = -1;
-  charts[0] = 0; charts[1] = 0;
-  charts[2] = 0.5; charts[3] = 0; // non-closing chart station at identical coordinate
-  const ulpStep: number = 65537 * powBinary64(2, -52);
-  for (let i: number = 0; i < ringCount; ++i) {
-    const v: number = 2 + i;
-    const angle: number = (2 * Math.PI * i) / ringCount;
-    positions[3 * v] = 4 * cosBinary64(angle);
-    positions[3 * v + 1] = 10;
-    positions[3 * v + 2] = 4 * sinBinary64(angle);
-    normals[3 * v + 1] = 1;
-    charts[2 * v] = 0.5;
-    charts[2 * v + 1] = i / ringCount;
-  }
-  for (let i: number = 0; i < extraCount; ++i) {
-    const v: number = 2 + ringCount + i;
-    positions[3 * v] = 0;
-    positions[3 * v + 1] = 12;
-    positions[3 * v + 2] = 1 + ulpStep * i;
-    normals[3 * v + 1] = 1;
-    charts[2 * v] = 0.8;
-  }
-  const triList: number[] = [];
-  for (let i: number = 0; i < ringCount; ++i) {
-    const curr: number = 2 + i;
-    const next: number = 2 + ((i + 1) % ringCount);
-    triList.push(0, curr, next);
-  }
-  for (let i: number = 0; i + 1 < extraCount; ++i) {
-    triList.push(2 + ringCount + i, 2 + ringCount + i + 1, 2);
-  }
-  const { nodes, bounds, triangles } = sortTriangleHierarchy(positions, triList);
-  const fanSolid: ILoftSolid = {
-    positions,
-    normals,
-    triangles,
-    charts,
-    period: 0,
-    detail: 1,
-    rise: 0,
-    nodes,
-    bounds,
-    dipoles: new Float64Array((nodes.length / 2) * 16),
-  };
-  const fanPart: ILoftComposition.IPart = {
-    type: "part",
-    name: "fan",
-    frame: null,
-    root: 0,
-    solid: fanSolid,
-  };
-  // Partner ball enclosing the pole (0, 0, 0) while leaving y >= 10 far outside.
-  const capPartner: ILoftComposition.IPart = ball("cap", [0, 0, 0], 3);
+  const countReads = (ringCount: number): number => {
+    // 1. Adversarial collision pattern: two rows of points spaced by 65537 * 2^-52 plus
+    //    deliberate duplicates + signed zeros, sharing a high-valence fan pole.
+    //    Bounded chain fallback + O(1) rawTwin pairing keeps this strictly O(N log N) + O(E).
+    const extraCount = ringCount;
+    const totalVerts: number = 2 + ringCount + extraCount;
+    const positions: Float64Array = new Float64Array(totalVerts * 3);
+    const normals: Float64Array = new Float64Array(totalVerts * 3);
+    const charts: Float64Array = new Float64Array(totalVerts * 2);
+    // Vertex 0: closing pole at (0, 0, 0); Vertex 1: coincident non-closing pole at (-0, 0, -0).
+    positions[0] = 0; positions[1] = 0; positions[2] = 0;
+    positions[3] = -0; positions[4] = 0; positions[5] = -0;
+    normals[1] = -1; normals[4] = -1;
+    charts[0] = 0; charts[1] = 0;
+    charts[2] = 0.5; charts[3] = 0; // non-closing chart station at identical coordinate
+    const ulpStep: number = 65537 * powBinary64(2, -52);
+    for (let i: number = 0; i < ringCount; ++i) {
+      const v: number = 2 + i;
+      const angle: number = (2 * Math.PI * i) / ringCount;
+      positions[3 * v] = 4 * cosBinary64(angle);
+      positions[3 * v + 1] = 10;
+      positions[3 * v + 2] = 4 * sinBinary64(angle);
+      normals[3 * v + 1] = 1;
+      charts[2 * v] = 0.5;
+      charts[2 * v + 1] = i / ringCount;
+    }
+    for (let i: number = 0; i < extraCount; ++i) {
+      const v: number = 2 + ringCount + i;
+      positions[3 * v] = 0;
+      positions[3 * v + 1] = 12;
+      positions[3 * v + 2] = 1 + ulpStep * i;
+      normals[3 * v + 1] = 1;
+      charts[2 * v] = 0.8;
+    }
+    const triList: number[] = [];
+    for (let i: number = 0; i < ringCount; ++i) {
+      const curr: number = 2 + i;
+      const next: number = 2 + ((i + 1) % ringCount);
+      triList.push(0, curr, next);
+    }
+    for (let i: number = 0; i + 1 < extraCount; ++i) {
+      triList.push(2 + ringCount + i, 2 + ringCount + i + 1, 2);
+    }
+    const { nodes, bounds, triangles } = sortTriangleHierarchy(positions, triList);
+    let reads = 0;
+    const fanSolid: ILoftSolid = {
+      positions: new Proxy(positions, {
+        get(target, key): unknown {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+      normals,
+      triangles,
+      charts,
+      period: 0,
+      detail: 1,
+      rise: 0,
+      nodes,
+      bounds,
+      dipoles: new Float64Array((nodes.length / 2) * 16),
+    };
+    const fanPart: ILoftComposition.IPart = {
+      type: "part",
+      name: "fan",
+      frame: null,
+      root: 0,
+      solid: fanSolid,
+    };
+    // Partner ball enclosing the pole (0, 0, 0) while leaving y >= 10 far outside.
+    const capPartner: ILoftComposition.IPart = ball("cap", [0, 0, 0], 3);
 
-  // At radius === 0, closing pole (v = 0) AND its coincident non-closing duplicate (v = 1)
-  // must BOTH receive hold === 0 via welded `same[v]`, without building edge weights.
-  const zeroFan = shareLoftSkin({
-    type: "union",
-    radius: 0,
-    children: [capPartner, fanPart],
-  }) as ILoftComposition.IBlend;
-  const settledZero = zeroFan.children[1] as ILoftComposition.IPart;
-  assert.equal(settledZero.holds![0], 0);
-  assert.equal(settledZero.holds![1], 0);
-  assert.equal(settledZero.holds![2], 1);
+    // At radius === 0, closing pole (v = 0) AND its coincident non-closing duplicate (v = 1)
+    // must BOTH receive hold === 0 via welded `same[v]`, without building edge weights.
+    const zeroFan = shareLoftSkin({
+      type: "union",
+      radius: 0,
+      children: [capPartner, fanPart],
+    }) as ILoftComposition.IBlend;
+    const settledZero = zeroFan.children[1] as ILoftComposition.IPart;
+    assert.equal(settledZero.holds![0], 0);
+    assert.equal(settledZero.holds![1], 0);
+    assert.equal(settledZero.holds![2], 1);
 
-  // At positive radius, high-valence pole (degree 2048) + 2048 adversarial ulpStep points
-  // settle cleanly with identical welded holds at v = 0 and v = 1.
-  const posFan = shareLoftSkin({
-    type: "union",
-    radius: 2,
-    children: [capPartner, fanPart],
-  }) as ILoftComposition.IBlend;
-  const settledPos = posFan.children[1] as ILoftComposition.IPart;
-  assert.equal(settledPos.holds![0], 0);
-  assert.equal(settledPos.holds![1], 0);
-  assert.equal(settledPos.holds![2], 1);
-  assert.equal(settledPos.holds![2 + ringCount], 1);
+    // At positive radius, high-valence pole and adversarial ulpStep points
+    // settle cleanly with identical welded holds at v = 0 and v = 1.
+    const posFan = shareLoftSkin({
+      type: "union",
+      radius: 2,
+      children: [capPartner, fanPart],
+    }) as ILoftComposition.IBlend;
+    const settledPos = posFan.children[1] as ILoftComposition.IPart;
+    assert.equal(settledPos.holds![0], 0);
+    assert.equal(settledPos.holds![1], 0);
+    assert.equal(settledPos.holds![2], 1);
+    assert.equal(settledPos.holds![2 + ringCount], 1);
+    return reads;
+  };
+  const small = countReads(1024);
+  const large = countReads(2048);
+  // Doubling valence and the extra row leaves room for sorting, but
+  // scanning the whole ring for each spoke takes four times the work.
+  assert.ok(small > 0 && large <= 3 * small, `position reads: ${small}, ${large}`);
 });
 
 test("keeps folds and holds order-independent when a nearer narrow join precedes a wider active join on a concave patch", () => {

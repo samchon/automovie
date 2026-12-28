@@ -60,6 +60,14 @@ test("prepareLoftTreeIndex matches tellLoftSides and measureLoftJoins across nes
   const sides = tellLoftSides(tree);
   const widths = measureLoftJoins(tree);
 
+  // Body pair meets at 0.1, inner cut pair at 0.05. Other pairs in
+  // the difference meet at 0.25, and either limb at the outer 0.75.
+  for (let i = 0; i < 7; ++i)
+    for (let j = i + 1; j < 7; ++j) {
+      const expected = j >= 5 ? 0.75 : j === 1 ? 0.1 : i === 3 ? 0.05 : 0.25;
+      assert.equal(widths[i]![j], expected);
+      assert.equal(widths[j]![i], expected);
+    }
   assert.equal(index.parts.length, 7);
   assert.deepEqual(index.radii, [0.75, 0.25, 0.1, 0.05]);
   for (let i = 0; i < index.parts.length; ++i) {

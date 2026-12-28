@@ -68,6 +68,13 @@ describe("AutoMovieGeometryConvexSupportLoft", (): void => {
       assert.equal(realized.success, true);
       if (realized.success) assert.equal(realized.value.mesh.indices!.length / 3, 8);
 
+      const extent = (positions: ArrayLike<number>): number[][] =>
+        [0, 1, 2].map((axis) => {
+          const values = Array.from(positions).filter((_, i) => i % 3 === axis).map((value) => value / scale);
+          return [Math.min(...values), Math.max(...values)];
+        });
+      assert.deepEqual(extent(realized.value.mesh.positions), [[-1, 2], [1, 4], [-1, 1]]);
+
       // Rotated authored frame along +X.
       const rotated = AutoMovieGeometryConvexSupportLoft.realize({
         ...input,
@@ -77,6 +84,7 @@ describe("AutoMovieGeometryConvexSupportLoft", (): void => {
         ],
       });
       assert.equal(rotated.success, true);
+      assert.deepEqual(extent(rotated.value.mesh.positions), [[0, 3], [-2, 1], [-1, 1]]);
 
       // Refusal: unbounded plane directions (all in one half-plane).
       const unbounded = AutoMovieGeometryConvexSupportLoft.realize({

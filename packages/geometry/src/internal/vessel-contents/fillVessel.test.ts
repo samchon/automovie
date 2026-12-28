@@ -41,6 +41,9 @@ describe("fillVessel.surfaces", (): void => {
     };
     const readerA = room.surfaces(standsA);
     const readerB = room.surfaces(standsB);
+    // Volumes of the lower and upper square frusta are 28/3 and 7.
+    assert.ok(Math.abs(readerA(4 / 7).height - 1) < 1e-12);
+    assert.ok(Math.abs(room.surface({ ...standsA, share: 4 / 7 }).height - 1) < 1e-12);
     const shares: readonly number[] = [0, 0.05, 0.125, 0.25, 0.5, 0.75, 0.875, 0.99, 1, 0.375];
 
     for (const share of shares) {
@@ -66,13 +69,18 @@ describe("fillVessel.surfaces", (): void => {
     const upTilted: IAutoMovieVector3 = { x: Math.sin(0.4), y: Math.cos(0.4), z: 0 };
     const refTilted = room.surfaces({ up: upTilted, repose: 10 });
 
+    // The prepared reader owns one normal for all shares of its orientation.
+    const normals = new Set<IAutoMovieVector3>();
     // Repeated calls with identical up & repose match independent reader bit-for-bit.
     for (const share of shares) {
       const got = room.surface({ up: upPos, share });
+      normals.add(got.normal);
       const ref = refPos(share);
       assert.ok(Object.is(got.height, ref.height));
       assert.ok(Object.is(got.normal.x, ref.normal.x));
     }
+
+    assert.equal(normals.size, 1);
 
     // Signed-zero difference (-0 vs +0) recomputes instead of returning stale +0 normal.
     const negGot = room.surface({ up: upNegZero, share: 0.5 });

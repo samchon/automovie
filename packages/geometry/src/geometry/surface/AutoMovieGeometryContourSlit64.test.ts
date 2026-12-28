@@ -45,6 +45,8 @@ describe("AutoMovieGeometryContourSlit64", (): void => {
         (_p, _a, _b, t) => insertions.push(t),
       );
       assert.ok(joined.length >= loopA.length + loopB.length + 2);
+      const slit = [0, 0, scale];
+      assert.deepEqual(joined, [slit, loopA[1], loopA[2], loopA[3], loopA[0], slit, ...loopB, loopB[0]]);
       assert.equal(insertions.length, 1);
       assert.ok(Math.abs(insertions[0]! - 0.5) <= 1e-12);
     }

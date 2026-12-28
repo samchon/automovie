@@ -28,6 +28,31 @@ function tetrahedron(shiftX: number = 0): {
 }
 
 describe("boneHeat", () => {
+  test("a square divided along its diagonal follows the nearer bar by inverse squared distance", () => {
+    const result = boneHeat({
+      vertices: [
+        { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 },
+        { x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 0 },
+      ],
+      triangles: [0, 1, 2, 0, 2, 3],
+      bones: [
+        [[{ x: 0, y: 0, z: -0.5 }, { x: 0, y: 1, z: -0.5 }]],
+        [[{ x: 1, y: 0, z: -1 }, { x: 1, y: 1, z: -1 }]],
+      ],
+      tolerance: 1e-9,
+      sees: () => true,
+    });
+    // Boundary edges conduct 1/2 each and the right angles give the diagonal
+    // zero conductance. Areas are (2,1,2,1)/6 and distances (1/2,1,1,1/2).
+    // In sixths the system has diagonal (14,7,8,10), cyclic off-diagonals
+    // -3 and right side (8,0,0,4) for the first bar.
+    assert.deepEqual(result.blind, []);
+    for (const [i, numerator] of [1964, 1356, 1200, 1844].entries()) {
+      assert.ok(Math.abs(result.weights[0]![i]! - numerator / 2237) < 1e-9);
+      assert.ok(Math.abs(result.weights[1]![i]! - (2237 - numerator) / 2237) < 1e-9);
+    }
+  });
+
   test.each([false, true])("a new hold warms a blind piece without another search, with an earlier hold %s", (pinned): void => {
     const vertices: IAutoMovieVector3[] = [0, 4].flatMap((x) => [
       { x, y: 0, z: 0 }, { x: x + 1, y: 0, z: 0 }, { x, y: 1, z: 0 },

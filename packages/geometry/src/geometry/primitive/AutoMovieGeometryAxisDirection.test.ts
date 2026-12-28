@@ -33,6 +33,9 @@ describe("AutoMovieGeometryAxisDirection", (): void => {
           (tangent[2] + 0.75) * scale,
         ];
         const once = AutoMovieGeometryAxisDirection.reflect(tangent, dir);
+        const dot = (vector: AutoMovieVector3Tuple): number =>
+          dir[0] / scale * vector[0] + dir[1] / scale * vector[1] + dir[2] / scale * vector[2];
+        assert.ok(Math.abs(dot(once) + dot(tangent)) <= 1e-12);
         const twice = AutoMovieGeometryAxisDirection.reflect(once, dir);
         for (let k: number = 0; k < 3; ++k)
           assert.ok(Math.abs(twice[k]! - tangent[k]!) <= 1e-12);

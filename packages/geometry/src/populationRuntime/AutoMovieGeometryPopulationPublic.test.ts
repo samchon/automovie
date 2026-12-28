@@ -115,6 +115,7 @@ describe("AutoMovieGeometryPopulationFormation public API", (): void => {
       anchor,
       0,
     )(motion);
+    assert.ok(Math.abs(pt.x - 6) < 1e-12 && Math.abs(pt.y - 3) < 1e-12 && Math.abs(pt.z + 8) < 1e-12);
     const batch = AutoMovieGeometryPopulationFormation.prepareTransformFormationPoints(
       anchor,
       0,
@@ -126,6 +127,8 @@ describe("AutoMovieGeometryPopulationFormation public API", (): void => {
       anchor,
       0,
     )(motion);
+    assert.ok(Math.abs(box.min.x - 5) < 1e-12 && Math.abs(box.max.x - 7) < 1e-12);
+    assert.ok(Math.abs(box.min.z + 7) < 1e-12 && Math.abs(box.max.z + 5) < 1e-12);
     assert.ok(box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z);
     assert.ok(Math.abs(box.min.y - 3) < 1e-12 && Math.abs(box.max.y - 5) < 1e-12);
   });
