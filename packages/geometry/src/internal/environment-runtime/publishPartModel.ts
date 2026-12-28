@@ -40,7 +40,14 @@ export function publishPartModel(
     links: Object.fromEntries(joints.flatMap(({ id, parts }) => parts.map((part) => [part, id]))),
     sites: physical.affordances.map((affordance) => {
       const site = compiled.sites[affordance.id]!;
-      return { id: affordance.id, link: site.link, affordance: { ...affordance, frame: site.frame } };
+      return {
+        id: affordance.id,
+        link: site.link,
+        affordance: {
+          ...affordance,
+          frame: site.link === compiled.rootLink ? site.restFrame : site.frame,
+        },
+      };
     }),
   };
   const publication: IAutoMovieModelPublication = service[PUBLISH_PART](record);

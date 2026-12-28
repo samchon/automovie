@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelPlace,
   IAutoMovieModelReader,
   IAutoMoviePartSlot,
   IAutoMovieQuaternion,
@@ -120,7 +121,11 @@ export function checkPartSlot(
           continue;
         }
         const site = compiled.sites[targetName]!;
-        const actualSurface = site.surface?.type;
+        const affordance =
+          compiled.scene.affordances?.find((a) => a.id === targetName) ??
+          compiled.model.affordances.find((a) => a.id === targetName);
+        const actualSurface =
+          affordance?.surface?.type ?? compiledSurfaceKind(site.surface?.type);
         if (req.surface !== undefined && actualSurface !== req.surface) {
           errors.push(
             slotFinding(
@@ -227,9 +232,55 @@ function remapCompiledNames(
   const ports = remapRecord(compiled.ports, names.ports);
   const sites = remapRecord(compiled.sites, names.sites);
   const controls = remapRecord(compiled.controls, names.controls);
-  if (ports === compiled.ports && sites === compiled.sites && controls === compiled.controls)
+  const sceneAffordances = remapAffordances(compiled.scene.affordances, names.sites);
+  const modelAffordances = remapAffordances(compiled.model.affordances, names.sites);
+  if (
+    ports === compiled.ports &&
+    sites === compiled.sites &&
+    controls === compiled.controls &&
+    sceneAffordances === compiled.scene.affordances &&
+    modelAffordances === compiled.model.affordances
+  )
     return compiled;
-  return { ...compiled, ports, sites, controls };
+  return {
+    ...compiled,
+    ports,
+    sites,
+    controls,
+    ...(sceneAffordances !== compiled.scene.affordances
+      ? { scene: { ...compiled.scene, affordances: sceneAffordances } }
+      : {}),
+    ...(modelAffordances !== compiled.model.affordances
+      ? { model: { ...compiled.model, affordances: modelAffordances } }
+      : {}),
+  };
+}
+
+function remapAffordances<Item extends IAutoMovieModelPlace>(
+  source: Item[] | undefined,
+  map: Readonly<Record<string, string>> | undefined,
+): Item[] | undefined {
+  if (source === undefined || map === undefined) return source;
+  let next: Item[] | undefined;
+  for (const [role, target] of Object.entries(map)) {
+    if (role === target) continue;
+    const found: Item | undefined = source.find((item) => item.id === target);
+    if (found === undefined) continue;
+    next ??= [...source];
+    const existingIndex: number = next.findIndex((item) => item.id === role);
+    const aliased: Item = { ...found, id: role };
+    if (existingIndex >= 0) next[existingIndex] = aliased;
+    else next.push(aliased);
+  }
+  return next ?? source;
+}
+
+function compiledSurfaceKind(
+  authored: string | undefined,
+): "point" | "line" | "patch" | undefined {
+  if (authored === undefined) return undefined;
+  if (authored === "point" || authored === "line" || authored === "patch") return authored;
+  return "patch";
 }
 
 function remapRecord<Value>(

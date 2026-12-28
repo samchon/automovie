@@ -56,10 +56,10 @@ export function rebaseCompiledPart(
     };
   };
 
-  const shiftAffordances = (
-    list: readonly IAutoMovieModelPlace[] | undefined,
-  ): readonly IAutoMovieModelPlace[] | undefined =>
-    list?.map((aff) => ({
+  const shiftAffordances = <Item extends IAutoMovieModelPlace>(
+    list: readonly Item[],
+  ): Item[] =>
+    list.map((aff) => ({
       ...aff,
       frame: shiftTransform(aff.frame),
     }));
@@ -102,7 +102,6 @@ export function rebaseCompiledPart(
     ports[name] = {
       ...port,
       restFrame: shiftTransform(port.restFrame),
-      ...(port.link === compiled.rootLink ? { frame: shiftTransform(port.frame) } : {}),
     };
   }
 
@@ -111,12 +110,14 @@ export function rebaseCompiledPart(
     sites[name] = {
       ...site,
       restFrame: shiftTransform(site.restFrame),
-      ...(site.link === compiled.rootLink ? { frame: shiftTransform(site.frame) } : {}),
     };
   }
 
-  const sceneAffordances = shiftAffordances(compiled.scene.affordances);
-  const modelAffordances = shiftAffordances(compiled.model.affordances) ?? [];
+  const occurrences = compiled.occurrences.map((occ) => ({
+    ...occ,
+    restFrame: shiftTransform(occ.restFrame),
+  }));
+
   const modelParts = compiled.model.parts.map((part) => ({
     ...part,
     transform: shiftTransform(
@@ -133,12 +134,14 @@ export function rebaseCompiledPart(
     scene: {
       ...compiled.scene,
       parts,
-      ...(sceneAffordances !== undefined ? { affordances: sceneAffordances } : {}),
+      ...(compiled.scene.affordances
+        ? { affordances: shiftAffordances(compiled.scene.affordances) }
+        : {}),
     },
     model: {
       ...compiled.model,
       parts: modelParts,
-      affordances: modelAffordances,
+      affordances: shiftAffordances(compiled.model.affordances),
     },
     solids,
     contacts,
@@ -146,5 +149,6 @@ export function rebaseCompiledPart(
     joints,
     ports,
     sites,
+    occurrences,
   };
 }

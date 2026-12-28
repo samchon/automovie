@@ -1035,6 +1035,13 @@ describe("bindPartSpace AC26", () => {
       }
     }
 
+    // Public environment anchor on the mounted part's `front` site (coincident with `foot`) must land on solo's origin (4, 0, 0).
+    const soloAnchor = compiler.environment.anchor({ environment: inlineEnv.value, path: ["solo", "front"] });
+    assert.ok(soloAnchor.success, JSON.stringify(soloAnchor.success ? null : soloAnchor.errors));
+    assert.ok(Math.abs(soloAnchor.value.frame.position.x - 4) < 1e-6);
+    assert.ok(Math.abs(soloAnchor.value.frame.position.y - 0) < 1e-6);
+    assert.ok(Math.abs(soloAnchor.value.frame.position.z - 0) < 1e-6);
+
     // Terrain planted species prototype restExtent must also be mounted at min.y = 0, max.y = 2, X = 0.4, Z = 0.2.
     const inlineInst = compiler.environment.instances(inlineEnv.value);
     assert.ok(inlineInst.success && inlineInst.value.length > 0);
@@ -1053,5 +1060,95 @@ describe("bindPartSpace AC26", () => {
     });
     assert.equal(tooWide.success, false);
     assert.ok(tooWide.errors.some((e) => e.reason.includes("0.4") && e.reason.includes("0.3")));
+
+    // Authored rectangular site meets demanded compiled surface "patch", and slot.names.sites remaps
+    // scene/model affordances so a furnishing piece placed `{ type: "on", piece, site: "top" }` stands on it.
+    const deskPart: IAutoMoviePart = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 1.2, height: 0.8, depth: 0.6 },
+        weight: { type: "measured", kg: 20 },
+      },
+      ports: {
+        foot: { frame: { xyz: [0, -0.4, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      sites: {
+        plate: {
+          frame: { xyz: [0, 0.4, 0], xyzw: [0, 0, 0, 1] },
+          surface: { type: "rectangle", width: 1.2, depth: 0.6 },
+        },
+      },
+    };
+    const lampPart: IAutoMoviePart = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.4, depth: 0.2 },
+        weight: { type: "measured", kg: 2 },
+      },
+      ports: {
+        base: { frame: { xyz: [0, -0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    };
+    const mappedFurnishing = compiler.environment.compile({
+      type: "environment",
+      id: "mapped-furnishing",
+      entries: [
+        {
+          id: "hall",
+          type: "place",
+          content: {
+            type: "building",
+            wallThickness: 0.2,
+            slabThickness: 0.2,
+            finish,
+            levels: [{
+              id: "ground",
+              elevation: 0,
+              height: 3,
+              rooms: [{ id: "room", outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 } }],
+            }],
+          },
+        },
+        {
+          id: "suite",
+          type: "place",
+          content: {
+            type: "furnishing",
+            room: { type: "room", room: "hall/ground/room" },
+            pieces: [
+              {
+                id: "desk",
+                model: {
+                  part: deskPart,
+                  slot: {
+                    demand: { mount: "foot", sites: { top: { surface: "patch" } } },
+                    names: { sites: { top: "plate" } },
+                  },
+                },
+                relation: { type: "at", at: { x: 0, z: 0 } },
+              },
+              {
+                id: "lamp",
+                model: {
+                  part: lampPart,
+                  slot: { demand: { mount: "base" } },
+                },
+                relation: { type: "on", piece: "desk", site: "top" },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    assert.ok(
+      mappedFurnishing.success,
+      JSON.stringify(mappedFurnishing.success ? null : mappedFurnishing.errors),
+    );
+    const lampBounds = mappedFurnishing.value.placements.find(
+      (p) => p.path.join("/") === "suite/lamp",
+    )?.bounds;
+    assert.ok(lampBounds !== undefined && lampBounds !== null);
+    assert.ok(Math.abs(lampBounds.min.y - 0.8) < 1e-6, `Expected lamp min.y=0.8, got ${lampBounds.min.y}`);
+    assert.ok(Math.abs(lampBounds.max.y - 1.2) < 1e-6, `Expected lamp max.y=1.2, got ${lampBounds.max.y}`);
   });
 });
