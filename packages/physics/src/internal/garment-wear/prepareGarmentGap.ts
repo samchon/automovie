@@ -67,12 +67,23 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     borderSurface = rim.indices!.length ? buildSurface(rim) : null;
     return borderSurface;
   };
-  /** Return vertices belonging to buried components among `candidates` when `beneath` encloses a volume. */
+  /** Only vertices inside the surface bounds can belong to buried components. */
   function buriedVertices(
-    { positions }: IAutoMovieMesh,
-    components: readonly (readonly number[])[],
+    cloth: IAutoMovieMesh,
+    crossings: readonly IAutoMovieMeshCrossing[],
   ): number[] {
-    if (!solid || components.length === 0 || !readTopology().closed) return [];
+    if (!solid) return [];
+    const { positions } = cloth;
+    const { low, high } = readBeneathSurface().root;
+    const outside = (at: number): boolean =>
+      positions[at]! < low[0]! || positions[at]! > high[0]! ||
+      positions[at + 1]! < low[1]! || positions[at + 1]! > high[1]! ||
+      positions[at + 2]! < low[2]! || positions[at + 2]! > high[2]!;
+    let first = 0;
+    while (first < positions.length && outside(first)) first += 3;
+    if (first >= positions.length || !readTopology().closed) return [];
+    const components = crossings.length ? uncrossedComponents(cloth, crossings) : componentsOf(cloth);
+    if (!components.length) return [];
     nearest ??= prepareGarmentDistance(
       { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
       false,
@@ -81,6 +92,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     for (const component of components) {
       for (const vertex of component) {
         const at: number = 3 * vertex;
+        if (at < first || outside(at)) continue;
         if (
           nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]).gap <
           0
@@ -140,9 +152,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       };
     };
     if (!crossings.length) {
-      const buried: number[] = solid
-        ? buriedVertices(cloth, componentsOf(cloth))
-        : [];
+      const buried = buriedVertices(cloth, crossings);
       if (buried.length === 0) return nearestPair();
       let depth: number = 0;
       let at: readonly number[] = touched;
@@ -173,9 +183,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       crossings.map(({ triangle, other }) => [triangle, other]),
       -1,
     );
-    const buried: number[] = solid
-      ? buriedVertices(cloth, uncrossedComponents(cloth, crossings))
-      : [];
+    const buried = buriedVertices(cloth, crossings);
     reach(
       cloth,
       buried.length > 0
