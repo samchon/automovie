@@ -62,6 +62,7 @@ export function searchMeshes(
   if (
     searchCache &&
     searchCache.matterCount === matterCount &&
+    searchCache.crosses === crosses &&
     searchCache.partners !== undefined &&
     searchCache.asks !== undefined
   ) {
@@ -119,6 +120,7 @@ export function searchMeshes(
     );
     if (searchCache) {
       searchCache.matterCount = matterCount;
+      searchCache.crosses = crosses;
       searchCache.partners = partners;
       searchCache.asks = asks;
       searchCache.matterFacetIds = matterFacetIds;

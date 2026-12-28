@@ -769,6 +769,7 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     }, 0, 1);
     const state = Float64Array.of(0, 0.1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0);
     assert.equal(rollOnLevel(given, 0, state, 0, 1, 0, 0.004, 0), null);
+    assert.equal(rollOnLevel(given, 0, state, 0, 0.5, 0, 0.004, 0), null);
   });
 
   test("rollOnLevel solves tilted constant-slope pure rolling and sliding in one analytic stretch (W19)", (): void => {

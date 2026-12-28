@@ -146,6 +146,17 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
     assert.equal(hasCalls, afterFirst, `expected 0 crosses.has calls on cached rebuild, got ${hasCalls - afterFirst}`);
     assert.deepEqual(second.corners, first.corners);
     assert.deepEqual(second.edges, first.edges);
+
+    // Regression control: a different crosses Map sharing the same searchCache (as in restLayers)
+    // must rebuild partners/asks instead of emitting stale pairs outside the active crosses Map.
+    const emptyCrosses: ReadonlyMap<number, ILooseCross> = new Map();
+    const empty = searchMeshes(fakeCase, { crosses: emptyCrosses, searchCache }, places, 0.02);
+    assert.equal(empty.corners.length, 0);
+    const otherCrosses: ReadonlyMap<number, ILooseCross> = new Map([
+      [1 * 2 + 1, { first: 1, second: 1, near: 0.02, rule }],
+    ]);
+    const third = searchMeshes(fakeCase, { crosses: otherCrosses, searchCache }, places, 0.02);
+    assert.equal(third.corners.length, 0);
   });
 
   test("LC5: listContacts transforms way into local frame once in findFace instead of per face", (): void => {

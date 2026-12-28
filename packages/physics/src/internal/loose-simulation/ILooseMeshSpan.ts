@@ -83,6 +83,7 @@ export interface ILooseMeshSpan {
     matterEdgeTrees: (IBoxTree | null)[];
     matterEdgeBoxes: (Float64Array | null)[];
     matterEdgeLong: (Float64Array | null)[];
+    crosses?: ReadonlyMap<number, ILooseCross>;
     partners?: number[][];
     asks?: boolean[];
   };

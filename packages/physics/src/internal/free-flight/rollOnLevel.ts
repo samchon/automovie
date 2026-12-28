@@ -45,15 +45,13 @@ export function rollOnLevel(
   let beltVx: number = 0;
   let beltVy: number = 0;
   let beltVz: number = 0;
-  let pieceEnd: number = end;
   if (!fixedPlace) {
     const linear = readConstantVelocity(floor.place, start, end);
     if (!linear) return null;
-    ({ vx: beltVx, vy: beltVy, vz: beltVz, until: pieceEnd } = linear);
+    ({ vx: beltVx, vy: beltVy, vz: beltVz } = linear);
     if (beltVy !== 0) return null;
   }
-  const horizon: number = Math.min(end, pieceEnd);
-  if (horizon - start <= PICTURE) return null;
+  if (end - start <= PICTURE) return null;
   // walkFlight sweeps the resulting arc against every other candidate
   // and ends it at the first meeting.
   const frame = new Float64Array(7);
@@ -83,7 +81,7 @@ export function rollOnLevel(
       const sx = vx + radius * state[12]!;
       const sz = vz - radius * state[10]!;
       const slip = Math.sqrt(sx * sx + sz * sz);
-      const rolls = slip <= still && slip * (horizon - start) <= radius * angle &&
+      const rolls = slip <= still && slip * (end - start) <= radius * angle &&
         vx * state[10]! + vz * state[12]! === 0;
       if (!rolls) return null;
     }
@@ -91,9 +89,9 @@ export function rollOnLevel(
       (slides ? sliding : floor.rolling / (radius * (1 + share)));
     const rate = slides ? loss * (1 + 1 / share) : loss;
     const duration = rate === 0
-      ? horizon - start
-      : Math.min(horizon - start, speed / rate);
-    const to = duration === horizon - start ? horizon : Math.min(start + duration, horizon);
+      ? end - start
+      : Math.min(end - start, speed / rate);
+    const to = duration === end - start ? end : Math.min(start + duration, end);
     const long = to - start > PICTURE;
     if (!long) return null;
     const ax = -loss * (vx / speed);
@@ -330,29 +328,46 @@ export function rollOnLevel(
   return null;
 }
 
-/** Read constant linear velocity over the active piece starting at `start`, or `null` if accelerating. */
+/**
+ * Read a single uninterrupted constant linear velocity covering `[start, end]`,
+ * or `null` if the piece accelerates, ends before `end`, or jumps at `end` (e.g. a terminal step).
+ */
 function readConstantVelocity(
   curve: IAutoMovieStagedCurve,
   start: number,
   end: number,
-): { readonly vx: number; readonly vy: number; readonly vz: number; readonly until: number } | null {
+): { readonly vx: number; readonly vy: number; readonly vz: number } | null {
   if (curve.width !== 3) return null;
   const located = Cubic.locateCurvePiece(curve.times, start, "right", curve.repeats?.count);
   if (located.outside) {
-    if (start < curve.times[0]!) return { vx: 0, vy: 0, vz: 0, until: Math.min(end, curve.times[0]!) };
-    return { vx: 0, vy: 0, vz: 0, until: end };
+    // Only constant over [start, end] if strictly before the first knot or at/past the final knot.
+    if (start < curve.times[0]!) return end < curve.times[0]! ? { vx: 0, vy: 0, vz: 0 } : null;
+    return { vx: 0, vy: 0, vz: 0 };
   }
   const { piece, pass } = located;
-  const until: number = Math.min(end, Cubic.curveKnotSecond(curve.times, piece + 1, pass));
+  const pieceEnd: number = Cubic.curveKnotSecond(curve.times, piece + 1, pass);
+  if (pieceEnd < end) return null;
   const { coefficients } = curve;
   for (let axis: number = 0; axis < 3; ++axis) {
     const base: number = 4 * (3 * piece + axis);
     if (coefficients[base + 2] !== 0 || coefficients[base + 3] !== 0) return null;
   }
-  return {
-    vx: coefficients[4 * (3 * piece) + 1]!,
-    vy: coefficients[4 * (3 * piece + 1) + 1]!,
-    vz: coefficients[4 * (3 * piece + 2) + 1]!,
-    until,
-  };
+  const vx: number = coefficients[4 * (3 * piece) + 1]!;
+  const vy: number = coefficients[4 * (3 * piece + 1) + 1]!;
+  const vz: number = coefficients[4 * (3 * piece + 2) + 1]!;
+  if (end === pieceEnd) {
+    // Reject a discontinuous terminal or knot jump right at `end`.
+    const atStart: Float64Array = new Float64Array(3);
+    const atEnd: Float64Array = new Float64Array(3);
+    Cubic.readStagedCurve(curve, start, "right", atStart);
+    Cubic.readStagedCurve(curve, end, "right", atEnd);
+    const dt: number = end - start;
+    if (
+      atEnd[0]! !== atStart[0]! + vx * dt ||
+      atEnd[1]! !== atStart[1]! + vy * dt ||
+      atEnd[2]! !== atStart[2]! + vz * dt
+    )
+      return null;
+  }
+  return { vx, vy, vz };
 }

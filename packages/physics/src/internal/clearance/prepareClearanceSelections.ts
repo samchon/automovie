@@ -24,7 +24,18 @@ import { surfaceFault } from "./surfaceFault";
 export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> {
   const known = new Map<IAutoMovieRigSolid, IShape>();
   const singleLists = new Map<IAutoMovieRigSolid, IPreparedList>();
+  const singleAliases = new Map<readonly IAutoMovieRigSolid[], IPreparedList>();
   const multiLists = new Map<readonly IAutoMovieRigSolid[], IPreparedList>();
+  const rememberSingleAlias = (
+    list: readonly IAutoMovieRigSolid[],
+    saved: IPreparedList,
+  ): void => {
+    if (singleAliases.size >= MAX_SINGLE_ALIASES && !singleAliases.has(list)) {
+      const oldest: readonly IAutoMovieRigSolid[] | undefined = singleAliases.keys().next().value;
+      if (oldest !== undefined) singleAliases.delete(oldest);
+    }
+    singleAliases.set(list, saved);
+  };
   return ({ links: stated }, temporary) => {
     const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
@@ -47,14 +58,20 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
         });
       // A carrier changes which turns matter, but never the local shape.
       const transient = temporary?.size && own.solids.some((solid) => temporary.has(solid));
-      // One solid fully identifies a list even if each carrier wraps it anew.
-      // Key singleton lists directly by the solid so discarded wrapper arrays are never retained.
-      const single = !transient && own.solids.length === 1 ? own.solids[0] : undefined;
-      const prior = transient
+      // Check list identity before reading own.solids[0] so a repeated singleton array is read once,
+      // while keeping wrapper-array aliases bounded and keying canonical cache entries by the solid.
+      const isSingle: boolean = !transient && own.solids.length === 1;
+      let prior: IPreparedList | undefined = transient
         ? undefined
-        : single !== undefined
-          ? singleLists.get(single)
+        : isSingle
+          ? singleAliases.get(own.solids)
           : multiLists.get(own.solids);
+      const single: IAutoMovieRigSolid | undefined =
+        isSingle && prior === undefined ? own.solids[0] : undefined;
+      if (single !== undefined) {
+        prior = singleLists.get(single);
+        if (prior) rememberSingleAlias(own.solids, prior);
+      }
       const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
       links.push({ ...own, parent: isCarried ? parent : -1, solids });
       trees.push(prior?.trees ?? []);
@@ -147,8 +164,12 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
       // Never retain the other links in this interval or a partial repair.
       if (!transient && errors.length === start) {
         const saved: IPreparedList = { solids, trees: trees[link]!, cores: cores[link]!, ball: ball.slice() };
-        if (single !== undefined) singleLists.set(single, saved);
-        else multiLists.set(own.solids, saved);
+        if (single !== undefined) {
+          singleLists.set(single, saved);
+          rememberSingleAlias(own.solids, saved);
+        } else {
+          multiLists.set(own.solids, saved);
+        }
       }
     }
     const value: AutoMoviePhysicsClearancePreparing.IPrepared = {
@@ -194,6 +215,9 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
     }
   };
 }
+
+/** Maximum retained singleton wrapper-array aliases to bound memory without unbounded retention. */
+const MAX_SINGLE_ALIASES: number = 256;
 
 interface IShape {
   readonly tree: Float64Array | null;
