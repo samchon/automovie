@@ -17,12 +17,13 @@ import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
 import { bindCollisionCapsules } from "./bindCollisionCapsules";
 import { bindCollisionIntangible } from "./bindCollisionIntangible";
+import { collisionPairKey } from "./collisionPairKey";
 import { createPersistentCollisionWorld } from "./createPersistentCollisionWorld";
 import { createVersionedGeometryReadings } from "./createVersionedGeometryReadings";
 import { observePersistentLayerCollisions } from "./observePersistentLayerCollisions";
 import { syncPersistentCollisionWorld } from "./syncPersistentCollisionWorld";
 
-describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
+describe("PersistentCollisionWorld", (): void => {
   test("keeps the world with a crowd and a rope in the scene and reads only what moved", async (): Promise<void> => {
     const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
       await AutoMoviePhysicsPhysicalGeometry.prepare();
@@ -180,7 +181,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     }
   });
 
-  test("promotes static bodies to FIXED_SET, skips static-vs-static work, detects late moves and matches cold collision output", async (): Promise<void> => {
+  test("tests no pair of two parts at rest again, detects late moves and matches cold collision output", async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
@@ -200,7 +201,8 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     floor.position.set(0, -0.1, 0);
     const staticProp: THREE.Mesh = new THREE.Mesh(propGeo, material);
     staticProp.name = "prop";
-    staticProp.position.set(2, 0.35, 0);
+    // Its corner stands on the floor, so the two at rest are a pair.
+    staticProp.position.set(2, 0.3, 0);
     const mover: THREE.Mesh = new THREE.Mesh(moverGeo, material);
     mover.name = "mover";
     mover.position.set(-2, 0.5, 0);
@@ -211,14 +213,19 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
       const readings = createVersionedGeometryReadings();
       const world = createPersistentCollisionWorld(scene, readings);
       assert.equal(world.proxies.length, 3);
-      assert.equal(world.dynamicTree.leaves, 3);
-      assert.equal(world.fixedTree.leaves, 0);
+      const waiting = (): string[] => [...world.dirtyPairs].map(({ key }): string => key);
+      const resting: string = collisionPairKey("floor", "prop");
+      assert.ok(waiting().includes(resting));
 
       for (let frame: number = 0; frame < 4; ++frame) {
         const seconds: number = frame / 30;
         mover.position.set(-2 + frame * 0.2, 0.5, 0);
         scene.updateMatrixWorld(true);
-        if (frame > 0) assert.equal(syncPersistentCollisionWorld(world), true);
+        if (frame > 0) {
+          assert.equal(syncPersistentCollisionWorld(world), true);
+          assert.deepEqual(world.dirtyProxies, [world.proxies.findIndex(({ id }) => id === "mover")]);
+          assert.ok(world.pairCache.has(resting) && !waiting().includes(resting));
+        }
         const layer = {
           id: "main",
           root: scene,
@@ -237,17 +244,11 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
         assert.deepEqual(persistent.result, cold);
       }
 
-      // After 2 stationary frames, floor and staticProp reside in FIXED_SET.
-      assert.equal(world.fixedTree.leaves, 2);
-      assert.equal(world.dynamicTree.leaves, 1);
-
-      // Moving staticProp into floor migrates it from FIXED_SET -> DYNAMIC_SET
-      // and reports the exact penetration immediately.
+      // A part that moves after a rest is found at once.
       staticProp.position.set(2, -0.05, 0);
       scene.updateMatrixWorld(true);
       assert.equal(syncPersistentCollisionWorld(world), true);
-      assert.equal(world.fixedTree.leaves, 1);
-      assert.equal(world.dynamicTree.leaves, 2);
+      assert.ok(waiting().includes(resting));
 
       const layer = {
         id: "main",

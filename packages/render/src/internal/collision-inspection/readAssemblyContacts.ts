@@ -3,19 +3,17 @@ import {
   AutoMovieGeometrySingleRounding,
 } from "@automovie/geometry";
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
+import { AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import type { CollisionHitResolution } from "./CollisionHitResolution";
-import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { IAssemblyOverlap } from "./IAssemblyOverlap";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
-import type { IPosedSurface } from "./IPosedSurface";
-import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
-import { areSurfacesSeparated } from "./areSurfacesSeparated";
 import { judgeDrawnPair } from "./judgeDrawnPair";
+import { placeRigidSurface } from "./placeRigidSurface";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
@@ -33,8 +31,8 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * placement relative to the root, so the reading does not depend on where the
  * model stands or what it has done since. Two parts touch when their gap is
  * below what the coordinates can tell from none, or within the `fit` the
- * author of the assembly states. Of parts whose built bounds come that near, the
- * drawn triangles are compared, and physics tells whether one lies in the other
+ * author of the assembly states. Of parts whose built bounds come that near, physics
+ * tells whether the drawn triangles do and whether one part lies in the other
  * whole. The assembly binding prepares
  * these pairs from the built geometry for later checks between rigid groups.
  *
@@ -109,47 +107,27 @@ export function readAssemblyContacts(
     const a: string = boxes[i]!.id;
     const b: string = boxes[j]!.id;
     if (asked?.(a, b) === false) continue;
-    const judge = (give: number): CollisionHitResolution =>
-      judgeDrawnPair({
-        first: surfaces.get(a),
-        second: surfaces.get(b),
-        give,
-        scopes: [],
-        budget: { comparisons: null, surfaceTriangles: null },
-      });
-    if (!comeWithin(surfaces.get(a)!, surfaces.get(b)!, gap)) {
-      // A part that lies in the other whole is as far from its surface as it is deep.
-      const inside: CollisionHitResolution = judge(0);
-      if (!inside.success || inside.type === "clear") continue;
-    }
+    const apart: AutoMoviePhysicsSurfaceGap.IProof | null = AutoMoviePhysicsSurfaceGap.prove({
+      a: placeRigidSurface(surfaces.get(a))!,
+      b: placeRigidSurface(surfaces.get(b))!,
+      least: gap,
+    });
+    // A part that lies in the other whole is as far from its surface as it is deep.
+    if (apart?.nested === false) continue;
     found.add(a < b ? `${a}|${b}` : `${b}|${a}`);
     const allowed: number = stated?.(a, b) ?? Infinity;
     if (allowed === Infinity) continue;
-    const deep: CollisionHitResolution = judge(allowed);
+    const deep: CollisionHitResolution = judgeDrawnPair({
+      first: surfaces.get(a),
+      second: surfaces.get(b),
+      give: allowed,
+      scopes: [],
+      budget: { comparisons: null, surfaceTriangles: null },
+    });
     if (deep.success && deep.type === "witness")
       overlaps.push({ first: a, second: b, depth: -deep.separation });
   }
   return found;
-}
-
-/** Whether a drawn triangle of one part comes as near as a gap to one of the other. */
-function comeWithin(
-  first: ICollisionPartSurface,
-  second: ICollisionPartSurface,
-  gap: number,
-): boolean {
-  const [a, b]: readonly CollisionSurfaceRead[] = [first.read(), second.read()];
-  if (!a!.success || !b!.success) return false;
-  const one: IPosedSurface = a.surface;
-  const other: IPosedSurface = b.surface;
-  if (one.triangles.length === 0 || other.triangles.length === 0) return false;
-  return !areSurfacesSeparated(
-    one,
-    one[POSED_TRIANGLES]!(),
-    other,
-    other[POSED_TRIANGLES]!(),
-    gap,
-  );
 }
 
 /**

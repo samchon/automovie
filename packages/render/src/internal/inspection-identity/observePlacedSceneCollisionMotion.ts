@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerInspection,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
+import { AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
@@ -11,9 +12,9 @@ import { collectCollisionParts } from "../collision-inspection/collectCollisionP
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
-import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
-import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
+import { placeRigidSurface } from "../collision-inspection/placeRigidSurface";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import { readWholeSurface } from "../collision-inspection/readWholeSurface";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import { writeSpentCollisionWork } from "../collision-inspection/writeSpentCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
@@ -28,6 +29,7 @@ import { candidates } from "./candidates";
 import { findMotionCandidatePairs } from "./findMotionCandidatePairs";
 import { isPosedAt } from "./isPosedAt";
 import { readInstant } from "./readInstant";
+import { readPairTravel } from "./readPairTravel";
 import { witnessAt } from "./witnessAt";
 
 /**
@@ -58,8 +60,7 @@ import { witnessAt } from "./witnessAt";
  */
 export function observePlacedSceneCollisionMotion(
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
-  collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
-    collectCollisionParts,
+  collectEnd?: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
   reuse?: ICollisionMotionReuse,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   return inspectPlacement((inspection) =>
@@ -70,8 +71,7 @@ export function observePlacedSceneCollisionMotion(
 function readPlacedSceneCollisionMotion(
   inspection: IAutoMovieCompilerInspection,
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
-  collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
-    collectCollisionParts,
+  collectEnd?: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
   reuse?: ICollisionMotionReuse,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
@@ -291,10 +291,20 @@ function readPlacedSceneCollisionMotion(
       outcomes.set(keyOf(a, b), outcome);
       open.delete(keyOf(a, b));
     }
-    const surfaces = (
-      id: string,
-    ): readonly [ICollisionPartSurface | undefined, ICollisionPartSurface | undefined] =>
-      [first.collected.surfaces.get(id), last.collected.surfaces.get(id)];
+    const staysApart = (
+      pair: readonly [string, string],
+      read: typeof readWholeSurface,
+    ): boolean => {
+      const travel: AutoMoviePhysicsSurfaceGap.ITravel | null = readPairTravel(first, last, pair, read);
+      return travel !== null && AutoMoviePhysicsSurfaceGap.staysApart(travel);
+    };
+    const isWhole = (id: string): boolean =>
+      [first, last].every(({ collected }: ILayerState): boolean => {
+        const surface: ICollisionPartSurface | undefined = collected.surfaces.get(id);
+        return surface !== undefined && surface.owns === undefined;
+      });
+    const isRigid = (id: string): boolean =>
+      first.collected.surfaces.get(id)?.rigidSnapshot !== undefined;
     const waiting = (
       way: "deforming" | "between",
     ): (readonly [string, string])[] =>
@@ -303,15 +313,9 @@ function readPlacedSceneCollisionMotion(
       for (const [a, b] of pairs) {
         if (outcomes.has(keyOf(a, b)) || open.has(keyOf(a, b))) continue;
         if (!next()) return false;
-        const [a0, a1] = surfaces(a);
-        const [b0, b1] = surfaces(b);
-        if (isRigidPairSeparatedOverSpan(a0, a1, b0, b1, true))
+        if (staysApart([a, b], placeRigidSurface))
           outcomes.set(keyOf(a, b), { kind: "clear" });
-        else if (
-          a0 !== undefined && a1 !== undefined && b0 !== undefined && b1 !== undefined &&
-          a0.owns === undefined && b0.owns === undefined &&
-          (a0.rigidSnapshot === undefined || b0.rigidSnapshot === undefined)
-        )
+        else if (isWhole(a) && isWhole(b) && !(isRigid(a) && isRigid(b)))
           open.set(keyOf(a, b), "deforming");
         else open.set(keyOf(a, b), "between");
       }
@@ -329,10 +333,7 @@ function readPlacedSceneCollisionMotion(
         if (timedOut) return false;
         for (const pair of visit) {
           const [a, b] = pair;
-          const [a0, a1] = surfaces(a);
-          const [b0, b1] = surfaces(b);
-          if (ready && isDeformingPairSeparatedOverSpan(a0, a1, b0, b1, 0))
-            decide(a, b, { kind: "clear" });
+          if (ready && staysApart(pair, readWholeSurface)) decide(a, b, { kind: "clear" });
           else open.set(keyOf(a, b), "between");
         }
       }
@@ -401,7 +402,9 @@ function readPlacedSceneCollisionMotion(
       budget,
       props.geometry,
       true,
-      collectEnd,
+      // Without a reader of its own the end shares the readings of the other instants, so
+      // physics knows a surface at both ends by its one shape.
+      collectEnd ?? collectPlaced,
       reuse?.settledEnd,
       undefined,
       reuse?.previousInstant ?? reuse?.poses,

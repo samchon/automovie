@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsSurfaceCrossing } from "@automovie/physics";
 import type * as THREE from "three";
 
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
@@ -39,6 +40,9 @@ export interface ICollisionPartSurface {
    * False when they exceed the remaining allowance. Absent, `read` charges them.
    */
   readonly admit?: () => boolean;
+
+  /** The surface of a rigid part as physics takes it, kept by `placeRigidSurface`. */
+  placed?: AutoMoviePhysicsSurfaceCrossing.ISurface;
 
   /** The surface as physics judges it, kept by `readCrossingSurface` from the first pair on. */
   crossing?: ICrossingRead;

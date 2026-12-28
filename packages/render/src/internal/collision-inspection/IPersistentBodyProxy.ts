@@ -3,23 +3,10 @@ import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
-import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
 
-/**
- * Persistent broadphase proxy for one collected collision part.
- *
- * Combines Bullet3 `btDbvtProxy` (`d3afe76132fc`,
- * `src/BulletCollision/BroadphaseCollision/btDbvtBroadphase.h:43-55`, zlib)
- * stage promotion (`DYNAMIC_SET` <-> `FIXED_SET`) with JoltPhysics
- * `BroadPhaseQuadTree::Tracking` (`7f019b736a52`, MIT) dirty-body tracking.
- *
- * @reference [Bullet](https://github.com/bulletphysics/bullet3): the moving and the
- * resting set
- * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the tracking of
- * moved bodies
- */
+/** One collected part as the world keeps it from frame to frame. */
 export interface IPersistentBodyProxy {
   readonly index: number;
   readonly mesh: THREE.Mesh;
@@ -46,24 +33,10 @@ export interface IPersistentBodyProxy {
   part: IAutoMovieSceneCollision.IPart;
   surface: ICollisionPartSurface | undefined;
   reason: string | undefined;
-  padMinX: number;
-  padMinY: number;
-  padMinZ: number;
-  padMaxX: number;
-  padMaxY: number;
-  padMaxZ: number;
+  /** Padded least and greatest corner in the world, stated while `bounded`. */
+  readonly bounds: Float64Array;
+  /** Whether it has bounds, and so stands in the tree. */
   bounded: boolean;
-  leaf: IDynamicAabbNode | null;
-  /** `0` or `1` while in `DYNAMIC_SET`; `2` (`STAGE_FIXED`) once promoted to `FIXED_SET`. */
-  stage: number;
-  /**
-   * Active broadphase pairs referencing this proxy, keyed by the other proxy's
-   * index, so a pair is found by integer lookup as Bullet3's
-   * `btHashedOverlappingPairCache::findPair` hashes proxy uids (`d3afe76132fc`,
-   * `btOverlappingPairCache.cpp:102-125`, zlib).
-   *
-   * @reference [Bullet](https://github.com/bulletphysics/bullet3): the pair found by a
-   * hash
-   */
+  /** The pairs that it is part of, by the index of the other proxy. */
   readonly pairs: Map<number, IPersistentBroadphasePair>;
 }

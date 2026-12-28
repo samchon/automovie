@@ -1,19 +1,11 @@
-import {
-  AutoMovieGeometryMeshQueryHierarchyOperations,
-  AutoMovieGeometrySingleRounding,
-} from "@automovie/geometry";
+import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
 import { AutoMoviePhysicsSurfaceCrossing } from "@automovie/physics";
 import * as THREE from "three";
 
 import type { ICollisionTopology } from "./ICollisionTopology";
-import type { IHierarchy } from "./IHierarchy";
 import type { IPosedSurface } from "./IPosedSurface";
 import { POSED_CROSSING } from "./POSED_CROSSING";
-import { POSED_TRIANGLES } from "./POSED_TRIANGLES";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { readCrossingShape } from "./readCrossingShape";
-import { readRigidTopologyCache } from "./readRigidTopologyCache";
-import { triangleEntry } from "./triangleEntry";
 
 /**
  * Pose every vertex, keep nondegenerate drawn triangles and their vertices.
@@ -23,7 +15,6 @@ export function poseSurface(
   pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
   error: number,
   labels: ((vertex: number) => string | undefined) | undefined,
-  rigid: boolean = false,
 ): IPosedSurface {
   const values: THREE.Vector3[] = Array.from(
     { length: topology.positions.count },
@@ -56,25 +47,14 @@ export function poseSurface(
   }
   const bounds: THREE.Box3 = new THREE.Box3();
   for (const vertex of drawn) bounds.expandByPoint(values[vertex]!);
-  const posedTriangles: Uint32Array = new Uint32Array(triangles);
-  const positioned = { values, triangles: posedTriangles };
-  const reuseLocal: boolean =
-    rigid && posedTriangles.length === topology.triangles.length;
-  let hierarchy: IHierarchy | undefined;
   let crossing: AutoMoviePhysicsSurfaceCrossing.ISurface | undefined;
   return {
-    ...positioned,
+    values,
+    triangles: new Uint32Array(triangles),
     drawn: new Uint32Array(drawn),
     error: slack,
     closed: topology.closed,
     bounds,
-    [POSED_TRIANGLES]: (): IHierarchy =>
-      (hierarchy ??= reuseLocal
-        ? AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
-            readRigidTopologyCache(topology).hierarchy(),
-            (entry) => triangleEntry(positioned, entry.ordinal),
-          )
-        : buildTriangleHierarchy(positioned)),
     [POSED_CROSSING]: (): AutoMoviePhysicsSurfaceCrossing.ISurface =>
       (crossing ??= AutoMoviePhysicsSurfaceCrossing.place({
         shape: readCrossingShape(topology),

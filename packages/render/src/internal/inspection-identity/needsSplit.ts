@@ -1,18 +1,18 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import { AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { cellAllowance } from "../collision-inspection/cellAllowance";
-import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
-import { isPairKeptApartByPlane } from "../collision-inspection/isPairKeptApartByPlane";
-import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
+import { placeRigidSurface } from "../collision-inspection/placeRigidSurface";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
+import { readWholeSurface } from "../collision-inspection/readWholeSurface";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
 import type { INeedsSplitPair } from "./INeedsSplitPair";
 import { isPosedAt } from "./isPosedAt";
 import { measurePartDisplacement } from "./measurePartDisplacement";
+import { readPairTravel } from "./readPairTravel";
 
 /**
  * Whether the pair's motion over a span can still hide a crossing.
@@ -42,47 +42,26 @@ export function needsSplit(
     )
   )
     return false;
-  const surfA0: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
-    first!.collected.surfaces.get(pair.a);
-  const surfA1: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
-    last!.collected.surfaces.get(pair.a);
-  const surfB0: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
-    first!.collected.surfaces.get(pair.b);
-  const surfB1: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
-    last!.collected.surfaces.get(pair.b);
-  if (
-    isRigidPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, true)
-  )
-    return false;
-  if (
-    !isPosedAt(first!, pair.a) ||
-    !isPosedAt(last!, pair.a) ||
-    !isPosedAt(first!, pair.b) ||
-    !isPosedAt(last!, pair.b)
-  )
+  const parts: readonly [string, string] = [pair.a, pair.b];
+  const rigid: AutoMoviePhysicsSurfaceGap.ITravel | null =
+    readPairTravel(first!, last!, parts, placeRigidSurface);
+  if (rigid !== null && AutoMoviePhysicsSurfaceGap.staysApart(rigid)) return false;
+  // A surface that deforms is read only where it was posed at its instant.
+  if (parts.some((id: string): boolean => !isPosedAt(first!, id) || !isPosedAt(last!, id)))
     return true;
+  const travel: AutoMoviePhysicsSurfaceGap.ITravel | null =
+    rigid ?? readPairTravel(first!, last!, parts, readWholeSurface);
+  if (travel === null) return true;
   const allowed: number | "split" = cellAllowance(
     first!.allowances ?? [],
     [pair.a, pair.b],
     first!.localSeconds,
     last!.localSeconds,
   );
-  if (
-    isPairKeptApartByPlane(
-      [surfA0, surfA1],
-      [surfB0, surfB1],
-      Math.max(
-        allowed === "split" ? 0 : allowed,
-        readCollisionAllowance(first!.collected, pair.a, pair.b),
-      ),
-    )
-  )
-    return false;
-  // Tight-Inclusion CCD for the pairs that conservative advancement of rigid
-  // parts cannot read.
-  return !(
-    (surfA0!.rigidSnapshot === undefined ||
-      surfB0!.rigidSnapshot === undefined) &&
-    isDeformingPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, 0)
+  const depth: number = Math.max(
+    allowed === "split" ? 0 : allowed,
+    readCollisionAllowance(first!.collected, pair.a, pair.b),
   );
+  if (AutoMoviePhysicsSurfaceGap.sinksNoDeeper({ ...travel, depth })) return false;
+  return rigid !== null || !AutoMoviePhysicsSurfaceGap.staysApart(travel);
 }

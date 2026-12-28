@@ -1,4 +1,4 @@
-import { AutoMoviePhysicsSurfaceCrossing } from "@automovie/physics";
+import type { AutoMoviePhysicsSurfaceCrossing } from "@automovie/physics";
 
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
@@ -6,7 +6,7 @@ import type { ICollisionSurface } from "./ICollisionSurface";
 import type { ICrossingRead } from "./ICrossingRead";
 import type { IPosedSurface } from "./IPosedSurface";
 import { POSED_CROSSING } from "./POSED_CROSSING";
-import { readCrossingShape } from "./readCrossingShape";
+import { placeRigidSurface } from "./placeRigidSurface";
 
 /**
  * Read the drawn surface of a part as physics judges it, and keep it for its other pairs.
@@ -21,20 +21,11 @@ export function readCrossingSurface(part: ICollisionPartSurface): ICrossingRead 
 }
 
 function make(part: ICollisionPartSurface): ICrossingRead {
-  if (part.rigidSnapshot !== undefined && part.owns === undefined) {
-    if (part.admit?.() === false) return { success: false, type: "budget" };
-    const { topology, world } = part.rigidSnapshot;
-    const e: readonly number[] = world.elements;
-    return {
-      success: true,
-      surface: AutoMoviePhysicsSurfaceCrossing.place({
-        shape: readCrossingShape(topology),
-        frame: [0, 4, 8, 12].flatMap((at: number): number[] => [e[at]!, e[at + 1]!, e[at + 2]!]),
-      }),
-      joints: (): null => null,
-      owned: null,
-    };
-  }
+  const rigid: AutoMoviePhysicsSurfaceCrossing.ISurface | null = placeRigidSurface(part);
+  if (rigid !== null)
+    return part.admit?.() === false
+      ? { success: false, type: "budget" }
+      : { success: true, surface: rigid, joints: (): null => null, owned: null };
   const read: CollisionSurfaceRead = part.read();
   if (!read.success) return { success: false, type: read.type };
   const posed: IPosedSurface = read.surface;

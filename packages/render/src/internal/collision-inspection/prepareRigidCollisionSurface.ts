@@ -40,7 +40,6 @@ export function prepareRigidCollisionSurface(
     }),
     undefined,
     true,
-    true,
   );
   return {
     read: (): CollisionSurfaceRead =>

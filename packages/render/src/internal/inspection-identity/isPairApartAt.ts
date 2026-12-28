@@ -1,9 +1,6 @@
-import type { ICollisionPartSurface } from "../collision-inspection/ICollisionPartSurface";
-import type { IRigidSurfaceSnapshot } from "../collision-inspection/IRigidSurfaceSnapshot";
-import { areLocalRigidSurfacesSeparated } from "../collision-inspection/areLocalRigidSurfacesSeparated";
-import { areRigidBoxesSeparated } from "../collision-inspection/areRigidBoxesSeparated";
-import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
-import { readCollisionRoundingBound } from "../collision-inspection/readCollisionRoundingBound";
+import { type AutoMoviePhysicsSurfaceCrossing, AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
+
+import { readWholeSurface } from "../collision-inspection/readWholeSurface";
 import type { ILayerState } from "./ILayerState";
 import { isPosedAt } from "./isPosedAt";
 
@@ -17,22 +14,13 @@ export function isPairApartAt(
   b: string,
 ): boolean {
   if (!isPosedAt(state, a) || !isPosedAt(state, b)) return false;
-  const first: ICollisionPartSurface = state.collected.surfaces.get(a)!;
-  const second: ICollisionPartSurface = state.collected.surfaces.get(b)!;
-  const left: IRigidSurfaceSnapshot | undefined = first.rigidSnapshot;
-  const right: IRigidSurfaceSnapshot | undefined = second.rigidSnapshot;
-  if (left === undefined || right === undefined)
-    return isDeformingPairSeparatedOverSpan(first, first, second, second);
-  const rounding: number = readCollisionRoundingBound([
-    [left.topology.bounds, left.world],
-    [right.topology.bounds, right.world],
-  ]);
+  const first: AutoMoviePhysicsSurfaceCrossing.ISurface | null =
+    readWholeSurface(state.collected.surfaces.get(a));
+  const second: AutoMoviePhysicsSurfaceCrossing.ISurface | null =
+    readWholeSurface(state.collected.surfaces.get(b));
   return (
-    areRigidBoxesSeparated(
-      left.topology.bounds, left.world, right.topology.bounds, right.world, rounding,
-    ) !== null ||
-    areLocalRigidSurfacesSeparated(
-      left.topology, left.world, right.topology, right.world, rounding,
-    ) !== null
+    first !== null &&
+    second !== null &&
+    AutoMoviePhysicsSurfaceGap.prove({ a: first, b: second }) !== null
   );
 }

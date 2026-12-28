@@ -282,7 +282,9 @@ void test("lets two parts of one jointed body pass into each other only within i
  * 4. Translating the same bound geometry preserves the witness at its new
  *    world position.
  * 5. A diagonal beam misses the corner of a box despite their overlapping
- *    world bounds. The complete surface query clears the candidate, with no
+ *    world bounds. The boxes in their own frames clear it without a visit.
+ * 6. Two octahedra miss each other although their boxes overlap in every
+ *    frame. The complete surface query clears the candidate, with no
  *    limit and with exactly the visits it needs alike. One visit less defers it.
  */
 test("confirms an edge crossing within its triangle budget and defers it when the budget runs out", async (): Promise<void> => {
@@ -364,6 +366,20 @@ test("confirms an edge crossing within its triangle budget and defers it when th
   thin.position.y = 1.5;
   thick.rotation.z = 0;
   thick.scale.set(0.25, 2, 1);
+  root.updateMatrixWorld(true);
+  // Their boxes in the world meet, and those in their own frames do not.
+  const beside: IObservation = observe(1_000_000);
+  assert.deepEqual([beside.spent, beside.result.findings.length], [0, 0]);
+
+  // Two octahedra share 0.99 m along x and y in every frame, and no point.
+  for (const mesh of [thin, thick]) {
+    mesh.geometry = new THREE.OctahedronGeometry(1);
+    bindCollisionGeometry(mesh.geometry);
+    mesh.rotation.z = 0;
+    mesh.scale.set(1, 1, 1);
+  }
+  thin.position.y = 0;
+  thick.position.set(1.01, 1.01, 0);
   root.updateMatrixWorld(true);
   const clear: IObservation = observe(1_000_000);
   assert.ok(clear.spent > 0,
