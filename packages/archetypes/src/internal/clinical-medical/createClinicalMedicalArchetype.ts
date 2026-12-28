@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 import { CLINICAL_UNITS } from "./CLINICAL_UNITS";
+import { canvasClearance } from "./canvasClearance";
 import { declareBandageRoll } from "./declareBandageRoll";
 import { declareMedicalThermometer } from "./declareMedicalThermometer";
 import { declareNeedleCap } from "./declareNeedleCap";
@@ -167,11 +168,7 @@ export function createClinicalMedicalArchetype(
       minimum: 0,
       reason: "The canvas is thinner than its poles.",
     },
-    {
-      terms: { footHeight: 1, poleDiameter: 1 },
-      minimum: "sag" in params ? (params.sag ?? 0) : 0,
-      reason: "The loaded canvas stays off the ground.",
-    },
+    canvasClearance("sag" in params ? params.sag : undefined),
   ]);
   switch (params.kind) {
     case "stethoscope":

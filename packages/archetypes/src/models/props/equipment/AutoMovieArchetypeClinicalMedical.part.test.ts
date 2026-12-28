@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeClinicalMedical as Clinical } from "./AutoMovieArchetypeClinicalMedical";
 
 test.each(Clinical.CHOICES.kind)(
@@ -25,12 +28,12 @@ test("lowers a bandage core by the lost radius without an independent settling d
   readObjects({ roll }, ({ site }) => {
     const tail = site("roll", "tailEnd").at;
     for (const unwound of [0, 0.5, 1]) {
-      const radius = 0.05 - 0.038 * unwound;
+      const radius = Math.max(0.012, Math.sqrt((1 - unwound) * 0.05 ** 2 + unwound * 0.01 ** 2));
       assertTriple(site("roll", "rollCore", { unwound }).at, [0, 0.002 + radius, 0], "core");
       assertTriple(site("roll", "tailEnd", { unwound }).at, tail, "tail");
     }
   });
-  readPart(roll, (reader) => reader.rejectsDrive({ settle: 0.01 }));
+  readPart(roll, (reader) => reader.rejectsDrive({ settle: 0.01 }, { thinning: 0.5 }));
 });
 
 test("declares the patient contact on the canvas at both ends of its load range", () => {
@@ -90,4 +93,38 @@ test("supports limp stethoscope tube, syringe plunger travel, thermometer button
       );
     },
   );
+});
+
+test("rejects a loaded stretcher beneath the ground even when its feet are drawn", () => {
+  for (const footHeight of [0.08, { operator: "+" as const, left: 0.04, right: 0.04 }])
+    refusePart(Clinical.part({ kind: "stretcher", footHeight, sag: 0.2 }), /loaded canvas stays off the ground/);
+  readPart(Clinical.part({ kind: "stretcher", footHeight: 0.18, sag: 0.2 }), (reader) =>
+    assert.ok(reader.weigh().mass > 0));
+});
+
+test("forwards the bandage area against an independent mounting joint named unwound", () => {
+  const roll = Clinical.part({
+    kind: "bandageRoll", diameter: 0.045, coreDiameter: 0.01, tailThickness: 0.0008,
+  });
+  const station = A.assemble({
+    base: "deck",
+    uses: {
+      deck: A.use(A.frame({
+        seat: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "support" },
+      })),
+      kit: A.use(roll),
+    },
+    joins: { unwound: A.slide(A.ref("deck", "seat"), A.ref("kit", "base"), [0, 0.2]) },
+    controls: { lift: { joint: "unwound" }, paidOut: A.ref("kit", "unwound") },
+    sites: { centre: A.ref("kit", "rollCore"), end: A.ref("kit", "tailEnd") },
+  });
+  readObjects({ station }, ({ site }) => {
+    for (const lift of [0, 0.1])
+      for (const paidOut of [0, 0.5, 1, 0]) {
+        const radius = Math.max(0.005875, Math.sqrt(0.0225 ** 2 - paidOut * (0.0225 ** 2 - 0.005 ** 2)));
+        const values = { lift, paidOut };
+        assertNear(site("station", "centre", values).at[1], lift + 0.0008 + radius, "wound area");
+        assertNear(site("station", "end", values).at[1], lift + 0.0004, "tail");
+      }
+  });
 });

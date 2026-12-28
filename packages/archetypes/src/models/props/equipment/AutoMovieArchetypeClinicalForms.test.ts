@@ -43,7 +43,12 @@ function checkForm(
   expected: (value: number) => number,
   detail: "low" | "high",
 ): void {
-  const compiler = new AutoMovieCompiler();
+  const work: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") work.push(name);
+    },
+  });
   try {
     const model = requireArchetypeFixture(compiler.model.compile(A.model("equipment", A.use(part, { detail }))));
     const reader = requireArchetypeFixture(compiler.model.prepare(model, {
@@ -52,8 +57,9 @@ function checkForm(
     const bodies = model.model.parts.filter(({ id, name }) =>
       name === piece || id === piece || id === `${piece}:${piece}` || id.startsWith(`["${piece}:${piece}",`));
     assert.ok(bodies.length > 0, piece);
-    for (const value of [0, 0.5, 1, 0]) {
-      const state = { [`${piece}:${control}`]: [value] };
+    work.length = 0;
+    for (const value of [0, 0.25, 0.5, 0.75, 1, 0]) {
+      const state = { [control]: [value] };
       const { frame } = requireArchetypeFixture(reader.read({ type: "site", state, id: site, placement }));
       assertNear(frame.translation.y, expected(value), `${site} at ${value}`);
       const samples = reader.batch(bodies.map(({ id }) => ({ type: "mesh" as const, part: id, state })));
@@ -76,21 +82,66 @@ function checkForm(
         assertNear(top, 2 * frame.translation.y - 0.002, "roll crown");
       }
     }
+    assert.deepEqual(work.filter((name) => name === "partModel.forms"), []);
   } finally {
     compiler.close();
   }
 }
 
+test("keeps two load aliases independent of each other and a mounting joint named load", () => {
+  const bay = A.assemble({
+    base: "cot",
+    uses: {
+      cot: A.use(Clinical.part({ kind: "stretcher", sag: 0.04 })),
+      sling: A.use(Hammock.part({ sag: 0.2, laden: 0.36 })),
+    },
+    joins: { load: A.slide(A.ref("cot", "base"), A.ref("sling", "base"), [0, 0.2]) },
+    controls: {
+      lift: { joint: "load" },
+      patient: A.ref("cot", "load"),
+      sleeper: A.ref("sling", "load"),
+    },
+    ports: { support: A.ref("sling", "base") },
+  });
+  const runs: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  try {
+    requireArchetypeFixture(compiler.parts.replace([A.model("bay", A.use(bay))]));
+    const reader = requireArchetypeFixture(compiler.parts.prepare("bay", {
+      ports: ["support"], controls: ["lift", "patient", "sleeper"],
+    }));
+    try {
+      assert.ok(runs.includes("partModel.forms"), JSON.stringify(runs));
+      runs.length = 0;
+      for (const patient of [0, 0.25, 1, 0]) {
+        const state = { patient, sleeper: 1 - patient, lift: 0.1 };
+        const { values, ports } = requireArchetypeFixture(reader.pose(state));
+        assert.deepEqual(values, state);
+        assertNear(ports.support!.xyz[1], 0.1, "mount height");
+      }
+      assert.deepEqual(runs, []);
+    } finally {
+      reader.close();
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
 for (const detail of ["low", "high"] as const) {
   test(`the ${detail} stretcher carries its patient on the sagging canvas`, () =>
     checkForm(Clinical.part({ kind: "stretcher", thickness: 0.008, sag: 0.04 }),
-      "canvas", "load", "top", (load) => 0.123 - load * 0.04, detail));
+      "canvas", "canvas:load", "top", (load) => 0.123 - load * 0.04, detail));
 
   test(`the ${detail} bandage roll stays tangent to its tail as it unwinds`, () =>
     checkForm(Clinical.part({ kind: "bandageRoll", diameter: 0.1, coreDiameter: 0.02, tailThickness: 0.002 }),
-      "roll", "unwound", "rollCore", (unwound) => 0.052 - unwound * 0.038, detail));
+      "roll", "unwound", "rollCore", (unwound) => 0.002 + Math.max(0.012, Math.sqrt(0.05 ** 2 - unwound * (0.05 ** 2 - 0.01 ** 2))), detail));
 
   test(`the ${detail} hammock carries its load on the moving cloth`, () =>
     checkForm(Hammock.part({ barHeight: 1, bedThickness: 0.008, sag: 0.2, laden: 0.36 }),
-      "cloth", "load", "top", (load) => 0.804 - load * 0.16, detail));
+      "cloth", "cloth:load", "top", (load) => 0.804 - load * 0.16, detail));
 }

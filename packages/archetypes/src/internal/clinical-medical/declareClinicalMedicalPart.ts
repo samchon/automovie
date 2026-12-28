@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { circleOutline } from "../device-parts/circleOutline";
@@ -15,9 +16,11 @@ import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
+import { thinnedRoll } from "../rig-ties/thinnedRoll";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "./CLINICAL_COLORS";
+import { canvasClearance } from "./canvasClearance";
 import { clinicalDress } from "./clinicalDress";
 
 type Measure = IObjectPart.Measure;
@@ -600,8 +603,7 @@ function declareBandageRollPart(
   const radius: Measure = times(0.5, diameter);
   const core: Measure = times(0.5, coreDiameter);
   const rollY: Measure = plus(tailThickness, radius);
-  const unwoundRadius: Measure = plus(core, times(0.05, less(radius, core)));
-  const settleMost: Measure = less(radius, unwoundRadius);
+  const thinned = thinnedRoll<string>(radius, core);
   const tailStartZ: Measure = times(-build.under, diameter);
 
   return declareObjectPart({
@@ -615,7 +617,7 @@ function declareBandageRollPart(
         turn: OBJECT_TURNS.Y_TO_POS_X,
         on: "settle",
         form: {
-          control: "unwound",
+          control: "thinning",
           rows: [
             { at: 0 },
             {
@@ -623,8 +625,8 @@ function declareBandageRollPart(
               shape: {
                 type: "tube",
                 stations: [
-                  { y: times(-0.5, width), outer: unwoundRadius, inner: core },
-                  { y: times(0.5, width), outer: unwoundRadius, inner: core },
+                  { y: times(-0.5, width), outer: thinned.left, inner: core },
+                  { y: times(0.5, width), outer: thinned.left, inner: core },
                 ],
               },
             },
@@ -645,18 +647,28 @@ function declareBandageRollPart(
         type: "slide",
         at: [0, 0, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
-        range: [0, settleMost],
+        range: [0, thinned.most],
         drive: "follower",
       },
     },
     rig: {
-      couplings: [{
-        type: "table",
-        id: "settling",
-        leader: { of: "unwound" },
-        follower: { of: "settle" },
-        rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: settleMost }],
-      }],
+      channels: [{ id: "unwound", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+      couplings: [
+        {
+          type: "formula",
+          id: "settling",
+          leader: { of: "unwound" },
+          follower: { of: "settle" },
+          value: thinned.value,
+        },
+        {
+          type: "table",
+          id: "winding",
+          leader: { of: "settle" },
+          follower: { of: "thinning" },
+          rows: [{ leader: 0, follower: 0 }, { leader: thinned.most, follower: 1 }],
+        },
+      ],
     },
     sites: {
       rollCore: {
@@ -808,9 +820,30 @@ function declareStretcherPart(
     }
   }
 
-  return declareObjectPart({
+  const stretcher = declareObjectPart({
     kg,
     pieces: dressPieces(pieces, clinicalDress({ kind: "stretcher", build: params.build })),
     sites,
   });
+  if (sag === undefined) return stretcher;
+  const units = { footHeight: "m", poleDiameter: "m" } as const;
+  return {
+    ...stretcher,
+    uses: {
+      ...stretcher.uses,
+      canvas: {
+        ...stretcher.uses.canvas!,
+        draw: {
+          family: "stretcher",
+          units,
+          limits: authoredLimits(units, {
+            footHeight: "The feet hold the poles above the ground.",
+            poleDiameter: "The canvas rests on the poles.",
+          }),
+          constraints: [canvasClearance(sag)],
+        },
+        bindings: { footHeight, poleDiameter },
+      },
+    },
+  };
 }
