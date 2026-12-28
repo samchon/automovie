@@ -2,11 +2,18 @@ import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieStagingAdditionWave } from "@automovie/interface";
+import type { IAutoMovieNumberTable, IAutoMovieStagedCurve, IAutoMovieStagingAdditionWave, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { resolveStatement } from "../staging-reading/resolveStatement";
+import { acceptStaged } from "../test/acceptStaged";
+import { readStaged } from "../test/readStaged";
+import { stageSixLegged } from "../test/stageSixLegged";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { spanOf } from "../test/trial/spanOf";
 import type { LaidAddition } from "./LaidAddition";
 import { constantPieces } from "./constantPieces";
 import { layAddition } from "./layAddition";
@@ -14,6 +21,58 @@ import { rampPieces } from "./rampPieces";
 import { scalarPieces } from "./scalarPieces";
 
 type Sine = IAutoMovieStagingAdditionWave.ISine;
+
+for (const count of [8, 16])
+  test(`Resolve each admitted numerical motion field once per read order at ${count} moments`, () => {
+    const staging = acceptStaged(readStaged(stageSixLegged([
+      momentAt("start", 0), momentAt("done", 2),
+      ...Array.from({ length: count }, (_, i) => momentAt("m" + i, (i + 1) / count)),
+      {
+        type: "manner", id: "speed", body: "walker", during: spanOf(atMoment("start")),
+        values: [{ name: "haste", value: 0.5 }],
+      },
+    ])));
+    let moments = 0;
+    let durations = 0;
+    let reads = 0;
+    const ask = resolveStatement.prepare({
+      ...staging,
+      get moments() { ++moments; return staging.moments; },
+      get durations() { ++durations; return staging.durations; },
+    });
+    const addition = (value: number | IAutoMovieNumberTable, at: string): IAutoMovieStagingStatement => ({
+      type: "addition", id: "follow", during: spanOf(atMoment(at), atMoment("done")), ramp: value,
+      on: [{ type: "coordinate", coordinate: { body: "walker", of: "upper-1", axis: "turn" }, factor: value, delay: value }],
+      law: { type: "lag", of: { body: "walker", of: "upper-0", axis: "turn" }, delay: value },
+    });
+    let high = 0.5;
+    const table: IAutoMovieNumberTable = {
+      type: "table", by: "haste",
+      get rows() {
+        ++reads;
+        return [{ at: 0, value: 0 }, { at: 1, value: high }];
+      },
+    };
+    assert.equal(reads, 0);
+    const first = acceptStaged(ask(addition(table, "m0")));
+    const setup = [moments, durations];
+    assert.ok(moments > 0 && durations > 0);
+    assert.equal(reads, 1);
+    for (let i = 0; i < count; ++i) {
+      high = i % 2 ? 0.25 : 0.5;
+      const at = "m" + i;
+      const edited = acceptStaged(ask(addition(table, at)));
+      const literal = acceptStaged(resolveStatement({ staging, statement: addition(high / 2, at) }));
+      assert.deepEqual(edited, literal);
+      assert.equal(reads, i + 2);
+    }
+    const bad = addition(0.25, "absent");
+    assert.deepEqual(ask(bad), resolveStatement({ staging, statement: bad }));
+    high = 0.5;
+    assert.deepEqual(acceptStaged(ask(addition(table, "m0"))), first);
+    assert.equal(reads, count + 2);
+    assert.deepEqual([moments, durations], setup);
+  });
 
 test("an unscaled noise law includes every octave even without an approximation step", () => {
   const findings: StagedFinding[] = [];
