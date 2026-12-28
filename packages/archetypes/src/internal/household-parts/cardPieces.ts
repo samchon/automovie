@@ -6,7 +6,6 @@ import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { cutCorners } from "../object-parts/cutCorners";
-import { product } from "../object-parts/product";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -59,13 +58,6 @@ export function cardPieces(
       ),
       depth,
     },
-    volume: product<string>(
-      depth,
-      difference<string>(
-        product<string>(width, length),
-        product<string>(2, corner, corner),
-      ),
-    ),
   });
   return {
     [`card${number}`]: {

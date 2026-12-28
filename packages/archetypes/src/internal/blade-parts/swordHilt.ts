@@ -50,7 +50,6 @@ export function swordHilt(
                 type: "ellipsoid",
                 radii: { x: across * shape.pommel, y: shape.pommel, z: shape.pommel },
               },
-              volume: (4 / 3) * Math.PI * across * shape.pommel ** 3,
             },
   };
   if (bow !== null) {

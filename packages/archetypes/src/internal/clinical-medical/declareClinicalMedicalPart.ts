@@ -12,7 +12,6 @@ import { ballPiece } from "../object-parts/ballPiece";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
@@ -115,7 +114,6 @@ function declareStethoscopePart(
         ],
       },
       matter: "steel",
-      volume: product<string>(Math.PI, chestR, chestR, over(heights.bell), 0.6),
       color: colors.metal,
       at: [0, discH, stemLength],
     },
@@ -138,7 +136,6 @@ function declareStethoscopePart(
               round: true,
             },
             matter: "rubber",
-            volume: product<string>(Math.PI, tubeR, tubeR, stemEndZ),
             color: colors.tube,
             yields: { type: "cord", matter: params.tube },
           }
@@ -294,7 +291,6 @@ function declareSyringePart(
         ],
       },
       matter: "plastic",
-      volume: product<string>(Math.PI, radius, radius, times(shoulder.length, barrelDiameter), 0.7),
       color: colors.barrel,
       at: [front, axisY, 0],
       turn: OBJECT_TURNS.Y_TO_POS_X,
@@ -507,12 +503,6 @@ function declareThermometerPart(
             ],
           },
           matter: "plastic",
-          volume: product<string>(
-            times(plate.length, length),
-            times(plate.width, width),
-            coverH,
-            0.7,
-          ),
           color: colors.cover,
           at: [0, plus(floor, times(0.5, coverH)), 0],
           turn: tilted("x", 90),
@@ -526,12 +516,6 @@ function declareThermometerPart(
             ],
           },
           matter: "plastic",
-          volume: product<string>(
-            Math.PI,
-            times(0.25 * nose.root * nose.root, times(thickness, thickness)),
-            times(nose.length, length),
-            0.5,
-          ),
           color: colors.case,
           at: [front, axisY, 0],
           turn: OBJECT_TURNS.Y_TO_POS_X,
@@ -733,7 +717,6 @@ function declareStretcherPart(
         : {
             shape: slung(0),
             matter: "fabric",
-            volume: product<string>(width, thickness, length),
             color: colors.canvas,
             at: [0, canvasLow, 0],
             sites: {

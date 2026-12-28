@@ -84,8 +84,6 @@ export function declareSpectaclesPart(
     [less(halfRim, thickness), times(0.5, lensHeight)],
   ].map(([across, up]) => ({
     outline: cutOutline([across!, up!], thickness).map(([x, y]) => ({ x, y })),
-    // The four corners are cut at 45 degrees.
-    area: less(times(4, times(across!, up!)), times(2, times(thickness, thickness))),
   }));
 
   const pieces: Record<string, IObjectPart.IPiece> = {
@@ -116,16 +114,15 @@ export function declareSpectaclesPart(
     const hinge: Measure = times(-back, thickness);
     const temple: string = `${name}Temple`;
     const front: IObjectPart.Point = [times(sign, rimX), middle, half];
-    pieces[`${name}Rim`] = cutPiece(rim!.outline, thickness, less(rim!.area, lens!.area), {
+    pieces[`${name}Rim`] = cutPiece(rim!.outline, thickness, {
       ...frame,
       at: front,
       holes: [lens!.outline],
     });
-    pieces[`lens${own}`] = cutPiece(lens!.outline, half, lens!.area, { matter: "glass", at: front });
+    pieces[`lens${own}`] = cutPiece(lens!.outline, half, { matter: "glass", at: front });
     pieces[`${name}NosePad`] = {
       matter: "rubber",
       shape: { type: "ellipsoid", radii: { x: half, y: pad, z: half } },
-      volume: times((4 / 3) * Math.PI, times(pad, times(half, half))),
       at: [times(sign, plus(times(0.5, bridge), half)), nose, times(-1, half)],
     };
     pieces[`${temple}End`] = rodPiece(half, times(back, thickness), {
@@ -141,10 +138,6 @@ export function declareSpectaclesPart(
           ([z, y]) => chamferedSection<string>("xy", z, half, half, cut, { x, other: y }),
         ),
       },
-      volume: times(
-        plus(depth, hinge),
-        less(times(thickness, thickness), times(2, times(cut, cut))),
-      ),
       on: temple,
     };
     moves[temple] = {

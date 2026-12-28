@@ -8,7 +8,7 @@ import type { IObjectPart } from "./IObjectPart";
  */
 export function turnedPiece(
   outline: readonly [ITurnedStation, ITurnedStation, ...ITurnedStation[]],
-  more: Omit<IObjectPart.IPiece, "shape" | "volume"> & {
+  more: Omit<IObjectPart.IPiece, "shape"> & {
     readonly arc?: {
       readonly from: IObjectPart.Measure;
       readonly to: IObjectPart.Measure;

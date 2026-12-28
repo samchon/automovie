@@ -8,7 +8,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
@@ -76,7 +75,6 @@ export function declareMedalPart(
           },
           matter: "fabric",
           kgPerM3: MATERIAL_DENSITIES.polyester,
-          volume: product<string>(2, ribbon, ribbonWidth, ribbonThickness),
           color: colors.ribbon,
           at: [times(0.5, ribbonWidth), times(0.5, foot), 0],
           turn: tilted("z", 90),

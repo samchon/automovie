@@ -105,10 +105,6 @@ export function declareKeyRingPart(
     pieces[`${name}Bow`] = cutPiece(
       roundedOutline(bowLength, keyWidth, corner),
       keyThickness,
-      less(
-        less(times(bowLength, keyWidth), times(4 - Math.PI, times(corner, corner))),
-        times(Math.PI, times(hole, hole)),
-      ),
       {
         ...steel,
         ...lying,
@@ -121,7 +117,6 @@ export function declareKeyRingPart(
     pieces[`${name}Blade`] = cutPiece(
       keyBladeOutline(bladeLength, bladeWidth, corners),
       keyThickness,
-      times(enclosed(corners), times(bladeLength, bladeWidth)),
       { ...steel, ...lying, at: at(less(bowLength, plus(setback, root))) },
     );
     // The solid of the bow between its hole and its shoulder.
@@ -142,12 +137,4 @@ export function declareKeyRingPart(
     };
   }
   return declareObjectPart({ kg, pieces, moves, components, sites });
-}
-
-/** What the corners of a blade enclose, of its length times its width. */
-function enclosed(corners: readonly AutoMovieArchetypeKeyRing.ICut[]): number {
-  return corners.reduce((sum, { along, across }, index) => {
-    const next: AutoMovieArchetypeKeyRing.ICut = corners[(index + 1) % corners.length]!;
-    return sum + 0.5 * (along * next.across - next.along * across);
-  }, 0);
 }

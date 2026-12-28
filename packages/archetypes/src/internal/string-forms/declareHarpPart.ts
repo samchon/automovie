@@ -114,8 +114,6 @@ export function declareHarpPart(
         outer: [...edge(0.5), ...edge(-0.5).reverse()],
         depth: neckWidth,
       },
-      // Both edges run the same course, so every upright cut of it is as high.
-      volume: times(times(necks(build.neckHeight), depth), neckWidth),
       drawing: HARP_NECK,
     },
     neckBlock: boxPiece([neckWidth, size.neckRise, neckWidth], {

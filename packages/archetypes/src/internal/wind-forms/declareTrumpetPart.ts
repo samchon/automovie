@@ -151,10 +151,6 @@ export function declareTrumpetPart(
         arc: { from: 0, to: hook.arc },
         round: true,
       },
-      volume: times(
-        2 * Math.PI * Math.PI * (hook.arc / 360) * hook.radius * hook.wire * hook.wire,
-        times(times(tubeDiameter, tubeDiameter), tubeDiameter),
-      ),
     },
   };
   const moves: Record<string, IObjectPart.IMove> = {

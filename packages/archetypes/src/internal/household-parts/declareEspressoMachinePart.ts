@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
-import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -16,7 +15,6 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { pouredStreams } from "../object-parts/pouredStreams";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
@@ -122,7 +120,6 @@ export function declareEspressoMachinePart(
     x: scaled<string>(0.5 * x, tray),
     y: scaled<string>(0.5 * y, trayDepth),
   });
-  const closed: number = 1 - build.slots.length * build.slotWidth * build.slotLength;
 
   return declareObjectPart({
     kg,
@@ -160,7 +157,6 @@ export function declareEspressoMachinePart(
           holes: build.slots.map(slot),
           depth: grid,
         },
-        volume: product<string>(closed, tray, trayDepth, grid),
       },
       group: rodPiece(group, size.groupDrop, {
         ...steel(colors.dark),
@@ -233,15 +229,6 @@ export function declareEspressoMachinePart(
             { x: 0, y: scaled<string>(-1, wandLength), z: scaled<string>(build.wandBend, wandLength) },
           ],
         },
-        volume: product<string>(
-          MEASURE.times(
-            Math.PI,
-            MEASURE.plus(0.5, { function: "sqrt", of: 0.25 + build.wandBend * build.wandBend }),
-          ),
-          wand,
-          wand,
-          wandLength,
-        ),
       },
       brewButton: rodPiece(button, stand, {
         matter: "plastic",

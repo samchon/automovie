@@ -7,7 +7,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { tilted } from "../object-parts/tilted";
 import { DRESS_GLOVE_BUILD } from "./DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "./DRESS_GLOVE_COLORS";
@@ -60,7 +59,6 @@ export function declareDressGlovePart(
       inner: [inner(from), inner(to)],
     },
     matter,
-    volume: product<string>(2, plus(palmWidth, palmDepth), thickness, less(to, from)),
     color,
   });
 
@@ -91,7 +89,6 @@ export function declareDressGlovePart(
         depth: thickness,
       },
       matter,
-      volume: product<string>(palmWidth, palmDepth, thickness, 0.5),
       color,
       at: [0, less(palmTop, times(0.5, thickness)), 0],
       turn: tilted("x", 90),
@@ -112,7 +109,6 @@ export function declareDressGlovePart(
       ],
     },
     matter,
-    volume: product<string>(2 * Math.PI, stall, thickness, thumbTubeLen),
     color,
     at: [thumbRootX, thumbRootY, 0],
     turn: tilted("z", -lateral * thumb.angle),
@@ -125,7 +121,6 @@ export function declareDressGlovePart(
       latitude: { from: 0, to: 90 },
     },
     matter,
-    volume: product<string>(2 * Math.PI, stall, stall, thickness),
     color,
     at: [
       plus(thumbRootX, times(times(-1, sine(thumbDeg)), thumbTubeLen)),
@@ -146,7 +141,6 @@ export function declareDressGlovePart(
         ],
       },
       matter,
-      volume: product<string>(2 * Math.PI, stall, thickness, tubeLen),
       color,
       at: [x, palmTop, 0],
     };
@@ -158,7 +152,6 @@ export function declareDressGlovePart(
         latitude: { from: 0, to: 90 },
       },
       matter,
-      volume: product<string>(2 * Math.PI, stall, stall, thickness),
       color,
       at: [x, plus(palmTop, tubeLen), 0],
     };

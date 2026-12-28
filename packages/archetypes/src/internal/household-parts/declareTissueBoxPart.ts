@@ -12,7 +12,6 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { TISSUE_BOX_COLORS } from "../tissue-box/TISSUE_BOX_COLORS";
 
@@ -128,13 +127,6 @@ function carton(
             ],
             depth: wall,
           },
-          volume: product<string>(
-            wall,
-            difference<string>(
-              product<string>(length, width),
-              product<string>(Math.PI / 4, slotLength, slotWidth),
-            ),
-          ),
         },
         tissueStack: boxPiece(heap, {
           ...tissue,
@@ -163,7 +155,6 @@ function carton(
               fold(tip, tipWidth, tipSway),
             ],
           },
-          volume: product<string>(thin, gathered, difference<string>(tip, stackTop)),
         },
       },
       [

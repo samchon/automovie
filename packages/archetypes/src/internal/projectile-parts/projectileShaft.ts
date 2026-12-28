@@ -6,7 +6,6 @@ import { MATTER_DENSITIES } from "../object-parts/MATTER_DENSITIES";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
@@ -81,7 +80,6 @@ function headPiece(
       kgPerM3: (2 / Math.PI) * MATTER_DENSITIES.steel,
       ...(kg !== undefined ? { kg } : {}),
     }),
-    volume: product<string>(Math.PI / 3, radius, radius, length),
     // The form fills the box of the head, whose middle is halfway up.
     drawing: drawProjectileHead().form,
   };

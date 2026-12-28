@@ -10,7 +10,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { CYCLING_HELMET_COLORS } from "./CYCLING_HELMET_COLORS";
@@ -64,7 +63,6 @@ export function declareCyclingHelmetPart(
             outer: [ring(domeHeight, domeShare, false), ring(height, topShare, false)],
           },
           matter: "plastic",
-          volume: product<string>(Math.PI, 0.25, width, depth, less(height, domeHeight), 0.4),
           color: colors.shell,
         },
         "shell-wall": {
@@ -83,7 +81,6 @@ export function declareCyclingHelmetPart(
             closed: true,
           },
           matter: "plastic",
-          volume: product<string>(Math.PI, 0.5, width, thickness, domeHeight),
           color: colors.shell,
         },
       },

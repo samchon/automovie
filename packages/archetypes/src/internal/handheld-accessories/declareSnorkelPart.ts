@@ -6,7 +6,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
@@ -87,11 +86,6 @@ export function declareSnorkelPart(
             ],
           },
           matter: "rubber",
-          volume: product<string>(
-            0.75 * Math.PI,
-            less(times(outer, outer), times(inner, inner)),
-            chamberH,
-          ),
           color: colors.rubber,
           at: [footX, floorY, footZ],
           turn: tilted("y", chamberYaw),

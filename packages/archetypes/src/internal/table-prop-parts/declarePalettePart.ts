@@ -14,7 +14,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 
 type Measure = IObjectPart.Measure;
 
@@ -69,7 +68,6 @@ export function declarePalettePart(
           holes: [circleOutline<string>(holeR, { x: holdX, y: 0 })],
         },
         matter,
-        volume: product<string>(width, depth, thickness),
         color,
         turn: OBJECT_TURNS.Y_TO_POS_Z,
         drawing: outlineForm<string>(

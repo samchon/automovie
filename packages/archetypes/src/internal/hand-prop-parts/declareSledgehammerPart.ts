@@ -10,7 +10,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -98,7 +97,6 @@ export function declareSledgehammerPart(
           }),
         },
         matter: "steel",
-        volume: product<string>(headWidth, headHeight, headLength, 0.5),
         color: colors.head,
         ...(headKg !== undefined ? { kg: headKg } : {}),
       }

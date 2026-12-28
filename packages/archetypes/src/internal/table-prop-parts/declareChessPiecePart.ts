@@ -15,7 +15,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { ballPiece } from "../object-parts/ballPiece";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
@@ -164,7 +163,6 @@ export function declareChessPiecePart(
           })),
         },
         ...wood,
-        volume: product<string>(finialHeight, finialHeight, thick),
         at: [0, headTopY, 0],
       };
     }
@@ -180,7 +178,6 @@ export function declareChessPiecePart(
         })),
       },
       ...wood,
-      volume: product<string>(headWidth, headHeight, thick),
       at: [0, headBaseY, 0],
       turn: tilted("y", side === "white" ? -90 : 90),
     };
@@ -211,11 +208,6 @@ export function declareChessPiecePart(
           ],
         },
         ...wood,
-        volume: product<string>(
-          (crown.merlons.arc / 360) * Math.PI,
-          less(times(headRadius, headRadius), times(innerR, innerR)),
-          merlonH,
-        ),
         at: [0, merlonBaseY, 0],
       };
     }

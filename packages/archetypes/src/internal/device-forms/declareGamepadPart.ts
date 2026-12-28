@@ -234,7 +234,6 @@ export function declareGamepadPart(
     });
     pieces[`${side}Gimbal`] = {
       shape: { type: "sphere", radius: ball },
-      volume: times((4 / 3) * Math.PI, times(ball, times(ball, ball))),
       matter: "plastic",
       on: pitch,
       at: at(0),

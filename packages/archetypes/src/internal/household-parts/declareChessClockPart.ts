@@ -2,7 +2,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
-import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -11,7 +10,6 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { cutCorners } from "../object-parts/cutCorners";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 import { layClockReading } from "../tabletop-social-props/layClockReading";
@@ -54,13 +52,6 @@ export function declareChessClockPart(
         outer: cutCorners(scaled<string>(0.5, width), middle, corner),
         depth,
       },
-      volume: product<string>(
-        depth,
-        difference<string>(
-          product<string>(width, height),
-          product<string>(2, corner, corner),
-        ),
-      ),
       drawing: Sketch.padded<string>({
         width,
         height,

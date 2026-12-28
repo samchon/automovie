@@ -8,7 +8,6 @@ import { ballPiece } from "../object-parts/ballPiece";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { STAGE_AXE } from "../stage-prop-geometry/STAGE_AXE";
@@ -126,7 +125,6 @@ export function declareStageWeaponPropPart(
         round: true,
       },
       matter: "foam",
-      volume: product<string>(Math.PI, headR, headR, headLength),
       color: colors.head,
       at: [0, plus(less(height, headLength), headR), 0],
     };
@@ -150,7 +148,6 @@ export function declareStageWeaponPropPart(
           })),
         },
         matter: "foam",
-        volume: product<string>(reach, axeLength, headDepth, 0.5),
         color: colors.head,
         at: [0, axeHeight, 0],
       });
@@ -254,7 +251,6 @@ export function declareStageWeaponPropPart(
         ],
       },
       matter: "foam",
-      volume: product<string>(wid, len, headDepth, 0.5),
       color: colors.head,
       at: [0, shaftLength, 0],
     });

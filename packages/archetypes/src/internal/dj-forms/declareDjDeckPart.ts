@@ -290,8 +290,6 @@ export function declareDjDeckPart(
       depth: thick,
       holes: openings,
     },
-    // The few openings weigh next to nothing.
-    volume: times(thick, times(wide(build.plate[0]), long(build.plate[1]))),
   };
 
   const [highest, , lowest] = layout.knobs;

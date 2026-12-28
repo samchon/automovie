@@ -11,7 +11,7 @@ import type { IObjectPart } from "./IObjectPart";
 export function rodPiece(
   radius: IObjectPart.Measure,
   length: IObjectPart.Measure,
-  more: Omit<IObjectPart.IPiece, "shape" | "volume"> & {
+  more: Omit<IObjectPart.IPiece, "shape"> & {
     readonly bore?: IObjectPart.Measure;
   },
 ): IObjectPart.IPiece {

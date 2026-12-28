@@ -7,7 +7,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { tilted } from "../object-parts/tilted";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -94,12 +93,6 @@ export function declareDiveMaskPart(
             ],
           },
           matter: "rubber",
-          volume: product<string>(
-            Math.PI,
-            plus(beside, strapDepth),
-            strapHeight,
-            strapThickness,
-          ),
           color: colors.strap,
           at: [0, 0, skirtZ],
           turn: tilted("x", -90),

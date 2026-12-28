@@ -2,6 +2,8 @@ import type { IAutoMoviePartAssembly, IAutoMovieRigSite } from "@automovie/inter
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { cappedSleeve } from "../aid-parts/cappedSleeve";
+import { sectionLoft } from "../string-forms/sectionLoft";
 import { assertNear } from "../test/archetypes/assertNear";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../test/parts/readObjects";
@@ -25,6 +27,34 @@ test("reads each turned station once to declare a weighed object", () => {
   const body = turnedPiece([station(0), station(1), station(2)], { matter: "steel" });
   declareObjectPart({ kg: 1, pieces: { body } });
   assert.equal(reads, 3);
+});
+
+test("reads sleeve radii and loft sections only while declaring their shapes", () => {
+  let radii = 0;
+  let halves = 0;
+  const station = (y: number) => ({
+    y,
+    get radius() {
+      ++radii;
+      return 1 + y;
+    },
+  });
+  const sleeve = cappedSleeve(
+    [station(0), station(1), station(2)],
+    { radius: 0.5, open: "above", closed: 0.2 },
+    { matter: "rubber" },
+  );
+  const neck = sectionLoft("xz", [0, 1, 2].map((at) => ({
+    at,
+    middle: 0,
+    get half() {
+      ++halves;
+      return [1, 1 + at] as const;
+    },
+  })), { chamfer: 0.2, matter: "wood", at: [8, 0, 0] });
+  readObjects({ group: declareObjectPart({ kg: 10, pieces: { sleeve, neck } }) }, ({ weigh }) =>
+    assertNear(weigh("group").mass, 10, "sleeve and neck"));
+  assert.deepEqual({ radii, halves }, { radii: 3, halves: 3 });
 });
 
 test("divides a measured mass by the solid volumes when a cylinder flares", () => {

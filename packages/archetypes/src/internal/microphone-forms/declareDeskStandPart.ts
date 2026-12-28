@@ -17,7 +17,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, root, sine, cosine } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** Links that follow the bend of the gooseneck; the first one stays with the base. */
 const LINKS: number = 8;
@@ -79,9 +79,7 @@ export function declareDeskStandPart(
   const moves: Record<string, IObjectPart.IMove> = {};
   const couplings: IAutoMovieModelCoupling[] = [];
   for (let link = 0; link < LINKS; ++link) {
-    const [from, to] = [joint(link), joint(link + 1)];
-    const rise: Measure = less(to[1], from[1]);
-    const run: Measure = less(to[2], from[2]);
+    const from = joint(link);
     const name: string | undefined = names[link - 1];
     if (name !== undefined) {
       moves[name] = {
@@ -111,11 +109,6 @@ export function declareDeskStandPart(
           },
         ],
       },
-      // The arc is hardly longer than its chord.
-      volume: times(
-        times(Math.PI, times(wire, wire)),
-        root(plus(times(rise, rise), times(run, run))),
-      ),
     };
   }
   const head = {
@@ -173,10 +166,6 @@ export function declareDeskStandPart(
           ...head,
           at: [0, neckTop, plus(grilleZ, times(build.bandPlace, grilleLength))],
           shape: { type: "torus", radius: basket, tube: times(build.band, basket) },
-          volume: times(
-            2 * Math.PI * Math.PI * build.band * build.band,
-            times(basket, times(basket, basket)),
-          ),
         },
         muteButton: turnedPiece([pressed!, raised!, ...buttons], {
           matter: "plastic",

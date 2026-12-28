@@ -120,7 +120,6 @@ function paddleBrush(
           outer: [{ center: { x: 0, y: 0 }, radii: { x: side, y: end }, from: 0, to: 360 }],
           depth: headThickness,
         },
-        volume: product<string>(Math.PI, side, end, headThickness),
       },
       // Half of the cushion is in the head.
       cushion: {
@@ -131,7 +130,6 @@ function paddleBrush(
           type: "ellipsoid",
           radii: { x: scaled<string>(form.cushion, side), y: dome, z: scaled<string>(form.cushion, end) },
         },
-        volume: product<string>((2 / 3) * Math.PI * form.cushion * form.cushion, side, end, dome),
       },
       // One solid stands for the field, as heavy as its bristles, which high detail shows.
       bristles: {
@@ -295,7 +293,7 @@ function handleBar(
   width: Measure,
   thickness: Measure,
   length: Measure,
-): Pick<IObjectPart.IPiece, "shape" | "volume"> {
+): Pick<IObjectPart.IPiece, "shape"> {
   const [across, along]: readonly [Measure, Measure] = [
     scaled<string>(0.5, width),
     scaled<string>(0.5, thickness),
@@ -309,18 +307,17 @@ function handleBar(
       to: { part: null, offset: { z: length } },
       start: along,
     },
-    volume: product<string>(Math.PI, across, along, length),
   };
 }
 
-/** Mass and volume of so many round bristles. */
+/** Mass of so many round bristles. */
 function bristlesOf(
   count: number,
   radius: Measure,
   length: Measure,
-): Pick<IObjectPart.IPiece, "kg" | "volume"> {
+): Pick<IObjectPart.IPiece, "kg"> {
   const volume: Measure = product<string>(count * Math.PI, radius, radius, length);
-  return { volume, kg: scaled<string>(MATTER_DENSITIES.plastic, volume) };
+  return { kg: scaled<string>(MATTER_DENSITIES.plastic, volume) };
 }
 
 /** One bristle along its own `Z`, about its middle. */

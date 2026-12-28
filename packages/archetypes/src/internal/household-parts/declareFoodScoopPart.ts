@@ -8,7 +8,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { vesselPiece } from "../object-parts/vesselPiece";
 import { PET_BOWL_COLORS } from "../pet-bowl/PET_BOWL_COLORS";
 
@@ -58,12 +57,6 @@ export function declareFoodScoopPart(
           to: { part: null, offset: { z: straight } },
           end: thick,
         },
-        volume: product<string>(
-          Math.PI,
-          across,
-          thick,
-          sum<string>(straight, scaled<string>(2 / 3, thick)),
-        ),
       },
     },
     sites: {

@@ -18,7 +18,7 @@ const CORNERS: number = 12;
 export function torusPiece(
   radius: Measure,
   tube: Measure,
-  more: Omit<IObjectPart.IPiece, "shape" | "volume">,
+  more: Omit<IObjectPart.IPiece, "shape">,
 ): IObjectPart.IPiece {
   return {
     ...more,
@@ -32,6 +32,5 @@ export function torusPiece(
         };
       }),
     },
-    volume: times(2 * Math.PI * Math.PI, times(radius, times(tube, tube))),
   };
 }

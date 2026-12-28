@@ -7,7 +7,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { geared } from "../rig-ties/geared";
@@ -104,7 +103,6 @@ function declareClawClipPart(
           ],
         },
         matter: "plastic",
-        volume: product<string>(Math.PI, tube, tube, plus(toothRx, rise), 1.5),
         color: colors.jaws,
         at: [0, 0, times(share, depth)],
         on,
@@ -219,7 +217,6 @@ function declareBobbyPinPart(
           ],
         },
         matter: "steel",
-        volume: product<string>(Math.PI, tube, tube, times(2, length)),
         color: colors.wire,
         at: [0, tube, 0],
         turn: tilted("x", 90),
@@ -284,7 +281,6 @@ function declareHeadbandPart(
           ],
         },
         matter: "plastic",
-        volume: product<string>(Math.PI, tube, tube, plus(rx, ry), 2),
         color: colors.band,
         at: [0, centerY, 0],
       },

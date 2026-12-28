@@ -12,7 +12,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -113,7 +112,6 @@ export function declareBeltPart(
             ],
           },
           matter: "leather",
-          volume: product<string>(less(east, west), width, thickness),
           color: colors.leather,
           ...(params.sheet !== undefined
             ? { yields: { type: "sheet", along: "x", ...params.sheet } }
@@ -127,7 +125,6 @@ export function declareBeltPart(
             depth: thickness,
           },
           matter: "steel",
-          volume: product<string>(4, buckleWidth, times(bar, thickness), thickness),
           color: colors.metal,
           at: [buckleX, times(0.5, thickness), 0],
           turn: tilted("x", 90),
@@ -162,11 +159,6 @@ export function declareBeltPart(
             depth: times(loop.width, thickness),
           },
           matter: "leather",
-          volume: product<string>(
-            times(2, plus(width, times(loop.height, thickness))),
-            thickness,
-            times(loop.width, thickness),
-          ),
           color: colors.leather,
           at: [keeperX, 0, 0],
           turn: tilted("y", 90),

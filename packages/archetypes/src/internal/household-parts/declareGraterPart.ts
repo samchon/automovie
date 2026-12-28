@@ -13,7 +13,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
@@ -80,13 +79,6 @@ export function declareGraterPart(
             ]),
             depth: wall,
           },
-          volume: product<string>(
-            wall,
-            difference<string>(
-              product<string>(width, height),
-              product<string>(openings.length, holeWidth, holeHeight),
-            ),
-          ),
         },
         // Each tooth leans out from the lower edge of its opening.
         ...Object.fromEntries(
@@ -103,7 +95,6 @@ export function declareGraterPart(
                 to: { part: null, offset: { y: reachY, z: toothRise } },
                 lies: "above",
               },
-              volume: product<string>(toothWidth, wall, sum<string>(reachY, scaled<string>(0.5, toothRise))),
             },
           ]),
         ),
@@ -136,12 +127,6 @@ export function declareGraterPart(
               { x: scaled<string>(-1, post), y: height, z: 0 },
             ],
           },
-          volume: product<string>(
-            2 * Math.PI,
-            radius,
-            radius,
-            sum<string>(handleRise, sum<string>(straight, radius)),
-          ),
         },
       },
       [[/^(?:back|sideLeft|sideRight|top)$/, JOINERY_DRESSES.board]],

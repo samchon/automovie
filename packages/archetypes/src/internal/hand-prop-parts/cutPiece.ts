@@ -10,15 +10,12 @@ type Outline = readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlineP
  *
  * @param outline Its corners and arcs, counterclockwise, metres.
  * @param depth Its thickness, metres.
- * @param area What the outline encloses without the holes, square metres, by which the plate
- *   takes its part of an object's mass.
  * @param more Its place, matter and mass, and the holes through it.
  */
 export function cutPiece(
   outline: Outline,
   depth: Measure,
-  area: Measure,
-  more: Omit<IObjectPart.IPiece, "shape" | "volume"> & { readonly holes?: readonly Outline[] },
+  more: Omit<IObjectPart.IPiece, "shape"> & { readonly holes?: readonly Outline[] },
 ): IObjectPart.IPiece {
   const { holes, ...rest } = more;
   return {
@@ -29,6 +26,5 @@ export function cutPiece(
       depth,
       ...(holes !== undefined ? { holes } : {}),
     },
-    volume: { operator: "*", left: area, right: depth },
   };
 }

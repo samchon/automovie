@@ -8,7 +8,6 @@ import { ballPiece } from "../object-parts/ballPiece";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -103,12 +102,6 @@ export function declareScubaSetPart(
             round: true,
           },
           matter: "rubber",
-          volume: product<string>(
-            Math.PI,
-            hoseR,
-            hoseR,
-            plus(plus(hoseSide, hoseSide), plus(cylZ, mouthReach)),
-          ),
           color: colors.regulator,
           ...(params.hose !== undefined
             ? { yields: { type: "cord", matter: params.hose } }

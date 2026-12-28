@@ -3,7 +3,6 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { MEASURE } from "../authored-measures/MEASURE";
-import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { HAIR_CARE_COLORS } from "../hair-care/HAIR_CARE_COLORS";
@@ -14,7 +13,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
@@ -110,7 +108,6 @@ export function declareHairdryerPart(
         at: [0, axis, grille],
         turn: lengthwise,
         shape: { type: "torus", radius: ring, tube: wire, sides: 6 },
-        volume: product<string>(2 * Math.PI * Math.PI, ring, wire, wire),
       },
       ...Object.fromEntries(
         Array.from({ length: form.spokes }, (_, index) => {
@@ -132,13 +129,6 @@ export function declareHairdryerPart(
       handle: {
         ...shell,
         shape: { type: "loft", outer: [section(0), section(tall)] },
-        volume: product<string>(
-          tall,
-          difference<string>(
-            product<string>(handleWidth, handleDepth),
-            product<string>(2, corner, corner),
-          ),
-        ),
       },
       switchKey: boxPiece([wide, high, deep], {
         matter: "plastic",

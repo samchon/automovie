@@ -110,7 +110,6 @@ export function declareHandcuffsPart(
         radius,
         round: true,
       },
-      volume: times(Math.PI * Math.PI * ring, times(radius, radius)),
       at: [middle[0], plus(high, rise), 0],
       // Lays the first half circle toward `+Z` and the second toward `-Z`.
       turn: OBJECT_TURNS.Y_TO_POS_Z,
@@ -139,7 +138,6 @@ export function declareHandcuffsPart(
     pieces[`${name}Box`] = cutPiece(
       sign === 1 ? outline : outline.reverse(),
       boxWidth,
-      less(times(boxLength, size.boxHeight), 2 * slot * slotDepth),
       { ...steel, at: [x(-boxLength / 2), high, 0] },
     );
     moves[swing] = {

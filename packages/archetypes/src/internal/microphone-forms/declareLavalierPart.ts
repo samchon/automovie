@@ -82,7 +82,6 @@ export function declareLavalierPart(
           matter: "foam",
           at: [0, plus(times(0.5, capsuleLength), times(build.foam, wind)), capsuleZ],
           shape: { type: "ellipsoid", radii: { x: wind, y: times(build.foam, wind), z: wind } },
-          volume: times((4 / 3) * Math.PI * build.foam, times(wind, times(wind, wind))),
         },
         mount: rodPiece(times(build.mount / 2, clipThickness), size.mountLength, {
           ...STEEL,
@@ -116,8 +115,6 @@ export function declareLavalierPart(
             ],
             depth: clipWidth,
           },
-          // It is equally thick front to back at every height.
-          volume: times(clipThickness, times(clipHeight, clipWidth)),
         },
         clipSpring: rodPiece(times(0.5, jawGap), clipWidth, {
           ...STEEL,

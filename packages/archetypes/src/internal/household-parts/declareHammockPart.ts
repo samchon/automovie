@@ -12,7 +12,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
@@ -104,7 +103,6 @@ export function declareHammockPart(
   pieces["cloth"] = {
     shape: clothShape(sag),
     matter: "fabric",
-    volume: product<string>(bedLength, bedWidth, bedThickness),
     color: colors.cloth,
     on: "hanger",
     sites: {

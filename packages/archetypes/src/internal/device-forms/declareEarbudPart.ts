@@ -56,14 +56,12 @@ export function declareEarbudPart(
       }),
       head: {
         shape: { type: "sphere", radius: head },
-        volume: times((4 / 3) * Math.PI, times(head, times(head, head))),
         matter: "plastic",
         kgPerM3: HOUSING,
         at: [0, centre, 0],
       },
       tip: {
         shape: { type: "ellipsoid", radii: { x: tip, y: times(depth, tip), z: tip } },
-        volume: times((4 / 3) * Math.PI * depth, times(tip, times(tip, tip))),
         matter: "rubber",
         kgPerM3: density * MATTER_DENSITIES.rubber,
         at: out(seat),

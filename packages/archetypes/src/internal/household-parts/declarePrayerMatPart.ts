@@ -9,7 +9,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { RITUAL_PROPS_COLORS } from "../ritual-props/RITUAL_PROPS_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -68,7 +67,6 @@ export function declarePrayerMatPart(
       ...(holes !== undefined ? { holes } : {}),
       depth: scaled<string>(FIGURE.thick, thickness),
     },
-    volume: 0,
   });
   const inset = (share: number): readonly Corner[] => {
     const x: Measure = scaled<string>(0.5 - share, width);
@@ -109,12 +107,6 @@ export function declarePrayerMatPart(
     at: [0, scaled<string>(0.5 * tassels.thickness, thickness), scaled<string>(side, half)],
     turn: side === 1 ? OBJECT_TURNS.Y_TO_POS_Z : OBJECT_TURNS.Y_TO_NEG_Z,
     shape: { type: "extrusion", outer: comb, depth: scaled<string>(tassels.thickness, thickness) },
-    volume: product<string>(
-      tassels.length * tassels.thickness * (tassels.root + (1 - tassels.root) * tassels.width),
-      width,
-      length,
-      thickness,
-    ),
   });
 
   return declareObjectPart({

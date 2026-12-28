@@ -8,7 +8,7 @@ import type { IObjectPart } from "./IObjectPart";
  */
 export function ballPiece(
   radius: IObjectPart.Measure,
-  more: Omit<IObjectPart.IPiece, "shape" | "volume">,
+  more: Omit<IObjectPart.IPiece, "shape">,
 ): IObjectPart.IPiece {
   return {
     ...more,

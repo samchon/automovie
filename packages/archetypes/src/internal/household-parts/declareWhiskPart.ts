@@ -12,7 +12,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { composedTurn } from "../object-parts/composedTurn";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { risingAxis } from "../object-parts/risingAxis";
 import { tilted } from "../object-parts/tilted";
 
@@ -64,12 +63,6 @@ export function declareWhiskPart(
             { x: 0, y: straight, z: 0 },
           ],
         },
-        volume: product<string>(
-          Math.PI,
-          butt,
-          butt,
-          sum<string>(straight, scaled<string>(4 / 3, butt)),
-        ),
         drawing: ROUND_DRESSES.contouredGrip,
       },
       // The first loop stands upright, so its lower wire touches the ground at any count.
@@ -91,12 +84,6 @@ export function declareWhiskPart(
                 { x: scaled<string>(-1, root), y: 0, z: 0 },
               ],
             },
-            volume: product<string>(
-              Math.PI,
-              wire,
-              wire,
-              sum<string>(scaled<string>(2, rise), scaled<string>(Math.PI, half)),
-            ),
           },
         ]),
       ),

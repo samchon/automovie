@@ -80,7 +80,6 @@ export function declareClipboardPart(
               { x: jaw, y: clipThickness },
             ],
             clipWidth,
-            times(clipThickness, plus(clipLength, clipTail)),
             { ...steel, at: [0, thickness, hingeZ], turn: TO_FAR_EDGE, on: "clip" },
           ),
           drawing: outlineForm(

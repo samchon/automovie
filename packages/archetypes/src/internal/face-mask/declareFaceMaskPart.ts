@@ -10,7 +10,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
@@ -82,7 +81,6 @@ export function declareFaceMaskPart(
             latitude: { from: 0, to: 90 },
           },
           matter: "fabric",
-          volume: product<string>(Math.PI, 0.5, width, height, thickness),
           color: colors.shell,
           at: [0, halfH, 0],
           turn: tilted("x", 90),
@@ -97,7 +95,6 @@ export function declareFaceMaskPart(
             inner: levels.map(([y, z]) => front(y, less(z, thickness), 0)),
           },
           matter: "fabric",
-          volume: product<string>(width, height, thickness),
           color: colors.shell,
           ...(params.sheet !== undefined
             ? { yields: { type: "sheet", along: "x", ...params.sheet } }
@@ -160,11 +157,6 @@ export function declareFaceMaskPart(
         ],
       },
       matter: "fabric",
-      volume: product<string>(
-        Math.PI,
-        build.cord * build.cord,
-        plus(times(2, loopReach), less(upperY, lowerY)),
-      ),
       color: colors.loops,
       ...(params.elastic !== undefined ? { yields: { type: "cord", matter: params.elastic } } : {}),
     };

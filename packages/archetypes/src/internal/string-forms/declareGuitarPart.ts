@@ -21,7 +21,6 @@ import { WOOD_SECTIONS } from "../stringed-instruments/WOOD_SECTIONS";
 import { bowedOutline } from "../stringed-instruments/bowedOutline";
 import { drawPinnedBridge } from "../stringed-instruments/drawPinnedBridge";
 import { drawPlate } from "../stringed-instruments/drawPlate";
-import { bowedArea } from "./bowedArea";
 import { layInstrument } from "./layInstrument";
 import { sectionLoft } from "./sectionLoft";
 import { stringLeft } from "./stringLeft";
@@ -100,7 +99,6 @@ export function declareGuitarPart(
     upperBout: times(build.upperBout, bodyWidth),
   };
   const outline = (grow: number) => bowedOutline<string>(widths, build.outline, grow);
-  const area = (grow: number): Measure => bowedArea(widths, build.outline, grow);
   const flat = (z: Measure) => ({ at: lay.at(0, long(-1), z), turn: lay.turn() });
   const hole: Measure = times(build.soundHole.wide / 2, bodyWidth);
   const ribs: Measure = times(1 - 2 * build.plate, bodyDepth);
@@ -147,20 +145,17 @@ export function declareGuitarPart(
       ...WOODS.side,
       ...flat(times(0.5, bodyDepth)),
       shape: { type: "extrusion", outer: outline(1), holes: [outline(inside)], depth: ribs },
-      volume: times(ribs, less(area(1), area(inside))),
     },
     back: {
       ...WOODS.back,
       ...flat(times(0.5, plank)),
       shape: backShape,
-      volume: times(plank, area(1)),
       drawing: drawPlate<string>(backShape, false),
     },
     belly: {
       ...WOODS.top,
       ...flat(less(bodyDepth, times(0.5, plank))),
       shape: bellyShape,
-      volume: times(plank, less(area(1), times(Math.PI, times(hole, hole)))),
       drawing: drawPlate<string>(bellyShape, false),
     },
     neckHeel: sectionLoft(

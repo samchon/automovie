@@ -15,7 +15,7 @@ export function capPiece(
     readonly wall: IObjectPart.Measure;
     readonly roof: IObjectPart.Measure;
   },
-  more: Omit<IObjectPart.IPiece, "shape" | "volume">,
+  more: Omit<IObjectPart.IPiece, "shape">,
 ): IObjectPart.IPiece {
   const { radius, top, height, wall, roof } = cap;
   const under: IObjectPart.Measure = difference<string>(height, roof);

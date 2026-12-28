@@ -131,7 +131,6 @@ export function declareCameraStandPart(
       }),
       head: {
         shape: { type: "sphere", radius: column },
-        volume: times((4 / 3) * Math.PI, times(column, times(column, column))),
         matter: "plastic",
         at: head,
         on: "pan",

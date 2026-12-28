@@ -13,7 +13,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { geared } from "../rig-ties/geared";
 
 type Measure = IObjectPart.Measure;
@@ -47,14 +46,6 @@ export function declareClayWorkpiecePart(
     buildStage(next, { ...CLAY_WORKPIECE_PROFILES[next.kind], ...next.profile }),
   );
   const baseRadius: Measure = times(0.5, size.baseDiameter);
-  const floorVolume: Measure = product<string>(Math.PI, baseRadius, baseRadius, size.floorThickness);
-  const wallOuter: Measure = times(0.5, size.bellyDiameter);
-  const wallVolume: Measure = product<string>(
-    Math.PI,
-    wallOuter,
-    wallOuter,
-    less(size.height, size.floorThickness),
-  );
   const rimWidth: Measure = times(0.5 - ownProfile.round, less(size.rimDiameter, size.mouthDiameter));
 
   return declareObjectPart({
@@ -64,7 +55,6 @@ export function declareClayWorkpiecePart(
         shape: stage.floor,
         matter: "ceramic",
         kgPerM3: WET_CLAY,
-        volume: floorVolume,
         color,
         ...(later.length === 0 ? { drawing: FIXTURE_DRESSES.disc } : {}),
         sites: {
@@ -100,7 +90,6 @@ export function declareClayWorkpiecePart(
         shape: stage.wall,
         matter: "ceramic",
         kgPerM3: WET_CLAY,
-        volume: wallVolume,
         color,
         sites: {
           leftOuterWall: {

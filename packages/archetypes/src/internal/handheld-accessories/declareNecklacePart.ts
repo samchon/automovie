@@ -7,7 +7,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -70,7 +69,6 @@ export function declareNecklacePart(
         ],
       },
       matter,
-      volume: product<string>(Math.PI, thread, thread, length),
       color: loopColor,
       at: [0, 0, semiDepth],
       turn: tilted("x", 90),

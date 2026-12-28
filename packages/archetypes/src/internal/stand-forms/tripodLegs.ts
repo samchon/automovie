@@ -66,7 +66,6 @@ export function tripodLegs(legs: ITripodLegs): {
     pieces[`legRod${index}`] = lowerRod;
     pieces[`foot${index}`] = {
       shape: { type: "sphere", radius: rod },
-      volume: times((4 / 3) * Math.PI, times(rod, times(rod, rod))),
       matter: "rubber",
       at: down(1),
       on: section,

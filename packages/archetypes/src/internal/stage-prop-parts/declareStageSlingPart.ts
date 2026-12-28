@@ -11,7 +11,6 @@ import { ballPiece } from "../object-parts/ballPiece";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { torusPiece } from "../stand-forms/torusPiece";
 
@@ -81,7 +80,6 @@ export function declareStageSlingPart(
         round: true,
       },
       matter: "fabric",
-      volume: product<string>(Math.PI, cordR, cordR, length),
       color: colors.cord,
       yields: { type: "cord", matter: params.matter! },
     };

@@ -17,7 +17,6 @@ import { painted } from "../object-parts/painted";
 import { product } from "../object-parts/product";
 import { taperedDrawing } from "../object-parts/taperedDrawing";
 import { tilted } from "../object-parts/tilted";
-import { tubeVolume } from "../object-parts/tubeVolume";
 
 type Measure = IObjectPart.Measure;
 type Sizes = Readonly<Record<Exclude<AutoMovieArchetypeTableware.Dimension, "mass">, Measure>>;
@@ -108,7 +107,6 @@ function roundOf(sizes: Sizes, matter: IObjectPart.Matter): IForm {
   // The wall seen from above; a steep one is still as thick as the floor.
   const wall: Measure = { operator: "max", left: lean, right: thickness };
   const floor: Measure = sum<string>(difference<string>(foot, wall), lean);
-  const middle: Measure = scaled<string>(0.5, sum<string>(foot, rim));
   return {
     reach: rim,
     floor: { type: "round", radius: floor },
@@ -127,14 +125,6 @@ function roundOf(sizes: Sizes, matter: IObjectPart.Matter): IForm {
             { x: 0, y: thickness },
           ],
         },
-        volume: sum<string>(
-          tubeVolume(foot, 0, thickness),
-          tubeVolume(
-            middle,
-            difference<string>(middle, wall),
-            difference<string>(height, thickness),
-          ),
-        ),
         drawing: turnedWall<string>({ foot, rim, wall, height }),
       },
     },

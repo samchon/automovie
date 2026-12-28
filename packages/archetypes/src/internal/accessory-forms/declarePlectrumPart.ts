@@ -38,14 +38,6 @@ export function declarePlectrumPart(
       y: times(up, length),
     });
   const points = [...outline.map(corner(1)), ...[...outline].reverse().map(corner(-1))];
-  /** What the plate fills of its length times its width: a trapezoid between each two points. */
-  const filled: number = outline
-    .slice(1)
-    .reduce(
-      (sum, point, index) =>
-        sum + (outline[index]!.up - point.up) * (outline[index]!.out + point.out),
-      0,
-    );
   return declareObjectPart({
     kg,
     pieces: {
@@ -59,7 +51,6 @@ export function declarePlectrumPart(
           outer: points,
           depth: thickness,
         },
-        volume: times(filled, times(thickness, times(length, width))),
         drawing: Sketch.sweep<string>({
           spine: {
             points: [

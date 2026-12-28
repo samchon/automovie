@@ -11,7 +11,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 
 type Measure = IObjectPart.Measure;
@@ -71,7 +70,6 @@ export function declareSpatulaPart(
           to: { part: null, offset: { z: handleLength } },
           start: axis,
         },
-        volume: product<string>(Math.PI, across, axis, handleLength),
       },
       // The neck lies on the blade over its own width.
       neck: rodBetween(
@@ -109,16 +107,6 @@ export function declareSpatulaPart(
           }),
           depth: bladeThickness,
         },
-        volume: product<string>(
-          bladeThickness,
-          difference<string>(
-            product<string>(bladeWidth, bladeLength),
-            sum<string>(
-              product<string>(slots, slotWidth, slotLength),
-              product<string>(shoulder, difference<string>(half, root)),
-            ),
-          ),
-        ),
       },
     },
     sites: {

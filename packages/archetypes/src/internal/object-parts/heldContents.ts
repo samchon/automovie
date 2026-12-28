@@ -9,7 +9,7 @@ import type { IObjectPart } from "./IObjectPart";
  * it, so at minus the share at rest the vessel is empty. Whoever carries the vessel bears the
  * contents by their `density` or their `mass` at rest, and the vessel keeps its own mass.
  *
- * @param room The closed room, its volume and its place.
+ * @param room The closed room and its place.
  * @param fill The `share` of the room that is full at rest and the weight in it, by `density`,
  *   kilograms per cubic metre, or `mass`, kilograms; without weight when both are absent.
  *   `repose` is the greatest slope at which its surface lies still, degrees; it stays level when
@@ -17,7 +17,7 @@ import type { IObjectPart } from "./IObjectPart";
  * @param look Its color and roughness.
  */
 export function heldContents(
-  room: Pick<IObjectPart.IPiece, "shape" | "volume" | "at" | "turn" | "on">,
+  room: Pick<IObjectPart.IPiece, "shape" | "at" | "turn" | "on">,
   fill: Omit<IAutoMovieModelOutputFill, "type" | "part">,
   look: Pick<IObjectPart.IPiece, "color" | "roughness">,
 ): {

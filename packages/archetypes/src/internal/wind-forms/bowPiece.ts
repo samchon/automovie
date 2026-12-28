@@ -4,7 +4,7 @@ import { drawBow } from "../wind-instrument/drawBow";
 
 type Measure = IObjectPart.Measure;
 
-const { less, times } = MEASURE;
+const { times } = MEASURE;
 
 /** Corners round the tube. An even count has one farthest from the middle of the bend. */
 const CORNERS: number = 24;
@@ -28,7 +28,7 @@ export function bowPiece(
     /** Straight lengths of the bend; as many as it needs when absent. */
     readonly segments?: number;
   },
-  more: Omit<IObjectPart.IPiece, "shape" | "volume" | "drawing"> &
+  more: Omit<IObjectPart.IPiece, "shape" | "drawing"> &
     Pick<Parameters<typeof drawBow<string>>[0], "ferrules" | "drain">,
 ): IObjectPart.IPiece {
   const { radius, tube, bore, half, segments } = bow;
@@ -43,7 +43,6 @@ export function bowPiece(
       segments: CORNERS,
     },
   ];
-  const inner: Measure = times(bore, tube);
   return {
     ...rest,
     shape: {
@@ -55,11 +54,6 @@ export function bowPiece(
         ...(segments !== undefined ? { segments } : {}),
       },
     },
-    // Pappus: the wall's section times the way of its middle.
-    volume: times(
-      (Math.PI * Math.PI * turn) / 180,
-      times(less(times(tube, tube), times(inner, inner)), radius),
-    ),
     drawing: drawBow<string>({ id: "bow", radius, tube, half, ferrules, drain }).form,
   };
 }

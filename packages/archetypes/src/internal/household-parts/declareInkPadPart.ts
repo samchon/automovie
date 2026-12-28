@@ -13,7 +13,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
@@ -56,13 +55,6 @@ export function declareInkPadPart(
       holes: [rectangle(within(width), within(depth))],
       depth: height,
     },
-    volume: product<string>(
-      height,
-      difference<string>(
-        product<string>(width, depth),
-        product<string>(within(width), within(depth)),
-      ),
-    ),
   });
   return declareObjectPart({
     kg,

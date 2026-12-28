@@ -12,7 +12,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
@@ -74,11 +73,6 @@ export function declareStaplerPart(
       ],
       depth: thick,
     },
-    volume: product<string>(
-      thick,
-      width,
-      difference<string>(length, scaled<string>(1 - Math.PI / 4, side)),
-    ),
   });
   const steel = { matter: "steel", color: colors.steel } as const;
   const on = "pressTop";
@@ -124,11 +118,6 @@ export function declareStaplerPart(
             ],
             depth: long,
           },
-          volume: product<string>(
-            scaled<string>(2, long),
-            wall,
-            sum<string>(outer, difference<string>(deep, wall)),
-          ),
         },
         staples: boxPiece([scaled<string>(2 * build.strip.width, inner), strip, staples], {
           ...steel,

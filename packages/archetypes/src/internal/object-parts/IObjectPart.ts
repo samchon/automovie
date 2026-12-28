@@ -77,9 +77,6 @@ export namespace IObjectPart {
     >;
     readonly matter: Matter;
 
-    /** Legacy volume estimate. The compiler weighs the solid from its shape. */
-    readonly volume?: Measure;
-
     /**
      * Its density where its solid stands for something lighter than its matter, such as a
      * mesh, a weave or a ribbed wall; that of its matter when absent.

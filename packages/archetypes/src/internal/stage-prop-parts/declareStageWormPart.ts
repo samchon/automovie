@@ -11,7 +11,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
@@ -80,7 +79,6 @@ export function declareStageWormPart(
       shape: { type: "path", points, radius: branchR, round: true },
       matter: "iron",
       color: colors.iron,
-      volume: product<string>(Math.PI, branchR, branchR, room, 2),
     };
   };
 

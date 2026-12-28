@@ -9,7 +9,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { clamshellPieces } from "./clamshellPieces";
@@ -99,7 +98,6 @@ function handMirror(
           to: { part: null, offset: { z: tip } },
           end: axis,
         },
-        volume: product<string>(Math.PI, half, axis, difference<string>(tip, root)),
       },
     },
     sites: {

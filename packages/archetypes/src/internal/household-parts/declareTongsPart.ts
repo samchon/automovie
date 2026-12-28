@@ -91,7 +91,6 @@ export function declareTongsPart(
         to: { part: null, offset: { x: across(half), z: length } },
         lies: side > 0 ? "above" : "below",
       },
-      volume: product<string>(armWidth, thin, length),
     };
     pieces[`${name}TipPad`] = {
       ...steel,
@@ -101,7 +100,6 @@ export function declareTongsPart(
         type: "ellipsoid",
         radii: { x: tipThick, y: scaled<string>(0.5, tipHeight), z: tipLong },
       },
-      volume: product<string>((2 / 3) * Math.PI, tipThick, tipHeight, tipLong),
     };
     moves[on] = {
       type: "hinge",

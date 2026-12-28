@@ -16,7 +16,6 @@ import { bowedOutline } from "../stringed-instruments/bowedOutline";
 import { drawBridge } from "../stringed-instruments/drawBridge";
 import { drawPlate } from "../stringed-instruments/drawPlate";
 import type { IInstrumentLay } from "./IInstrumentLay";
-import { bowedArea } from "./bowedArea";
 import { sectionLoft } from "./sectionLoft";
 import { stringLeft } from "./stringLeft";
 import { stringRun } from "./stringRun";
@@ -92,7 +91,6 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
   );
 
   const outline = (grow: number) => bowedOutline<string>(size, size.outline, grow);
-  const area = (grow: number): Measure => bowedArea(size, size.outline, grow);
   const level = { at: place, turn, chamfer: form.sectionChamfer };
   const board = (below: Measure): Measure => less(face(below), times(0.5, boardThickness));
   const bridgeTop: Measure = less(off(1), stringRadius);
@@ -129,30 +127,17 @@ export function bowedPieces(input: IBowedPieces): IBowedResult {
         holes: [outline(form.ribs[1])],
         depth: ribs,
       },
-      volume: times(ribs, less(area(form.ribs[0]), area(form.ribs[1]))),
     },
     back: {
       ...WOODS.maple,
       ...sheet(times((plate - 1) / 2, depth)),
       shape: backShape,
-      volume: times(plank, area(1)),
       drawing: drawPlate<string>(backShape, false),
     },
     belly: {
       ...WOODS.spruce,
       ...sheet(times((1 - plate) / 2, depth)),
       shape: bellyShape,
-      // A round corner leaves less of a hole than its square does.
-      volume: times(
-        plank,
-        less(
-          area(1),
-          times(
-            2,
-            less(times(hole[0], hole[1]), times(4 - Math.PI, times(hole[2], hole[2]))),
-          ),
-        ),
-      ),
       drawing: drawPlate<string>(bellyShape, true),
     },
     neckHeel: sectionLoft(

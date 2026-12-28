@@ -9,7 +9,6 @@ import { ballPiece } from "../object-parts/ballPiece";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
@@ -137,7 +136,6 @@ export function declareStageBladePropPart(
             ],
           },
           matter: "foam",
-          volume: product<string>(Math.PI, guardWidth, guardThickness, guardDepth),
           color: colors.guard,
           at: [0, gripLength, 0],
         }
@@ -169,7 +167,6 @@ export function declareStageBladePropPart(
         ],
       },
       matter: "foam",
-      volume: product<string>(bladeWidth, bladeThickness, less(length, rootY)),
       color: colors.blade,
       at: [0, rootY, 0],
     },

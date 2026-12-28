@@ -13,7 +13,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 
@@ -77,7 +76,6 @@ export function declareClothesIronPart(
   const across = (share: number): Measure => scaled<string>(0.5 * share, width);
   // The sole lies on its back, so the front is at the lower end of its own plane.
   const back = (share: number): Measure => difference<string>(half, scaled<string>(share, length));
-  const plane: number = areaOf(edge);
   const level = (y: Measure, { wide, long }: AutoMovieArchetypeIroningSet.IIronLevel) =>
     edge.map((point) => ({
       x: across(point.across * wide),
@@ -100,7 +98,6 @@ export function declareClothesIronPart(
           outer: edge.map((point) => ({ x: across(point.across), y: back(point.along) })),
           depth: sole,
         },
-        volume: product<string>(plane, width, length, sole),
       },
       body: {
         ...plastic,
@@ -113,8 +110,6 @@ export function declareClothesIronPart(
             level(shoulder, form.top),
           ],
         },
-        // The section in its middle height stands for it in the share of the mass.
-        volume: product<string>(plane * form.waist.wide * form.waist.long, width, length, body),
       },
       heelPlate: {
         ...plastic,
@@ -133,11 +128,6 @@ export function declareClothesIronPart(
           ],
           depth: heelDepth,
         },
-        volume: product<string>(
-          heelWidth,
-          heelDepth,
-          difference<string>(heelHeight, scaled<string>(1 - Math.PI / 4, heelCrown)),
-        ),
       },
       handle: {
         matter: "plastic",
@@ -154,7 +144,6 @@ export function declareClothesIronPart(
             { x: 0, y: shoulder, z: foot },
           ],
         },
-        volume: product<string>(Math.PI, radius, radius, sum<string>(sum<string>(half, foot), rise)),
       },
       button: rodPiece(button, buttonHeight, {
         matter: "plastic",
@@ -234,15 +223,4 @@ export function declareClothesIronPart(
       },
     },
   });
-}
-
-/** Area inside the sole's edge, of its width times its length. */
-function areaOf(edge: readonly AutoMovieArchetypeIroningSet.IIronPoint[]): number {
-  let twice: number = 0;
-  edge.forEach(({ across, along }, index) => {
-    const next: AutoMovieArchetypeIroningSet.IIronPoint = edge[(index + 1) % edge.length]!;
-    twice += across * next.along - next.across * along;
-  });
-  // Half of it is the area, and `across` counts half widths.
-  return Math.abs(twice) / 4;
 }

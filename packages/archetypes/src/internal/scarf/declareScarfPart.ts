@@ -151,7 +151,6 @@ export function declareScarfPart(
         ...(open ? { arc: { from: 90 + opening, to: 450 - opening } } : {}),
       },
       matter: "fabric",
-      volume: product<string>(Math.PI, roll, roll, wound),
       color,
       at: [0, rollY, 0],
     },
@@ -167,7 +166,6 @@ export function declareScarfPart(
         ],
       },
       matter: "fabric",
-      volume: product<string>(knotSize, knotSize, knotSize, 0.9),
       color,
       at: [0, rollY, front],
     };

@@ -7,7 +7,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { NECKTIE_COLORS } from "./NECKTIE_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -81,7 +80,6 @@ function declareLongNecktiePart(
           depth: thickness,
         },
         matter: "fabric",
-        volume: product<string>(bladeWidth, knotBottom, thickness, 0.7),
         color: colors.blade,
         on: "knotDrop",
         ...(params.sheet !== undefined
@@ -100,7 +98,6 @@ function declareLongNecktiePart(
           depth: thickness,
         },
         matter: "fabric",
-        volume: product<string>(tailWidth, less(knotBottom, rise), thickness, 0.8),
         color: colors.tail,
         at: [0, 0, times(-1, thickness)],
         on: "knotDrop",
@@ -117,14 +114,12 @@ function declareLongNecktiePart(
           ],
         },
         matter: "fabric",
-        volume: product<string>(knotSize, knotSize, times(bulge, thickness), 0.7),
         color: colors.knot,
         on: "knotDrop",
       },
       loop: {
         shape: { type: "torus", radius: collarRadius, tube: thickness },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI * Math.PI, collarRadius, thickness, thickness),
         color: colors.loop,
         at: [0, loopY, times(-1, collarRadius)],
         ...(params.collar !== undefined ? { yields: { type: "cord", matter: params.collar } } : {}),
@@ -212,7 +207,6 @@ function declareBowtiePart(
         depth: thickness,
       },
       matter: "fabric",
-      volume: product<string>(less(halfSpan, knot), wingHeight, thickness, 0.7),
       color: colors.wing,
       ...(params.sheet !== undefined
         ? { yields: { type: "sheet", along: "x", ...params.sheet } }
@@ -234,18 +228,11 @@ function declareBowtiePart(
           ],
         },
         matter: "fabric",
-        volume: product<string>(knotSize, knotHeight, times(2, thickness)),
         color: colors.bowKnot,
       },
       band: {
         shape: { type: "torus", radius: collarRadius, tube: times(0.5, thickness) },
         matter: "fabric",
-        volume: product<string>(
-          0.5 * Math.PI * Math.PI,
-          collarRadius,
-          thickness,
-          thickness,
-        ),
         color: colors.band,
         at: [0, halfHeight, collarZ],
         ...(params.collar !== undefined ? { yields: { type: "cord", matter: params.collar } } : {}),

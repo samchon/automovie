@@ -11,7 +11,7 @@ import type { IObjectPart } from "./IObjectPart";
  */
 export function boxPiece(
   size: IObjectPart.Point,
-  more: Omit<IObjectPart.IPiece, "shape" | "volume" | "drawing"> & {
+  more: Omit<IObjectPart.IPiece, "shape" | "drawing"> & {
     readonly bevel?: IObjectPart.Measure;
     readonly slab?: {
       readonly along: "x" | "y" | "z";

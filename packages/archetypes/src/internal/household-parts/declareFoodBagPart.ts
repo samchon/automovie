@@ -13,7 +13,6 @@ import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
 import { pouredStreams } from "../object-parts/pouredStreams";
-import { product } from "../object-parts/product";
 import { PET_BOWL_COLORS } from "../pet-bowl/PET_BOWL_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -39,7 +38,6 @@ export function declareFoodBagPart(
   const food = heldContents(
     {
       shape: { type: "box", width: room[0], height: rise, depth: room[2] },
-      volume: product<string>(...room),
       at: [0, middle, 0],
     },
     { share, density: params.foodDensity ?? DRY.density, repose: params.repose ?? DRY.repose },

@@ -7,7 +7,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
@@ -91,7 +90,6 @@ export function declareStageFootwearPart(
             ],
           },
           matter: "rubber",
-          volume: product<string>(times(2, outerX), times(2, outerZ), sole, 0.85),
           color: colors.upper,
           at: [0, times(0.5, sole), 0],
           turn: tilted("x", 90),
@@ -113,7 +111,6 @@ export function declareStageFootwearPart(
             outer: [arch(outerX, plus(toe, wall), false), arch(halfX, toe, true)],
           },
           matter,
-          volume: product<string>(Math.PI, 0.5, plus(halfX, toe), wall, height),
           color: colors.upper,
           at: [0, heelMidY, 0],
           turn: tilted("x", 90),

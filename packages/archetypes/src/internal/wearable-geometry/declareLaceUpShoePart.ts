@@ -10,7 +10,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { tilted } from "../object-parts/tilted";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -148,7 +147,6 @@ export function declareLaceUpShoePart(
         ],
       },
       matter: "rubber",
-      volume: product<string>(width, plus(halfLength, ball), sole, 0.8),
       color: colors.sole,
       at: [0, times(0.5, sole), 0],
       turn: tilted("x", 90),
@@ -168,7 +166,6 @@ export function declareLaceUpShoePart(
         ],
       },
       matter: "rubber",
-      volume: product<string>(Math.PI, 0.5, halfWidth, toeDepth, sole),
       color: colors.sole,
       at: [0, times(0.5, sole), 0],
       turn: tilted("x", 90),
@@ -177,7 +174,6 @@ export function declareLaceUpShoePart(
     "ball-upper": {
       shape: { type: "loft", outer: cover(false), inner: cover(true) },
       matter: "leather",
-      volume: product<string>(width, less(ball, vamp), wall, 2),
       color: colors.upper,
       at: [0, sole, 0],
       turn: tilted("x", -90),
@@ -185,7 +181,6 @@ export function declareLaceUpShoePart(
     "toe-upper": {
       shape: { type: "loft", outer: vault(false), inner: vault(true) },
       matter: "leather",
-      volume: product<string>(width, toeDepth, wall, 2),
       color: colors.upper,
       at: [0, sole, 0],
       turn: tilted("x", -90),
@@ -197,7 +192,6 @@ export function declareLaceUpShoePart(
         outer: [arch(halfLength, times(0.5, tipWidth), 1, false), vault(false)[0]!],
       },
       matter: "leather",
-      volume: product<string>(tipWidth, toeHeight, wall),
       color: colors.upper,
       at: [0, sole, 0],
       turn: tilted("x", -90),
@@ -211,7 +205,6 @@ export function declareLaceUpShoePart(
         wall: { thickness: wall, open: true },
       },
       matter: "leather",
-      volume: product<string>(Math.PI, halfHeel, quarterH, wall),
       color: colors.upper,
       at: [0, quarterMidY, 0],
       turn: tilted("x", 90),
@@ -227,7 +220,6 @@ export function declareLaceUpShoePart(
         wall: { thickness: wall, open: true },
       },
       matter: "leather",
-      volume: product<string>(less(vamp, heelLine), quarterH, wall),
       color: colors.upper,
       at: [0, quarterMidY, 0],
       turn: tilted("x", 90),
@@ -243,7 +235,6 @@ export function declareLaceUpShoePart(
         wall: { thickness: wall, open: true },
       },
       matter: "leather",
-      volume: product<string>(less(vamp, heelLine), quarterH, wall),
       color: colors.upper,
       at: [0, quarterMidY, 0],
       turn: tilted("x", 90),

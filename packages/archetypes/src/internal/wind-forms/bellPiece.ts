@@ -24,7 +24,7 @@ export function bellPiece(
     readonly wall: Measure;
     readonly flare: readonly IWindBuild.IFlare[];
   },
-  more: Omit<IObjectPart.IPiece, "shape" | "volume" | "drawing"> &
+  more: Omit<IObjectPart.IPiece, "shape" | "drawing"> &
     Parameters<typeof drawFlare>[1],
 ): IObjectPart.IPiece {
   const { rim, banded, ...rest } = more;

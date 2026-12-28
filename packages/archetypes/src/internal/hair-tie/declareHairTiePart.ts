@@ -6,7 +6,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { rodPiece } from "../object-parts/rodPiece";
 import { geared } from "../rig-ties/geared";
 import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
@@ -41,7 +40,6 @@ export function declareHairTiePart(
       round: true,
     },
     matter: "fabric",
-    volume: product<string>(Math.PI * Math.PI, radius, tube, tube),
     color,
     at: [0, tube, 0],
     on,

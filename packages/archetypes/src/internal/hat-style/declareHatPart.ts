@@ -6,7 +6,6 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { HAT_COLORS } from "./HAT_COLORS";
 
@@ -98,7 +97,6 @@ function declareBrimHatPart(
           inner: [round(0, inside), round(thickness, inside)],
         },
         matter: "fabric",
-        volume: product<string>(Math.PI, less(times(rim, rim), times(inside, inside)), thickness),
         color,
       },
       crown: {
@@ -109,7 +107,6 @@ function declareBrimHatPart(
           inner: [round(thickness, inside), round(seat, less(top, thickness))],
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, crown, thickness, less(seat, thickness)),
         color,
       },
       top: {
@@ -118,7 +115,6 @@ function declareBrimHatPart(
           outer: [round(seat, top), round(height, top)],
         },
         matter: "fabric",
-        volume: product<string>(Math.PI, top, top, thickness),
         color,
       },
     },
@@ -206,7 +202,6 @@ function declareBaseballCapPart(
           ],
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, rim, thickness, wall),
         color,
       },
       crown: {
@@ -217,7 +212,6 @@ function declareBaseballCapPart(
           latitude: { from: 0, to: 90 },
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, rim, less(height, wall), thickness),
         color,
         at: [0, wall, 0],
       },
@@ -237,7 +231,6 @@ function declareBaseballCapPart(
           }),
         },
         matter: "fabric",
-        volume: product<string>(Math.PI, 0.5, depth, visorLength, thickness),
         color,
       },
     },
@@ -310,7 +303,6 @@ function declareBeaniePart(
           ],
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, rim, less(rim, lining), cuffHeight),
         color,
       },
       crown: {
@@ -321,7 +313,6 @@ function declareBeaniePart(
           latitude: { from: 0, to: 90 },
         },
         matter: "fabric",
-        volume: product<string>(2 * Math.PI, dome, less(height, root), thickness),
         color,
         at: [0, root, 0],
         ...(params.knit !== undefined

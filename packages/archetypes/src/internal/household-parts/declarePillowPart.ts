@@ -9,7 +9,6 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { composedTurn } from "../object-parts/composedTurn";
 import { declareLoosePart } from "../object-parts/declareLoosePart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { tilted } from "../object-parts/tilted";
 import { PILLOW_LOOKS } from "../pillow/PILLOW_LOOKS";
 
@@ -55,7 +54,6 @@ export function declarePillowPart(
   });
   return declareLoosePart({
     shape: swollen(size, swelling),
-    volume: product<string>(width, length, thickness),
     matter: "fabric",
     kgPerM3: FILLED[kind],
     ...(kg !== undefined ? { kg } : {}),

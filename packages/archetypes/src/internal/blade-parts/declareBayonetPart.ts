@@ -83,7 +83,6 @@ export function declareBayonetPart(
           { x: 0, y: times(0.5, blade), z: 0 },
         ],
       },
-      volume: times(1 / 6, times(times(width, blade), plus(back, ridge))),
       drawing: Sketch.loft<string>(
         taper.map(([at, left]) =>
           Sketch.section<string>(

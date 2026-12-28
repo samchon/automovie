@@ -13,7 +13,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
-import { product } from "../object-parts/product";
 import { TABLETOP_SOCIAL_PROPS_COLORS } from "../tabletop-social-props/TABLETOP_SOCIAL_PROPS_COLORS";
 import { matchPieces } from "./matchPieces";
 
@@ -92,13 +91,6 @@ export function declareMatchboxPart(
           holes: [rectangle(bore, wall, roof)],
           depth: length,
         },
-        volume: product<string>(
-          length,
-          difference<string>(
-            product<string>(width, height),
-            product<string>(2, bore, difference<string>(roof, wall)),
-          ),
-        ),
       },
       trayBody: {
         ...card,
@@ -116,11 +108,6 @@ export function declareMatchboxPart(
           ],
           depth: between,
         },
-        volume: product<string>(
-          scaled<string>(2, between),
-          wall,
-          sum<string>(inner, deep),
-        ),
       },
       trayFront: end(1),
       trayBack: end(-1),

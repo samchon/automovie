@@ -20,7 +20,7 @@ export function flatPanel(
   size: IObjectPart.Point,
   arealMass: Measure,
   rims: readonly { readonly up: number; readonly inset: number }[] = [{ up: 0.5, inset: 0 }],
-): Pick<IObjectPart.IPiece, "shape" | "matter" | "volume" | "kg"> {
+): Pick<IObjectPart.IPiece, "shape" | "matter" | "kg"> {
   const [width, thickness, length] = size;
   const side = (sign: 1 | -1, whole: Measure, inset: number): Measure =>
     scaled<string>(
@@ -43,7 +43,6 @@ export function flatPanel(
       ),
     },
     matter: "fabric",
-    volume: product<string>(width, thickness, length),
     kg: product<string>(arealMass, width, length),
   };
 }

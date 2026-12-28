@@ -117,13 +117,6 @@ export function declareIroningBoardPart(
             ],
             depth: thickness,
           },
-          volume: product<string>(
-            thickness,
-            sum<string>(
-              product<string>(width, difference<string>(length, nose)),
-              product<string>(scaled<string>(0.5, sum<string>(width, noseWidth)), nose),
-            ),
-          ),
         },
         restPlate: boxPiece([restWidth, restHeight, rest], {
           ...steel,

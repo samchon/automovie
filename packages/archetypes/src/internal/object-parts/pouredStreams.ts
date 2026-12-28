@@ -36,7 +36,6 @@ export function pouredStreams(
           drawn: true,
           // A stand-in, of which only the place and the look are read.
           shape: { type: "box", width: STAND_IN, height: STAND_IN, depth: STAND_IN },
-          volume: STAND_IN * STAND_IN * STAND_IN,
         },
       ]),
     ),

@@ -13,7 +13,7 @@ export function vesselPiece(
   outline: readonly [IVesselStation, IVesselStation, ...IVesselStation[]],
   wall: IObjectPart.Measure,
   floor: IObjectPart.Measure,
-  more: Omit<IObjectPart.IPiece, "shape" | "volume">,
+  more: Omit<IObjectPart.IPiece, "shape">,
 ): IObjectPart.IPiece {
   const foot: IVesselStation = outline[0];
   const inner = (radius: IObjectPart.Measure): IObjectPart.Measure =>
