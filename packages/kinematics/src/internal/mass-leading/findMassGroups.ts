@@ -328,7 +328,7 @@ export function findMassGroups(
     }
   }
   for (const body of weighed)
-    assumedMasses(passes, staging.bodies[body]!.rig).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body] }));
+    assumedMasses(staging.bodies[body]!.rig).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body] }));
   return { success: true, value: { groups, holds } };
 
   /** Which step moves a body at a second. */

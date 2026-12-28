@@ -37,11 +37,24 @@ export function supportsAt(
   const now: readonly IMovement.IMass[] = masses.filter(
     ({ interval: { start, end } }) => start <= second && second <= end,
   );
+  // At a handover only records with the same group can supersede one
+  // another. Index by a shared body, retaining the original comparison
+  // for groups with more than one body and for contact subsets.
+  const groups = new Map<number, IMovement.IMass[]>();
+  for (const record of now) {
+    if (record.load === null || !record.bearing.length) continue;
+    for (const body of record.bodies) {
+      const own = groups.get(body);
+      if (own) own.push(record);
+      else groups.set(body, [record]);
+    }
+  }
   return now.flatMap((record): readonly ISupportAt[] => {
     const { bodies, phase, mass, load } = record;
-    if (load === null) return [];
+    if (load === null || !record.bearing.length) return [];
+    const same = bodies.length ? groups.get(bodies[0]!)! : now;
     // Where contacts only come or only go, those on the side that has them all bear the pose.
-    if (now.some((one) => one.load !== null && one.bearing.length > record.bearing.length &&
+    if (same.some((one) => one.load !== null && one.bearing.length > record.bearing.length &&
       one.bodies.length === bodies.length && bodies.every((body) => one.bodies.includes(body)) &&
         record.bearing.every((relation) => one.bearing.includes(relation)))) return [];
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts(

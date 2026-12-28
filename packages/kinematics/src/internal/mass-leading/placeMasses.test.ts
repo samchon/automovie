@@ -36,7 +36,9 @@ import { turnBy } from "../test/trial/turnBy";
 import { layWays } from "../way-playing/layWays";
 import type { IMassAsked } from "./IMassAsked";
 import type { IMassFound } from "./IMassFound";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import { askLed } from "./askLed";
+import { assumedMasses } from "./assumedMasses";
 import { findLed } from "./findLed";
 import { findMassGroups } from "./findMassGroups";
 import { massDuring } from "./massDuring";
@@ -48,6 +50,43 @@ import { readMass } from "./readMass";
 const POST: number = 1;
 
 describe("What a solve hears of a common mass", (): void => {
+  test.each([16, 32])("%i missing mass declarations require no dummy pose sweep", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed) => {
+      const { rig } = timed.staging.bodies[POST]!;
+      const missing = {
+        ...rig, mass: null, rig: { ...rig.rig, links: rig.rig.links.map((link) => ({ ...link, mass: null })) },
+      };
+      const expected = weighLinks(missing).findings;
+      assert.ok(expected.length > 0);
+      let coordinates = 0;
+      const counted = {
+        ...missing,
+        get coordinates() { ++coordinates; return rig.coordinates; },
+      };
+      for (let i = 0; i < count; ++i) assert.deepEqual(assumedMasses(counted), expected);
+      assert.equal(coordinates, 0);
+    });
+  });
+
+  test.each([16, 32])("a root already led in flight reads no ranks among %i statements", (count) => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
+      const record = movement.masses.find(({ interval }) => interval.start <= 0.5 && interval.end >= 0.5)!;
+      const flight = { ...movement, masses: [{ ...record, leads: true, load: null }] };
+      let reads = 0;
+      const sample = timed.staging.statements[0]!;
+      const statements = Array.from({ length: count }, () => ({
+        ...sample, get rank() { ++reads; return sample.rank; },
+      }));
+      const counted = { ...timed, staging: { ...timed.staging, statements } };
+      assert.deepEqual(valueOf(placeMasses(counted, flight, 0.5)), []);
+      assert.equal(reads, 0);
+      const heard = valueOf(placeMasses(counted, flight, 0.5, true));
+      assert.equal(heard.length, 1);
+      assert.equal(reads, count);
+    });
+  });
+
   test("the record of a mass tells whether its root follows it, so no plan of the roots is read", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
@@ -70,6 +109,7 @@ describe("What a solve hears of a common mass", (): void => {
       const preview = valueOf(placeMasses(counted, movement, 0.5, true));
       const settled = valueOf(placeMasses(counted, movement, 0.5));
       const active: number = plans - empty - inactive;
+      assert.ok(stages > unused);
       assert.deepEqual(preview.map(({ edges }) => edges.length), [4, 0, 4]);
       assert.deepEqual(preview.filter(({ edges }) => edges.length > 0), settled);
       const next = massDuring(movement.masses, POST)(0.5, "right")!;
