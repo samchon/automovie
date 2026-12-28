@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_HEAD_ANATOMY_FACE } from "../head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
 import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
@@ -74,12 +75,13 @@ export function humanHeadMidlineOf(
     (head.pogonionAheadOfGlabella ??
     ahead("promenton", "glabella"));
   const { tragionSubnasaleDepth: middle, tragionGnathionDepth: bottom }: IAutoMovieHumanHeadIdentity = head;
-  if (
-    (middle !== undefined &&
-    head.subnasaleAheadOfGlabella === undefined) ||
-    (bottom !== undefined &&
-    head.pogonionAheadOfGlabella === undefined)
-  ) {
+  const middleDepth: number | undefined = head.subnasaleAheadOfGlabella === undefined
+    ? middle
+    : undefined;
+  const bottomDepth: number | undefined = head.pogonionAheadOfGlabella === undefined
+    ? bottom
+    : undefined;
+  if (middleDepth !== undefined || bottomDepth !== undefined) {
     const half: number = humanBitragionBreadth(measures.sex, head) / 2;
     const ear: number = measures.stature -
       humanHeadArcsTragionDrop(head, measures.sex);
@@ -90,29 +92,106 @@ export function humanHeadMidlineOf(
         humanHeadNasionDepth(measures.sex, head, n - ear) + forward,
         height - ear,
       );
+    const span: number = ASIDE * head.faceHeight;
     const find = (miss: (forward: number) => number, usual: number): number => {
-      const [least, most]: [number, number] = [
-        usual - ASIDE * head.faceHeight,
-        usual + ASIDE * head.faceHeight,
-      ];
-      if (miss(least) > 0 || miss(most) < 0)
+      const [least, most]: [number, number] = [usual - span, usual + span];
+      const low: number = miss(least);
+      const high: number = miss(most);
+      if (low > 0 || high < 0)
         throw new Error("Tragion measurements do not fit the head frame");
-      return AutoMovieGeometryMath.bracketedRoot(miss, least, most, EXACT);
+      return AutoMovieGeometryMath.bracketedRoot(
+        (forward) => forward === least ? low : forward === most ? high : miss(forward),
+        least,
+        most,
+        EXACT,
+      );
     };
-    const [nose, chin]: [number, number] = [snx, pgx];
-    // The place of the chin decides how high the face stands over it, so it is found for each place of the subnasale.
-    const chinOf = (forward: number): number => bottom === undefined || head.pogonionAheadOfGlabella !== undefined
-      ? chin
-      : find((back) => {
-          const { n, turn } = profile(forward, back);
-          return way(n, back - turn, menton) - bottom;
-        }, chin);
-    if (middle !== undefined && head.subnasaleAheadOfGlabella === undefined)
+    const [noseUsual, chinUsual]: [number, number] = [snx, pgx];
+    if (bottomDepth !== undefined) {
+      // Tragion and menton are fixed in the midplane, so nasion is the
+      // closed-form upper intersection of the tragion-nasion and face-height circles.
+      const nasionChord: number = head.tragionNasionDepth ??
+        shareHumanHeadMean(measures.sex, "tragionNasionDepth", "headLength") * head.length;
+      const rn2: number = (nasionChord - half) * (nasionChord + half);
+      const rm2: number = (bottomDepth - half) * (bottomDepth + half);
+      const dy: number = menton - ear;
+      const xm2: number = rm2 - dy * dy;
+      if (half <= 0 || rn2 <= 0 || rm2 <= 0 || xm2 <= 0)
+        throw new Error("Tragion measurements do not fit the head frame");
+      const xm: number = Math.sqrt(xm2);
+      const dtm: number = Math.sqrt(rm2);
+      const face: number = head.faceHeight;
+      const a: number = (rn2 - face * face + rm2) / (2 * dtm);
+      const h2: number = rn2 - a * a;
+      if (h2 <= 0)
+        throw new Error("Tragion measurements do not fit the head frame");
+      const h: number = Math.sqrt(h2);
+      const dn: number = (a * xm - h * dy) / dtm;
+      const n: number = ear + (a * dy + h * xm) / dtm;
+      if (dn <= 0 || n <= menton)
+        throw new Error("Tragion measurements do not fit the head frame");
+      if (middleDepth !== undefined) {
+        // Subnasale is the closed-form lower intersection of the tragion-subnasale
+        // and nasal-height circles about tragion and nasion.
+        const rsn2: number = (middleDepth - half) * (middleDepth + half);
+        const nose: number = head.face.nose.height;
+        if (rsn2 <= 0)
+          throw new Error("Tragion measurements do not fit the head frame");
+        const dnSpan: number = Math.sqrt(rn2);
+        const a2: number = (rsn2 - nose * nose + rn2) / (2 * dnSpan);
+        const h22: number = rsn2 - a2 * a2;
+        if (h22 <= 0)
+          throw new Error("Tragion measurements do not fit the head frame");
+        const h2s: number = Math.sqrt(h22);
+        const ny: number = n - ear;
+        const xsn: number = (a2 * dn + h2s * ny) / dnSpan;
+        const snY: number = ear + (a2 * ny - h2s * dn) / dnSpan;
+        snx = xsn - dn;
+        if (snY >= n || snY <= menton || Math.abs(snx - noseUsual) > span)
+          throw new Error("Tragion measurements do not fit the head frame");
+      }
+      // Recover pogonion from the closed-form menton-behind-nasion offset (`pgx - turn = xm - dn`).
+      const mentonAhead: number = xm - dn;
+      const nose: number = head.face.nose.height;
+      const noseSquared: number = nose * nose - snx * snx;
+      if (noseSquared <= 0)
+        throw new Error(
+          "Head nasal height cannot span its generating sagittal endpoints",
+        );
+      const noseRise: number = Math.sqrt(noseSquared);
+      const sn: number = n - noseRise;
+      const lower: number = sn - menton;
+      const lipShare: number = shareHumanHeadboard(
+        mean,
+        "stomion",
+        "subnasale",
+        "menton",
+        1,
+      );
+      const chinShare: number = 1 -
+        shareHumanHeadboard(mean, "promenton", "stomion", "menton", 1);
+      const drop: number = measuredStomion(head, mean, snx, nose, noseRise)?.[1] ??
+        lipShare * lower;
+      const turn: number = head.pogonionAboveMenton ??
+        chinShare * (sn - drop - menton);
+      const candidate: number = mentonAhead + turn;
+      if (Math.abs(candidate - chinUsual) <= span) {
+        const check: IChain = profile(snx, candidate);
+        pgx = Math.abs(way(check.n, candidate - check.turn, menton) - bottomDepth) <= EXACT
+          ? candidate
+          : find((back) => {
+              const { n: foundN, turn: foundTurn } = profile(snx, back);
+              return way(foundN, back - foundTurn, menton) - bottomDepth;
+            }, chinUsual);
+      } else {
+        throw new Error("Tragion measurements do not fit the head frame");
+      }
+    } else if (middleDepth !== undefined) {
       snx = find((forward) => {
-        const { n, sn } = profile(forward, chinOf(forward));
-        return way(n, forward, sn) - middle;
-      }, nose);
-    pgx = chinOf(snx);
+        const { n, sn } = profile(forward, chinUsual);
+        return way(n, forward, sn) - middleDepth;
+      }, noseUsual);
+    }
   }
   const chain: IChain = profile(snx, pgx);
   const { noseRise, sn, n } = chain;
@@ -143,8 +222,8 @@ export function humanHeadMidlineOf(
 /** How far a place that a chord from the tragion sets may lie from that of the mean head, as a share of the face height. */
 const ASIDE: number = 0.3;
 
-/** Millimetres to which it is found. */
-const EXACT: number = 1e-9;
+/** Millimetres to which a searched midline offset is found: a tenth of what is seen of the skin (`HUMAN_SKIN_ACCURACY`). */
+const EXACT: number = 100 * HUMAN_SKIN_ACCURACY;
 
 /** Heights of a face over its menton that its own chords give. */
 type IChain = Pick<IHumanHeadMidline, "noseRise" | "turn" | "sto" | "sn" | "n" | "measured" | "stoOffset">;
@@ -170,46 +249,8 @@ function close(
     );
   const noseRise: number = Math.sqrt(noseSquared);
 
-  // Two measured chords place the stomion: its projection on the nose's height
-  // by the law of cosines, behind the line from the nasion through the
-  // subnasale, where both mean heads of the survey have it. Its drop does not
-  // depend on the subnasale's level, so it enters the same closure.
-  let measured: P2 | undefined;
+  const measured: P2 | undefined = measuredStomion(head, mean, snx, nose, noseRise);
   const { upperFacialHeight: upper, upperLipHeight: lip } = head;
-  if (upper !== undefined && lip !== undefined) {
-    if (upper < Math.abs(nose - lip) || upper > nose + lip)
-      throw new Error("The measured stomion chords cannot intersect");
-    const projection: number =
-      (nose * nose + lip * lip - upper * upper) / (2 * nose);
-    const behind: number = Math.sqrt(
-      Math.max(0, (lip - projection) * (lip + projection)),
-    );
-    const drop: number = (behind * snx - projection * noseRise) / nose;
-    if (drop <= 0)
-      throw new Error("The measured stomion must lie below subnasale");
-    measured = [snx - (behind * noseRise + projection * snx) / nose, drop];
-  } else if (upper !== undefined || lip !== undefined) {
-    // One chord fixes the distance but leaves the direction open. Use
-    // the Frankfort profile of the same survey as the lower face. Its
-    // Sn–Sto line runs down and back from this person's subnasale.
-    const back: number = mean.subnasale[0] - mean.stomion[0];
-    const down: number = mean.stomion[1] - mean.subnasale[1];
-    const length: number = AutoMovieGeometryMath.hypot(back, down);
-    const retreat: number = back / length;
-    const fall: number = down / length;
-    let distance: number;
-    if (lip !== undefined) distance = lip;
-    else {
-      // Intersect the ray with the circle about N. With N behind the
-      // starting plane of the ray, only the farther root is positive.
-      if (upper === undefined || upper <= nose)
-        throw new Error("The measured stomion must lie below subnasale");
-      const along: number = noseRise * fall - snx * retreat;
-      const excess: number = (upper - nose) * (upper + nose);
-      distance = excess / (Math.sqrt(along * along + excess) + along);
-    }
-    measured = [snx - distance * retreat, distance * fall];
-  }
 
   // The chin's circular turn puts the menton one radius behind the pogonion. With a measured
   // pogonion height that radius is constant; else it varies linearly with the lower facial height.
@@ -279,6 +320,57 @@ function lowerFace(offset: number, slope: number, noseRise: number, face: number
     );
   const root: number = Math.sqrt(discriminant);
   return b >= 0 ? (-2 * c) / (b + root) : (-b + root) / (2 * a);
+}
+
+/** Stomion offset and drop from one or two measured chords, independent of pogonion. */
+function measuredStomion(
+  head: IAutoMovieHumanHeadIdentity,
+  mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1],
+  snx: number,
+  nose: number,
+  noseRise: number,
+): P2 | undefined {
+  // Two measured chords place the stomion: its projection on the nose's height
+  // by the law of cosines, behind the line from the nasion through the
+  // subnasale, where both mean heads of the survey have it. Its drop does not
+  // depend on the subnasale's level, so it enters the same closure.
+  const { upperFacialHeight: upper, upperLipHeight: lip } = head;
+  if (upper !== undefined && lip !== undefined) {
+    if (upper < Math.abs(nose - lip) || upper > nose + lip)
+      throw new Error("The measured stomion chords cannot intersect");
+    const projection: number =
+      (nose * nose + lip * lip - upper * upper) / (2 * nose);
+    const behind: number = Math.sqrt(
+      Math.max(0, (lip - projection) * (lip + projection)),
+    );
+    const drop: number = (behind * snx - projection * noseRise) / nose;
+    if (drop <= 0)
+      throw new Error("The measured stomion must lie below subnasale");
+    return [snx - (behind * noseRise + projection * snx) / nose, drop];
+  }
+  if (upper !== undefined || lip !== undefined) {
+    // One chord fixes the distance but leaves the direction open. Use
+    // the Frankfort profile of the same survey as the lower face. Its
+    // Sn–Sto line runs down and back from this person's subnasale.
+    const back: number = mean.subnasale[0] - mean.stomion[0];
+    const down: number = mean.stomion[1] - mean.subnasale[1];
+    const length: number = AutoMovieGeometryMath.hypot(back, down);
+    const retreat: number = back / length;
+    const fall: number = down / length;
+    let distance: number;
+    if (lip !== undefined) distance = lip;
+    else {
+      // Intersect the ray with the circle about N. With N behind the
+      // starting plane of the ray, only the farther root is positive.
+      if (upper === undefined || upper <= nose)
+        throw new Error("The measured stomion must lie below subnasale");
+      const along: number = noseRise * fall - snx * retreat;
+      const excess: number = (upper - nose) * (upper + nose);
+      distance = excess / (Math.sqrt(along * along + excess) + along);
+    }
+    return [snx - distance * retreat, distance * fall];
+  }
+  return undefined;
 }
 
 /** A landmark's forward place and height. */

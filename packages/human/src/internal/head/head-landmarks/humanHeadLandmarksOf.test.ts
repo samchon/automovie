@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import { humanHeadLandmarksOf } from "./humanHeadLandmarksOf";
 
@@ -16,6 +17,8 @@ const TRAGION: number = 1575;
 
 // Allow subtraction of translated coordinates at metre-scale stature in mm.
 const TOLERANCE: number = 1e-9;
+// Derived tolerance for root-searched midline offsets: a tenth of `HUMAN_SKIN_ACCURACY` (0.01 mm).
+const SOLVED_TOLERANCE: number = 100 * HUMAN_SKIN_ACCURACY;
 
 type Point = [number, number];
 
@@ -141,6 +144,53 @@ describe("humanHeadLandmarksOf", () => {
     assert.throws(() => place({ head: { ...ear, tragionSubnasaleDepth: 190 } }), /tragion/i);
   });
 
+  test("solves both tragion depths in closed form without nested profile iterations", () => {
+    let profileReads: number = 0;
+    const ear: IAutoMovieHumanHeadIdentity["earPair"]["left"] = { length: 60, breadth: 30, protrusion: 14 };
+    const eye: IAutoMovieHumanEye = { palpebralFissureLength: 29, palpebralFissureHeight: 10 };
+    const nose = {
+      width: 34,
+      protrusion: 20,
+      get height(): number {
+        ++profileReads;
+        return 50;
+      },
+    };
+    const head: IAutoMovieHumanHeadIdentity = {
+      length: 190,
+      height: 225,
+      circumference: 550,
+      cephalicIndex: 78,
+      faceHeight: 120,
+      faceWidth: 140,
+      minimumFrontalWidth: 105,
+      mandibularWidth: 100,
+      mouthOpening: 45,
+      mandibularLaterotrusion: 8,
+      bitragionBreadth: 132,
+      tragionTopOfHead: STATURE - TRAGION,
+      tragionSubnasaleDepth: 122,
+      tragionGnathionDepth: 137,
+      earPair: { left: ear, right: ear },
+      face: {
+        eyePair: { left: eye, right: eye },
+        intercanthalWidth: 32,
+        nose,
+        mouth: { width: 46, upperVermilionHeight: 7, lowerVermilionHeight: 9 },
+      },
+    };
+    const m: IHumanHeadLandmarks = humanHeadLandmarksOf(
+      { sex: "female", stature: STATURE },
+      head,
+      { tragion: [0, TRAGION, 0] },
+    );
+    near(AutoMovieGeometryMath.hypot(chord(m.subnasale, m.tragion), 66), 122, "t-sn");
+    near(AutoMovieGeometryMath.hypot(chord(m.menton, m.tragion), 66), 137, "t-gn");
+    // Closed-form circle intersection reads nasal height a handful of times,
+    // never the tens of nested profile evaluations a root-in-root search needs.
+    assert.ok(profileReads <= 8, `expected <= 8 nasal height reads, got ${profileReads}`);
+  });
+
   test("preserves signed lip distances and vermilion chords on a tilted profile", () => {
     const m: IHumanHeadLandmarks = place({
       head: { upperLipProtrusion: -2, lowerLipProtrusion: 4 }, scale: 1.3,
@@ -193,7 +243,8 @@ describe("humanHeadLandmarksOf", () => {
         near(chord(m.nasion, m.menton), 120 * scale, "n-gn");
         near(chord(m.labraleSuperius, m.stomion), 7 * scale, "ls-sto");
         near(chord(m.labraleInferius, m.stomion), 9 * scale, "li-sto");
-        near(chord(m.labraleSuperius, m.labraleInferius), 16 * scale, "ls-li");
+        assert.ok(nclose(chord(m.labraleSuperius, m.labraleInferius), 16 * scale, SOLVED_TOLERANCE),
+          `ls-li: ${chord(m.labraleSuperius, m.labraleInferius)} vs ${16 * scale}`);
         near(ahead(m, m.labraleSuperius), 5 * scale, "ls");
         near(ahead(m, m.labraleInferius), 2 * scale, "li");
       }

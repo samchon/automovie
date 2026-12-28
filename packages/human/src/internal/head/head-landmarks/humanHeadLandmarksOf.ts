@@ -31,15 +31,13 @@ export function humanHeadLandmarksOf(
   measures: Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature">,
   head: IAutoMovieHumanHeadIdentity,
   joints: Pick<IHumanSkeletonLaw.IHead, "tragion">,
+  midline: IHumanHeadMidline = humanHeadMidlineOf(measures, head),
 ): IHumanHeadLandmarks {
   const own: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
 
   const vertex: number = measures.stature;
-  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured, upperOffset, lowerOffset, stoOffset }: IHumanHeadMidline = humanHeadMidlineOf(
-    measures,
-    head,
-  );
+  const { gx, rx, snx, pgx, noseRise, menton, turn, pg, sto, sn, root, n, g, measured, upperOffset, lowerOffset, stoOffset }: IHumanHeadMidline = midline;
   if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
     throw new Error("The sagittal profile requires ordered facial stations");
   const nose: number = head.face.nose.height;

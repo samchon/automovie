@@ -15,7 +15,7 @@ test.each([-40, 0, 40])("the tape cuts the corrected vault in the ear plane at %
     HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
     [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
     { at: (place, turn) => [50 * M.cos(M.radians(turn)), 100 * place, 50 * M.sin(M.radians(turn))] },
-    "female", {}, ear, arc, notes,
+    "female", {}, ear, [55, 215, 73], arc, notes,
   ).back;
   // Independently intersect rays in physical millimetres with the finished
   // surface. Four times the angular resolution of the fitting polygon.
@@ -56,7 +56,22 @@ test.each([-40, 0, 40])("the tape cuts the corrected vault in the ear plane at %
   assert.deepEqual(notes.map(({ contract }) => contract), ["bitragionCoronalArc", "bitragionCoronalArc"]);
 });
 
-test.each([-72, -60, -100 + 75.6 * (1 - Math.sqrt(1 - 85 * 85 / (102 * 102)))])(
+// With one fullness of 7 % all round, the vault stood 4.7 mm outside the least breadth of the mean woman's forehead.
+test.each([[52, 25], [55, 27], [58, 30]] as const)("the vault passes through a temple %s mm aside and %s behind the glabella", (aside, behind) => {
+  const draw = (temple: AutoMovieVector3Tuple) => layHumanSkull(
+    HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
+    [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
+    { at: (place, turn) => [50 * M.cos(M.radians(turn)), 100 * place, 50 * M.sin(M.radians(turn))] },
+    "female", {}, [65, 190, 0], temple, undefined, [],
+  ).back.close;
+  const close = draw([aside, 215, 100 - behind]);
+  const [x, y, z] = close([aside, 215, 100 - behind]);
+  assert.ok(M.hypot(x - aside, y - 215, z - 100 + behind) < 0.05, `${x} ${y} ${z}`);
+  // The back of the head does not follow the temple.
+  assert.deepEqual(close([60, 230, -70]), draw([50, 215, 70])([60, 230, -70]));
+});
+
+test.each([-72, -60,-100 + 75.6 * (1 - Math.sqrt(1 - 85 * 85 / (102 * 102)))])(
   "the measured hollow stops a sloping nape on both sides of the join at %f", (depth) => {
   const neck = {
     at(place: number, turn: number): AutoMovieVector3Tuple {
@@ -68,7 +83,7 @@ test.each([-72, -60, -100 + 75.6 * (1 - Math.sqrt(1 - 85 * 85 / (102 * 102)))])(
   const draw = (ahead?: number) => layHumanSkull(
     HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
     [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
-    neck, "female", ahead === undefined ? {} : { ahead, up: 125 }, tragion, undefined, [],
+    neck, "female", ahead === undefined ? {} : { ahead, up: 125 }, tragion, [55, 215, 73], undefined, [],
   ).back;
   const plain = draw();
   const back = draw(depth);
@@ -90,10 +105,33 @@ test.each([-72, -60, -100 + 75.6 * (1 - Math.sqrt(1 - 85 * 85 / (102 * 102)))])(
     const p = 0.5 + i / 100;
     assert.ok(at(p) > at(p - 0.01));
   }
-  // A 0.001 mm step resolves a stationary tangent to 0.001 mm/mm
-  // even for a radius as small as a millimetre.
+  // The nape is upright at its hollow. A lean of 0.001 mm/mm there moves the skin by 0.085 mm over the 85 mm up to the skull, less than the
+  // tenth of a millimetre that is seen (`HUMAN_SKIN_ACCURACY`). A step of 0.001 mm reads that lean as 1e-6 mm either way.
   for (const sign of [-1, 1]) {
     const drop = at(1.25) - at(1.25 + sign * 1e-5);
-    assert.ok(drop >= 0 && drop < 1e-6, String(drop));
+    assert.ok(Math.abs(drop) < 1e-6, String(drop));
   }
+});
+
+test("layHumanSkull bounds nape reads during station placement with derived tolerances", () => {
+  let neckReads = 0;
+  const neck = {
+    at(place: number, turn: number): AutoMovieVector3Tuple {
+      ++neckReads;
+      const angle = M.radians(turn);
+      return [50 * M.cos(angle), 100 * place, 50 * M.sin(angle) - 38 + 12 * place];
+    },
+  };
+  const skull = layHumanSkull(
+    HUMAN_HEAD_FORM, [[0, 0, 0], [0, 100, 0], [0, 200, 0], [0, 300, 0]],
+    [0, 210, 100], 310, { length: 200, cephalicIndex: 80, circumference: 560 },
+    neck, "female", {}, [65, 190, 0], [55, 215, 73], undefined, [],
+  );
+  // Derived tolerances and reused bracket endpoints keep neck reads well below 1e-6 searches.
+  assert.ok(neckReads <= 90, `expected <= 90 neck reads, got ${neckReads}`);
+  // Midline and below-glabella points converge in one pass without drift.
+  const midline = skull.back.close([0, 260, 80]);
+  assert.equal(midline[0], 0);
+  const lateral = skull.back.close([55, 215, 73]);
+  assert.ok(M.hypot(lateral[0] - 55, lateral[1] - 215, lateral[2] - 73) < 0.05);
 });
