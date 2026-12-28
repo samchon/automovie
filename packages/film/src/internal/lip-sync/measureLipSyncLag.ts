@@ -3,6 +3,7 @@ import type { IAutoMovieMeasureLipSyncLag } from "@automovie/interface";
 import type { IMeasureLipSyncLagBest } from "./IMeasureLipSyncLagBest";
 import { LIP_SYNC_LAG_MILLISECONDS } from "./LIP_SYNC_LAG_MILLISECONDS";
 import { LIP_SYNC_LEAD_MILLISECONDS } from "./LIP_SYNC_LEAD_MILLISECONDS";
+import { correlateLipSyncLags } from "./correlateLipSyncLags";
 import { lipSyncWindowFrames } from "./lipSyncWindowFrames";
 import { standardizeSeries } from "./standardizeSeries";
 
@@ -35,7 +36,8 @@ export function measureLipSyncLag(
   const gaps: Uint8Array = new Uint8Array(length);
   const channel: Float64Array | null = standardizeSeries(props.channel, gaps);
   const level: Float64Array | null = standardizeSeries(props.level);
-  const unread: number = gaps.reduce((sum, gap) => sum + gap, 0);
+  let unread: number = 0;
+  for (let t: number = 0; t < length; ++t) unread += gaps[t]!;
   if (channel === null || level === null)
     return {
       lagFrames: 0,
@@ -47,28 +49,14 @@ export function measureLipSyncLag(
       verdict: "inconclusive",
     };
 
-  let best: IMeasureLipSyncLagBest = {
-    lag: 0,
-    correlation: -Infinity,
-    samples: 0,
-  };
-  for (let step: number = 0; step <= reach; ++step)
-    for (const lag of step === 0 ? [0] : [-step, step]) {
-      let sum: number = 0;
-      let count: number = 0;
-      for (
-        let t: number = Math.max(0, -lag);
-        t < Math.min(length, length - lag);
-        ++t
-      ) {
-        if (gaps[t]) continue;
-        sum += channel[t]! * level[t + lag]!;
-        ++count;
-      }
-      const correlation: number = count === 0 ? -Infinity : sum / count;
-      if (correlation > best.correlation)
-        best = { lag, correlation, samples: count };
-    }
+  const best: IMeasureLipSyncLagBest = correlateLipSyncLags(
+    channel,
+    level,
+    gaps,
+    length,
+    reach,
+    unread,
+  );
 
   const milliseconds: number = (best.lag * 1000) / props.fps;
   return {
