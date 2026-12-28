@@ -16,7 +16,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionMount.test.ts` reads the declaration for the order of the beats, the hips over the step, the places of the foot that goes over from either side and the clearance of its leg. It plays the seat contact alone, which is approached late today, and it plays no whole mount.
+`AutoMovieMotionMount.test.ts` reads the declaration for the order of the beats, the hips over the step, the places of the foot that goes over from either side and the clearance of its leg. Broken: the whole mount of `AutoMovieMotionMount.manner.test.ts` fails in CI job 161541813975 on `2619dfed0b8`.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionMount.test.ts` reads the declaration for the order of the beats, the hips over the step, the places of the foot that goes over and the bounds of the landing foot. It plays the landing contact alone, which does not arrive today, and it plays no whole dismount.
+`AutoMovieMotionMount.test.ts` reads the declaration for the order of the beats, the hips over the step, the places of the foot that goes over and the bounds of the landing foot. Broken: the whole dismount of `AutoMovieMotionMount.manner.test.ts` fails in CI job 161541813975 on `2619dfed0b8`.
 
 - satisfied: false

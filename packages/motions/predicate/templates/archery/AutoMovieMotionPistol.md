@@ -16,7 +16,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPistol.test.ts` reads from the declaration, for either hand, the eye behind the sights, the reach, the side of a ready carriage, the muzzle up or down and how long both hands and the index stay. No small case plays it.
+`AutoMovieMotionPistol.test.ts` reads from the declaration, for either hand, the eye behind the sights, the reach, the side of a ready carriage, the muzzle up or down and how long both hands and the index stay. Broken: in CI job 161541813975 on `2619dfed0b8` the aimed carry of `AutoMovieMotionPistol.bodies.test.ts` fails and that of `AutoMovieMotionPistol.manner.test.ts` does not finish.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionPistol.test.ts` reads from the declaration that the trigger breaks once the sights are there, and that the pistol is taken by the kick and comes back on the same mark. No small case plays a shot.
+`AutoMovieMotionPistol.test.ts` reads from the declaration that the trigger breaks once the sights are there, and that the pistol is taken by the kick and comes back on the same mark. Broken: in CI job 161541813975 on `2619dfed0b8` the shots of `AutoMovieMotionPistol.bodies.test.ts` and `AutoMovieMotionPistol.launch.test.ts` fail and that of `AutoMovieMotionPistol.manner.test.ts` does not finish.
 
 - satisfied: false

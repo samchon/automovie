@@ -34,9 +34,9 @@ The delay is declared as a `delayed` frame and the offset as a shift; the builde
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
+`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged. Broken: the case "a follower does the same as its leader, so many seconds later" fails in CI job 161541813975 on `2619dfed0b8`; a focused run of the working tree missed `z` by 0.5 m at 1.9 s. Repair: the delayed frame in kinematics.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.tow
 

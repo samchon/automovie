@@ -16,7 +16,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFight.test.ts` reads from the declaration, for either foot ahead, which soles bear in each beat, how long the beats last and that both fists come to the jaw with the guard. No small case plays a guard.
+`AutoMovieMotionFight.test.ts` reads from the declaration, for either foot ahead, which soles bear in each beat, how long the beats last and that both fists come to the jaw with the guard. Broken: the guard cases of `AutoMovieMotionFight.bodies.test.ts` and `AutoMovieMotionFight.manner.test.ts` fail in CI job 161541813975 on `2619dfed0b8`.
 
 - satisfied: false
 
@@ -38,7 +38,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFight.test.ts` reads from the declaration which soles bear in each beat of a kick and of a jab, that a kick is mirrored with the other foot ahead, how far the hips turn back and which moments of the blow are those of the act. No small case plays a blow.
+`AutoMovieMotionFight.test.ts` reads from the declaration which soles bear in each beat of a kick and of a jab, that a kick is mirrored with the other foot ahead, how far the hips turn back and which moments of the blow are those of the act. Broken: the blow cases of `AutoMovieMotionFight.bodies.test.ts` and `AutoMovieMotionFight.manner.test.ts` fail in CI job 161541813975 on `2619dfed0b8`.
 
 - satisfied: false
 

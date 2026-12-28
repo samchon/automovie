@@ -8,12 +8,12 @@ One group declares the way of the trunk and, through `AutoMovieMotionPassage.ste
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Footholds, leaving shares and the points of the trunk are stated as sums of the authored order, duty, stride and passes, and every moment as a share of the time from the begin to the end of the passes. Broken: the builder also reduces over the phases, compares them to choose which feet stay and whether the way goes on, and generates quarter shares (`AutoMovieMotionLegs.ts:90-140`). Repair: the general `before` and `after` of a cycle member, once the engine reads them.
+Footholds, leaving shares and the O(1) trunk waypoints are stated as sums of the authored order, duty, stride and passes, and every moment as a share of the time from the begin to the end of the passes. Every foot declares its own `before` and `after` stands on its cycle member through `AutoMovieMotionPassage.steps`. Broken: the builder compares each authored phase with 0 to decide whether the foot hangs and what its `before` stand states (`src/templates/locomotion/walking/AutoMovieMotionLegs.ts:131,140`). Repair: the compiler decides an empty stand and hanging from the phase.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionLegs.test.ts` plays `go` through the SDK on a walker with six legs: successive plants in the starting frame of the trunk, `sinks`, `near`, `lift`, two values of `duty`, the order of the feet and the continuity of the trunk across a pass. It reads from the declaration that every foot stands until its first swing or `leaves` and from its last pass until the end, that the trunk goes evenly and that a longer period moves every moment. No case plays it under a manner.
+`AutoMovieMotionLegs.test.ts` plays `go` through the SDK on a walker with six legs: successive plants in the starting frame of the trunk, `sinks`, `near`, `lift`, two values of `duty`, the order of the feet and the continuity of the trunk across a pass. It reads from the declaration that every foot stands until its first swing or `leaves` and from its last pass until the end, that the trunk goes evenly and that a longer period moves every moment. Broken: "a manner draws the period of a legged gait, and a pass advances by its stride" in `AutoMovieMotionLocomotion.manner.test.ts` fails in CI job 161541813975 on `2619dfed0b8`.
 
 - satisfied: false

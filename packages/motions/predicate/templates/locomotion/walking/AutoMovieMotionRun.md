@@ -8,11 +8,9 @@ One course declares the lean, each take-off, flight and landing with the contact
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It only assembles the parts of the authored footfalls.
+Each step states its own beats, its own contact and the frames of the footfall before it by their number, and no step is searched. Broken: the builder compares the authored `x` and `z` of the first step with 0 to choose the frame and place of the first lean (`src/internal/locomotion/runHelpers.ts:99-123`). Repair: a general aim that keeps its frame where there is no way to aim at.
 
-Each step states its own beats, its own contact and the frames of the footfall before it by their number, and no step is searched (`src/internal/locomotion/runHelpers.ts`).
-
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -30,11 +28,9 @@ One course declares the run followed by the slowing, the closing and the standin
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It appends the fixed closing beats of the action to the authored footfalls.
+It appends the fixed closing beats of the action to the authored footfalls. Broken: the run that it closes compares the authored `x` and `z` of the first step with 0 to choose the first lean (`src/internal/locomotion/runHelpers.ts:99-123`). Repair: as for `run`.
 
-Each step states its own beats, its own contact and the frames of the footfall before it by their number, and no step is searched (`src/internal/locomotion/runHelpers.ts`).
-
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
