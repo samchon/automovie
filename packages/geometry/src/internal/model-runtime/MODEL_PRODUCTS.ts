@@ -46,6 +46,7 @@ export const MODEL_PRODUCTS: {
   joints: ({ joints }) => joints,
   freedoms: ({ joints, laws, statedRig }) => modelFreedoms(joints, laws ?? [], statedRig),
   lines: ({ model }) => model.spans,
+  fractures: ({ model }) => model.fractures,
   beams: ({ model }) => model.stems,
   friction,
   surface: ({ model }, { part }) => {

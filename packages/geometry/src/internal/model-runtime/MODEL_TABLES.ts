@@ -17,6 +17,7 @@ export const MODEL_TABLES: readonly (keyof IModelTables)[] = [
   "statedRig",
   "frictions",
   "yields",
+  "fractures",
   "beams",
   "drag",
   "outcome",

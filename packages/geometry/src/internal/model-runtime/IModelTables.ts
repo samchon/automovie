@@ -19,6 +19,7 @@ export type IModelTables = Partial<
     | "statedRig"
     | "frictions"
     | "yields"
+    | "fractures"
     | "beams"
     | "drag"
     | "outcome"

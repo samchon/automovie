@@ -1254,6 +1254,25 @@ test("a fracture separates only the loose copies of a pattern", () => {
     id: JSON.stringify(["chips", index]),
     parts: [made.value.model.parts[index + 1]!.id], affordances: [],
   })));
+  const nested = AutoMovieGeometryModel.assemblePart({
+    id: "copy",
+    root: { part: { type: "reference", target: "part-model", id: "panel" } },
+    resolveCompiled: () => made.value,
+  });
+  assert.ok(nested.success);
+  assert.deepEqual(nested.value.model.fractures, made.value.model.fractures);
+  for (const uses of [[], ["missing"]] as const) {
+    const result = AutoMovieGeometryModel.assemblePart({
+      id: "panel", root: { part: {
+        ...part,
+        fragments: uses.length ? [{ id: "chips", uses, each: "loose" }] : [],
+      } },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.value?.model.fractures, []);
+    assert.deepEqual(result.errors.at(-1)?.segments, ["root", "flight", "outcome", "fracture"]);
+    if (uses.length) assert.deepEqual(result.errors[0]?.segments, ["root", "fragments", 0, "uses", 0]);
+  }
 });
 
 test("expands use.course copies with single formsOf build and drives course travels", (): void => {

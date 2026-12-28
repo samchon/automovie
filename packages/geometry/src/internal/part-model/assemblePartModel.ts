@@ -911,7 +911,7 @@ export function assemblePartModel(
             read("outcome"),
             Boolean(tree.fractures?.length),
             path("outcome"),
-            [...sourcePath, "fragments"],
+            [...path("outcome"), "fracture"],
             issues,
           ),
         };

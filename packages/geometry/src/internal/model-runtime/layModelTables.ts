@@ -24,6 +24,7 @@ export function layModelTables(
       dimensions: tables.dimensions ?? model.dimensions,
       frictions: tables.frictions ?? model.frictions,
       yields: tables.yields ?? model.yields,
+      fractures: tables.fractures ?? model.fractures,
       stems: tables.beams ?? model.stems,
       drag: tables.drag ?? model.drag,
       contact: tables.outcome ?? model.contact,
