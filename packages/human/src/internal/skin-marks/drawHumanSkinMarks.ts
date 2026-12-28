@@ -7,14 +7,14 @@ import type { IHumanPlacedSkinMark } from "./IHumanPlacedSkinMark";
 import type { IHumanSkinMarkDraws } from "./IHumanSkinMarkDraws";
 import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
 import type { IHumanSkinMarkSurface } from "./IHumanSkinMarkSurface";
+import { arriveHumanSkinMarks } from "./arriveHumanSkinMarks";
 
 /**
  * Draw one field's marks on one rest skin.
  *
- * Every triangle draws a Poisson count for the full amount from its own uniform
- * number. The count of a smaller mean never exceeds that of a larger one from
- * the same number, so each mark has one amount at which it arrives, and the
- * field keeps the marks that the authored amount has reached. More amount or
+ * The marks of every triangle arrive as a Poisson process over the amount, so each
+ * mark has one amount at which it arrives, and the
+ * field draws the marks that the authored amount has reached. More amount or
  * density therefore adds marks and moves none. Over `fade` a mark comes in from
  * nothing, by its depth or, in a field that spreads, by its size, so the skin
  * changes smoothly with the amount.
@@ -191,47 +191,36 @@ export function drawHumanSkinMarks(
     );
   }
 
-  /** Visit every mark of one full density with the amount at which it arrives. */
+  /** Visit the marks of one full density that arrive before the amount `until`. */
   function arrive(
     perSquareCm: number,
+    until: number,
     visit: (i: number, k: number, arrival: number) => void,
   ): void {
-    // At the full amount every mark of a density is there, so no arrival is needed. A
-    // ranked population sorts by it at every amount.
-    const known: boolean = field.population.type === "density" &&
-      field.fade === 0 &&
-      field.amount === 1;
     for (let r: number = 0; r < order.length; ++r) {
       const i: number = order[r]!;
       const sum: number = sumOf(i);
       if (sum === 0) continue;
       const mean: number = (perSquareCm * areaOf(i) * sum) / 3;
       if (mean <= 0) continue;
-      const parts: number = Math.ceil(mean / POISSON_CHUNK_MEAN);
-      const part: number = mean / parts;
-      let k: number = 0;
-      for (let chunk: number = 0; chunk < parts; ++chunk) {
-        const u: number = uniform(
-          AutoMovieGeometryRandom.philox4x32([key[2 * i]!, key[2 * i + 1]!, chunk, COUNT_DRAW], stream)[0],
-        );
-        const count: number = countPoisson(part, u);
-        for (let n: number = 0; n < count; ++n, ++k)
-          visit(i, k, known ? 0 : arrivePoisson(part, n, u));
-      }
+      arriveHumanSkinMarks(
+        mean,
+        until,
+        (block: number): number[] =>
+          AutoMovieGeometryRandom.philox4x32([key[2 * i]!, key[2 * i + 1]!, block, ARRIVAL_DRAW], stream).map(uniform),
+        (k: number, arrival: number): void => visit(i, k, arrival),
+      );
     }
   }
 
   if (field.population.type === "density") {
-    arrive(
-      field.population.perSquareCm,
-      (i: number, k: number, arrival: number): void => {
-        if (arrival < field.amount) admit(i, k, arrival);
-      },
-    );
+    arrive(field.population.perSquareCm, field.amount, admit);
     return out;
   }
 
   const count: number = field.population.count;
+  // Mark `j` arrives at the amount `j / count`, so no later one is drawn.
+  const needed: number = Math.min(count, Math.ceil(field.amount * count));
   let total: number = 0;
   for (let r: number = 0; r < order.length; ++r) {
     const sum: number = sumOf(order[r]!);
@@ -239,61 +228,20 @@ export function drawHumanSkinMarks(
   }
   if (total <= 0) return out;
   // Enough candidates that a short draw is rare; a short one is drawn denser.
-  let mean: number = count + 6 * Math.sqrt(count) + 12;
+  let mean: number = needed + 6 * Math.sqrt(needed) + 12;
   let candidates: [number, number, number][] = [];
-  for (; candidates.length < count; mean *= 2) {
+  for (; candidates.length < needed; mean *= 2) {
     candidates = [];
-    arrive(mean / total, (i: number, k: number, arrival: number): void => {
+    arrive(mean / total, 1, (i: number, k: number, arrival: number): void => {
       candidates.push([i, k, arrival]);
     });
   }
   candidates.sort((
     a: [number, number, number], b: [number, number, number],
   ): number => a[2] - b[2]);
-  for (let j: number = 0; j < count && j / count < field.amount; ++j)
+  for (let j: number = 0; j < needed; ++j)
     admit(candidates[j]![0], candidates[j]![1], j / count);
   return out;
-}
-
-/**
- * The Poisson count of one mean at one uniform number, by sequential search of
- * the inverse. For a fixed number it never falls as the mean grows.
- *
- * @reference Devroye 1986, "Non-Uniform Random Variate Generation", X.3.
- */
-function countPoisson(mean: number, u: number): number {
-  let k: number = 0;
-  let p: number = AutoMovieGeometryMath.exp(-mean);
-  let cdf: number = p;
-  // The probability underflows long before rounding could stall the sum.
-  while (u > cdf && p > 0) {
-    ++k;
-    p *= mean / k;
-    cdf += p;
-  }
-  return k;
-}
-
-/**
- * Share of a mean at which `countPoisson` first counts mark `n` at the number
- * `u`: the root of `P(count <= n) = u`, which falls as the share grows.
- */
-function arrivePoisson(mean: number, n: number, u: number): number {
-  if (n === 0) return -AutoMovieGeometryMath.log(u) / mean;
-  let low: number = 0;
-  let high: number = 1;
-  for (let step: number = 0; step < BISECTIONS; ++step) {
-    const middle: number = 0.5 * (low + high);
-    let p: number = AutoMovieGeometryMath.exp(-middle * mean);
-    let cdf: number = p;
-    for (let k: number = 1; k <= n; ++k) {
-      p *= (middle * mean) / k;
-      cdf += p;
-    }
-    if (u > cdf) high = middle;
-    else low = middle;
-  }
-  return 0.5 * (low + high);
 }
 
 /**
@@ -339,8 +287,8 @@ function uniform(word: number): number {
   return (word + 0.5) / 4294967296;
 }
 
-/** Counter's last word for count draws. */
-const COUNT_DRAW: number = 0;
+/** Counter's last word for the ways between arrivals. */
+const ARRIVAL_DRAW: number = 0;
 
 /** Counter's last word for centre draws, with the size of a triangle's own mark. */
 const PLACE_DRAW: number = 1;
@@ -350,16 +298,6 @@ const CHARACTER_DRAW: number = 3;
 
 /** Own: extent of the outline noise that marks are strewn over, in mark radii. */
 const OUTLINE_SPAN: number = 64;
-
-/** Halvings that put an arrival within 1e-9 of the full amount. */
-const BISECTIONS: number = 30;
-
-/**
- * Largest Poisson mean one inversion draws; a convention bounding the search
- * and keeping `exp(-mean)` far from underflow. Independent Poisson parts sum to
- * the Poisson of the whole mean exactly.
- */
-const POISSON_CHUNK_MEAN: number = 32;
 
 /** Square centimetres per square metre. */
 const SQUARE_CM_PER_SQUARE_M: number = 10000;

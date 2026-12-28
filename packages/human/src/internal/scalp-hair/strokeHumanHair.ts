@@ -7,6 +7,7 @@ import type {
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { faceHumanHair } from "./faceHumanHair";
+import { keepHumanHairStations } from "./keepHumanHairStations";
 
 /**
  * Draw fine strokes of single hairs over the strips that carry them.
@@ -179,45 +180,7 @@ export function strokeHumanHair(
       else if (j === end) nodes[nodes.length - 1] = j;
     }
     if (nodes.length < 2 || arc[to]! - arc[from]! < 0.0001) return [];
-    const out: number[] = [nodes[0]!];
-    const reach: number = Math.min(BEND, (arc[to]! - arc[from]!) / 3);
-    refine(0, nodes.length - 1);
-    return out;
-
-    function refine(low: number, high: number): void {
-      const [a, b]: number[] = [nodes[low]!, nodes[high]!];
-      const [p, q]: number[] = [base + 3 * a!, base + 3 * b!];
-      let worst: number = 0;
-      let split: number = 0;
-      for (let m: number = low + 1; m < high; ++m) {
-        const at: number = base + 3 * nodes[m]!;
-        const t: number = (arc[nodes[m]!]! - arc[a!]!) / (arc[b!]! - arc[a!]!);
-        let error: number = 0;
-        for (let k: number = 0; k < 3; ++k) {
-          const delta: number = way[p! +
-            k]! + t * (way[q! +
-            k]! -
-            way[p! +
-            k]!) -
-            way[at +
-            k]!;
-          error += delta * delta;
-        }
-        if (error > worst) {
-          worst = error;
-          split = m;
-        }
-      }
-      if (
-        high - low > 1 &&
-        (arc[b!]! - arc[a!]! > reach ||
-        worst > ERROR * ERROR)
-      ) {
-        if (worst <= ERROR * ERROR) split = (low + high) >> 1;
-        refine(low, split);
-        refine(split, high);
-      } else out.push(b!);
-    }
+    return keepHumanHairStations(way, base, arc, nodes, Math.min(BEND, (arc[to]! - arc[from]!) / 3), ERROR);
   }
 
   function draw(hair: number, nodes: readonly number[], last: number): void {
