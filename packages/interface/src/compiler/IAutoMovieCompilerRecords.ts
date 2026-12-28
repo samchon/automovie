@@ -93,6 +93,12 @@ export namespace IAutoMovieCompilerRecords {
      * `IAutoMovieCompilerSharedStore`. Ignored for non-invariant queries.
      */
     readonly shareable?: boolean;
+    /**
+     * Permit reuse of an opaque answer within one session when every recorded
+     * dependency remains equal. The answer must retain no request or view
+     * handle. Absent, declaration-dependent answers stay with their view.
+     */
+    readonly borrowable?: boolean;
 
     /** Keep a runtime object that is no plain data, as the registry defines it. */
     readonly opaque?: boolean;
