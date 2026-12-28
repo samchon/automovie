@@ -180,18 +180,29 @@ export function carveRecoveryHull(
     AutoMovieGeometryMath.hypot(sy, sz),
     AutoMovieGeometryMath.hypot(sx, sy, sz),
   );
+  const coordScale: number = Math.max(
+    Math.abs(low0),
+    Math.abs(high0),
+    Math.abs(low1),
+    Math.abs(high1),
+    Math.abs(low2),
+    Math.abs(high2),
+  );
   const edgeAmbiguous: Uint8Array = new Uint8Array(8);
   for (const mask of [3, 5, 6, 7]) {
     const nominal: number = edgeLengths[mask]!;
     const tol: number = input.toleranceMm;
+    // Account for worst-case translated-grid cancellation error in (tx - fx, ty - fy, tz - fz).
+    const errorMargin: number =
+      32 * Number.EPSILON * Math.max(coordScale, nominal, tol);
     if (nominal <= tol) {
-      if (tol - nominal <= 32 * Number.EPSILON * tol) edgeAmbiguous[mask] = 1;
+      if (tol - nominal <= errorMargin) edgeAmbiguous[mask] = 1;
     } else {
       let scaled: number = tol;
       while (scaled * 2 < nominal) scaled *= 2;
       if (
-        Math.abs(nominal - scaled) <= 32 * Number.EPSILON * nominal ||
-        Math.abs(nominal - scaled * 2) <= 32 * Number.EPSILON * nominal
+        Math.abs(nominal - scaled) <= errorMargin ||
+        Math.abs(nominal - scaled * 2) <= errorMargin
       )
         edgeAmbiguous[mask] = 1;
     }

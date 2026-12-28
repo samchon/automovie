@@ -281,11 +281,14 @@ describe("carveRecoveryHull", (): void => {
     assert.ok(xs.has(0.125), `expected bisected x=0.125 in ${[...xs].slice(0, 6).join(",")}`);
     assert.ok(!xs.has(0.1), `unexpected unbisected x=0.1 in ${[...xs].slice(0, 6).join(",")}`);
 
-    // Translated grid + diagonal edge parity against exact spacing*sqrt(2) boundary.
+    // Translated large-offset grid + diagonal edge parity near spacing*sqrt(2) boundary:
+    // huge coordinate translation inflates (tx - fx) rounding error well past 32*EPS*nominal,
+    // so the ambiguity guard must widen by coordinate magnitude and match actual endpoints.
     const diagTol: number = Math.hypot(0.1, 0.1);
+    const shift: number = 1_000_000;
     const translated = carveRecoveryHull({
-      minimumMm: [10, 10, 10],
-      maximumMm: [11, 11, 11],
+      minimumMm: [shift, shift, shift],
+      maximumMm: [shift + 1, shift + 1, shift + 1],
       spacingMm: 0.1,
       toleranceMm: diagTol,
       maxSamples: 100_000,
@@ -294,9 +297,10 @@ describe("carveRecoveryHull", (): void => {
         width: 2,
         height: 1,
         coverage: [1, 0],
-        projection: [1, 0, 0, -9.12, 0, 0, 0, 0.5, 0, 0, 0, 1],
+        projection: [1, 0, 0, -(shift + 0.12) + 1, 0, 0, 0, 0.5, 0, 0, 0, 1],
       }],
     });
     assert.ok(hull(translated).triangles.length > 0);
+    assert.equal(characteristic(hull(translated)), 2);
   });
 });
