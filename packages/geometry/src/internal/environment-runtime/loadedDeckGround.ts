@@ -1,10 +1,13 @@
 import type {
   IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { missGeometry } from "../geometry-result/missGeometry";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 import { environmentPatch } from "./environmentPatch";
@@ -15,8 +18,9 @@ import { groundShape } from "./groundShape";
  * span, such as the settled equilibrium of a rope bridge under load) into piecewise-
  * planar walkable ground patches and route-planner collision shapes.
  *
- * Keeps Geometry independent of any physics solver: callers supply only the neutral
- * deformed node positions and deck width.
+ * Returns an `IAutoMovieResult` preserving all usable bays beside indexed findings
+ * whenever any bay is degenerate (such as zero horizontal run), keeping Geometry
+ * independent of any physics solver.
  */
 export function loadedDeckGround(props: {
   readonly entryId: string;
@@ -26,13 +30,37 @@ export function loadedDeckGround(props: {
   readonly material?: IAutoMovieSurface["material"];
   readonly depth?: number;
   readonly digest: (value: unknown) => string;
-}): {
-  readonly patches: readonly IEnvironmentState.IPatch[];
-  readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
-} {
+}): IAutoMovieResult<
+  loadedDeckGround.IValue,
+  IAutoMovieGeometryError,
+  loadedDeckGround.IValue | null
+> {
   const { entryId, spaceId, width, nodes, material = "wood", depth = 0.05, digest } = props;
-  if (width <= 0) throw new RangeError("Loaded deck width must be positive");
-  if (nodes.length < 2) throw new RangeError("Loaded deck requires at least two spine nodes");
+  const errors: IAutoMovieGeometryError[] = [];
+
+  if (!(width > 0)) {
+    errors.push(
+      missGeometry("construction", "Loaded deck width must be positive.", {
+        path: "$input.width",
+        value: width,
+        expected: "Positive width in metres",
+        fix: "State a deck width greater than 0 m.",
+      }),
+    );
+  }
+  if (nodes.length < 2) {
+    errors.push(
+      missGeometry("construction", "Loaded deck requires at least two spine nodes.", {
+        path: "$input.nodes",
+        value: nodes.length,
+        expected: "At least 2 spine nodes",
+        fix: "Provide at least two ordered world positions along the deck span.",
+      }),
+    );
+  }
+  if (errors.length > 0) {
+    return { success: false, value: null, errors };
+  }
 
   const halfWidth: number = width / 2;
   const patches: IEnvironmentState.IPatch[] = [];
@@ -45,15 +73,23 @@ export function loadedDeckGround(props: {
     const dx: number = b.x - a.x;
     const dz: number = b.z - a.z;
     const run: number = hypotBinary64(dx, dz);
-    if (run <= 0) throw new RangeError(`Loaded deck bay ${i} has zero horizontal run`);
+    if (!(run > 0)) {
+      errors.push(
+        missGeometry("construction", `Loaded deck bay ${i} has zero horizontal run and is omitted.`, {
+          path: `$input.nodes[${i}]`,
+          value: { from: a, to: b },
+          expected: "Positive horizontal run between consecutive deck nodes",
+          fix: "Separate consecutive spine nodes in XZ so the bay carries a walkable surface.",
+        }),
+      );
+      continue;
+    }
     const dy: number = b.y - a.y;
-    // Direction unit vector along horizontal run and perpendicular deck-width unit vector.
     const ux: number = dx / run;
     const uz: number = dz / run;
     const px: number = -uz * halfWidth;
     const pz: number = ux * halfWidth;
 
-    // Constant slope along the bay direction, zero cross-slope perpendicular to it.
     const grade: number = dy / run;
     const slopeX: number = grade * ux;
     const slopeZ: number = grade * uz;
@@ -85,5 +121,15 @@ export function loadedDeckGround(props: {
     shapes.push(groundShape(patch, digest));
   }
 
-  return { patches, shapes };
+  const value: loadedDeckGround.IValue = { patches, shapes };
+  return errors.length > 0
+    ? { success: false, value: patches.length > 0 ? value : null, errors }
+    : { success: true, value };
+}
+
+export namespace loadedDeckGround {
+  export interface IValue {
+    readonly patches: readonly IEnvironmentState.IPatch[];
+    readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
+  }
 }

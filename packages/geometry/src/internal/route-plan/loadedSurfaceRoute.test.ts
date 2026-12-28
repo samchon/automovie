@@ -143,20 +143,24 @@ describe("loadedSurfaceRoute F21", () => {
     assert.ok(dropAtNode6 > 0.005 * segmentLength, `Expected node 6 deflection > 0.5% segLen, got ${dropAtNode6}`);
     assert.ok(dropAtNode13 > 0.005 * segmentLength, `Expected node 13 deflection > 0.5% segLen, got ${dropAtNode13}`);
 
-    const loadedDeck = loadedDeckGround({
+    const loadedDeckResult = loadedDeckGround({
       entryId: "rope-bridge",
       spaceId: "bridge/deck",
       width: 1.6,
       nodes: loaded.nodes,
       digest: digestTestContent,
     });
-    const unloadedDeck = loadedDeckGround({
+    assert.equal(loadedDeckResult.success, true);
+    const loadedDeck = loadedDeckResult.value;
+    const unloadedDeckResult = loadedDeckGround({
       entryId: "rope-bridge",
       spaceId: "bridge/deck",
       width: 1.6,
       nodes: unloadedNodes,
       digest: digestTestContent,
     });
+    assert.equal(unloadedDeckResult.success, true);
+    const unloadedDeck = unloadedDeckResult.value;
 
     // 2. Ground consumer (`environmentGround`) reads exact loaded deck heights and slopes at every bay midpoint.
     const loadedGround = environmentGround(loadedDeck.patches, new Set(["bridge/deck"]));
@@ -307,13 +311,15 @@ describe("loadedSurfaceRoute F21", () => {
         const x: number = (span * i) / bayCount;
         return { x, y: -(4 * sag / (span * span)) * x * (span - x), z: 0 };
       });
-      const deck = loadedDeckGround({
+      const deckResult = loadedDeckGround({
         entryId: `bridge-${bayCount}`,
         spaceId: `bridge-${bayCount}/deck`,
         width: 1.6,
         nodes: bays,
         digest: digestTestContent,
       });
+      assert.equal(deckResult.success, true);
+      const deck = deckResult.value;
       const watched = deck.patches.map((patch) => {
         const raw = patch.support.boundary;
         return {
@@ -333,5 +339,46 @@ describe("loadedSurfaceRoute F21", () => {
       assert.ok(hit !== null);
       assert.equal(boundaryReads, 0);
     }
+  });
+
+  it("retains usable bays beside indexed findings on a valid-degenerate-valid spine", () => {
+    // Bay 0: valid [0..2], Bay 1: degenerate zero horizontal run at x=2, Bay 2: valid [2..4].
+    const spine: readonly IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 2, y: -0.2, z: 0 },
+      { x: 2, y: -0.2, z: 0 },
+      { x: 4, y: 0, z: 0 },
+    ];
+    const partial = loadedDeckGround({
+      entryId: "bridge-partial",
+      spaceId: "bridge-partial/deck",
+      width: 1.6,
+      nodes: spine,
+      digest: digestTestContent,
+    });
+    assert.equal(partial.success, false);
+    assert.equal(partial.errors.length, 1);
+    assert.equal(partial.errors[0]!.path, "$input.nodes[1]");
+    assert.ok(partial.value !== null);
+    assert.equal(partial.value.patches.length, 2);
+    assert.equal(partial.value.shapes.length, 2);
+
+    // Downstream ground and route consumers operate on the retained usable bays.
+    const ground = environmentGround(partial.value.patches, new Set(["bridge-partial/deck"]));
+    const leftHit = ground({ spaceId: "bridge-partial/deck", x: 1, z: 0 });
+    const rightHit = ground({ spaceId: "bridge-partial/deck", x: 3, z: 0 });
+    assert.ok(leftHit !== null && Math.abs(leftHit.height - (-0.1)) <= 1e-12);
+    assert.ok(rightHit !== null && Math.abs(rightHit.height - (-0.1)) <= 1e-12);
+
+    const route = planRoute({
+      scene: partial.value.shapes,
+      body: makeWalker(0.5),
+      from: { position: { x: 0.4, y: -0.04, z: 0 }, heading: 90 },
+      to: { position: { x: 3.6, y: -0.04, z: 0 }, heading: 90 },
+      spacing: 0.4,
+      most: 128,
+    });
+    assert.equal(route.success, true);
+    assert.ok(Math.abs(route.value.pieces.at(-1)!.to.position.x - 3.6) <= 1e-6);
   });
 });
