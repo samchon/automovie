@@ -42,12 +42,12 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { environmentAttempt } from "./environmentAttempt";
+import { environmentElementResults } from "./environmentElementResults";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFinding } from "./environmentFinding";
 import { environmentGround } from "./environmentGround";
 import { environmentInput } from "./environmentInput";
 import { environmentKey } from "./environmentKey";
-import { environmentLayout } from "./environmentLayout";
 import { environmentLooks } from "./environmentLooks";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
@@ -113,30 +113,99 @@ export function installEnvironment(
     frozen: true,
     execute: readEnvironmentSource,
   });
+  const sameList = <T>(a: readonly T[], b: readonly T[]): boolean => {
+    if (a === b) return true;
+    if (a.length !== b.length) return false;
+    for (let i: number = 0; i < a.length; ++i)
+      if (a[i] !== b[i]) return false;
+    return true;
+  };
+  const sameSnapshot = (
+    before: environmentElementResults.ISnapshot,
+    after: environmentElementResults.ISnapshot,
+  ): boolean => {
+    if (before === after || before.state === after.state) return true;
+    if (before.fullKey !== after.fullKey || before.fullKey !== null) return false;
+    if (before.state.layout.key !== after.state.layout.key) return false;
+    if (before.elements.size !== after.elements.size || before.children.size !== after.children.size)
+      return false;
+    for (const [id, prev] of before.elements) {
+      const next = after.elements.get(id);
+      if (
+        !next ||
+        prev.structuralKey !== next.structuralKey ||
+        prev.appearanceKey !== next.appearanceKey ||
+        prev.frameKey !== next.frameKey ||
+        prev.failed !== next.failed
+      )
+        return false;
+    }
+    for (const [pathKey, prev] of before.children) {
+      const next = after.children.get(pathKey);
+      if (!next || prev.contentKey !== next.contentKey || prev.frameKey !== next.frameKey)
+        return false;
+    }
+    return (
+      sameList(before.state.drawings, after.state.drawings) &&
+      sameList(before.state.terrain, after.state.terrain) &&
+      sameList(before.state.patches, after.state.patches) &&
+      sameList(before.state.grounds, after.state.grounds) &&
+      sameList(before.state.rooms, after.state.rooms) &&
+      sameList(before.state.sweeps.leaves, after.state.sweeps.leaves) &&
+      sameList(before.state.sweeps.obstacles, after.state.sweeps.obstacles) &&
+      before.state.instanceModels === after.state.instanceModels
+    );
+  };
+  const elements = registry.register<
+    IAsked,
+    environmentElementResults.ISnapshot,
+    AutoMovieEnvironmentFindingKind,
+    environmentElementResults.ISnapshot | null
+  >({
+    name: "environment.elements",
+    key: ({ key }) => key,
+    identity: ({ input }) => JSON.stringify([input.source.id, input.scope]),
+    opaque: true,
+    borrowable: true,
+    equals: sameSnapshot,
+    execute(context, { input: { input } }, before) {
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
+      const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
+      try {
+        const snapshot = environmentElementResults.evaluate(
+          input,
+          (content: unknown): string => context.digest(content),
+          before ?? undefined,
+        );
+        for (const fault of snapshot.faults) tell(fault);
+        return errors.length ? { success: false, value: snapshot, errors } : { success: true, value: snapshot };
+      } catch (error) {
+        environmentFaults(error, []).forEach(tell);
+        return { success: false, value: null, errors };
+      }
+    },
+  });
   const layout = registry.register<IAsked, IEnvironmentState, AutoMovieEnvironmentFindingKind,
     IEnvironmentState | null>({
     name: "environment.layout",
     key: ({ key }) => key,
     // Its readers see the kept one itself, so none of them may write into it.
     frozen: true,
-    execute(context, { input: { input } }) {
+    execute(context, asked) {
+      const { input } = asked.input;
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
-      const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
       const warnings = environmentLooks(input.source);
       for (const { path, input: child } of input.layouts ?? [])
         for (const warning of environmentLooks(child.source))
           warnings.push({ ...warning, segments: ["space", ...path, "layout", ...warning.segments] });
       const heard = warnings.length ? { warnings } : {};
-      try {
-        const laid: IEnvironmentState = environmentLayout(input,
-          (content: unknown): string => context.digest(content), tell);
-        const sights = evaluateDeclaredSights(input, laid, errors);
-        const value: IEnvironmentState = sights.length > 0 ? { ...laid, sights } : laid;
-        return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
-      } catch (error) {
-        environmentFaults(error, []).forEach(tell);
+      const built = elements(context, asked);
+      if (!built.success) errors.push(...built.errors);
+      if (built.value === null)
         return { success: false, value: null, errors, ...heard };
-      }
+      const sights = evaluateDeclaredSights(input, built.value.state, errors);
+      const value: IEnvironmentState = sights.length > 0 ? { ...built.value.state, sights } : built.value.state;
+      return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
     },
   });
   const place = registry.register<IAsked, IPlace, AutoMovieEnvironmentFindingKind, IPlace | null>(

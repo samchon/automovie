@@ -773,3 +773,150 @@ test("a staging in an environment follows an edit of a model that stands there, 
     compiler.close();
   }
 });
+
+test("incremental environment repaint, move, held reader, undo and multi-entry isolation match fresh session (#8793)", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const executed: string[] = [];
+  const compiler = new sdk.AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") executed.push(event.name);
+    },
+  });
+  const makePlaza = (
+    overrides?: Readonly<Record<number, { readonly x?: number; readonly color?: string }>>,
+    extra: readonly IAutoMovieEnvironmentDeclaration["entries"][number][] = [],
+  ): IAutoMovieEnvironmentDeclaration => ({
+    type: "environment",
+    id: "plaza",
+    entries: [
+      ...Array.from({ length: 6 }, (_, i) => {
+        const ov = overrides?.[i];
+        return {
+          type: "place" as const,
+          id: `block-${i}`,
+          place: { offset: { x: ov?.x ?? i * 3, y: 0, z: 0 } },
+          content: {
+            type: "mass" as const,
+            height: 2,
+            finish: { color: ov?.color ?? "#224488" },
+            outline: { type: "rectangle" as const, x: -0.5, z: -0.5, width: 1, depth: 1 },
+          },
+        };
+      }),
+      ...extra,
+    ],
+  });
+  const checkFresh = (decl: IAutoMovieEnvironmentDeclaration): void => {
+    const fresh = new sdk.AutoMovieCompiler({ capacity: 0 });
+    try {
+      assert.ok(fresh.replace([decl]).success);
+      const actualCompile = compiler.environment.compile("plaza");
+      const freshCompile = fresh.environment.compile("plaza");
+      assert.deepEqual(actualCompile, freshCompile);
+      assert.ok(actualCompile.value !== null && freshCompile.value !== null);
+      assert.deepEqual(
+        compiler.environment.display(actualCompile.value),
+        fresh.environment.display(freshCompile.value),
+      );
+    } finally {
+      fresh.close();
+    }
+  };
+  try {
+    const base = makePlaza();
+    assert.ok(compiler.replace([base]).success);
+
+    // Cold compile + pin + held reader before edits.
+    const cold = compiler.environment.compile("plaza");
+    assert.ok(cold.success);
+    const oldPin = compiler.pin();
+    const oldReader = compiler.environment.prepare({ environment: "plaza", anchors: [["block-0"]], spaces: [] });
+    assert.ok(oldReader.success);
+    const coldDraw = compiler.environment.display(cold.value);
+    assert.ok(coldDraw.success);
+    const coldR = coldDraw.value[0]!.model.materials[0]!.baseColor.r;
+    assert.ok(coldR < 0.2, `expected blue base color, got r=${coldR}`);
+    assert.equal(executed.filter((n) => n === "environment.elements").length, 1);
+    assert.equal(executed.filter((n) => n === "environment.layout").length, 1);
+    executed.splice(0);
+
+    // Warm compile performs zero executions.
+    const warm = compiler.environment.compile("plaza");
+    assert.ok(warm.success);
+    assert.deepEqual(executed.splice(0), []);
+
+    // Repaint block-0 -> must NOT be swallowed by `environment.elements` equals; display reflects new red color.
+    const repaintedDecl = makePlaza({ 0: { color: "#cc4422" } });
+    assert.ok(compiler.update(repaintedDecl).success);
+    const repainted = compiler.environment.compile("plaza");
+    assert.ok(repainted.success);
+    assert.equal(executed.filter((n) => n === "environment.elements").length, 1);
+    assert.equal(executed.filter((n) => n === "environment.layout").length, 1);
+    const repaintDraw = compiler.environment.display(repainted.value);
+    assert.ok(repaintDraw.success);
+    assert.ok(repaintDraw.value[0]!.model.materials[0]!.baseColor.r > 0.5, "repainted drawing must reflect new red color");
+    // Held pin, held compiled snapshot, and held reader all preserve pre-edit state cleanly.
+    const pinDraw = oldPin.environment.display(cold.value);
+    assert.ok(pinDraw.success);
+    assert.equal(pinDraw.value[0]!.model.materials[0]!.baseColor.r, coldR);
+    assert.equal(oldReader.value.anchors[0]?.frame.position.x, 0);
+    checkFresh(repaintedDecl);
+    executed.splice(0);
+
+    // Move repainted block-0 -> retains new red finish AND updates position to x = -4.
+    const movedDecl = makePlaza({ 0: { color: "#cc4422", x: -4 } });
+    assert.ok(compiler.update(movedDecl).success);
+    const moved = compiler.environment.compile("plaza");
+    assert.ok(moved.success);
+    assert.equal(executed.filter((n) => n === "environment.elements").length, 1);
+    assert.equal(moved.value.placements[0]!.frame.position.x, -4);
+    const movedDraw = compiler.environment.display(moved.value);
+    assert.ok(movedDraw.success);
+    assert.ok(movedDraw.value[0]!.model.materials[0]!.baseColor.r > 0.5);
+    assert.equal(oldReader.value.anchors[0]?.frame.position.x, 0);
+    checkFresh(movedDecl);
+    executed.splice(0);
+
+    // One-step undo back to repaintedDecl hits real Compiler cache with zero element executions.
+    assert.ok(compiler.update(repaintedDecl).success);
+    const undone = compiler.environment.compile("plaza");
+    assert.ok(undone.success);
+    assert.equal(executed.filter((n) => n === "environment.elements").length, 0);
+    assert.equal(undone.value.placements[0]!.frame.position.x, 0);
+    checkFresh(repaintedDecl);
+    executed.splice(0);
+
+    // Second independent entry with the same environment id `"plaza"` stays isolated.
+    const second = compiler.open("second");
+    const secondDecl = makePlaza({ 0: { color: "#22aa44", x: 12 } });
+    assert.ok(second.replace([secondDecl]).success);
+    const secondCompiled = second.environment.compile("plaza");
+    assert.ok(secondCompiled.success);
+    assert.equal(secondCompiled.value.placements[0]!.frame.position.x, 12);
+    assert.equal(compiler.environment.compile("plaza").value?.placements[0]!.frame.position.x, 0);
+
+    // Ordered findings parity with a faulty entry.
+    const faultyDecl = makePlaza(
+      { 0: { color: "#cc4422" } },
+      [{
+        type: "place",
+        id: "orphan",
+        place: { on: ["missing-anchor"], offset: { x: 1, y: 0, z: 0 } },
+        content: {
+          type: "mass",
+          height: 1,
+          finish: { color: "#446688" },
+          outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+        },
+      }],
+    );
+    assert.ok(compiler.update(faultyDecl).success);
+    const faultyRes = compiler.environment.compile("plaza");
+    assert.equal(faultyRes.success, false);
+    assert.ok(faultyRes.errors.length > 0);
+    checkFresh(faultyDecl);
+    oldPin.release();
+  } finally {
+    compiler.close();
+  }
+});

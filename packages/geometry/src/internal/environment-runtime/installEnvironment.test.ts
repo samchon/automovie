@@ -38,7 +38,10 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import type { environmentElementResults } from "./environmentElementResults";
+import { environmentFinding } from "./environmentFinding";
 import { environmentInput } from "./environmentInput";
+import { environmentLayout } from "./environmentLayout";
 import { installEnvironment } from "./installEnvironment";
 import { isUprightFrame } from "./isUprightFrame";
 import { layerQuery } from "./layerQuery";
@@ -1397,16 +1400,16 @@ test("evaluates declared sights through installEnvironment with state filtering 
     readonly extraEntries?: readonly IAutoMovieEnvironmentEntry[];
     readonly models?: ReadonlyMap<string, ReturnType<typeof makeBoxModel>>;
     readonly resolvedLayouts?: readonly { readonly path: readonly string[]; readonly layout: IAutoMovieEnvironmentDeclaration }[];
-    readonly nestedLayoutsBySpaceId?: ReadonlyMap<string, readonly { readonly path: readonly string[]; readonly layout: IAutoMovieEnvironmentDeclaration }[]>;
   }) => {
     let curScreen: boolean = props.withScreen;
     let curChoices = props.choices;
     let curSights = props.sights;
     const kept: Map<string, unknown> = new Map();
     const extraDecls = new Map<string, IAutoMovieEnvironmentDeclaration>();
-    const captured: { state: IEnvironmentState | null; layoutCalls: number } = {
+    const captured: { state: IEnvironmentState | null; layoutCalls: number; sightCollisionReads: number } = {
       state: null,
       layoutCalls: 0,
+      sightCollisionReads: 0,
     };
     const ctx = {
       digest: digestTestContent,
@@ -1450,6 +1453,21 @@ test("evaluates declared sights through installEnvironment with state filtering 
             : undefined;
         if (key !== undefined && kept.has(key)) return kept.get(key);
         const answer = definition.execute(ctx, asked);
+        if (definition.name === "environment.elements" && answer.value !== null) {
+          const snap = answer.value as environmentElementResults.ISnapshot;
+          const collisions = snap.state.collisions;
+          const watchedState: IEnvironmentState = { ...snap.state };
+          Object.defineProperty(watchedState, "collisions", {
+            enumerable: true,
+            get() {
+              ++captured.sightCollisionReads;
+              return collisions;
+            },
+          });
+          const wrapped = { ...answer, value: { ...snap, state: watchedState } };
+          if (key !== undefined) kept.set(key, wrapped);
+          return wrapped;
+        }
         if (definition.name === "environment.layout") {
           ++captured.layoutCalls;
           captured.state = answer.value as IEnvironmentState | null;
@@ -1465,9 +1483,7 @@ test("evaluates declared sights through installEnvironment with state filtering 
         occurrences: [],
         openings: [],
         openingsByPath: {},
-        layouts:
-          props.nestedLayoutsBySpaceId?.get(asked.space.id) ??
-          (asked.space.id === props.space?.id ? (props.resolvedLayouts ?? []) : []),
+        layouts: asked.space.id === props.space?.id ? (props.resolvedLayouts ?? []) : [],
         staticParts: [],
         replacedPaths: [],
       },
@@ -1507,26 +1523,10 @@ test("evaluates declared sights through installEnvironment with state filtering 
     };
   };
 
-  // 1. Zero sight work when no sights are declared: instrument the actual model material opacity
-  //    getter read by `evaluateDeclaredSights` (never read by `environmentLayout`), and verify
-  //    0 reads without sights vs >0 reads on the positive demanded control.
-  let opacityReads: number = 0;
-  const makeInstrumentedModel = (id: string, opacityValue: number) => {
-    const built = makeBoxModel(id, opacityValue, false);
-    const matObj = { ...built.model.materials[0]! };
-    Object.defineProperty(matObj, "opacity", {
-      enumerable: true,
-      get() {
-        ++opacityReads;
-        return opacityValue;
-      },
-    });
-    return {
-      ...built,
-      model: { ...built.model, materials: [matObj] },
-    };
-  };
-  const zeroWorkModel = makeInstrumentedModel("zero-work-box", 1);
+  // 1. Zero sight work when no sights are declared: instrument `state.collisions` on the
+  //    `environment.elements` snapshot handed to `environment.layout` (before `evaluateDeclaredSights`),
+  //    proving 0 collision scans without sights vs >0 scans on the positive demanded control.
+  const zeroWorkModel = makeBoxModel("zero-work-box", 1, false);
   const noSights = makeHarness({
     withScreen: false,
     extraEntries: [{
@@ -1539,9 +1539,9 @@ test("evaluates declared sights through installEnvironment with state filtering 
   const cleanRes = noSights.env.compile("hall");
   assert.ok(cleanRes.success);
   assert.equal(noSights.captured.state?.sights, undefined);
-  assert.equal(opacityReads, 0, "No-sights compile must read zero sight-only drawing opacity fields");
+  assert.equal(noSights.captured.sightCollisionReads, 0, "No-sights compile must read zero sight collision lists");
 
-  // Positive control on the same instrumented model proves the counter fires when a sight is demanded.
+  // Positive control on the same model proves the counter fires when a sight is demanded.
   const positiveControl = makeHarness({
     withScreen: false,
     extraEntries: [{
@@ -1553,7 +1553,7 @@ test("evaluates declared sights through installEnvironment with state filtering 
     sights: [{ id: "probeSight", from: ["viewer"], to: ["stage"], bound: "at-least", share: 0.5 }],
   });
   positiveControl.env.compile("hall");
-  assert.ok(opacityReads > 0, "Positive demanded sight must exercise the instrumented opacity counter");
+  assert.ok(positiveControl.captured.sightCollisionReads > 0, "Positive demanded sight must exercise the collision counter");
 
   // 2. Missing choices (`choices: undefined`) skips a state-only sight demand rather than evaluating it.
   const stateOnly = makeHarness({
@@ -1795,7 +1795,7 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.match(spaceBlocked.errors[2]!.reason, /baffle/);
 
   // 10. Nested child with NO directly declared `sights`, declaring visibility demands ONLY deeper
-  //     in its own `layout.space.sights` and a grandchild space/layout (`annex/alcove`, Audit 104/105).
+  //     in its own `layout.space.sights` and a grandchild space/layout (`annex/alcove`).
   const grandchildLayout: IAutoMovieEnvironmentDeclaration = {
     type: "environment",
     id: "alcove-layout",
@@ -1872,4 +1872,250 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.deepEqual(deepOnlyRes.errors[2]!.segments, ["space", "annex", "alcove", "layout", "sights", 0]);
   assert.match(deepOnlyRes.errors[2]!.reason, /alcoveView/);
   assert.match(deepOnlyRes.errors[2]!.reason, /curtain/);
+});
+
+test("reuses untouched environment elements through installEnvironment on move, repaint and undo with fresh parity (#8793)", () => {
+  // Mirrors real Compiler `keepBeside` retention: each identity retains only its active version
+  // plus one immediate predecessor (older unread versions are released), and tests `equals` directly.
+  const makeHarness = (initialEntries: readonly IAutoMovieEnvironmentEntry[]) => {
+    let current = initialEntries;
+    let elementsEquals: ((a: unknown, b: unknown) => boolean) | undefined;
+    // Keyed queries without `identity` retain only the latest entry per query name so reverting
+    // past `keepBeside`'s 1-predecessor window genuinely re-executes `environment.elements`.
+    const plainCache = new Map<string, { readonly key: string; readonly answer: { readonly value: unknown } }>();
+    const unitSlots = new Map<string, {
+      active: { readonly key: string; readonly answer: { readonly value: unknown } };
+      beside?: { readonly key: string; readonly answer: { readonly value: unknown } };
+    }>();
+    let elementExecutions = 0;
+    let layoutExecutions = 0;
+    const states: IEnvironmentState[] = [];
+    const snapshots: environmentElementResults.ISnapshot[] = [];
+    const ctx = {
+      digest: digestTestContent,
+      member: (_target: string, id: string) =>
+        id === "plaza"
+          ? {
+              id: "plaza",
+              field: (name: string) => (name === "entries" ? { value: current } : undefined),
+            }
+          : undefined,
+    };
+    type Definition = {
+      name: string;
+      key?: (input: unknown) => unknown;
+      identity?: (input: unknown) => string;
+      equals?: (a: unknown, b: unknown) => boolean;
+      execute: (c: unknown, asked: { input: unknown }, before?: unknown) => { readonly value: unknown };
+    };
+    const registry = {
+      register: (definition: Definition) => {
+        if (definition.name === "environment.elements") elementsEquals = definition.equals;
+        return (_c: unknown, asked: { input: unknown }) => {
+          const key = definition.name === "environment.source"
+            ? definition.name + digestTestContent(asked.input)
+            : definition.key
+              ? definition.name + String(definition.key(asked.input))
+              : undefined;
+          if (definition.identity && key !== undefined) {
+            const unit = definition.name + ":" + definition.identity(asked.input);
+            const slot = unitSlots.get(unit);
+            if (slot?.active.key === key) return slot.active.answer;
+            if (slot?.beside?.key === key) {
+              // 1-step undo hits `keepBeside` and swaps active <-> beside with 0 runs.
+              unitSlots.set(unit, { active: slot.beside, beside: slot.active });
+              return slot.beside.answer;
+            }
+            const before = slot?.active.answer.value ?? undefined;
+            const answer = definition.execute(ctx, asked, before);
+            if (definition.name === "environment.elements") {
+              ++elementExecutions;
+              if (answer.value !== null) snapshots.push(answer.value as environmentElementResults.ISnapshot);
+            }
+            // Retain only active + 1 predecessor (releasing any older version).
+            unitSlots.set(unit, {
+              active: { key, answer },
+              ...(slot ? { beside: slot.active } : {}),
+            });
+            return answer;
+          }
+          if (key !== undefined) {
+            const hit = plainCache.get(definition.name);
+            if (hit?.key === key) return hit.answer;
+          }
+          const answer = definition.execute(ctx, asked);
+          if (definition.name === "environment.layout") {
+            ++layoutExecutions;
+            if (answer.value !== null) states.push(answer.value as IEnvironmentState);
+          }
+          if (key !== undefined) plainCache.set(definition.name, { key, answer });
+          return answer;
+        };
+      },
+    } as unknown as IAutoMovieCompilerRegistry;
+    const req = {
+      run: (_s: unknown, ask: (c: unknown) => unknown) => ask(ctx),
+    } as unknown as IAutoMovieCompilerRequest;
+    return {
+      env: installEnvironment(registry)(req),
+      get elementExecutions() { return elementExecutions; },
+      get layoutExecutions() { return layoutExecutions; },
+      get elementsEquals() { return elementsEquals; },
+      get states(): readonly IEnvironmentState[] { return states; },
+      get snapshots(): readonly environmentElementResults.ISnapshot[] { return snapshots; },
+      edit(next: readonly IAutoMovieEnvironmentEntry[]) {
+        current = next;
+        plainCache.delete("environment.source");
+      },
+    };
+  };
+
+  const makeBlocks = (
+    count: number,
+    overrides?: Readonly<Record<number, { readonly x?: number; readonly color?: string }>>,
+    extra: readonly IAutoMovieEnvironmentEntry[] = [],
+  ): readonly IAutoMovieEnvironmentEntry[] => [
+    ...Array.from({ length: count }, (_, i) => {
+      const ov = overrides?.[i];
+      return {
+        type: "place" as const,
+        id: `block-${i}`,
+        place: { offset: { x: ov?.x ?? i * 3, y: 0, z: 0 } },
+        content: {
+          type: "mass" as const,
+          height: 2,
+          finish: { color: ov?.color ?? "#8899aa" },
+          outline: { type: "rectangle" as const, x: -0.5, z: -0.5, width: 1, depth: 1 },
+        },
+      };
+    }),
+    ...extra,
+  ];
+
+  const assertMatchesFresh = (
+    actual: ReturnType<ReturnType<typeof makeHarness>["env"]["compile"]>,
+    entriesNow: readonly IAutoMovieEnvironmentEntry[],
+    env: ReturnType<ReturnType<typeof makeHarness>["env"]["display"]>,
+    expectFaults: number = 0,
+  ) => {
+    const freshFaults: { readonly kind: string; readonly segments: readonly (string | number)[]; readonly reason: string }[] = [];
+    const fresh = environmentLayout(
+      {
+        source: { type: "environment", id: "plaza", entries: entriesNow },
+        scope: [],
+        models: { next: new Map() },
+      },
+      digestTestContent,
+      (f) => {
+        const mapped = environmentFinding("environment.layout", f);
+        freshFaults.push({ kind: mapped.kind, segments: mapped.segments, reason: mapped.reason });
+      },
+    );
+    assert.equal(freshFaults.length, expectFaults);
+    if (expectFaults === 0) {
+      assert.ok(actual.success, JSON.stringify(actual.success ? null : actual.errors));
+    } else {
+      assert.equal(actual.success, false);
+      assert.deepEqual(
+        actual.errors.map((e) => ({ kind: e.kind, segments: e.segments, reason: e.reason })),
+        freshFaults,
+      );
+    }
+    assert.ok(actual.value !== null);
+    assert.deepEqual(actual.value.placements, fresh.layout.placements);
+    assert.equal(actual.value.key, fresh.layout.key);
+    if (expectFaults === 0) assert.ok(env.success);
+    assert.deepEqual(env.value, fresh.drawings);
+  };
+
+  // Run at N = 8 and N = 16: cold -> warm -> repaint -> move -> 1-step undo (beside hit)
+  // -> return to older released input (incremental recompute from before) all match fresh oracle.
+  for (const n of [8, 16] as const) {
+    const baseEntries = makeBlocks(n);
+    const h = makeHarness(baseEntries);
+
+    // 1. Cold
+    const cold = h.env.compile("plaza");
+    assertMatchesFresh(cold, baseEntries, h.env.display(cold.value!));
+    assert.equal(h.elementExecutions, 1);
+    assert.equal(h.snapshots[0]!.counts.elementsLowered, n);
+
+    // 2. Warm (no edit)
+    const warm = h.env.compile("plaza");
+    assert.ok(warm.success);
+    assert.equal(h.elementExecutions, 1);
+    assert.deepEqual(warm.value, cold.value);
+
+    // 3. Repaint block-0 only -> 0 geometry re-lowerings, 1 appearance update, `equals` MUST be false.
+    const repaintedEntries = makeBlocks(n, { 0: { color: "#cc4422" } });
+    h.edit(repaintedEntries);
+    const repainted = h.env.compile("plaza");
+    assertMatchesFresh(repainted, repaintedEntries, h.env.display(repainted.value!));
+    assert.equal(h.elementExecutions, 2);
+    assert.equal(h.snapshots[1]!.counts.elementsLowered, 0);
+    assert.equal(h.snapshots[1]!.counts.appearancesEvaluated, 1);
+    assert.equal(
+      h.elementsEquals!(h.snapshots[0], h.snapshots[1]),
+      false,
+      "environment.elements equals must return false on repaint even when layout.key is unchanged",
+    );
+
+    // 4. Move repainted block-0 -> 0 geometry re-lowerings, retains #cc4422 finish, matches fresh.
+    const movedEntries = makeBlocks(n, { 0: { color: "#cc4422", x: -4 } });
+    h.edit(movedEntries);
+    const moved = h.env.compile("plaza");
+    assertMatchesFresh(moved, movedEntries, h.env.display(moved.value!));
+    assert.equal(h.elementExecutions, 3);
+    assert.equal(h.snapshots[2]!.counts.elementsLowered, 0);
+    assert.equal(h.snapshots[2]!.counts.framesEvaluated, 1);
+    const movedDraws = h.env.display(moved.value!);
+    assert.ok(movedDraws.success);
+    assert.ok(movedDraws.value[0]!.model.materials[0]!.baseColor.r > 0.5);
+    // Untouched entries 1..n-1 keep exact reused drawing/placement references across repaint and move.
+    const coldState = h.states[0]!;
+    const repaintedState = h.states[1]!;
+    const movedState = h.states[2]!;
+    for (let i: number = 1; i < n; ++i) {
+      assert.strictEqual(repaintedState.drawings[i], coldState.drawings[i], `untouched block-${i} drawing must be reused on repaint`);
+      assert.strictEqual(movedState.drawings[i], coldState.drawings[i], `untouched block-${i} drawing must be reused on move`);
+      assert.strictEqual(movedState.layout.placements[i], coldState.layout.placements[i], `untouched block-${i} placement must be reused on move`);
+    }
+
+    // 5. One-step undo (`moved -> repainted`) hits retained predecessor with 0 `environment.elements` runs.
+    h.edit(repaintedEntries);
+    const undoneOne = h.env.compile("plaza");
+    assertMatchesFresh(undoneOne, repaintedEntries, h.env.display(undoneOne.value!));
+    assert.equal(h.elementExecutions, 3);
+
+    // 6. Returning to older released `baseEntries` re-runs `environment.elements` incrementally from `before`
+    //    with 0 geometry re-lowerings and exact fresh parity!
+    h.edit(baseEntries);
+    const returnedOld = h.env.compile("plaza");
+    assertMatchesFresh(returnedOld, baseEntries, h.env.display(returnedOld.value!));
+    assert.equal(h.elementExecutions, 4);
+    assert.equal(h.snapshots[3]!.counts.elementsLowered, 0);
+    assert.equal(h.snapshots[3]!.counts.appearancesEvaluated, 1);
+  }
+
+  // 7. Ordered findings parity on an environment containing a faulty entry across cold -> repaint -> move -> undo.
+  const faultyEntry: IAutoMovieEnvironmentEntry = {
+    type: "place",
+    id: "orphan",
+    place: { on: ["no-such-anchor"], offset: { x: 1, y: 0, z: 0 } },
+    content: {
+      type: "mass",
+      height: 1,
+      finish: { color: "#446688" },
+      outline: { type: "rectangle", x: -0.5, z: -0.5, width: 1, depth: 1 },
+    },
+  };
+  const faultyBase = makeBlocks(4, undefined, [faultyEntry]);
+  const fh = makeHarness(faultyBase);
+  const fCold = fh.env.compile("plaza");
+  assertMatchesFresh(fCold, faultyBase, fh.env.display(fCold.value!), 1);
+  const faultyRepainted = makeBlocks(4, { 0: { color: "#cc4422" } }, [faultyEntry]);
+  fh.edit(faultyRepainted);
+  const fRepaint = fh.env.compile("plaza");
+  assertMatchesFresh(fRepaint, faultyRepainted, fh.env.display(fRepaint.value!), 1);
+  assert.equal(fh.snapshots[1]!.counts.elementsLowered, 0);
 });
