@@ -175,7 +175,23 @@ export function prepareFilmEnvironmentDrawGroups(
             hasUnsupportedAppearance = true;
           }
           materialTokens.push(
-            `${mat.color.getHexString()}:${mat.roughness}:${mat.metalness}`,
+            `std:${mat.color.getHexString()}:${mat.emissive.getHexString()}:${mat.emissiveIntensity}:${mat.roughness}:${mat.metalness}`,
+          );
+        } else if (mat instanceof THREE.MeshLambertMaterial) {
+          if (
+            mat.transparent ||
+            mat.alphaTest > 0 ||
+            mat.map !== null ||
+            mat.alphaMap !== null ||
+            mat.emissiveMap !== null ||
+            mat.aoMap !== null ||
+            mat.envMap !== null ||
+            mat.specularMap !== null
+          ) {
+            hasUnsupportedAppearance = true;
+          }
+          materialTokens.push(
+            `lambert:${mat.color.getHexString()}:${mat.emissive.getHexString()}:${mat.emissiveIntensity}`,
           );
         } else if (mat instanceof THREE.MeshBasicMaterial) {
           if (mat.transparent || mat.alphaTest > 0 || mat.map !== null || mat.alphaMap !== null) {
@@ -373,9 +389,25 @@ export function prepareFilmEnvironmentDrawGroups(
       (proxy: IImageProxy): boolean => proxy.valid,
     );
     if (!hasLiveProxy) return;
-    entryLastSeconds.set(entryId, seconds);
     const layerResult = production.layer(entryId, seconds);
-    if (!layerResult.success || layerResult.value === null) return;
+    if (!layerResult.success || layerResult.value === null) {
+      // Preserve refusal diagnostics and fail closed by invalidating live proxies
+      // when lighting state at this second cannot be verified.
+      lastDiagnostics = projectInspectionResult(
+        "environment-draw-groups",
+        layerResult,
+      );
+      for (const proxy of groups.proxies) {
+        if (!proxy.valid) continue;
+        proxy.invalidate({
+          sourceDigest: proxy.id,
+          materialDigest: "film-layer-refused",
+          lightingDigest: `refused:${seconds}`,
+        });
+      }
+      return;
+    }
+    entryLastSeconds.set(entryId, seconds);
     const view: IAutoMovieFilmView = layerResult.value.view;
     const nextDigest: string = viewLightingDigest(view);
     const priorDigest: string | undefined = entryLightingDigests.get(entryId);

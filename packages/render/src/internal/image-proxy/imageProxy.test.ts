@@ -748,6 +748,67 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
           assert.ok(Math.abs(coveredV - 0.5) <= 1 / w, `d=${dist} V extent ${coveredV}`);
         }
 
+        // Audit 96: small-feature (R = 0.001, unit scale) AND uniformly scaled (scale = 5) controls:
+        // PlaneGeometry diameter MUST match exact 2 * R = 0.002 (never clamped to 0.01) and baked
+        // UV extent MUST match the displayed quad without 5x magnification!
+        for (const objScale of [1, 5]) {
+          const smallR: number = 0.001;
+          const smallGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(smallR, smallR);
+          const smallMesh: THREE.Mesh = new THREE.Mesh(smallGeo, topMat);
+          smallMesh.scale.set(objScale, objScale, objScale);
+          const smallScene: THREE.Scene = new THREE.Scene();
+          smallScene.add(smallMesh);
+          const smallSphere: THREE.Sphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), smallR);
+          const smallDist: number = 0.05 * objScale;
+          const smallProxy = AutoMovieRenderSceneLayout.prepareImageProxy({
+            original: smallMesh,
+            source: { ...source, id: `small-${objScale}`, bounds: smallSphere },
+            uses: Array.from({ length: 8 }, (_, i) => beautyUse(`sm-${i}`, i * 0.02, 0.05)),
+            atlas,
+            bakePixels: (w, h) =>
+              bakeObjectProxyRgba(
+                smallMesh,
+                smallSphere,
+                { x: 0, y: 0, z: 1 },
+                { x: 0, y: 1, z: 0 },
+                w,
+                h,
+                smallDist,
+                smallScene,
+              ) ?? new Uint8Array(0),
+          });
+          try {
+            assert.equal(smallProxy.admitted, true);
+            assert.ok(smallProxy.proxyMesh !== null);
+            const planeParams = (smallProxy.proxyMesh.geometry as THREE.PlaneGeometry).parameters;
+            assert.ok(Math.abs(planeParams.width - 2 * smallR) <= 1e-12);
+            assert.ok(Math.abs(planeParams.height - 2 * smallR) <= 1e-12);
+            const smallCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.001, 10);
+            smallCam.position.set(0, 0, smallDist);
+            smallCam.lookAt(0, 0, 0);
+            const dec = smallProxy.evaluateForView(smallCam, "beauty");
+            assert.equal(dec.useProxy, true);
+            assert.ok(Math.abs(smallProxy.proxyMesh.scale.x - objScale) <= 1e-6);
+            const smTex = ((smallProxy.proxyMesh.material as THREE.MeshBasicMaterial)
+              .map as THREE.DataTexture).image.data as Uint8Array;
+            let smMinC: number = 64;
+            let smMaxC: number = -1;
+            for (let y: number = 0; y < 64; ++y) {
+              for (let x: number = 0; x < 64; ++x) {
+                if (smTex[(y * 64 + x) * 4 + 3]! > 0) {
+                  if (x < smMinC) smMinC = x;
+                  if (x > smMaxC) smMaxC = x;
+                }
+              }
+            }
+            const smExtent: number = (smMaxC - smMinC + 1) / 64;
+            assert.ok(Math.abs(smExtent - 0.5) <= 1 / 64);
+          } finally {
+            smallProxy.dispose();
+            smallGeo.dispose();
+          }
+        }
+
         // Front-protruding child vertex that clips past the 2R billboard quad at close distance fails closed!
         const protrudingGroup: THREE.Group = new THREE.Group();
         const protrudingMesh: THREE.Mesh = new THREE.Mesh(featureGeo, topMat);
@@ -766,29 +827,25 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
           null,
         );
 
-        // Actual static scene lighting proof (no synthetic headlight):
-        // A matte MeshStandardMaterial (roughness=1, metalness=0) in a scene with NO lights fails closed;
-        // with a real DirectionalLight from +X, a +Z-facing plane receives 0 directional irradiance (not fake 0.35+0.65*|N.V|),
-        // while a real +Z DirectionalLight lights it cleanly; glossy (roughness=0.2) under DirectionalLight fails closed!
+        // Actual static scene lighting proof (exact Three.js MeshLambertMaterial RECIPROCAL_PI
+        // BRDF vs MeshStandardMaterial PBR refusal — never synthetic headlight):
         const litScene: THREE.Scene = new THREE.Scene();
-        const matteMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
+        const lambertMat: THREE.MeshLambertMaterial = new THREE.MeshLambertMaterial({
           color: 0xffffff,
-          roughness: 1,
-          metalness: 0,
         });
-        const matteMesh: THREE.Mesh = new THREE.Mesh(featureGeo, matteMat);
-        litScene.add(matteMesh);
+        const lambertMesh: THREE.Mesh = new THREE.Mesh(featureGeo, lambertMat);
+        litScene.add(lambertMesh);
         // Zero lights in scene -> fail closed (no synthetic headlight!).
         assert.equal(
-          bakeObjectProxyRgba(matteMesh, unitSphere, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30, litScene),
+          bakeObjectProxyRgba(lambertMesh, unitSphere, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30, litScene),
           null,
         );
-        // DirectionalLight from +Z -> exact bright bake matching light intensity.
+        // DirectionalLight from +Z with intensity=1 -> Three.js BRDF_Lambert = RECIPROCAL_PI * color * 1 (~81/255)!
         const frontDirLight: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1);
         frontDirLight.position.set(0, 0, 10);
         litScene.add(frontDirLight);
-        const litBuf = bakeObjectProxyRgba(
-          matteMesh,
+        const litBuf1 = bakeObjectProxyRgba(
+          lambertMesh,
           unitSphere,
           { x: 0, y: 0, z: 1 },
           { x: 0, y: 1, z: 0 },
@@ -797,14 +854,28 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
           30,
           litScene,
         );
-        assert.ok(litBuf !== null);
+        assert.ok(litBuf1 !== null);
         const centerIdx: number = (8 * 16 + 8) * 4;
-        assert.equal(litBuf[centerIdx], 255);
-        assert.equal(litBuf[centerIdx + 3], 255);
-        // Move light to grazing +X (N.L = 0 on +Z plane) -> real Lambertian pixel is 0, NOT synthetic 255!
+        assert.equal(litBuf1[centerIdx], Math.round((1 / Math.PI) * 255));
+        assert.equal(litBuf1[centerIdx + 3], 255);
+        // Intensity = PI -> exact 255/255.
+        frontDirLight.intensity = Math.PI;
+        const litBufPi = bakeObjectProxyRgba(
+          lambertMesh,
+          unitSphere,
+          { x: 0, y: 0, z: 1 },
+          { x: 0, y: 1, z: 0 },
+          16,
+          16,
+          30,
+          litScene,
+        );
+        assert.ok(litBufPi !== null);
+        assert.equal(litBufPi[centerIdx], 255);
+        // Grazing +X light (N.L = 0 on +Z plane) -> real Lambertian pixel is 0, NOT synthetic!
         frontDirLight.position.set(10, 0, 0);
         const darkBuf = bakeObjectProxyRgba(
-          matteMesh,
+          lambertMesh,
           unitSphere,
           { x: 0, y: 0, z: 1 },
           { x: 0, y: 1, z: 0 },
@@ -816,13 +887,80 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
         assert.ok(darkBuf !== null);
         assert.equal(darkBuf[centerIdx], 0);
         assert.equal(darkBuf[centerIdx + 3], 255);
-        // Glossy material (roughness=0.2) under DirectionalLight fails closed (specular unmodeled).
-        matteMat.roughness = 0.2;
+        // Lit MeshStandardMaterial under scene lights (GPU dfgLUT + Fresnel (1-F) + GGX) fails closed!
+        const pbrMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 1,
+          metalness: 0,
+        });
+        const pbrMesh: THREE.Mesh = new THREE.Mesh(featureGeo, pbrMat);
         assert.equal(
-          bakeObjectProxyRgba(matteMesh, unitSphere, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30, litScene),
+          bakeObjectProxyRgba(pbrMesh, unitSphere, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30, litScene),
           null,
         );
-        matteMat.dispose();
+        lambertMat.dispose();
+        pbrMat.dispose();
+
+        // Sub-millimetre light target rotation (0.0004,0,0 -> 0,0.0004,0 with light at origin = 90 deg!)
+        // and light castShadow false -> true MUST both invalidate a live baked proxy!
+        for (const mutation of ["tiny-target-rotate", "cast-shadow-toggle"] as const) {
+          const dScene: THREE.Scene = new THREE.Scene();
+          const dLight: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, Math.PI);
+          dLight.position.set(0, 0, 0);
+          dLight.target.position.set(0.0004, 0, 0);
+          dLight.castShadow = false;
+          dScene.add(dLight, dLight.target);
+          const dMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({ color: 0x3399ff });
+          const dMesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), dMat);
+          dScene.add(dMesh);
+          const dProxy = AutoMovieRenderSceneLayout.prepareImageProxy({
+            original: dMesh,
+            source: { ...source, id: `digest-${mutation}` },
+            uses: Array.from({ length: 8 }, (_, i) => beautyUse(`d${i}`, i * 0.04, 30)),
+            atlas,
+            bakePixels: (w, h) =>
+              bakeObjectProxyRgba(dMesh, source.bounds, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, w, h, 30, dScene) ??
+              new Uint8Array(0),
+          });
+          const dCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+          dCam.position.set(0, 0, 30);
+          dCam.lookAt(0, 0, 0);
+          let sawDOrig: boolean = false;
+          let sawDPrx: boolean = false;
+          const dRenderer = {
+            shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+            outputColorSpace: THREE.SRGBColorSpace,
+            toneMapping: THREE.NoToneMapping,
+            toneMappingExposure: 1,
+            render(rs: THREE.Scene): void {
+              sawDOrig = false;
+              sawDPrx = false;
+              rs.traverseVisible((o: THREE.Object3D): void => {
+                if (o === dMesh) sawDOrig = true;
+                if (o === dProxy.proxyMesh) sawDPrx = true;
+              });
+            },
+          } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+          try {
+            AutoMovieRenderScenePass.render(dRenderer, dScene, dCam, null, "beauty");
+            assert.equal(sawDPrx, true);
+            assert.equal(dProxy.retainedBytes, 64 * 64 * 4);
+            if (mutation === "tiny-target-rotate") {
+              dLight.target.position.set(0, 0.0004, 0);
+            } else {
+              dLight.castShadow = true;
+            }
+            AutoMovieRenderScenePass.render(dRenderer, dScene, dCam, null, "beauty");
+            assert.equal(dProxy.valid, false);
+            assert.equal(dProxy.retainedBytes, 0);
+            assert.equal(sawDOrig, true);
+            assert.equal(sawDPrx, false);
+          } finally {
+            dProxy.dispose();
+            dMesh.geometry.dispose();
+            dMat.dispose();
+          }
+        }
       } finally {
         featureGeo.dispose();
       }

@@ -114,4 +114,11 @@ export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
     path: ["wear"],
     neutral: (): boolean => false,
   },
+  reflection: {
+    feature: "material",
+    reason: "glTF has no planar mirror reflection pass. The physical material is written.",
+    path: ["reflection"],
+    neutral: (value: IAutoMovieMaterial.IReflection): boolean =>
+      value.reflectance <= 0,
+  },
 };

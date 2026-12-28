@@ -998,6 +998,7 @@ describe("selectFilmSubject", (): void => {
       size: number,
       curvedBump: number,
       rgb: { r: number; g: number; b: number },
+      emissive: boolean = false,
     ): IAutoMovieModel => {
       const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(size, size, segments, segments);
       const posAttr = plane.getAttribute("position") as THREE.BufferAttribute;
@@ -1016,7 +1017,15 @@ describe("selectFilmSubject", (): void => {
       const built: IAutoMovieModel = {
         ...base,
         id,
-        materials: [{ ...base.materials[0]!, roughness: 1, metallic: 0, baseColor: { ...rgb, a: 1, hex: null } }],
+        materials: [
+          {
+            ...base.materials[0]!,
+            roughness: 1,
+            metallic: 0,
+            baseColor: { ...rgb, a: 1, hex: null },
+            emissive: emissive ? { ...rgb, a: 1, hex: null } : null,
+          },
+        ],
         parts: [
           {
             ...base.parts[0]!,
@@ -1041,7 +1050,9 @@ describe("selectFilmSubject", (): void => {
 
     const panelModel: IAutoMovieModel = makeGridModel("panel", 8, 2, 0, { r: 0.2, g: 0.6, b: 0.3 });
     const singleUseModel: IAutoMovieModel = makeGridModel("unique-panel", 8, 2, 0, { r: 0.7, g: 0.2, b: 0.2 });
-    const denseStatueModel: IAutoMovieModel = makeGridModel("statue", 32, 2, 0.25, { r: 0.3, g: 0.4, b: 0.8 });
+    // Pure self-illuminated emissive statue matches Three.js MeshPhysicalMaterial output
+    // bit-for-bit in an unlit scene; adding any live scene light invalidates immediately.
+    const denseStatueModel: IAutoMovieModel = makeGridModel("statue", 32, 2, 0.25, { r: 0.3, g: 0.4, b: 0.8 }, true);
 
     const toRest = (m: IAutoMovieModel) => ({
       ...m,
@@ -1177,7 +1188,6 @@ describe("selectFilmSubject", (): void => {
 
       const { film: source } = film({ playback: { production } });
       const mounted: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject("auto-lod-proxy", source).create();
-      mounted.scene.add(new THREE.AmbientLight(0xffffff, 1));
       let attachedLod: ICertifiedModelLod | undefined;
       let attachedProxy: IImageProxy | undefined;
       try {
@@ -1499,12 +1509,10 @@ describe("selectFilmSubject", (): void => {
       return found;
     };
 
-    // 6a. Live THREE.DirectionalLight edit immediately invalidates baked proxy during beauty pass!
+    // 6a. Adding a live THREE.DirectionalLight to the scene immediately invalidates a baked
+    //     proxy during the beauty pass so GPU PBR draws exact original geometry!
     const liveLightMounted = await makeControlMounted({ duration: 1 });
     try {
-      const keyLight: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1);
-      keyLight.position.set(0, 0, 10);
-      liveLightMounted.scene.add(keyLight);
       await liveLightMounted.seek(0.25);
       const liveProxy = findStatueProxy(liveLightMounted.scene);
       assert.ok(liveProxy !== undefined && liveProxy.admitted);
@@ -1531,8 +1539,10 @@ describe("selectFilmSubject", (): void => {
       assert.equal(sawPrx, true);
       assert.equal(liveProxy.bakeCount, 1);
       assert.equal(liveProxy.retainedBytes, 64 * 64 * 4);
-      // Mutate scene light intensity -> immediate invalidation & full fallback!
-      keyLight.intensity = 3.5;
+      // Add live scene directional light -> immediate invalidation & full GPU PBR fallback!
+      const keyLight: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 3.5);
+      keyLight.position.set(0, 0, 10);
+      liveLightMounted.scene.add(keyLight);
       AutoMovieRenderScenePass.render(r, liveLightMounted.scene, cam, null, "beauty");
       assert.equal(liveProxy.valid, false);
       assert.equal(liveProxy.retainedBytes, 0);
@@ -1540,6 +1550,102 @@ describe("selectFilmSubject", (): void => {
       assert.equal(sawPrx, false);
     } finally {
       liveLightMounted.dispose();
+    }
+
+    // 6a-ii. Mid-shot failed layer read MUST invalidate live proxies AND preserve findings!
+    {
+      const statueSet: IAutoMovieCompilerEnvironment.IInstances = {
+        path: ["set", "landmark"],
+        frame: { position: { x: 0, y: 0, z: -35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        prototypes: [{ id: "statue", model: statuePub }],
+        transforms: [
+          {
+            id: "statue-0",
+            prototype: "statue",
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        ],
+      };
+      const base = createTestProduction([{ shot: "refuse-mid", start: 0, rate: 1, duration: 1 }]);
+      const prod: IAutoMovieProductionReader = Object.assign(
+        Object.create(base) as IAutoMovieProductionReader,
+        {
+          layer(entryId: string, productionSecond: number) {
+            if (productionSecond >= 0.5) {
+              return {
+                success: false as const,
+                value: null,
+                errors: [{ path: ["layer"], reason: "mid-shot layer refused" }],
+                warnings: [],
+              };
+            }
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entry: entryId,
+                shot: "refuse-mid",
+                view: {
+                  shotId: "refuse-mid",
+                  shotSecond: productionSecond,
+                  lighting: { emitters: [], image: null },
+                  draws: [],
+                  instances: [statueSet],
+                },
+              },
+            };
+          },
+          layerCamera() {
+            return {
+              success: true as const,
+              value: {
+                camera: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                projection: { left: -0.5, right: 0.5, bottom: -0.5, top: 0.5, near: 0.5, far: 200 },
+              },
+            };
+          },
+        },
+      );
+      const { film: src } = film({ playback: { production: prod } });
+      const m = await AutoMovieRenderFilm.subject("refuse-mid-subject", src).create();
+      try {
+        await m.seek(0.2);
+        const prx = findStatueProxy(m.scene);
+        assert.ok(prx !== undefined && prx.admitted);
+        const cam = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 200);
+        cam.position.set(0, 0, 0);
+        cam.lookAt(0, 0, -35);
+        const r = {
+          shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+          outputColorSpace: THREE.SRGBColorSpace,
+          toneMapping: THREE.NoToneMapping,
+          toneMappingExposure: 1,
+          render(): void {},
+        } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+        AutoMovieRenderScenePass.render(r, m.scene, cam, null, "beauty");
+        assert.equal(prx.retainedBytes, 64 * 64 * 4);
+        await m.seek(0.7);
+        assert.equal(prx.valid, false);
+        assert.equal(prx.retainedBytes, 0);
+        const diag = m.inspectPlaced?.({
+          time: { filmTime: 0.7 },
+          scene: m.scene,
+          camera: m.camera,
+          width: 320,
+          height: 320,
+          mode: "capture",
+          collisions: "frame",
+        });
+        assert.ok(
+          diag?.findings.some(
+            (f) => f.check === "environment-draw-groups" && f.message.includes("mid-shot layer refused"),
+          ),
+        );
+      } finally {
+        m.dispose();
+      }
     }
 
     // 6b. Wide camera orbit (> 0.5 deg), 1-frame shot, and practical-surface statue ALL refuse proxy!

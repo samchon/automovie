@@ -89,22 +89,23 @@ function computeSceneLightingDigest(
     if (!(node instanceof THREE.Light)) return;
     updateWorldPlacement(node);
     pos.setFromMatrixPosition(node.matrixWorld);
+    const cast: string = node.castShadow ? "1" : "0";
     let extra: string = "";
     if (node instanceof THREE.HemisphereLight) {
       extra = `:g=${node.groundColor.getHexString()}`;
     } else if (node instanceof THREE.DirectionalLight) {
       updateWorldPlacement(node.target);
       targetPos.setFromMatrixPosition(node.target.matrixWorld);
-      extra = `:t=${targetPos.x.toFixed(3)},${targetPos.y.toFixed(3)},${targetPos.z.toFixed(3)}`;
+      extra = `:t=${targetPos.x},${targetPos.y},${targetPos.z}`;
     } else if (node instanceof THREE.SpotLight) {
       updateWorldPlacement(node.target);
       targetPos.setFromMatrixPosition(node.target.matrixWorld);
-      extra = `:t=${targetPos.x.toFixed(3)},${targetPos.y.toFixed(3)},${targetPos.z.toFixed(3)}:a=${node.angle.toFixed(4)}:p=${node.penumbra.toFixed(4)}:d=${node.distance}:${node.decay}`;
+      extra = `:t=${targetPos.x},${targetPos.y},${targetPos.z}:a=${node.angle}:p=${node.penumbra}:d=${node.distance}:${node.decay}`;
     } else if (node instanceof THREE.PointLight) {
       extra = `:d=${node.distance}:${node.decay}`;
     }
     tokens.push(
-      `l:${node.type}:${node.color.getHexString()}:${node.intensity}:${pos.x.toFixed(3)},${pos.y.toFixed(3)},${pos.z.toFixed(3)}${extra}`,
+      `l:${node.type}:${node.color.getHexString()}:${node.intensity}:cs=${cast}:p=${pos.x},${pos.y},${pos.z}${extra}`,
     );
   });
   return tokens.join("|");

@@ -59,7 +59,7 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
     source.fullTriangles < Infinity &&
     (source.reducedTriangles === undefined ||
       (source.reducedTriangles >= 0 && source.reducedTriangles < Infinity)) &&
-    source.bounds.radius >= 0 &&
+    source.bounds.radius > 0 &&
     source.bounds.radius < Infinity &&
     atlas.width > 0 &&
     atlas.width < Infinity &&

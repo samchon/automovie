@@ -293,4 +293,10 @@ export const MATERIAL_INPUTS: {
   },
   // Wear needs the mesh it lies on, so `applyWearShading` adds it there.
   wear: {},
+  // Planar mirror reflection metadata is preserved for reflection pass planning (#8800).
+  reflection: {
+    write: (target, reflection) => {
+      target.userData.automovieReflection = { ...reflection };
+    },
+  },
 };

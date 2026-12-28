@@ -64,8 +64,9 @@ export function prepareImageProxy(
   let atlasTexture: THREE.DataTexture | null = null;
   let proxyMesh: THREE.Mesh | null = null;
 
-  if (plan.admitted) {
-    const diameter: number = Math.max(0.01, source.bounds.radius * 2);
+  if (plan.admitted && source.bounds.radius > 0) {
+    // Match the exact positive 2 * R bounds diameter (never clamp small bounds up to a larger quad).
+    const diameter: number = source.bounds.radius * 2;
     proxyGeometry = new THREE.PlaneGeometry(diameter, diameter);
     proxyMaterial = new THREE.MeshBasicMaterial({
       transparent: true,

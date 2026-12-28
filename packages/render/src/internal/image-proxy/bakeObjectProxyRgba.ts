@@ -3,6 +3,8 @@ import * as THREE from "three";
 
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 
+const RECIPROCAL_PI: number = 1 / Math.PI;
+
 /**
  * Rasterize an object's visible opaque triangle meshes from `(viewDir, viewUp)`
  * into a genuine source-derived RGBA pixel buffer with depth testing, exact
@@ -34,15 +36,14 @@ export function bakeObjectProxyRgba(
   const centerWorld: THREE.Vector3 = bounds.center
     .clone()
     .applyMatrix4(original.matrixWorld);
-  const scale: number = Math.max(
-    1e-6,
-    AutoMovieGeometryMath.hypot(
-      original.matrixWorld.elements[0]!,
-      original.matrixWorld.elements[1]!,
-      original.matrixWorld.elements[2]!,
-    ),
+  const scale: number = AutoMovieGeometryMath.hypot(
+    original.matrixWorld.elements[0]!,
+    original.matrixWorld.elements[1]!,
+    original.matrixWorld.elements[2]!,
   );
-  const halfExtent: number = Math.max(1e-4, bounds.radius * scale);
+  // Match exact positive world half-extent bounds.radius * scale (never clamp small features).
+  const halfExtent: number = bounds.radius * scale;
+  if (scale <= 0 || halfExtent <= 0 || halfExtent === Infinity) return null;
   // Guard against infinite distance sentinel before perspective division.
   const usePerspective: boolean =
     perspectiveDistance !== undefined &&
@@ -140,49 +141,61 @@ export function bakeObjectProxyRgba(
     }
 
     const unlit: boolean = mat instanceof THREE.MeshBasicMaterial;
+    const isLambert: boolean = mat instanceof THREE.MeshLambertMaterial;
+    const isStandard: boolean = mat instanceof THREE.MeshStandardMaterial;
+    let pureEmissiveStandard: boolean = false;
     if (!unlit) {
       if (staticLights === null) {
         unsupported = true;
         return;
       }
-      const stdMat: THREE.MeshStandardMaterial = mat as THREE.MeshStandardMaterial;
-      // Non-matte standard materials require directional specular evaluation when directional/hemi lights exist.
-      if (
-        (staticLights.directional.length > 0 || staticLights.hemisphere.length > 0) &&
-        stdMat.roughness < 0.99
-      ) {
-        unsupported = true;
-        return;
-      }
-      // Reject unlit scenes with zero lights and zero emissive on lit materials rather than synthesizing a headlight.
-      const hasEmissive: boolean =
-        stdMat.emissiveIntensity > 0 &&
-        (stdMat.emissive.r > 0 || stdMat.emissive.g > 0 || stdMat.emissive.b > 0);
-      if (
-        !hasEmissive &&
-        !staticLights.hasAnyLight
-      ) {
-        unsupported = true;
-        return;
+      if (isStandard) {
+        const stdMat: THREE.MeshStandardMaterial = mat as THREE.MeshStandardMaterial;
+        const hasEmissive: boolean =
+          stdMat.emissiveIntensity > 0 &&
+          (stdMat.emissive.r > 0 || stdMat.emissive.g > 0 || stdMat.emissive.b > 0);
+        // Three.js MeshStandardMaterial/MeshPhysicalMaterial evaluates GPU dfgLUT,
+        // Fresnel (1 - F) and GGX specular under any scene light; only pure
+        // self-illuminated emissive with zero scene lights matches software output exactly.
+        if (staticLights.hasAnyLight || !hasEmissive) {
+          unsupported = true;
+          return;
+        }
+        pureEmissiveStandard = true;
+      } else if (isLambert) {
+        const lambertMat: THREE.MeshLambertMaterial = mat as THREE.MeshLambertMaterial;
+        const hasEmissive: boolean =
+          lambertMat.emissiveIntensity > 0 &&
+          (lambertMat.emissive.r > 0 ||
+            lambertMat.emissive.g > 0 ||
+            lambertMat.emissive.b > 0);
+        if (!hasEmissive && !staticLights.hasAnyLight) {
+          unsupported = true;
+          return;
+        }
       }
     }
 
     updateWorldPlacement(node);
     const color: THREE.Color =
       mat instanceof THREE.MeshStandardMaterial ||
+      mat instanceof THREE.MeshLambertMaterial ||
       mat instanceof THREE.MeshBasicMaterial
         ? mat.color
         : new THREE.Color(0xffffff);
     const emissiveR: number =
-      mat instanceof THREE.MeshStandardMaterial
+      mat instanceof THREE.MeshStandardMaterial ||
+      mat instanceof THREE.MeshLambertMaterial
         ? mat.emissive.r * mat.emissiveIntensity
         : 0;
     const emissiveG: number =
-      mat instanceof THREE.MeshStandardMaterial
+      mat instanceof THREE.MeshStandardMaterial ||
+      mat instanceof THREE.MeshLambertMaterial
         ? mat.emissive.g * mat.emissiveIntensity
         : 0;
     const emissiveB: number =
-      mat instanceof THREE.MeshStandardMaterial
+      mat instanceof THREE.MeshStandardMaterial ||
+      mat instanceof THREE.MeshLambertMaterial
         ? mat.emissive.b * mat.emissiveIntensity
         : 0;
 
@@ -214,7 +227,14 @@ export function bakeObjectProxyRgba(
         litR = color.r;
         litG = color.g;
         litB = color.b;
+      } else if (pureEmissiveStandard) {
+        litR = emissiveR;
+        litG = emissiveG;
+        litB = emissiveB;
       } else {
+        // Exact Three.js MeshLambertMaterial shader formula:
+        // BRDF_Lambert(diffuseColor) = RECIPROCAL_PI * diffuseColor multiplied by
+        // direct (dotNL * lightColor * intensity) + indirect (ambient + hemisphere) irradiance.
         let irrR: number = staticLights!.ambientR;
         let irrG: number = staticLights!.ambientG;
         let irrB: number = staticLights!.ambientB;
@@ -230,9 +250,9 @@ export function bakeObjectProxyRgba(
           irrG += dir.g * ndotl;
           irrB += dir.b * ndotl;
         }
-        litR = color.r * irrR + emissiveR;
-        litG = color.g * irrG + emissiveG;
-        litB = color.b * irrB + emissiveB;
+        litR = color.r * RECIPROCAL_PI * irrR + emissiveR;
+        litG = color.g * RECIPROCAL_PI * irrG + emissiveG;
+        litB = color.b * RECIPROCAL_PI * irrB + emissiveB;
       }
       const r: number = Math.max(0, Math.min(255, Math.round(litR * 255)));
       const g: number = Math.max(0, Math.min(255, Math.round(litG * 255)));
@@ -401,6 +421,16 @@ function isSupportedBakeMaterial(mat: THREE.Material): boolean {
   if (mat.transparent || mat.alphaTest > 0) return false;
   if (mat instanceof THREE.MeshBasicMaterial) {
     return mat.map === null && mat.alphaMap === null;
+  }
+  if (mat instanceof THREE.MeshLambertMaterial) {
+    return (
+      mat.map === null &&
+      mat.alphaMap === null &&
+      mat.emissiveMap === null &&
+      mat.aoMap === null &&
+      mat.envMap === null &&
+      mat.specularMap === null
+    );
   }
   if (mat instanceof THREE.MeshStandardMaterial) {
     if (mat.metalness > 0) return false;
