@@ -294,4 +294,45 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
       db.close();
     }
   });
+
+  test("shares one frozen empty array for unfrozen empty arrays without retaining per-item copies", (): void => {
+    const db = createDatabase();
+    try {
+      const count: number = 512;
+      const source: number[][] = Array.from({ length: count }, () => []);
+      const owned = ownInput(db.store, source);
+      const copied = owned.key.input as readonly (readonly number[])[];
+
+      assert.equal(copied.length, count);
+      // Every empty array shares one frozen instance instead of allocating 512 empty arrays.
+      assert.equal(new Set(copied).size, 1);
+      assert.ok(Object.isFrozen(copied[0]));
+      assert.equal(Object.getPrototypeOf(copied[0]), Array.prototype);
+      assert.deepEqual(copied[0], []);
+      // Retained non-kept input object tracking holds outer array + 1 shared empty array, not 513.
+      assert.ok(owned.objects.size <= 2, `expected <= 2 tracked objects, got ${owned.objects.size}`);
+      // Byte accounting stays exact: outer array (8) + 512 empty array references (512 * 8).
+      assert.equal(owned.bytes, 8 + count * 8);
+
+      // Caller mutations to any source empty array stay completely isolated.
+      source[0]!.push(99);
+      source[count - 1]!.push(123);
+      assert.equal(copied[0]!.length, 0);
+      assert.equal(copied[count - 1]!.length, 0);
+
+      // Exotic frozen empty arrays (subclass or extra property) still normalize cleanly.
+      class EmptySub extends Array<number> {}
+      const frozenSub = Object.freeze(new EmptySub());
+      const ownedSub = ownInput(db.store, frozenSub);
+      assert.equal(Object.getPrototypeOf(ownedSub.key.input), Array.prototype);
+      assert.deepEqual(ownedSub.key.input, []);
+
+      const frozenExtra = Object.freeze(Object.assign([], { extra: 1 }));
+      const ownedExtra = ownInput(db.store, frozenExtra);
+      assert.equal("extra" in (ownedExtra.key.input as object), false);
+      assert.deepEqual(ownedExtra.key.input, []);
+    } finally {
+      db.close();
+    }
+  });
 });
