@@ -228,4 +228,27 @@ describe("prepareMorphTargetShape", (): void => {
       new Array<number>(12).fill(0),
     );
   });
+
+  test("uses single Math.sqrt(u2 * v2) per triangle instead of two hypotBinary64 calls", (): void => {
+    const mesh: IMesh = sheet(10);
+    const count: number = mesh.positions.length / 3;
+    const all: number[] = Array.from({ length: count }, (_, v: number) => v);
+    const shape = prepareMorphTargetShape(mesh);
+    const shift: Float64Array = new Float64Array(mesh.positions.length);
+    shift[1] = 0.25;
+    const origSqrt: (x: number) => number = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = (x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    };
+    try {
+      const target = shape(shift, all);
+      assert.equal(target.indices.length, count);
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    // 162 triangles * 1 sqrt + 100 vertices * 1 sqrt = 262 (old code called 2*162 + 100 = 424).
+    assert.ok(sqrtCalls <= 280, `expected <= 280 Math.sqrt calls, got ${sqrtCalls}`);
+  });
 });

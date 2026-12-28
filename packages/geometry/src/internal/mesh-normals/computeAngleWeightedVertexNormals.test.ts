@@ -71,4 +71,33 @@ describe("computeAngleWeightedVertexNormals", () => {
     // Isolated vertex v4 stays [0, 0, 0].
     assert.deepEqual([normals[12], normals[13], normals[14]], [0, 0, 0]);
   });
+
+  test("computes only two smaller corner angles per triangle via PI - a_min1 - a_min2", () => {
+    // 10 triangles sharing vertices: old code ran 3 asinBinary64 + 3 hypotBinary64 per triangle (~100 Math.sqrt);
+    // computing only the 2 smaller corner angles cuts to <= 82 Math.sqrt calls.
+    const verts: number[] = [0, 0, 0];
+    const tris: number[] = [];
+    for (let i: number = 0; i < 10; ++i) {
+      const a: number = (2 * Math.PI * i) / 10;
+      verts.push(Math.cos(a), Math.sin(a), 0.1 * (i % 3));
+      tris.push(0, i + 1, ((i + 1) % 10) + 1);
+    }
+    const vertices: Float64Array = Float64Array.from(verts);
+    const triangles: Int32Array = Int32Array.from(tris);
+    const origSqrt: (x: number) => number = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = (x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    };
+    let result: ReturnType<typeof computeAngleWeightedVertexNormals>;
+    try {
+      result = computeAngleWeightedVertexNormals({ vertices, triangles });
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    assert.equal(result.degenerateVertexCount, 0);
+    assert.ok(result.normals[2]! > 0.9);
+    assert.ok(sqrtCalls <= 85, `expected <= 85 Math.sqrt calls for 10 triangles, got ${sqrtCalls}`);
+  });
 });

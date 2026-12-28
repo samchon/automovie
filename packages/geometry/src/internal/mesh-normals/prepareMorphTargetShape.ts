@@ -75,6 +75,7 @@ export function prepareMorphTargetShape(mesh: {
     sum: Float64Array;
     size: Float64Array;
     out: number[];
+    inBuf: number[];
   }
   const idle: IScratch[] = [];
   function scratch(): IScratch {
@@ -87,6 +88,7 @@ export function prepareMorphTargetShape(mesh: {
       sum: new Float64Array(3 * count),
       size: new Float64Array(count),
       out: [0, 0, 0],
+      inBuf: [0, 0, 0],
     };
   }
 
@@ -109,7 +111,8 @@ export function prepareMorphTargetShape(mesh: {
     moved: readonly number[],
     pose?: IMorphTargetPose,
   ): IMorphTargetShape {
-    const { turned, placed, taken, place, sum, size, out }: IScratch = work;
+    const { turned, placed, taken, place, sum, size, out, inBuf }: IScratch =
+      work;
     // Restart before two calls can have the same 32-bit visit stamp.
     if (work.call === 0x7fffffff) {
       turned.fill(0);
@@ -162,8 +165,13 @@ export function prepareMorphTargetShape(mesh: {
         const nx: number = uy * vz - uz * vy;
         const ny: number = uz * vx - ux * vz;
         const nz: number = ux * vy - uy * vx;
-        const reach: number = hypotBinary64(ux, uy, uz) *
-          hypotBinary64(vx, vy, vz);
+        const u2: number = ux * ux + uy * uy + uz * uz;
+        const v2: number = vx * vx + vy * vy + vz * vz;
+        const uv2: number = u2 * v2;
+        const reach: number =
+          uv2 > 1e-260 && uv2 < 1e300
+            ? Math.sqrt(uv2)
+            : hypotBinary64(ux, uy, uz) * hypotBinary64(vx, vy, vz);
         for (let k: number = 0; k < 3; ++k) {
           const w: number = indices[3 * t + k]!;
           if (turned[w] !== call) continue;
@@ -182,17 +190,22 @@ export function prepareMorphTargetShape(mesh: {
     let write: number = 0;
     for (const v of vertices) {
       const o: number = 3 * v;
-      const normal: number[] = [sum[o]!, sum[o + 1]!, sum[o + 2]!];
-      let length: number = hypotBinary64(normal[0]!, normal[1]!, normal[2]!);
+      out[0] = sum[o]!;
+      out[1] = sum[o + 1]!;
+      out[2] = sum[o + 2]!;
+      let length: number = hypotBinary64(out[0]!, out[1]!, out[2]!);
       const seen: boolean = length > roundingBound(8, size[v]!);
       if (seen && pose !== undefined) {
-        pose.back(v, [...normal], normal);
-        length = hypotBinary64(normal[0]!, normal[1]!, normal[2]!);
+        inBuf[0] = out[0]!;
+        inBuf[1] = out[1]!;
+        inBuf[2] = out[2]!;
+        pose.back(v, inBuf, out);
+        length = hypotBinary64(out[0]!, out[1]!, out[2]!);
       }
       for (let k: number = 0; k < 3; ++k, ++write) {
         shape.positions[write] = shift[o + k]!;
         shape.normals[write] =
-          seen && length > 0 ? normal[k]! / length - normals[o + k]! : 0;
+          seen && length > 0 ? out[k]! / length - normals[o + k]! : 0;
       }
     }
     return shape;
