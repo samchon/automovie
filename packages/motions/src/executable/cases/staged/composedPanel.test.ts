@@ -506,35 +506,57 @@ test("plays both indicator roles through a registered model", (): void => {
     // Registration checks plain data. References are checked when the model is requested.
     const badUpdate = parts.update({ ...broken, root: Object.assign({}, broken.root, { extra: Symbol("invalid") }) });
     assert.equal(badUpdate.success, false);
-    assert.ok(badUpdate.errors.length > 0);
+    assert.deepEqual(
+      badUpdate.errors.map(({ domain, kind, path, value }) => [domain, kind, path, value]),
+      [["compiler", "unsupported", "$.update[0].root.extra", "Symbol(invalid)"]],
+    );
     assert.equal(badUpdate.value, rev1);
-    const preserved = requireValue(parts.prepare(model.id, request));
+    const preserved = parts.prepare(model.id, request);
     try {
-      const pose = requireValue(preserved.pose({ lhs: 90 }));
+      assert.equal(preserved.success, false);
+      assert.deepEqual(preserved.errors, badUpdate.errors);
+      assert.ok(preserved.value);
+      assert.equal(preserved.value.revision, rev1);
+      const pose = requireValue(preserved.value.pose({ lhs: 90 }));
       nearPoint(pose.ports.leftMark!.xyz, [-0.15, 0.08, -0.05], "preserved after invalid edit");
+      nearPoint(pose.ports.rightMark!.xyz, [0.2, 0.08, 0], "preserved rightMark");
     } finally {
-      preserved.close();
+      preserved.value?.close();
     }
+    const checkCustom = (): void => {
+      const reader = requireValue(parts.prepare(custom.id, request));
+      try {
+        const pose = requireValue(reader.pose({ lhs: 90 }));
+        nearPoint(pose.ports.leftMark!.xyz, [-0.15, 0.08, -0.08], "untouched custom leftMark");
+        nearPoint(pose.ports.rightMark!.xyz, [0.23, 0.08, 0], "untouched custom rightMark");
+      } finally {
+        reader.close();
+      }
+    };
+    checkCustom();
     const brokenRevision = requireValue(parts.update(broken));
+    assert.equal(brokenRevision, rev1 + 1);
     const missingBase = parts.prepare(model.id, request);
     missingBase.value?.close();
     assert.equal(missingBase.success, false);
-    assert.ok(missingBase.errors.some(({ value }) => value === "missingBase"), JSON.stringify(missingBase.errors));
+    assert.ok(missingBase.errors.some(({ kind, value }) => kind === "reference" && value === "missingBase"), JSON.stringify(missingBase.errors));
+    assert.ok(missingBase.errors.every(({ path }) => path !== "$.update[0].root.extra"));
 
     // Repaired update with longer pointer updates the registered model without altering the custom sibling.
     const revRepaired: number = requireValue(
       parts.update(A.model(model.id, A.use(buildInstrumentPair(0.07)))),
     );
-    assert.ok(revRepaired > brokenRevision && brokenRevision > rev1);
+    assert.equal(revRepaired, brokenRevision + 1);
     const repairedReader = requireValue(parts.prepare(model.id, request));
-    const customReader = requireValue(parts.prepare(custom.id, request));
     try {
-      nearPoint(requireValue(repairedReader.pose({ lhs: 90 })).ports.leftMark!.xyz, [-0.15, 0.08, -0.07], "repaired leftMark");
-      nearPoint(requireValue(customReader.pose({ lhs: 90 })).ports.leftMark!.xyz, [-0.15, 0.08, -0.08], "untouched custom leftMark");
+      assert.equal(repairedReader.revision, revRepaired);
+      const pose = requireValue(repairedReader.pose({ lhs: 90 }));
+      nearPoint(pose.ports.leftMark!.xyz, [-0.15, 0.08, -0.07], "repaired leftMark");
+      nearPoint(pose.ports.rightMark!.xyz, [0.22, 0.08, 0], "repaired rightMark");
     } finally {
       repairedReader.close();
-      customReader.close();
     }
+    checkCustom();
   } finally {
     compiler.close();
   }
