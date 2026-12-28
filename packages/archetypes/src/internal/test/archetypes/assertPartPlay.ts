@@ -12,6 +12,7 @@ export function assertPartPlay(
   part: IAutoMoviePartAssembly,
   keys: readonly State[],
   blocked?: string,
+  rates: Readonly<Record<number, State>> = {},
 ): void {
   const fixture = openPartFixture({ thing: part });
   const controls = Object.keys(keys[0]!);
@@ -43,7 +44,10 @@ export function assertPartPlay(
             type: "keys", id: "move", body: "thing", pace: { type: "keyed" },
             keys: keys.map((values, i) => ({
               at: { type: "instant", id: `key${i}` },
-              values: Object.entries(values).map(([of, value]) => ({ of, value })),
+              values: Object.entries(values).map(([of, value]) => {
+                const rate = rates[i]?.[of];
+                return { of, value, ...(rate !== undefined ? { rate } : {}) };
+              }),
             })),
           },
         ],

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
@@ -93,8 +94,21 @@ test("steers a bicycle's fork, wheel and bar about one raked axis", (): void =>
     bicycle.refuses({ steering: 71 }, { steering: -71 });
   }));
 
-// A staged key does not turn the leader of a table that binds one way.
-test.todo("drives a bicycle's rear wheel by the crank and lets it run on");
+test("drives a bicycle's rear wheel by the crank and lets it run on", () => {
+  const bicycle = Bicycle.part({ gears: [{ chainring: 34, sprocket: 17 }] });
+  // Stop both together before the wheel turns on its own. Otherwise their
+  // independent cubic curves put the wheel behind the crank before the stop.
+  assertPartPlay(bicycle, [
+    { crank: 0, rearSpin: 0 },
+    { crank: 60, rearSpin: 120 },
+    { crank: 60, rearSpin: 170 },
+  ], undefined, { 1: { crank: 0, rearSpin: 0 } });
+});
+
+test("refuses a stationary rear wheel when the crank drives forward", () => {
+  const bicycle = Bicycle.part({ gears: [{ chainring: 34, sprocket: 17 }] });
+  assertPartPlay(bicycle, [{ crank: 0, rearSpin: 0 }, { crank: 60, rearSpin: 0 }], "freewheel0");
+});
 
 test("offers a bicycle's gears as places of one control", (): void => {
   const gears: readonly Bicycle.IGear[] = [
