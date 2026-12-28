@@ -40,6 +40,41 @@ function near(actual: number[], expected: number[], what: string): void {
 }
 
 describe("transportSweepSpine", () => {
+  test("a constant section axis needs no sampled transport, including after editing a bend", () => {
+    const counts: number[] = [];
+    for (const n of [4, 8]) {
+      const transport = transportSweepSpine(n + 1, true);
+      transport.normal.set([0, 0, 1]);
+      for (const bend of [false, true]) {
+        for (let i = 0; i <= n; ++i)
+          transport.points.set([i, bend ? i % 2 : 0, 0], 3 * i);
+        const sqrt = Math.sqrt;
+        let reads = 0;
+        try {
+          Math.sqrt = (x) => {
+            ++reads;
+            return sqrt(x);
+          };
+          transport.update();
+        } finally {
+          Math.sqrt = sqrt;
+        }
+        counts.push(reads);
+        for (const u of [0, 1 / 64, 0.43, 1]) {
+          const frame = read(transport.frame, u, 12);
+          near(frame.slice(0, 3), read(transport.point, u, 3), "origin");
+          near(frame.slice(3, 6), [0, 0, 1], "carried axis");
+          near(frame.slice(9), read(transport.tangent, u, 3), "tangent");
+        }
+        transport.points[5] = 1;
+        transport.update();
+        assert.notDeepEqual(read(transport.frame, 0, 12).slice(3, 6), [0, 0, 1]);
+      }
+    }
+    // Chords, centripetal spacings including phantom ends, tangent and seed.
+    assert.deepEqual(counts, [19, 19, 31, 31]);
+  });
+
   test("allocates the point, normal and end-direction buffers it reads on update", () => {
     const transport: IAutoMovieSweepTransport = transportSweepSpine(3, false);
     assert.equal(transport.count, 3);

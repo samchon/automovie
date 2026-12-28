@@ -5,6 +5,7 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { searchSorted } from "../sorted-search/searchSorted";
 
 // For axis-aligned rectangles each forbidden origin is an open rectangle
 // (Minkowski difference). A nearest free point is the original point, an
@@ -30,19 +31,39 @@ export function furnitureOrigin(
   const eps = placeWeldDistance(
     [room, box, ...others].flatMap(({ min, max }) => [min, max]),
   );
-  for (const x of xs) for (const z of zs) {
-    const d: number = hypotBinary64(x, z);
-    if (d >= distance || box.min.x + x < room.min.x - eps || box.max.x + x > room.max.x + eps ||
-      box.min.z + z < room.min.z - eps || box.max.z + z > room.max.z + eps) continue;
-    if (
-      ranges.some((r) => x > r.x0 + eps && x < r.x1 - eps && z > r.z0 + eps && z < r.z1 - eps)
-    )
-      continue;
-    distance = d;
-    fix =
-      "move its origin to x " + (point.x +
-      x) + ", z " + (point.z +
-      z) + ", the nearest clear origin at this heading";
+  // Mark each forbidden interval by its two ends. A prefix sum covers a
+  // column in linear work. Visit the free candidates in their original
+  // insertion order so ties, including rounded distances, keep their answer.
+  const heights = [...zs].filter((z) =>
+    box.min.z + z >= room.min.z - eps && box.max.z + z <= room.max.z + eps);
+  const sorted = [...heights].sort((a, b) => a - b);
+  const order = heights.map((z) => searchSorted(sorted, z, "left"));
+  const intervals = ranges.map(({ x0, x1, z0, z1 }) => ({
+    low: x0 + eps, high: x1 - eps,
+    start: searchSorted(sorted, z0 + eps, "right"),
+    end: searchSorted(sorted, z1 - eps, "left"),
+  }));
+  const coverage = new Int32Array(sorted.length + 1);
+  for (const x of xs) {
+    if (box.min.x + x < room.min.x - eps || box.max.x + x > room.max.x + eps) continue;
+    coverage.fill(0);
+    for (const { low, high, start, end } of intervals)
+      if (x > low && x < high && start < end) {
+        ++coverage[start]!;
+        --coverage[end]!;
+      }
+    for (let i = 1; i < sorted.length; ++i) coverage[i] = coverage[i]! + coverage[i - 1]!;
+    let nearest = distance;
+    for (let i = 0; i < heights.length; ++i) {
+      const z = heights[i]!;
+      if (coverage[order[i]!] !== 0 || Math.abs(z) >= nearest) continue;
+      nearest = Math.abs(z);
+      const d = hypotBinary64(x, z);
+      if (d >= distance) continue;
+      distance = d;
+      fix = "move its origin to x " + (point.x + x) + ", z " + (point.z + z) +
+        ", the nearest clear origin at this heading";
+    }
   }
   return fix;
 }

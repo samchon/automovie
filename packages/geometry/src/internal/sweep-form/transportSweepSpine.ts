@@ -36,7 +36,8 @@ export function transportSweepSpine(
   const segments: Float64Array = new Float64Array(12 * (n - 1));
   const samples: number = TRANSPORT_SWEEP_SPINE_DENSITY * (n - 1);
   // per entry: origin, first axis, normal
-  const table: Float64Array = new Float64Array(frames ? 9 * (samples + 1) : 0);
+  let table: Float64Array = new Float64Array(frames ? 9 : 0);
+  let fixedAxis = false;
   const weights: [number, number, number, number] = [0, 0, 0, 0];
   // the points that differ from the one before them, and how many they are
   const places: Int32Array = new Int32Array(n);
@@ -305,7 +306,25 @@ export function transportSweepSpine(
         );
         seed([0, 1, 2].map((a: number): number => (a === least ? 1 : 0)));
       }
-      for (let i: number = 1; i <= samples; ++i) {
+      // A coordinate plane through the origin contains the entire cubic
+      // when its control points and both endpoint derivatives lie in it.
+      // Reflection in a chord or tangent of that plane fixes its normal.
+      // Check the actual coefficients, including any steered ends.
+      fixedAxis = true;
+      for (let axis = 0; axis < 3 && fixedAxis; ++axis) {
+        if (table[axis + 3] === 0) continue;
+        for (let index = axis; index < 12 * (m - 1); index += 3)
+          if (segments[index] !== 0) {
+            fixedAxis = false;
+            break;
+          }
+      }
+      if (!fixedAxis && table.length === 9) {
+        const seedFrame = table;
+        table = new Float64Array(9 * (samples + 1));
+        table.set(seedFrame);
+      }
+      for (let i: number = 1; !fixedAxis && i <= samples; ++i) {
         const u: number = i / samples;
         const e: number = 9 * i;
         point(u, table, e);
@@ -343,7 +362,11 @@ export function transportSweepSpine(
     if (!frames) throw new Error("this spine transport carries no frames");
     const c: number = clamp(u);
     const i: number = Math.min(samples, Math.floor(c * samples));
-    if (i / samples === c) {
+    if (fixedAxis) {
+      point(c, out, offset);
+      tangent(c, out, offset + 9);
+      for (let a = 0; a < 3; ++a) out[offset + 3 + a] = table[3 + a]!;
+    } else if (i / samples === c) {
       const at: number = 9 * i;
       for (let a: number = 0; a < 6; ++a) out[offset + a] = table[at + a]!;
       for (let a: number = 0; a < 3; ++a)

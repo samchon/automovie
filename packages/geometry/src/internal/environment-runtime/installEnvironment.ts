@@ -72,6 +72,7 @@ export function installEnvironment(
   /** A layout as the session keeps it, which every question about an equal place reads. */
   interface IPlace {
     readonly state: IEnvironmentState;
+    readonly moves: ReturnType<typeof mechanismMoves>;
     /** Its solids near a box, indexed at the first question for them. */
     readonly within: ReturnType<typeof collisionIndex<IEnvironmentState["collisions"][number]>>;
     /** The ground of one of its layers, prepared at the first question for it. */
@@ -140,9 +141,15 @@ export function installEnvironment(
         if (laid.value === null) return unanswered(laid);
         const state: IEnvironmentState = laid.value;
         let solids: IPlace["within"] | undefined;
+        let preparedMoves: IPlace["moves"] | undefined;
         const grounds: Map<string, ReturnType<IPlace["groundOf"]>> = new Map();
         const value: IPlace = {
           state,
+          moves: (asked, tell) => {
+            if (!asked.length) return [];
+            preparedMoves ??= mechanismMoves(state.mechanism);
+            return preparedMoves(asked, tell);
+          },
           within: (bound) => (solids ??= collisionIndex(state.collisions))(bound),
           groundOf: (spaceId) => {
             let known = grounds.get(spaceId);
@@ -327,15 +334,15 @@ export function installEnvironment(
       route({ environment, at = 0, states = [], ...asked }) {
         const result = resolve(environment);
         if (result.value === null) return unanswered(result);
-        const { state, modelOf } = result.value;
+        const { state, modelOf, moves: moveThings } = result.value;
         const errors: Told[] = result.success ? [] : [...result.errors];
-        const selected: Result<ReturnType<typeof mechanismMoves>> = environmentAttempt("environment.route", (
+        const selected: Result<ReturnType<IPlace["moves"]>> = environmentAttempt("environment.route", (
           tell,
         ) => {
           const held = states.length
             ? [...environmentStates([...state.layout.placements, ...state.mechanism.ways], states, at)]
             : [];
-          return mechanismMoves(state.mechanism, held.map((
+          return moveThings(held.map((
             [{ path }, joints],
           ) => ({ path, state: joints })), tell);
         });

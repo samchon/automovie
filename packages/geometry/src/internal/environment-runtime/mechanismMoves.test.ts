@@ -38,10 +38,21 @@ function hoist(couplings: readonly IAutoMovieEnvironmentCoupling[]) {
     { type: "place", id: "gate", place: { offset: { x: 5, y: 0, z: 0 } }, content: { type: "object", model } },
   ] } }, digestTestContent, (fault) => { faults.push(fault); });
   const told: string[] = [];
+  let preparations = 0;
+  const mechanism = {
+    ...state.mechanism,
+    joints: new Proxy(state.mechanism.joints, {
+      get(target, key, receiver) {
+        if (key === "map") ++preparations;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+  };
+  const read = mechanismMoves(mechanism);
   const moves = (...asked: readonly (readonly [Path, IAutoMovieModelReader.IState])[]) => new Map(
-    mechanismMoves(state.mechanism, asked.map(([path, joints]) => ({ path, state: joints })), ({ message }) => { told.push(message); })
+    read(asked.map(([path, joints]) => ({ path, state: joints })), ({ message }) => { told.push(message); })
       .map((move) => [move.path.join("/"), move] as const));
-  return { faults, told, moves };
+  return { faults, told, moves, preparations: () => preparations };
 }
 
 /** The gate opens with the leaf of the car, while that stands at the upper stop. */
@@ -52,6 +63,20 @@ const opens: IAutoMovieEnvironmentCoupling = {
     table: { rows: [{ at: -0.2, value: 0 }, { at: 0, value: 1 }, { at: 0.2, value: 0 }] },
   }],
 };
+
+test("one mechanism prepares its joints once across changing route questions", () => {
+  const counts = [4, 8].map((n) => {
+    const retained = hoist([opens]);
+    for (let i = 0; i < n; ++i) {
+      const ask = (fixture: ReturnType<typeof hoist>) =>
+        fixture.moves([["hoist"], { cab: [i % 2 ? 4 : 0] }], [["hoist", "cab"], { leaf: [i / (2 * n)] }]);
+      assert.deepEqual(ask(retained), ask(hoist([opens])));
+    }
+    assert.deepEqual(retained.told, []);
+    return retained.preparations();
+  });
+  assert.deepEqual(counts, [1, 1]);
+});
 
 test("a joint of a place follows those of other things there by the law of a model", (): void => {
   const { faults, told, moves } = hoist([opens]);
