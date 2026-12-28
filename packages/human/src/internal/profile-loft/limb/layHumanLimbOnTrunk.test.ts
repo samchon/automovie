@@ -100,3 +100,22 @@ test("a zero halfway along a chord may be the exit, the entry or a tangent", ():
     }
   }
 });
+
+test.each([1, 2])("a chord brackets the first side before seeking a minimum at scale %s", (scale): void => {
+  for (const center of [6, 8]) {
+    const tube = cylinder(center * scale, scale);
+    const visits: number[] = [];
+    const gap = gapToHumanSkin({
+      ...tube,
+      placeOf: (point) => {
+        visits.push(point[0]);
+        return tube.placeOf(point);
+      },
+    }, [10 * scale, 0, 1], [1, 0, 0], 10 * scale);
+    assert.ok(gap !== null);
+    assert.ok(Math.abs(gap - (center + 1 - 10) * scale) < 1e-4);
+    // Two ends, the middle, up to two halvings to find the inside and two secants on the near side.
+    assert.ok(visits.length <= 2 + 1 + 2 + 2, visits.join());
+    assert.equal(new Set(visits).size, visits.length);
+  }
+});

@@ -58,3 +58,28 @@ test("stations stay in the order of the leg", (): void => {
   const places: number[] = stationsOf(WOMAN).map(({ place }) => place);
   assert.deepEqual(places, [...places].sort((a, b) => a - b));
 });
+
+test.each([1, 2])("the shin shares untouched sections and reads each tape at most twice at scale %s", (scale): void => {
+  type Station = IHumanLimbForm.IStation;
+  const original: readonly Station[] = HUMAN_LEG_FORM.stations;
+  const extra: Station[] = Array.from({ length: (scale - 1) * original.length }, (_, i) => ({
+    ...original[6]!, place: 1.18 + 0.08 * i / original.length,
+  }));
+  const rows: Station[] = [...original.slice(0, 7), ...extra, ...original.slice(7)];
+  const visits: number[] = rows.map(() => 0);
+  const input: Station[] = rows.slice();
+  rows.forEach((station, i) => Object.defineProperty(input, i, {
+    get(): Station {
+      ++visits[i]!;
+      return station;
+    },
+  }));
+  const result: Station[] = leadHumanShin(input, TUBEROSITY, WOMAN);
+  const plain: Station[] = leadHumanShin(original, TUBEROSITY, WOMAN);
+  assert.deepEqual(result.filter(({ place }) => !extra.some((one) => one.place === place)), plain);
+  assert.equal(result.length, rows.length + 3);
+  assert.ok(result.every((row, i) => !i || row.place > result[i - 1]!.place));
+  for (const row of rows)
+    if (row.girth.calfCircumference === undefined) assert.ok(result.includes(row));
+  assert.ok(visits.every((count) => count > 0 && count <= 2), visits.join());
+});

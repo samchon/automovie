@@ -16,6 +16,13 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  * knee and the ankle, so the sections there lie on the joints. The breadth over the ankle
  * bones is taken over the skin, and their marks only round its sides. The outer one lies
  * a centimetre lower and farther back.
+ *
+ * @reference [Quadriceps and extensor apparatus](https://pmc.ncbi.nlm.nih.gov/articles/PMC2772911/)
+ *   The tendon continues over the patella into the patellar ligament.
+ * @reference [Popliteal region](https://www.ncbi.nlm.nih.gov/sites/books/NBK532891/)
+ *   The hamstrings and the two heads of the gastrocnemius border the hollow.
+ * @reference [Garza-Borjón et al.](https://www.mdpi.com/1648-9144/60/11/1860)
+ *   Thigh circumferences at the upper patellar border and 50 and 100 mm above it.
  */
 export const HUMAN_LEG_FORM: IHumanLimbForm = {
   stations: [
@@ -26,20 +33,24 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // The usual girths are the means of women and men of `HUMAN_MEASURE_TABLE` against their stature.
     // 100 mm over the kneecap the thigh has 85 mm more of girth than there, and 32 at 50 (Medicina 2024, 60:1860). The bellies of the muscles
     // end on this way, so without these two girths the thigh was hollow. ESTIMATE: the front runs down straight but for 2 mm.
-    // Move the centre about half a millimetre forward to carry the hamstrings into the hollow without a second bulge.
-    { place: 0.713, girth: { thighCircumference: 0.42, lowerThighCircumference: 0.58 }, usual: 0.278, ratio: 1.1, square: 0.02, side: -0.014, front: -0.02 },
-    { place: 0.835, girth: { thighCircumference: 0.162, lowerThighCircumference: 0.845 }, usual: 0.2488, ratio: 1.08, square: 0.04, side: -0.05, front: -0.018 },
+    // ESTIMATE for all builds and ages. The centre moves back from 1.2% to 2.5% of the radius as the hamstrings taper.
+    // Reversing that slope makes the rear outline turn out before the hollow.
+    { place: 0.713, girth: { thighCircumference: 0.42, lowerThighCircumference: 0.58 }, usual: 0.278, ratio: 1.1, square: 0.02, side: -0.014, front: -0.012 },
+    { place: 0.835, girth: { thighCircumference: 0.162, lowerThighCircumference: 0.845 }, usual: 0.2488, ratio: 1.08, square: 0.04, side: -0.05, front: -0.025 },
     // The tape lies at the upper border of the kneecap, 22 mm over its middle.
     // ESTIMATE, all four shares: no survey states the breadth or the depth there, so they are nearly those of the knee.
-    { place: 0.957, girth: { lowerThighCircumference: 1 }, usual: 0.2275, ratio: 1.115, square: 0.065, side: -0.023, front: -0.045 },
+    // Keep both centres over the joint at the same fraction of their radius. Moving the knee behind the
+    // border made a second crest behind the joint once the bones leaned in the standing pose.
+    { place: 0.957, girth: { lowerThighCircumference: 1 }, usual: 0.2275, ratio: 1.115, square: 0.065, side: -0.023, front: -0.036 },
     // Surveyed knees are 0.310 of their girth broad and 0.323 deep (women), 0.304 and 0.331 (men). The marks of the bones stand on all four
     // sides, so the section under them fills its corners. As an ellipse it took the girth into its depth and stood out behind the calf.
-    { place: 1.015, girth: { kneeCircumference: 1 }, usual: 0.2222, ratio: 1.13, square: 0.08, side: -0.01, front: -0.055 },
-    // The leg is least between the knee and the calf. Without this station it was least at the knee itself, and both sides of a heavy knee turned
-    // there in one edge. ESTIMATE: 0.955 of the greatest calf, for no survey takes it. ESTIMATE for the ratio and the front, all builds, sexes and
-    // ages: the heads of the calf muscle rise from over the joint, so the back runs from the hollow of the knee straight into the calf. With
-    // 1.06 and -0.21 it was deepest 65 mm under the joint and turned there in a level band.
-    { place: 1.17, girth: { calfCircumference: 0.955 }, usual: 0.2062, ratio: 1.14, square: 0.04, side: -0.12, front: -0.28 },
+    // ESTIMATE across builds and ages. The marked section was fitted to both spans at fixed girth over depth ratios 1.13–1.19
+    // and corner fullness 0.08–0.105. Both centres sit 3.6% of a radius behind the bone.
+    { place: 1.015, girth: { kneeCircumference: 1 }, usual: 0.2222, ratio: 1.175, square: 0.09, side: -0.01, front: -0.036 },
+    // ESTIMATE across builds and ages. Between the knee and calf, 94% of maximum calf girth gives one hollow.
+    // Its usual girth is 0.94 × 0.2159 of stature. The ratio lies between the knee and the calf belly.
+    // The front follows the shin, so extra depth here stands out behind both heads of the gastrocnemius.
+    { place: 1.17, girth: { calfCircumference: 0.94 }, usual: 0.203, ratio: 1.11, square: 0.04, side: -0.12, front: -0.28 },
     // The tape finds the calf where it is greatest, so on both sides of it the girth is less, and more so towards the knee, whose girth draws the line up.
     // Surveyed calves are 119 by 106 (women) and 121 by 120 (men) broad and deep. With its muscles the section comes to 0.95 between the two.
     // Its middle lies as far outside the bones as the outer line runs from the knee over the calf without a hollow.
@@ -70,8 +81,10 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // The kneecap itself is about as high as broad, 0.47 of the knee's breadth, and the tendon of the quadriceps, as broad as the upper border of
     // the bone, runs up from it over some 75 mm. One mark as wide as the first and as high as all three stood out as a level band over
     // the knee and one under it. ESTIMATE for adults and minors of both sexes: together they hold the median line of that one mark within 2 mm.
-    retinacula: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.075, above: 0.18, below: 0.13, width: 36 },
-    patella: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.112, above: 0.065, below: 0.075, width: 22 },
+    // ESTIMATE at fixed peak relief of 0.187 knee breadth. Of that breadth, 0.13 carries the wide support up the thigh
+    // and 0.057 raises the bone locally. Its lower slope runs into the ligament for 9% of the shank to avoid a crease.
+    retinacula: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.13, above: 0.18, below: 0.13, width: 36 },
+    patella: { place: 1.016, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.057, above: 0.065, below: 0.09, width: 22 },
     quadricepsTendon: { place: 0.951, direction: 90.5, tissue: "bone", bone: "kneeBreadth", height: 0.06, above: 0.12, below: 0.05, width: 18 },
     medialCondyle: { place: 0.977, direction: 349.4, tissue: "bone", bone: "kneeBreadth", height: 0.09, above: 0.12, below: 0.11, width: 24 },
     // The iliotibial band comes down to the outer condyle straight from the thigh.
@@ -85,7 +98,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     bicepsTendon: { place: 0.975, direction: 202, tissue: "muscle", height: 0.198, above: 0.132, below: 0.096, width: 28.8 },
     // ESTIMATE (all builds, sexes, ages): moderated from 0.352 to 0.25 so the medial calf tapers smoothly into the lower shin.
     // It comes down from over the inner condyle. With 0.204 upwards its belly began in one turn below the knee.
-    gastrocnemiusMedial: { place: 1.28, direction: 328, tissue: "muscle", height: 0.25, above: 0.3, below: 0.28, width: 57.6 },
+    // ESTIMATE for all builds. The upper span reaches from the belly to the joint at the patella.
+    gastrocnemiusMedial: { place: 1.28, direction: 328, tissue: "muscle", height: 0.25, above: 0.26, below: 0.28, width: 57.6 },
     gastrocnemiusLateral: { place: 1.213, direction: 245.5, tissue: "muscle", height: 0.202, above: 0.113, below: 0.172, width: 50.5 },
     soleus: { place: 1.41, direction: 250, tissue: "muscle", height: 0.201, above: 0.137, below: 0.142, width: 61.1 },
     peroneal: { place: 1.395, direction: 183.3, tissue: "muscle", height: 0.17, above: 0.487, below: 0.199, width: 41.3 },

@@ -25,13 +25,22 @@ export function adaptHumanLegForm(
   const stance: IHumanMeasureStance = {
     joints: { leftUpperLeg: upperLeg!, leftLowerLeg: knee!, leftFoot: ankle! },
   };
-  const placeOf = (height: number): number | null => placeHumanHeight(
-    [upperLeg!, knee!, ankle!],
-    height,
-  );
-  const kneeStation: IHumanLimbForm.IStation | undefined = form.stations.find(
-    ({ girth }) => girth.kneeCircumference === 1 && Object.keys(girth).length === 1,
-  );
+  const joints: readonly AutoMovieVector3Tuple[] = [upperLeg!, knee!, ankle!];
+  const placeOf = (height: number): number | null => placeHumanHeight(joints, height);
+  let upper: IHumanLimbForm.IStation | undefined;
+  let lower: IHumanLimbForm.IStation | undefined;
+  let kneeStation: IHumanLimbForm.IStation | undefined;
+  let calfStation: IHumanLimbForm.IStation | undefined;
+  let ankleStation: IHumanLimbForm.IStation | undefined;
+  for (const station of form.stations) {
+    const { girth } = station;
+    if (girth.thighCircumference !== undefined) upper ??= station;
+    if (girth.lowerThighCircumference === 1) lower ??= station;
+    if (girth.kneeCircumference === 1 && Object.keys(girth).length === 1) kneeStation ??= station;
+    if (girth.calfCircumference === 1 && Object.keys(girth).length === 1) calfStation ??= station;
+    if (girth.ankleCircumference === 1 && Object.keys(girth).length === 1) ankleStation ??= station;
+    if (upper && lower && kneeStation && calfStation && ankleStation) break;
+  }
   const { inseam, midpatellaHeight, glutealFurrowHeight = Infinity } = body;
   const kneePlace: number | null = midpatellaHeight === undefined
     ? null
@@ -41,22 +50,12 @@ export function adaptHumanLegForm(
   const kneeShift: number = kneePlace !== null && kneeStation !== undefined
     ? Math.min(1.12, Math.max(0.94, kneePlace)) - kneeStation.place
     : 0;
-  const calfStation: IHumanLimbForm.IStation | undefined = form.stations.find(
-    ({ girth }) => girth.calfCircumference === 1 && Object.keys(girth).length === 1,
-  );
-  const ankleStation: IHumanLimbForm.IStation | undefined = form.stations.find(
-    ({ girth }) => girth.ankleCircumference === 1 && Object.keys(girth).length === 1,
-  );
   const calfPlace: number | null = body.calfHeight === undefined
     ? null
     : placeOf(body.calfHeight);
   const calfShift: number = calfPlace !== null && calfStation !== undefined
     ? Math.min(1.65, Math.max(1.15, calfPlace)) - calfStation.place
     : 0;
-  const [upper, lower]: (IHumanLimbForm.IStation | undefined)[] = [
-    form.stations.find(({ girth }) => girth.thighCircumference !== undefined),
-    form.stations.find(({ girth }) => girth.lowerThighCircumference === 1),
-  ];
   const tape: number = (inseam === undefined ? null
     : placeOf(HUMAN_MEASURE_PLANES.thighCircumference(stance, { glutealFurrowHeight, inseam }).point[1])) ?? upper!.place;
   // Each leg ends at a plane beside the middle.
@@ -111,7 +110,7 @@ export function adaptHumanLegForm(
     : laid;
   const reach: IHumanLimbForm.IReach = {
     ...form.reach,
-    wall: [upperLeg!, knee!, ankle!].map(([x, y]) => x - plane(y)),
+    wall: joints.map(([x, y]) => x - plane(y)),
   };
   if (calfShift === 0 && kneeShift === 0) return { ...form, stations, reach };
   const swellings: Record<string, IHumanLimbForm.ISwelling> = {};

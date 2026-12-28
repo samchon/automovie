@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { adaptHumanLegForm } from "./adaptHumanLegForm";
 
 test.each([[1.12, 1.15], [0.94, 1.65], [1.015, 1.311]])("the shin keeps its landmarks between %s and %s", (knee, calf): void => {
@@ -21,4 +22,40 @@ test.each([[1.12, 1.15], [0.94, 1.65], [1.015, 1.311]])("the shin keeps its land
   assert.ok(Math.abs(tapes[2]!.place - calf) < 1e-12);
   assert.equal(stations.filter(({ place }) => place === swellings.tibialTuberosity!.place).length, 1);
   assert.equal(swellings.medialMalleolus!.place, 1.976);
+});
+
+test.each([1, 2])("moving the calf locates all landmarks together at %s times the station count", (scale): void => {
+  type Station = IHumanLimbForm.IStation;
+  const joints: Parameters<typeof adaptHumanLegForm>[1] = [[90, 900, 0], [90, 500, 0], [120, 100, 0]];
+  const body = {
+    stature: 1750, midpatellaHeight: 490, calfHeight: 360,
+    kneeCircumference: 370, calfCircumference: 360, ankleCircumference: 220, thighCircumference: 550, lowerThighCircumference: 400,
+  } as Parameters<typeof adaptHumanLegForm>[2];
+  const original: readonly Station[] = HUMAN_LEG_FORM.stations;
+  // Extra intermediate tapes do not move the landmarks or change their relative order.
+  const extra: Station[] = Array.from({ length: (scale - 1) * original.length }, (_, i) => ({
+    ...original[1]!, place: 0.3 + 0.2 * i / original.length,
+  }));
+  const rows: Station[] = [original[0]!, ...extra, ...original.slice(1)];
+  const visits: number[] = rows.map(() => 0);
+  const stations: Station[] = rows.slice();
+  rows.forEach((station, i) => Object.defineProperty(stations, i, {
+    get(): Station {
+      ++visits[i]!;
+      return station;
+    },
+  }));
+  const measured = (calfHeight: number): IHumanLimbForm =>
+    adaptHumanLegForm({ ...HUMAN_LEG_FORM, stations }, joints, { ...body, calfHeight });
+  const first: IHumanLimbForm = measured(body.calfHeight!);
+  const moved: IHumanLimbForm = measured(340);
+  const control: IHumanLimbForm = adaptHumanLegForm({ ...HUMAN_LEG_FORM, stations: rows }, joints, { ...body, calfHeight: 340 });
+  assert.deepEqual(moved, control);
+  const throughKnee = (form: IHumanLimbForm): Station[] =>
+    form.stations.filter(({ place }) => place <= (joints[0]![1] - body.midpatellaHeight!) / (joints[0]![1] - joints[1]![1]));
+  assert.deepEqual(throughKnee(first), throughKnee(moved));
+  assert.notEqual(first.swellings.gastrocnemiusMedial!.place, moved.swellings.gastrocnemiusMedial!.place);
+  assert.equal(first.swellings.hamstrings, moved.swellings.hamstrings);
+  // One landmark scan and one placement per request. Reading the result takes neither.
+  assert.ok(visits.every((count) => count > 0 && count <= 2 * 2), visits.join());
 });

@@ -2,7 +2,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_AVERAGE_PARAMETERS } from "../../parameter-resolution/HUMAN_AVERAGE_PARAMETERS";
 import { HUMAN_TEST_LEGS as PEOPLE } from "../../test/skin-rig/HUMAN_TEST_LEGS";
+import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { readHumanTestLeg } from "../../test/skin-rig/readHumanTestLeg";
 import { standHumanTestLeg as legOf } from "../../test/skin-rig/standHumanTestLeg";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { tapeHumanPoints } from "./tapeHumanPoints";
@@ -53,6 +56,25 @@ test.each(["woman", "man"] as const)("behind the knee of a %s lies one hollow be
   const ridges: number[] = back.map((one, i) => one - Math.max(Math.min(...back.slice(0, i + 1)), Math.min(...back.slice(i))));
   const most: number = Math.max(...ridges);
   assert.ok(most < 0.5, `${most.toFixed(1)} at ${(0.8 + ridges.indexOf(most) / 100).toFixed(2)}: ${back.filter((_, i) => i % 5 === 0).map((one) => one.toFixed(1)).join(" ")}`);
+});
+
+test.each(["female", "male"] as const)("behind the knee of a standing %s the joint does not divide the hollow", (sex): void => {
+  const person = drawHumanTestBody(HUMAN_AVERAGE_PARAMETERS[sex], undefined, "leg");
+  const { leftUpperLeg, leftLowerLeg, leftFoot } = person.joints;
+  const knee: number = leftLowerLeg![1];
+  const low: number = knee - 0.3 * (knee - leftFoot![1]);
+  const high: number = knee + 0.2 * (leftUpperLeg![1] - knee);
+  // Same span and half-millimetre prominence as on upright bones, now in the standing outline.
+  let floor: number = Infinity;
+  let crest: number = -Infinity;
+  for (const { level, back } of readHumanTestLeg(person).sections) {
+    if (level < low || level > high) continue;
+    const out: number = -back;
+    floor = Math.min(floor, out);
+    if (out - floor >= 0.5) crest = Math.max(crest, out);
+    assert.ok(crest - out < 0.5, `${crest - out} mm above the hollow at ${level}`);
+  }
+  assert.ok(Number.isFinite(floor));
 });
 
 test.each(["woman", "man"] as const)("the inner line of a %s runs from the thigh into the knee without a step", (name): void => {
