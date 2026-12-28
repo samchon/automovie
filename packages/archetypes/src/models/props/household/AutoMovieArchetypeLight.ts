@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -233,4 +234,36 @@ export namespace AutoMovieArchetypeLight {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Selected kind and part parameters for that kind's producer. */
+  export type IPartParams =
+    | ({ readonly kind: "candle" } & AutoMovieArchetypeCandle.IPartParams)
+    | ({ readonly kind: "fireTorch" } & AutoMovieArchetypeFireTorch.IPartParams)
+    | ({ readonly kind: "pendant" } & AutoMovieArchetypePendantLamp.IPartParams)
+    | ({ readonly kind: "tableLamp" | "floorLamp" } & Omit<
+        AutoMovieArchetypeStandingLamp.IPartParams,
+        "kind"
+      >)
+    | ({ readonly kind: "lantern" } & AutoMovieArchetypeLantern.IPartParams);
+
+  /**
+   * Declare the selected practical-light prop as a composable part through its named producer.
+   *
+   * @param params The kind and what differs from its producer's defaults.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case "candle":
+        return AutoMovieArchetypeCandle.part(params);
+      case "fireTorch":
+        return AutoMovieArchetypeFireTorch.part(params);
+      case "pendant":
+        return AutoMovieArchetypePendantLamp.part(params);
+      case "tableLamp":
+      case "floorLamp":
+        return AutoMovieArchetypeStandingLamp.part(params);
+      case "lantern":
+        return AutoMovieArchetypeLantern.part(params);
+    }
+  }
 }

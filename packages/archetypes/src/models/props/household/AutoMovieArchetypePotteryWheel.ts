@@ -1,11 +1,13 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { POTTERY_WHEEL_COLORS } from "../../../internal/handheld-accessories/POTTERY_WHEEL_COLORS";
 import { createPotteryWheelArchetype } from "../../../internal/handheld-accessories/createPotteryWheelArchetype";
+import { declarePotteryWheelPart } from "../../../internal/household-parts/declarePotteryWheelPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -123,5 +125,30 @@ export namespace AutoMovieArchetypePotteryWheel {
 
     /** The wheel's mass, kilograms. */
     mass: number;
+  }
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference pottery wheel, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the wheel and clay, kilograms. Absent, the reference mass or by its materials. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a potter's wheel standing on the origin along `+Y`.
+   *
+   * It spins endlessly on `head`, raises the clay wall on `raise`, and exposes `outside`,
+   * `inside` and `mark`.
+   *
+   * @param params What differs from the studio reference sizes.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePotteryWheelPart(params);
   }
 }

@@ -4,9 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declarePillowPart } from "../../../internal/household-parts/declarePillowPart";
 import { PILLOW_BUILD } from "../../../internal/pillow/PILLOW_BUILD";
 import { PILLOW_REFERENCE } from "../../../internal/pillow/PILLOW_REFERENCE";
 import { PILLOW_UNITS } from "../../../internal/pillow/PILLOW_UNITS";
@@ -153,4 +155,37 @@ export namespace AutoMovieArchetypePillow {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a pillow is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which pillow of {@link REFERENCE} it is; `bed` when absent. */
+    readonly kind?: Kind;
+
+    /** Mass of the pillow, kilograms. Absent, the kind's reference mass or by its filling density. */
+    readonly kg?: number;
+
+    /** Color of the cover, as `#rrggbb`; the kind's when absent. */
+    readonly color?: string;
+
+    /** Indentation curve under load; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** How it is stuffed; what is absent is as in {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+  }
+
+  /**
+   * Declare a stuffed pillow lying on its broad face at the origin.
+   *
+   * It has `restFace`, `centerHug`, `leftCornerGrip` and `rightCornerGrip`, each also a port.
+   *
+   * @param params The kind and what differs from its {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePillowPart(params, REFERENCE, BUILD);
+  }
 }

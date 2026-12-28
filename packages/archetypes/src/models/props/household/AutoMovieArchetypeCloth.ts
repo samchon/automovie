@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareClothPart } from "../../../internal/household-parts/declareClothPart";
 import { CLOTH_UNITS } from "../../../internal/textile-geometry/CLOTH_UNITS";
 import { FLAG_COLORS } from "../../../internal/textile-geometry/FLAG_COLORS";
 import { createCloth } from "../../../internal/textile-geometry/createCloth";
@@ -172,4 +174,57 @@ export namespace AutoMovieArchetypeCloth {
       staffMass: 0.695,
     },
   } as const;
+
+  /** A size of a part in metres or kg/m², or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared cloth dimensions for a towel, sheet or flag part. */
+  export interface IClothPartBase
+    extends Readonly<
+      Partial<Record<"width" | "length" | "thickness" | "arealMass", PartMeasure>>
+    > {
+    /** What was measured of the cloth; stiff when absent. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+  }
+
+  /** A towel or flat sheet as a composable part. */
+  export interface ILooseClothPartParams extends IClothPartBase {
+    /** Which flat cloth of {@link REFERENCE} it is; `towel` when absent. */
+    readonly model?: "towel" | "sheet";
+
+    /** Its color, as `#rrggbb`; the model's when absent. */
+    readonly color?: string;
+  }
+
+  /** A flag mounted on its staff as a composable part. */
+  export interface IFlagPartParams extends IClothPartBase {
+    readonly model: "flag";
+
+    /** Staff length from floor to top, metres. */
+    readonly staffLength?: PartMeasure;
+
+    /** Staff diameter, metres. */
+    readonly staffDiameter?: PartMeasure;
+
+    /** Bare staff mass, kilograms. */
+    readonly staffMass?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** What a cloth or mounted flag is made of as a part. */
+  export type IPartParams = ILooseClothPartParams | IFlagPartParams;
+
+  /**
+   * Declare a towel, flat sheet or mounted flag as a composable part.
+   *
+   * A towel or sheet lies flat on the origin with its four corner pinches. A flag stands on
+   * its staff along `+Y` with `grip` on the clear staff and `hoist` where the panel is sewn.
+   *
+   * @param params The model and what differs from its {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareClothPart(params, REFERENCE, COLORS);
+  }
 }

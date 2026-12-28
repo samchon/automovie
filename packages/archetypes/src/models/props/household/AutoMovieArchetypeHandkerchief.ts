@@ -4,12 +4,14 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { HANDKERCHIEF_COLOR } from "../../../internal/handkerchief/HANDKERCHIEF_COLOR";
 import { HANDKERCHIEF_REFERENCE } from "../../../internal/handkerchief/HANDKERCHIEF_REFERENCE";
 import { HANDKERCHIEF_UNITS } from "../../../internal/handkerchief/HANDKERCHIEF_UNITS";
 import { createHandkerchiefArchetype } from "../../../internal/handkerchief/createHandkerchiefArchetype";
+import { declareHandkerchiefPart } from "../../../internal/household-parts/declareHandkerchiefPart";
 
 /** Declares a square handkerchief. */
 export namespace AutoMovieArchetypeHandkerchief {
@@ -123,5 +125,28 @@ export namespace AutoMovieArchetypeHandkerchief {
      * their folds.
      */
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+  }
+
+  /** A size of a part in metres or kg/m², or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a handkerchief is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<keyof ICloth, PartMeasure>>> {
+    /** Colour of the cloth, as `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
+    /** What was measured of the cloth; folded in eighths when absent. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+  }
+
+  /**
+   * Declare a square handkerchief folded in eighths with unfolding control `opened`,
+   * or one flat limp square when `sheet` is supplied.
+   *
+   * @param params What differs from {@link REFERENCE}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHandkerchiefPart(params, REFERENCE);
   }
 }
