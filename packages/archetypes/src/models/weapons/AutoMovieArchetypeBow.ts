@@ -22,6 +22,8 @@ import { declareArticulatedPart } from "../../internal/part-templates/declareArt
 import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
 import { partFrame } from "../../internal/part-templates/partFrame";
 import { partPort } from "../../internal/part-templates/partPort";
+import { caughtUntil } from "../../internal/rig-ties/caughtUntil";
+import { pushedBy } from "../../internal/rig-ties/pushedBy";
 import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
@@ -511,13 +513,17 @@ export namespace AutoMovieArchetypeBow {
     readonly totalKg?: number;
   }
 
-  /** Declare a pure reusable bow or crossbow part with coupled limbs, string slide and optional crank/trigger. */
+  /**
+   * Declare a stage bow. On a crossbow the string catches at full draw until the trigger
+   * passes its release point. The cranequin can return while the string stays caught.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     const kind: Kind = params.kind ?? "longbow";
     const isCrossbow: boolean = kind === "crossbow";
     const hasCranequin: boolean = isCrossbow && (params.spanning ?? "cranequin") === "cranequin";
     const length: PartMeasure = params.length ?? (isCrossbow ? 0.85 : 1.8);
     const drawTravel: PartMeasure = params.drawTravel ?? (isCrossbow ? 0.28 : 0.55);
+    const triggerTravel: PartMeasure = params.triggerTravel ?? REFERENCE.crossbow.triggerTravel;
     const limbFlex: PartMeasure = params.limbFlex ?? 28;
     const material: string = params.material ?? "wood";
     const totalMass: PartMeasure = params.kg ?? (isCrossbow ? 2.8 : 0.9);
@@ -704,7 +710,7 @@ export namespace AutoMovieArchetypeBow {
       joins["trigger"] = Part.slide(
         Part.ref("riser", "triggerMount"),
         Part.ref("triggerLeaf", "track"),
-        [0, params.triggerTravel ?? REFERENCE.crossbow.triggerTravel],
+        [0, triggerTravel],
       );
       sites["triggerFace"] = Part.ref("triggerLeaf", "triggerFace");
       controls["trigger"] = { joint: "trigger" };
@@ -722,8 +728,14 @@ export namespace AutoMovieArchetypeBow {
       }
     }
 
-    const limbFlexTerm: NonNullable<IAutoMoviePartAssembly["rig"]> = {
+    const rig: NonNullable<IAutoMoviePartAssembly["rig"]> = {
       couplings: [
+        ...(isCrossbow
+          ? [caughtUntil<string>("string", "trigger", scaled(CROSSBOW.release, triggerTravel), [drawTravel])]
+          : []),
+        ...(hasCranequin
+          ? [pushedBy<string>("string", "crank", drawTravel, 360 * CROSSBOW.turns)]
+          : []),
         {
           type: "formula",
           id: "upperLimbFlex",
@@ -756,7 +768,7 @@ export namespace AutoMovieArchetypeBow {
       ports: { base: Part.ref("riser", "base") },
       controls,
       sites,
-      rig: limbFlexTerm,
+      rig,
       ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
     });
   }

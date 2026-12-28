@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
+import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -77,3 +78,20 @@ test("bends both limbs as the string is drawn back", () => {
     );
   });
 });
+
+test("the cranequin draws the string with the crank and lets it stay back", () => {
+  const bow = Bow.part({ kind: "crossbow", spanning: "cranequin", drawTravel: 0.24 });
+  const start = { string: 0, crank: 0 };
+  const wound = { string: 0.024, crank: 1080 };
+  assertPartPlay(bow, [start, wound, { ...wound, crank: 0 }]);
+  assertPartPlay(bow, [start, { string: 0, crank: 1080 }], "stringPush");
+});
+
+for (const spanning of ["stirrup", "cranequin"] as const)
+  test(`the ${spanning} crossbow catches at full draw until the trigger is pressed`, () => {
+    const bow = Bow.part({ kind: "crossbow", spanning, drawTravel: 0.24, triggerTravel: 0.012 });
+    const rest = { string: 0, trigger: 0 };
+    const drawn = { string: 0.24, trigger: 0 };
+    assertPartPlay(bow, [rest, drawn, { ...drawn, trigger: 0.012 }, { ...rest, trigger: 0.012 }]);
+    assertPartPlay(bow, [rest, drawn, rest], "stringSear");
+  });
