@@ -288,7 +288,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       jumps: false,
       places: new Float64Array(3),
       turns: Float64Array.of(0, 0, 0, 1),
-      mirrors: new Uint8Array(1),
+      mirrors: new Float64Array(1),
       numbers: new Float64Array(channelCount),
     }));
     const runWithFailingChannel = (failIndex: number) => {
