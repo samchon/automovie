@@ -25,7 +25,7 @@ export function resolveModelProperties(
   );
   return {
     mass: existing.mass,
-    centerOfMass: existing.centerOfMass,
+    centerOfMass: { ...existing.centerOfMass },
     inertia: {
       xx: tensor[0]![0]!,
       yy: tensor[1]![1]!,

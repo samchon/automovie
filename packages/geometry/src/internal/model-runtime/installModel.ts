@@ -581,13 +581,12 @@ export function installModel(
   }
   function expose(published: Published): IAutoMovieModelPublication {
     const { record, frozen, key, properties } = published;
-    const detached: IAutoMovieCompiledModel = detachParts(record.model, frozen());
-    const model: IAutoMovieCompiledModel = record.deferredProperties
-      ? { ...detached, properties: properties() }
-      : detached;
+    const source: IAutoMovieCompiledModel = record.deferredProperties
+      ? { ...record.model, properties: properties() }
+      : record.model;
     const publication: IAutoMovieModelPublication = {
       get key(): string { return key(); },
-      model,
+      model: detachParts(source, frozen()),
     };
     Object.defineProperty(publication, publicationSlot, { value: published });
     return publication;

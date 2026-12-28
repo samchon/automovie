@@ -1336,6 +1336,14 @@ describe("installModel products, findings, isolation, and caching", () => {
     const compiled = baseHarness.view.compile("box");
     assert.ok(compiled.success);
     assert.deepEqual(compiled.value.model.properties, props.value);
+    // Mutating published centerOfMass and inertia BEFORE reading lazy key must not corrupt
+    // publication.key, later product(pub, "properties") reads, or subsequent publications.
+    const mutableProps = compiled.value.model.properties as {
+      centerOfMass: { x: number; y: number; z: number };
+      inertia: { xx: number; yy: number; zz: number; xy: number; xz: number; yz: number };
+    };
+    mutableProps.centerOfMass.x = 999;
+    mutableProps.inertia.xx = 999;
     const eagerIssues = new ModelIssues();
     const eagerRecord = assembleModel(
       {
@@ -1359,7 +1367,19 @@ describe("installModel products, findings, isolation, and caching", () => {
         eagerIssues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
       eagerIssues,
     );
+    const freshHarness = createCachedModelHarness();
+    freshHarness.set(steelBox(1));
+    const freshCompiled = freshHarness.view.compile("box");
+    assert.ok(freshCompiled.success);
     assert.equal(compiled.value.key, modelKey(eagerRecord));
+    assert.equal(compiled.value.key, freshCompiled.value.key);
+    const pubPropsAfterMutation = baseHarness.view.product(compiled.value, { type: "properties" });
+    assert.ok(pubPropsAfterMutation.success);
+    assert.deepEqual(pubPropsAfterMutation.value, props.value);
+    const compiledAgain = baseHarness.view.compile("box");
+    assert.ok(compiledAgain.success);
+    assert.deepEqual(compiledAgain.value.model.properties, props.value);
+    assert.equal(compiledAgain.value.key, freshCompiled.value.key);
 
     // Edit and undo update properties and restore cold key bit-for-bit.
     baseHarness.set(steelBox(2));
