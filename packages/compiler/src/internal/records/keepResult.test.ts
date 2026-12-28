@@ -335,19 +335,10 @@ describe("A result that another process kept", (): void => {
     const [address, entry] = [...validStore.objects.entries()][0]!;
     const [baseRow] = readArchive(entry.bytes);
     assert.ok(baseRow !== undefined);
-    const UNASKED_MARKER: number = 999.25;
     const unaskedRows = Array.from({ length: count }, (_, i) => ({
       ...baseRow,
       name: `unused.${i}`,
       version: `string:${i}`,
-      reads: [{
-        collection: "8:sequence",
-        id: `unused-${i}`,
-        path: [UNASKED_MARKER],
-        mode: "value" as const,
-        digest: "sha256:0",
-        root: `8:sequence:unused-${i}`,
-      }],
     }));
     const duplicateSecond = Plain.encodePlainContent({ success: true, value: 999 }).bytes;
     const mixedArchive = writeArchive([
@@ -356,22 +347,49 @@ describe("A result that another process kept", (): void => {
       { ...baseRow, answer: duplicateSecond },
     ]);
 
-    // 1. Empty-use (`asked.size === 0`): emits empty-use warning, writes nothing, size 0, zero unasked row-key hashes.
+    // Local observation boundary on this keepResult call's private archive rows only
+    // (no global prototype patching and no observation spanning an await boundary).
+    const observeArchivedRows = (
+      db: IDatabase,
+      counts: { unasked: number; asked: number },
+    ): void => {
+      const saved = db.store.archive?.saved;
+      assert.ok(saved !== undefined);
+      for (const bucket of saved.values()) {
+        for (let i: number = 0; i < bucket.length; ++i) {
+          const row = bucket[i]!;
+          const originalReads = row.reads;
+          const isUnasked: boolean = row.name.startsWith("unused.");
+          Object.defineProperty(row, "reads", {
+            configurable: true,
+            enumerable: true,
+            get() {
+              if (isUnasked) ++counts.unasked;
+              else ++counts.asked;
+              return originalReads;
+            },
+          });
+        }
+      }
+    };
+
+    // 1. Empty-use (`asked.size === 0`): emits empty-use warning, writes nothing, size 0, zero survivor rowKey reads.
     const emptyStorage = createStorage();
     emptyStorage.objects.set(address, { ...entry, bytes: mixedArchive, size: mixedArchive.length });
     const bare = open(DECLARED);
-    const emptyWrites = vi.spyOn(DataView.prototype, "setFloat64");
+    const emptyCounts = { unasked: 0, asked: 0 };
     try {
-      emptyWrites.mockClear();
-      const emptyRes = await bare.keep(emptyStorage, bare.bareSum);
+      const emptyRes = await bare.keep(emptyStorage, () => {
+        const value: number = bare.bareSum();
+        observeArchivedRows(bare.db, emptyCounts);
+        return value;
+      });
       assert.ok(emptyRes.success);
       assert.deepEqual([emptyRes.value.type, emptyRes.value.value, emptyRes.value.size], ["rebuilt", 1, 0]);
       assert.deepEqual(emptyRes.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
       assert.deepEqual(emptyStorage.calls, ["read"]);
-      const unaskedHashes = emptyWrites.mock.calls.filter(([, value]) => value === UNASKED_MARKER).length;
-      assert.equal(unaskedHashes, 0);
+      assert.deepEqual(emptyCounts, { unasked: 0, asked: 0 });
     } finally {
-      emptyWrites.mockRestore();
       bare.db.close();
     }
 
@@ -392,17 +410,20 @@ describe("A result that another process kept", (): void => {
     const reader = open(DECLARED);
     const secondCold = open(DECLARED);
     const pin = reader.db.pin("");
-    const dupWrites = vi.spyOn(DataView.prototype, "setFloat64");
+    const dupCounts = { unasked: 0, asked: 0 };
     try {
-      dupWrites.mockClear();
-      const kept = await reader.keep(dupStorage);
+      const kept = await reader.keep(dupStorage, () => {
+        const value: number = reader.sum();
+        observeArchivedRows(reader.db, dupCounts);
+        return value;
+      });
       assert.ok(kept.success);
       assert.equal(kept.value.type, "rebuilt");
       assert.equal(kept.value.value, 105);
       assert.deepEqual(kept.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
-      // Unasked rows are never hashed by `rowKey`: count stays 0 regardless of `count` (16 or 32).
-      const unaskedHashes = dupWrites.mock.calls.filter(([, value]) => value === UNASKED_MARKER).length;
-      assert.equal(unaskedHashes, 0);
+      // Zero unasked rows read by `rowKey` regardless of `count` (16 or 32);
+      // positive control: exactly the 2 surviving rows in the asked `"sum"` bucket are hashed.
+      assert.deepEqual(dupCounts, { unasked: 0, asked: 2 });
       const rebuiltEntry = dupStorage.objects.get(address)!;
       const savedRows = readArchive(rebuiltEntry.bytes);
       assert.equal(savedRows.length, 1);
@@ -420,7 +441,6 @@ describe("A result that another process kept", (): void => {
         1,
       );
     } finally {
-      dupWrites.mockRestore();
       pin.release();
       reader.db.close();
       secondCold.db.close();
