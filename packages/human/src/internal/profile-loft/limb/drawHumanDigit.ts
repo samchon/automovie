@@ -41,8 +41,10 @@ export function drawHumanDigit(
 ): { readonly skin: IHumanSkinSketch; readonly nail: IHumanSkinSketch } {
   const nail: IHumanNail = layHumanNail(form, tube);
   const [root, edge]: [number, number] = [nail.placeAt(0), nail.placeAt(1)];
-  const lay = (place: number, turn: number): AutoMovieVector3Tuple => {
-    const bare: AutoMovieVector3Tuple = tube.at(place, turn);
+  // The row spacing was measured on this same point before the nail was cut.
+  const lay = (
+    place: number, turn: number, bare: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple => {
     const { out } = tube.bearing(bare, place);
     const radial: number = V.dot(V.sub(bare, tube.frame(place).origin), out);
     const sunk: AutoMovieVector3Tuple = V.scale(

@@ -1,3 +1,4 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -80,4 +81,29 @@ test.each([4, 8])("the selected rows share their endpoint across %s samples", (n
     }, last);
   assert.deepEqual(kept, [0, n / 200, n / 100]);
   assert.equal(reads.length, 2 * (n + 1));
+});
+
+test.each([8, 16])("a shaped tube draws each of %d search intervals and its caps once", (count): void => {
+  const turns = [0, 90, 180, 270];
+  const from = -0.004;
+  const to = count / 100 + 0.004;
+  let reads = 0;
+  const tube: Parameters<typeof drawHumanTube>[0] = {
+    reach: { from, to, root: 0, depth: 0 },
+    at(place, turn) {
+      ++reads;
+      return [turn, place * 100, 0];
+    },
+  };
+  const { rows, places, start, end } = drawHumanTube(
+    tube, turns, 2.5, 0.1,
+    (place: number, turn: number, point = tube.at(place, turn)): AutoMovieVector3Tuple => [point[0], point[1], turn + place],
+    [count / 200],
+  );
+  assert.ok(places);
+  assert.deepEqual(rows, places.map((place) => turns.map((turn) => [turn, place * 100, turn + place])));
+  assert.deepEqual([start, end], [from, to].map((place) => [
+    135, 100 * place, turns.reduce((sum, turn) => sum + (turn + place), 0) / turns.length,
+  ]));
+  assert.equal(reads, (count + 3) * turns.length);
 });

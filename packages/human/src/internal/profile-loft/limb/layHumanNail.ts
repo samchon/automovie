@@ -44,11 +44,12 @@ export function layHumanNail(
   function aside(turn: number): number {
     return V.dot(V.sub(tube.at(seat, turn), back), side);
   }
-  const wide: number = breadth * (aside(0) - aside(180)) / 2;
+  const diameter: number = aside(0) - aside(180);
+  const wide: number = breadth * diameter / 2;
   // Without a span there is no chord. A plate as broad as the digit reaches a quarter of a turn to either side.
   const chord = (half: number): number => (half === 0
     ? 0
-    : (aside(90 - half) - aside(90 + half)) / 2);
+    : half === 90 ? diameter / 2 : (aside(90 - half) - aside(90 + half)) / 2);
   const span: number = AutoMovieGeometryIllinois.root((half) => chord(half) - wide, 0, 90, CHORD, SEARCHES) ??
     90;
   const out: IHumanNail["out"] = (place, direction) => {
@@ -69,10 +70,18 @@ export function layHumanNail(
   );
   const placeAt = (share: number): number => first + share * (last - first);
   const edge: AutoMovieVector3Tuple = tube.at(last, 90);
-  const far = (share: number): number =>
-    (share > 1
-      ? 1 + V.norm(V.sub(tube.at(Math.min(tube.reach.to, placeAt(share)), 90), edge)) / wide
-      : Math.abs(2 * share - 1));
+  // All turns in a row beyond the free edge use the same dorsal chord.
+  let previous: number | undefined;
+  let distance: number = 1;
+  const far = (share: number): number => {
+    if (!(share > 1)) return Math.abs(2 * share - 1);
+    const place = Math.min(tube.reach.to, placeAt(share));
+    if (place !== previous) {
+      distance = 1 + V.norm(V.sub(tube.at(place, 90), edge)) / wide;
+      previous = place;
+    }
+    return distance;
+  };
   return {
     wide,
     span,
