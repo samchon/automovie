@@ -43,6 +43,7 @@ import type { IInspectorPicture } from "./IInspectorPicture";
 import type { IInspectorSound } from "./IInspectorSound";
 import type { IInspectorStages } from "./IInspectorStages";
 import { assertInspectorRaster } from "./assertInspectorRaster";
+import { assertInspectorSupersample } from "./assertInspectorSupersample";
 import { assertInspectorReports } from "./assertInspectorReports";
 import { chooseInspectorPass } from "./chooseInspectorPass";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
@@ -238,10 +239,7 @@ export function mountInspectorScene(
     try {
       assertInspectorRaster(props.name, instance);
       assertInspectorReports(props.name, instance.reports);
-      if (supersample < 1 || supersample % 1 !== 0)
-        throw new RangeError(
-          `A pixel has a whole number of samples a side, 1 or more, but got ${supersample}`,
-        );
+      assertInspectorSupersample(supersample);
       playhead.setDuration(instance.durationSeconds);
       // Playback shows the frames delivery draws; a rate no encoder can carry
       // has no such frames, and its subject plays every instant.
