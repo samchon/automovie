@@ -9,9 +9,13 @@ import { prepareShapePairContact as pairContact } from "../../internal/physical-
 import { preparePhysicalShapeNearest as nearest } from "../../internal/physical-shape-reads/preparePhysicalShapeNearest";
 import { preparePhysicalShapeSpan as span } from "../../internal/physical-shape-reads/preparePhysicalShapeSpan";
 import { preparePhysicalShapeDistanceRead } from "../../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
+import { listGroundCorners as groundCorners } from "../../internal/surface-gap/listGroundCorners";
 
 /** Mass properties and geometric queries on supplied solids. */
 export namespace AutoMovieGeometryPhysics {
+  /** Triangulate the ground and report coverage before building a clearance tree. */
+  export const listGroundCorners: typeof groundCorners = groundCorners;
+
   /** Signed clearance in metres from a segment with optional endpoint radii. */
   export type SegmentDistance = (
     a: IAutoMovieVector3,
