@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
@@ -150,6 +150,48 @@ function compareWalk(
   assert.equal(indexed.success, true);
   return [indexed.value, before, after];
 }
+
+test("public rail proofs enclose and collect each immutable shape once across fresh lists", (): void => {
+  const roots = vi.spyOn(Math, "sqrt");
+  try {
+    const single = rails(0, 1, 1).bodies;
+    const setup = roots.mock.calls.length;
+    assert.ok(setup > 0);
+    const counts: number[][] = [];
+    for (const count of [8, 16]) {
+      const before = roots.mock.calls.length;
+      const bodies = rails(count, 1, 1).bodies;
+      const built = roots.mock.calls.length - before;
+      let reads = 0;
+      const cores = bodies.cores.map((row) => row.map((core) => core && ({
+        ...core,
+        vertices: new Proxy(core.vertices, {
+          get(target, key) {
+            if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+            return Reflect.get(target, key, target);
+          },
+        }),
+      })));
+      const asked = passage(count, 0.5);
+      const actual = AutoMoviePhysicsClearanceProof.prove({ ...asked, bodies: { ...bodies, cores } });
+      counts.push([built - setup, reads]);
+      assert.deepEqual(actual, AutoMoviePhysicsClearanceProof.prove({ ...asked, bodies }));
+      assert.ok(actual.success);
+      assert.equal(actual.value.length, count);
+      for (const [index, row] of actual.value.entries()) {
+        assert.equal(row.type, "clear");
+        assert.equal(row.pair, index);
+        assert.ok(Math.abs(row.least - 0.07) <= Number.EPSILON);
+        assert.deepEqual(bodies.balls.slice(4 * index, 4 * index + 4), single.balls);
+      }
+    }
+    // After one box there are no further enclosure lengths. Eight local corners
+    // cost three coordinates each. No pair needs an exact convex query.
+    assert.deepEqual(counts, [[0, 24], [0, 24]]);
+  } finally {
+    roots.mockRestore();
+  }
+});
 
 test("swept apart candidates reduce narrow calls only beyond the ball check", (): void => {
   for (const count of [8, 16])

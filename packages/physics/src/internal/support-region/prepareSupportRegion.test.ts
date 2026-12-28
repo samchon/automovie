@@ -6,7 +6,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsBalance as Balance } from "../../operations/AutoMoviePhysicsBalance";
 import type { ILoadWarmBasis } from "./ILoadWarmBasis";
@@ -526,6 +526,52 @@ describe("prepareSupportRegion", () => {
     verify(contacts, warmAfter, REST);
   });
 
+  test("level support shares one hull across forces and prepares cones only on refusal", (): void => {
+    const counts: number[][] = [];
+    for (const n of [8, 16]) {
+      let reads = 0;
+      const contacts = Array.from({ length: n }, (_, i) => {
+        const angle = (2 * Math.PI * i) / n;
+        return bare(V.create(Math.cos(angle), 0, Math.sin(angle)), {
+          get x() { ++reads; return 0; }, y: 1, z: 0,
+        }, 0.6);
+      });
+      const props = { contacts, tolerance: TOLERANCE };
+      const forces = [REST, V.create(2, 0, 1), V.create(-2, 0, -1), REST].map(demanded);
+      const outside = demanded(V.create(10, 0, 0));
+      const roots = vi.spyOn(Math, "sqrt");
+      try {
+        const outline = Balance.prepareSupportOutline(props);
+        const setup = roots.mock.calls.length;
+        const first = outline(forces[0]!);
+        const cold = roots.mock.calls.length - setup;
+        const rest = forces.slice(1).map((force) => outline(force));
+        counts.push([reads, setup, cold, roots.mock.calls.length - cold - setup]);
+        const before = reads;
+        const failed = outline(outside);
+        assert.equal(failed.success, false);
+        assert.ok(reads > before);
+        assert.deepEqual(failed, Balance.prepareSupportRegion(props)(outside));
+        assert.deepEqual(outline(forces[0]!), first);
+        for (const [i, answer] of [first, ...rest].entries()) {
+          const full = Balance.prepareSupportRegion(props)(forces[i]!);
+          assert.ok(full.success);
+          assert.equal(full.corners.length, n);
+          assert.deepEqual(answer, {
+            success: true,
+            edges: full.edges.map(({ normal, offset }) => ({ normal, offset })),
+            corners: full.corners.map(({ point }) => ({ point })),
+          });
+        }
+      } finally {
+        roots.mockRestore();
+      }
+    }
+    // One normal copy and N checks, N arm lengths. First hull takes N-1
+    // neighbour distances and N edge lengths. Each force takes two cone roots.
+    assert.deepEqual(counts, [[9, 8, 17, 6], [17, 16, 33, 6]]);
+  });
+
   test("coplanar single-normal contacts inside every friction cone return the projected hull with zero simplex reads", () => {
     const n: number = 24;
     let normalReads: number = 0;
@@ -572,6 +618,30 @@ describe("prepareSupportRegion", () => {
     assert.equal(outside.success, false);
     assert.ok(normalReads > 0, "out-of-cone force must run the simplex search");
     assert.ok(separates(contacts, outside.limit, REST, V.create(10, 0, 0)));
+  });
+
+  test("thin tilted supports project again for each force and retain the earlier answer", (): void => {
+    for (const n of [8, 16]) {
+      const normal = V.normalize(V.create(-0.25, 1, 0));
+      const contacts = Array.from({ length: n }, (_, i) => {
+        const angle = (2 * Math.PI * i) / n;
+        const x = Math.cos(angle);
+        return bare(V.create(x, x / 4, 2e-6 * Math.sin(angle)), normal, 0.8);
+      });
+      const props = { contacts, tolerance: TOLERANCE };
+      const outline = Balance.prepareSupportOutline(props);
+      const initial = outline(UP);
+      assert.ok(initial.success);
+      for (const x of [0.2, 0.2 + Number.EPSILON, -0.2, 0]) {
+        const force = V.create(x, 1, 0);
+        const answer = outline(force);
+        assert.ok(answer.success);
+        assert.deepEqual(answer, Balance.prepareSupportOutline(props)(force));
+        const far = Math.max(...answer.corners.map(({ point }) => point.x));
+        assert.ok(nclose(far, 1 - x / 4, CLOSE));
+      }
+      assert.deepEqual(initial, outline(UP));
+    }
   });
 
   test("S2: prepareLoadSearch warm-starts neighboring forces with zero Phase-I simplex reads and falls back cleanly when infeasible", () => {

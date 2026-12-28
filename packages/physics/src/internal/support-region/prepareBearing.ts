@@ -11,6 +11,7 @@ import type { ISupportContact } from "./ISupportContact";
 export function prepareBearing(
   { point, normal, friction, pull }: ISupportContact,
   middle: Vector,
+  arm: Vector = V.subtract(point, middle),
 ): IBearing {
   // The axis farthest from the normal gives the best conditioned tangent.
   const least: number = Math.min(
@@ -25,7 +26,7 @@ export function prepareBearing(
         ? { x: 0, y: 1, z: 0 }
         : { x: 0, y: 0, z: 1 };
   return {
-    arm: V.subtract(point, middle),
+    arm,
     normal,
     tangent: V.normalize(V.cross(normal, axis)),
     // Both hold at the limits: 1 / Infinity is 0 and 1 / 0 is Infinity.

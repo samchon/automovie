@@ -23,7 +23,7 @@ import { surfaceFault } from "./surfaceFault";
  */
 export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> {
   const known = new Map<IAutoMovieRigSolid, IShape>();
-  const lists = new Map<readonly IAutoMovieRigSolid[], {
+  const lists = new WeakMap<readonly IAutoMovieRigSolid[] | IAutoMovieRigSolid, {
     solids: IAutoMovieRigSolid[];
     trees: (Float64Array | null)[];
     cores: (Separation.ISeparationCore | null)[];
@@ -51,7 +51,14 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
         });
       // A carrier changes which turns matter, but never the local shape.
       const transient = temporary?.size && own.solids.some((solid) => temporary.has(solid));
-      const prior = transient ? undefined : lists.get(own.solids);
+      let prior = transient ? undefined : lists.get(own.solids);
+      // One solid fully identifies a list even if each carrier wraps it anew.
+      // Remember aliases weakly so discarded wrappers do not accumulate.
+      const single = !prior && !transient && own.solids.length === 1 ? own.solids[0] : undefined;
+      if (single) {
+        prior = lists.get(single);
+        if (prior) lists.set(own.solids, prior);
+      }
       const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
       links.push({ ...own, parent: isCarried ? parent : -1, solids });
       trees.push(prior?.trees ?? []);
@@ -61,7 +68,8 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
         continue;
       }
       const start = errors.length;
-      for (const [number, solid] of own.solids.entries()) {
+      for (let number = 0; number < own.solids.length; ++number) {
+        const solid = single ?? own.solids[number]!;
         const previous = temporary?.has(solid) ? undefined : known.get(solid);
         if (previous) {
           solids.push(solid);
@@ -141,8 +149,11 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
         ball,
       );
       // Never retain the other links in this interval or a partial repair.
-      if (!transient && errors.length === start)
-        lists.set(own.solids, { solids, trees: trees[link]!, cores: cores[link]!, ball: ball.slice() });
+      if (!transient && errors.length === start) {
+        const saved = { solids, trees: trees[link]!, cores: cores[link]!, ball: ball.slice() };
+        lists.set(own.solids, saved);
+        if (single) lists.set(single, saved);
+      }
     }
     const value: AutoMoviePhysicsClearancePreparing.IPrepared = {
       links,

@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
-import type { IBearing } from "./IBearing";
 import type { IRegionReach } from "./IRegionReach";
 import type { ISupportOutline } from "./ISupportOutline";
 import type { ISupportRegion } from "./ISupportRegion";
@@ -15,6 +14,8 @@ import { prepareSupportSearch } from "./prepareSupportSearch";
 import { traceSupportRegion } from "./traceSupportRegion";
 
 const ZERO: Vector = { x: 0, y: 0, z: 0 };
+type Arms = ReturnType<typeof prepareSupportSearch>["bearings"];
+
 
 /**
  * Trace the same round cones for a boundary and for a proof of balance.
@@ -93,7 +94,7 @@ function finishRegion(
   middle: Vector,
   push: Vector,
   weight: number,
-  bearings: readonly IBearing[],
+  bearings: Arms,
   limit: ReturnType<typeof prepareSupportSearch>["limit"],
   tolerance: number,
 ): ISupportRegion {
@@ -137,17 +138,30 @@ function finishRegion(
 interface ICoplanarPlane {
   readonly normal: Vector;
   readonly minFriction: number;
+  readonly level: boolean;
+  hull?: readonly IEdge[] | null;
+}
+
+/** One corner and the outward normal and offset of the following edge. */
+interface IEdge {
+  readonly index: number;
+  readonly x: number;
+  readonly z: number;
+  readonly nx: number;
+  readonly nz: number;
+  readonly offset: number;
 }
 
 /** Check once at preparation time whether all contacts share one plane, one normal, and zero pull. */
 function detectCoplanarPlane(
   contacts: ISupportRegionProps["contacts"],
-  bearings: readonly IBearing[],
+  bearings: Arms,
   extent: number,
 ): ICoplanarPlane | null {
   if (bearings.length < 3) return null;
-  const first: IBearing = bearings[0]!;
-  if (first.reach !== "cone" || first.pull !== 0) return null;
+  const first = bearings[0]!;
+  if (contacts[0]!.pull !== 0) return null;
+  let level = true;
   const n: Vector = {
     x: first.normal.x,
     y: first.normal.y,
@@ -156,14 +170,16 @@ function detectCoplanarPlane(
   let minFriction: number = contacts[0]!.friction;
   const planeTol: number = SUPPORT_RESOLUTION * extent;
   for (let i: number = 0; i < bearings.length; ++i) {
-    const b: IBearing = bearings[i]!;
-    if (b.reach !== "cone" || b.pull !== 0) return null;
+    const b = bearings[i]!;
+    if (contacts[i]!.pull !== 0) return null;
+    // Signed zeros must also survive projection along either direction.
+    if (b.arm.y !== 0 || Object.is(b.arm.x, -0) || Object.is(b.arm.z, -0)) level = false;
     if (1 - V.dot(b.normal, n) > SUPPORT_RESOLUTION) return null;
     if (Math.abs(V.dot(b.arm, n)) > planeTol) return null;
     const f: number = contacts[i]!.friction;
     if (f < minFriction) minFriction = f;
   }
-  return { normal: n, minFriction };
+  return { normal: n, minFriction, level };
 }
 
 /**
@@ -171,13 +187,14 @@ function detectCoplanarPlane(
  * coplanar contacts whenever `push` lies inside every contact's friction cone.
  */
 function tryCoplanarHullTrace(
-  { normal: planeNormal, minFriction }: ICoplanarPlane,
-  bearings: readonly IBearing[],
+  plane: ICoplanarPlane,
+  bearings: Arms,
   push: Vector,
   extent: number,
   tolerance: number,
   witnesses: boolean,
 ): ReturnType<typeof traceSupportRegion> | null {
+  const { normal: planeNormal, minFriction } = plane;
   const pushLenSq: number = push.x * push.x + 1 + push.z * push.z;
   const pushLen: number = Math.sqrt(pushLenSq);
   const nDotPush: number =
@@ -188,6 +205,64 @@ function tryCoplanarHullTrace(
     if (Math.sqrt(tangSq) > minFriction * nDotPush) return null;
   }
 
+  // At zero height every projected coordinate, including the thinness
+  // decisions and maximum over discarded points, is independent of the load.
+  let hull = plane.hull;
+  if (hull === undefined) {
+    hull = projectHull(bearings, push, extent, tolerance);
+    if (plane.level) plane.hull = hull;
+  }
+  if (hull === null) return null;
+  const corners: IRegionReach[] = hull.map(({ index, x, z }) => {
+    let loads: Float64Array | null = null;
+    if (witnesses) {
+      loads = new Float64Array(3 * bearings.length);
+      loads[3 * index] = push.x;
+      loads[3 * index + 1] = 1;
+      loads[3 * index + 2] = push.z;
+    }
+    return {
+      value: 0,
+      open: false,
+      x,
+      z,
+      held: 1,
+      excess: 0,
+      moment: ZERO,
+      force: ZERO,
+      loads,
+    };
+  });
+
+  const sides: ReturnType<typeof traceSupportRegion>["sides"] = [];
+  for (const { nx, nz, x, z, offset } of hull) {
+    const eNormal: Vector = {
+      x: nx,
+      y: -(nx * push.x + nz * push.z),
+      z: nz,
+    };
+    const proof: IRegionReach = {
+      value: offset,
+      open: false,
+      x,
+      z,
+      held: 1,
+      excess: 0,
+      moment: V.cross(eNormal, planeNormal),
+      force: V.scale(planeNormal, offset),
+      loads: null,
+    };
+    sides.push({ x: nx, z: nz, offset, proof });
+  }
+  return { sides, corners, open: [] };
+}
+
+function projectHull(
+  bearings: Arms,
+  push: Vector,
+  extent: number,
+  tolerance: number,
+): readonly IEdge[] | null {
   // Project each contact arm along `push` onto y = 0.
   const n: number = bearings.length;
   const pts: { readonly index: number; readonly x: number; readonly z: number }[] =
@@ -248,28 +323,7 @@ function tryCoplanarHullTrace(
   const hull = lower.concat(upper);
   if (hull.length < 3) return null;
 
-  const corners: IRegionReach[] = hull.map(({ index, x, z }) => {
-    let loads: Float64Array | null = null;
-    if (witnesses) {
-      loads = new Float64Array(3 * bearings.length);
-      loads[3 * index] = push.x;
-      loads[3 * index + 1] = 1;
-      loads[3 * index + 2] = push.z;
-    }
-    return {
-      value: 0,
-      open: false,
-      x,
-      z,
-      held: 1,
-      excess: 0,
-      moment: ZERO,
-      force: ZERO,
-      loads,
-    };
-  });
-
-  const sides: ReturnType<typeof traceSupportRegion>["sides"] = [];
+  const edges: IEdge[] = [];
   for (let i: number = 0; i < hull.length; ++i) {
     const a = hull[i]!;
     const b = hull[(i + 1) % hull.length]!;
@@ -284,23 +338,7 @@ function tryCoplanarHullTrace(
       const proj: number = nx * pts[j]!.x + nz * pts[j]!.z;
       if (proj > offset) offset = proj;
     }
-    const eNormal: Vector = {
-      x: nx,
-      y: -(nx * push.x + nz * push.z),
-      z: nz,
-    };
-    const proof: IRegionReach = {
-      value: offset,
-      open: false,
-      x: a.x,
-      z: a.z,
-      held: 1,
-      excess: 0,
-      moment: V.cross(eNormal, planeNormal),
-      force: V.scale(planeNormal, offset),
-      loads: null,
-    };
-    sides.push({ x: nx, z: nz, offset, proof });
+    edges.push({ ...a, nx, nz, offset });
   }
-  return { sides, corners, open: [] };
+  return edges;
 }

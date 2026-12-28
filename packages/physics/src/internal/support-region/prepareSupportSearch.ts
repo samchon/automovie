@@ -27,16 +27,17 @@ export function prepareSupportSearch(
     contacts.reduce((sum, { point }) => V.add(sum, point), ZERO),
     1 / Math.max(1, contacts.length),
   );
-  const bearings: readonly IBearing[] = contacts.map((contact) =>
-    prepareBearing(contact, middle),
-  );
+  const bearings = contacts.map(({ point, normal, pull }) => ({
+    arm: V.subtract(point, middle),
+    normal,
+    pull: pull < Infinity ? pull : 0,
+  }));
   // Contacts at one place have no extent of their own, and any length measures them.
   const extent: number = bearings.reduce((most, { arm }) => Math.max(most, V.length(arm)), 0) ||
     1;
-  /** Moment of a unit pull of each contact about the mean of all. */
-  const turns: readonly Vector[] = bearings.map(({ arm, normal }) =>
-    V.cross(arm, normal),
-  );
+  // The direct projection needs neither tangent frames nor moments of pulls.
+  let cones: readonly IBearing[] | undefined;
+  let turns: readonly Vector[] | undefined;
 
   /** Move a plane from the mean of the contacts to the world. */
   function limit({ moment, force }: ILoadOutcome): ISupportLimit {
@@ -63,17 +64,20 @@ export function prepareSupportSearch(
     // tell by the parts of it along x and z.
     const slant: number = V.length(push);
     const lift: number = twist / (weight * slant);
+    cones ??= contacts.map((contact, i) => prepareBearing(contact, middle, bearings[i]!.arm));
+    turns ??= bearings.map(({ arm, normal }) => V.cross(arm, normal));
+    const moments = turns;
     // A pull moves the friction cone, so the cone itself carries the pull as well.
     const pulled: Vector = bearings.reduce(
       (sum, { normal, pull }) => V.addScaled(sum, normal, pull / weight),
       ZERO,
     );
     const turned: Vector = bearings.reduce(
-      (sum, { pull }, i) => V.addScaled(sum, turns[i]!, pull / weight),
+      (sum, { pull }, i) => V.addScaled(sum, moments[i]!, pull / weight),
       ZERO,
     );
     const search: ReturnType<typeof prepareLoadSearch> = prepareLoadSearch(
-      bearings,
+      cones,
       push,
       Float64Array.of(
         push.x + pulled.x,
@@ -125,7 +129,7 @@ export function prepareSupportSearch(
 interface ISupportSearch {
   /** The mean of the contacts, from which places are counted. */
   readonly middle: Vector;
-  readonly bearings: readonly IBearing[];
+  readonly bearings: readonly Pick<IBearing, "normal" | "arm" | "pull">[];
 
   /** Farthest contact from the mean of all, metres. */
   readonly extent: number;
