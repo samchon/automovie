@@ -1,23 +1,45 @@
 import type {
+  AutoMovieModelMaterial,
   IAutoMovieCompilerQueryContext,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentFinish,
+  IAutoMovieEnvironmentMechanism,
+  IAutoMovieEnvironmentPassage,
+  IAutoMovieModel,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { detachModelData } from "../model-runtime/detachModelData";
+import { restExtent } from "../model-runtime/restExtent";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLayout } from "./environmentLayout";
 import { environmentMaterial } from "./environmentMaterial";
+import { environmentShape } from "./environmentShape";
+import { groundShape } from "./groundShape";
+import { isUprightFrame } from "./isUprightFrame";
+import { layPassage } from "./layPassage";
+import { prepareModelBoxes } from "./prepareModelBoxes";
 
 /**
  * Element-granularity incremental environment lowering supporting D14 (#8793) and
@@ -46,6 +68,7 @@ export namespace environmentElementResults {
     readonly frameKey: string;
     readonly parentAnchorPath: readonly [string, ...string[]] | null;
     readonly frame: IAutoMovieRigidTransform;
+    readonly failed: boolean;
     readonly localState: IEnvironmentState;
     readonly localFaults: readonly EnvironmentFault[];
     readonly worldPlacements: readonly IAutoMovieEnvironment.IPlacement[];
@@ -120,10 +143,18 @@ export namespace environmentElementResults {
       overlapCandidatesChecked: 0,
     };
 
-    const rootFrame: IAutoMovieRigidTransform = input.source.frame ?? environmentFrame();
+    const draftFaults: EnvironmentFault[] = [];
+    const rootFrame: IAutoMovieRigidTransform = unitFrame(
+      input.source.frame ?? environmentFrame(),
+      ["frame", "rotation"],
+      (fault) => { draftFaults.push(fault); },
+    );
+    const layerFrame: IAutoMovieRigidTransform | undefined = isUprightFrame(rootFrame)
+      ? undefined
+      : rootFrame;
     const rootWorld = prepareCompose(rootFrame);
 
-    // 1. Child space layouts: reuse local room/wall/route layout when only the child's root frame moved!
+    // 1. Child space layouts: reuse local room/wall/route layout when only the child's root frame moved.
     const nextChildren = new Map<string, ICachedChild>();
     const childAnchorMap = new Map<string, IAutoMovieRigidTransform>();
     const orderedChildFaults: EnvironmentFault[] = [];
@@ -137,6 +168,8 @@ export namespace environmentElementResults {
       const contentKey: string = digest({
         source: stripFrame(layoutSpec.input.source),
         scope: layoutSpec.input.scope,
+        models: serializeModelTree(layoutSpec.input.models),
+        unavailable: layoutSpec.input.unavailable ?? null,
       });
 
       const prevChild = previous?.children.get(pathKey);
@@ -146,7 +179,7 @@ export namespace environmentElementResults {
         if (prevChild.frameKey === frameKey) {
           cached = prevChild;
         } else {
-          // Pure move of a used child house/space: 1 frame evaluated, 0 rooms/walls/routes re-lowered!
+          // Pure move of a used child house/space: 1 frame evaluated, 0 rooms/walls/routes re-lowered.
           ++counts.framesEvaluated;
           cached = projectChildToWorld(
             pathKey,
@@ -162,7 +195,7 @@ export namespace environmentElementResults {
         ++counts.framesEvaluated;
         ++counts.childSpacesLowered;
         const localFaults: EnvironmentFault[] = [];
-        // Lower the child once in its own local origin frame so future moves reuse every room/wall/route!
+        // Lower the child once in its own local origin frame so future moves reuse every room/wall/route.
         const localState: IEnvironmentState = environmentLayout(
           {
             ...layoutSpec.input,
@@ -207,17 +240,14 @@ export namespace environmentElementResults {
       orderedChildFaults.push(...cached.localFaults);
     }
 
-    // 2. Top-level entries: resolve frames in dependency order and lower ONLY entries whose
-    // structural key changed, keeping finish-only edits off collision/support/route paths.
+    // 2. Top-level entries: mirror production environmentLayout two-phase resolution
+    // (draft anchor/dependency resolution first, then declaration-ordered lowering/faults).
     const entryById = new Map<string, IEnvironmentInput["source"]["entries"][number]>();
     const declarationOrder: string[] = [];
-    const duplicateFaults = new Map<string, EnvironmentFault[]>();
 
     for (const entry of input.source.entries) {
       if (!entry.id.trim() || entryById.has(entry.id)) {
-        const list = duplicateFaults.get(entry.id) ?? [];
-        list.push(new EnvironmentFault(["entries", entry.id], "Missing or duplicate entry id"));
-        duplicateFaults.set(entry.id, list);
+        draftFaults.push(new EnvironmentFault(["entries", entry.id], "Missing or duplicate entry id"));
         continue;
       }
       entryById.set(entry.id, entry);
@@ -226,29 +256,53 @@ export namespace environmentElementResults {
 
     const nextElements = new Map<string, ICachedElement>();
     const resolvedAnchors = new Map<string, IAutoMovieRigidTransform>(childAnchorMap);
+    const anchorNamesByEntry = new Map<string, string[]>();
+    const resolvedFixtures: IPathTree<string, IAutoMovieEnvironmentMechanism> = { next: new Map() };
+    const resolvedLandings = new Map<string, string>();
     const failedOrigins = new Map<string, EnvironmentFault>();
-    const entryFaults = new Map<string, EnvironmentFault[]>();
+    const emitFaultsByEntry = new Map<string, readonly EnvironmentFault[]>();
     const pending = new Set<string>();
+    const drafted = new Set<string>();
 
-    function recordFault(id: string, fault: EnvironmentFault): void {
-      let list = entryFaults.get(id);
-      if (!list) entryFaults.set(id, list = []);
-      list.push(fault);
-      if (!failedOrigins.has(id)) failedOrigins.set(id, fault);
+    function reportDraft(fault: EnvironmentFault): void {
+      if (!fault.told) draftFaults.push(fault);
     }
 
-    function resolveAnchor(path: readonly [string, ...string[]], requester: string): IAutoMovieRigidTransform {
+    function attemptDraft<Value>(
+      segments: readonly (string | number)[],
+      operation: () => Value,
+    ): Value | undefined {
+      try {
+        return operation();
+      } catch (error) {
+        for (const fault of environmentFaults(error, segments)) reportDraft(fault);
+        return undefined;
+      }
+    }
+
+    function requiredDraft<Value>(
+      segments: readonly (string | number)[],
+      operation: () => Value,
+    ): Value {
+      try {
+        return operation();
+      } catch (error) {
+        throw new AggregateError(environmentFaults(error, segments));
+      }
+    }
+
+    function resolveAnchor(path: readonly [string, ...string[]]): IAutoMovieRigidTransform {
       const key: string = JSON.stringify(path);
       const known = resolvedAnchors.get(key);
       if (known) return known;
       const targetId: string = path[0];
       if (pending.has(targetId)) {
         throw new EnvironmentFault(
-          ["entries", requester, "place", "on"],
+          [],
           `Entries wait for each other: ${[...pending, targetId].join(" -> ")}`,
         );
       }
-      if (entryById.has(targetId) && !nextElements.has(targetId) && !failedOrigins.has(targetId)) {
+      if (entryById.has(targetId) && !drafted.has(targetId)) {
         resolveEntry(targetId);
       }
       const after = resolvedAnchors.get(key);
@@ -256,7 +310,7 @@ export namespace environmentElementResults {
       const origin = failedOrigins.get(targetId);
       if (origin) {
         throw new EnvironmentFault(
-          ["entries", requester, "place", "on"],
+          [],
           `Entry ${targetId} is left out`,
           undefined,
           undefined,
@@ -264,85 +318,210 @@ export namespace environmentElementResults {
           origin,
         );
       }
+      const alternatives = anchorNamesByEntry.get(targetId);
       throw new EnvironmentFault(
-        ["entries", requester, "place", "on"],
+        [],
         `Unknown anchor ${key}`,
+        alternatives ? { kind: "alternatives", values: alternatives } : undefined,
       );
     }
 
+    function publishElementAnchors(
+      id: string,
+      anchors: readonly IAutoMovieEnvironmentAnchor[],
+      spacesList: readonly IAutoMovieEnvironment.ISpace[],
+      portalsList: IEnvironmentState["portals"],
+    ): void {
+      let names = anchorNamesByEntry.get(id);
+      if (!names) anchorNamesByEntry.set(id, names = []);
+      for (const a of anchors) {
+        resolvedAnchors.set(JSON.stringify(a.path), a.frame);
+        names.push(a.path.join("/"));
+      }
+      for (const sp of spacesList) {
+        resolvedLandings.set(qualifyId(input.source.id, sp.path), sp.id);
+      }
+      for (const portal of portalsList) {
+        resolvedLandings.set(portal.id, portal.spaceId);
+      }
+      if (spacesList.length === 1) {
+        const onlySpace: string = spacesList[0]!.id;
+        for (const a of anchors) {
+          const qualified: string = qualifyId(input.source.id, a.path);
+          if (!resolvedLandings.has(qualified)) resolvedLandings.set(qualified, onlySpace);
+        }
+      }
+    }
+
+    function mergeFixtures(
+      source: IPathTree<string, IAutoMovieEnvironmentMechanism>,
+      prefix: readonly string[],
+    ): void {
+      if (source.value) pathNode(resolvedFixtures, prefix).value = source.value;
+      for (const [k, child] of source.next) mergeFixtures(child, [...prefix, k]);
+    }
+
     function resolveEntry(id: string): void {
-      if (nextElements.has(id) || failedOrigins.has(id)) return;
+      if (drafted.has(id)) return;
       const entry = entryById.get(id);
       if (!entry) return;
       pending.add(id);
+      anchorNamesByEntry.set(id, []);
       try {
         if (entry.type === "connect") {
-          const startFrame = resolveAnchor(entry.content.from, id);
-          const endFrame = resolveAnchor(entry.content.to, id);
-          const structuralKey = digest({
+          const at: readonly (string | number)[] = ["entries", id];
+          const body = entry.content;
+          const startFrame = requiredDraft([...at, "content", "from"], () => resolveAnchor(body.from));
+          const endFrame = requiredDraft([...at, "content", "to"], () => resolveAnchor(body.to));
+          const stops: (IAutoMovieVector3 | undefined)[] = (body.over ?? []).map((stop, i) =>
+            attemptDraft([...at, "content", "over", i], () => resolveAnchor(stop.at).position),
+          );
+          const nextPoint =
+            stops.find(
+              (place) => place && (place.x !== startFrame.position.x || place.z !== startFrame.position.z),
+            ) ?? endFrame.position;
+          const angle: number = atan2Binary64(
+            nextPoint.x - startFrame.position.x,
+            nextPoint.z - startFrame.position.z,
+          );
+          const ownFrame: IAutoMovieRigidTransform = environmentFrame(
+            startFrame.position,
+            (angle * 180) / Math.PI,
+          );
+          const ownAnchors: readonly IAutoMovieEnvironmentAnchor[] = [
+            { path: [id], frame: ownFrame },
+            { path: [id, "from"], frame: startFrame },
+            { path: [id, "to"], frame: endFrame },
+          ];
+          publishElementAnchors(id, ownAnchors, [], []);
+
+          const fromFixture = pathValue(resolvedFixtures, body.from) ?? null;
+          const toFixture = pathValue(resolvedFixtures, body.to) ?? null;
+          const fromClear = fromFixture?.stops === null
+            ? [
+                resolvedAnchors.get(JSON.stringify([...body.from, "clear", "left"])) ?? null,
+                resolvedAnchors.get(JSON.stringify([...body.from, "clear", "right"])) ?? null,
+                resolvedAnchors.get(JSON.stringify([...body.from, "clear", "head"])) ?? null,
+              ]
+            : null;
+          const toClear = toFixture?.stops === null
+            ? [
+                resolvedAnchors.get(JSON.stringify([...body.to, "clear", "left"])) ?? null,
+                resolvedAnchors.get(JSON.stringify([...body.to, "clear", "right"])) ?? null,
+                resolvedAnchors.get(JSON.stringify([...body.to, "clear", "head"])) ?? null,
+              ]
+            : null;
+          const fromLanding = resolvedLandings.get(qualifyId(input.source.id, body.from)) ?? null;
+          const toLanding = resolvedLandings.get(qualifyId(input.source.id, body.to)) ?? null;
+
+          const structuralKey: string = digest({
             type: "connect",
+            id,
+            layerFrame: layerFrame ?? null,
             from: startFrame,
             to: endFrame,
-            content: stripFinish(entry.content),
+            stops: stops.map((s) => s ?? null),
+            fromFixture,
+            toFixture,
+            fromClear,
+            toClear,
+            fromLanding,
+            toLanding,
+            content: stripVisualFinish(body),
           });
-          const appearanceKey = digest(extractFinish(entry.content));
-          const frameKey = digest({ startFrame, endFrame });
+          const appearanceKey: string = digest(extractVisualFinish(body));
+          const frameKey: string = digest({
+            ownFrame,
+            startFrame,
+            endFrame,
+            stops: stops.map((s) => s ?? null),
+          });
+
           const prev = previous?.elements.get(id);
-          if (prev && prev.structuralKey === structuralKey && prev.frameKey === frameKey) {
+          if (
+            prev &&
+            !prev.failed &&
+            prev.structuralKey === structuralKey &&
+            prev.frameKey === frameKey
+          ) {
             const cached = prev.appearanceKey === appearanceKey
               ? prev
-              : updateAppearanceOnly(prev, appearanceKey, extractFinish(entry.content), counts);
+              : updateAppearanceOnly(prev, appearanceKey, extractFinish(body), counts);
             nextElements.set(id, cached);
-            for (const a of cached.worldAnchors) resolvedAnchors.set(JSON.stringify(a.path), a.frame);
+            emitFaultsByEntry.set(id, cached.localFaults);
             return;
           }
-          // Lower this single connect entry.
+
+          // Lower this single connect entry directly with production layPassage (no synthetic stand-ins).
           ++counts.framesEvaluated;
           ++counts.elementsLowered;
-          const faults: EnvironmentFault[] = [];
-          const synthetic = buildSyntheticConnectState(input, entry, startFrame, endFrame, digest, faults);
-          counts.collisionsEvaluated += synthetic.collisions.length;
-          counts.supportsEvaluated += synthetic.patches.length;
-          counts.routesEvaluated += synthetic.links.length;
-          counts.appearancesEvaluated += synthetic.drawings.length;
+          const localFaults: EnvironmentFault[] = [];
+          const lowered: IEnvironmentState = lowerConnectEntry(
+            input,
+            id,
+            detachModelData<IAutoMovieEnvironmentPassage>(body),
+            ownAnchors,
+            stops,
+            resolvedAnchors,
+            resolvedFixtures,
+            resolvedLandings,
+            layerFrame,
+            digest,
+            localFaults,
+          );
+          counts.collisionsEvaluated += lowered.collisions.length;
+          counts.supportsEvaluated += lowered.patches.length;
+          counts.routesEvaluated += lowered.links.length;
+          counts.appearancesEvaluated += lowered.drawings.length;
+
           const cached = buildElementRecord(
             id,
             structuralKey,
             appearanceKey,
             frameKey,
             null,
-            startFrame,
-            synthetic,
-            faults,
+            ownFrame,
+            false,
+            lowered,
+            localFaults,
           );
           nextElements.set(id, cached);
-          for (const a of cached.worldAnchors) resolvedAnchors.set(JSON.stringify(a.path), a.frame);
-          for (const f of faults) recordFault(id, f);
+          emitFaultsByEntry.set(id, localFaults);
           return;
         }
 
         // Placed entry (`type: "place"`).
+        const at: readonly (string | number)[] = ["entries", id];
         const placeReq = entry.place;
         const parentAnchorPath = placeReq?.on ?? null;
+        // Mirror environmentLayout.ts:447-450: if `place.on` fails, report it and fall back to rootFrame
+        // so the entry still stands from the origin of the site.
         const parentFrame: IAutoMovieRigidTransform = parentAnchorPath
-          ? resolveAnchor(parentAnchorPath, id)
+          ? (attemptDraft([...at, "place", "on"], () => resolveAnchor(parentAnchorPath)) ?? rootFrame)
           : rootFrame;
-        const offset: IAutoMovieRigidTransform = {
-          position: placeReq?.offset ?? environmentFrame().position,
-          rotation: placeReq?.turn ?? environmentFrame().rotation,
-        };
+        const offset: IAutoMovieRigidTransform = unitFrame(
+          {
+            position: placeReq?.offset ?? environmentFrame().position,
+            rotation: placeReq?.turn ?? environmentFrame().rotation,
+          },
+          [...at, "place", "turn"],
+          reportDraft,
+        );
         const worldFrame: IAutoMovieRigidTransform = prepareCompose(parentFrame)(offset);
-        const frameKey: string = digest({ worldFrame, by: placeReq?.by ?? null });
+        const frameKey: string = digest({ worldFrame });
         const structuralKey: string = digest({
           id,
           seed: input.source.seed ?? null,
-          content: stripFinish(entry.content),
+          by: placeReq?.by ?? null,
+          models: serializeModelTree(input.models.next.get(id)),
+          unavailable: input.unavailable?.includes(id) ?? false,
+          content: stripVisualFinish(entry.content),
         });
-        const appearanceKey: string = digest(extractFinish(entry.content));
+        const appearanceKey: string = digest(extractVisualFinish(entry.content));
 
         const prev = previous?.elements.get(id);
 
-        // Case A: Exact cache hit (neither frame, geometry, nor finish changed).
+        // Case A: Exact cache hit (neither frame, geometry, models, `by`, nor finish changed).
         if (
           prev &&
           prev.structuralKey === structuralKey &&
@@ -350,26 +529,34 @@ export namespace environmentElementResults {
           prev.appearanceKey === appearanceKey
         ) {
           nextElements.set(id, prev);
-          for (const a of prev.worldAnchors) resolvedAnchors.set(JSON.stringify(a.path), a.frame);
-          for (const f of prev.localFaults) recordFault(id, f);
+          if (prev.failed) {
+            for (const f of prev.localFaults) reportDraft(f);
+            if (prev.localFaults[0]) failedOrigins.set(id, prev.localFaults[0]);
+          } else {
+            publishElementAnchors(id, prev.worldAnchors, prev.worldSpaces, prev.worldPortals);
+            mergeFixtures(prev.localState.fixtures, []);
+            emitFaultsByEntry.set(id, prev.localFaults);
+          }
           return;
         }
 
-        // Case B: Finish-only edit (frame and geometry unchanged -> 0 collision/support/route work!).
-        if (prev && prev.structuralKey === structuralKey && prev.frameKey === frameKey) {
+        // Case B: Visual finish-only edit (frame, geometry, models, `by`, physical material unchanged -> 0 collision/support/route work).
+        if (prev && !prev.failed && prev.structuralKey === structuralKey && prev.frameKey === frameKey) {
           const updated = updateAppearanceOnly(prev, appearanceKey, extractFinish(entry.content), counts);
           nextElements.set(id, updated);
-          for (const a of updated.worldAnchors) resolvedAnchors.set(JSON.stringify(a.path), a.frame);
-          for (const f of updated.localFaults) recordFault(id, f);
+          publishElementAnchors(id, updated.worldAnchors, updated.worldSpaces, updated.worldPortals);
+          mergeFixtures(updated.localState.fixtures, []);
+          emitFaultsByEntry.set(id, updated.localFaults);
           return;
         }
 
-        // Case C: Pure rigid move (same geometry & finish, only frame moved -> 1 frame evaluated, 0 local geometry re-lowering!).
+        // Case C: Pure rigid move (same structuralKey including `by` & models, same visual finish -> 1 frame evaluated, 0 local geometry re-lowering).
         if (
           prev &&
+          !prev.failed &&
           prev.structuralKey === structuralKey &&
           prev.appearanceKey === appearanceKey &&
-          !placeReq?.by
+          canProjectStateRigidly(prev.localState, worldFrame)
         ) {
           ++counts.framesEvaluated;
           const moved = projectElementToWorld(
@@ -383,12 +570,13 @@ export namespace environmentElementResults {
             prev.localFaults,
           );
           nextElements.set(id, moved);
-          for (const a of moved.worldAnchors) resolvedAnchors.set(JSON.stringify(a.path), a.frame);
-          for (const f of moved.localFaults) recordFault(id, f);
+          publishElementAnchors(id, moved.worldAnchors, moved.worldSpaces, moved.worldPortals);
+          mergeFixtures(moved.localState.fixtures, []);
+          emitFaultsByEntry.set(id, moved.localFaults);
           return;
         }
 
-        // Case D: New or structurally changed element -> lower ONLY this 1 element!
+        // Case D: New or structurally changed element -> lower ONLY this 1 element.
         ++counts.framesEvaluated;
         ++counts.elementsLowered;
         const localFaults: EnvironmentFault[] = [];
@@ -412,6 +600,7 @@ export namespace environmentElementResults {
           digest,
           (fault) => { localFaults.push(fault); },
         );
+        const failed: boolean = localState.anchors.length === 0 && localFaults.length > 0;
         counts.collisionsEvaluated += localState.collisions.length;
         counts.supportsEvaluated += localState.patches.length;
         counts.routesEvaluated += localState.links.length;
@@ -426,16 +615,23 @@ export namespace environmentElementResults {
           worldFrame,
           localState,
           localFaults,
+          failed,
         );
         nextElements.set(id, cached);
-        for (const a of cached.worldAnchors) resolvedAnchors.set(JSON.stringify(a.path), a.frame);
-        for (const f of localFaults) recordFault(id, f);
+        if (failed) {
+          for (const f of localFaults) reportDraft(f);
+          if (localFaults[0]) failedOrigins.set(id, localFaults[0]);
+        } else {
+          publishElementAnchors(id, cached.worldAnchors, cached.worldSpaces, cached.worldPortals);
+          mergeFixtures(localState.fixtures, []);
+          emitFaultsByEntry.set(id, localFaults);
+        }
       } catch (error) {
-        const fault = error instanceof EnvironmentFault
-          ? error
-          : new EnvironmentFault(["entries", id], error instanceof Error ? error.message : String(error));
-        recordFault(id, fault);
+        const faults = environmentFaults(error, ["entries", id, "content"]);
+        if (faults[0]) failedOrigins.set(id, faults[0]);
+        for (const fault of faults) reportDraft(fault);
       } finally {
+        drafted.add(id);
         pending.delete(id);
       }
     }
@@ -444,7 +640,7 @@ export namespace environmentElementResults {
       resolveEntry(id);
     }
 
-    // 3. Assemble final deterministic outputs in exact declaration order.
+    // 3. Assemble final deterministic outputs in exact declaration order and two-phase fault order.
     const placements: IAutoMovieEnvironment.IPlacement[] = [];
     const spaces: IAutoMovieEnvironment.ISpace[] = [];
     const anchors: IAutoMovieEnvironmentAnchor[] = [];
@@ -453,13 +649,11 @@ export namespace environmentElementResults {
     const patches: IEnvironmentState["patches"][number][] = [];
     const portals: IEnvironmentState["portals"][number][] = [];
     const links: IEnvironmentState["links"][number][] = [];
-    const faults: EnvironmentFault[] = [...orderedChildFaults];
+    const faults: EnvironmentFault[] = [...orderedChildFaults, ...draftFaults];
 
     for (const id of declarationOrder) {
-      const dups = duplicateFaults.get(id);
-      if (dups) faults.push(...dups);
       const el = nextElements.get(id);
-      if (el) {
+      if (el && !el.failed) {
         placements.push(...el.worldPlacements);
         spaces.push(...el.worldSpaces);
         anchors.push(...el.worldAnchors);
@@ -469,8 +663,8 @@ export namespace environmentElementResults {
         portals.push(...el.worldPortals);
         links.push(...el.worldLinks);
       }
-      const errs = entryFaults.get(id);
-      if (errs) faults.push(...errs);
+      const emitFaults = emitFaultsByEntry.get(id);
+      if (emitFaults) faults.push(...emitFaults);
     }
     for (const child of nextChildren.values()) {
       placements.push(...child.worldPlacements);
@@ -483,7 +677,7 @@ export namespace environmentElementResults {
       links.push(...child.worldLinks);
     }
 
-    // 4. Spatial overlap index: only reads neighbours whose AABBs overlap!
+    // 4. Spatial overlap index: only reads neighbours whose AABBs overlap.
     const boundedPlacements = placements
       .filter((p): p is IAutoMovieEnvironment.IPlacement & { readonly bounds: IAutoMovieWorldBounds } => p.bounds !== null);
     const byId = new Map(boundedPlacements.map((p) => [p.id, p]));
@@ -524,12 +718,34 @@ function stripFrame(
   return rest;
 }
 
-function stripFinish(content: IEnvironmentInput["source"]["entries"][number]["content"]): unknown {
+/**
+ * Strip ONLY visual-only finish fields (`color`, `metallic`, `roughness`) while
+ * keeping physical `finish.material` inside the structural key so collision/patch
+ * surface materials stay exact.
+ */
+function stripVisualFinish(
+  content: IEnvironmentInput["source"]["entries"][number]["content"],
+): unknown {
   if ("finish" in content) {
-    const { finish: _, ...rest } = content;
-    return rest;
+    const { finish, ...rest } = content;
+    return { ...rest, finishMaterial: finish.material ?? null };
   }
   return content;
+}
+
+function extractVisualFinish(
+  content: IEnvironmentInput["source"]["entries"][number]["content"],
+): {
+  readonly color: string;
+  readonly metallic: number | null;
+  readonly roughness: number | null;
+} | null {
+  if (!("finish" in content)) return null;
+  return {
+    color: content.finish.color,
+    metallic: content.finish.metallic ?? null,
+    roughness: content.finish.roughness ?? null,
+  };
 }
 
 function extractFinish(
@@ -538,8 +754,54 @@ function extractFinish(
   return "finish" in content ? content.finish : null;
 }
 
+/** Deterministically serialize a model path-tree slice so edits to resolved resources invalidate only affected elements. */
+function serializeModelTree(
+  tree: IPathTree<string, IEnvironmentInput.IModel> | undefined,
+): unknown {
+  if (!tree) return null;
+  const entries = [...tree.next.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, child]) => [key, serializeModelTree(child)] as const);
+  return {
+    value: tree.value ? serializeModelResource(tree.value) : null,
+    next: entries,
+  };
+}
+
+function serializeModelResource(model: IEnvironmentInput.IModel): unknown {
+  const poses = model.poses
+    ? [...model.poses.entries()]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([k, v]) => [k, serializeModelResource(v)] as const)
+    : null;
+  return {
+    publication: model.publication,
+    scene: model.scene,
+    fixed: model.fixed,
+    joints: model.joints,
+    laws: model.laws,
+    solids: model.solids,
+    state: model.state ?? null,
+    poses,
+  };
+}
+
+function recolorDrawings(
+  drawings: IEnvironmentState["drawings"],
+  finish: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentFinish>,
+): IEnvironmentState["drawings"] {
+  return drawings.map((draw) => ({
+    ...draw,
+    model: {
+      ...draw.model,
+      materials: draw.model.materials.map((mat) => environmentMaterial(mat.id, finish)),
+    },
+  }));
+}
+
 function updateAppearanceOnly<T extends {
   readonly appearanceKey: string;
+  readonly localState: IEnvironmentState;
   readonly worldDrawings: IEnvironmentState["drawings"];
 }>(
   prev: T,
@@ -549,14 +811,33 @@ function updateAppearanceOnly<T extends {
 ): T {
   ++counts.appearancesEvaluated;
   if (!finish) return { ...prev, appearanceKey };
-  const worldDrawings = prev.worldDrawings.map((draw) => ({
-    ...draw,
-    model: {
-      ...draw.model,
-      materials: draw.model.materials.map((mat) => environmentMaterial(mat.id, finish)),
+  // Update BOTH worldDrawings AND localState.drawings so subsequent rigid moves project the new finish!
+  const localDrawings = recolorDrawings(prev.localState.drawings, finish);
+  const worldDrawings = recolorDrawings(prev.worldDrawings, finish);
+  return {
+    ...prev,
+    appearanceKey,
+    localState: {
+      ...prev.localState,
+      drawings: localDrawings,
     },
-  }));
-  return { ...prev, appearanceKey, worldDrawings };
+    worldDrawings,
+  };
+}
+
+function canProjectStateRigidly(
+  localState: IEnvironmentState,
+  worldFrame: IAutoMovieRigidTransform,
+): boolean {
+  if (localState.patches.length === 0) return true;
+  // Non-upright rotations or non-constant height rules with non-zero vertical translation are re-lowered.
+  if (!isUprightFrame(worldFrame)) return false;
+  if (worldFrame.position.y !== 0) {
+    for (const patch of localState.patches) {
+      if (patch.rule.kind !== "constant") return false;
+    }
+  }
+  return true;
 }
 
 function projectElementToWorld(
@@ -568,6 +849,7 @@ function projectElementToWorld(
   worldFrame: IAutoMovieRigidTransform,
   localState: IEnvironmentState,
   localFaults: readonly EnvironmentFault[],
+  failed: boolean = false,
 ) {
   const projected = projectStateToWorld(localState, worldFrame, []);
   const firstBounds = projected.worldPlacements[0]?.bounds ?? null;
@@ -578,6 +860,7 @@ function projectElementToWorld(
     frameKey,
     parentAnchorPath,
     frame: worldFrame,
+    failed,
     localState,
     localFaults,
     ...projected,
@@ -636,8 +919,13 @@ function projectStateToWorld(
     frame: compose(c.frame),
     bounds: transformWorldBounds(c.bounds, worldFrame),
   }));
+  const dy: number = worldFrame.position.y;
   const worldPatches = localState.patches.map((patch) => ({
     ...patch,
+    rule:
+      dy !== 0 && patch.rule.kind === "constant"
+        ? { ...patch.rule, value: patch.rule.value + dy }
+        : patch.rule,
     support: {
       ...patch.support,
       boundary: patch.support.boundary.map(mapPoint),
@@ -656,7 +944,11 @@ function projectStateToWorld(
         mapPoint(section.points[0]),
         mapPoint(section.points[1]),
         ...section.points.slice(2).map(mapPoint),
-      ] as readonly [IAutoMovieEnvironmentAnchor["frame"]["position"], IAutoMovieEnvironmentAnchor["frame"]["position"], ...IAutoMovieEnvironmentAnchor["frame"]["position"][]],
+      ] as readonly [
+        IAutoMovieEnvironmentAnchor["frame"]["position"],
+        IAutoMovieEnvironmentAnchor["frame"]["position"],
+        ...IAutoMovieEnvironmentAnchor["frame"]["position"][],
+      ],
     })),
   }));
 
@@ -679,6 +971,7 @@ function buildElementRecord(
   frameKey: string,
   parentAnchorPath: readonly [string, ...string[]] | null,
   frame: IAutoMovieRigidTransform,
+  failed: boolean,
   state: IEnvironmentState,
   faults: readonly EnvironmentFault[],
 ) {
@@ -689,6 +982,7 @@ function buildElementRecord(
     frameKey,
     parentAnchorPath,
     frame,
+    failed,
     localState: state,
     localFaults: faults,
     worldPlacements: state.layout.placements,
@@ -703,55 +997,199 @@ function buildElementRecord(
   };
 }
 
-function buildSyntheticConnectState(
+function qualifyId(sourceId: string, path: readonly string[]): string {
+  return [sourceId, ...path]
+    .map((s) => s.replaceAll("%", "%25").replaceAll("/", "%2F"))
+    .join("/");
+}
+
+function unitFrame(
+  frame: IAutoMovieRigidTransform,
+  segments: readonly (string | number)[],
+  report: (fault: EnvironmentFault) => void,
+): IAutoMovieRigidTransform {
+  const { x, y, z, w } = frame.rotation;
+  const length: number = hypotBinary64(x, y, z, w);
+  const off: number = Math.abs(length - 1);
+  if (off <= weldDistance(1)) return frame;
+  if (off > UNIT_TOLERANCE || !(length > 0) || length === Infinity) {
+    report(new EnvironmentFault(segments, "Turn is not a unit quaternion", undefined, undefined, length));
+  }
+  return {
+    position: frame.position,
+    rotation: length > 0 && length < Infinity
+      ? { x: x / length, y: y / length, z: z / length, w: w / length }
+      : environmentFrame().rotation,
+  };
+}
+
+/**
+ * Lower a single `connect` entry directly through production `layPassage` using the
+ * already-resolved world anchors, fixtures and landings — zero synthetic stubs.
+ */
+function lowerConnectEntry(
   input: IEnvironmentInput,
-  entry: Extract<IEnvironmentInput["source"]["entries"][number], { readonly type: "connect" }>,
-  startFrame: IAutoMovieRigidTransform,
-  endFrame: IAutoMovieRigidTransform,
+  id: string,
+  body: IAutoMovieEnvironmentPassage,
+  ownAnchors: readonly IAutoMovieEnvironmentAnchor[],
+  stops: readonly (IAutoMovieVector3 | undefined)[],
+  resolvedAnchors: ReadonlyMap<string, IAutoMovieRigidTransform>,
+  resolvedFixtures: IPathTree<string, IAutoMovieEnvironmentMechanism>,
+  resolvedLandings: ReadonlyMap<string, string>,
+  layerFrame: IAutoMovieRigidTransform | undefined,
   digest: (value: unknown) => string,
   faults: EnvironmentFault[],
 ): IEnvironmentState {
-  // Lower the single connect entry using synthetic anchor stubs for its two endpoints.
-  const fromId = entry.content.from[0];
-  const toId = entry.content.to[0];
-  const stubs: IEnvironmentInput["source"]["entries"][number][] = [
-    {
-      type: "place",
-      id: fromId,
-      place: { offset: startFrame.position, turn: startFrame.rotation },
-      content: { type: "mass", height: 0.01, finish: { color: "#000000" }, outline: { type: "rectangle", x: 0, z: 0, width: 0.01, depth: 0.01 } },
-    },
-    ...(toId !== fromId
-      ? [{
-          type: "place" as const,
-          id: toId,
-          place: { offset: endFrame.position, turn: endFrame.rotation },
-          content: { type: "mass" as const, height: 0.01, finish: { color: "#000000" }, outline: { type: "rectangle" as const, x: 0, z: 0, width: 0.01, depth: 0.01 } },
-        }]
-      : []),
-    entry,
-  ];
-  const full = environmentLayout(
-    {
-      scope: input.scope,
-      models: input.models,
-      source: { type: "environment", id: input.source.id, entries: stubs },
-    },
-    digest,
-    (f) => { faults.push(f); },
-  );
-  return {
-    ...full,
-    layout: {
-      ...full.layout,
-      placements: full.layout.placements.filter((p) => p.entryId === entry.id),
-      spaces: full.layout.spaces.filter((s) => s.path[0] === entry.id),
-    },
-    anchors: full.anchors.filter((a) => a.path[0] === entry.id),
-    collisions: full.collisions.filter((c) => c.entryId === entry.id),
-    drawings: full.drawings.filter((d) => d.placement.includes(`/${entry.id}`)),
-    patches: full.patches.filter((p) => p.support.entryId.includes(`/${entry.id}`)),
+  type Frame = IAutoMovieRigidTransform;
+  type Path = IAutoMovieEnvironmentAnchor["path"];
+  const placements: IAutoMovieEnvironment.IPlacement[] = [];
+  const spaces: IAutoMovieEnvironment.ISpace[] = [];
+  const spaceIds = new Set<string>();
+  const state: IEnvironmentState = {
+    layout: { id: input.source.id, scope: input.scope, placements, spaces, key: "" },
+    anchors: [...ownAnchors],
+    patches: [],
+    grounds: [],
+    collisions: [],
+    worldKey: "",
+    lights: [],
+    sets: [],
+    drawings: [],
+    terrain: [],
+    instances: [],
+    instanceModels: [],
+    props: [],
+    fixtures: resolvedFixtures,
+    hosts: { next: new Map() },
+    tracks: { next: new Map() },
+    portals: [],
+    links: [],
+    layers: [],
+    rooms: [],
+    mounts: [],
+    sweeps: { leaves: [], obstacles: [] },
+    mechanism: { joints: [], laws: [], slides: [], ways: [] },
   };
+  const boxes = prepareModelBoxes();
+  const report = (fault: EnvironmentFault): void => {
+    if (!fault.told) faults.push(fault);
+  };
+  const attempt = <Value>(segments: readonly (string | number)[], operation: () => Value): Value | undefined => {
+    try {
+      return operation();
+    } catch (error) {
+      for (const fault of environmentFaults(error, segments)) report(fault);
+      return undefined;
+    }
+  };
+  const qualify = (path: Path): string => qualifyId(input.source.id, path);
+  const address = (path: Path): string => [input.source.id, ...path].join("/");
+  const anchor = (path: Path): Frame => {
+    const found = resolvedAnchors.get(JSON.stringify(path));
+    if (!found) throw new EnvironmentFault([], `Unknown anchor ${JSON.stringify(path)}`);
+    return found;
+  };
+  const space = (
+    spaceId: string,
+    path: Path,
+    patches: IEnvironmentState.IPatch[],
+    frame?: Frame | null,
+  ): void => {
+    const at = ["entries", path[0], "content"];
+    if (spaceIds.has(spaceId)) throw new EnvironmentFault(at, `Duplicate space ${spaceId}`);
+    const surfaces = new Set<string>();
+    const kept = patches.filter(
+      ({ support: { surfaceId } }) => surfaces.size < surfaces.add(surfaceId).size,
+    );
+    if (kept.length < patches.length) {
+      report(new EnvironmentFault(at, `Duplicate surface in ${spaceId}`));
+    }
+    spaceIds.add(spaceId);
+    const ownFrame: Frame | undefined = frame === null
+      ? undefined
+      : frame && !isUprightFrame(frame)
+        ? frame
+        : layerFrame;
+    spaces.push({
+      id: spaceId,
+      path,
+      surfaces: [...surfaces],
+      ...(ownFrame ? { frame: ownFrame } : {}),
+    });
+    state.patches.push(...kept);
+    for (const patch of kept) state.collisions.push(groundShape(patch, digest));
+  };
+  const built = (
+    path: Path,
+    frame: Frame,
+    scene: IAutoMovieModel,
+    shapes: readonly IAutoMoviePhysicalShape[],
+    material?: AutoMovieModelMaterial,
+    extent = restExtent(scene.parts),
+  ): void => {
+    const qualifiedId: string = qualify(path);
+    const bounds: IAutoMovieWorldBounds = placedExtent(
+      extent,
+      of(frame.position, frame.rotation),
+    );
+    placements.push({
+      id: qualifiedId,
+      entryId: path[0],
+      path,
+      iterations: [],
+      frame,
+      model: null,
+      bounds,
+      anchored: true,
+      anchoredParts: scene.parts.map((part) => part.id),
+    });
+    for (const shape of shapes) {
+      const solid = environmentShape(
+        qualifiedId,
+        shape.id,
+        0,
+        frame,
+        shape,
+        true,
+        material ?? null,
+      );
+      state.collisions.push(solid);
+      state.sweeps.obstacles.push({
+        node: qualifiedId,
+        bounds: solid.bounds,
+        box: shape.kind === "box" ? { ...shape, transform: solid.frame } : null,
+      });
+    }
+    state.drawings.push({ placement: qualifiedId, model: scene });
+  };
+  const builder: IEnvironmentBuilder = {
+    ...boxes,
+    state,
+    ...(layerFrame ? { layerFrame } : {}),
+    seed: input.source.seed,
+    unit: (frame, segments) => unitFrame(frame, segments, report),
+    record: (placement) => { placements.push(placement); },
+    qualify,
+    address,
+    anchor,
+    publish: () => {},
+    lookup: () => {
+      throw new EnvironmentFault(["entries", id, "content"], "Connect entry does not look up models");
+    },
+    space,
+    built,
+    place: () => {},
+    sites: () => {},
+    modelSites: () => new Map(),
+    rooms: new Map(),
+    landings: new Map(resolvedLandings),
+    footprints: new Map(),
+    couplings: [],
+    report,
+    attempt,
+  };
+  attempt(["entries", id, "content"], () => layPassage(builder, id, body, stops));
+  return state;
 }
 
 function transformWorldBounds(
