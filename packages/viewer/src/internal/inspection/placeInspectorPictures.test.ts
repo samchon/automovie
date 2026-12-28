@@ -3,6 +3,7 @@ import type {
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderDraw,
   type AutoMovieRenderDrawFilm,
   AutoMovieRenderPass,
   type IAutoMovieRenderPass,
@@ -92,6 +93,7 @@ describe("placeInspectorPictures", (): void => {
       compositor?: null;
       placed?: () => void;
       placing?: () => Promise<void>;
+      preparePicture?: typeof AutoMovieRenderDraw.preparePicture;
     } = {},
   ): Promise<void> {
     await placeInspectorPictures<AutoMovieRenderDrawFilm.IRenderer>(pictures, {
@@ -159,6 +161,8 @@ describe("placeInspectorPictures", (): void => {
     let planCalls = 0;
     const shareReads: number[] = [];
     const entryLookups: number[] = [];
+    const scans: number[] = [];
+    const costs: number[] = [];
     for (const count of [8, 16]) {
       const cut = film(null);
       const crop = { left: 0, top: 0, right: 1, bottom: 1 };
@@ -180,6 +184,8 @@ describe("placeInspectorPictures", (): void => {
         });
         let reads = 0;
         let lookups = 0;
+        let someCalls = 0;
+        let layerVisits = 0;
         const trackedShares = new Proxy(rawShares, {
           get(target, prop, receiver) {
             if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
@@ -199,9 +205,34 @@ describe("placeInspectorPictures", (): void => {
             } };
           },
         };
-        await place(cut, steps, 1, pictures, { compositor: null });
+        const preparePicture: typeof AutoMovieRenderDraw.preparePicture = (name, scene, seconds) => {
+          const prepared = AutoMovieRenderDraw.preparePicture(name, scene, seconds);
+          const layers = prepared.plan.layers;
+          if (!layers) return prepared;
+          const observedLayers = new Proxy(layers, {
+            get(target, prop, receiver) {
+              if (prop === "some") {
+                return (
+                  predicate: (value: (typeof target)[number], index: number, array: readonly (typeof target)[number][]) => unknown,
+                  thisArg?: unknown,
+                ): boolean => {
+                  ++someCalls;
+                  return target.some((value, index, array): boolean => {
+                    ++layerVisits;
+                    return Boolean(predicate.call(thisArg, value, index, array));
+                  });
+                };
+              }
+              return Reflect.get(target, prop, receiver);
+            },
+          });
+          return { ...prepared, plan: { ...prepared.plan, layers: observedLayers } };
+        };
+        await place(cut, steps, 1, pictures, { compositor: null, preparePicture });
         shareReads.push(reads);
         entryLookups.push(lookups);
+        scans.push(someCalls);
+        costs.push(layerVisits);
         assert.deepEqual(pictures.map(({ picture }) => picture.alone),
           new Array(count).fill(mode === "opaque" ? null : "shot:a"));
         assert.ok(pictures.every(({ picture }) => picture.shown === pictures[0]!.picture.shown));
@@ -210,6 +241,9 @@ describe("placeInspectorPictures", (): void => {
       assert.deepEqual(cut.calls, Array.from({ length: 4 }, () => ({ name: "seek", shot: null, numbers: [1] })));
     }
     assert.equal(planCalls, 8);
+    // Prepared-plan layers.some runs at most once per frame (0 on fade where shown.weight < 1).
+    assert.deepEqual(scans, [1, 1, 0, 1, 1, 1, 0, 1]);
+    assert.deepEqual(costs, [8, 2, 0, 8, 16, 2, 0, 16]);
     // Share reads and entry lookups grow strictly linearly in N (independent of picture count M = N).
     assert.deepEqual(shareReads, [16, 16, 16, 16, 32, 32, 32, 32]);
     assert.deepEqual(entryLookups, [8, 8, 8, 8, 16, 16, 16, 16]);

@@ -33,7 +33,11 @@ export async function placeInspectorPictures<
 ): Promise<void> {
   const { name, instance, compositor, seconds, delivered }: typeof props = props;
   const { plan, place: seek }: AutoMovieRenderDraw.IPreparedPicture =
-    AutoMovieRenderDraw.preparePicture(name, instance, seconds);
+    (props.preparePicture ?? AutoMovieRenderDraw.preparePicture)(
+      name,
+      instance,
+      seconds,
+    );
   // The layer and the second that the subject stands at.
   let stands = undefined as
     | { readonly layer: ILayer | null; readonly at: number }
@@ -179,4 +183,7 @@ interface IPlaceInspectorPicturesProps<TRenderer extends AutoMovieRenderDrawFilm
 
   /** Told after each sample how many of a layer's are drawn, of how many. */
   readonly taken?: (drawn: number, of: number) => void;
+
+  /** Local preparation hook overriding default `AutoMovieRenderDraw.preparePicture`. */
+  readonly preparePicture?: typeof AutoMovieRenderDraw.preparePicture;
 }

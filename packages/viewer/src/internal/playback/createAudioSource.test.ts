@@ -459,4 +459,51 @@ describe("createAudioSource", (): void => {
     await audio.play(1, 1, { start: 0.5, end: 3.5 });
     assert.equal(device.sources.length, 1);
   });
+
+  test("starts an empty loop without OfflineAudioContext or silent buffer nodes while still validating missing assets", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    device.currentTime = 4;
+    device.outputLatency = 0.02;
+    const silent = open(device, []);
+    await silent.play(1, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 0);
+    assert.equal(device.sources.length, 0);
+    device.currentTime = 5.02;
+    assert.ok(Math.abs(silent.elapsed() - 1) < 1e-12);
+    silent.pause();
+    assert.equal(silent.elapsed(), -1);
+
+    // Pause superseding resume leaves an empty loop unstarted.
+    const pending: Promise<void> = silent.play(1, 1, { start: 0.5, end: 3.5 });
+    silent.pause();
+    await pending;
+    assert.equal(silent.elapsed(), -1);
+    assert.equal(passes.length, 0);
+    silent.dispose();
+
+    // Positive control: non-empty cues with missing asset still report through loop rendering.
+    const missingDevice: AudioRecording.Context = new AudioRecording.Context();
+    const paths: string[] = [];
+    const missing = AutoMovieViewerAudio.createSource({
+      context: missingDevice.context,
+      decoded: {},
+      cues: [{ ...cue, id: "lost", asset: "lost" }],
+      report: (findings): void =>
+        void paths.push(...findings.map(({ path }) => path)),
+    });
+    await missing.play(1, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 1);
+    assert.deepEqual(paths, ["$input.cues[0].asset"]);
+    missing.dispose();
+  });
 });
