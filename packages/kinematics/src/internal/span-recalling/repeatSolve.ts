@@ -26,11 +26,11 @@ export function repeatSolve<Value>(
   if (replay.current !== timed) {
     replay.current = timed;
     const { staging, schedule, reads, begin, cut, rates, holders, opened, tracks, struck,
-      touches, ways, rigs, rolling, demand, weights } = timed;
+      touches, ways, rigs, rolling, demand } = timed;
+    // Rig weights are derived lazily from the rigs in staging. Their reader is local to one play.
     replay.ground = {
       staging, schedule, reads, begin, cut, rates, holders, opened, tracks, ways, rolling,
       ...(struck && { struck }), ...(touches && { touches }), ...(rigs && { rigs }), ...(demand && { demand }),
-      ...(weights && { weights }),
     };
   }
   const ground: IReplay.IGround = replay.ground!;

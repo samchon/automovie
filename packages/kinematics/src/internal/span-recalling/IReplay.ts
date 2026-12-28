@@ -50,7 +50,7 @@ export namespace IReplay {
   /** The common declarations and clock, without the services of the request. */
   export type IGround = Pick<ITimed,
     "staging" | "schedule" | "reads" | "begin" | "cut" | "rates" | "holders" |
-    "opened" | "tracks" | "struck" | "touches" | "ways" | "rigs" | "rolling" | "demand" | "weights">;
+    "opened" | "tracks" | "struck" | "touches" | "ways" | "rigs" | "rolling" | "demand">;
 
   export interface ISolve<Value> {
     readonly ground: IGround;

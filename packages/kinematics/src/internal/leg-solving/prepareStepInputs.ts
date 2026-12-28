@@ -13,7 +13,7 @@ export function prepareStepInputs(
 ): readonly IStepInputs[] {
   const { staging, schedule: { seconds }, steps } = timed;
   const wishes = new Map<number, number[]>();
-  const inputs = steps.map(() => ({
+  const inputs = Array.from({ length: steps.length }, () => ({
     changes: [] as number[], relations: [] as number[], turns: [] as number[],
     unplaced: [] as number[], durations: [] as number[], wishes,
   }));

@@ -41,10 +41,10 @@ const OPEN = { type: "open" } as const;
 
 test("the opening of a hold reads the next pose before replaying its answer", () => {
   const rig = createReachRig("held", ["x", "x"], 1, 0);
-  const ask = (y: number, before?: IReplay.IHistory) => {
+  const ask = (y: number, before?: IReplay.IHistory, held = rig) => {
     const declared = timeStaging({
       ...TRIAL_SETTING, id: "preview", end: atMoment("end"),
-      bodies: [placeBody("held", rig, {}, true)],
+      bodies: [placeBody("held", held, {}, true)],
       statements: [
         momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
         {
@@ -85,6 +85,17 @@ test("the opening of a hold reads the next pose before replaying its answer", ()
   assert.notDeepEqual(changed.pose, first.pose);
   assert.deepEqual(changed.pose, ask(0.5).pose);
   assert.deepEqual(ask(-0.5, changed.now).pose, first.pose);
+  const shared = {
+    ...rig,
+    shares: [{ id: "both", parts: ["h0", "h1"].map((of) => ({ coordinate: { of, axis: "turn" } })) }],
+  };
+  const edited = ask(-0.5, same.now, shared);
+  assert.equal(edited.calls, 1);
+  assert.deepEqual(edited.pose, ask(-0.5, undefined, shared).pose);
+  assert.equal(ask(-0.5, edited.now, shared).calls, 0);
+  const restored = ask(-0.5, edited.now);
+  assert.equal(restored.calls, 1);
+  assert.deepEqual(restored.pose, first.pose);
 });
 
 test("a late hold keeps its own solved posture until release, across an unrelated knot", (): void => {

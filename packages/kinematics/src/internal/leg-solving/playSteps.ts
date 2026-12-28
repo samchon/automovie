@@ -282,7 +282,7 @@ export function playSteps(
     const told: Parameters<IPasses["tell"]>[] = [...from.told];
     timed =
       { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
-    let inputs = prepareStepInputs(timed);
+    let inputs: ReturnType<typeof prepareStepInputs> | undefined;
     const knots: ISolvedKnot[] = [...from.knots];
     const held: IAutoMovieStagingHeld[] = [...from.held];
     const rounds: IAutoMovieStagingReportRound[] = [...from.rounds];
@@ -381,6 +381,7 @@ export function playSteps(
           continue;
         }
       }
+      inputs ??= prepareStepInputs(timed);
       const input = inputs[step]!;
       const changed = madeOr(step, beginChanged(timed, movement, step, leg, input), {
         timed,
