@@ -27,5 +27,9 @@ export function comes(
           { after: when, least: 0, most: 0 },
         ],
       }
-    : { type: "instant", id, bounds: [{ after, least: 0, prefers: when }] };
+    : {
+        type: "instant",
+        id,
+        bounds: [{ after, least: 0, prefers: when, ...(typeof when === "number" ? {} : { exactZero: true }) }],
+      };
 }

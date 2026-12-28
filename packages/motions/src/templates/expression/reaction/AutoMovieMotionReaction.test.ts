@@ -53,7 +53,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
       const stands = moment(reaction, "way/goes/stands");
       assert.deepEqual(stands.bounds, duration === null
         ? [{ after: at("@Passage/leaves"), least: 0 }, { after: at("cue"), least: 0, most: 0 }]
-        : [{ after: at("@Passage/leaves"), least: 0, prefers: duration }]);
+        : [{ after: at("@Passage/leaves"), least: 0, prefers: duration, ...(name === "distance" ? { exactZero: true } : {}) }]);
       if (how === "pulled") {
         const way = reaction.statements.find(({ id }) => id === "way");
         assert.ok(way?.type === "group" && way.statements.every(({ id }) => id !== "hands"));
