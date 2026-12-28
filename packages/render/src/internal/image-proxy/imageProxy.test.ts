@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
 import { AutoMovieRenderScenePass } from "../../scene/viewer/AutoMovieRenderScenePass";
 import type { IImageProxy } from "./IImageProxy";
+import { bakeObjectProxyRgba } from "./bakeObjectProxyRgba";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 
 function beautyUse(
@@ -412,15 +413,95 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
       assert.equal(drawnOriginal, true);
       assert.equal(drawnProxy, false);
 
-      // 5. Structural pass ("depth") and Panorama camera MUST keep exact original geometry!
+      // 5. Structural pass ("depth"), shadow-enabled caster beauty pass, and PanoramaCamera
+      //    through real AutoMovieRenderScenePass.render -> drawPanorama MUST keep exact original!
       const camGood2: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
       camGood2.position.set(-3, 0, 30);
       camGood2.lookAt(-3, 0, 0);
       AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "depth");
       assert.equal(drawnOriginal, true);
       assert.equal(drawnProxy, false);
-      const panoDecision = proxy.evaluateForView(new PanoramaCamera(), "beauty");
-      assert.equal(panoDecision.useProxy, false);
+
+      // Shadow-enabled beauty pass with castShadow=true MUST keep exact original!
+      original.castShadow = true;
+      const shadowRenderer = {
+        ...renderer,
+        shadowMap: { enabled: true, type: THREE.PCFSoftShadowMap, needsUpdate: false },
+        getRenderTarget: () => null,
+        setRenderTarget: () => {},
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      const shadowEnv = {
+        image: null,
+        background: null,
+        intensity: 1,
+        rotationDeg: 0,
+        exposure: 1,
+        toneMapping: "none" as const,
+        shadows: { enabled: true, type: "soft" as const },
+      };
+      AutoMovieRenderScenePass.render(shadowRenderer, scene, camGood2, shadowEnv, "beauty");
+      assert.equal(drawnOriginal, true);
+      assert.equal(drawnProxy, false);
+      original.castShadow = false;
+
+      // Real nested drawPanorama face draws MUST keep exact original on all 6 faces!
+      const panoCam: PanoramaCamera = new PanoramaCamera();
+      panoCam.position.set(-3, 0, 30);
+      let panoFaceCount: number = 0;
+      const panoRenderer = {
+        shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        autoClear: true,
+        getRenderTarget: () => null,
+        setRenderTarget: () => {},
+        getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
+          return target.set(0, 0, 640, 320);
+        },
+        render(renderedScene: THREE.Scene): void {
+          if (renderedScene !== scene) return;
+          ++panoFaceCount;
+          let sawOriginal: boolean = false;
+          let sawProxy: boolean = false;
+          renderedScene.traverseVisible((obj: THREE.Object3D): void => {
+            if (obj === original) sawOriginal = true;
+            if (obj === proxy.proxyMesh) sawProxy = true;
+          });
+          assert.equal(sawOriginal, true);
+          assert.equal(sawProxy, false);
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      AutoMovieRenderScenePass.render(panoRenderer, scene, panoCam, null, "beauty");
+      assert.equal(panoFaceCount, 6);
+
+      // 5b. Object transform counterexamples with fixed camera & unchanged digests:
+      //     - Rotate original 90 deg about its bounds center -> MUST fall back to original!
+      original.rotation.y = Math.PI / 2;
+      AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
+      assert.equal(drawnOriginal, true);
+      assert.equal(drawnProxy, false);
+      original.rotation.y = 0;
+
+      //     - Scale original 10x (world radius = 15, scaleRatio = 10; or 25x camera inside world sphere) -> fallback!
+      original.scale.set(10, 10, 10);
+      AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
+      assert.equal(drawnOriginal, true);
+      assert.equal(drawnProxy, false);
+      original.scale.set(25, 25, 25);
+      AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
+      assert.equal(drawnOriginal, true);
+      assert.equal(drawnProxy, false);
+      //     - Anisotropic scale (2,1,1) and mirror (-1,1,1) -> fallback!
+      original.scale.set(2, 1, 1);
+      AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
+      assert.equal(drawnOriginal, true);
+      assert.equal(drawnProxy, false);
+      original.scale.set(-1, 1, 1);
+      AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
+      assert.equal(drawnOriginal, true);
+      assert.equal(drawnProxy, false);
+      original.scale.set(1, 1, 1);
 
       // 6. Edit / relighting invalidation immediately releases atlas bytes -> 0 retained,
       //    and subsequent beauty view falls back to exact original geometry!
@@ -508,6 +589,123 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
       sideProxy.dispose();
       sideObj.geometry.dispose();
       sideMat.dispose();
+    }
+
+    // 8. Audit 93 orthographic in-place 1-deg yaw counterexample:
+    //    Orthographic bake looking down -Z from eye (0,0,30); yaw camera 1 deg
+    //    around Y in place (keeping eye-to-center vector fixed!). Orthographic
+    //    rays rotate by 1 deg > 0.5 deg -> MUST fall back to exact original,
+    //    while unyawed orthographic view is admitted!
+    const orthoScene: THREE.Scene = new THREE.Scene();
+    const orthoMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0x228844 });
+    const orthoObj: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), orthoMat);
+    orthoScene.add(orthoObj);
+    const orthoUses: IImageProxy.IViewSample[] = Array.from({ length: 8 }, (_, i) => ({
+      id: `ortho-${i}`,
+      pass: "beauty",
+      projection: "orthographic",
+      viewDirection: { x: 0, y: 0, z: 1 },
+      distance: 30,
+    }));
+    const orthoProxy = AutoMovieRenderSceneLayout.prepareImageProxy({
+      original: orthoObj,
+      source: { ...source, id: "ortho-box" },
+      uses: orthoUses,
+      atlas,
+      bakePixels: bakeFromOriginal(orthoObj),
+    });
+    try {
+      const orthoExact: THREE.OrthographicCamera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 200);
+      orthoExact.position.set(0, 0, 30);
+      orthoExact.lookAt(0, 0, 0);
+      assert.equal(orthoProxy.evaluateForView(orthoExact, "beauty").useProxy, true);
+
+      const orthoYawed: THREE.OrthographicCamera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 200);
+      orthoYawed.position.set(0, 0, 30);
+      orthoYawed.rotation.y = (1 * Math.PI) / 180;
+      assert.equal(orthoProxy.evaluateForView(orthoYawed, "beauty").useProxy, false);
+    } finally {
+      orthoProxy.dispose();
+      orthoObj.geometry.dispose();
+      orthoMat.dispose();
+    }
+
+    // 9. Audit 94 asymmetric red-top / blue-bottom DataTexture UV orientation proof,
+    //    translated child coverage, and fail-closed on zero coverage / textured / vertex-colored.
+    const asymGroup: THREE.Group = new THREE.Group();
+    const topMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    const botMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({ color: 0x0000ff });
+    const halfGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(1.6, 0.8);
+    const topMesh: THREE.Mesh = new THREE.Mesh(halfGeo, topMat);
+    topMesh.position.set(0, 0.45, 0);
+    const botMesh: THREE.Mesh = new THREE.Mesh(halfGeo, botMat);
+    botMesh.position.set(0, -0.45, 0);
+    asymGroup.add(topMesh, botMesh);
+    try {
+      const asymBounds: THREE.Sphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1.2);
+      const bakedAsym = bakeObjectProxyRgba(
+        asymGroup,
+        asymBounds,
+        { x: 0, y: 0, z: 1 },
+        { x: 0, y: 1, z: 0 },
+        32,
+        32,
+        30,
+      );
+      assert.ok(bakedAsym !== null);
+      // DataTexture.flipY=false maps row (height-1) to PlaneGeometry top (v=1, +Y = red)
+      // and row 0 to PlaneGeometry bottom (v=0, -Y = blue).
+      const topRowPixel: number = (24 * 32 + 16) * 4;
+      const botRowPixel: number = (7 * 32 + 16) * 4;
+      assert.equal(bakedAsym[topRowPixel + 3], 255);
+      assert.ok(bakedAsym[topRowPixel]! > bakedAsym[topRowPixel + 2]!);
+      assert.equal(bakedAsym[botRowPixel + 3], 255);
+      assert.ok(bakedAsym[botRowPixel + 2]! > bakedAsym[botRowPixel]!);
+
+      // Zero covered pixels (child mesh translated outside bounds sphere) fails closed with null!
+      const farGroup: THREE.Group = new THREE.Group();
+      const farMesh: THREE.Mesh = new THREE.Mesh(halfGeo, topMat);
+      farMesh.position.set(100, 0, 0);
+      farGroup.add(farMesh);
+      assert.equal(
+        bakeObjectProxyRgba(
+          farGroup,
+          asymBounds,
+          { x: 0, y: 0, z: 1 },
+          { x: 0, y: 1, z: 0 },
+          16,
+          16,
+          30,
+        ),
+        null,
+      );
+
+      // Textured material and vertex-colored geometry fail closed with null!
+      const tex: THREE.DataTexture = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+      const texMat: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({ map: tex });
+      const texMesh: THREE.Mesh = new THREE.Mesh(halfGeo, texMat);
+      assert.equal(
+        bakeObjectProxyRgba(texMesh, asymBounds, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30),
+        null,
+      );
+      texMat.dispose();
+      tex.dispose();
+
+      const coloredGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(1, 1);
+      coloredGeo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(new Float32Array(coloredGeo.getAttribute("position").count * 3), 3),
+      );
+      const coloredMesh: THREE.Mesh = new THREE.Mesh(coloredGeo, topMat);
+      assert.equal(
+        bakeObjectProxyRgba(coloredMesh, asymBounds, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, 16, 16, 30),
+        null,
+      );
+      coloredGeo.dispose();
+    } finally {
+      halfGeo.dispose();
+      topMat.dispose();
+      botMat.dispose();
     }
   });
 });

@@ -39,6 +39,10 @@ export interface IImageProxy {
   evaluateForView(
     camera: THREE.Camera,
     pass: IImageProxy.PassKind,
+    options?: {
+      readonly shadowsActive?: boolean;
+      readonly panorama?: boolean;
+    },
   ): IImageProxy.IRuntimeDecision;
   /**
    * Check updated source, material or lighting digests and immediately release

@@ -1,7 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
+import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
+import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan";
 import { collectPopulationVisibilityOverrides } from "./collectPopulationVisibilityOverrides";
 import { planConservativeVisibility } from "./planConservativeVisibility";
@@ -12,20 +16,22 @@ import { planConservativeVisibility } from "./planConservativeVisibility";
  * `reflection`, `probe`, `shadow`, or `PanoramaCamera`), returning scoped
  * overrides for `withScopedVisibility` (#8762).
  *
+ * - Traverses only effectively visible subtrees (`traverseVisible`).
  * - Never drops visible geometry by distance.
- * - Preserves all ordinary occurrences and populations for `probe`,
- *   `reflection`, `shadow` and `PanoramaCamera` passes (`pass-requires-all`).
- * - Omits an ordinary non-caster occurrence in `beauty` / `structural` only
- *   when proven outside the camera frustum (or explicitly certified with both
- *   complete opaque coverage and conservative depth in `beauty`), and keeps
- *   off-camera shadow casters active (`visible: true, frustumCulled: true`) for
- *   `WebGLShadowMap`.
- * - Unknown, skinned, morphed or non-finite bounds always remain drawn.
+ * - Never sets `visible = false` on a `Mesh` that has children (so Three's
+ *   `WebGLRenderer.projectObject` always visits descendants and their shadows).
+ * - Treats non-population `InstancedMesh`, `BatchedMesh`, `frustumCulled = false`,
+ *   unpadded skins/morphs/vertex deformations, GPU displacement maps, custom
+ *   shaders and non-finite/missing bounds as `unknownBounds: true` (always drawn).
+ * - Never mutates caller-owned `geometry.boundingSphere`.
+ * - Preserves all occurrences and populations for `probe`, `reflection`,
+ *   `shadow` and `PanoramaCamera` passes (`pass-requires-all`).
  */
 export function collectSceneVisibilityOverrides(
   scene: THREE.Object3D,
   camera: THREE.Camera,
   pass: IConservativeVisibilityPlan.PassKind,
+  unboundedByMaterial?: ReadonlySet<THREE.Object3D>,
 ): readonly {
   readonly object: THREE.Object3D;
   readonly visible: boolean;
@@ -37,11 +43,12 @@ export function collectSceneVisibilityOverrides(
     pass,
   );
   const candidates: IConservativeVisibilityPlan.ICandidate[] = [];
+  const scratchBox: THREE.Box3 = new THREE.Box3();
+  const scratchSphere: THREE.Sphere = new THREE.Sphere();
   let ordinaryIndex: number = 0;
 
-  scene.traverse((object: THREE.Object3D): void => {
+  scene.traverseVisible((object: THREE.Object3D): void => {
     if (!(object instanceof THREE.Mesh)) return;
-    if (!object.visible) return;
     // Skip population batches (handled by collectPopulationVisibilityOverrides).
     if (
       object.userData.automovieSlots !== undefined &&
@@ -56,6 +63,25 @@ export function collectSceneVisibilityOverrides(
         ? object.userData.automovieInstancePath
         : object.name || `ordinary-mesh:${ordinaryIndex++}`;
 
+    // Never hide or override frustumCulled on meshes with children (hiding a
+    // parent Mesh skips all descendants in WebGLRenderer.projectObject),
+    // non-population InstancedMesh, BatchedMesh, or explicit frustumCulled=false.
+    if (
+      object.children.length > 0 ||
+      object instanceof THREE.InstancedMesh ||
+      isBatchedMesh(object) ||
+      object.frustumCulled === false
+    ) {
+      candidates.push({
+        id,
+        object,
+        bounds: null,
+        unknownBounds: true,
+        castShadow: object.castShadow,
+      });
+      return;
+    }
+
     const opaqueOcclusion = object.userData.automovieOpaqueOcclusion as
       | IConservativeVisibilityPlan.ICandidate["opaqueOcclusion"]
       | undefined;
@@ -64,11 +90,20 @@ export function collectSceneVisibilityOverrides(
         ? object.userData.automovieDeformationPadding
         : undefined;
 
-    const deforming: boolean =
-      object instanceof THREE.SkinnedMesh ||
-      (object.morphTargetInfluences !== undefined &&
-        object.morphTargetInfluences.length > 0);
-    if (deforming && deformationPadding === undefined) {
+    let hasUnsupportedShaderOrDisplacement: boolean;
+    if (unboundedByMaterial !== undefined) {
+      hasUnsupportedShaderOrDisplacement = unboundedByMaterial.has(object);
+    } else {
+      const materials: readonly THREE.Material[] = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+      hasUnsupportedShaderOrDisplacement = materials.some(
+        (material: THREE.Material): boolean =>
+          hasMaterialDisplacement(material) ||
+          !matchesStockDisplayShader(object, material, "ray"),
+      );
+    }
+    if (hasUnsupportedShaderOrDisplacement) {
       candidates.push({
         id,
         object,
@@ -80,11 +115,13 @@ export function collectSceneVisibilityOverrides(
     }
 
     const geometry: THREE.BufferGeometry = object.geometry;
-    if (geometry.boundingSphere === null && geometry.getAttribute("position") !== undefined) {
-      geometry.computeBoundingSphere();
-    }
-    const localSphere: THREE.Sphere | null = geometry.boundingSphere;
-    if (localSphere === null) {
+    const deforming: boolean =
+      object instanceof THREE.SkinnedMesh ||
+      (object.morphTargetInfluences !== undefined &&
+        object.morphTargetInfluences.length > 0) ||
+      Object.keys(geometry.morphAttributes).length > 0 ||
+      readVertexDeformations(object).length > 0;
+    if (deforming && deformationPadding === undefined) {
       candidates.push({
         id,
         object,
@@ -93,6 +130,35 @@ export function collectSceneVisibilityOverrides(
         castShadow: object.castShadow,
       });
       return;
+    }
+
+    // Read local bounds without mutating caller-owned geometry.boundingSphere.
+    let localSphere: THREE.Sphere | null = geometry.boundingSphere;
+    if (localSphere === null) {
+      const posAttr = geometry.getAttribute("position");
+      if (!(posAttr instanceof THREE.BufferAttribute) || posAttr.count === 0) {
+        candidates.push({
+          id,
+          object,
+          bounds: null,
+          unknownBounds: true,
+          castShadow: object.castShadow,
+        });
+        return;
+      }
+      scratchBox.setFromBufferAttribute(posAttr);
+      if (scratchBox.isEmpty()) {
+        candidates.push({
+          id,
+          object,
+          bounds: null,
+          unknownBounds: true,
+          castShadow: object.castShadow,
+        });
+        return;
+      }
+      scratchBox.getBoundingSphere(scratchSphere);
+      localSphere = scratchSphere;
     }
 
     updateWorldPlacement(object);
@@ -140,14 +206,19 @@ export function collectSceneVisibilityOverrides(
 
   for (const decision of plan.decisions) {
     if (decision.object === undefined) continue;
+    // Double guard: never hide a node with descendants or override frustumCulled=false.
     if (!decision.beauty && !decision.shadow) {
-      overrides.push({ object: decision.object, visible: false });
+      if (decision.object.children.length === 0) {
+        overrides.push({ object: decision.object, visible: false });
+      }
     } else if (!decision.beauty && decision.shadow) {
-      overrides.push({
-        object: decision.object,
-        visible: true,
-        frustumCulled: true,
-      });
+      if (decision.object.frustumCulled !== false) {
+        overrides.push({
+          object: decision.object,
+          visible: true,
+          frustumCulled: true,
+        });
+      }
     }
   }
   return overrides;

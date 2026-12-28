@@ -28,7 +28,17 @@ const DEFAULT_MAX_NORMAL_ANGLE_DEGREES: number = 0.5;
 export function selectCertifiedModelLod(
   props: ICertifiedModelLod.ISelectProps,
 ): ICertifiedModelLod.ISelection {
-  const { lod, mesh, camera, viewport, pass, options, promotionBudget } = props;
+  const {
+    lod,
+    mesh,
+    camera,
+    viewport,
+    pass,
+    shadowsActive,
+    panorama,
+    options,
+    promotionBudget,
+  } = props;
   const fullTier: ICertifiedModelLod.ITier = lod.tiers[0]!;
   const meshName: string = mesh.name || "unnamed-mesh";
 
@@ -68,12 +78,24 @@ export function selectCertifiedModelLod(
     return fullFallback("lod-unproved-view", "unsupported-mesh-or-material");
   }
 
+  // WebGLRenderer renders shadow maps inside the beauty render call while scene
+  // geometry is swapped; preserve exact full geometry for active shadow casters
+  // and for all cube faces of a PanoramaCamera pass.
   if (
     pass !== "beauty" ||
+    panorama === true ||
     camera instanceof PanoramaCamera ||
+    (shadowsActive === true && mesh.castShadow) ||
     options?.requireExact === true
   ) {
-    return fullFallback("lod-exact-pass", `exact-pass:${pass}`);
+    return fullFallback(
+      "lod-exact-pass",
+      panorama === true
+        ? "exact-pass:panorama"
+        : shadowsActive === true && mesh.castShadow
+          ? "exact-pass:shadow-caster"
+          : `exact-pass:${pass}`,
+    );
   }
 
   if (options?.hasAlphaHoles === true) {

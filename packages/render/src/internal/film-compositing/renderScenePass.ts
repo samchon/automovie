@@ -4,6 +4,8 @@ import * as THREE from "three";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/viewer/IAutoMovieRenderScenePassRenderer";
 import { applyRendererEnvironment } from "../environment-lighting/applyRendererEnvironment";
+import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
+import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import { invalidateShadowPrograms } from "../environment-lighting/invalidateShadowPrograms";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShadowTargets";
@@ -87,6 +89,24 @@ export function renderScenePass(
   try {
     if (shadowProgramsChanged) invalidateShadowPrograms(scene);
     if (shadowTargetsChanged) retireShadowTargets();
+    // Snapshot meshes whose original material has GPU displacement or a custom
+    // vertex shader BEFORE applyRenderMode swaps materials for structural passes.
+    const unboundedByMaterial: Set<THREE.Object3D> = new Set();
+    scene.traverseVisible((object: THREE.Object3D): void => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const materials: readonly THREE.Material[] = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+      if (
+        materials.some(
+          (material: THREE.Material): boolean =>
+            hasMaterialDisplacement(material) ||
+            !matchesStockDisplayShader(object, material, "ray"),
+        )
+      ) {
+        unboundedByMaterial.add(object);
+      }
+    });
     mode = applyRenderMode(
       scene,
       pass,
@@ -96,29 +116,53 @@ export function renderScenePass(
     // visibility (#8762), certified model LOD (#8763) and cost-bounded image
     // proxies (#8764) for this view and pass, restoring all original visibility
     // and full-resolution geometry unconditionally on return or throw.
-    const viewport: { readonly width: number; readonly height: number } | null =
-      readPassViewport(renderer);
     const passKind: "beauty" | "structural" | "reflection" =
       pass === "reflection" ? "reflection" : lit ? "beauty" : "structural";
+    const isPanorama: boolean = camera instanceof PanoramaCamera;
+    const shadowsActive: boolean = renderer.shadowMap.enabled === true;
+    // Read viewport lazily and safely ONLY when at least one visible mesh in
+    // the scene carries certified LOD metadata, so context-free renderers never
+    // receive unnecessary viewport calls or mask draw errors.
+    let hasCertifiedLod: boolean = false;
+    if (passKind === "beauty" && !isPanorama) {
+      scene.traverseVisible((object: THREE.Object3D): void => {
+        if (
+          !hasCertifiedLod &&
+          object instanceof THREE.Mesh &&
+          object.userData.automovieCertifiedLod !== undefined
+        ) {
+          hasCertifiedLod = true;
+        }
+      });
+    }
+    const viewport: { readonly width: number; readonly height: number } | null =
+      hasCertifiedLod ? readPassViewport(renderer) : null;
     function draw(view: THREE.Camera): void {
       const visibilityOverrides = collectSceneVisibilityOverrides(
         scene,
-        view,
+        isPanorama ? camera : view,
         passKind,
+        unboundedByMaterial,
       );
+      const passFlags = { shadowsActive, panorama: isPanorama };
       const proxyOverrides = collectImageProxyOverrides(
         scene,
         view,
         passKind,
+        passFlags,
       );
-      const lodSelection = collectModelLodOverrides(
-        scene,
-        view,
-        viewport,
-        passKind,
-      );
+      const lodOverrides = hasCertifiedLod
+        ? collectModelLodOverrides(
+            scene,
+            view,
+            viewport,
+            passKind,
+            undefined,
+            passFlags,
+          ).overrides
+        : [];
       withScopedVisibility([...visibilityOverrides, ...proxyOverrides], (): void => {
-        withScopedGeometry(lodSelection.overrides, (): void => {
+        withScopedGeometry(lodOverrides, (): void => {
           if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
           else if (readSceneMedia(scene).length !== 0)
             drawSceneMedium(renderer, scene, view);
@@ -174,14 +218,22 @@ function readPassViewport(
 ): { readonly width: number; readonly height: number } | null {
   const scratch: THREE.Vector4 = new THREE.Vector4();
   if (typeof renderer.getCurrentViewport === "function") {
-    renderer.getCurrentViewport(scratch);
-    if (scratch.z > 0 && scratch.w > 0)
-      return { width: scratch.z, height: scratch.w };
+    try {
+      renderer.getCurrentViewport(scratch);
+      if (scratch.z > 0 && scratch.w > 0)
+        return { width: scratch.z, height: scratch.w };
+    } catch {
+      // Context-free or mock renderer without a live WebGL viewport: fall back to full geometry.
+    }
   }
   if (typeof renderer.getViewport === "function") {
-    renderer.getViewport(scratch);
-    if (scratch.z > 0 && scratch.w > 0)
-      return { width: scratch.z, height: scratch.w };
+    try {
+      renderer.getViewport(scratch);
+      if (scratch.z > 0 && scratch.w > 0)
+        return { width: scratch.z, height: scratch.w };
+    } catch {
+      // Context-free or mock renderer without a live WebGL viewport: fall back to full geometry.
+    }
   }
   return null;
 }

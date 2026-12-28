@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
@@ -25,6 +26,7 @@ export function collectPopulationVisibilityOverrides(
       object.userData.automoviePrototype === undefined
     )
       return;
+    if (!areAncestorsVisible(object, scene)) return;
     // Group tiers by their real batch identity object (never by string name, so
     // two identical population roots mounted in one scene stay strictly distinct).
     const token: unknown = object.userData.automoviePopulationBatch;
@@ -53,9 +55,16 @@ export function collectPopulationVisibilityOverrides(
       representative.boundingSphere !== null
     ) {
       updateWorldPlacement(representative);
-      worldBounds = representative.boundingSphere
-        .clone()
-        .applyMatrix4(representative.matrixWorld);
+      const stretch: number = conservativeStretch(representative.matrixWorld);
+      if (Number.isFinite(stretch) && stretch >= 0) {
+        const center: THREE.Vector3 = representative.boundingSphere.center
+          .clone()
+          .applyMatrix4(representative.matrixWorld);
+        worldBounds = new THREE.Sphere(
+          center,
+          representative.boundingSphere.radius * stretch,
+        );
+      }
     }
     candidates.push({
       id,
@@ -93,4 +102,25 @@ export function collectPopulationVisibilityOverrides(
     }
   }
   return overrides;
+}
+
+function areAncestorsVisible(
+  object: THREE.Object3D,
+  stopAt: THREE.Object3D,
+): boolean {
+  let cursor: THREE.Object3D | null = object.parent;
+  while (cursor !== null) {
+    if (!cursor.visible) return false;
+    if (cursor === stopAt) break;
+    cursor = cursor.parent;
+  }
+  return true;
+}
+
+function conservativeStretch(matrix: THREE.Matrix4): number {
+  const e = matrix.elements;
+  const c0: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
+  const c1: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
+  const c2: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
+  return AutoMovieGeometryMath.hypot(c0, c1, c2);
 }

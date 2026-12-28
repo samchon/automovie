@@ -108,6 +108,10 @@ export namespace ICertifiedModelLod {
     readonly camera: THREE.Camera;
     readonly viewport: IViewport | null;
     readonly pass: IConservativeVisibilityPlan.PassKind;
+    /** True when the renderer renders shadow maps during this pass (`WebGLRenderer.shadowMap.enabled`). */
+    readonly shadowsActive?: boolean;
+    /** True when this draw is a face of a panorama pass. */
+    readonly panorama?: boolean;
     readonly options?: IAttachOptions;
     readonly promotionBudget?: IPromotionBudget;
   }

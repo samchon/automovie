@@ -20,6 +20,10 @@ export function collectModelLodOverrides(
   viewport: ICertifiedModelLod.IViewport | null,
   pass: IConservativeVisibilityPlan.PassKind,
   maxPromotions?: number,
+  options?: {
+    readonly shadowsActive?: boolean;
+    readonly panorama?: boolean;
+  },
 ): ICertifiedModelLod.ISceneSelection {
   const overrides: ICertifiedModelLod.IGeometryOverride[] = [];
   const findings: ICertifiedModelLod.IFinding[] = [];
@@ -31,7 +35,7 @@ export function collectModelLodOverrides(
   const promotionBudget: ICertifiedModelLod.IPromotionBudget | undefined =
     maxPromotions === undefined ? undefined : { remaining: maxPromotions };
 
-  scene.traverse((object: THREE.Object3D): void => {
+  scene.traverseVisible((object: THREE.Object3D): void => {
     if (!(object instanceof THREE.Mesh)) return;
     const attached = object.userData.automovieCertifiedLod as
       | {
@@ -49,6 +53,12 @@ export function collectModelLodOverrides(
       camera,
       viewport,
       pass,
+      ...(options?.shadowsActive === undefined
+        ? {}
+        : { shadowsActive: options.shadowsActive }),
+      ...(options?.panorama === undefined
+        ? {}
+        : { panorama: options.panorama }),
       ...(attached.options === undefined ? {} : { options: attached.options }),
       ...(promotionBudget === undefined ? {} : { promotionBudget }),
     });

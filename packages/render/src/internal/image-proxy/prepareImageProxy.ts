@@ -11,6 +11,7 @@ import { planImageProxy } from "./planImageProxy";
 
 const CANONICAL_MAX_ROTATION_DEGREES: number =
   AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
+const TRANSFORM_UNIFORM_TOLERANCE: number = 1e-4;
 
 /**
  * Prepare a cost-bounded baked image proxy owner for an existing scene object
@@ -21,10 +22,15 @@ const CANONICAL_MAX_ROTATION_DEGREES: number =
  * - Requires a genuine source-derived RGBA bake (`bakePixels`) with exact
  *   expected byte length (`width * height * 4`); never substitutes synthetic
  *   fill pixels. Missing or malformed bake output retains the exact original.
- * - Tracks `original.parent` dynamically on every admitted draw so later
- *   mounting or reparenting preserves parent transforms and effective
- *   visibility, and never hides `original` unless `proxyMesh` is mounted in
- *   the same parent and visible.
+ * - Evaluates view direction, camera up and scaled bounds in `original`'s local
+ *   frame (using the orthographic optical axis for orthographic cameras and the
+ *   eye-to-center ray for perspective cameras), rejecting object rotation,
+ *   world-scaled radius entry, anisotropic scale/shear/mirrors, orthographic
+ *   in-place yaw, projection switches, active shadow-caster passes and panorama
+ *   face draws.
+ * - Tracks `original.parent` dynamically on every admitted draw without
+ *   mutating `original.matrix` when `matrixAutoUpdate === false`, preserves
+ *   `original.layers`, and orients the billboard quad normal toward the view.
  * - Immediately releases atlas bytes on source, material or lighting edits via
  *   `invalidate(digests)` and on `dispose()`.
  */
@@ -126,10 +132,19 @@ export function prepareImageProxy(
     return true;
   }
 
+  function castsShadowInSubtree(node: THREE.Object3D): boolean {
+    let casts: boolean = false;
+    node.traverseVisible((child: THREE.Object3D): void => {
+      if (child.castShadow) casts = true;
+    });
+    return casts;
+  }
+
   function syncProxyMount(
     centerWorld: THREE.Vector3,
     dirWorld: { readonly x: number; readonly y: number; readonly z: number },
     upWorld: { readonly x: number; readonly y: number; readonly z: number },
+    uniformScale: number,
   ): boolean {
     if (proxyMesh === null) return false;
     const parent: THREE.Object3D | null = original.parent;
@@ -140,8 +155,7 @@ export function prepareImageProxy(
     }
     // Preserve manual original.matrix (never overwrite matrixAutoUpdate=false),
     // preserve layer membership, and orient the billboard quad normal (+Z)
-    // directly toward the view direction with reference up so side views (+X)
-    // are never edge-on.
+    // toward the view direction with camera up so side views (+X) are never edge-on.
     proxyMesh.layers.mask = original.layers.mask;
     updateWorldPlacement(parent);
     const parentInverse: THREE.Matrix4 = new THREE.Matrix4()
@@ -163,11 +177,10 @@ export function prepareImageProxy(
       .normalize();
     yAxis.crossVectors(zAxis, xAxis).normalize();
 
-    const worldScale: number = conservativeLinearScale(original.matrixWorld);
     const basisWorld: THREE.Matrix4 = new THREE.Matrix4().makeBasis(
-      xAxis.multiplyScalar(worldScale),
-      yAxis.multiplyScalar(worldScale),
-      zAxis.multiplyScalar(worldScale),
+      xAxis.multiplyScalar(uniformScale),
+      yAxis.multiplyScalar(uniformScale),
+      zAxis.multiplyScalar(uniformScale),
     );
     basisWorld.setPosition(centerWorld);
 
@@ -215,6 +228,10 @@ export function prepareImageProxy(
     evaluateForView(
       camera: THREE.Camera,
       pass: IImageProxy.PassKind,
+      options?: {
+        readonly shadowsActive?: boolean;
+        readonly panorama?: boolean;
+      },
     ): IImageProxy.IRuntimeDecision {
       if (disposed || !plan.admitted || !valid || proxyMesh === null) {
         ++fallbackDraws;
@@ -224,9 +241,15 @@ export function prepareImageProxy(
         ++fallbackDraws;
         return { useProxy: false, reason: `exact-pass:${pass}` };
       }
-      if (camera instanceof PanoramaCamera) {
+      if (options?.panorama === true || camera instanceof PanoramaCamera) {
         ++fallbackDraws;
         return { useProxy: false, reason: "unsupported-panorama" };
+      }
+      // WebGLRenderer renders shadow maps inside the beauty render call while
+      // original is hidden; retain exact original whenever it casts shadows.
+      if (options?.shadowsActive === true && castsShadowInSubtree(original)) {
+        ++fallbackDraws;
+        return { useProxy: false, reason: "exact-pass:shadow-caster" };
       }
       if (
         plan.referenceDirection === null ||
@@ -254,6 +277,15 @@ export function prepareImageProxy(
 
       updateWorldPlacement(original);
       updateWorldPlacement(camera);
+
+      // Extract rigid similarity transform (uniform positive scale + orthonormal
+      // rotation) of original.matrixWorld; reject anisotropic scale, shear or mirrors.
+      const similarity = extractUniformSimilarity(original.matrixWorld);
+      if (similarity === null) {
+        ++fallbackDraws;
+        return { useProxy: false, reason: "unsupported-object-transform" };
+      }
+
       const centerWorld: THREE.Vector3 = source.bounds.center
         .clone()
         .applyMatrix4(original.matrixWorld);
@@ -261,49 +293,68 @@ export function prepareImageProxy(
         camera.matrixWorld,
       );
       const offset: THREE.Vector3 = cameraWorld.sub(centerWorld);
-      const distance: number = AutoMovieGeometryMath.hypot(
+      const worldDistance: number = AutoMovieGeometryMath.hypot(
         offset.x,
         offset.y,
         offset.z,
       );
-      if (!(distance > source.bounds.radius) || !Number.isFinite(distance)) {
+      const worldRadius: number = source.bounds.radius * similarity.scale;
+      if (!(worldDistance > worldRadius) || !Number.isFinite(worldDistance)) {
         ++fallbackDraws;
-        return { useProxy: false, reason: "camera-inside-bounds" };
+        return { useProxy: false, reason: "camera-inside-world-bounds" };
       }
-      const dir = {
-        x: offset.x / distance,
-        y: offset.y / distance,
-        z: offset.z / distance,
-      };
 
-      const camUpVec: THREE.Vector3 = new THREE.Vector3(0, 1, 0).applyQuaternion(
-        new THREE.Quaternion().setFromRotationMatrix(camera.matrixWorld),
+      const camQuat: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(
+        camera.matrixWorld,
       );
-      const upDot: number =
-        camUpVec.x * dir.x + camUpVec.y * dir.y + camUpVec.z * dir.z;
-      const projUpX: number = camUpVec.x - upDot * dir.x;
-      const projUpY: number = camUpVec.y - upDot * dir.y;
-      const projUpZ: number = camUpVec.z - upDot * dir.z;
-      const projUpLen: number = AutoMovieGeometryMath.hypot(
-        projUpX,
-        projUpY,
-        projUpZ,
-      );
-      if (!(projUpLen > 0) || !Number.isFinite(projUpLen)) {
+      // Orthographic rays follow the camera's own optical axis (+Z camera column),
+      // so an in-place orthographic yaw rotates rays even when eye-to-center stays fixed.
+      let worldDirVec: THREE.Vector3;
+      if (liveProjection === "orthographic") {
+        worldDirVec = new THREE.Vector3(0, 0, 1).applyQuaternion(camQuat).normalize();
+      } else {
+        worldDirVec = new THREE.Vector3(
+          offset.x / worldDistance,
+          offset.y / worldDistance,
+          offset.z / worldDistance,
+        );
+      }
+
+      const camUpVec: THREE.Vector3 = new THREE.Vector3(0, 1, 0)
+        .applyQuaternion(camQuat)
+        .normalize();
+      const upDot: number = camUpVec.dot(worldDirVec);
+      const worldUpVec: THREE.Vector3 = camUpVec
+        .clone()
+        .addScaledVector(worldDirVec, -upDot);
+      const worldUpLen: number = worldUpVec.length();
+      if (!(worldUpLen > 0) || !Number.isFinite(worldUpLen)) {
         ++fallbackDraws;
         return { useProxy: false, reason: "degenerate-roll-frame" };
       }
-      const projectedUp = {
-        x: projUpX / projUpLen,
-        y: projUpY / projUpLen,
-        z: projUpZ / projUpLen,
-      };
+      worldUpVec.divideScalar(worldUpLen);
+
+      // Transform view direction and up vector into original's local object frame
+      // so rotating original about its bounds center is detected immediately.
+      const invObjQuat: THREE.Quaternion = similarity.rotation.clone().invert();
+      const localDirVec: THREE.Vector3 = worldDirVec
+        .clone()
+        .applyQuaternion(invObjQuat)
+        .normalize();
+      const localUpVec: THREE.Vector3 = worldUpVec
+        .clone()
+        .applyQuaternion(invObjQuat)
+        .normalize();
+
       const effectiveMaxRotDeg: number = Math.min(
         CANONICAL_MAX_ROTATION_DEGREES,
         atlas.maxParallaxAngleDegrees,
         atlas.maxRollDegrees ?? CANONICAL_MAX_ROTATION_DEGREES,
       );
-      const liveQuat: THREE.Quaternion = frameQuaternion(dir, projectedUp);
+      const liveQuat: THREE.Quaternion = frameQuaternion(
+        localDirVec,
+        localUpVec,
+      );
       if (
         !AutoMovieGeometryTolerance.withinRotation(
           liveQuat,
@@ -315,25 +366,31 @@ export function prepareImageProxy(
         return { useProxy: false, reason: "orientation-or-parallax-exceeded" };
       }
 
+      // Scale-aware effective distance catches object scaling (e.g. 10x) even at
+      // fixed camera distance.
+      const effectiveDistance: number = worldDistance / similarity.scale;
       const scaleRatio: number = Math.max(
-        distance / plan.referenceDistance,
-        plan.referenceDistance / distance,
+        effectiveDistance / plan.referenceDistance,
+        plan.referenceDistance / effectiveDistance,
       );
-      const radius: number = Math.max(0, source.bounds.radius);
-      const d0Front: number = plan.referenceDistance - radius;
-      const dFront: number = distance - radius;
+      const localRadius: number = Math.max(0, source.bounds.radius);
+      const d0Front: number = plan.referenceDistance - localRadius;
+      const dFront: number = effectiveDistance - localRadius;
       const radialParallax: number =
-        radius <= 0
+        localRadius <= 0
           ? 0
           : d0Front <= 0 || dFront <= 0
             ? Infinity
             : Math.max(
                 Math.abs(
-                  (plan.referenceDistance / distance) * (dFront / d0Front) - 1,
+                  (plan.referenceDistance / effectiveDistance) *
+                    (dFront / d0Front) -
+                    1,
                 ),
                 Math.abs(
-                  (plan.referenceDistance / distance) *
-                    ((distance + radius) / (plan.referenceDistance + radius)) -
+                  (plan.referenceDistance / effectiveDistance) *
+                    ((effectiveDistance + localRadius) /
+                      (plan.referenceDistance + localRadius)) -
                     1,
                 ),
               );
@@ -371,7 +428,7 @@ export function prepareImageProxy(
         ++fallbackDraws;
         return { useProxy: false, reason: "missing-or-invalid-bake" };
       }
-      if (!syncProxyMount(centerWorld, dir, projectedUp)) {
+      if (!syncProxyMount(centerWorld, worldDirVec, worldUpVec, similarity.scale)) {
         ++fallbackDraws;
         return { useProxy: false, reason: "proxy-mount-unavailable" };
       }
@@ -418,15 +475,6 @@ export function prepareImageProxy(
   return handle;
 }
 
-function conservativeLinearScale(matrix: THREE.Matrix4): number {
-  const e = matrix.elements;
-  const sx: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
-  const sy: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
-  const sz: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
-  const max: number = Math.max(sx, sy, sz);
-  return Number.isFinite(max) && max > 0 ? max : 1;
-}
-
 function detectProjectionKind(
   camera: THREE.Camera,
 ): "perspective" | "orthographic" | null {
@@ -434,6 +482,46 @@ function detectProjectionKind(
   if (m[11] === -1 && m[15] === 0) return "perspective";
   if (m[11] === 0 && m[15] === 1) return "orthographic";
   return null;
+}
+
+function extractUniformSimilarity(
+  matrix: THREE.Matrix4,
+): { readonly scale: number; readonly rotation: THREE.Quaternion } | null {
+  const e = matrix.elements;
+  const c0: THREE.Vector3 = new THREE.Vector3(e[0]!, e[1]!, e[2]!);
+  const c1: THREE.Vector3 = new THREE.Vector3(e[4]!, e[5]!, e[6]!);
+  const c2: THREE.Vector3 = new THREE.Vector3(e[8]!, e[9]!, e[10]!);
+  const s0: number = AutoMovieGeometryMath.hypot(c0.x, c0.y, c0.z);
+  const s1: number = AutoMovieGeometryMath.hypot(c1.x, c1.y, c1.z);
+  const s2: number = AutoMovieGeometryMath.hypot(c2.x, c2.y, c2.z);
+  if (
+    !(s0 > 0 && Number.isFinite(s0)) ||
+    !(s1 > 0 && Number.isFinite(s1)) ||
+    !(s2 > 0 && Number.isFinite(s2))
+  )
+    return null;
+  const sMin: number = Math.min(s0, s1, s2);
+  const sMax: number = Math.max(s0, s1, s2);
+  if (sMax / sMin > 1 + TRANSFORM_UNIFORM_TOLERANCE) return null;
+
+  c0.divideScalar(s0);
+  c1.divideScalar(s1);
+  c2.divideScalar(s2);
+  if (
+    Math.abs(c0.dot(c1)) > TRANSFORM_UNIFORM_TOLERANCE ||
+    Math.abs(c0.dot(c2)) > TRANSFORM_UNIFORM_TOLERANCE ||
+    Math.abs(c1.dot(c2)) > TRANSFORM_UNIFORM_TOLERANCE
+  )
+    return null;
+  // Reject reflections / negative determinant (mirrored geometry).
+  const det: number = c0.clone().cross(c1).dot(c2);
+  if (!(det > 1 - TRANSFORM_UNIFORM_TOLERANCE)) return null;
+
+  const rotMatrix: THREE.Matrix4 = new THREE.Matrix4().makeBasis(c0, c1, c2);
+  return {
+    scale: (s0 + s1 + s2) / 3,
+    rotation: new THREE.Quaternion().setFromRotationMatrix(rotMatrix),
+  };
 }
 
 function frameQuaternion(

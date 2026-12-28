@@ -424,4 +424,153 @@ describe("planConservativeVisibility and withScopedVisibility (#8762)", (): void
       sharedMat.dispose();
     }
   });
+
+  test("preserves descendants of off-camera parent meshes, InstancedMesh, BatchedMesh, frustumCulled=false, displacement/custom shaders, hidden parents and restores on throw", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+    const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+    assert.equal(boxGeo.boundingSphere, null);
+
+    // 1. Non-caster Mesh parent at (100,0,-5) with centered child at local (-100,0,0) -> world (0,0,-5)
+    //    plus a shadow-casting child: parent MUST stay visible so WebGLRenderer visits descendants.
+    const offCameraParent: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    offCameraParent.name = "parent/off-camera";
+    offCameraParent.position.set(100, 0, -5);
+    offCameraParent.castShadow = false;
+    const centeredChild: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    centeredChild.name = "child/centered-in-view";
+    centeredChild.position.set(-100, 0, 0);
+    centeredChild.castShadow = true;
+    offCameraParent.add(centeredChild);
+    scene.add(offCameraParent);
+
+    // 2. Non-population InstancedMesh at (100,0,-5) whose instance matrix places its instance
+    //    at local (-100,0,0) -> world (0,0,-5): must NOT be culled against base geometry.
+    const instanced: THREE.InstancedMesh = new THREE.InstancedMesh(boxGeo, mat, 1);
+    instanced.name = "instanced/offset-in-view";
+    instanced.position.set(100, 0, -5);
+    instanced.setMatrixAt(0, new THREE.Matrix4().makeTranslation(-100, 0, 0));
+    instanced.instanceMatrix.needsUpdate = true;
+    scene.add(instanced);
+
+    // 3. BatchedMesh at (100,0,-5): treated as unknown bounds, never culled.
+    const batched: THREE.BatchedMesh = new THREE.BatchedMesh(1, 32, 64, mat);
+    batched.name = "batched/off-camera-root";
+    batched.position.set(100, 0, -5);
+    scene.add(batched);
+
+    // 4. Explicit frustumCulled=false off-camera mesh: must stay visible AND keep frustumCulled=false.
+    const unculled: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    unculled.name = "mesh/frustum-culled-false";
+    unculled.position.set(100, 0, -5);
+    unculled.frustumCulled = false;
+    unculled.castShadow = false;
+    scene.add(unculled);
+
+    // 5. Off-camera mesh with GPU displacementMap and one with custom ShaderMaterial: unknown bounds.
+    const dispTex: THREE.DataTexture = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+    const dispMat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
+      displacementMap: dispTex,
+    });
+    const displacedMesh: THREE.Mesh = new THREE.Mesh(boxGeo, dispMat);
+    displacedMesh.name = "mesh/displaced";
+    displacedMesh.position.set(100, 0, -5);
+    scene.add(displacedMesh);
+
+    const shaderMat: THREE.ShaderMaterial = new THREE.ShaderMaterial();
+    const customShaderMesh: THREE.Mesh = new THREE.Mesh(boxGeo, shaderMat);
+    customShaderMesh.name = "mesh/custom-shader";
+    customShaderMesh.position.set(100, 0, -5);
+    scene.add(customShaderMesh);
+
+    // 6. Hidden parent group with visible leaf child: traverseVisible must skip hidden subtree.
+    const hiddenGroup: THREE.Group = new THREE.Group();
+    hiddenGroup.visible = false;
+    const childOfHidden: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    childOfHidden.name = "mesh/under-hidden-parent";
+    childOfHidden.position.set(100, 0, -5);
+    hiddenGroup.add(childOfHidden);
+    scene.add(hiddenGroup);
+
+    // 7. Valid culling control: genuinely off-camera leaf non-caster stock mesh IS hidden during beauty.
+    const validLeafCull: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    validLeafCull.name = "leaf/off-camera-cullable";
+    validLeafCull.position.set(100, 0, -5);
+    validLeafCull.castShadow = false;
+    scene.add(validLeafCull);
+
+    // 8. Valid off-camera leaf shadow caster: stays visible with frustumCulled=true for WebGLShadowMap.
+    const leafCaster: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    leafCaster.name = "leaf/off-camera-caster";
+    leafCaster.position.set(100, 0, -5);
+    leafCaster.castShadow = true;
+    scene.add(leafCaster);
+
+    const cam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    cam.position.set(0, 0, 0);
+    cam.lookAt(0, 0, -5);
+
+    try {
+      const seen: Set<string> = new Set();
+      let unculledFlagDuringDraw: boolean | undefined;
+      let childOfHiddenVisibleDuringDraw: boolean | undefined;
+      const renderer = {
+        shadowMap: { enabled: true, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        render(renderedScene: THREE.Scene): void {
+          unculledFlagDuringDraw = unculled.frustumCulled;
+          childOfHiddenVisibleDuringDraw = childOfHidden.visible;
+          renderedScene.traverseVisible((obj: THREE.Object3D): void => {
+            if (obj instanceof THREE.Mesh) seen.add(obj.name);
+          });
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+
+      AutoMovieRenderScenePass.render(renderer, scene, cam, null, "beauty");
+
+      // Caller-owned geometry.boundingSphere must NOT have been mutated.
+      assert.equal(boxGeo.boundingSphere, null);
+      // Descendants of off-camera parent mesh, InstancedMesh, BatchedMesh, frustumCulled=false,
+      // displaced and custom-shader meshes, and off-camera shadow caster MUST all survive.
+      assert.equal(seen.has("parent/off-camera"), true);
+      assert.equal(seen.has("child/centered-in-view"), true);
+      assert.equal(seen.has("instanced/offset-in-view"), true);
+      assert.equal(seen.has("batched/off-camera-root"), true);
+      assert.equal(seen.has("mesh/frustum-culled-false"), true);
+      assert.equal(unculledFlagDuringDraw, false);
+      assert.equal(seen.has("mesh/displaced"), true);
+      assert.equal(seen.has("mesh/custom-shader"), true);
+      assert.equal(seen.has("leaf/off-camera-caster"), true);
+      // Hidden parent's child was never touched and never drawn.
+      assert.equal(seen.has("mesh/under-hidden-parent"), false);
+      assert.equal(childOfHiddenVisibleDuringDraw, true);
+      // Valid off-camera leaf non-caster WAS culled during beauty and restored afterward!
+      assert.equal(seen.has("leaf/off-camera-cullable"), false);
+      assert.equal(validLeafCull.visible, true);
+
+      // Restoration on draw throw: validLeafCull.visible MUST still restore to true.
+      const throwingRenderer = {
+        ...renderer,
+        render(): void {
+          assert.equal(validLeafCull.visible, false);
+          throw new Error("simulated pass failure");
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      assert.throws(
+        () => AutoMovieRenderScenePass.render(throwingRenderer, scene, cam, null, "beauty"),
+        /simulated pass failure/,
+      );
+      assert.equal(validLeafCull.visible, true);
+      assert.equal(unculled.frustumCulled, false);
+    } finally {
+      boxGeo.dispose();
+      mat.dispose();
+      dispMat.dispose();
+      dispTex.dispose();
+      shaderMat.dispose();
+      batched.dispose();
+    }
+  });
 });

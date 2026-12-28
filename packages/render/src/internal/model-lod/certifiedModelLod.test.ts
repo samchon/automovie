@@ -140,14 +140,74 @@ describe("AutoMovieRenderSceneLayout.prepareCertifiedModelLod and renderScenePas
         assert.equal(structuralTriangles, count * lod.sourceTriangles);
         assert.strictEqual([...beautyMeshGeometries][0], dense);
 
-        // Panorama camera MUST fall back to exact full geometry.
-        let panoTriangles: number = 0;
+        // Panorama camera through real AutoMovieRenderScenePass.render -> drawPanorama
+        // calls draw(faceView) with 6 face cameras: EVERY face MUST keep exact full geometry!
         const pano: PanoramaCamera = new PanoramaCamera();
         pano.position.set(0, 0, 0);
+        const panoFaceTriangles: number[] = [];
+        const panoRenderer = {
+          shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+          outputColorSpace: THREE.SRGBColorSpace,
+          toneMapping: THREE.NoToneMapping,
+          toneMappingExposure: 1,
+          autoClear: true,
+          getRenderTarget: () => null,
+          setRenderTarget: () => {},
+          getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
+            return target.set(0, 0, viewport.width, viewport.height);
+          },
+          render(renderedScene: THREE.Scene): void {
+            if (renderedScene === scene) {
+              panoFaceTriangles.push(countSceneTriangles(renderedScene));
+            }
+          },
+        } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+        AutoMovieRenderScenePass.render(panoRenderer, scene, pano, null, "beauty");
+        assert.equal(panoFaceTriangles.length, 6);
+        for (const tris of panoFaceTriangles) {
+          assert.equal(tris, count * lod.sourceTriangles);
+        }
+
+        // Shadow-enabled beauty pass: castShadow=true meshes MUST keep exact full geometry
+        // (WebGLRenderer renders shadow maps inside the beauty call), while non-caster
+        // meshes in the same pass still draw certified reduced geometry!
+        meshes[0]!.castShadow = true;
+        let casterGeoDuringShadowBeauty: THREE.BufferGeometry | undefined;
+        let nonCasterGeoDuringShadowBeauty: THREE.BufferGeometry | undefined;
+        const shadowRenderer = {
+          shadowMap: { enabled: true, type: THREE.PCFSoftShadowMap, needsUpdate: false },
+          outputColorSpace: THREE.SRGBColorSpace,
+          toneMapping: THREE.NoToneMapping,
+          toneMappingExposure: 1,
+          getRenderTarget: () => null,
+          setRenderTarget: () => {},
+          getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
+            return target.set(0, 0, viewport.width, viewport.height);
+          },
+          render(): void {
+            casterGeoDuringShadowBeauty = meshes[0]!.geometry;
+            nonCasterGeoDuringShadowBeauty = meshes[1]!.geometry;
+          },
+        } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+        const shadowEnv = {
+          image: null,
+          background: null,
+          intensity: 1,
+          rotationDeg: 0,
+          exposure: 1,
+          toneMapping: "none" as const,
+          shadows: { enabled: true, type: "soft" as const },
+        };
+        AutoMovieRenderScenePass.render(shadowRenderer, scene, farCam, shadowEnv, "beauty");
+        assert.strictEqual(casterGeoDuringShadowBeauty, dense);
+        assert.strictEqual(nonCasterGeoDuringShadowBeauty, coarseTier.geometry);
+        assert.strictEqual(meshes[1]!.geometry, dense);
+        meshes[0]!.castShadow = false;
+
+        // Also check direct collectModelLodOverrides with PanoramaCamera.
         const panoSel = collectModelLodOverrides(scene, pano, viewport, "beauty");
-        panoTriangles = panoSel.drawnTriangles;
         assert.equal(panoSel.overrides.length, 0);
-        assert.equal(panoTriangles, count * lod.sourceTriangles);
+        assert.equal(panoSel.drawnTriangles, count * lod.sourceTriangles);
 
         // Disposal drops retainedBytes to 0, drops tier buffer references, and detaches all meshes.
         lod.dispose();
