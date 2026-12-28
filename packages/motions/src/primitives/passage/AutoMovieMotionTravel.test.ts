@@ -232,6 +232,30 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assertNear(distanceOf(played.frame("craft", null, 1.5).position, { x: 2, y: 1, z: 0 }), 0, "a single mark says that it stays");
   });
 
+  test("a single mark keeps a body where it is against its weight, and one without marks goes with its leader", (): void => {
+    const start = (x: number) => ({ in: { type: "world" as const }, place: { position: { x, y: 1, z: 0 }, rotation: STILL } });
+    const turns = [{ joint: { of: "rotor" }, rate: 90, ramp: 0.2 }] as const;
+    const led = AutoMovieMotionTravel.go({ id: "led", from: STAGE_START, body: "wing", frame: onPart("wing"), marks: null, faces: "keyed", turns, lasts: null });
+    assert.ok(led.statements.every(({ id }) => id !== "end"), "no mark and no time ends it");
+    const played = playActs({
+      seconds: 1,
+      bodies: [
+        { id: "craft", rig: CRAFT, start: start(0) }, { id: "wing", rig: { ...CRAFT, id: "wing" }, start: start(1) },
+        placeBox({ id: "tower", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { x: 3, y: 1, z: 0 } }),
+      ],
+      statements: [
+        AutoMovieMotionTravel.go({ id: "hovers", from: STAGE_START, body: "craft", frame: onPart("craft"), marks: [{ at: 0 }], faces: "along", turns, lasts: 1 }),
+        AutoMovieMotionTravel.go({ id: "stands", from: STAGE_START, body: "tower", frame: onPart("tower"), marks: [{ at: 0 }], faces: "keyed", lasts: 1 }),
+        AutoMovieMotionTravel.follow({ id: "beside", from: STAGE_START, leader: onPart("craft"), lasts: null, members: [{ frame: onPart("wing"), later: 0, aside: { x: 1 } }] }),
+        led,
+      ],
+    });
+    for (const second of [0.3, 0.7, 1])
+      for (const [id, x] of [["craft", 0], ["wing", 1], ["tower", 3]] as const)
+        assertNear(distanceOf(played.frame(id, null, second).position, { x, y: 1, z: 0 }), 0, `${id} at ${second}`);
+    for (const id of ["craft", "wing"]) assertNear(played.value(id, "rotor", 0.7) - played.value(id, "rotor", 0.3), 36, `${id} turns its rotor`, 0.5);
+  });
+
   test("a manner draws the numbers of go for the acts it names alone, and one seed repeats them", (): void => {
     const spread = { rate: 30, flap: 10, size: 5, lasts: 0.2 };
     const drawn = (mean: number, deviation: number, key: string): IAutoMovieNumberDrawn => ({ type: "drawn", law: "even", mean, deviation, per: "occurrence", key });

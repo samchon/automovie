@@ -53,11 +53,12 @@ export namespace AutoMovieMotionTravel {
 
     /**
      * Where it is at stated seconds, counted from where it was at the begin. The first one is at
-     * second 0, and a single one says that it stays.
+     * second 0, and a single one says that it stays, whatever would move it. `null`, its way is
+     * stated elsewhere, such as by a leader that it follows.
      *
      * @minItems 1
      */
-    readonly marks: readonly [IMark, ...IMark[]];
+    readonly marks: readonly [IMark, ...IMark[]] | null;
 
     /**
      * `keyed`, its attitude is that of the marks. `along`, it looks along the way. `leans`, it
@@ -77,7 +78,7 @@ export namespace AutoMovieMotionTravel {
     /** Joints that go to and fro, such as wings, fins, oars and a body that winds. */
     readonly beats?: readonly IBeat[];
 
-    /** How long its parts move, counted from the begin, or the moment at which they stop. `null`, up to the last mark. */
+    /** How long its parts move, counted from the begin, or the moment at which they stop. `null`, up to the last mark, and without marks to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
 
     /** Greatest error of the way. Absent, that of the staging. */
@@ -164,32 +165,38 @@ export namespace AutoMovieMotionTravel {
   /**
    * Go a stated way, while wheels, wings, rotors, fins and other parts move in time with it.
    *
-   * @returns The act with the moments `begin` and `end`.
+   * @returns The act with the moments `begin` and `end`. Without marks and a time it has no `end`.
    */
   export function go(props: IGo): IAutoMovieStagingGroup {
     const { location, body } = props;
     return act(props, (
       { frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance },
     ) => {
-      const last: IMark = marks[marks.length - 1]!;
       const second = (seconds?: number) => at("begin", seconds);
-      const all = during(at("begin"), at("end"));
+      const last: IMark | null = marks === null ? null : marks[marks.length - 1]!;
+      const end: IAutoMovieInstantReference | null = last === null && stays === null ? null : at("end");
+      const all = during(at("begin"), end);
+      // One that stays is at its mark from the begin until the act is over, and has no way along which it could look.
+      const isStaying: boolean = marks !== null && marks.length === 1;
+      const stations: readonly (readonly [IAutoMovieInstantReference, IMark])[] = last === null
+        ? []
+        : isStaying ? (stays === null ? [] : [[at("begin"), last], [at("end"), last]]) : marks!.map((mark) => [second(mark.at), mark]);
       return {
-        moments: [stays === null ? after("end", second(last.at), 0) : follows("end", at("begin"), stays)],
+        moments: stays !== null ? [follows("end", at("begin"), stays)] : last === null ? [] : [after("end", second(last.at), 0)],
         way: [
-          ...(marks.length === 1 ? [] : [stated({
-            type: "path" as const, id: "goes", during: during(at("begin"), second(last.at)), pace: { type: "keyed" as const }, tolerance,
+          ...(stations.length === 0 ? [] : [stated({
+            type: "path" as const, id: "goes", during: during(at("begin"), stations[stations.length - 1]![0]), pace: { type: "keyed" as const }, tolerance,
             course: {
               type: "points" as const, frame, in: held(frame, at("begin")),
-              points: marks.map((
-                { at: seconds, x, y, z, velocity }: IMark,
-              ) => stated({ place: ORIGIN, shift: stated({ x, y, z }), at: second(seconds), velocity })),
-              attitude: faces === "keyed"
-                ? { type: "keyed" as const, keys: marks.map((mark: IMark) => ({ at: second(mark.at), rotation: leaning(mark) })) }
+              points: stations.map((
+                [when, { x, y, z, velocity }],
+              ) => stated({ place: ORIGIN, shift: stated({ x, y, z }), at: when, velocity })),
+              attitude: isStaying || faces === "keyed"
+                ? { type: "keyed" as const, keys: stations.map(([when, mark]) => ({ at: when, rotation: leaning(mark) })) }
                 : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
             },
           })]),
-          ...(rolls === undefined ? [] : rolling(location, rolls, at("end"))),
+          ...(rolls === undefined ? [] : rolling(location, rolls, end)),
           ...turns.map((
             { joint, rate, ramp }: ITurn,
             index: number,
@@ -207,7 +214,7 @@ export namespace AutoMovieMotionTravel {
             { joints, period, trails, ahead, ramp, from, to }: IBeat,
             index: number,
           ): StatementDraft => AutoMovieMotionPosture.layOver({
-            id: `beats${index}`, location, from: second(from), lasts: to === undefined ? at("end") : second(to), ramp,
+            id: `beats${index}`, location, from: second(from), lasts: to === undefined ? end : second(to), ramp,
             law: stated({ type: "wave" as const, period, phase: ahead, sines: [{ amplitude: 1, phase: 0 }] }),
             on: joints.map(({ size, ...joint }: IBeat["joints"][number], order: number) => stated({
               type: "coordinate" as const, coordinate: { body, ...joint }, factor: size, delay: trails === undefined ? undefined : sum({ value: trails, factor: order }),

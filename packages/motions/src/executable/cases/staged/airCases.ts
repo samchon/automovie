@@ -70,7 +70,7 @@ function flock(name: string, count: number): IStagedCase {
         statements: [
           ...row.flatMap(({ id }, index) => thingMoves({
             thing: birds[id]!.animal, lasts: 5,
-            ...(index === 0 ? { faces: "leans", marks: way.map((mark) => scaled(mark, size)) } : { marks: [{ at: 0 }] }),
+            ...(index === 0 ? { faces: "leans", marks: way.map((mark) => scaled(mark, size)) } : { marks: null }),
             beats: [{ joints: FLAP, period: 0.24 + 0.01 * index, ahead: index * 0.37 }],
           })),
           AutoMovieMotionTravel.follow({ id: "flock follows", location: here(), from: STAGE_START, leader: levelOf(leader), members: [first!, ...others], lasts: null }),
