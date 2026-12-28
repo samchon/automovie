@@ -212,6 +212,46 @@ test("equal-rank conflicting horizontal wishes produce order-independent departu
   assert.deepEqual(Array.from(first.missed).sort((a, b) => a - b), Array.from(second.missed).sort((a, b) => a - b));
 });
 
+test.each([32, 64, 128])("a contact at %i ulps from an axis keeps its flight and its projected speed", (ulps) => {
+  const slope = ulps * Number.EPSILON;
+  const stretches: IMassStretch[] = [0, 1].map((phase) => ({
+    begin: phase, end: phase + 1, holders: [], pushes: [], joins: [], law: phase ? "free" : "borne",
+    source: {
+      phase, interval: { start: phase, end: phase + 1 }, mass: 40, contacts: [], inner: null, applied: [],
+    },
+  }));
+  const heights = [1, 2].map((second) => ({
+    second, rank: 1, weight: 1, along: [{ direction: { x: 0, y: 1, z: 0 }, place: second }],
+  }));
+  const wishes = [0.25, 0.75].map((dt) => {
+    const y = 1 + dt + 4 * dt * (1 - dt);
+    const velocity = 1 + 4 * (1 - 2 * dt);
+    return {
+      second: 1 + dt, rank: 1, weight: 1,
+      along: [{ direction: { x: 1, y: slope, z: 0 }, place: 2 + dt + slope * y, rate: 1 + slope * velocity }],
+    };
+  });
+  const { departures, wants } = wantDepartures({ base: null, stretches, wants: [...wishes, ...heights] }, 1e-12, 8);
+  assert.equal(departures.length, 1);
+  assert.equal(departures[0]!.along[0]!.place, 2);
+  for (const [index, dt] of [0.25, 0.75].entries()) {
+    const row = wants[index]!.along[0]!;
+    assert.equal(row.place, 2 + dt);
+    assert.equal(row.direction.y, 0);
+    assert.equal(row.rate, 1);
+  }
+  const level = wishes.map(({ second }, i) => ({
+    second, rank: 1, weight: 1,
+    along: [{ direction: { x: i ? -slope : 0, y: 0, z: 1 }, place: 2 + second - 1 }],
+  }));
+  const group = wantDepartures({ base: null, stretches, wants: level }, 1e-12, 8);
+  assert.equal(group.departures.length, ulps <= 64 ? 1 : 0);
+  if (ulps <= 64) {
+    const { direction, place } = group.departures[0]!.along[0]!;
+    assert.equal(direction.z * place, 2);
+  }
+});
+
 test.each([32, 64])("each of %i flights visits only its own wishes after ordering", (count) => {
   let reads = 0;
   const stretches: IMassStretch[] = [];

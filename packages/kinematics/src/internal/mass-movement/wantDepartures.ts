@@ -76,13 +76,16 @@ export function wantDepartures(
       // part of a tilted contact. Only the horizontal part is left to fit.
       if (startHeight !== undefined && endHeight !== undefined) {
         const dt = want.second - begin;
-        const height = startHeight + dt * ((endHeight - startHeight) / (end - begin) + fall * (end - want.second) / 2);
+        const chord = (endHeight - startHeight) / (end - begin);
+        const height = startHeight + dt * (chord + fall * (end - want.second) / 2);
+        const speed = chord + fall * (end - want.second - dt) / 2;
         projected[index] = { ...want, along: want.along.map((asked) => {
           const { x, y, z } = asked.direction;
           const length = Math.hypot(x, z);
-          return Math.abs(y) <= COLLINEAR || length <= COLLINEAR ? asked : {
+          return y === 0 || length <= COLLINEAR ? asked : {
             direction: { x: x / length, y: 0, z: z / length },
             place: (asked.place - y * height) / length,
+            ...(asked.rate === undefined ? {} : { rate: (asked.rate - y * speed) / length }),
           };
         }) };
       }
@@ -107,13 +110,14 @@ export function wantDepartures(
     rows.sort(({ direction: a }, { direction: b }) => a.z * b.x - a.x * b.z);
     for (const row of rows) {
       const existing = classes.at(-1);
-      if (existing && isCollinear(existing.direction, row.direction)) existing.items.push(row);
+      if (existing && isCollinear(existing.direction, row.direction))
+        existing.items.push(orient(row, existing.direction));
       else classes.push({ direction: row.direction, items: [row] });
     }
     const head = classes[0]!;
     const tail = classes.at(-1)!;
     if (head !== tail && isCollinear(head.direction, tail.direction)) {
-      for (const row of tail.items) head.items.push({ ...row, place: -row.place });
+      for (const row of tail.items) head.items.push(orient(row, head.direction));
       classes.pop();
     }
     for (const group of classes) {
@@ -243,6 +247,11 @@ function fliesAlone({ law, holders, source: { applied } }: IMassStretch): boolea
 
 function joinsOrPushes({ joins, pushes }: IMassStretch): boolean {
   return joins.length > 0 || pushes.length > 0;
+}
+
+/** At the cut of the half circle two adjacent directions can have opposite signs. */
+function orient(row: IProjected, direction: Vector): IProjected {
+  return V.dot(row.direction, direction) < 0 ? { ...row, place: -row.place } : row;
 }
 
 function isCollinear(one: Vector, other: Vector): boolean {
