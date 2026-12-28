@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeCableMachine, AutoMovieArchetypeLegPress, AutoMovieArchetypeLeverMachine } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMoviePartModel, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -334,7 +334,7 @@ function lever(form: Pick<AutoMovieArchetypeLeverMachine.IPartParams, "seat" | "
 }
 
 /** A machine that stands some metres ahead of the person. */
-function placed(declaration: IAutoMovieModelDeclaration, ahead: number, facing: number = 0): IPlacedModel {
+function placed(declaration: IAutoMoviePartModel, ahead: number, facing: number = 0): IPlacedModel {
   return placeModel({ declaration, at: { x: 0, y: 0, z: ahead }, facing, fixed: true });
 }
 

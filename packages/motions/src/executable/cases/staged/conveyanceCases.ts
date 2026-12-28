@@ -11,7 +11,7 @@ import {
   AutoMovieArchetypeWallClock,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -94,11 +94,11 @@ function landingsFollow(): IStagedCase {
   };
 }
 
-function placed(declaration: IAutoMovieModelDeclaration, y: number = 0): IPlacedModel {
+function placed(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, y: number = 0): IPlacedModel {
   return placeModel({ declaration, at: { x: 0, y, z: 0 } });
 }
 
-function standing(declaration: IAutoMovieModelDeclaration): IPlacedModel {
+function standing(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel): IPlacedModel {
   return placeModel({ declaration, at: ORIGIN, fixed: true });
 }
 
