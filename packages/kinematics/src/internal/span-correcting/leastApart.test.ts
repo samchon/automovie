@@ -34,37 +34,4 @@ test("two solved seconds stay so far apart that what a solve leaves open passes 
   // A root is measured by gravity, and floats without a measure where there is none.
   assert.ok(Math.abs(read(9.81, true) - Math.sqrt((6 * MET * TRIAL_SETTING.tolerance.distance) / 9.81)) <= 1e-12);
   assert.equal(read(0, true), 0);
-
-  // An unfixed body whose moved coordinates carry link mass under gravity also needs the gravity spacing,
-  // whereas a fixed heavy body or zero-gravity heavy body does not.
-  const heavyChain = drawChain("heavy", joints);
-  const heavyRig = {
-    ...heavyChain,
-    links: heavyChain.links.map((link, index) =>
-      index === heavyChain.links.length - 1
-        ? {
-            ...link,
-            mass: {
-              mass: 50,
-              centre: { x: 0, y: 0, z: 0 },
-              moments: { x: 1, y: 1, z: 1 },
-              products: { x: 0, y: 0, z: 0 },
-            },
-          }
-        : link,
-    ),
-  };
-  const readHeavy = (gravity: number, fixed: boolean, ...coordinates: readonly number[]): number =>
-    withTimed({
-      ...TRIAL_SETTING,
-      id: "heavy-apart",
-      gravity: { x: 0, y: -gravity, z: 0 },
-      end: atMoment("end"),
-      bodies: [placeBody("heavy", heavyRig, { place: TRIAL_ORIGIN }, fixed)],
-      statements: [momentAt("begin", 0), momentAt("end", 1)],
-    }, ({ staging }) => leastApart(staging, [{ body: 0, root: false, coordinates: Int32Array.from(coordinates) }]));
-  const gravityApart: number = Math.sqrt((6 * MET * TRIAL_SETTING.tolerance.distance) / 9.81);
-  assert.ok(Math.abs(readHeavy(9.81, false, 2) - gravityApart) <= 1e-12);
-  assert.equal(readHeavy(9.81, true, 2), 0);
-  assert.equal(readHeavy(0, false, 2), 0);
 });

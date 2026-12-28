@@ -108,11 +108,19 @@ export function easeSpanRates(
         Cubic.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
       const change = addCurves({ ...old, times, coefficients }, negative);
       const sum = addCurves(base, change);
-      return countPassed(sum, limits, tolerance) === 0 && peak(sum) <= peak(old) ? change : null;
+      const maxAccel = peak(sum);
+      return countPassed(sum, limits, tolerance) === 0 &&
+        maxAccel <= limits.acceleration &&
+        maxAccel <= peak(old)
+        ? change
+        : null;
     };
     let change = tryRates(rates);
     if (!change) {
-      const bounded = boundSpanRates(times, values, rates, limits);
+      const strictLimits = limits.acceleration < Infinity
+        ? { ...limits, acceleration: limits.acceleration * (1 - 64 * Number.EPSILON) }
+        : limits;
+      const bounded = boundSpanRates(times, values, rates, strictLimits);
       if (!bounded) return;
       change = tryRates(bounded);
       if (!change) return;

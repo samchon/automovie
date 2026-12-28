@@ -1,5 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieResolvedSpan } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieResolvedSpan, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -14,6 +14,7 @@ import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { easeContactGap } from "./easeContactGap";
 import { joinSpan } from "./joinSpan";
 
 describe("joinSpan clear-lift acceleration easing", (): void => {
@@ -160,7 +161,7 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
 
     const eased = runHold(10800);
     const peak = peakOf(eased);
-    assert.ok(peak <= 10800 + 1e-6, `expected eased peak <= 10800, got ${peak}`);
+    assert.ok(peak <= 10800, `expected eased peak <= 10800 strictly, got ${peak}`);
     // Endpoint values, outer velocities and lift knot value remain unchanged.
     near(evaluateStagedCurve(eased, start, 0)[0]!, 0, 1e-9, "start delta");
     near(evaluateStagedCurve(eased, start, 1)[0]!, 0, 1e-9, "start rate");
@@ -176,5 +177,34 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
     // Positive control: infeasible even with free interior rate (5000 < 7450) refuses to hide the violation.
     const infeasible = runHold(5000);
     assert.ok(peakOf(infeasible) > 16000, "infeasible limit must keep the raw Hermite violation");
+  });
+
+  test("easeContactGap never rounds above limits.acceleration on Social 1-pass and 2-pass landing intervals", (): void => {
+    for (const [start, end] of [
+      [0.44921392260398757, 0.5],
+      [1.4492139226039853, 1.5],
+    ] as const) {
+      const h = end - start;
+      for (const [q1, v1] of [[8, 100], [5.5, 320]] as const) {
+        const coefficients = new Float64Array(4);
+        Cubic.writeCubicPiece(coefficients, 0, h, 0, 0, q1, v1);
+        const raw: IAutoMovieStagedCurve = {
+          kind: "scalar",
+          width: 1,
+          times: Float64Array.of(start, end),
+          coefficients,
+        };
+        assert.ok(peakOf(raw) > 10800, "old-red precondition: raw Hermite must exceed 10800");
+        const eased = easeContactGap(raw, {
+          least: -170,
+          most: 170,
+          speed: Infinity,
+          acceleration: 10800,
+        }, 0.5);
+        assert.ok(eased !== null, `expected easeContactGap to succeed on [${start}, ${end}]`);
+        const peak = peakOf(eased);
+        assert.ok(peak <= 10800, `expected strict <= 10800 on [${start}, ${end}], got ${peak}`);
+      }
+    }
   });
 });

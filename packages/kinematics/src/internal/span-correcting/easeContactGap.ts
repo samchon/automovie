@@ -49,7 +49,11 @@ export function easeContactGap(
     const split = start + h * (1 + change / first) / 2;
     if (isOneSecond(start, split) || isOneSecond(split, end)) return null;
     const t = split - start;
-    const share = (peak - limits.acceleration) / (peak - least);
+    // Aim strictly inside the acceleration cap by a few binary64 ULPs when interior
+    // headroom exists so neither endpoint acceleration nor later base re-addition
+    // rounds above limits.acceleration.
+    const target = Math.max(least, limits.acceleration * (1 - 64 * Number.EPSILON));
+    const share = Math.min(1, (peak - target) / (peak - least));
     const coefficients = new Float64Array(8);
     coefficients[0] = old[at]!;
     coefficients[1] = old[at + 1]!;
@@ -59,6 +63,14 @@ export function easeContactGap(
     coefficients[5] = Cubic.cubicRate(coefficients, 0, t);
     coefficients[6] = (1 - share) * (b + 3 * c * t) - share * first / 2;
     coefficients[7] = coefficients[3]!;
+    const h2 = end - split;
+    if (
+      Math.abs(Cubic.cubicAcceleration(coefficients, 0, 0)) > limits.acceleration ||
+      Math.abs(Cubic.cubicAcceleration(coefficients, 0, t)) > limits.acceleration ||
+      Math.abs(Cubic.cubicAcceleration(coefficients, 4, 0)) > limits.acceleration ||
+      Math.abs(Cubic.cubicAcceleration(coefficients, 4, h2)) > limits.acceleration
+    )
+      return null;
     keepThrough(i);
     parts.push({ ...sum, times: Float64Array.of(start, split, end), coefficients });
     kept = i + 1;
