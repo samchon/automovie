@@ -13,28 +13,54 @@ export function chainLoftRims(indices: Uint32Array, owners: Int32Array, crossing
   readonly order: readonly number[];
   readonly closed: boolean;
 }[] {
-  const numbers: Map<string, number> = new Map(
-    crossings.map(({ vertices }, i) => [vertices.join(), i]),
-  );
-  const numberOf = (one: number, other: number): number | undefined => numbers.get(
-    `${Math.min(one, other)},${Math.max(one, other)}`,
-  );
+  const vertexCount: number = owners.length;
+  const useNumericPairs: boolean = vertexCount < 94906265;
+  const pairNumbers: Map<number | string, number> = new Map();
+  const tripleNumbers: Map<string, number> = new Map();
+  const pairKey = (one: number, other: number): number | string => {
+    const low: number = one < other ? one : other;
+    const high: number = one < other ? other : one;
+    return useNumericPairs ? low * vertexCount + high : `${low},${high}`;
+  };
+  for (let i: number = 0; i < crossings.length; ++i) {
+    const vertices = crossings[i]!.vertices;
+    if (vertices.length === 2)
+      pairNumbers.set(pairKey(vertices[0]!, vertices[1]!), i);
+    else tripleNumbers.set(vertices.join(), i);
+  }
   const links: Map<number, number[]> = new Map();
   const link = (one: number | undefined, other: number | undefined): void => {
     if (one === undefined || other === undefined) return;
-    for (const [from, to] of [[one, other], [other, one]] as const)
-      links.set(from, [...links.get(from) ?? [], to]);
+    let listA: number[] | undefined = links.get(one);
+    if (listA) listA.push(other);
+    else links.set(one, [other]);
+    let listB: number[] | undefined = links.get(other);
+    if (listB) listB.push(one);
+    else links.set(other, [one]);
   };
   for (let f: number = 0; f < indices.length; f += 3) {
-    const [a, b, c] = [indices[f]!, indices[f + 1]!, indices[f + 2]!];
-    const across: readonly (readonly [number, number])[] = ([[a, b], [b, c], [c, a]] as const).filter(
-      ([one, other]) => owners[one] !== owners[other],
-    );
-    if (across.length === 2)
-      link(numberOf(...across[0]!), numberOf(...across[1]!));
-    else if (across.length === 3)
-      for (const edge of across)
-      link(numbers.get([a, b, c].join()), numberOf(...edge));
+    const a: number = indices[f]!;
+    const b: number = indices[f + 1]!;
+    const c: number = indices[f + 2]!;
+    const oa: number = owners[a]!;
+    const ob: number = owners[b]!;
+    const oc: number = owners[c]!;
+    if (oa === ob && ob === oc) continue;
+    const ab: boolean = oa !== ob;
+    const bc: boolean = ob !== oc;
+    const ca: boolean = oc !== oa;
+    if (ab && bc && ca) {
+      const triple: number | undefined = tripleNumbers.get(`${a},${b},${c}`);
+      link(triple, pairNumbers.get(pairKey(a, b)));
+      link(triple, pairNumbers.get(pairKey(b, c)));
+      link(triple, pairNumbers.get(pairKey(c, a)));
+    } else if (ab && bc) {
+      link(pairNumbers.get(pairKey(a, b)), pairNumbers.get(pairKey(b, c)));
+    } else if (bc && ca) {
+      link(pairNumbers.get(pairKey(b, c)), pairNumbers.get(pairKey(c, a)));
+    } else if (ca && ab) {
+      link(pairNumbers.get(pairKey(c, a)), pairNumbers.get(pairKey(a, b)));
+    }
   }
 
   /** The two parts and the one of them that comes out, or null for a crossing that is on no rim. */

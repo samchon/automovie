@@ -24,6 +24,29 @@ export function readLoftSide({ positions, triangles }: Pick<ILoftSolid, "positio
   readonly beside: () => readonly number[];
   readonly way: Readonly<Vector>;
 }): boolean {
+  // Fast path: interior of the nearest triangle needs no neighbor scan or temporary arrays.
+  if (shares[0] > NONE && shares[1] > NONE && shares[2] > NONE) {
+    if (nearest < 0) return true;
+    const t: number = 3 * nearest;
+    const o0: number = 3 * triangles[t]!;
+    const o1: number = 3 * triangles[t + 1]!;
+    const o2: number = 3 * triangles[t + 2]!;
+    const x0: number = positions[o0]!;
+    const y0: number = positions[o0 + 1]!;
+    const z0: number = positions[o0 + 2]!;
+    const ux: number = positions[o1]! - x0;
+    const uy: number = positions[o1 + 1]! - y0;
+    const uz: number = positions[o1 + 2]! - z0;
+    const vx: number = positions[o2]! - x0;
+    const vy: number = positions[o2 + 1]! - y0;
+    const vz: number = positions[o2 + 2]! - z0;
+    const nx: number = uy * vz - uz * vy;
+    const ny: number = uz * vx - ux * vz;
+    const nz: number = ux * vy - uy * vx;
+    const size: number = hypotBinary64(nx, ny, nz);
+    if (size === 0) return true;
+    return (nx * way[0] + ny * way[1] + nz * way[2]) / size >= 0;
+  }
   const corner = (face: number, i: number): Vector => {
     const at: number = 3 * triangles[3 * face + i % 3]!;
     return [positions[at]!, positions[at + 1]!, positions[at + 2]!];

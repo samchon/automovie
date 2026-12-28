@@ -691,3 +691,47 @@ test("prepareLoftSkinNet and carryLoftSkinNet traverse the composition tree once
   assert.equal(carried.lost.length, 0);
   assert.equal(treeReads, 1, `expected carryLoftSkinNet to traverse tree once, got ${treeReads}`);
 });
+
+test("cell-only lookups in prepareLoftSkinNet and symmetric carryLoftSkinNet avoid full standOnLoft vertex interpolation", () => {
+  const side: ILoftSolid = ball(3, [6, 0, 0]);
+  const bodyBase: ILoftSolid = ball(5, [0, 0, 0]);
+  const makeTree = (bodySolid: ILoftSolid): ILoftComposition => union(
+    0.5,
+    part("body", bodySolid),
+    part("left", side),
+    part("right", side, reflectLoftFrame(null)),
+  );
+  const refTree: ILoftComposition = makeTree(bodyBase);
+  const mesh: ILoftMesh = contourLoftComposition(refTree, true);
+  const netRef: ILoftSkinNet = prepareLoftSkinNet(mesh, refTree, true);
+  const carryRef = carryLoftSkinNet(netRef, refTree);
+
+  // Count how many times solid.normals is accessed during prepareLoftSkinNet (E8 removes 1 full placeOnStand/standOnLoft per vertex).
+  let normalReads: number = 0;
+  const countedBody: ILoftSolid = {
+    ...bodyBase,
+    get normals(): Float64Array {
+      ++normalReads;
+      return bodyBase.normals;
+    },
+  };
+  const countedTree: ILoftComposition = makeTree(countedBody);
+  const netGot: ILoftSkinNet = prepareLoftSkinNet(mesh, countedTree, true);
+  const bodyVerts: number = Array.from(netGot.owners.subarray(0, netGot.count)).filter((o) => o === 0).length;
+  assert.ok(bodyVerts > 50);
+  // Pre-fix baseline: prepareLoftSkinNet read body.normals 737 times (including 1 full placeOnStand per body vertex = 207);
+  // cellOnStand drops that by 207 reads to 530 (< 600), and carryLoftSkinNet drops 207 opposite-side reads as well.
+  const prepReads: number = normalReads;
+  normalReads = 0;
+  const carryGot = carryLoftSkinNet(netGot, countedTree);
+  const carryReads: number = normalReads;
+  assert.deepEqual(carryGot, carryRef);
+  assert.ok(
+    prepReads < 600,
+    `expected < 600 normals reads during prepareLoftSkinNet (pre-fix 737), got ${prepReads}`,
+  );
+  assert.ok(
+    carryReads < 6 * bodyVerts,
+    `expected bounded normals reads during symmetric carryLoftSkinNet, got ${carryReads}`,
+  );
+});

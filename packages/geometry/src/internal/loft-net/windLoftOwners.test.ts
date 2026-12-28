@@ -26,3 +26,20 @@ test("a rim round a patch of a tube goes round nothing", (): void => {
   const patch = (id: number): boolean => [2, 3].includes(Math.floor(id / ROUND)) && id % ROUND < 3;
   assert.ok(windLoftOwners(INDICES, Int32Array.from({ length: ROWS * ROUND }, (_, id) => (patch(id) ? 1 : 0)), CHARTS).every((wind) => wind === 0));
 });
+
+test("skips same-owner interior triangles with one owner read per corner", (): void => {
+  const owners: Int32Array = Int32Array.from({ length: ROWS * ROUND }, (_, id) => (id < 2 * ROUND ? 0 : 1));
+  let ownerReads: number = 0;
+  const countedOwners = new Proxy(owners, {
+    get(target, key): unknown {
+      if (typeof key === "string" && Number.isInteger(Number(key))) ++ownerReads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const got: Int32Array = windLoftOwners(INDICES, countedOwners, CHARTS);
+  const expected: Int32Array = windLoftOwners(INDICES, owners, CHARTS);
+  assert.deepEqual(got, expected);
+  // Pre-fix checked all 3 edges per triangle reading owners 9 times per triangle (3 * INDICES.length = 576 reads).
+  // Reading the 3 corner owners once per triangle takes exactly INDICES.length = 192 reads.
+  assert.ok(ownerReads <= INDICES.length, `expected <= ${INDICES.length} owner reads, got ${ownerReads}`);
+});

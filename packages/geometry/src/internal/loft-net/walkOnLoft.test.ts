@@ -6,7 +6,7 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
 import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import type { ILoftChart } from "./ILoftChart";
-import { placeOnLoft } from "./placeOnLoft";
+import { cellOnLoft, placeOnLoft } from "./placeOnLoft";
 import { prepareLoftChart } from "./prepareLoftChart";
 import { walkOnLoft } from "./walkOnLoft";
 
@@ -52,4 +52,32 @@ test("a walk over a tip and round a ball ends at the place that a search finds",
     const searched = readLoftSolid({ solid: BALL.solid, root: 0 }, ...point)!;
     assert.ok(Math.abs(walked.distance - searched.distance) < 1e-9, `${point.join(", ")}: ${walked.distance} instead of ${searched.distance}`);
   }
+});
+
+test("cellOnLoft matches placeOnLoft.cell across tips and interior without reading positions or normals", () => {
+  let vertexReads: number = 0;
+  const guardedChart: ILoftChart = {
+    ...BALL,
+    solid: {
+      ...BALL.solid,
+      get positions(): Float64Array {
+        ++vertexReads;
+        return BALL.solid.positions;
+      },
+      get normals(): Float64Array {
+        ++vertexReads;
+        return BALL.solid.normals;
+      },
+    },
+  };
+  for (const station of [-1, -0.5, 0, 1.3, 2.7, 4, 4.5, 5]) {
+    for (const turn of [0, 0.17, 0.5, 0.99, 1.25, -0.2]) {
+      const cell: number = cellOnLoft(guardedChart, station, turn);
+      assert.equal(vertexReads, 0);
+      assert.equal(cell, placeOnLoft(BALL, station, turn).cell);
+    }
+  }
+  // Positive control: placeOnLoft does read positions and normals via standOnLoft.
+  placeOnLoft(guardedChart, 2.5, 0.3);
+  assert.ok(vertexReads > 0);
 });

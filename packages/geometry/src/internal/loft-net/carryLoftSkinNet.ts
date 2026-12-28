@@ -9,7 +9,7 @@ import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStandsFromParts } from "./listLoftStands";
 import { meetLoftStands } from "./meetLoftStands";
 import { openLoftFaces } from "./openLoftFaces";
-import { placeOnStand } from "./placeOnStand";
+import { cellOnStand, placeOnStand } from "./placeOnStand";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftSpread } from "./prepareLoftSpread";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
@@ -403,7 +403,11 @@ export function carryLoftSkinNet(
           place,
         ) => place.part === one)) as [number, number];
         const { station, turn } = crossing.on[here]!;
-        const cell: number = placeOnStand(stands[other]!, crossing.on[there]!.station, crossing.on[there]!.turn).cell;
+        const cell: number = cellOnStand(
+          stands[other]!,
+          crossing.on[there]!.station,
+          crossing.on[there]!.turn,
+        );
         const met = crossing.on.length === 3
           ? meet(crossing, first).found
           : null;
@@ -701,7 +705,7 @@ export function carryLoftSkinNet(
       continue;
     }
     const stand = stands[owners[id]!]!;
-    const { cell } = placeOnStand(
+    const cell: number = cellOnStand(
       stand,
       opposite[2 * id]!,
       opposite[2 * id + 1]!,

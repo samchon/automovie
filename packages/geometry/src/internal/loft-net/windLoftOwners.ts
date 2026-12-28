@@ -12,7 +12,9 @@ export function windLoftOwners(
   owners: Int32Array,
   charts: Float64Array,
 ): Int32Array {
-  const roots: Int32Array = Int32Array.from(owners.keys());
+  const count: number = owners.length;
+  const roots: Int32Array = new Int32Array(count);
+  for (let i: number = 0; i < count; ++i) roots[i] = i;
   const rootOf = (id: number): number => {
     let root: number = id;
     while (roots[root] !== root) {
@@ -21,24 +23,35 @@ export function windLoftOwners(
     }
     return root;
   };
-  /** Edges of a rim, each from the face beside it. */
-  const rims: (readonly [from: number, to: number])[] = [];
-  for (let f: number = 0; f < indices.length; f += 3)
-    for (let i: number = 0; i < 3; ++i) {
-      const [one, other, third] = [
-        indices[f + i]!,
-        indices[f + (i + 1) % 3]!,
-        indices[f + (i + 2) % 3]!,
-      ];
-      if (owners[one] !== owners[other] || owners[one] === owners[third])
-        continue;
-      rims.push([one, other]);
-      roots[rootOf(one)] = rootOf(other);
+  /** Edges of a rim, each from the face beside it (packed as from, to pairs). */
+  const rims: number[] = [];
+  for (let f: number = 0; f < indices.length; f += 3) {
+    const a: number = indices[f]!;
+    const b: number = indices[f + 1]!;
+    const c: number = indices[f + 2]!;
+    const oa: number = owners[a]!;
+    const ob: number = owners[b]!;
+    const oc: number = owners[c]!;
+    if (oa === ob && ob === oc) continue;
+    if (oa === ob) {
+      rims.push(a, b);
+      roots[rootOf(a)] = rootOf(b);
+    } else if (ob === oc) {
+      rims.push(b, c);
+      roots[rootOf(b)] = rootOf(c);
+    } else if (oc === oa) {
+      rims.push(c, a);
+      roots[rootOf(c)] = rootOf(a);
     }
-  const sums: Float64Array = new Float64Array(owners.length);
-  for (const [one, other] of rims) {
+  }
+  const sums: Float64Array = new Float64Array(count);
+  for (let i: number = 0; i < rims.length; i += 2) {
+    const one: number = rims[i]!;
+    const other: number = rims[i + 1]!;
     const share: number = charts[2 * other + 1]! - charts[2 * one + 1]!;
     sums[rootOf(one)]! += share - Math.round(share);
   }
-  return Int32Array.from(owners.keys(), (id) => Math.round(sums[rootOf(id)]!));
+  const out: Int32Array = new Int32Array(count);
+  for (let id: number = 0; id < count; ++id) out[id] = Math.round(sums[rootOf(id)]!);
+  return out;
 }

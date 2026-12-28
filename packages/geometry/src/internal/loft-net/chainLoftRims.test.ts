@@ -63,3 +63,20 @@ test("a rim ends where a third part begins, with the crossing of the three", ():
   // Both rims hold every crossing with the first part once.
   assert.equal(rims.reduce((sum, { order }) => sum + order.length - 2, 0), 2 * ROUND);
 });
+
+test("skips same-owner interior triangles with one owner read per corner", (): void => {
+  const owners: Int32Array = Int32Array.from({ length: 4 * ROUND }, (_, id) => (id < 2 * ROUND ? 0 : 1));
+  const crossings = cross(owners);
+  let ownerReads: number = 0;
+  const countedOwners = new Proxy(owners, {
+    get(target, key): unknown {
+      if (typeof key === "string" && Number.isInteger(Number(key))) ++ownerReads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const rims = chainLoftRims(INDICES, countedOwners, crossings);
+  const plain = chainLoftRims(INDICES, owners, crossings);
+  assert.deepEqual(rims, plain);
+  // Each triangle should read its 3 corner owners once (indices.length = 144 reads), not 6 times per triangle (288 reads).
+  assert.ok(ownerReads <= INDICES.length, `expected <= ${INDICES.length} owner reads, got ${ownerReads}`);
+});

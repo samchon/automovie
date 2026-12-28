@@ -17,7 +17,7 @@ import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftRim } from "./measureLoftRim";
 import { meetLoftStands } from "./meetLoftStands";
 import { orderLoftRim } from "./orderLoftRim";
-import { placeOnStand } from "./placeOnStand";
+import { cellOnStand } from "./placeOnStand";
 import { prepareLoftGraph } from "./prepareLoftGraph";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
@@ -130,11 +130,11 @@ export function prepareLoftSkinNet(
       positions[3 * id + 2]!,
     ];
     const owner: number = owners[id]!;
-    const start: number = placeOnStand(
+    const start: number = cellOnStand(
       stands[owner]!,
       along(owner, charts[2 * id]!),
       charts[2 * id + 1]!,
-    ).cell;
+    );
     const own: ILoftPlace = walkOnStand(stands[owner]!, start, x, y, z);
     heights[id] = own.distance;
     add(owner, own);
@@ -225,15 +225,19 @@ export function prepareLoftSkinNet(
     });
   };
   for (let f: number = 0; f < indices.length; f += 3) {
-    const face: number[] = [indices[f]!, indices[f + 1]!, indices[f + 2]!];
-    if (Math.min(...face) >= count) continue;
-    if (new Set(face.map((id) => owners[id])).size === 3) cross(face);
+    const a: number = indices[f]!;
+    const b: number = indices[f + 1]!;
+    const c: number = indices[f + 2]!;
+    if (a >= count && b >= count && c >= count) continue;
+    const oa: number = owners[a]!;
+    const ob: number = owners[b]!;
+    const oc: number = owners[c]!;
+    if (oa === ob && ob === oc) continue;
+    if (oa !== ob && ob !== oc && oc !== oa) cross([a, b, c]);
     // A closed mesh passes every edge once in each direction.
-    face.forEach((one, i) => {
-      const other: number = face[(i + 1) % 3]!;
-      if (one < other && one < count && owners[one] !== owners[other])
-        cross([one, other]);
-    });
+    if (a < b && a < count && oa !== ob) cross([a, b]);
+    if (b < c && b < count && ob !== oc) cross([b, c]);
+    if (c < a && c < count && oc !== oa) cross([c, a]);
   }
   const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(
     ({ order: chain, closed }) => {
