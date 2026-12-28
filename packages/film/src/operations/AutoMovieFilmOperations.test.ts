@@ -655,4 +655,42 @@ describe("AutoMovieFilmOperations.install", (): void => {
     assert.equal(pausedAtEnd.value.wrapped, false);
     assert.equal(pausedAtEnd.value.second, 5);
   });
+
+  test("stateless exposes pure inspection, render and retained-production schedule/events/sound without a session", (): void => {
+    const pure = AutoMovieFilmOperations.stateless();
+    const { reader } = production([], false, "post");
+    const film: IAutoMovieCompilerFilm = makeFilm([], new Map());
+    for (const key of [
+      "crop",
+      "pinhole",
+      "keypoints",
+      "occlusion",
+      "boundary",
+      "lighting",
+      "buildup",
+      "attention",
+      "sound",
+    ] as const)
+      assert.equal(pure[key], film[key], key);
+
+    assert.deepEqual(pure.schedule(reader), film.schedule(reader));
+    assert.deepEqual(pure.events(reader), film.events(reader));
+    assert.deepEqual(pure.sound(reader), film.sound(reader));
+    assert.equal(pure.crop().success, true);
+
+    // Positive control: unrecognized production reader is refused as stale/coverage.
+    const foreign = {
+      type: "production",
+      sequenceId: "foreign",
+    } as unknown as typeof reader;
+    const badSchedule = pure.schedule(foreign);
+    assert.equal(badSchedule.success, false);
+    assert.equal(badSchedule.errors[0]?.kind, "stale");
+    const badEvents = pure.events(foreign);
+    assert.equal(badEvents.success, false);
+    assert.equal(badEvents.errors[0]?.kind, "stale");
+    const badSound = pure.sound(foreign);
+    assert.equal(badSound.success, false);
+    assert.equal(badSound.errors[0]?.kind, "coverage");
+  });
 });
