@@ -72,6 +72,7 @@ export function drawHumanOpenings(
       plate,
       selection.reach?.length,
       report,
+      !Object.hasOwn(HUMAN_EAR_FACTORIES, selection.factory),
     );
     return { ear: { ...ear, half: measurements.breadth / 2 }, earHollow };
   };

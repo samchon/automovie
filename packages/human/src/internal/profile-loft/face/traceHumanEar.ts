@@ -81,6 +81,7 @@ export function traceHumanEar(
   neighbours: readonly [IRay, IRay],
   atMiddle: number,
   centre: number,
+  supplied: boolean,
 ): {
   readonly section: readonly AutoMovieVector3Tuple[];
   readonly outward: AutoMovieVector3Tuple;
@@ -94,6 +95,9 @@ export function traceHumanEar(
   const { middle, wide, helix, crus } = ear;
   const base: AutoMovieVector3Tuple = ear.foot(turn);
   const rim: AutoMovieVector3Tuple = ear.rim(turn);
+  // A supplied profile can report findings at any section. Read its
+  // curves in plate order, even where the attached margin hides them.
+  const measured = supplied ? ear.furrow(turn) : undefined;
   const floor = (
     [back, up]: readonly [number, number, number],
     height: number,
@@ -134,7 +138,7 @@ export function traceHumanEar(
 
   // The free edge carries the helix. On the head the skin runs out into that of the head instead.
   const free = (): readonly AutoMovieVector3Tuple[] => {
-    const furrow = ear.furrow(turn);
+    const furrow = measured ?? ear.furrow(turn);
     const crest: AutoMovieVector3Tuple = V.sub(edge!, V.scale(outward, helix));
     const step: number = Math.min(
       INNER * helix,

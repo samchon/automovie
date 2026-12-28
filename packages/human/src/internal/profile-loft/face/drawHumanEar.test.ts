@@ -459,6 +459,34 @@ test.each([72, 144])("Reuse the conchal center and skip free strip work on fully
   const control = drawHumanEar(ear, knots);
   assert.deepEqual(measured, control);
   assert.equal(measured.ear.rows[0]!.length, knots);
+  // A supplied contour must see every section once in order. It
+  // still shares the same shell and hollow and skips buried offsets.
+  const sections: [curve: string, turn: number][] = [];
+  let suppliedOffsets = 0;
+  const supplied = drawHumanEar({
+    ...ear,
+    get narrow() {
+      ++suppliedOffsets;
+      return ear.narrow;
+    },
+    foot(turn) {
+      sections.push(["foot", turn]);
+      return ear.foot(turn);
+    },
+    rim(turn) {
+      sections.push(["rim", turn]);
+      return ear.rim(turn);
+    },
+    furrow(turn) {
+      sections.push(["furrow", turn]);
+      return ear.furrow(turn);
+    },
+  }, knots, undefined, true);
+  assert.deepEqual(supplied, control);
+  assert.deepEqual(sections, Array.from({ length: knots }, (_, i) => [
+    ["foot", i / knots], ["rim", i / knots], ["furrow", i / knots],
+  ]).flat());
+  assert.equal(suppliedOffsets, knots - full);
   // At this neighbour of one both cubic weights round to one. Force
   // the mixed branch, which still constructs both strips. The hollow
   // uses the unrounded root separately when it limits its own wall.

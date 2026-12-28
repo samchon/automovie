@@ -20,11 +20,14 @@ const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.6, 1.0];
  * the floor, rise along the wall, run over the antihelix and the scapha, turn
  * round the helix and come back behind the auricle and the concha into the
  * head. So the whole ear is one skin.
+ *
+ * @param supplied A factory provides a complete profile for each section, including the attached margin.
  */
 export function drawHumanEar(
   ear: IHumanEar,
   knots: number = 0,
   report?: (note: IAutoMovieConstructionDiagnostic) => void,
+  supplied: boolean = false,
 ): Readonly<Record<"ear" | "earHollow", AutoMovieGeometryLoftAssembly.ISketch>> {
   // Merge the two ordered rings once. A coincident ray belongs to both.
   const turns: number[] = [];
@@ -58,6 +61,7 @@ export function drawHumanEar(
       [rays.at(index - 1)!, rays[(index + 1) % rays.length]!],
       atMiddle,
       centre,
+      supplied,
     );
     height += trace.middleHeight;
     end = V.add(end, trace.section.at(-1)!);
