@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +11,7 @@ import { SNORKEL_COLORS } from "../../../internal/handheld-accessories/SNORKEL_C
 import { SNORKEL_DRESS } from "../../../internal/handheld-accessories/SNORKEL_DRESS";
 import { SNORKEL_UNITS } from "../../../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../../../internal/handheld-accessories/createSnorkelArchetype";
+import { declareSnorkelPart } from "../../../internal/handheld-accessories/declareSnorkelPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a snorkel with its mouthpiece and tube. */
@@ -113,4 +115,25 @@ export namespace AutoMovieArchetypeSnorkel {
     length: 0.36,
     mass: 0.15,
   };
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a snorkel is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the snorkel, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a snorkel with `wear` at the mouthpiece origin and `top` at the barrel opening. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSnorkelPart(params, REFERENCE);
+  }
 }

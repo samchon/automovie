@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -11,6 +12,7 @@ import { DIVE_MASK_COLORS } from "../../../internal/wearable-geometry/DIVE_MASK_
 import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
+import { declareDiveMaskPart } from "../../../internal/wearable-geometry/declareDiveMaskPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a diving mask over the eyes and the nose. */
@@ -132,4 +134,25 @@ export namespace AutoMovieArchetypeDiveMask {
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DIVE_MASK_UNITS;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a diving mask is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Measured strap stiffness; stiff when absent. */
+    readonly matter?: IAutoMovieModelLine.IMatter;
+
+    /** Mass of the diving mask, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a diving mask centred on its lens with `wear`, `nose` and strap mount sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDiveMaskPart(params, REFERENCE);
+  }
 }
