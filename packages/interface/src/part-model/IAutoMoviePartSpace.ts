@@ -16,7 +16,11 @@ export interface IAutoMoviePartSpace {
   /** Literal identifier of this space declaration. */
   readonly id: string;
 
-  /** Optional base environment layout providing rooms, walls, floors and bare openings. Absent declares a bare space. */
+  /**
+   * Base environment layout providing rooms, walls, floors and bare openings.
+   * Absent for a bare space. Nest spaces through `children` here. A layout's
+   * own `space` is unsupported and reported separately from its valid entries.
+   */
   readonly layout?: IAutoMovieEnvironmentDeclaration;
 
   /** Named part occurrences placed directly in this space's local frame. */
