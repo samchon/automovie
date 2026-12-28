@@ -314,6 +314,7 @@ export namespace AutoMovieMotionStrike {
   export function outcomes(
     { id, location, after: from, latest, cases, otherwise }: IOutcomes,
   ): IAutoMovieStagingGroup {
+    const groups = cases.map(({ id: name, a, b, statements }) => ({ id: name, when: touching(a, b), statements }));
     return stated({
       type: "group" as const,
       id,
@@ -330,7 +331,7 @@ export namespace AutoMovieMotionStrike {
             that: {
               type: "any",
               of: [
-                ...cases.map(({ a, b }: IOutcomes.ICase) => touching(a, b)),
+                ...groups.map(({ when }) => when),
                 { type: "after", moment: latest },
               ],
             },
@@ -341,7 +342,7 @@ export namespace AutoMovieMotionStrike {
           id: "outcome",
           at: at("met"),
           groups: [
-            ...cases.map(({ id: name, a, b, statements }: IOutcomes.ICase) => ({ id: name, when: touching(a, b), statements })),
+            ...groups,
             { id: "otherwise", statements: otherwise },
           ],
         },

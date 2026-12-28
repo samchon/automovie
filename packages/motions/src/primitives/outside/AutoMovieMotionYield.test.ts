@@ -16,6 +16,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
+import { AutoMovieMotionStrike } from "../target/AutoMovieMotionStrike";
 import { AutoMovieMotionYield } from "./AutoMovieMotionYield";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
@@ -24,6 +25,58 @@ useStageCompiler();
 const from = { ...STAGE_START, offset: 0.5 };
 
 describe("A body that gives way", (): void => {
+  test.each([8, 16])("Reuse equivalent delay groups and strike conditions without changing named visits, %i targets", (count) => {
+    const targets = Array.from({ length: count }, (_, i) => ({
+      type: "coordinate" as const, coordinate: { body: "arm", of: "turn" }, factor: i + 1,
+    }));
+    const drawn = { type: "drawn", law: "even", mean: 0.2, deviation: 0.01, per: "occurrence" } as const;
+    const group = (on: AutoMovieMotionYield.IYield["on"]) => {
+      const act = AutoMovieMotionYield.give({ id: "push", from, on, rises: 0.1, holds: 0.2, returns: 0.3 });
+      const way = act.statements.find((one) => one.type === "group");
+      assert.ok(way);
+      return way.statements.map((addition) => {
+        assert.ok(addition.type === "addition" && addition.law.type === "keys");
+        return { id: addition.id, on: addition.on, keys: addition.law.curve.keys, during: addition.during };
+      });
+    };
+    for (const delay of [0.2, 0.4, 0.2]) {
+      const pair = group([...targets.slice(0, -1), { ...targets[count - 1]!, delay }]);
+      assert.deepEqual(pair.map(({ id, keys }) => [id, keys.length]), [["gives", 4], [`gives${count - 1}`, 4]]);
+      assert.deepEqual(pair.flatMap(({ on }) => on), targets);
+      assert.deepEqual(pair[1]!.during, during(at("@Yield/begin", delay), at("@Yield/end", delay)));
+      assert.deepEqual(pair[1]!.keys.map(({ at: when }) => when), ["begin", "given", "leaves", "end"].map((id) => at(`@Yield/${id}`, delay)));
+      const mixed = group([delay, delay, 0, delay, drawn, drawn, delay, delay].map((offset, i) => ({ ...targets[i]!, delay: offset })));
+      assert.deepEqual(mixed.map(({ id }) => id), ["gives", "gives2", "gives3", "gives4", "gives5", "gives6"]);
+      assert.deepEqual(mixed.flatMap(({ on }) => on), targets.slice(0, 8));
+      assert.equal(group(targets).length, 1);
+    }
+  });
+
+  test.each([8, 16])("build each strike condition once for both the event and the ordered outcome, %i cases", (count) => {
+    let reads = 0;
+    const branch = (i: number): AutoMovieMotionStrike.IOutcomes.ICase => ({
+      id: `choice${i}`, get a() { ++reads; return { bodies: [`part${i}`] }; }, b: { bodies: ["wall"] }, statements: [],
+    });
+    const branches = Array.from({ length: count - 1 }, (_, i) => branch(i + 1));
+    const act = AutoMovieMotionStrike.outcomes({
+      id: "hit", after: from, latest: at("end"), cases: [branch(0), ...branches], otherwise: [],
+    });
+    assert.equal(reads, count);
+    const event = act.statements.find(({ id }) => id === "met");
+    const choice = act.statements.find(({ id }) => id === "outcome");
+    assert.ok(event?.type === "instant" && event.at?.type === "event" && event.at.that.type === "any");
+    assert.ok(choice?.type === "choice");
+    const declared = event.at.that.of;
+    assert.equal(declared.length, count + 1);
+    for (let i = 0; i < count; ++i) {
+      assert.equal(choice.groups[i]!.id, `choice${i}`);
+      assert.equal(choice.groups[i]!.when, declared[i]);
+      assert.deepEqual(declared[i], { type: "within", measure: { type: "clearance", a: { bodies: [`part${i}`] }, b: { bodies: ["wall"] } }, within: { most: 0 } });
+    }
+    assert.deepEqual(declared[count], { type: "after", moment: at("end") });
+    assert.deepEqual(choice.groups[count], { id: "otherwise", statements: [] });
+  });
+
   test("a delayed frame carries its full interval and keys once, inside the cut", (): void => {
     const delay = sum(0.1, 0.2);
     const frame = { type: "frame", frame: onPart("arm", "tip"), in: { type: "world" }, move: { x: 0, y: 0, z: -0.04 } } as const;

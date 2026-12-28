@@ -1,4 +1,5 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { LEVEL } from "../../internal/statement/LEVEL";
@@ -54,6 +55,34 @@ const bolt = (at: IAutoMovieVector3) => placeBox({ id: "bolt", half: { x: 0.01, 
 const alone = { keeps: [], trigger: null, drives: [], shots: [], kicks: [], springs: [], recovers: [], stance: UNSTATED };
 
 describe("Things that are shot", (): void => {
+  test.each([8, 16])("one posture sends %i plain drives together without moving a draw", (count) => {
+    const drive = (i: number) => ({ coordinate: { body: "weapon", of: `lever${i}` }, value: i });
+    const drives = Array.from({ length: count }, (_, i) => drive(i));
+    const drawn = { type: "drawn", per: "occurrence", law: "even", mean: 3, deviation: 1 } as const;
+    const groups = (bends: AutoMovieMotionShooting.IShoot["drives"]) => {
+      const act = AutoMovieMotionShooting.shoot({ ...alone, id: "shot", from: STAGE_START, breaks: 0.6, lock: 0.05, drives: bends });
+      const way = act.statements.find((one) => one.type === "group");
+      assert.ok(way);
+      return way.statements.filter((one) => one.type === "group" && one.id.startsWith("drives")).map((one) => {
+        assert.ok(one.type === "group");
+        const inside = one.statements.find((statement) => statement.type === "group");
+        assert.ok(inside);
+        const values = inside.statements.map((goal) => {
+          assert.ok(goal.type === "goal" && goal.aim.type === "measure" && goal.aim.measure.type === "coordinate");
+          return [goal.aim.measure.coordinate, goal.aim.within.least];
+        });
+        return { id: one.id, values };
+      });
+    };
+    const plain = [{ id: "drives0", values: drives.map(({ coordinate, value }) => [coordinate, value]) }];
+    assert.deepEqual(groups([]), []);
+    assert.deepEqual(groups(drives), plain);
+    const varied = groups([drives[0]!, drives[1]!, { ...drive(2), value: drawn }, { ...drive(3), spread: drawn }, ...drives.slice(4)]);
+    assert.deepEqual(varied.map(({ id }) => id), ["drives0", "drives2", "drives3", "drives4"]);
+    assert.deepEqual(varied.flatMap(({ values }) => values), drives.map(({ coordinate, value }) => [coordinate, value === 2 ? drawn : value]));
+    assert.deepEqual(groups(drives), plain);
+  });
+
   test.each([1, 0] as const)("an end takes the string, draws it to its anchor and lets it go, lead %i", (lead): void => {
     const anchor: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.45 };
     const raised: IAutoMovieVector3 = { x: 0.4, y: 1, z: 0.5 };

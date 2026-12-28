@@ -382,11 +382,14 @@ function rolling(
   end: IAutoMovieInstantReference | null,
   member: number = 0,
 ): readonly IAutoMovieStagingGroup[] {
+  if (treads.length === 0) return [];
+  // Each tread has a public contact path and end. Only the departure is common.
+  const from = at("begin");
   return treads.map((tread, index) =>
     AutoMovieMotionContact.roll({
       id: `rolls${member}-${index}`,
       location,
-      from: at("begin"),
+      from,
       a: on,
       b: tread,
       way: null,

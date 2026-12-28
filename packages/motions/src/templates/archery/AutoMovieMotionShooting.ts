@@ -274,6 +274,19 @@ export namespace AutoMovieMotionShooting {
       { keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance },
     ) => {
       const back = returned(location, at("launch"), recovers, own);
+      // Consecutive literal bends share one clock. A varied bend keeps its own statement
+      // and coordinate path so it draws exactly as it would in a separate posture.
+      const postures: StatementDraft[] = [];
+      for (let index = 0; index < drives.length;) {
+        const id = `drives${index}`;
+        const first = drives[index++]!;
+        const bends: [IAutoMovieMotionBend, ...IAutoMovieMotionBend[]] = [first];
+        if (literalBend(first))
+          while (index < drives.length && literalBend(drives[index]!)) bends.push(drives[index++]!);
+        postures.push(AutoMovieMotionPosture.show({
+          id, location, from: at("break"), bends, arrives: at("launch"), lasts: 0,
+        }));
+      }
       return {
         moments: [comes("break", at("begin"), breaks), follows("launch", at("break"), lock), back.end],
         lasting: borne(stance, at("end")),
@@ -286,11 +299,7 @@ export namespace AutoMovieMotionShooting {
             ...trigger.by, id: "pulls", location, from: at("begin"), arrives: trigger.meets, coordinate: trigger.coordinate, pace: trigger.pace, lasts: 0, stance: UNSTATED,
             values: [{ value: trigger.pulled, when: at("break") }, { value: trigger.released, when: trigger.releases }],
           })]),
-          ...drives.map((
-            bend: IAutoMovieMotionBend,
-            index: number,
-          ): StatementDraft =>
-            AutoMovieMotionPosture.show({ id: `drives${index}`, location, from: at("break"), bends: [bend], arrives: at("launch"), lasts: 0 })),
+          ...postures,
           ...shots.flatMap((
             { grip, thing, leaves }: IShoot.IShot,
             index: number,
@@ -313,4 +322,8 @@ export namespace AutoMovieMotionShooting {
       };
     });
   }
+}
+
+function literalBend(bend: IAutoMovieMotionBend): boolean {
+  return typeof bend.value === "number" && typeof bend.spread !== "object";
 }

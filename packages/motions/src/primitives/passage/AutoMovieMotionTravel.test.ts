@@ -305,6 +305,23 @@ describe("Bodies that travel, follow and are towed", (): void => {
     else assert.ok(result.errors.some(({ reason }) => reason.includes("moves/way/goes") && reason.includes("0.004")), JSON.stringify(result.errors.map(({ reason }) => reason)));
   });
 
+  test.each([8, 16])("share the departure of %i treads while retaining their named contacts", (count) => {
+    const treads = Array.from({ length: count }, (_, i) => onPart("cart", `tread${i}`));
+    const follows = AutoMovieMotionTravel.follow({
+      id: "trip", from: STAGE_START, until: at("stop"), leader: onPart("leader"), lasts: at("signal"),
+      members: [{ frame: onPart("cart"), later: 0, aside: { x: 0 }, rolls: { on: onPart("ground", "top"), treads } }],
+    });
+    const starts = treads.map((tread, i) => {
+      const path = `way/rolls0-${i}`;
+      const relation = findStatement(follows, path + "/way/rolls", "relation");
+      assert.deepEqual(relation.b, tread);
+      assert.deepEqual(findStatement(follows, path + "/end", "instant").bounds?.[1]?.after, at("@Travel/end"));
+      return findStatement(follows, path + "/begin", "instant").bounds?.[0]?.after;
+    });
+    assert.deepEqual(starts[0], at("@Travel/begin"));
+    assert.equal(new Set(starts).size, 1);
+  });
+
   test("each tread ends with its own act, even if the last mark or a named instant sets the end", () => {
     const rolls = { on: onPart("ground", "top"), treads: [onPart("cart", "roll"), onPart("trailer", "roll")] };
     const start = { id: "trip", from: STAGE_START, until: at("stop") };

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieStagingAddition,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingVector3,
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
@@ -73,16 +74,39 @@ export namespace AutoMovieMotionYield {
           },
         },
       });
+      const way: StatementDraft[] = [];
+      if (!on.some(({ delay }) => delay !== undefined)) way.push(giveAt("gives", on));
+      else {
+        // Only adjacent targets with an identical literal delay can share a law.
+        // A draw must keep both its original statement id and its field within that statement.
+        let run: IYield["on"][number][] | undefined;
+        let previous: number | undefined;
+        for (const [index, { delay, ...target }] of on.entries()) {
+          const plain = typeof delay !== "object" && (target.type === "coordinate"
+            ? typeof target.factor === "number"
+            : (target.frame.type === "body" || target.frame.type === "world") &&
+              (target.in.type === "body" || target.in.type === "world") && literal(target.move) && literal(target.turn));
+          if (plain && run && previous === delay) run.push(target);
+          else {
+            const targets = [target];
+            way.push(giveAt(index === 0 ? "gives" : `gives${index}`, targets, delay));
+            run = plain ? targets : undefined;
+            previous = typeof delay === "number" ? delay : undefined;
+          }
+        }
+      }
       return {
         moments: [
           comes("given", at("begin"), rises),
           holds === null ? after("leaves", at("given"), 0) : comes("leaves", at("given"), holds),
           comes("end", at("leaves"), returns),
         ],
-        way: on.some(({ delay }) => delay !== undefined)
-          ? on.map(({ delay, ...target }, i) => giveAt(i === 0 ? "gives" : `gives${i}`, [target], delay))
-          : [giveAt("gives", on)],
+        way,
       };
     });
   }
+}
+
+function literal(vector: IAutoMovieStagingVector3 | undefined): boolean {
+  return vector === undefined || (typeof vector.x === "number" && typeof vector.y === "number" && typeof vector.z === "number");
 }
