@@ -6,12 +6,14 @@ import type {
 import { findingsOf } from "../finding-placing/findingsOf";
 import { locateFindings } from "../finding-placing/locateFindings";
 import { layAdded } from "../frame-adding/layAdded";
+import { keepSums } from "../joint-keeping/keepSums";
 import { layRates } from "../joint-keeping/layRates";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { overlayAdded } from "../leg-solving/overlayAdded";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { sameInput } from "../span-recalling/sameInput";
 import type { ICarriedBases } from "./ICarriedBases";
 import { prepareCarriage } from "./prepareCarriage";
@@ -67,22 +69,45 @@ function layOver(
   if (tell)
     findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
+  const drivers = new Map<number, Set<number>>();
+  for (const { body, coordinate } of timed.rates) {
+    const group = drivers.get(body);
+    if (group) group.add(coordinate);
+    else drivers.set(body, new Set([coordinate]));
+  }
+  let named: Set<number>[] | undefined;
   for (const entry of based.value) {
     let own: IAutoMovieResolvedPieces = entry;
-    for (
-      const coordinate of
-      new Set(
-        timed.rates.filter(({ body }) => body === entry.body).map(
-          (one) => one.coordinate,
-        ),
-      )
-    )
+    const driven = drivers.get(entry.body);
+    if (!driven) {
+      stated.push(entry);
+      continue;
+    }
+    for (const coordinate of driven)
       own = valueOrBefore(
         { tell: tell ?? (() => undefined) },
         ["bodies", entry.body],
         layRates(timed, own, coordinate, -Infinity, tell),
         own,
       );
+    // With no target solve the base itself is the finished movement. Carry
+    // the driven term before a later way reads this body as its frame.
+    const { rig } = staging.bodies[entry.body]!;
+    if (rig.couplings.some((law) => law.type === "sum" && law.least === law.most)) {
+      if (!named) {
+        named = [];
+        for (const { statement, coordinates } of staging.statements) {
+          if (statement.type === "relation") continue;
+          for (const use of coordinates)
+            for (const coordinate of use.coordinates)
+              (named[use.body] ??= new Set()).add(coordinate);
+        }
+      }
+      const led = new Map(listLedCoordinates(rig).map((law) => [law.follower, law]));
+      const joints = { coordinates: [...own.coordinates], still: own.still.slice() };
+      keepSums(staging, own, joints, driven, named[entry.body] ?? driven, led);
+      own = { ...own, ...joints };
+    }
     stated.push(own);
   }
   return { stated, added: layAdded(timed, stated, null) };

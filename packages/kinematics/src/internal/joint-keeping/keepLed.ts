@@ -42,7 +42,7 @@ export function keepLed(
   const { staging } = timed;
   const { tolerance } = staging.staging;
   const named: Set<number>[] = [];
-  const keyed: Set<number>[] = [];
+  const drivers: Set<number>[] = [];
   let indexed = false;
   return pieces.map((one): IAutoMovieResolvedPieces => {
     const { body, interval } = one;
@@ -62,13 +62,14 @@ export function keepLed(
         for (const use of coordinates)
           for (const coordinate of use.coordinates) {
             (named[use.body] ??= new Set()).add(coordinate);
-            if (statement.type === "keys")
-              (keyed[use.body] ??= new Set()).add(coordinate);
+            if (statement.type === "keys" ||
+                (statement.type === "path" && statement.course.type === "rate" && use === coordinates[0]))
+              (drivers[use.body] ??= new Set()).add(coordinate);
           }
       }
     }
     for (const coordinate of named[body] ?? []) laws.delete(coordinate);
-    const driven = keyed[body];
+    const driven = drivers[body];
     if (laws.size === 0 && opened.length === 0 && (!sums || !driven)) return one;
 
     const joints = { coordinates: [...one.coordinates], still: one.still.slice() };
