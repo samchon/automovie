@@ -42,9 +42,11 @@ const cheek = union(share(1 / 15.85, "lids"),
   union(share(1 / 25, "lips"), "head", "lips"),
   pair("lids"));
 
-// The nasal walls meet the cheek, columella, tip and wings at different widths.
+// The nasal wall crosses the strip shared by the cheek and lower lid.
+// ESTIMATE: round that seam over one reference head cell (1.4 mm on a
+// 32.6 mm nose). The columella and wings have room for wider joins.
 const nose = union(share(0.3, "nose"),
-  union(share(0.2, "nose"), union(share(0.5, "nose"), cheek, "nose"), "columella"),
+  union(share(0.2, "nose"), union(share(1.4 / 16.3, "nose"), cheek, "nose"), "columella"),
   pair("noseWing"));
 
 // Cut away only the part of the hollow outside the ear's own skin.
