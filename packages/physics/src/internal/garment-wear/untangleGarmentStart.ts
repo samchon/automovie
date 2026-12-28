@@ -91,6 +91,9 @@ export function untangleGarmentStart(props: {
   const freshFlags: boolean[] = new Array<boolean>(count).fill(true);
   /** Where the last round read the particles. A pair of which none has moved since lies as it did. */
   let seen: Float64Array | undefined;
+  // A local patch still has to check every point once. After that, only
+  // its own faces and points moved by that first check can move again.
+  let rows: number[] | undefined;
   let all: boolean = true;
   const move = (
     i: number,
@@ -110,12 +113,10 @@ export function untangleGarmentStart(props: {
    */
   const torn: boolean[] = Array.from({ length: count }, () => false);
   for (let round: number = 0; round < ROUNDS; ++round) {
-    moves.fill(0);
-    shares.fill(0);
     // The tree already encloses the first pose. Until a point moves
     // there is neither a previous pose to compare nor a tree to refit.
     if (seen) readFresh(seen);
-    torn.fill(false);
+
     const crossed: number = shorten(freshFlags).length;
     if (round === 0) props.begins?.(crossed);
     const close: boolean = separate(freshFlags);
@@ -123,39 +124,56 @@ export function untangleGarmentStart(props: {
       // The first round has read all of it.
       if (round === 0) return [];
       all = true;
-      return shorten(freshFlags.fill(true));
+      return shorten(freshFlags);
     }
-    if (!seen) seen = points.slice();
-    else seen.set(points);
+    if (!seen && faces.length < count) {
+      const patch = new Set(faces);
+      for (let i = 0; i < count; ++i) if (shares[i]) patch.add(i);
+      // Keep the same order of contact sums and clearance callbacks.
+      rows = [...patch].sort((a, b) => a - b);
+    }
+    const size = rows?.length ?? count;
+    seen ??= new Float64Array(3 * size);
     const moved: Set<number> = new Set();
-    for (let i: number = 0; i < count; ++i) {
+    for (let row = 0; row < size; ++row) {
+      const i = rows?.[row] ?? row;
+      torn[i] = false;
       const share: number = shares[i]!;
-      if (!share) continue;
-      moved.add(i);
-      const base: number = 3 * i;
-      points[base] = points[base]! + moves[base]! / share;
-      points[base + 1] = points[base + 1]! + moves[base + 1]! / share;
-      points[base + 2] = points[base + 2]! + moves[base + 2]! / share;
+      for (let axis = 0; axis < 3; ++axis) {
+        const k = 3 * i + axis;
+        const value = points[k]!;
+        seen[3 * row + axis] = value;
+        if (share) {
+          points[k] = value + moves[k]! / share;
+          moves[k] = 0;
+        }
+      }
+      if (share) {
+        moved.add(i);
+        shares[i] = 0;
+      }
     }
     if (moved.size > 0) clear(moved);
   }
   // A pair that was moved back to where it was crosses still, though no round reads it again.
   if (seen) readFresh(seen);
   all = true;
-  return shorten(freshFlags.fill(true));
+  return shorten(freshFlags);
 
   /** Mark particles that have moved since the last round and fit the boxes to them. */
   function readFresh(previous: Float64Array): void {
     let changed: number = 0;
-    for (let i: number = 0; i < count; ++i) {
+    const size = rows?.length ?? count;
+    for (let row = 0; row < size; ++row) {
+      const i = rows?.[row] ?? row;
       const base: number = 3 * i;
       freshFlags[i] =
-        points[base] !== previous[base] ||
-        points[base + 1] !== previous[base + 1] ||
-        points[base + 2] !== previous[base + 2];
+        points[base] !== previous[3 * row] ||
+        points[base + 1] !== previous[3 * row + 1] ||
+        points[base + 2] !== previous[3 * row + 2];
       if (freshFlags[i]) ++changed;
     }
-    all = changed === count;
+    all = changed === size;
     if (!changed) return;
     boxes = boundPoints([points], triangles, margins);
     refitBoxTree(tree, boxes);
@@ -164,7 +182,7 @@ export function untangleGarmentStart(props: {
   function shorten(fresh: readonly boolean[]): (readonly number[])[] {
     const found: (readonly number[])[] = [];
     for (const edge of edges.values())
-      if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
+      if (all || fresh[edge.ends[0]] || fresh[edge.ends[1]])
         near(edge.ends, 0, (slot) => part(edge, triangles[slot]!));
     // What stood still meets only the faces that moved.
     if (all) return found;
@@ -237,11 +255,11 @@ export function untangleGarmentStart(props: {
   function separate(fresh: readonly boolean[]): boolean {
     let found: boolean = false;
     const weights: Float64Array = new Float64Array(3);
-    for (let i: number = 0; i < count; ++i)
-      if (fresh[i])
-      near([i], wide, (
-      slot,
-    ) => raise(i, triangles[slot]!));
+    const size = rows?.length ?? count;
+    for (let row = 0; row < size; ++row) {
+      const i = rows?.[row] ?? row;
+      if (fresh[i]) near([i], wide, (slot) => raise(i, triangles[slot]!));
+    }
     // What stood still meets only the faces that moved.
     if (!all) for (const face of triangles)
       if (face.some((i) => fresh[i])) {

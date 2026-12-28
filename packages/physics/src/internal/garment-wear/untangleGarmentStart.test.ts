@@ -215,6 +215,47 @@ test("a cloth that is always put back where it crossed is told to cross still", 
   for (const [a, b, ...face] of left) assert.ok(above(a!) === above(b!) && face.every((c) => above(c) !== above(a!)), String([a, b, face]));
 });
 
+test("a local crossing reads other panels once and carries a nearby point through later rounds", () => {
+  const faces = [0, 1, 2, 3, 4, 5];
+  const local = Float64Array.of(
+    0, 0, 0, 1, 0, 0, 0, 1, 0,
+    0.25, 0.25, -0.125, 0.25, 0.25, 0.125, 0.5, 0.25, 0.125,
+    0.015625, 0.015625, 0.0005,
+  );
+  const reads: number[] = [];
+  function separate(extra: number) {
+    const source = new Float64Array(local.length + 3 * extra);
+    source.set(local);
+    source.fill(2, local.length);
+    let visits = 0;
+    let rounds = 0;
+    const points = new Proxy(source, {
+      get(target, key) {
+        if (rounds && typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= local.length) ++visits;
+        if (key === "slice") return target.slice.bind(target);
+        return Reflect.get(target, key, target);
+      },
+    });
+    const moved: number[][] = [];
+    const crossings = untangleGarmentStart({
+      points, faces, thickness: 0.001,
+      clear(rows) {
+        ++rounds;
+        moved.push([...rows]);
+      },
+    });
+    assert.ok(rounds > 1);
+    assert.ok(moved[0]!.includes(6));
+    assert.notEqual(source[20], local[20]);
+    assert.ok(source.subarray(local.length).every((v) => v === 2));
+    if (extra) reads.push(visits);
+    return { crossings, moved, positions: source.slice(0, local.length) };
+  }
+  const expected = separate(0);
+  for (const n of [32, 64]) assert.deepEqual(separate(n), expected);
+  assert.deepEqual(reads, [0, 0]);
+});
+
 test("a held crossing near a triangle rim agrees with the supplied pose check at every scale", (): void => {
   for (const scale of [1 / 8, 1, 8])
     for (const y of [-1 / 128, 0, 1 / 128, 1 / 4]) {
