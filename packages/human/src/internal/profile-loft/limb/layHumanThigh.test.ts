@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanApproximation } from "../../test/skin-rig/humanApproximation";
 import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
@@ -37,17 +38,97 @@ const TURNS: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
 /** How far apart two points lie. */
 const apart = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => V.norm(V.sub(a, b));
 /** Point of the fold in a direction from the bone. Its sides are drawn out or in, so its own points stand beside their directions. */
-function foldTowards(turn: number): readonly [number, number] {
+function foldTowards(turn: number, section: IHumanFold = fold): readonly [number, number] {
   const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
   const asideOf = ([left, ahead]: readonly [number, number]): number => ahead * cos - (95 - left) * sin;
   let [low, high]: [number, number] = [turn - 30, turn + 30];
   for (let round: number = 0; round < 40; ++round) {
     const middle: number = (low + high) / 2;
-    if (asideOf(fold.at(middle)) < 0) low = middle;
+    if (asideOf(section.at(middle)) < 0) low = middle;
     else high = middle;
   }
-  return fold.at(low);
+  return section.at(low);
 }
+
+test.each([[0.25, true], [0.49, true], [0.5, true], [0.51, false], [0.75, false]] as const)(
+  "the thigh cut accepts a vertical shift and bearing change at %s percent and degrees only within budget",
+  (error, pass): void => {
+    // A circular reference with 200 mm diameter gives a 1 mm
+    // displacement budget even though this tape lies at y = 750.
+    const diameter: number = 200;
+    const cut: IHumanFold = foldOf(Math.PI * diameter);
+    const skin: IHumanLimbTube = layHumanThigh(own, trunk, cut, [SEAT, TAPE, FREE], () => CLEAR);
+    const shift: number = diameter * error / 100;
+    const raised: IHumanLimbTube = tube(
+      "thighCircumference",
+      [[95, 850 + shift, 0], [95, 450 + shift, 0], [95, 50 + shift, 0]],
+      [-0.1, 2], BODY, 95 - CLEAR,
+    );
+    const moved = layHumanThigh(raised, trunk, cut, [SEAT, TAPE, FREE], () => CLEAR);
+    const original = skin.at(TAPE, 180);
+    const actual = moved.at(TAPE, 180);
+    assert.equal(humanApproximation.position(actual, original, diameter), pass);
+    assert.equal(humanApproximation.position(V.sub(actual, original), [0, 0, 0], diameter), pass);
+    assert.equal(humanApproximation.size(diameter - shift, diameter), pass);
+    assert.equal(humanApproximation.size(shift, 0, diameter), pass);
+    assert.equal(humanApproximation.angle(-180 + error, 180), pass);
+    assert.ok(humanApproximation.angle(-180, 180));
+  },
+);
+
+test.each([520, 560])("the finished %d mm thigh fits without taping the flat hip first", (girth): void => {
+  // The local reference length for a point is the diameter of a
+  // circle of the requested girth. No world coordinate sets it.
+  const diameter: number = girth / Math.PI;
+  const section: IHumanFold = foldOf(girth);
+  const skin: IHumanLimbTube = layHumanThigh(own, trunk, section, [SEAT, TAPE, FREE], () => CLEAR);
+  const count: number = 168;
+  const points: AutoMovieVector3Tuple[] = Array.from({ length: count }, (_, i) =>
+    skin.at(TAPE, 360 * i / count));
+  const reference: AutoMovieVector3Tuple[] = [];
+  let greatest: number = 0;
+  for (const [i, point] of points.entries()) {
+    // Locate the bearing by bisection on the original continuous cut.
+    // The consumer has resampled the cut and intersected its chords.
+    const [x, z] = foldTowards(360 * i / count, section);
+    const expected: AutoMovieVector3Tuple = [x, 750, z];
+    reference.push(expected);
+    greatest = Math.max(greatest, apart(point, expected));
+    assert.ok(humanApproximation.position(point, expected, diameter), `${i}: ${point} for ${expected}`);
+  }
+  assert.ok(greatest > 0);
+  // Diameters lie in one horizontal plane. Their angle measures
+  // rotation about its vertical axis, without a free twist.
+  for (let i: number = 0; i < count / 2; ++i) {
+    const opposite: number = i + count / 2;
+    assert.ok(humanApproximation.direction(
+      V.sub(points[opposite]!, points[i]!),
+      V.sub(reference[opposite]!, reference[i]!),
+    ));
+  }
+  // Cauchy's perimeter formula integrates projected widths over a
+  // half turn, independently of the fitted tape's convex hull walk.
+  let sum: number = 0;
+  for (let i: number = 0; i < 360; ++i) {
+    const angle: number = i * Math.PI / 360;
+    const x: number = AutoMovieGeometryMath.cos(angle);
+    const z: number = AutoMovieGeometryMath.sin(angle);
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    for (const [left, , ahead] of points) {
+      const projection: number = (left - 95) * x + ahead * z;
+      low = Math.min(low, projection);
+      high = Math.max(high, projection);
+    }
+    sum += high - low;
+  }
+  const actual: number = Math.PI * sum / 360;
+  assert.ok(humanApproximation.size(actual, girth), `${actual} for ${girth}`);
+  assert.equal(section.flat, 0);
+  // One round section, the estimated rear depth, its first correction
+  // and the secant through those two readings.
+  assert.ok(section.trials <= 4, `${section.trials} tapes, ${actual} mm, ${greatest} mm`);
+});
 
 test.each([8, 16])("the rising fold shares one tangent and outward normal with the tape on %d rear rays", (count): void => {
   // The fold reaches the skin above the measured ring on these rays.

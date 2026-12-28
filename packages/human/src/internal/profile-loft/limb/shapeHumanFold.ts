@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryIllinois,
+  AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -155,18 +156,53 @@ export function shapeHumanFold(
       ++trials;
       return tapeHumanPoints(fitPoints(to)) - girth;
     };
-    return { flat, fitPoints, bounds, fitTo, lessWith, excess: lessWith(bounds) };
+    // Only the rear semicircle changes depth. Each point moves
+    // linearly with the rear limit. Project its relative speed along
+    // each chord for an estimate of the length lost per millimetre.
+    // The actual tape still spans hollows and checks every step.
+    const backRate = (to: IBounds, less: number): number => {
+      const skin: readonly IPoint[] = fitPoints(to);
+      const span: number = bone[1] - own.back;
+      let rate: number = 0;
+      let curvature: number = 0;
+      let previous: number = 0;
+      for (let i: number = points.length / 2; i < points.length; ++i) {
+        const next: number = i + 1 === points.length ? 0 : i + 1;
+        const speed: number = (bone[1] - points[next]![1]) * (1 - weights[next]!) / span;
+        const dx: number = skin[next]![0] - skin[i]![0];
+        const dz: number = skin[next]![1] - skin[i]![1];
+        const length: number = AutoMovieGeometryMath.hypot(dx, dz);
+        if (length > 0) {
+          const change: number = (speed - previous) / length;
+          rate -= dz * change;
+          const across: number = dx * change;
+          curvature += across * across / length;
+        }
+        previous = speed;
+      }
+      // Halley's first step uses the curvature of the chord lengths.
+      return rate > 0 ? rate - less * curvature / (2 * rate) : ROUND;
+    };
+    return { flat, fitPoints, bounds, fitTo, lessWith, backRate, excess: lessWith(bounds) };
   };
   const out: ReturnType<typeof broadenHumanThigh> = broadenHumanThigh(
     hip.outside,
     clear,
     way,
   );
-  // What the side goes out makes the tape longer, and the inner side takes that first.
-  const { flat, fitPoints, bounds: own, fitTo, lessWith, excess } = flattenSection(
-    section,
-    ROUND * out.side,
-  );
+  // A taut tape spans the width and depth twice. Summing the
+  // absolute components of each edge and applying the triangle
+  // inequality bounds its length below by twice the box diagonal.
+  // On the flat cut only the inner wall moves. Its other three
+  // limits are already known, without fitting or taping the cut.
+  const width: number = hip.outside - clear;
+  const depth: number = hip.front - hip.back;
+  const extra: number = ROUND * out.side;
+  const target: number = girth - extra + TOLERANCE;
+  const flatTooLong: boolean = width > 0 &&
+    4 * (width * width + depth * depth) > target * target;
+  const { flat, fitPoints, bounds: own, fitTo, lessWith, backRate, excess } =
+    flattenSection(section, extra, flatTooLong);
   const [side, fore, aft]: readonly [number, number, number] = sizeHumanThigh(
     out,
     excess,
@@ -186,12 +222,15 @@ export function shapeHumanFold(
     front: own.front - fore + carried,
     back: own.back + aft + carried,
   };
-  // The first step goes by a round section, and each later one by what the last step took off the tape.
+  // When we saved the flat tape, use the fitted rear chords for
+  // the first step. Later secants always use measured lengths.
   let last: { readonly back: number; readonly less: number } | undefined;
   for (let round: number = 0; round < ROUNDS; ++round) {
     const less: number = lessWith(to);
     if (Math.abs(less) < TOLERANCE) break;
-    const taken: number = last ? (last.less - less) / (to.back - last.back) : ROUND;
+    const taken: number = last
+      ? (last.less - less) / (to.back - last.back)
+      : flatTooLong && flat === 0 ? backRate(to, less) : ROUND;
     last = { back: to.back, less };
     to = { ...to, back: to.back + less / (taken > 0 ? taken : ROUND) };
   }
@@ -253,16 +292,20 @@ function boundsOf(points: readonly IPoint[]): IBounds {
 function flattenSection<T extends { readonly excess: number; readonly flat: number }>(
   section: (flat: number) => T,
   extra: number,
+  flatTooLong: boolean,
 ): T {
-  const full: T = section(1);
-  if (full.excess + extra <= 0) return full;
+  // When the flat end cannot win, test the round end first.
+  // A partial fold still needs both residuals for its secant.
+  const full: T | undefined = flatTooLong ? undefined : section(1);
+  if (full && full.excess + extra <= 0) return full;
   const round: T = section(0);
   if (round.excess + extra >= 0) return round;
+  const end: T = full ?? section(1);
   // The tape grows nearly evenly with the share, so a secant comes to it in a few trials.
   let own: T = round;
   const share: number = AutoMovieGeometryIllinois.root(
     (flat) => {
-      own = flat === 0 ? round : flat === 1 ? full : section(flat);
+      own = flat === 0 ? round : flat === 1 ? end : section(flat);
       return own.excess + extra;
     },
     0,
