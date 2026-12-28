@@ -4,8 +4,7 @@ import { type ISceneRecipe, START, mark, stand } from "../catalog/stage";
 
 /** One standing person who gives one sign and returns to the opening pose. */
 export function gesture(
-  sign: AutoMovieMotionSign.Name,
-  times: AutoMovieMotionSign.IResolvedTimes,
+  action: AutoMovieMotionSign.IPhrase.ISaid & { readonly sign: "triumph" | "salute" | "shrug" },
   camera: ISceneRecipe["camera"],
 ): ISceneRecipe {
   return {
@@ -13,7 +12,7 @@ export function gesture(
     statements: [
       stand("performer"),
       AutoMovieMotionSign.give({
-        id: "sign", from: mark("start", 0.3), stood: START, body: "performer", sign, side: "right", times,
+        ...action, id: "sign", from: mark("start", 0.3), stood: START, body: "performer", side: "right",
       }),
     ],
     end: mark("sign/end", 0.3),
