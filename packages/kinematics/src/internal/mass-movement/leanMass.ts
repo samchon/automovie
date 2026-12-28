@@ -30,6 +30,7 @@ import { prepareGroundLift } from "./prepareGroundLift";
 import { pullMassPlace } from "./pullMassPlace";
 import { readInnerRate } from "./readInnerRate";
 import { readMassLeads } from "./readMassLeads";
+import { readMassWay as readWay } from "./readMassWay";
 import { shiftLoads } from "./shiftLoads";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
@@ -126,6 +127,8 @@ export function leanMass(
     start.place.y + ((second - from) / (to - from)) * (last.y - start.place.y);
   const level = ({ x, z }: Vector): Vector => ({ x, y: 0, z });
 
+  const found: (IMassLean | null)[] = stretches.map(() => null);
+  if (!(fall > 0)) return found;
   const leads: readonly (readonly IMassLed[])[] = stretches.map((one) =>
     readMassLeads(one, frame),
   );
@@ -136,11 +139,12 @@ export function leanMass(
   // Heights over the ground, or 0 where a stretch is not led here.
   const platforms: NonNullable<ReturnType<typeof prepareGroundLift>>[] = [];
   const heights: readonly number[] = stretches.map(readHeight);
+  if (!heights.some((height) => height > 0)) return found;
+  const bySecond = new Map<number, IMassWant[]>();
+  const closing: IMassWant[] = [];
   const lines: readonly (readonly [second: number, place: Vector])[] = listLines();
   /** Supports under the way itself, by stretch, side and second. Each is asked for by its clamp and by its checks. */
   const outlined: Map<string, Region | null> = new Map();
-  const found: (IMassLean | null)[] = stretches.map(() => null);
-  if (!(fall > 0)) return found;
   let run: number = 0;
   for (let first: number = 0; first < stretches.length; ++first) {
     if (!heights[first]) continue;
@@ -220,19 +224,35 @@ export function leanMass(
         : []),
     );
     const found: (readonly [number, Vector])[] = [[from, level(start.place)]];
-    for (
-      const second of
-      sortSeconds(
-        [...wants.map((one) => one.second), ...pinned.map(([one]) => one)],
-        near,
-      )
-    ) {
+    const times = wants.map((one) => one.second);
+    const seconds = sortSeconds([...times, ...pinned.map(([one]) => one)], near);
+    // Keep declaration order. A wish between two kept times may be within
+    // tolerance of both, even though the kept times are farther apart.
+    for (const [index, time] of times.entries()) {
+      const wish = wants[index]!;
+      if (!end && Math.abs(time - to) <= near) closing.push(wish);
+      let low = 0;
+      let high = seconds.length;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        if (time - seconds[mid]! > near) low = mid + 1;
+        else high = mid;
+      }
+      for (let i = low; i < seconds.length && seconds[i]! - time <= near; ++i) {
+        const second = seconds[i]!;
+        const list = bySecond.get(second);
+        if (list) list.push(wish);
+        else bySecond.set(second, [wish]);
+      }
+    }
+    let first = 0;
+    for (const second of seconds) {
       if (end && to - second <= near) break;
-      const pin = pinned.find(([one]) => Math.abs(one - second) <= near);
-      const own = wants.filter((one) =>
-        Math.abs(one.second - second) <= near && one.along.some((
-          { direction: { x, z } },
-        ) => x || z),
+      while (first < pinned.length && second - pinned[first]![0] > near) ++first;
+      const candidate = pinned[first];
+      const pin = candidate && candidate[0] - second <= near ? candidate : undefined;
+      const own = pin ? [] : (bySecond.get(second) ?? []).filter((one) =>
+        one.along.some(({ direction: { x, z } }) => x || z),
       );
       const before: Vector = found[found.length - 1]![1];
       if (pin) found.push([second, pin[1]]);
@@ -245,8 +265,8 @@ export function leanMass(
 
   /** Where the mass would be if it went evenly between those places. */
   function lineAt(second: number): Vector {
-    const next: number = lines.findIndex(([one]) => one >= second);
-    if (next < 0) return lines[lines.length - 1]![1];
+    const next = firstNode(lines, second);
+    if (next === lines.length) return lines[lines.length - 1]![1];
     const [until, place] = lines[next]!;
     const [since, before] = lines[Math.max(0, next - 1)]!;
     return until > since
@@ -267,8 +287,11 @@ export function leanMass(
     let way: IWay = followLoads(own, laid);
     const aimed: ILoads | null = aimLoads(own, laid, way);
     if (aimed) way = followLoads(own, aimed);
+    let cursor = 0;
     for (const index of own) {
-      const mine: IWay = way.filter(({ stretch }) => stretch === index);
+      const begin = cursor;
+      while (cursor < way.length && way[cursor]!.stretch === index) ++cursor;
+      const mine = way.slice(begin, cursor);
       const { end: until } = stretches[index]!;
       found[index] = {
         run: number,
@@ -485,9 +508,6 @@ export function leanMass(
         return V.addScaled(level(stop.place), level(stop.rate), 1 / speed);
       const support: Vector = readNode(nodes.get(after - 1)!, tail.end);
       if (after !== stretches.length) return support;
-      const closing: readonly IMassWant[] = wants.filter(
-        ({ second }: IMassWant): boolean => Math.abs(second - to) <= near,
-      );
       type Along = IMassWant["along"][number];
       if (!closing.some(({ along }: IMassWant): boolean =>
         along.some(({ rate }: Along): boolean => rate !== undefined),
@@ -575,22 +595,25 @@ export function leanMass(
         ask(miss, null, [normal], false);
       }
     }
-    for (const [second, place] of lines.slice(1)) {
+    let owner = first;
+    let firstPiece = 0;
+    let afterPiece = 0;
+    for (let line = Math.max(1, firstNode(lines, since)); line < lines.length; ++line) {
+      const [second, place] = lines[line]!;
       // Its supports before a flight decide where the mass is in it and where it lands.
-      const index: number | undefined = own.find(
-        (one) => second <= stretches[one]!.end + near,
-      );
-      if (index === undefined || stretches[index]!.begin >= second) continue;
+      while (owner <= final && second > stretches[owner]!.end + near) ++owner;
+      if (owner > final) break;
+      const index = owner;
+      if (stretches[index]!.begin >= second) continue;
       const next: number = index + 1;
       const meets: boolean = next <= final &&
         Math.abs(stretches[index]!.end - second) <= near;
       // What joins at a landing moves the common centre, so its place says nothing before.
       if (meets && !heights[index] && stretches[next]!.joins.length) continue;
-      const there: Vector = readWay(
-        way.filter(({ stretch }) => stretch === index),
-        second,
-        "left",
-      ).place;
+      while (firstPiece < way.length && way[firstPiece]!.stretch < index) ++firstPiece;
+      afterPiece = Math.max(firstPiece, afterPiece);
+      while (afterPiece < way.length && way[afterPiece]!.stretch === index) ++afterPiece;
+      const there = readWay(way, second, "left", firstPiece, afterPiece).place;
       if (stop && Math.abs(second - over) <= near) {
         ask(V.subtract(level(stop.place), there), second, LEVEL, true);
         continue;
@@ -729,15 +752,20 @@ export function leanMass(
     });
     const gains: readonly number[][] = wished.map(() => []);
     // The mass follows each axis alone and all of them alike, so one way shows what three nodes do.
+    let lower = 0;
+    let upper = 0;
     for (let node: number = 0; node < moving.length; node += AXES.length) {
       const unit = (one: number): Vector => (one < node
         ? NONE
         : (AXES[one - node] ?? NONE));
       const farthest: number = moving[Math.min(node + AXES.length, moving.length) -
         1]!.phase;
-      const felt = intervals.filter(
-        ({ span }) => span.to >= moving[node]!.phase - FELT && span.from <= farthest + FELT,
-      );
+      // Phase never retreats, even across a flight where it stands still.
+      while (lower < intervals.length && intervals[lower]!.span.to < moving[node]!.phase - FELT)
+        ++lower;
+      while (upper < intervals.length && intervals[upper]!.span.from <= farthest + FELT)
+        ++upper;
+      const felt = intervals.slice(lower, upper);
       const begins: number = felt[0]!.begin;
       const last = felt[felt.length - 1]!;
       const ends: number = last.begin + last.piece.seconds;
@@ -819,8 +847,7 @@ export function leanMass(
 
   /** The level directions along which the mass is wanted somewhere at a second. Two that differ leave no place open. */
   function directionsAt(second: number): readonly Vector[] {
-    const [along, ...others]: readonly Vector[] = wants
-      .filter((one) => Math.abs(one.second - second) <= near)
+    const [along, ...others]: readonly Vector[] = (bySecond.get(second) ?? [])
       .flatMap((one) => one.along)
       .map(({ direction }) => level(direction))
       .filter((one) => V.length(one) > 0)
@@ -926,9 +953,12 @@ export function leanMass(
               : place(index, begin, "right", lineAt(begin), "inner"),
         ],
       ];
-      for (const [second, wanted] of lines)
-        if (second > begin + near && second < until - near)
+      for (let line = firstNode(lines, begin + near); line < lines.length; ++line) {
+        const [second, wanted] = lines[line]!;
+        if (second >= until - near) break;
+        if (second > begin + near)
           nodes.push([second, place(index, second, "right", wanted, "wished")]);
+      }
       nodes.push([until, endOf(index, until)]);
       placed.set(index, nodes);
     }
@@ -984,7 +1014,9 @@ export function leanMass(
   }
 
   function wantedAt(second: number): boolean {
-    return lines.slice(1).some(([one]) => Math.abs(one - second) <= near);
+    const next = Math.max(1, firstNode(lines, second));
+    return (next > 1 && second - lines[next - 1]![0] <= near) ||
+      (next < lines.length && Math.abs(lines[next]![0] - second) <= near);
   }
 
   /** The load of a stretch with more mass, from that of the mass before. */
@@ -1217,20 +1249,6 @@ interface ISpan {
   readonly to: number;
 }
 
-/** Where the mass is on its way at a second. */
-function readWay(
-  way: readonly Omit<IWay[number], "step">[],
-  second: number,
-  side: AutoMovieCompilerSide,
-): IMassPoint {
-  let piece: number = 0;
-  while (
-    piece + 1 < way.length &&
-    (side === "left" ? way[piece + 1]!.begin < second : way[piece + 1]!.begin <= second)
-  ) ++piece;
-  return way[piece]!.read(second - way[piece]!.begin);
-}
-
 /** The nodes of a load, with more of them on its straight ways as far as a second. */
 function partLoads(
   nodes: readonly (readonly [second: number, place: Vector])[],
@@ -1271,15 +1289,25 @@ function clampAlong(
   );
 }
 
+/** First node at or after a second, or the number of nodes. */
+function firstNode(nodes: readonly (readonly [number, Vector])[], second: number): number {
+  let low = 0;
+  let high = nodes.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (nodes[mid]![0] < second) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
 /** Where a load that goes straight between its nodes is at a second. */
 function readNode(
   nodes: readonly (readonly [second: number, place: Vector])[],
   second: number,
 ): Vector {
-  const next: number = Math.max(
-    1,
-    nodes.findIndex(([one]) => one >= second),
-  );
+  const index = firstNode(nodes, second);
+  const next = index === nodes.length ? 1 : Math.max(1, index);
   const [since, before] = nodes[next - 1]!;
   const [until, after] = nodes[next]!;
   return V.addScaled(
@@ -1295,8 +1323,7 @@ function readNodeSegment(
   begin: number,
   mid: number,
 ): readonly [place: Vector, rate: Vector] {
-  const found: number = nodes.findIndex(([one]) => one >= mid);
-  const next: number = found < 0 ? nodes.length - 1 : Math.max(1, found);
+  const next = Math.min(nodes.length - 1, Math.max(1, firstNode(nodes, mid)));
   const [since, before] = nodes[next - 1]!;
   const [until, after] = nodes[next]!;
   const span: number = until - since;
