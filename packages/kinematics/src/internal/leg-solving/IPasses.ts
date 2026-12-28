@@ -1,6 +1,7 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
+  IAutoMoviePreparationHost,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
@@ -102,6 +103,12 @@ export interface IPasses {
   readonly startsOf?: (
     staging: IAutoMovieResolvedStaging,
   ) => IAutoMovieStagingResult<IAutoMovieResolvedPose>;
+
+  /**
+   * Optional progress hook injected by the host or caller. When absent, statement work reports nothing
+   * and never reads ambient globals.
+   */
+  readonly progress?: IAutoMoviePreparationHost["__automovieMotionProgress"];
 
   /**
    * Names something that is played otherwise than it was declared, at its place in the

@@ -172,4 +172,110 @@ describe("smoothTwoLinkSnap", (): void => {
     assert.ok(large.bandOperations <= 10 * small.bandOperations,
       `expected ~8x linear work growth for 8x frames, got ${large.bandOperations} vs ${small.bandOperations}`);
   });
+
+  test("preserves exact constant angular velocity on nonuniform timestamps and detects speed jumps", (): void => {
+    // Reviewer counterexample: t = [0, 0.01, 0.11], constant 1 rad/s flexion theta = [0.20, 0.21, 0.31].
+    // Two 0.5 m links vertical have |root - target| = cos(theta / 2) since law of cosines gives
+    // d^2 = 2 * 0.5^2 * (1 + cos(theta)) = cos^2(theta / 2).
+    const seconds: Float64Array = Float64Array.of(0, 0.01, 0.11);
+    const thetas: readonly number[] = [0.2, 0.21, 0.31];
+    const roots: IAutoMovieVector3[] = thetas.map((th) => ({
+      x: 0,
+      y: AutoMovieGeometryMath.cos(th / 2),
+      z: 0,
+    }));
+    const targets: IAutoMovieVector3[] = thetas.map(() => ({ x: 0, y: 0, z: 0 }));
+    const result = smoothTwoLinkSnap({
+      chains: [{ upperLength: 0.5, lowerLength: 0.5, roots, targets, active: Uint8Array.of(1, 1, 1) }],
+      axis: UP,
+      seconds,
+      minShift: Float64Array.of(0, -0.05, 0),
+      maxShift: Float64Array.of(0, 0.05, 0),
+      accelerationWeight: 1,
+      jerkWeight: 0,
+      shiftWeight: 1,
+    });
+
+    assert.equal(result.feasible, true);
+    assert.equal(result.findings.length, 0);
+    // Old index-based difference reported |Delta^2 theta| = 0.09 and moved the correct middle root!
+    // Exact divided difference is 0 up to binary64 conditioning (~2/(h0*h1)*eps ~ 1e-12).
+    assert.ok(result.peakAccelerationBefore < 1e-10, `expected ~0 acceleration, got ${result.peakAccelerationBefore}`);
+    assert.equal(result.iterations, 0);
+    assert.equal(result.shifts[1], 0);
+
+    // Conversely, equal angle increments [0.20, 0.25, 0.30] on nonuniform t = [0, 0.01, 0.11] hide a
+    // real speed jump (5 rad/s -> 0.5 rad/s) and MUST register nonzero acceleration and smooth it.
+    const kinkThetas: readonly number[] = [0.2, 0.25, 0.3];
+    const kinkRoots: IAutoMovieVector3[] = kinkThetas.map((th) => ({
+      x: 0,
+      y: AutoMovieGeometryMath.cos(th / 2),
+      z: 0,
+    }));
+    const kink = smoothTwoLinkSnap({
+      chains: [{ upperLength: 0.5, lowerLength: 0.5, roots: kinkRoots, targets, active: Uint8Array.of(1, 1, 1) }],
+      axis: UP,
+      seconds,
+      minShift: Float64Array.of(0, -0.05, 0),
+      maxShift: Float64Array.of(0, 0.05, 0),
+      accelerationWeight: 1,
+      jerkWeight: 0,
+      shiftWeight: 1,
+    });
+    assert.ok(kink.peakAccelerationBefore > 80, `expected speed-jump acceleration ~81.8, got ${kink.peakAccelerationBefore}`);
+    assert.ok(kink.iterations > 0);
+    assert.ok(kink.peakAccelerationAfter < kink.peakAccelerationBefore * 0.5);
+  });
+
+  test("splits stencils across anchor/segment changes and rejects pre-existing overstretch with findings", (): void => {
+    const { chain, minShift, maxShift } = nearExtensionStance(9, 0.8998);
+    // Split into two segments at frame 4 even though every frame has active === 1.
+    const segmentIds: Int32Array = Int32Array.of(0, 0, 0, 0, 1, 1, 1, 1, 1);
+    const segmented = smoothTwoLinkSnap({
+      chains: [{ ...chain, segmentIds }],
+      axis: UP,
+      minShift,
+      maxShift,
+      accelerationWeight: 1,
+      jerkWeight: 0,
+      shiftWeight: 1,
+    });
+    assert.equal(segmented.feasible, true);
+    // Frame 4 has apex height 0.8998; without crossing the segment boundary [3 -> 4], frame 3..5 stencil is omitted.
+    const unsegmented = smoothTwoLinkSnap({
+      chains: [chain],
+      axis: UP,
+      minShift,
+      maxShift,
+      accelerationWeight: 1,
+      jerkWeight: 0,
+      shiftWeight: 1,
+    });
+    assert.ok(
+      segmented.peakAccelerationBefore < unsegmented.peakAccelerationBefore,
+      "splitting across segment change must exclude cross-boundary kink",
+    );
+
+    // Pre-existing overstretch (distance 0.95 > L1 + L2 = 0.90) on a locked or active frame must NOT
+    // be silently widened or clipped: it must report an overstretched finding and leave shifts unchanged.
+    const overstretched = smoothTwoLinkSnap({
+      chains: [{
+        upperLength: 0.45,
+        lowerLength: 0.45,
+        roots: [{ x: 0, y: 0.85, z: 0 }, { x: 0, y: 0.95, z: 0 }, { x: 0, y: 0.85, z: 0 }],
+        targets: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }],
+        active: Uint8Array.of(1, 1, 1),
+      }],
+      axis: UP,
+      minShift: Float64Array.of(0, 0, 0),
+      maxShift: Float64Array.of(0, 0, 0),
+    });
+    assert.equal(overstretched.feasible, false);
+    assert.equal(overstretched.iterations, 0);
+    assert.equal(overstretched.findings.length, 1);
+    assert.equal(overstretched.findings[0]!.kind, "overstretched");
+    assert.equal(overstretched.findings[0]!.frame, 1);
+    assert.ok(Math.abs(overstretched.findings[0]!.distance - 0.95) < 1e-12);
+    assert.ok(Math.abs(overstretched.findings[0]!.limit - 0.9) < 1e-12);
+  });
 });

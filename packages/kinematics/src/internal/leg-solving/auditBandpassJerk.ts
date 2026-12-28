@@ -63,14 +63,16 @@ export function auditBandpassJerk(
   );
 
   // Precompute window weights and per-bin Goertzel constants once across all blocks.
+  // Use midpoint-shifted Hann so endpoint samples remain strictly nonzero while preserving
+  // exact 50% constant overlap-add coverage across internal block boundaries.
   const twoPi: number = 2 * Math.PI;
   const weights: Float64Array = new Float64Array(blockLength);
   let windowSum: number = 0;
   let windowSqSum: number = 0;
   if (window === "hann" && blockLength > 1) {
-    const invDenom: number = twoPi / (blockLength - 1);
+    const invLen: number = twoPi / blockLength;
     for (let n: number = 0; n < blockLength; ++n) {
-      const w: number = 0.5 * (1 - AutoMovieGeometryMath.cos(n * invDenom));
+      const w: number = 0.5 * (1 - AutoMovieGeometryMath.cos((n + 0.5) * invLen));
       weights[n] = w;
       windowSum += w;
       windowSqSum += w * w;
@@ -125,12 +127,41 @@ export function auditBandpassJerk(
   const powerScale: number = windowSqSum > 0 ? 2 / (blockLength * windowSqSum) : 0;
   const windowed: Float64Array = new Float64Array(blockLength);
 
-  // Partition into full-length non-overlapping blocks, plus a final aligned tail block if needed.
+  // Partition into blocks with 50% overlap for Hann windows so internal Hann endpoints are
+  // covered at full window weight, plus a final aligned tail block when jerkCount is not a
+  // multiple of hop.
+  const hop: number = window === "hann" && blockLength > 1
+    ? Math.max(1, Math.floor(blockLength / 2))
+    : blockLength;
   const starts: number[] = [];
-  for (let start: number = 0; start + blockLength <= jerkCount; start += blockLength)
+  for (let start: number = 0; start + blockLength <= jerkCount; start += hop)
     starts.push(start);
   if (starts.at(-1)! + blockLength < jerkCount)
     starts.push(jerkCount - blockLength);
+
+  // Weight each block by its Voronoi spacing along start offsets on [-hop/2, lastStart + hop/2]
+  // so regular blocks receive equal weight `hop`, heavily overlapping tail blocks split weight
+  // proportionally without double-counting, and stationary sinusoids remain unbiased.
+  const blockCount: number = starts.length;
+  const blockWeights: Float64Array = new Float64Array(blockCount);
+  let totalBlockWeight: number = 0;
+  if (blockCount === 1) {
+    blockWeights[0] = 1;
+    totalBlockWeight = 1;
+  } else {
+    const halfHop: number = 0.5 * hop;
+    for (let b: number = 0; b < blockCount; ++b) {
+      const leftEdge: number = b === 0
+        ? starts[0]! - halfHop
+        : 0.5 * (starts[b - 1]! + starts[b]!);
+      const rightEdge: number = b === blockCount - 1
+        ? starts[b]! + halfHop
+        : 0.5 * (starts[b]! + starts[b + 1]!);
+      const bw: number = rightEdge - leftEdge;
+      blockWeights[b] = bw;
+      totalBlockWeight += bw;
+    }
+  }
 
   let correctedBandPowerSum: number = 0;
   let uncorrectedBandPowerSum: number = 0;
@@ -141,9 +172,12 @@ export function auditBandpassJerk(
 
   for (let b: number = 0; b < starts.length; ++b) {
     const offset: number = starts[b]!;
+    const blockWeight: number = blockWeights[b]!;
     for (let n: number = 0; n < blockLength; ++n)
       windowed[n] = jerk[offset + n]! * weights[n]!;
 
+    let blockCorrPower: number = 0;
+    let blockRawPower: number = 0;
     for (let i: number = 0; i < binCount; ++i) {
       const { freqHz, cosW, sinW, coeff, gainCorrection } = bins[i]!;
       let sPrev: number = 0;
@@ -164,20 +198,21 @@ export function auditBandpassJerk(
       const rawBinPower: number = magSq * powerScale;
       const corrBinPower: number = rawBinPower * gainCorrection * gainCorrection;
 
-      uncorrectedBandPowerSum += rawBinPower;
-      correctedBandPowerSum += corrBinPower;
+      blockRawPower += rawBinPower;
+      blockCorrPower += corrBinPower;
       if (corrAmp > correctedPeakAmplitude) {
         correctedPeakAmplitude = corrAmp;
         uncorrectedPeakAmplitude = rawAmp;
         peakHz = freqHz;
       }
     }
+    uncorrectedBandPowerSum += blockWeight * blockRawPower;
+    correctedBandPowerSum += blockWeight * blockCorrPower;
   }
 
-  const blockCount: number = starts.length;
   return {
-    correctedBandRms: Math.sqrt(correctedBandPowerSum / blockCount),
-    uncorrectedBandRms: Math.sqrt(uncorrectedBandPowerSum / blockCount),
+    correctedBandRms: totalBlockWeight > 0 ? Math.sqrt(correctedBandPowerSum / totalBlockWeight) : 0,
+    uncorrectedBandRms: totalBlockWeight > 0 ? Math.sqrt(uncorrectedBandPowerSum / totalBlockWeight) : 0,
     correctedPeakAmplitude,
     uncorrectedPeakAmplitude,
     peakHz,

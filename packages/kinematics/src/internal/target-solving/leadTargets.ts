@@ -212,6 +212,9 @@ export function leadTargets(
             walking,
             earlier,
           ),
+        at.passes.progress === undefined
+          ? {}
+          : { __automovieMotionProgress: at.passes.progress },
       );
       const one: ReturnType<typeof poseTarget> = !answers || !replay
         ? solve(timed)

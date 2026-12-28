@@ -64,15 +64,131 @@ describe("auditBandpassJerk", (): void => {
     assert.equal(shortRun.undecided, false);
     assert.equal(longRun.undecided, false);
     assert.ok(shortRun.correctedBandRms < 1e-2, `expected negligible 6-8 Hz power for 1 Hz wave, got ${shortRun.correctedBandRms}`);
-    // Windowed Goertzel keeps binCount O(1) across 4x duration so total operations scale 4x (not 16x quadratic).
+    // Windowed Goertzel keeps binCount O(1) across duration so total operations scale linearly O(N) (not O(N^2)).
+    const veryLongRun = auditBandpassJerk({ samples: makeSmooth(768), sampleRate, minHz: 6, maxHz: 8 });
     assert.equal(shortRun.binCount, longRun.binCount);
+    assert.equal(longRun.binCount, veryLongRun.binCount);
     assert.ok(shortRun.binCount <= 10);
     assert.equal(shortRun.goertzelOperations, shortRun.binCount * 96);
-    assert.equal(longRun.goertzelOperations, shortRun.goertzelOperations * 4);
+    assert.equal(longRun.goertzelOperations, shortRun.binCount * 96 * 7);
+    assert.equal(veryLongRun.goertzelOperations, shortRun.binCount * 96 * 15);
 
     // A short segment whose DFT bins miss [6, 8] Hz must report undecided rather than zero chatter.
     const tooShort = auditBandpassJerk({ samples: makeSmooth(5), sampleRate, minHz: 6, maxHz: 8 });
     assert.equal(tooShort.binCount, 0);
     assert.equal(tooShort.undecided, true);
+  });
+
+  test("captures boundary chatter at exact Hann block endpoints and avoids overlapping tail double-counts", (): void => {
+    const sampleRate: number = 24;
+    const blockLength: number = 96; // 4 s at 24 fps
+    const freqHz: number = 7;
+    const twoPiF: number = 2 * Math.PI * freqHz;
+    const makeBurst = (jerkCount: number, center: number, halfWidth: number): Float64Array => {
+      const samples: Float64Array = new Float64Array(jerkCount + 3);
+      for (let n: number = 0; n < samples.length; ++n) {
+        const dist: number = Math.abs(n - center);
+        if (dist >= halfWidth) continue;
+        const env: number = 0.5 * (1 + AutoMovieGeometryMath.cos((Math.PI * dist) / halfWidth));
+        samples[n] = 0.01 * env * AutoMovieGeometryMath.sin(twoPiF * (n / sampleRate));
+      }
+      return samples;
+    };
+
+    // 1. Boundary jerk centered right on n = blockLength (exact Hann endpoint between [0..95] and [96..191]).
+    // Positive control: evaluating the two non-overlapping halves separately (the old partition) crushes
+    // the boundary burst by >90% because Hann tapers to 0 at both sides of the boundary.
+    const boundarySamples: Float64Array = makeBurst(192, blockLength, 12);
+    const interior = auditBandpassJerk({
+      samples: makeBurst(192, 48, 12),
+      sampleRate,
+      minHz: 6,
+      maxHz: 8,
+      window: "hann",
+      maxWindowSeconds: 4,
+    });
+    const atBoundary = auditBandpassJerk({
+      samples: boundarySamples,
+      sampleRate,
+      minHz: 6,
+      maxHz: 8,
+      window: "hann",
+      maxWindowSeconds: 4,
+    });
+    const leftHalf = auditBandpassJerk({
+      samples: boundarySamples.subarray(0, blockLength + 3),
+      sampleRate,
+      minHz: 6,
+      maxHz: 8,
+      window: "hann",
+      maxWindowSeconds: 4,
+    });
+    const rightHalf = auditBandpassJerk({
+      samples: boundarySamples.subarray(blockLength),
+      sampleRate,
+      minHz: 6,
+      maxHz: 8,
+      window: "hann",
+      maxWindowSeconds: 4,
+    });
+    const nonOverlappingPeak: number = Math.max(leftHalf.correctedPeakAmplitude, rightHalf.correctedPeakAmplitude);
+    assert.ok(
+      nonOverlappingPeak < interior.correctedPeakAmplitude * 0.25,
+      `positive control: non-overlapping Hann must severely attenuate boundary burst, got ${nonOverlappingPeak / interior.correctedPeakAmplitude}`,
+    );
+    assert.ok(Math.abs(atBoundary.peakHz - 7) <= 0.5, `expected peak near 7 Hz, got ${atBoundary.peakHz}`);
+    const boundaryPeakRatio: number = atBoundary.correctedPeakAmplitude / interior.correctedPeakAmplitude;
+    assert.ok(
+      boundaryPeakRatio > 0.9 && boundaryPeakRatio < 1.1,
+      `expected full boundary recovery near 1.0, got ${boundaryPeakRatio}`,
+    );
+
+    // 2. Exact segment endpoint impulses (n = 0 and n = jerkCount - 1) must remain strictly nonzero
+    // under midpoint Hann (symmetric Hann w[0] = w[L - 1] = 0 zeroed them out completely).
+    for (const endpoint of [0, blockLength - 1] as const) {
+      const impulse: Float64Array = new Float64Array(blockLength + 3);
+      // Placing a step at sample index endpoint + 3 puts a nonzero 3rd difference strictly at jerk[endpoint]
+      // for endpoint = blockLength - 1, and at index 0 puts it strictly at jerk[0].
+      impulse[endpoint === 0 ? 0 : blockLength + 2] = 0.01;
+      const endpointAudit = auditBandpassJerk({
+        samples: impulse,
+        sampleRate,
+        minHz: 6,
+        maxHz: 8,
+        window: "hann",
+        maxWindowSeconds: 4,
+      });
+      assert.ok(
+        endpointAudit.correctedPeakAmplitude > 0 && endpointAudit.correctedBandRms > 0,
+        `expected strictly nonzero detection at exact Hann endpoint ${endpoint}`,
+      );
+    }
+
+    // 3. Overlapping tail double-count control: jerkCount = 196 forces a tail block [100..195]
+    // overlapping [96..191] by 92/96 samples. Identical localized bursts at front (48) vs tail (148)
+    // must report comparable band RMS instead of +41% sqrt(2) double-count inflation in the tail.
+    for (const windowKind of ["rectangular", "hann"] as const) {
+      const front = auditBandpassJerk({
+        samples: makeBurst(196, 48, 12),
+        sampleRate,
+        minHz: 6,
+        maxHz: 8,
+        window: windowKind,
+        maxWindowSeconds: 4,
+      });
+      const tail = auditBandpassJerk({
+        samples: makeBurst(196, 148, 12),
+        sampleRate,
+        minHz: 6,
+        maxHz: 8,
+        window: windowKind,
+        maxWindowSeconds: 4,
+      });
+      const rmsRatio: number = tail.correctedBandRms / front.correctedBandRms;
+      assert.ok(
+        rmsRatio > 0.9 && rmsRatio < 1.1,
+        `expected no ${windowKind} tail double-count (ratio near 1.0, naive gave ~1.414), got ${rmsRatio}`,
+      );
+    }
   });
 });
